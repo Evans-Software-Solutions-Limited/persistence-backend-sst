@@ -1699,15 +1699,37 @@ describe("CoachTabContainer — Leave coach (spec 25, AC-4.2)", () => {
     expect(utils.storage.getCachedMyCoaches("athlete-1")!.coaches).toEqual([]);
   });
 
-  it("reads the habits again, so the ones they set can be edited", async () => {
+  it("unlocks the habits they set, straight away", async () => {
     const utils = setup({ server: [ELLIE] });
+    const water = {
+      category: "water",
+      enabled: true,
+      goalId: "g-1",
+      assignedByCoach: true,
+      assignedByName: "Ellie Hart",
+      locked: true,
+      targetValue: 8,
+      unit: "cups",
+      period: "day",
+      completionRule: "at_least",
+      daysPerWeek: null,
+      tolerancePct: null,
+      pending: null,
+    };
+    utils.api.habitConfigs = [water];
     await act(async () => {});
-    const read = jest.spyOn(utils.api, "getHabitConfigs");
-    const cache = jest.spyOn(utils.storage, "cacheHabitConfigs");
+    // The server's lock follows the relationship, so it's off once ended.
+    utils.api.habitConfigs = [
+      { ...water, locked: false },
+      { ...water, category: "from a newer server" },
+    ];
     fireEvent.press(utils.getByTestId("coach-tab-leave"));
     await choose("Leave");
-    expect(read).toHaveBeenCalledTimes(1);
-    expect(cache).toHaveBeenCalledTimes(1);
+    expect(
+      utils.storage
+        .getHabitConfigs("athlete-1")
+        .map((h) => [h.category, h.locked, h.assignedByName]),
+    ).toEqual([["water", false, "Ellie Hart"]]);
   });
 
   it("a double tap asks once and leaves once; the button waits for the server", async () => {
