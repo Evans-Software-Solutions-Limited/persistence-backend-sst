@@ -624,7 +624,13 @@ it("forwards received notifications and unsubscribes", () => {
     Notifications.addNotificationReceivedListener,
   ).mock.calls;
   callback({} as Notifications.Notification);
-  expect(listener).toHaveBeenCalledTimes(1);
+  expect(listener).toHaveBeenLastCalledWith({ type: null });
+  // PER-254: a listener can act on its own type only.
+  callback({
+    request: { content: { data: { notification_type: "sent_workout" } } },
+  } as unknown as Notifications.Notification);
+  expect(listener).toHaveBeenLastCalledWith({ type: "sent_workout" });
+  expect(listener).toHaveBeenCalledTimes(2);
   unsubscribe();
   expect(
     jest.mocked(Notifications.addNotificationReceivedListener).mock.results[0]

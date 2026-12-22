@@ -622,34 +622,6 @@ function todayAction(action: string, who: Who): TodayRowView["action"] {
   }
 }
 
-/**
- * The small type badge on a C2b queue row's avatar: a clipboard for answers
- * to review, a calendar for a missed form, a speech bubble for a message.
- */
-export type TodayBadge =
-  | "answers"
-  | "missed"
-  | "training"
-  | "programme"
-  | "client"
-  | "message";
-
-const TODAY_BADGE: Record<string, TodayBadge> = {
-  check_in_completed: "answers",
-  form_completed: "answers",
-  form_missed: "missed",
-  training_behind: "training",
-  programme_ending: "programme",
-  client_accepted: "client",
-  invite_expired: "client",
-  message_received: "message",
-};
-
-/** The row's badge, or null for a kind this build doesn't know. */
-export function todayBadge(kind: string): TodayBadge | null {
-  return TODAY_BADGE[kind] ?? null;
-}
-
 /** C2b chips. Records stay in Notifications: Today only holds actions. */
 export const TODAY_FILTERS = [
   {

@@ -23,6 +23,8 @@ export type WorkoutCarouselCardProps = {
   mins: number;
   sub: string;
   chips: string[];
+  /** The violet "Coach assigned" pill (PER-247), after the time. */
+  coachAssigned?: boolean;
   /** Promoted first-of-list variant: $primaryDim border emphasis. (The cyan
    * gradient tint renders on every tile — design.md 2026-05-31 override.) */
   primary?: boolean;
@@ -44,6 +46,7 @@ export function WorkoutCarouselCard({
   mins,
   sub,
   chips,
+  coachAssigned = false,
   primary = false,
   onPress,
   loading = false,
@@ -197,6 +200,11 @@ export function WorkoutCarouselCard({
                 {`${mins}M`}
               </Text>
             </View>
+            {coachAssigned ? (
+              <Pill tone="trainer" size="xs">
+                Coach assigned
+              </Pill>
+            ) : null}
             {chips.map((c) => (
               <Pill key={c} tone="neutral" size="xs">
                 {c}
@@ -224,7 +232,9 @@ export function WorkoutCarouselCard({
       testID={testID}
       onPress={onPress}
       accessibilityRole="button"
-      accessibilityLabel={`${title}, ${mins} minutes`}
+      accessibilityLabel={`${title}, ${mins} minutes${
+        coachAssigned ? ", coach assigned" : ""
+      }`}
       style={workoutCarouselCardPressStyle}
     >
       {inner}

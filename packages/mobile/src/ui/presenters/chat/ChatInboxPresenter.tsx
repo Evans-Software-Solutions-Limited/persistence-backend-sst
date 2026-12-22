@@ -2,6 +2,7 @@ import { Pressable, RefreshControl } from "react-native";
 import { KeyboardAwareScroll } from "@/ui/components/foundation/KeyboardAwareScroll";
 import { TextInput } from "@/ui/components/foundation/TextInput";
 import { Text, View } from "@tamagui/core";
+import { FLAT_HAIRLINE, InitialsDisc } from "@/ui/components/composite/Flat";
 import { ScreenShell } from "@/ui/components/ScreenShell";
 import { HeaderIconButton } from "@/ui/components/foundation";
 import { IconPlus, IconSearch, IconWifiOff } from "@/ui/components/icons";
@@ -14,8 +15,8 @@ import {
 /**
  * <ChatInboxPresenter> — the coach Messages tab (canvas C6c, PER-136,
  * PER-192). The app header with New message (+), search, All / Unread
- * chips, then one row per client, newest first, each with its own avatar
- * tint; unread rows in bold with a violet count. A thread whose coaching
+ * chips, then one flat row per client, newest first (PER-247, canvas C2);
+ * unread rows in bold with a violet count. A thread whose coaching
  * ended stays (read-only, C9d) and says so.
  */
 export type ChatInboxPresenterProps = {
@@ -110,7 +111,7 @@ export function ChatAvatar(p: {
   );
 }
 
-function Row(p: { row: InboxRow; onPress(): void }) {
+function Row(p: { row: InboxRow; first: boolean; onPress(): void }) {
   const { row } = p;
   const bold = row.unread > 0;
   return (
@@ -124,70 +125,67 @@ function Row(p: { row: InboxRow; onPress(): void }) {
       <View
         flexDirection="row"
         alignItems="center"
-        gap={10}
-        paddingVertical={10}
-        borderBottomWidth={1}
-        borderBottomColor="$border"
+        gap={12}
+        paddingVertical={12}
+        borderTopWidth={p.first ? 0 : 1}
+        style={{ borderTopColor: FLAT_HAIRLINE }}
       >
-        <ChatAvatar
-          initials={row.initials}
-          size={40}
-          toneId={row.otherPartyId}
-        />
-        <View flex={1} minWidth={0} gap={2}>
-          <View flexDirection="row" alignItems="center" gap={8}>
+        <InitialsDisc initials={row.initials} size={40} />
+        <View flex={1} minWidth={0}>
+          <Text
+            numberOfLines={1}
+            fontFamily="$display"
+            fontWeight={bold ? "700" : "500"}
+            fontSize={14}
+            lineHeight={20}
+            color="$text"
+          >
+            {row.name}
+          </Text>
+          <Text
+            numberOfLines={1}
+            fontFamily="$body"
+            fontSize={12}
+            lineHeight={17}
+            color={bold ? "$text" : "$text3"}
+          >
+            {row.frozen ? `Coaching ended · ${row.preview}` : row.preview}
+          </Text>
+          {row.waiting ? (
             <Text
-              flex={1}
-              numberOfLines={1}
               fontFamily="$body"
-              fontWeight={bold ? "700" : "600"}
-              fontSize={14}
-              lineHeight={20}
-              color="$text"
+              fontSize={11}
+              lineHeight={15}
+              color="$warning"
             >
-              {row.name}
+              Waiting to send
             </Text>
-            <Text fontFamily="$mono" fontSize={11} color="$text3">
-              {row.time}
-            </Text>
-          </View>
-          <View flexDirection="row" alignItems="center" gap={8}>
-            <Text
-              flex={1}
-              numberOfLines={1}
-              fontFamily="$body"
-              fontSize={12.5}
-              lineHeight={17}
-              color={bold ? "$text" : "$text3"}
+          ) : null}
+        </View>
+        <View alignItems="flex-end" gap={4}>
+          <Text fontFamily="$mono" fontSize={11} lineHeight={14} color="$text3">
+            {row.time}
+          </Text>
+          {bold ? (
+            <View
+              minWidth={16}
+              height={16}
+              paddingHorizontal={4}
+              borderRadius={5}
+              backgroundColor="$accentTrainer"
+              alignItems="center"
+              justifyContent="center"
             >
-              {row.frozen ? `Coaching ended · ${row.preview}` : row.preview}
-            </Text>
-            {row.waiting ? (
-              <Text fontFamily="$body" fontSize={11} color="$warning">
-                Waiting to send
-              </Text>
-            ) : null}
-            {bold ? (
-              <View
-                minWidth={18}
-                height={18}
-                paddingHorizontal={5}
-                borderRadius={9999}
-                backgroundColor="$accentTrainer"
-                alignItems="center"
-                justifyContent="center"
+              <Text
+                fontFamily="$mono"
+                fontWeight="700"
+                fontSize={10}
+                color="$accentTrainerInk"
               >
-                <Text
-                  fontFamily="$mono"
-                  fontWeight="700"
-                  fontSize={10}
-                  color="$accentTrainerInk"
-                >
-                  {row.unread}
-                </Text>
-              </View>
-            ) : null}
-          </View>
+                {row.unread}
+              </Text>
+            </View>
+          ) : null}
         </View>
       </View>
     </Pressable>
@@ -210,14 +208,14 @@ export function ChatInboxPresenter(p: ChatInboxPresenterProps) {
       testID="chat-inbox"
     >
       <KeyboardAwareScroll
-        contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 120 }}
+        contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 120 }}
         keyboardShouldPersistTaps="handled"
         refreshControl={
           <RefreshControl refreshing={p.isRefreshing} onRefresh={p.onRefresh} />
         }
       >
         <View
-          marginTop={12}
+          marginTop={14}
           height={44}
           borderRadius={12}
           backgroundColor="$surface"
@@ -272,10 +270,11 @@ export function ChatInboxPresenter(p: ChatInboxPresenterProps) {
             </Text>
           </View>
         ) : null}
-        {p.rows.map((row) => (
+        {p.rows.map((row, i) => (
           <Row
             key={row.channelId}
             row={row}
+            first={i === 0}
             onPress={() => p.onOpen(row.channelId)}
           />
         ))}

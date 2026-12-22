@@ -11,6 +11,7 @@ const handlers = () => ({
   onOpenSettings: jest.fn(),
   onOpenAcceptInvite: jest.fn(),
   onOpenBadges: jest.fn(),
+  onOpenPRHistory: jest.fn(),
   onOpenWeight: jest.fn(),
   onOpenBodyFat: jest.fn(),
   onOpenSteps: jest.fn(),
@@ -40,6 +41,8 @@ function trainedProps(): YouPresenterProps {
       { id: "r2", initials: "ML", name: "Marcus Lee", subtitle: "Trainer" },
     ],
     gallery: null,
+    recentPRs: [],
+    weightUnit: "kg",
     badges: [
       { label: "1w", earned: true, icon: "flame" },
       { label: "2w", earned: false, icon: "bolt" },
@@ -210,6 +213,41 @@ describe("YouPresenter — trained athlete (canvas Y1–Y1c)", () => {
     expect(p.onOpenSteps).toHaveBeenCalled();
     expect(p.onOpenHistory).toHaveBeenCalled();
     expect(p.onOpenRecap).toHaveBeenCalled();
+  });
+
+  it("PER-247 Y1: recent PRs follow the badges, with the way to the history", () => {
+    const props = {
+      ...trainedProps(),
+      weightUnit: "lb" as const,
+      recentPRs: [
+        {
+          id: "pr1",
+          userId: "u1",
+          exerciseId: "e1",
+          exerciseName: "Bench Press",
+          recordType: "1rm" as const,
+          value: 85,
+          achievedAt: "2026-12-08T00:00:00.000Z",
+          sessionId: null,
+          setId: null,
+        },
+      ],
+    };
+    const { getByText } = renderWithTheme(<YouPresenter {...props} />);
+    expect(getByText("Recent PRs")).toBeTruthy();
+    expect(getByText("187.4")).toBeTruthy();
+    fireEvent.press(getByText("PR history"));
+    expect(props.onOpenPRHistory).toHaveBeenCalledTimes(1);
+  });
+
+  it("PER-247 Y1: says so when there are no PRs yet", () => {
+    const { getByText, queryByText } = renderWithTheme(
+      <YouPresenter {...trainedProps()} />,
+    );
+    expect(
+      getByText("No PRs yet. Finish a session to set your first."),
+    ).toBeTruthy();
+    expect(queryByText("PR history")).toBeNull();
   });
 
   it("PER-183 Y1: coaches, then the code row, with no request rows", () => {

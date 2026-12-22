@@ -1,5 +1,6 @@
 import type { UploadFile } from "@/domain/models/uploadFile";
 import { uploadBody } from "@/shared/utils/localFile";
+import { createOnePhoneApi } from "@/adapters/onePhone/onePhoneApi";
 import { createCloudApis } from "@/adapters/together/cloudApi";
 import type { SharingAreas } from "@/domain/models/sharingAreas";
 import { MAX_IN_FLIGHT_REQUESTS, RequestLimiter } from "./requestLimiter";
@@ -668,6 +669,9 @@ export class SSTApiAdapter implements ApiPort {
   );
   readonly togetherCloud = this.cloudApis.cloud;
   readonly togetherSocial = this.cloudApis.social;
+  readonly onePhone = createOnePhoneApi((path, options) =>
+    this.requestEnvelope(path, options),
+  );
 
   readonly togetherOffline: TogetherOfflineApi = {
     recovery: {
@@ -974,7 +978,9 @@ export class SSTApiAdapter implements ApiPort {
   }
 
   // -- Sessions --
-  async getSessions(params?: PaginationParams) {
+  async getSessions(
+    params?: PaginationParams & { status?: ApiSession["status"] },
+  ) {
     return this.requestEnvelope<ApiSession[]>("/sessions", { params });
   }
 

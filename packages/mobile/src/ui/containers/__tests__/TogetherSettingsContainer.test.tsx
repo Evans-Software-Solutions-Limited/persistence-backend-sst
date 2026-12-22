@@ -1,4 +1,5 @@
 import React from "react";
+import { Text } from "react-native";
 import { act, fireEvent, waitFor } from "@testing-library/react-native";
 import { renderWithTheme } from "../../../../__tests__/test-utils";
 import {
@@ -7,6 +8,8 @@ import {
 } from "../TogetherSettingsContainer";
 import { TogetherBlockedContainer } from "../TogetherBlockedContainer";
 import { useTogetherSettings } from "@/state/together-settings";
+import { fakeApi } from "@/ui/presenters/onePhone/__tests__/onePhoneFixtures";
+let mockOnePhone: ReturnType<typeof fakeApi> | undefined;
 // Nearby is on in the app (TOGETHER_NEARBY_ENABLED). Switching it off is the
 // fallback, so the Online-only flow stays covered: those tests set
 // mockNearby.enabled = false.
@@ -45,7 +48,9 @@ const social: any = {
 };
 let mockSocial: any = social;
 jest.mock("@/ui/hooks/useAdapters", () => ({
-  useAdapters: () => ({ api: { togetherSocial: mockSocial } }),
+  useAdapters: () => ({
+    api: { togetherSocial: mockSocial, onePhone: mockOnePhone },
+  }),
 }));
 const person = (userId: string, displayName: string | null) => ({
   userId,
@@ -227,4 +232,18 @@ it("rehydrates the store for the account and holds the switches until it has rea
     r.getByLabelText("Default: show my numbers").props.accessibilityState
       .checked,
   ).toBe(false);
+});
+
+it("has the On one phone section above People (PER-254)", async () => {
+  mockOnePhone = fakeApi();
+  const r = renderWithTheme(<TogetherSettingsContainer />);
+  await waitFor(() =>
+    expect(r.getByLabelText("Partners can log for me")).toBeTruthy(),
+  );
+  const labels = r.UNSAFE_getAllByType(Text).map((n) => n.props.children);
+  expect(labels.indexOf("On one phone")).toBeGreaterThan(-1);
+  expect(labels.indexOf("On one phone")).toBeLessThan(
+    labels.indexOf("Training partners"),
+  );
+  mockOnePhone = undefined;
 });

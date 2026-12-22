@@ -1,6 +1,9 @@
 import React from "react";
 import { fireEvent } from "@testing-library/react-native";
-import { renderWithTheme } from "../../../../__tests__/test-utils";
+import {
+  rawTextOutsideText,
+  renderWithTheme,
+} from "../../../../__tests__/test-utils";
 import { TogetherHubPresenter } from "../TogetherHubPresenter";
 const partners = [
   {
@@ -26,19 +29,19 @@ const props = () => ({
   partners,
   onPartner: jest.fn(),
   onJoinOnline: jest.fn(),
+  onAddPartner: jest.fn(),
+  onSettings: jest.fn(),
   refreshing: false,
   onRefresh: jest.fn(),
 });
-it("shows Start and Join rows, the partners card with Online sessions, and the footnote (canvas row 1)", () => {
+it("shows start and join, partners with Online sessions, add and settings (canvas G1)", () => {
   const p = props(),
     r = renderWithTheme(<TogetherHubPresenter {...p} />);
-  expect(r.getByText("Train together")).toBeTruthy();
-  expect(r.getByText(/Up to 4 people/)).toBeTruthy();
   fireEvent.press(r.getByLabelText("Start a session"));
   fireEvent.press(r.getByLabelText("Join a session"));
   expect(p.onStart).toHaveBeenCalledTimes(1);
   expect(p.onJoin).toHaveBeenCalledTimes(1);
-  expect(r.getByText("Training partners · 4")).toBeTruthy();
+  expect(r.getByText(/^Training partners\s+4$/)).toBeTruthy();
   expect(r.getByText("Training now · Push A · 2 of 4 · Online")).toBeTruthy();
   expect(r.getByText("Partners since July")).toBeTruthy();
   expect(r.getByText("Training partner")).toBeTruthy();
@@ -50,25 +53,24 @@ it("shows Start and Join rows, the partners card with Online sessions, and the f
   expect(r.getByText("Full")).toBeTruthy();
   fireEvent.press(r.getByLabelText("View Brad Evans"));
   expect(p.onPartner).toHaveBeenCalledWith("brad");
-  // Nearby is off: no Nearby copy anywhere on the hub.
+  // Without `nearby` (the fallback): no Nearby copy anywhere on the hub.
   expect(r.getByText("Pick a workout, then share your code")).toBeTruthy();
   expect(r.getByText("Enter a code or scan a QR")).toBeTruthy();
-  expect(
-    r.getByText("A partner’s session shows here while they’re training."),
-  ).toBeTruthy();
+  fireEvent.press(r.getByText("Add a partner"));
+  expect(p.onAddPartner).toHaveBeenCalledTimes(1);
+  fireEvent.press(r.getByText("Together settings"));
+  expect(p.onSettings).toHaveBeenCalledTimes(1);
+  expect(rawTextOutsideText(r)).toEqual([]);
   expect(r.queryByText(/[Nn]earby/)).toBeNull();
   expect(
     r.getByTestId("together-hub-content").props.refreshControl.props.onRefresh,
   ).toBe(p.onRefresh);
 });
-it("keeps the Nearby copy for when Nearby comes back (TOGETHER_NEARBY_ENABLED)", () => {
+it("offers Nearby in the copy when it is on (TOGETHER_NEARBY_ENABLED)", () => {
   const r = renderWithTheme(<TogetherHubPresenter {...props()} nearby />);
   expect(r.getByText("Pick a workout, then Nearby or Online")).toBeTruthy();
   expect(
     r.getByText("Scan a QR, enter a code, or find one nearby"),
-  ).toBeTruthy();
-  expect(
-    r.getByText(/A partner’s session shows here when it’s Online/),
   ).toBeTruthy();
 });
 it("explains an empty partner list and a partner-load error", () => {
@@ -79,8 +81,8 @@ it("explains an empty partner list and a partner-load error", () => {
       partnersError="Could not refresh training partners."
     />,
   );
-  expect(r.getByText("Training partners · 0")).toBeTruthy();
-  expect(r.getByText(/No training partners yet/)).toBeTruthy();
+  expect(r.getByText(/^Training partners\s+0$/)).toBeTruthy();
+  expect(r.getByText("Add a partner")).toBeTruthy();
   expect(r.getByText("Could not refresh training partners.")).toBeTruthy();
 });
 it("preserves an active workout rather than offering another start or join", () => {
@@ -112,7 +114,7 @@ it.each(["locked", "pending", "unavailable"] as const)(
       expect(p.onRetry).toHaveBeenCalled();
     }
     if (accessState === "pending")
-      expect(r.getByText(/Checking your Together access/)).toBeTruthy();
+      expect(r.getByLabelText("Checking your Together access")).toBeTruthy();
     if (accessState === "unavailable") {
       fireEvent.press(r.getByText("Retry access check"));
       expect(p.onRetry).toHaveBeenCalled();

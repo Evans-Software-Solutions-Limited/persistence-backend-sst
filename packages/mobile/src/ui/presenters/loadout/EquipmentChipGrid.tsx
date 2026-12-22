@@ -1,12 +1,14 @@
 import { Ionicons } from "@expo/vector-icons";
 import { StyleSheet, Text, TouchableOpacity, View } from "react-native";
 import type { EquipmentPickerGroup } from "@/domain/services/loadout.service";
+import { SectionHeading } from "@/ui/components/composite";
 import { color, radius, space } from "@/ui/theme/tokens";
 
 /**
  * <EquipmentChipGrid> — the grouped, multi-select equipment picker (AC-2.2).
  *
- * Shared by the flow's manual step and the Train → Gyms editor. One component
+ * Shared by the flow's manual step and the gym editor (PER-247), which draws
+ * each group under a section heading (`headings="section"`). One component
  * because "which chips exist and how they group" is a contract with the API
  * (`ReferenceEntry.category` → `groupEquipmentForPicker`), and two copies of it
  * would let a seeded category render in one place and not the other.
@@ -22,6 +24,8 @@ export type EquipmentChipGridProps = {
   readonly onToggle: (equipmentTypeId: string) => void;
   /** Prefixes every chip's testID so two grids on one screen stay distinguishable. */
   readonly testIDPrefix?: string;
+  /** "section": 18pt headings, as on the flat pages. */
+  readonly headings?: "label" | "section";
 };
 
 export function EquipmentChipGrid({
@@ -29,12 +33,17 @@ export function EquipmentChipGrid({
   selectedIds,
   onToggle,
   testIDPrefix = "loadout-equip",
+  headings = "label",
 }: EquipmentChipGridProps) {
   return (
     <>
       {groups.map((group) => (
         <View key={group.category} style={styles.group}>
-          <Text style={styles.groupLabel}>{group.label.toUpperCase()}</Text>
+          {headings === "section" ? (
+            <SectionHeading title={group.label} />
+          ) : (
+            <Text style={styles.groupLabel}>{group.label.toUpperCase()}</Text>
+          )}
           <View style={styles.chips}>
             {group.items.map((item) => {
               const on = selectedIds.has(item.id);
