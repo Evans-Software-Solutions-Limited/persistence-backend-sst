@@ -44,6 +44,9 @@ jest.mock("@/ui/navigation/TabChrome", () => ({
 jest.mock("@/ui/hooks/useChat", () => ({
   useChatThreads: () => ({ threads: [] }),
 }));
+jest.mock("@/ui/hooks/useAthleteForms", () => ({
+  useAthleteForms: () => ({ data: null, requests: [], locals: [] }),
+}));
 jest.mock("@/ui/hooks/useOnePhoneWaiting", () => ({
   useOnePhoneWaitingCount: () => 0,
 }));

@@ -134,6 +134,18 @@ jest.mock("../../src/ui/hooks/useChat", () => ({
   useChatThreads: () => ({ threads: mockChat.threads }),
 }));
 
+// PER-130: the forms a coach has sent (counted on Train).
+const mockForms: { requests: { id: string; coach: { id: string } }[] | null } =
+  { requests: null };
+const mockUseAthleteForms = jest.fn((_opts?: { enabled?: boolean }) => ({
+  data: mockForms.requests ? {} : null,
+  requests: mockForms.requests ?? [],
+  locals: [],
+}));
+jest.mock("../../src/ui/hooks/useAthleteForms", () => ({
+  useAthleteForms: (opts?: { enabled?: boolean }) => mockUseAthleteForms(opts),
+}));
+
 // PER-254: workouts a partner logged, waiting to be saved.
 const mockWaiting = { count: 0 };
 jest.mock("../../src/ui/hooks/useOnePhoneWaiting", () => ({
@@ -296,6 +308,7 @@ describe("TabsLayout — a coached athlete (PER-242, D1–D8)", () => {
   });
   afterEach(() => {
     mockChat.threads = [];
+    mockForms.requests = null;
     mockWaiting.count = 0;
   });
 
@@ -340,6 +353,30 @@ describe("TabsLayout — a coached athlete (PER-242, D1–D8)", () => {
     expect(
       within(getByTestId("tabbar-tab-train-badge")).getByText("1"),
     ).toBeTruthy();
+  });
+
+  it("Train adds forms to fill in, and says what the number is made of", () => {
+    mockCoaches.list = [coach("ellie")];
+    mockChat.threads = [thread("ellie", 2)];
+    mockForms.requests = [{ id: "a", coach: { id: "ellie" } }];
+    mockWaiting.count = 3;
+    const { getByTestId, getByLabelText } = renderLayout();
+    expect(
+      within(getByTestId("tabbar-tab-train-badge")).getByText("6"),
+    ).toBeTruthy();
+    expect(
+      getByLabelText("Train, 2 unread, 1 form to fill in, 3 workouts waiting"),
+    ).toBeTruthy();
+    expect(mockUseAthleteForms).toHaveBeenLastCalledWith({ enabled: true });
+  });
+
+  it("no coach: no forms are read or counted, and Train is just Train", () => {
+    mockCoaches.list = [];
+    mockForms.requests = [{ id: "a", coach: { id: "ellie" } }];
+    const { queryByTestId, getByLabelText } = renderLayout();
+    expect(queryByTestId("tabbar-tab-train-badge")).toBeNull();
+    expect(getByLabelText("Train")).toBeTruthy();
+    expect(mockUseAthleteForms).toHaveBeenLastCalledWith({ enabled: false });
   });
 
   it("no badge at zero, capped at 99+", () => {

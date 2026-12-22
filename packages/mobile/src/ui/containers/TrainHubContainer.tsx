@@ -95,7 +95,7 @@ export function TrainHubContainer() {
           {
             id: "plan",
             label: "Plan",
-            badge: { count: counts.plan, label: `${counts.plan} unread` },
+            badge: counts.plan,
             testID: "train-tab-plan",
           },
         ]
@@ -104,7 +104,7 @@ export function TrainHubContainer() {
     {
       id: "together",
       label: "Together",
-      badge: { count: counts.together, label: `${counts.together} waiting` },
+      badge: counts.together,
       testID: "train-tab-together",
     },
   ];

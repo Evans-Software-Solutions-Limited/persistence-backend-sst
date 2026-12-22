@@ -59,13 +59,18 @@ export const ATHLETE_TABS: TabSpec[] = [
 ];
 
 /**
- * PER-242: Train's badge is everything waiting inside it (unread messages from
- * a coach on Plan), hidden at zero.
+ * PER-242: Train's badge is everything waiting inside it (unread messages and
+ * forms from a coach on Plan, workouts on Together), hidden at zero.
  */
-export function athleteTabsWithCount(waiting: number): TabSpec[] {
+export function athleteTabsWithCount(
+  waiting: number,
+  badgeLabel?: string,
+): TabSpec[] {
   if (waiting <= 0) return ATHLETE_TABS;
   const badge = waiting > 99 ? "99+" : String(waiting);
-  return ATHLETE_TABS.map((t) => (t.id === "train" ? { ...t, badge } : t));
+  return ATHLETE_TABS.map((t) =>
+    t.id === "train" ? { ...t, badge, badgeLabel } : t,
+  );
 }
 
 // PER-185: the coach tabs (and their icons) live in src/ui/navigation, so the
@@ -189,11 +194,12 @@ export default function TabsLayout() {
     enabled: mode === "coach" || isCoached,
     registerPush: mode === "athlete" && !isTrainerEligible,
   });
-  const counts = useTrainCounts(coaches);
-  const waiting = counts.plan + counts.together;
+  const { count, label } = useTrainCounts(coaches, {
+    fetchForms: isCoached,
+  }).train;
   const tabs = useMemo(
-    () => (mode === "coach" ? COACH_TABS : athleteTabsWithCount(waiting)),
-    [mode, waiting],
+    () => (mode === "coach" ? COACH_TABS : athleteTabsWithCount(count, label)),
+    [mode, count, label],
   );
   const renderTabBar = useCallback(
     (props: NavTabBarProps) => (

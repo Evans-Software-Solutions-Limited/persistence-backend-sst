@@ -74,7 +74,7 @@ jest.mock("../../src/ui/navigation/TabChrome", () => ({
 jest.mock("../../src/ui/hooks/useMyCoaches", () => ({
   useMyCoaches: () => ({ coaches: [] }),
 }));
-// PER-130: the Coach tab badge's due forms (none read here).
+// PER-130: Train's badge's due forms (none read here).
 jest.mock("../../src/ui/hooks/useAthleteForms", () => ({
   useAthleteForms: () => ({ data: null, requests: [], locals: [] }),
 }));

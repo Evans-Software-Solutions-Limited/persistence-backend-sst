@@ -234,7 +234,7 @@ export function JoiningFormsPresenter(p: JoiningFormsPresenterProps) {
           fontSize={12}
           color="$text3"
         >
-          Saved as you go. They wait on your Coach tab.
+          Saved as you go. They wait in Train › Plan.
         </Text>
       </View>
     </ScreenShell>

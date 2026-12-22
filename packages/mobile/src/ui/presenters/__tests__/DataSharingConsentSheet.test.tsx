@@ -47,7 +47,7 @@ describe("DataSharingConsentSheet", () => {
     // steps are named under goals and habits (Habits and steps).
     expect(
       getByText(
-        "Sleep and heart data is not shared unless you turn it on later from your Coach tab.",
+        "Sleep and heart data is not shared unless you turn it on later from Train › Plan.",
       ),
     ).toBeTruthy();
     expect(
