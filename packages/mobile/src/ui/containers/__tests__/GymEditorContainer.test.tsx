@@ -370,6 +370,8 @@ describe("gym editor", () => {
   it("says so when the gym is gone, and offers a retry when the read failed", async () => {
     const gone = setup("edit", { gone: true });
     await gone.view.findByText("This gym isn't in your list any more.");
+    fireEvent.press(gone.view.getByLabelText(/back/i));
+    expect(mockRouter.back).toHaveBeenCalledTimes(1);
     gone.view.unmount();
 
     const { api, view } = setup("edit", { failing: true });
@@ -377,6 +379,15 @@ describe("gym editor", () => {
     api.shouldFail = false;
     fireEvent.press(view.getByText(/^(try again|retry)$/i));
     await view.findByTestId("gym-form");
+  });
+
+  it("Cancel closes the delete sheet and keeps the gym", async () => {
+    const { api, view } = setup("edit");
+    await view.findByTestId("gym-form");
+    fireEvent.press(view.getByText("Delete gym"));
+    fireEvent.press(await view.findByText("Cancel"));
+    await waitFor(() => expect(view.queryByText("Cancel")).toBeNull());
+    expect(api.savedGyms.map((g) => g.id)).toContain("gym-1");
   });
 
   it("explains a missing equipment list and can fetch it again", async () => {

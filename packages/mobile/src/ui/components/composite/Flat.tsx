@@ -86,7 +86,7 @@ export function SectionHeading(p: {
             letterSpacing={0}
             color="$text3"
           >
-            {`  ${p.meta}`}
+            {` ${p.meta}`}
           </Text>
         ) : null}
       </Text>

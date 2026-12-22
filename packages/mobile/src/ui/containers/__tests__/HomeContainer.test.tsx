@@ -13,6 +13,7 @@ import { AdapterProvider } from "@/ui/hooks/useAdapters";
 import { PROFILE_PAGE_FIXTURE } from "@/adapters/api/__tests__/fixtures/profile-page.fixture";
 import { useHomeSheets } from "@/state/home-sheets";
 import { useUserMode } from "@/state/user-mode";
+import { useTrainSegment } from "@/ui/hooks/useTrainSegment";
 import { HomeContainer } from "../HomeContainer";
 
 // jest hoists jest.mock factories above imports — captured refs must be
@@ -865,5 +866,83 @@ describe("HomeContainer (V2)", () => {
     );
     act(() => mockProbe.last?.onFillInForm("f1"));
     expect(mockPush).toHaveBeenLastCalledWith("/(app)/forms/f1");
+  });
+
+  it("without the relationship read, the cached programme names the Next, for its coach only", async () => {
+    const { adapters, api } = makeAdapters();
+    const jo = { ...ellie, relationshipId: "rel-2", trainerId: "t2" };
+    api.myCoaching = {
+      ...coaching,
+      coaches: [ellie, { ...jo, name: "Jo Bloggs" }],
+    };
+    jest.spyOn(api, "getClientRelationships").mockResolvedValue(ok([]));
+    api.nextActiveProgramme = {
+      name: "Strength block",
+      assignedById: "t1",
+    } as InMemoryApiAdapter["nextActiveProgramme"];
+    api.nextTodaysTraining = [
+      {
+        assignmentId: "a1",
+        workoutId: "w-lower",
+        name: "Lower B",
+        estimatedDurationMinutes: 45,
+        dueDate: null,
+        assignedByType: "personal_trainer",
+        sequenceIndex: 1,
+      },
+    ];
+    render(
+      <Wrapper adapters={adapters}>
+        <HomeContainer />
+      </Wrapper>,
+    );
+    await waitFor(() =>
+      expect(
+        mockProbe.last?.coachSections.map((c) => [c.relationshipId, c.next]),
+      ).toEqual([
+        ["rel-1", "Next in your plan: Lower B"],
+        ["rel-2", null],
+      ]),
+    );
+  });
+
+  it("pull to refresh shows a session the coach has just booked", async () => {
+    const { adapters, api } = makeAdapters();
+    api.myCoaching = coaching;
+    render(
+      <Wrapper adapters={adapters}>
+        <HomeContainer />
+      </Wrapper>,
+    );
+    await waitFor(() => expect(mockProbe.last?.coachSections).toHaveLength(1));
+    expect(mockProbe.last?.coachSections[0]?.items).toEqual([]);
+    api.mySessions = [session()];
+    await act(async () => mockProbe.last?.onRefresh());
+    await waitFor(() =>
+      expect(mockProbe.last?.coachSections[0]?.items).toHaveLength(1),
+    );
+  });
+
+  it("opens a workout, the workout list, the Train tab and habit setup", async () => {
+    const { adapters } = makeAdapters();
+    render(
+      <Wrapper adapters={adapters}>
+        <HomeContainer />
+      </Wrapper>,
+    );
+    await waitFor(() => expect(mockProbe.last).not.toBeNull());
+    act(() => mockProbe.last?.onOpenWorkout("w1"));
+    expect(mockPush).toHaveBeenLastCalledWith("/(app)/workouts/w1");
+    act(() => useTrainSegment.getState().setSegment("Exercises"));
+    act(() => mockProbe.last?.onOpenWorkoutsList());
+    expect(mockPush).toHaveBeenLastCalledWith("/(app)/(tabs)/train");
+    expect(useTrainSegment.getState()).toMatchObject({
+      segment: "Workouts",
+      pendingSegment: "Workouts",
+    });
+    act(() => mockProbe.last?.onOpenTab("fuel"));
+    expect(mockPush).toHaveBeenLastCalledWith("/(app)/(tabs)/train");
+    act(() => mockProbe.last?.onManageHabits());
+    expect(mockPush).toHaveBeenLastCalledWith("/(app)/habits-setup");
   });
 });

@@ -425,4 +425,19 @@ describe("CoachTodayContainer (C2b)", () => {
     await settle();
     expect(o.getByText("You're offline. Connect to load Today.")).toBeTruthy();
   });
+
+  it("pull to refresh reads Today again", async () => {
+    const h = setUp();
+    const v = h.render(
+      <CoachTodayContainer now={() => NOW} onShowCalendar={mockShowCalendar} />,
+    );
+    await settle();
+    h.api.coachToday = {
+      ...h.api.coachToday,
+      counts: { total: 3, byKind: { check_in_completed: 3 } },
+    };
+    const [scroll] = v.UNSAFE_root.findAll((n) => !!n.props.refreshControl);
+    await act(async () => scroll!.props.refreshControl.props.onRefresh());
+    expect(v.getByLabelText("3 Need you")).toBeTruthy();
+  });
 });
