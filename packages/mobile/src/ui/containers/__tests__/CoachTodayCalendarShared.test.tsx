@@ -1,5 +1,5 @@
 import { act, fireEvent } from "@testing-library/react-native";
-import { queueCancelSessionCommand } from "@/application/commands/coachCalendar.command";
+import { queueEditSessionCommand } from "@/application/commands/coachCalendar.command";
 import type { CoachSession } from "@/domain/models/coachCalendar";
 import type { MySubscription } from "@/domain/models/subscription";
 import { session } from "@/domain/services/__tests__/coachCalendarFixtures";
@@ -278,27 +278,73 @@ describe("Coach Today and Calendar share what the phone holds", () => {
     expect(onToday(v)).toBeNull();
   });
 
-  it("offline: discarding a failed cancel puts the session straight back", async () => {
-    const t = setUp();
-    const v = t.view();
-    await settle();
-    t.api.shouldFail = true;
-    act(() => {
-      queueCancelSessionCommand(
-        { storage: t.storage, userId: ME },
-        tonight(),
-        "this",
-      );
-    });
-    expect(onToday(v)).toBeNull();
-    // What the sync screen does; SQLite reports the queue's change itself.
-    const [row] = t.storage.getUncompletedMutations();
-    act(() => {
-      t.storage.markMutationPermanentlyFailed(row!.id, "HTTP 422");
-      t.storage.discardEntries([row!.id]);
-      t.storage.emitChange("sync_queue");
-    });
-    expect(onToday(v)).toBeTruthy();
+  it.each(["queue", "calendar"] as const)(
+    "offline: discarding a failed edit undoes it at once (%s tab)",
+    async (tab) => {
+      const t = setUp();
+      const v = t.view();
+      await settle();
+      if (tab === "calendar") await openCalendar(v);
+      t.api.shouldFail = true;
+      const reads = jest.mocked(t.api.getCoachCalendar);
+      reads.mockClear();
+      const shown = () =>
+        tab === "queue"
+          ? onToday(v)
+          : v.queryByLabelText("Wed 25 Nov, 1 session");
+      expect(shown()).toBeTruthy();
+      // Moved to tomorrow, so it leaves today on either tab.
+      act(() => {
+        queueEditSessionCommand(
+          { storage: t.storage, userId: ME },
+          tonight(),
+          { startsAt: at(26, 18) },
+          "this",
+          null,
+        );
+      });
+      expect(shown()).toBeNull();
+      // What the sync screen does; SQLite reports the queue's change itself.
+      const [row] = t.storage.getUncompletedMutations();
+      act(() => {
+        t.storage.markMutationPermanentlyFailed(row!.id, "HTTP 422");
+        t.storage.discardEntries([row!.id]);
+        t.storage.emitChange("sync_queue");
+      });
+      expect(shown()).toBeTruthy();
+      await settle();
+      expect(reads).not.toHaveBeenCalled();
+    },
+  );
+
+  describe("with no calendar on the phone", () => {
+    beforeEach(() => jest.useFakeTimers());
+    afterEach(() => jest.useRealTimers());
+
+    it.each(["queue", "calendar"] as const)(
+      "a queue change asks the server for nothing; a deleted row does (%s tab)",
+      async (tab) => {
+        const t = setUp();
+        t.api.shouldFail = true;
+        const v = t.view();
+        await settle();
+        if (tab === "calendar") await openCalendar(v);
+        // Past the retries a first read makes.
+        for (let i = 0; i < 5; i++) {
+          await act(async () => {
+            await jest.advanceTimersByTimeAsync(5_000);
+          });
+        }
+        expect(t.storage.getCachedCoachCalendar(ME)).toBeNull();
+        const reads = jest.mocked(t.api.getCoachCalendar);
+        reads.mockClear();
+        // Another feature's write: a logged set, a meal.
+        await act(async () => t.storage.emitChange("sync_queue"));
+        expect(reads).not.toHaveBeenCalled();
+        await act(async () => t.storage.emitChange("cached_coach_calendar"));
+        expect(reads).toHaveBeenCalledTimes(1);
+      },
+    );
   });
 
   it("signing out clears both", async () => {

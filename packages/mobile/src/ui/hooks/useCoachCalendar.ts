@@ -95,7 +95,7 @@ function useCalendarRead(
   range.current = calendarWindow(week);
   // The writes answered before this read was sent; one read runs at a time.
   const mark = useRef(0);
-  return useCachedResource<CoachCalendarCache>({
+  const calendar = useCachedResource<CoachCalendarCache>({
     read: (s, uid) => ({ value: readCoachCalendar(s, uid), isStale: true }),
     fetcher: (api) => {
       mark.current = calendarReadMark();
@@ -107,9 +107,22 @@ function useCalendarRead(
     reconcile: (s, uid, v) => reconcile(s, uid, v, mark.current),
     pendingWrites: (s, uid) => liveEntries(s, COACH_SESSION_ENTITY, uid),
     write: (s, uid, v) => s.cacheCoachCalendar(uid, v),
-    // The queue too: discarding a write there undoes it here.
-    tables: [...COACH_CALENDAR_TABLES, ...SYNC_QUEUE_TABLES],
+    tables: COACH_CALENDAR_TABLES,
   });
+  // Discarding a write on the sync screen undoes it here. Kept out of `tables`,
+  // where a change with no calendar on the phone fetches one: every feature's
+  // queued writes land in this table, so it only ever re-reads the phone.
+  const { storage } = useAdapters();
+  const { session } = useAuth();
+  const userId = session?.userId ?? null;
+  const { reload } = calendar;
+  useEffect(() => {
+    if (!userId) return;
+    return storage.subscribe(SYNC_QUEUE_TABLES, () => {
+      if (storage.getCachedCoachCalendar(userId)) reload();
+    });
+  }, [storage, userId, reload]);
+  return calendar;
 }
 
 /** The athlete's upcoming sessions (Coach tab and Home). */
