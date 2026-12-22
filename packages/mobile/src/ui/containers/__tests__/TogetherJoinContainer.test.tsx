@@ -147,8 +147,13 @@ jest.mock("@/ui/hooks/useTogetherGate", () => ({
     retry: jest.fn(),
   }),
 }));
+/** False while another screen covers Join, which stays mounted. */
+let mockFocused = true;
 jest.mock("expo-router", () => ({
-  useFocusEffect: (cb: any) => jest.requireActual("react").useEffect(cb, [cb]),
+  useFocusEffect: (cb: any) =>
+    jest
+      .requireActual("react")
+      .useEffect(() => (mockFocused ? cb() : undefined), [cb, mockFocused]),
   router: {
     back: (...a: any[]) => mockRouter.back(...a),
     replace: (...a: any[]) => mockRouter.replace(...a),
@@ -202,6 +207,7 @@ beforeEach(() => {
     .spyOn(AppState, "addEventListener")
     .mockImplementation(() => ({ remove: jest.fn() }));
   jest.spyOn(Linking, "openSettings").mockResolvedValue(undefined);
+  mockFocused = true;
   mockUser = "u";
   mockParams = {};
   mockActive = null;
@@ -929,6 +935,9 @@ it("a code the backend cannot find, or cannot be checked offline, says so (PER-6
     error: { kind: "api", code: "network", message: "offline" },
   });
   fireEvent.press(r.getByText("Continue"));
+  // That search is over, so this code gets one of its own.
+  await waitFor(() => expect(mockLobby.browse).toHaveBeenCalledTimes(2));
+  publish({ searching: false });
   await waitFor(() =>
     expect(r.getByText(/No internet to check that code/)).toBeTruthy(),
   );
@@ -988,6 +997,205 @@ it("a Nearby code typed before the search has verified its host is not reported 
   expect(mockLobby.selectCode).toHaveBeenCalledWith("4KQ928");
   expect(r.queryByText(/Couldn’t find that code/)).toBeNull();
 });
+describe("a typed code nobody asked to search for (Inspector, #701)", () => {
+  const miss = (code: "not_found" | "network" | "timeout") =>
+    mockCloud.preview.mockResolvedValue({
+      ok: false,
+      error: { kind: "api", code, message: "no" },
+    });
+  const type = (r: ReturnType<typeof renderWithTheme>, code = "4KQ-928") => {
+    fireEvent.changeText(r.getByLabelText("Session code"), code);
+    fireEvent.press(r.getByText("Continue"));
+  };
+  const host = { ...discovered("d1", "brad"), code: "4KQ928" };
+  const notFound = /Couldn’t find that code/,
+    offline = /No internet to check that code/;
+  beforeEach(() => {
+    mockLobby.selectCode.mockImplementation(async () =>
+      publish({
+        phase: "selected",
+        selection: { hostUserId: "brad", workoutName: "Lower Body B" },
+      }),
+    );
+  });
+  it.each(["network", "not_found"] as const)(
+    "searches nearby once the preview misses (%s), and opens the host it finds",
+    async (code) => {
+      let answer!: (value: unknown) => void;
+      mockCloud.preview.mockReturnValue(new Promise((r) => (answer = r)));
+      const r = renderWithTheme(<TogetherJoinContainer />);
+      type(r);
+      await waitFor(() => expect(mockCloud.preview).toHaveBeenCalled());
+      expect(mockLobby.browse).not.toHaveBeenCalled();
+      await act(async () =>
+        answer({ ok: false, error: { kind: "api", code, message: "no" } }),
+      );
+      expect(mockLobby.browse).toHaveBeenCalledTimes(1);
+      expect(r.getByText(/Searching nearby/)).toBeTruthy();
+      expect(r.queryByText(notFound)).toBeNull();
+      expect(r.queryByText(offline)).toBeNull();
+      publish({ discovered: [host] });
+      await waitFor(() =>
+        expect(r.getByText("Join this workout")).toBeTruthy(),
+      );
+      expect(mockLobby.selectCode).toHaveBeenCalledWith("4KQ928");
+    },
+  );
+  it("an Online code never starts the radio", async () => {
+    mockCloud.preview.mockResolvedValue({ ok: true, value: preview });
+    const r = renderWithTheme(<TogetherJoinContainer />);
+    type(r);
+    await waitFor(() => expect(r.getByText("Join this workout")).toBeTruthy());
+    expect(mockLobby.browse).not.toHaveBeenCalled();
+  });
+  it.each([
+    ["network", offline],
+    ["timeout", offline],
+    ["not_found", notFound],
+  ] as const)(
+    "says so only when the search ends without it (%s)",
+    async (code, copy) => {
+      miss(code);
+      const r = renderWithTheme(<TogetherJoinContainer />);
+      jest.useFakeTimers();
+      try {
+        type(r);
+        await act(async () => {});
+        await act(async () => {
+          jest.advanceTimersByTime(29_000);
+        });
+        expect(r.queryByText(copy)).toBeNull();
+        // The screen stays usable meanwhile: a scan or another code still works.
+        expect(
+          r.getByRole("button", { name: "Continue" }).props.accessibilityState
+            ?.disabled,
+        ).not.toBe(true);
+        publish({ searching: false });
+        await act(async () => {});
+        expect(r.getByText(copy)).toBeTruthy();
+      } finally {
+        jest.useRealTimers();
+      }
+    },
+  );
+  it.each(["idle", "unavailable", "browsing"])(
+    "starts a search of its own from %s when none is running",
+    async (phase) => {
+      miss("network");
+      const r = renderWithTheme(<TogetherJoinContainer />);
+      publish({ phase, searching: false, error: "discovery_failed" });
+      type(r);
+      await waitFor(() => expect(mockLobby.browse).toHaveBeenCalledTimes(1));
+    },
+  );
+  it("uses the search already running, or still starting, instead of a second", async () => {
+    miss("network");
+    let begun!: () => void;
+    mockLobby.browse.mockImplementation(async () => {
+      publish({ phase: "preparing" });
+      await new Promise<void>((r) => (begun = r));
+      publish({ phase: "browsing", searching: true, discovered: [] });
+    });
+    const r = renderWithTheme(<TogetherJoinContainer />);
+    findNearby(r);
+    type(r);
+    await act(async () => {});
+    await act(async () => begun());
+    type(r);
+    await act(async () => {});
+    expect(mockLobby.browse).toHaveBeenCalledTimes(1);
+    publish({ discovered: [host] });
+    await waitFor(() => expect(r.getByText("Join this workout")).toBeTruthy());
+  });
+  it.each([
+    ["permission_denied", /Wi-Fi is off/],
+    ["nearby_unavailable", /Wi-Fi is off/],
+    ["paid-required", /qualifying paid subscription/],
+  ])(
+    "a search that cannot start (%s) gives its own reason, not a code miss",
+    async (error, copy) => {
+      miss("not_found");
+      mockLobby.browse.mockImplementation(async () =>
+        publish({ phase: "unavailable", error }),
+      );
+      const r = renderWithTheme(<TogetherJoinContainer />);
+      type(r);
+      await waitFor(() => expect(r.getByText(copy)).toBeTruthy());
+      expect(r.getByText("Can’t search nearby")).toBeTruthy();
+      expect(r.queryByText(notFound)).toBeNull();
+    },
+  );
+  it("a running search that fails gives its own reason too", async () => {
+    miss("not_found");
+    const r = renderWithTheme(<TogetherJoinContainer />);
+    findNearby(r);
+    type(r);
+    await act(async () => {});
+    publish({
+      phase: "unavailable",
+      error: "nearby_unavailable",
+      searching: undefined,
+    });
+    await act(async () => {});
+    expect(r.getByText(/Wi-Fi is off/)).toBeTruthy();
+    expect(r.queryByText(notFound)).toBeNull();
+  });
+  it.each(["leaving the screen", "changing account"])(
+    "%s stops the radio and says nothing",
+    async (how) => {
+      miss("not_found");
+      const r = renderWithTheme(<TogetherJoinContainer />);
+      type(r);
+      await waitFor(() => expect(mockLobby.browse).toHaveBeenCalledTimes(1));
+      if (how === "leaving the screen") mockFocused = false;
+      else mockUser = "other";
+      r.rerender(<TogetherJoinContainer />);
+      await act(async () => {});
+      expect(mockLobby.cancel).toHaveBeenCalledTimes(1);
+      expect(mockLobby.browse).toHaveBeenCalledTimes(1);
+      expect(r.queryByText(notFound)).toBeNull();
+    },
+  );
+  it("leaving while the search is still starting stops it", async () => {
+    miss("network");
+    mockLobby.browse.mockImplementation(() => {
+      publish({ phase: "preparing" });
+      return new Promise<void>(() => {});
+    });
+    const r = renderWithTheme(<TogetherJoinContainer />);
+    type(r);
+    await waitFor(() => expect(mockLobby.browse).toHaveBeenCalledTimes(1));
+    r.unmount();
+    expect(mockLobby.cancel).toHaveBeenCalledTimes(1);
+  });
+  it("leaving while the code is checked never starts the radio", async () => {
+    let answer!: (value: unknown) => void;
+    mockCloud.preview.mockReturnValue(new Promise((r) => (answer = r)));
+    const r = renderWithTheme(<TogetherJoinContainer />);
+    type(r);
+    await waitFor(() => expect(mockCloud.preview).toHaveBeenCalled());
+    mockFocused = false;
+    r.rerender(<TogetherJoinContainer />);
+    await act(async () =>
+      answer({
+        ok: false,
+        error: { kind: "api", code: "network", message: "no" },
+      }),
+    );
+    expect(mockLobby.browse).not.toHaveBeenCalled();
+  });
+  it("editing the code drops the wait: its host is listed, not opened", async () => {
+    miss("network");
+    const r = renderWithTheme(<TogetherJoinContainer />);
+    type(r);
+    await waitFor(() => expect(mockLobby.browse).toHaveBeenCalledTimes(1));
+    fireEvent.changeText(r.getByLabelText("Session code"), "4KQ-92");
+    publish({ discovered: [host] });
+    await act(async () => {});
+    expect(mockLobby.selectCode).not.toHaveBeenCalled();
+    expect(r.getByText("Brad Evans")).toBeTruthy();
+  });
+});
 it("a row picked after a code miss opens its card without the miss (TestFlight 31 Oct)", async () => {
   mockCloud.preview.mockResolvedValue({
     ok: false,
@@ -1010,6 +1218,8 @@ it("a row picked after a code miss opens its card without the miss (TestFlight 3
   publish({ searching: false });
   fireEvent.changeText(r.getByLabelText("Session code"), "ZZZ-ZZZ");
   fireEvent.press(r.getByText("Continue"));
+  await waitFor(() => expect(mockLobby.browse).toHaveBeenCalledTimes(2));
+  publish({ searching: false });
   await waitFor(() =>
     expect(r.getByText(/Couldn’t find that code/)).toBeTruthy(),
   );

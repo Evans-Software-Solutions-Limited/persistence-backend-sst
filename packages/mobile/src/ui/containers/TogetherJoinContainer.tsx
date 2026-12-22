@@ -188,6 +188,10 @@ export function TogetherJoinContainer() {
   const [nearby, setNearby] = useState(false);
   const nearbyRef = useRef(nearby);
   nearbyRef.current = nearby;
+  /** A Nearby search that is still starting (access check, permission prompt). */
+  const starting = useRef<Promise<void> | undefined>(undefined);
+  /** The typed code still waiting on a search; anything else the athlete does replaces it. */
+  const codeWait = useRef(0);
   const [elapsed, setElapsed] = useState(0);
   const [partners, setPartners] = useState<Record<string, Partner>>({});
   const [online, setOnline] = useState<PartnerOnlineSession[]>([]);
@@ -229,6 +233,9 @@ export function TogetherJoinContainer() {
     setScanning(false);
     setCode("");
     setNotice("");
+    // At once, not on the next render: the focus effect below runs first, and
+    // the next account has not asked for Nearby.
+    nearbyRef.current = false;
     setNearby(false);
     setTarget(null);
     setJoining(false);
@@ -273,6 +280,7 @@ export function TogetherJoinContainer() {
     if (!mounted.current || !userId || !gate.allowed || lock.current) return;
     const isCurrent = current(scope.current, generation.current);
     lock.current = true;
+    codeWait.current++;
     setBusy(true);
     setNotice("");
     void Promise.resolve()
@@ -330,6 +338,17 @@ export function TogetherJoinContainer() {
       })
       .catch(() => {});
   }, [cloud, userId]);
+  const browseNearby = useCallback(() => {
+    codeWait.current++;
+    const started: Promise<void> = lobby!
+      .browse()
+      .catch(() => {})
+      .finally(() => {
+        if (starting.current === started) starting.current = undefined;
+      });
+    starting.current = started;
+    return started;
+  }, [lobby]);
   /**
    * Refreshes partners' Online sessions and, once the athlete has chosen
    * Nearby, searches nearby too; the controller stops the radio at 30 s.
@@ -350,14 +369,19 @@ export function TogetherJoinContainer() {
       }
       void loadOnline();
       if (pull) setRefreshing(true);
-      void lobby
-        .browse()
-        .catch(() => {})
-        .finally(() => {
-          if (isCurrent() && pull) setRefreshing(false);
-        });
+      void browseNearby().finally(() => {
+        if (isCurrent() && pull) setRefreshing(false);
+      });
     },
-    [userId, gate.allowed, blocked, lobby, loadPartnerNames, loadOnline],
+    [
+      userId,
+      gate.allowed,
+      blocked,
+      lobby,
+      loadPartnerNames,
+      loadOnline,
+      browseNearby,
+    ],
   );
   const searchRef = useRef(search);
   searchRef.current = search;
@@ -375,8 +399,10 @@ export function TogetherJoinContainer() {
         searchRef.current();
       return () => {
         focused.current = false;
-        if (lobby?.getSnapshot().phase === "browsing")
-          void lobby.cancel().catch(() => {});
+        codeWait.current++;
+        // A search still starting would otherwise turn the radio on later.
+        if (starting.current || lobby?.getSnapshot().phase === "browsing")
+          void lobby?.cancel().catch(() => {});
       };
       // Focus owns the search; param-driven entries select instead.
       // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -413,20 +439,45 @@ export function TogetherJoinContainer() {
         });
         return;
       }
+      // Timed out is offline too: the server never said the code is unknown.
+      const miss =
+        preview &&
+        !preview.ok &&
+        ["network", "timeout"].includes(preview.error.code)
+          ? "code-offline"
+          : "code-not-found";
+      if (!nearbyCodes) throw new Error(miss);
+      // Left the screen while the code was checked: the radio stays off.
+      if (!focused.current) return;
+      const s = lobby!.getSnapshot();
+      if (s.phase !== "browsing" || !s.searching) {
+        // Not an Online code, and nothing is searching: only now does the
+        // radio start (PER-249). The search may take its whole 30 s, so the
+        // screen is not locked while it runs.
+        const search = starting.current ?? browseNearby();
+        setNearby(true);
+        const wait = ++codeWait.current;
+        void search
+          .then(() => nearbyFinds(lobby!, typed))
+          .then((found) => {
+            if (!isCurrent() || wait !== codeWait.current) return;
+            if (found) run(nearby);
+            // A search that failed says why on its own card.
+            else if (lobby!.getSnapshot().phase !== "unavailable")
+              setNotice(codeCopy(miss)!);
+          });
+        return;
+      }
       // The search may still be verifying the host that owns this code: a
       // Nearby code is unknown to the server, so "not found" must wait for
       // the search to finish. Saying it earlier showed "Couldn’t find that
       // code" while the search was finding that very host (TestFlight 31 Oct).
-      if (nearbyCodes && (await nearbyFinds(lobby!, typed))) {
-        if (!isCurrent()) return;
-        return nearby();
-      }
-      if (!isCurrent()) return;
-      throw new Error(
-        preview && !preview.ok && preview.error.code === "network"
-          ? "code-offline"
-          : "code-not-found",
-      );
+      const found = await nearbyFinds(lobby!, typed, NEARBY_CODE_WAIT_MS);
+      if (!isCurrent() || !focused.current) return;
+      if (found) return nearby();
+      // A search that failed says why on its own card.
+      if (lobby!.getSnapshot().phase === "unavailable") return;
+      throw new Error(miss);
     }
     // Nearby off: anything that is not a code or an Online link is not a session.
     if (!TOGETHER_NEARBY_ENABLED && !text.includes("://"))
@@ -903,7 +954,10 @@ export function TogetherJoinContainer() {
   return (
     <TogetherJoinPresenter
       code={code}
-      onCode={setCode}
+      onCode={(value) => {
+        codeWait.current++;
+        setCode(value);
+      }}
       onContinue={() => run((isCurrent) => select(code, isCurrent))}
       onScan={scan}
       scanner={camera}
@@ -927,6 +981,7 @@ export function TogetherJoinContainer() {
         if (found) {
           // A row the search found starts clean: an earlier "Couldn’t find
           // that code" must not ride onto its Join this workout card.
+          codeWait.current++;
           setNotice("");
           setCold(false);
           setTarget({ kind: "online-session", ...found });
@@ -960,17 +1015,22 @@ function nearbyHasCode(lobby: TogetherLobbyPort, code: string): boolean {
   return (lobby.getSnapshot().discovered ?? []).some((d) => d.code === code);
 }
 /**
- * Resolves true once the running nearby search verifies a host with this
- * code, false when the search ends (30 s, cancelled or failed) without one.
- */
-/**
  * How long a typed code waits for the running nearby search to verify its
  * host before "not found" is said. A host in range is verified within a few
  * seconds; waiting out the whole 30 s search locked the Join screen on a
  * mistyped code (Inspector, #522).
  */
 export const NEARBY_CODE_WAIT_MS = 8_000;
-function nearbyFinds(lobby: TogetherLobbyPort, code: string): Promise<boolean> {
+/**
+ * Resolves true once the running nearby search verifies a host with this
+ * code, false when the search ends (30 s, cancelled or failed) without one,
+ * or after `limit`.
+ */
+function nearbyFinds(
+  lobby: TogetherLobbyPort,
+  code: string,
+  limit?: number,
+): Promise<boolean> {
   return new Promise((resolve) => {
     let unsubscribe: (() => void) | undefined;
     let done = false;
@@ -988,10 +1048,10 @@ function nearbyFinds(lobby: TogetherLobbyPort, code: string): Promise<boolean> {
       if (!found && s.phase === "browsing" && s.searching) return;
       finish(found);
     };
-    const timer = setTimeout(
-      () => finish(nearbyHasCode(lobby, code)),
-      NEARBY_CODE_WAIT_MS,
-    );
+    const timer =
+      limit === undefined
+        ? undefined
+        : setTimeout(() => finish(nearbyHasCode(lobby, code)), limit);
     unsubscribe = lobby.subscribe(check);
     check();
   });

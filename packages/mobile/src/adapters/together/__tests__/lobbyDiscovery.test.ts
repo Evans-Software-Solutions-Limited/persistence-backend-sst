@@ -749,6 +749,114 @@ describe("bounded anonymous network browser lifecycle", () => {
       reply("p4", pin, now, 4);
       expect(native.disconnect).toHaveBeenLastCalledWith("p4");
     });
+    describe("once a session is picked, no other host is probed (Inspector, #701)", () => {
+      const refuse = () =>
+        jest
+          .mocked(native.connect)
+          .mockRejectedValueOnce(new Error("connect_failed"));
+      const found = (endpointId: string, lobbyId: string) =>
+        emit({ type: "discovered", endpointId, lobbyId });
+      /** Host A ("one") verified, with its connection kept. */
+      const holdA = async () => {
+        discover("one");
+        await settle();
+        connect("pa");
+        reply("pa");
+        await settle();
+      };
+      it("a stale host's retry leaves the picked host's connection open for the join", async () => {
+        await browser.start();
+        refuse();
+        found("two", other.sessionId);
+        await settle();
+        await holdA();
+        browser.select(pin.sessionId);
+        jest.mocked(native.connect).mockClear();
+        jest.advanceTimersByTime(PROBE_RETRY_MS * 3);
+        await settle();
+        expect(native.connect).not.toHaveBeenCalled();
+        expect(native.disconnect).not.toHaveBeenCalled();
+        expect(browser.handOver()).toEqual({
+          endpointIds: ["one"],
+          peerId: "pa",
+        });
+      });
+      it("the picked host's own retry still runs", async () => {
+        await browser.start();
+        refuse();
+        discover("one");
+        await settle();
+        browser.select(pin.sessionId);
+        jest.advanceTimersByTime(PROBE_RETRY_MS);
+        expect(native.connect).toHaveBeenCalledTimes(2);
+        connect("pa");
+        reply("pa");
+        await settle();
+        expect(browser.handOver()).toEqual({
+          endpointIds: ["one"],
+          peerId: "pa",
+        });
+      });
+      it("another host's slow connection is closed when it opens, not probed", async () => {
+        await browser.start();
+        discover("one");
+        found("two", other.sessionId);
+        connect("pa");
+        reply("pa", pin, now);
+        await settle();
+        expect(native.connect).toHaveBeenLastCalledWith("two");
+        jest.advanceTimersByTime(5000);
+        browser.select(pin.sessionId);
+        jest.mocked(native.send).mockClear();
+        connect("pb");
+        await settle();
+        expect(native.send).not.toHaveBeenCalled();
+        expect(native.disconnect).toHaveBeenLastCalledWith("pb");
+        expect(browser.handOver()).toEqual({ endpointIds: ["one"] });
+      });
+      it("another host still connecting is closed when it opens, not probed", async () => {
+        await browser.start();
+        found("two", other.sessionId);
+        browser.select(pin.sessionId);
+        connect("pb");
+        await settle();
+        expect(native.send).not.toHaveBeenCalled();
+        expect(native.disconnect).toHaveBeenCalledWith("pb");
+      });
+      it("a host waiting for the partner list is not probed again when it loads", async () => {
+        let load!: (ids: string[]) => void;
+        browser = new TogetherLobbyBrowser({
+          native,
+          trustedKeys,
+          randomBytes,
+          now: () => now,
+          onChange: changes,
+          onError: errors,
+          friends: {
+            ids: () => new Promise((resolve) => (load = resolve)),
+            proof: async () => null,
+          },
+        });
+        await browser.start();
+        found("two", other.sessionId);
+        connect("pb");
+        const sent = JSON.parse(
+          jest.mocked(native.send).mock.calls.at(-1)![1],
+        ).nonce;
+        emit({ type: "frame", peerId: "pb", frame: friendsHint(sent, id(1)) });
+        await settle();
+        await holdA();
+        browser.select(pin.sessionId);
+        jest.mocked(native.connect).mockClear();
+        load([id(1)]);
+        await settle();
+        expect(native.connect).not.toHaveBeenCalled();
+        expect(browser.handOver()).toEqual({
+          endpointIds: ["one"],
+          peerId: "pa",
+        });
+      });
+    });
     it("a probe of another host still running when a session is picked is closed when it answers", async () => {
       await browser.start();
       emit({ type: "discovered", endpointId: "two", lobbyId: other.sessionId });

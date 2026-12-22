@@ -395,7 +395,7 @@ export class TogetherLobbyBrowser {
         return;
       this.seen.add(event.endpointId);
       this.endpoints.set(event.endpointId, event.lobbyId);
-      if (this.selected && event.lobbyId !== this.selected) return;
+      if (!this.wanted(event.lobbyId)) return;
       this.queue.push({
         endpointId: event.endpointId,
         sessionId: event.lobbyId,
@@ -421,6 +421,7 @@ export class TogetherLobbyBrowser {
         !this.active &&
         !event.incoming &&
         late &&
+        this.wanted(late.sessionId) &&
         this.endpoints.has(late.endpointId)
       ) {
         // The slow probe's socket has finally connected: probe it now.
@@ -441,6 +442,10 @@ export class TogetherLobbyBrowser {
         return;
       }
       active.peerId = event.peerId;
+      if (!this.wanted(active.sessionId)) {
+        void this.finish(active);
+        return;
+      }
       this.send(
         active,
         JSON.stringify({ kind: "together-probe-v1", nonce: active.nonce }),
@@ -506,8 +511,16 @@ export class TogetherLobbyBrowser {
       } else this.fatal(event.code);
     }
   }
+  /** Once a session is picked, only its host may be probed. */
+  private wanted(sessionId: string) {
+    return !this.selected || sessionId === this.selected;
+  }
   private next() {
     if (!this.running || this.active || this.finishing || this.reserved) return;
+    // Every probe starts here, whatever queued it (a retry, a refresh, a
+    // partner step that landed late): another host's would close the picked
+    // host's connection to make room for its own.
+    this.queue = this.queue.filter((item) => this.wanted(item.sessionId));
     const endpoint = this.queue.shift();
     if (!endpoint) {
       this.settled();
@@ -597,11 +610,6 @@ export class TogetherLobbyBrowser {
     clearTimeout(this.deadline);
     this.active = undefined;
     this.held = { endpointId: active.endpointId, peerId: active.peerId! };
-    if (this.selected && active.sessionId !== this.selected) {
-      this.held = undefined;
-      void this.close(active.peerId!);
-      return;
-    }
     this.next();
   }
   /** The kept connection ended: an older host closes it right after its summary. */
@@ -645,6 +653,10 @@ export class TogetherLobbyBrowser {
       this.held = undefined;
       void this.close(held.peerId);
     }
+    // One still connecting is closed when it opens.
+    const active = this.active;
+    if (active?.peerId && active.sessionId !== sessionId)
+      void this.finish(active);
   }
   /** Resolves once no probe is using the connection. */
   whenIdle(): Promise<void> {
