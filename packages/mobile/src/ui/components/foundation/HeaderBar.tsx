@@ -36,7 +36,13 @@ export const HEADER_MAX_FONT_SCALE = 1.3;
 /** Athlete mode is cyan, coach mode violet. */
 export type HeaderAccent = "primary" | "trainer";
 
-export type HeaderTab = { id: string; label: string; testID?: string };
+export type HeaderTab = {
+  id: string;
+  label: string;
+  /** A count beside the label; hidden at 0. `label` is what it's read as. */
+  badge?: { count: number; label: string };
+  testID?: string;
+};
 
 export type HeaderTabsProps = {
   tabs: readonly HeaderTab[];
@@ -232,16 +238,19 @@ export function HeaderTabs({
     >
       {tabs.map((tab) => {
         const selected = tab.id === value;
+        const badge = tab.badge && tab.badge.count > 0 ? tab.badge : null;
         return (
           <Pressable
             key={tab.id}
             onPress={() => onChange(tab.id)}
             accessibilityRole="tab"
-            accessibilityLabel={tab.label}
+            accessibilityLabel={
+              badge ? `${tab.label}, ${badge.label}` : tab.label
+            }
             accessibilityState={{ selected }}
             hitSlop={{ left: gap / 2, right: gap / 2 }}
             testID={tab.testID}
-            style={{ justifyContent: "center" }}
+            style={{ flexDirection: "row", alignItems: "center", gap: 5 }}
           >
             <Text
               fontFamily="$body"
@@ -254,6 +263,12 @@ export function HeaderTabs({
             >
               {tab.label}
             </Text>
+            {badge ? (
+              <CountBadge
+                count={badge.count}
+                testID={tab.testID ? `${tab.testID}-badge` : undefined}
+              />
+            ) : null}
             {selected ? (
               <View
                 position="absolute"
@@ -266,6 +281,99 @@ export function HeaderTabs({
                   accent === "trainer" ? "$accentTrainer" : "$primary"
                 }
                 testID={tab.testID ? `${tab.testID}-underline` : undefined}
+              />
+            ) : null}
+          </Pressable>
+        );
+      })}
+    </View>
+  );
+}
+
+/** Red unread count (canvas `.badge` / `.cbad`), capped at "99+". */
+function CountBadge({ count, testID }: { count: number; testID?: string }) {
+  return (
+    <View
+      minWidth={16}
+      height={16}
+      borderRadius={4}
+      paddingHorizontal={4}
+      backgroundColor="$error"
+      alignItems="center"
+      justifyContent="center"
+      testID={testID}
+    >
+      <Text
+        fontFamily="$body"
+        fontWeight="700"
+        fontSize={9}
+        lineHeight={16}
+        color="$bg"
+        allowFontScaling={false}
+      >
+        {count > 99 ? "99+" : String(count)}
+      </Text>
+    </View>
+  );
+}
+
+/**
+ * A second level of tabs under the header (canvas `.sub2`, Train › Library):
+ * smaller, and grey rather than the mode's colour, so they read as belonging
+ * to the header tab above.
+ */
+export function SubTabs({
+  tabs,
+  value,
+  onChange,
+  accessibilityLabel,
+  testID,
+}: Omit<HeaderTabsProps, "accent">) {
+  return (
+    <View
+      height={39}
+      flexDirection="row"
+      alignItems="stretch"
+      gap={18}
+      paddingHorizontal={16}
+      borderBottomWidth={1}
+      borderBottomColor="rgba(255,255,255,0.06)"
+      accessibilityRole="tablist"
+      accessibilityLabel={accessibilityLabel}
+      testID={testID}
+    >
+      {tabs.map((tab) => {
+        const selected = tab.id === value;
+        return (
+          <Pressable
+            key={tab.id}
+            onPress={() => onChange(tab.id)}
+            accessibilityRole="tab"
+            accessibilityLabel={tab.label}
+            accessibilityState={{ selected }}
+            hitSlop={{ left: 9, right: 9, bottom: 6 }}
+            testID={tab.testID}
+            style={{ justifyContent: "center" }}
+          >
+            <Text
+              fontFamily="$body"
+              fontWeight="500"
+              fontSize={13}
+              lineHeight={18}
+              color={selected ? "$text2" : "$text3"}
+              numberOfLines={1}
+              maxFontSizeMultiplier={HEADER_MAX_FONT_SCALE}
+            >
+              {tab.label}
+            </Text>
+            {selected ? (
+              <View
+                position="absolute"
+                left={0}
+                right={0}
+                bottom={-1}
+                height={1.5}
+                backgroundColor="$text2"
               />
             ) : null}
           </Pressable>
@@ -376,29 +484,11 @@ export function HeaderIconButton({
       <View width={42} height={44} alignItems="center" justifyContent="center">
         <Icon size={20} color={NEUTRAL_HEX.text2} strokeWidth={1.75} />
         {badge > 0 ? (
-          <View
-            position="absolute"
-            top={7}
-            right={5}
-            minWidth={16}
-            height={16}
-            borderRadius={4}
-            paddingHorizontal={4}
-            backgroundColor="$error"
-            alignItems="center"
-            justifyContent="center"
-            testID={testID ? `${testID}-badge` : undefined}
-          >
-            <Text
-              fontFamily="$body"
-              fontWeight="700"
-              fontSize={9}
-              lineHeight={16}
-              color="$bg"
-              allowFontScaling={false}
-            >
-              {badge > 99 ? "99+" : String(badge)}
-            </Text>
+          <View position="absolute" top={7} right={5}>
+            <CountBadge
+              count={badge}
+              testID={testID ? `${testID}-badge` : undefined}
+            />
           </View>
         ) : null}
       </View>

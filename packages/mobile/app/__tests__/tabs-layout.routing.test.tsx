@@ -45,9 +45,6 @@ jest.mock("@/ui/hooks/useChat", () => ({
   useChatThreads: () => ({ threads: [] }),
 }));
 jest.mock("@/ui/hooks/useChatSession", () => ({ useChatSession: () => {} }));
-jest.mock("@/ui/hooks/useAthleteForms", () => ({
-  useAthleteForms: () => ({ data: null, requests: [], locals: [] }),
-}));
 const mockCoaches = { coaches: [{ relationshipId: "r-1" }] };
 jest.mock("@/ui/hooks/useMyCoaches", () => ({
   useMyCoaches: () => mockCoaches,
@@ -82,6 +79,12 @@ import { useUserMode } from "../../src/state/user-mode";
 import TabsLayout from "../(app)/(tabs)/_layout";
 // eslint-disable-next-line import/first
 import ProgramsTab from "../(app)/(tabs)/programs";
+// eslint-disable-next-line import/first
+import CoachTab from "../(app)/(tabs)/coach";
+// eslint-disable-next-line import/first
+import MessagesTab from "../(app)/(tabs)/messages";
+// eslint-disable-next-line import/first
+import { useTrainSegment } from "../../src/ui/hooks/useTrainSegment";
 
 const metrics = {
   frame: { x: 0, y: 0, width: 390, height: 844 },
@@ -112,10 +115,11 @@ const TREE = {
   "(app)/(tabs)/you": page("you"),
   "(app)/(tabs)/train": page("train"),
   "(app)/(tabs)/fuel": page("fuel"),
-  "(app)/(tabs)/coach": page("coach"),
+  "(app)/(tabs)/coach": CoachTab,
   "(app)/(tabs)/clients": page("clients"),
   "(app)/(tabs)/library": page("library"),
-  "(app)/(tabs)/messages": page("messages"),
+  "(app)/(tabs)/messages": MessagesTab,
+  "(app)/chat/index": page("messages"),
   "(app)/(tabs)/programs": ProgramsTab,
 };
 
@@ -143,11 +147,11 @@ it("switches tabs from the bar", async () => {
 it("a tab tap opens the tab without the params of an earlier link", async () => {
   setMode("athlete");
   const app = await renderRouter(TREE, { initialUrl: "/" });
-  await act(async () => router.push("/coach?sessionId=s-1"));
+  await act(async () => router.push("/train?sessionId=s-1"));
   expect(app.getSearchParams()).toEqual({ sessionId: "s-1" });
   await tap("index");
-  await tap("coach");
-  expect(app.getPathname()).toBe("/coach");
+  await tap("train");
+  expect(app.getPathname()).toBe("/train");
   expect(app.getSearchParams()).toEqual({});
 });
 
@@ -156,6 +160,48 @@ it("the hidden Programs route still lands on Library → Programmes", async () =
   const app = await renderRouter(TREE, { initialUrl: "/programs" });
   expect(app.getPathname()).toBe("/library");
   expect(app.getSearchParams()).toEqual({ segment: "programmes" });
+});
+
+it("the old athlete Coach tab opens Train › Plan, keeping what the link named", async () => {
+  setMode("athlete");
+  useTrainSegment.getState().setSegment("Exercises");
+  const app = await renderRouter(TREE, {
+    initialUrl: "/coach?coachId=r-1&nav=7&sessionId=s-1",
+  });
+  expect(app.getPathname()).toBe("/train");
+  expect(app.getSearchParams()).toEqual({
+    coachId: "r-1",
+    nav: "7",
+    sessionId: "s-1",
+  });
+  expect(useTrainSegment.getState().segment).toBe("Training");
+  // And again from another tab, with the redirect already mounted.
+  await tap("index");
+  useTrainSegment.getState().setSegment("Gyms");
+  await act(async () => router.push("/coach?sessionId=s-2"));
+  expect(app.getPathname()).toBe("/train");
+  expect(app.getSearchParams()).toMatchObject({ sessionId: "s-2" });
+  expect(useTrainSegment.getState().segment).toBe("Training");
+});
+
+it("a coach following an old Coach-tab link lands on Today", async () => {
+  setMode("coach");
+  const app = await renderRouter(TREE, { initialUrl: "/coach" });
+  expect(app.getPathname()).toBe("/");
+});
+
+it("the old Messages tab opens the Messages page, with Today to go back to", async () => {
+  setMode("coach");
+  const app = await renderRouter(TREE, { initialUrl: "/messages" });
+  expect(app.getPathname()).toBe("/chat");
+  await act(async () => router.back());
+  expect(app.getPathname()).toBe("/");
+});
+
+it("an athlete following an old Messages link lands on Home", async () => {
+  setMode("athlete");
+  const app = await renderRouter(TREE, { initialUrl: "/messages" });
+  expect(app.getPathname()).toBe("/");
 });
 
 it("leaves a tab the new mode does not have for Home", async () => {

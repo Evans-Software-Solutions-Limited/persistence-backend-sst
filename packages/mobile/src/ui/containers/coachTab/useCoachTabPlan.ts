@@ -29,7 +29,6 @@ import { useCacheRevision } from "@/ui/hooks/useCacheRevision";
 import { useClientRelationships } from "@/ui/hooks/useClientRelationships";
 import { useNutritionPlans } from "@/ui/hooks/useNutritionPlans";
 import { useTrainingLog } from "@/ui/hooks/useTrainingLog";
-import { useTrainSegment } from "@/ui/hooks/useTrainSegment";
 
 /** How far back the training log is read for workouts done offline (as Train). */
 const RECENT_DAYS = 14;
@@ -214,13 +213,16 @@ export function useCoachTabPlan(input: {
     [refreshRelationships, refreshPlans],
   );
 
-  // Train → Training, where Next and Start live (C2f).
+  // The whole programme, read-only. Next and Start are on this page already
+  // (PER-242: the row used to open Train, which is now where it sits).
+  const programId =
+    source.state === "known"
+      ? (source.value?.programme.programId ?? null)
+      : null;
   const onOpenProgramme = useCallback(() => {
-    const train = useTrainSegment.getState();
-    train.setPendingSegment("Training");
-    train.setSegment("Training");
-    router.push("/(app)/(tabs)/train" as never);
-  }, [router]);
+    if (!programId) return;
+    router.push(`/(app)/programs/view/${programId}` as never);
+  }, [router, programId]);
 
   // Fuel → Plan on this coach's plan (a waiting one opens its C6 sheet there).
   const planId = fromCoach?.plan.id ?? null;

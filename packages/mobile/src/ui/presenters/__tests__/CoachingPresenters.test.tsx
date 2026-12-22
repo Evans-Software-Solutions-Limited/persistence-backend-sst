@@ -383,13 +383,14 @@ describe("CoachTabPresenter — PER-180 (C2e / C10p)", () => {
   const flat = (style: unknown): Record<string, unknown> =>
     (StyleSheet.flatten(style as never) ?? {}) as Record<string, unknown>;
 
-  it("orders the tab as the canvas: header, To fill in, message, Done, then sessions, plan, resources, sharing", () => {
+  it("orders the tab as the canvas: header, To fill in, message, Done, then sessions, training, plan, resources, sharing", () => {
     const ORDER = [
       "coach-tab-header",
       "slot-to-fill",
       "slot-message",
       "slot-done",
       "slot-sessions",
+      "slot-training",
       "coach-tab-plan",
       "coach-tab-resources",
       "slot-sharing",
@@ -401,6 +402,7 @@ describe("CoachTabPresenter — PER-180 (C2e / C10p)", () => {
         messages={<RNView testID="slot-message" />}
         formsDone={<RNView testID="slot-done" />}
         sessions={<RNView testID="slot-sessions" />}
+        training={<RNView testID="slot-training" />}
         plan={{ programme: null, mealPlan: null, note: "Nothing yet." }}
         resources={[]}
         onOpenResource={jest.fn()}

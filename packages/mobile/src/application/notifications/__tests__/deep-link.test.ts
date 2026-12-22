@@ -225,17 +225,17 @@ it.each([null, "persistencemobile-staging://profile", "/(app)/(tabs)/you"])(
   },
 );
 
-it("PER-144: a session push opens the Coach tab on that session", () => {
+it("PER-144: a session push opens Train › Plan on that session", () => {
   expect(resolveNotificationRoute(null, "coach_session", "s 1")).toBe(
-    "/(app)/(tabs)/coach?sessionId=s%201",
+    "/(app)/(tabs)/train?sessionId=s%201",
   );
-  // Without its id it still opens the Coach tab.
+  // Without its id it still opens Plan.
   expect(resolveNotificationRoute(null, "coach_session", null)).toBe(
-    "/(app)/(tabs)/coach",
+    "/(app)/(tabs)/train",
   );
   // The resolved route passes through a second resolve (push tap path).
-  expect(resolveNotificationRoute("/(app)/(tabs)/coach?sessionId=s1")).toBe(
-    "/(app)/(tabs)/coach?sessionId=s1",
+  expect(resolveNotificationRoute("/(app)/(tabs)/train?sessionId=s1")).toBe(
+    "/(app)/(tabs)/train?sessionId=s1",
   );
 });
 

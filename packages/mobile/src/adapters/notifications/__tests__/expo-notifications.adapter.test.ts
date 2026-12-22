@@ -704,7 +704,7 @@ it.each(["notification_type", "type"])(
 );
 
 describe("PER-144 session pushes", () => {
-  it("open the session in the Coach tab, warm and cold (killed app)", async () => {
+  it("open the session in Train › Plan, warm and cold (killed app)", async () => {
     const push = response({
       notification_type: "coach_session",
       action: "moved",
@@ -718,24 +718,24 @@ describe("PER-144 session pushes", () => {
     callback(push);
     expect(listener).toHaveBeenCalledWith({
       id: push.notification.request.identifier,
-      deepLink: "/(app)/(tabs)/coach?sessionId=s-1",
+      deepLink: "/(app)/(tabs)/train?sessionId=s-1",
     });
     jest
       .mocked(Notifications.getLastNotificationResponseAsync)
       .mockResolvedValueOnce(push);
     await expect(adapter.getLastNotificationResponse()).resolves.toEqual({
       id: push.notification.request.identifier,
-      deepLink: "/(app)/(tabs)/coach?sessionId=s-1",
+      deepLink: "/(app)/(tabs)/train?sessionId=s-1",
     });
   });
 
-  it("without a session id, open the Coach tab", async () => {
+  it("without a session id, open Train › Plan", async () => {
     jest
       .mocked(Notifications.getLastNotificationResponseAsync)
       .mockResolvedValueOnce(response({ notification_type: "coach_session" }));
     await expect(adapter.getLastNotificationResponse()).resolves.toEqual({
       id: "notification-id",
-      deepLink: "/(app)/(tabs)/coach",
+      deepLink: "/(app)/(tabs)/train",
     });
   });
 });

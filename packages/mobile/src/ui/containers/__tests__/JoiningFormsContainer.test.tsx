@@ -1,4 +1,5 @@
 /** PER-130 — C10q: a coach's joining forms, in their order. */
+import { useTrainSegment } from "@/ui/hooks/useTrainSegment";
 import { act, fireEvent } from "@testing-library/react-native";
 import { InMemoryApiAdapter } from "@/adapters/api/__tests__/in-memory-api.adapter";
 import { InMemoryStorageAdapter } from "@/adapters/storage/__tests__/in-memory-storage.adapter";
@@ -141,7 +142,8 @@ describe("JoiningFormsContainer (C10q)", () => {
 
     mockRouter.canGoBack.mockReturnValue(false);
     fireEvent.press(utils.getByTestId("joining-later"));
-    expect(mockRouter.replace).toHaveBeenCalledWith("/(app)/(tabs)/coach");
+    expect(mockRouter.replace).toHaveBeenCalledWith("/(app)/(tabs)/train");
+    expect(useTrainSegment.getState().segment).toBe("Training");
   });
 
   it("nothing to show without joining forms", async () => {

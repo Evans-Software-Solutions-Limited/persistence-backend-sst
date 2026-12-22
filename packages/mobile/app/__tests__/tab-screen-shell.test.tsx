@@ -52,8 +52,8 @@ jest.mock("expo-router", () => {
 
 const TABS_DIR = join(__dirname, "../(app)/(tabs)");
 
-/** Draws nothing: sends an old link to the Library tab. */
-const REDIRECTS = ["programs"];
+/** Draw nothing: old tabs whose links go to their new place. */
+const REDIRECTS = ["programs", "coach", "messages"];
 
 const routes = readdirSync(TABS_DIR)
   .filter((file) => file.endsWith(".tsx") && !file.startsWith("_"))

@@ -60,6 +60,18 @@ function baseProps() {
 }
 
 describe("<TrainOverviewPresenter>", () => {
+  it("PER-242: inside a coach's page it adds no scroll area of its own", () => {
+    const refreshable = (embedded: boolean) => {
+      const view = renderWithTheme(
+        <TrainOverviewPresenter {...baseProps()} embedded={embedded} />,
+      );
+      expect(view.getByTestId("train-overview")).toBeTruthy();
+      return view.queryByTestId("train-overview-scroll") !== null;
+    };
+    expect(refreshable(false)).toBe(true);
+    expect(refreshable(true)).toBe(false);
+  });
+
   it("hides the programme card when there is no active programme", () => {
     const { queryByTestId, getByTestId } = renderWithTheme(
       <TrainOverviewPresenter {...baseProps()} />,

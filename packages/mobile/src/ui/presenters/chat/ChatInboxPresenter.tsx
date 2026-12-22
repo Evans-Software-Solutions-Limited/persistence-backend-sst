@@ -12,7 +12,7 @@ import {
 } from "@/domain/services/chat.service";
 
 /**
- * <ChatInboxPresenter> — the coach Messages tab (canvas C6c, PER-136,
+ * <ChatInboxPresenter> — the coach Messages page (canvas C6c, PER-136,
  * PER-192). The app header with New message (+), search, All / Unread
  * chips, then one row per client, newest first, each with its own avatar
  * tint; unread rows in bold with a violet count. A thread whose coaching
@@ -32,6 +32,7 @@ export type ChatInboxPresenterProps = {
   onFilter(f: InboxFilter): void;
   onOpen(channelId: string): void;
   onRefresh(): void;
+  onBack(): void;
   /** C6c +: start a message to a client. */
   onNewMessage(): void;
 };
@@ -197,9 +198,10 @@ function Row(p: { row: InboxRow; onPress(): void }) {
 export function ChatInboxPresenter(p: ChatInboxPresenterProps) {
   return (
     <ScreenShell
-      template="tab"
+      template="pushed"
       title="Messages"
-      actions={
+      onBack={p.onBack}
+      action={
         <HeaderIconButton
           icon={IconPlus}
           label="New message"

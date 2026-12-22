@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "expo-router";
 import { useGetHome } from "@/ui/hooks/useGetHome";
 import { useGetHabitConfig } from "@/ui/hooks/useGetHabitConfig";
@@ -17,11 +17,17 @@ import {
   withSyncTimes,
 } from "@/domain/services/programmeOrder.service";
 
+/** A coach, as Train › Plan knows them. */
+type PlanCoachRef = { trainerId: string; name: string };
+const NO_COACHES: readonly PlanCoachRef[] = [];
+
 /** How far back the training log is read for workouts done offline. */
 const RECENT_DAYS = 14;
 
 /**
- * <TrainOverviewContainer> — the Train hub's "Training" segment (M16). Wires the
+ * <TrainOverviewContainer> — the training part of Train › Plan (M16, PER-242):
+ * inside the coach's page while coached (`coach`), and the whole of Plan for a
+ * programme the athlete set themselves. Wires the
  * cache-first Home payload (active programme + today's training) into
  * <TrainOverviewPresenter>.
  *
@@ -39,7 +45,18 @@ const RECENT_DAYS = 14;
  * log; the sync layer notes when each reached the server). The server wins
  * on refresh.
  */
-export function TrainOverviewContainer() {
+export function TrainOverviewContainer({
+  coach,
+  otherCoaches = NO_COACHES,
+  pulls = 0,
+}: {
+  /** Shows this coach's work, inside a page that scrolls and refreshes. */
+  coach?: PlanCoachRef;
+  /** The athlete's other coaches: their programme isn't this coach's. */
+  otherCoaches?: readonly PlanCoachRef[];
+  /** Goes up each time the page around it is pulled to refresh. */
+  pulls?: number;
+} = {}) {
   const router = useRouter();
   const { api, storage } = useAdapters();
   const { session } = useAuth();
@@ -48,12 +65,22 @@ export function TrainOverviewContainer() {
 
   const home = useGetHome();
   const refreshHome = home.refresh;
-  const activeProgramme = home.data?.activeProgramme ?? null;
 
   const habitConfig = useGetHabitConfig();
   const relationships = useClientRelationships("active");
-  const activeRelationship = relationships.data[0] ?? null;
+  const activeRelationship =
+    (coach
+      ? relationships.data.find((r) => r.trainerId === coach.trainerId)
+      : relationships.data[0]) ?? null;
   const assignment = activeRelationship?.assignment ?? null;
+  // The relationship read is network-only; until it's here the cached Home
+  // payload stands in, unless its programme came from another coach.
+  const homeProgramme = home.data?.activeProgramme ?? null;
+  const homeIsOthers = otherCoaches.some(
+    (c) => c.name === homeProgramme?.assignedByName,
+  );
+  const activeProgramme = homeIsOthers ? null : homeProgramme;
+  const homeTraining = homeIsOthers ? null : home.data?.todaysTraining;
   const resolvedActiveProgramme = assignment
     ? assignment.activeProgramme
     : activeProgramme;
@@ -66,6 +93,14 @@ export function TrainOverviewContainer() {
   const onRefresh = useCallback(() => {
     void Promise.all([refreshHome(), refreshRelationships()]);
   }, [refreshHome, refreshRelationships]);
+
+  // The page around it was pulled to refresh.
+  const seenPulls = useRef(pulls);
+  useEffect(() => {
+    if (seenPulls.current === pulls) return;
+    seenPulls.current = pulls;
+    onRefresh();
+  }, [pulls, onRefresh]);
 
   // Kept-alive tab — refresh the active programme / today's training on
   // re-entry (skips the mount focus). Silent → no spinner flash.
@@ -91,8 +126,8 @@ export function TrainOverviewContainer() {
   }, []);
   const log = useTrainingLog(userId, recent);
   const rows = useMemo(
-    () => assignment?.upcomingWorkouts ?? home.data?.todaysTraining ?? [],
-    [assignment?.upcomingWorkouts, home.data?.todaysTraining],
+    () => assignment?.upcomingWorkouts ?? homeTraining ?? [],
+    [assignment?.upcomingWorkouts, homeTraining],
   );
   // When the shown read was requested, not when it arrived (#598).
   const readAt = useMemo(
@@ -197,6 +232,7 @@ export function TrainOverviewContainer() {
 
   return (
     <TrainOverviewPresenter
+      embedded={coach !== undefined}
       activeProgramme={resolvedActiveProgramme}
       todaysTraining={order.others}
       inOrder={order.inOrder}

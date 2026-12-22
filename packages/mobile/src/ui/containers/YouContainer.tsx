@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { ScrollViewInstance } from "react-native";
 import { useFocusEffect, useRouter } from "expo-router";
+import { trainPlanRoute } from "@/ui/navigation/trainPlan";
 import { useScrollToTopOnTabPress } from "@/ui/hooks/useScrollToTopOnTabPress";
 import { useAuth } from "@/ui/hooks/useAuth";
 import { useProfilePage } from "@/ui/hooks/useProfilePage";
@@ -474,15 +475,12 @@ export function YouContainer({
       error={null}
       onRefresh={onRefresh}
       onOpenSettings={openDrawer}
-      // Only once the coaching list is cached: before that the tab layout has
-      // no Coach tab, and its guard would bounce the tap to Home.
+      // Only once the coaching list is cached: before that
+      // Train › Plan has no coach to show.
       onOpenCoach={
         myCoaches.data === null
           ? undefined
-          : (id) =>
-              push(
-                `/(app)/(tabs)/coach?coachId=${encodeURIComponent(id)}&nav=${Date.now()}`,
-              )
+          : (id) => push(trainPlanRoute({ coachId: id }))
       }
       onOpenAcceptInvite={() => push("/(app)/accept-invite")}
       onOpenBadges={() => push("/(app)/achievements")}

@@ -186,6 +186,7 @@ describe("ChatInboxPresenter", () => {
         onFilter={jest.fn()}
         onOpen={jest.fn()}
         onRefresh={jest.fn()}
+        onBack={jest.fn()}
         onNewMessage={onNewMessage}
       />,
     );

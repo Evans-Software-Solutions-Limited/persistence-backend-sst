@@ -1,3 +1,4 @@
+import { useTrainSegment } from "@/ui/hooks/useTrainSegment";
 import { act, fireEvent, within } from "@testing-library/react-native";
 import { Alert } from "react-native";
 import { FROZEN } from "@/adapters/chat/__tests__/fake-chat.adapter";
@@ -545,8 +546,9 @@ describe("helpers", () => {
     });
     expect(linkRoute(p, "athlete")).toEqual({ pathname: "/(app)/(tabs)/fuel" });
     expect(linkRoute(f, "athlete")).toEqual({
-      pathname: "/(app)/(tabs)/coach",
+      pathname: "/(app)/(tabs)/train",
     });
+    expect(useTrainSegment.getState().pendingSegment).toBe("Training");
   });
 
   it("thread notices", () => {

@@ -417,7 +417,7 @@ describe("YouContainer", () => {
     mockProbe.last!.onOpenCoach!("rel 1");
     expect(mockPush).toHaveBeenCalledWith(
       expect.stringMatching(
-        /^\/\(app\)\/\(tabs\)\/coach\?coachId=rel%201&nav=\d+$/,
+        /^\/\(app\)\/\(tabs\)\/train\?coachId=rel%201&nav=\d+$/,
       ),
     );
   });

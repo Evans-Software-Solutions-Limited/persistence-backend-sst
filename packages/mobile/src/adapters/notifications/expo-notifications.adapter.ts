@@ -100,7 +100,7 @@ function extractDeepLink(
   const notificationType = data?.notification_type ?? data?.type;
   if (notificationType === "friend_request")
     return resolveNotificationRoute(null, notificationType);
-  // PER-144: a session push opens that session in the Coach tab.
+  // PER-144: a session push opens that session in Train › Plan.
   if (notificationType === COACH_SESSION_TYPE) {
     const sessionId = data?.sessionId;
     return resolveNotificationRoute(

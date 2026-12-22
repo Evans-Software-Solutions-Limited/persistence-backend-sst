@@ -402,15 +402,6 @@ export function offlineLine(waitingTitles: readonly string[]): string {
   return "You’re offline. Forms you fill in are saved on this phone and send when you’re back.";
 }
 
-/** Forms still to fill in across every coach (the Coach tab badge). */
-export function dueCount(
-  requests: readonly AthleteFormRequest[],
-  locals: readonly LocalFormState[],
-): number {
-  const byId = new Map(locals.map((l) => [l.requestId, l]));
-  return requests.filter((r) => !isSubmitted(byId.get(r.id))).length;
-}
-
 // ── Joining forms (C10q) ─────────────────────────────────────────────────────
 
 /** One coach's "when they join" forms still to fill in, in the coach's order. */
