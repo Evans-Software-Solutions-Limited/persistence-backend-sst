@@ -207,6 +207,25 @@ function forgetRows(
   };
 }
 
+/** Ids of the sessions reached by noted writes whose queue row still exists. */
+function notedReach(
+  storage: StoragePort,
+  cached: CoachCalendarCache,
+): Set<string> {
+  const ids = new Set<string>();
+  for (const [row, write] of Object.entries(cached.queued ?? {})) {
+    if (!storage.getMutationById(Number(row))) continue;
+    // As the server has them and as shown: a queued move can change which
+    // occurrences are the later ones.
+    for (const list of [serverCopies(cached), cached.sessions]) {
+      const target = list.find((s) => s.id === write.sessionId);
+      if (!target) continue;
+      for (const id of scopeIds(list, target, write.scope)) ids.add(id);
+    }
+  }
+  return ids;
+}
+
 /**
  * The cached row and its server copies, once writes that have left the queue
  * are part of them. An edit's answer brings its own copies
@@ -232,7 +251,12 @@ function openCache(
     if (!entry) {
       // Discarded, or sent over a day ago (`pruneCompletedMutations`): what
       // the phone shows stands until a read covers it, and any read wins.
-      copies = copies.map((s, i) => (ids.has(s.id) ? cached.sessions[i]! : s));
+      // Where another noted write reaches, that has its change in it too, so
+      // the server's copy stays.
+      const others = notedReach(storage, cached);
+      copies = copies.map((s, i) =>
+        ids.has(s.id) && !others.has(s.id) ? cached.sessions[i]! : s,
+      );
       continue;
     }
     copies = replay(copies, entry, write, undefined);

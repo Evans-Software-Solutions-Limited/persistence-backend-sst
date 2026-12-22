@@ -614,6 +614,64 @@ describe("several queued writes", () => {
     expect(notes()).toEqual(["w0", "w1", "b", "w3", "w4", "w5"]);
   });
 
+  describe.each(["this", "series"] as const)(
+    "one that failed for good is discarded, another queued for %s",
+    (scope) => {
+      /** Edit A of w1 fails for good; B is queued over it; A is discarded. */
+      const discardA = () => {
+        queueEditSessionCommand(
+          deps(),
+          all()[1]!,
+          { location: "Gym" },
+          scope,
+          null,
+        );
+        const a = rows()[0]!.id;
+        storage.markMutationDispatched(a);
+        queueEditSessionCommand(deps(), all()[1]!, { notes: "b" }, scope, null);
+        expect(rows()).toHaveLength(2);
+        storage.markMutationPermanentlyFailed(a, "HTTP 422");
+        storage.discardEntries([a]);
+      };
+      const places = () => shown((s) => s.location ?? s.id);
+      const reach = scope === "series" ? [1, 2, 3, 4, 5] : [1];
+
+      // A 409 brings the server's copy of the session; a 404 brings nothing.
+      it.each([409, 404])("a %s to the other undoes both", (status) => {
+        discardA();
+        if (status === 409) refuse(0, all()[1]!);
+        else applyCoachSessionRefusal(storage, rows()[0]!, 404, "");
+        expect(notes()).toEqual(["w0", "w1", "w2", "w3", "w4", "w5"]);
+        expect(new Set(places())).toEqual(new Set(["Studio A"]));
+        expect(cache().originals).toBeUndefined();
+      });
+
+      it("accepting the other keeps only its change", () => {
+        discardA();
+        const series = weekly({ notes: "b", revision: 2 }).filter((_, k) =>
+          reach.includes(k),
+        );
+        applyCoachSessionSyncSuccess(storage, rows()[0]!, {
+          data: series[0],
+          series,
+        });
+        expect(notes()).toEqual(
+          all().map((s, k) => (reach.includes(k) ? "b" : s.id)),
+        );
+        expect(new Set(places())).toEqual(new Set(["Studio A"]));
+      });
+
+      it("the only write goes with the next read", () => {
+        queueEditSessionCommand(deps(), all()[1]!, { notes: "a" }, scope, null);
+        storage.discardEntries([rows()[0]!.id]);
+        readNear(all());
+        readFar(all());
+        expect(notes()).toEqual(["w0", "w1", "w2", "w3", "w4", "w5"]);
+        expect(cache().queued).toBeUndefined();
+      });
+    },
+  );
+
   it("a queued series cancel reaches weeks read after it", () => {
     storage.clearAll();
     readNear(all());
