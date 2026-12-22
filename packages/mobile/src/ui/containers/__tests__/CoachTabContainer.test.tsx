@@ -1732,6 +1732,25 @@ describe("CoachTabContainer — Leave coach (spec 25, AC-4.2)", () => {
     ).toEqual([["water", false, "Ellie Hart"]]);
   });
 
+  it("the connection drops right after leaving: the coach is still gone", async () => {
+    const utils = setup({ server: [ELLIE, MARCUS] });
+    await act(async () => {});
+    const cache = jest.spyOn(utils.storage, "cacheHabitConfigs");
+    const real = utils.api.leaveCoach.bind(utils.api);
+    jest.spyOn(utils.api, "leaveCoach").mockImplementation(async (id) => {
+      const result = await real(id);
+      utils.api.shouldFail = true;
+      return result;
+    });
+    fireEvent.press(utils.getByTestId("coach-tab-leave"));
+    await choose("Leave");
+    expect(utils.queryByTestId("coach-tab-chips")).toBeNull();
+    expect(utils.getByTestId("coach-tab-leave")).toBeTruthy();
+    expect(alertSpy).toHaveBeenCalledTimes(1);
+    // A failed read never wipes the habits on the phone.
+    expect(cache).not.toHaveBeenCalled();
+  });
+
   it("a double tap asks once and leaves once; the button waits for the server", async () => {
     const utils = setup({ server: [ELLIE, MARCUS] });
     await act(async () => {});
