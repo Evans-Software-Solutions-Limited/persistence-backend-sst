@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Pressable, type ScrollView } from "react-native";
+import { Pressable, type ScrollViewInstance } from "react-native";
 import {
   clearFooter,
   KeyboardAwareScroll,
@@ -262,7 +262,7 @@ function FormPage(p: FormFillPresenterProps) {
 
   // Scrolling to a question: its top in the scroll's content, once laid
   // out. A scroll asked for before then waits for that question's layout.
-  const scrollRef = useRef<ScrollView>(null);
+  const scrollRef = useRef<ScrollViewInstance>(null);
   const tops = useRef(new Map<number, number>());
   const pending = useRef<number | null>(null);
   const scrollToQuestion = useCallback((index: number) => {

@@ -1,4 +1,3 @@
-/** @jest-environment node */
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 /** Source contract only: SDK compilation and physical deadline/reconnect evidence remain owner gates. */

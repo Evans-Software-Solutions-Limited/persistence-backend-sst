@@ -2,7 +2,7 @@ import type { AuthPort } from "@/domain/ports/auth.port";
 import type { TogetherCloudPort } from "@/domain/ports/togetherCloud.port";
 import type { NetInfoPort } from "@/domain/ports/netInfo.port";
 type Lifecycle = {
-  currentState: string | null;
+  currentState?: string | null;
   addEventListener(
     type: "change",
     callback: (state: string) => void,

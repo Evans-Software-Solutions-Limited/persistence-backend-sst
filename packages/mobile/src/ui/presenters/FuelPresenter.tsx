@@ -1,5 +1,9 @@
 import type { ReactNode, RefObject } from "react";
-import { RefreshControl, ScrollView } from "react-native";
+import {
+  RefreshControl,
+  ScrollView,
+  type ScrollViewInstance,
+} from "react-native";
 import { View } from "@tamagui/core";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { ErrorState, PLogoDrawLoader } from "@/ui/components";
@@ -99,7 +103,7 @@ export type FuelPresenterProps = {
   onOpenTargets: () => void;
   onPressRow?: (id: string, slot: MealSlot) => void;
   onDeleteEntry?: (id: string, slot: MealSlot) => void;
-  scrollRef?: RefObject<ScrollView | null>;
+  scrollRef?: RefObject<ScrollViewInstance | null>;
   /**
    * PER-133: the Plan (N6–N10) or Meals (N11–N12) section's content, shown
    * under the header instead of the day's log when `section` isn't "log".

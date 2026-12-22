@@ -1,4 +1,3 @@
-/** @jest-environment node */
 import fs from "node:fs";
 import path from "node:path";
 
@@ -14,6 +13,13 @@ import path from "node:path";
  * specifier the app (or @hookform/resolvers/typebox) imports is resolved as
  * a `require`, which maps to TypeBox's `build/cjs` files.
  */
+
+// Sentry's Metro helper is a Node tool, but Jest resolves packages for React
+// Native and gets a build it can't load. The rule under test wraps whatever
+// config the helper returns, so a bare one will do.
+jest.mock("@sentry/react-native/metro", () => ({
+  getSentryExpoConfig: () => ({ resolver: {} }),
+}));
 
 // eslint-disable-next-line @typescript-eslint/no-require-imports
 const config = require("../metro.config.js") as {
@@ -142,5 +148,11 @@ describe("Metro resolves TypeBox to its CommonJS build", () => {
       "@sinclair/typeboxy",
       "ios",
     );
+  });
+});
+
+describe("Metro bundles keep React Native's fetch", () => {
+  it("opts out of Expo's global fetch, which rejects our { uri } photo uploads", () => {
+    expect(process.env.EXPO_PUBLIC_USE_RN_FETCH).toBe("1");
   });
 });

@@ -29,8 +29,9 @@ it("asks for what Nearby needs on each Android version", () => {
 });
 
 it("shows the system prompt and needs every permission granted", async () => {
-  const requestMultiple = jest.fn(async (wanted: string[]) =>
-    Object.fromEntries(wanted.map((p) => [p, GRANTED])),
+  const requestMultiple = jest.fn(
+    async (wanted: string[]): Promise<Record<string, string>> =>
+      Object.fromEntries(wanted.map((p) => [p, GRANTED])),
   );
   const android = { requestMultiple, RESULTS: PermissionsAndroid.RESULTS };
   await expect(requestNearbyPermissions(34, android as never)).resolves.toBe(

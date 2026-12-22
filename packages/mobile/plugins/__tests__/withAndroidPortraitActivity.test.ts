@@ -1,4 +1,3 @@
-/** @jest-environment node */
 import { AndroidConfig } from "@expo/config-plugins";
 import withAndroidPortraitActivity from "../withAndroidPortraitActivity";
 

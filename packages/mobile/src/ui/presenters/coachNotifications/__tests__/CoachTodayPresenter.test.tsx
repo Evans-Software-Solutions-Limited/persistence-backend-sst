@@ -1,5 +1,10 @@
 import { fireEvent } from "@testing-library/react-native";
-import { StyleSheet, type TextStyle, type ViewStyle } from "react-native";
+import {
+  StyleSheet,
+  type StyleProp,
+  type TextStyle,
+  type ViewStyle,
+} from "react-native";
 import {
   CoachTodayPresenter,
   type CoachTodayPresenterProps,
@@ -76,9 +81,11 @@ function props(
 }
 
 const viewStyle = (n: { props: { style?: unknown } }) =>
-  (StyleSheet.flatten(n.props.style) ?? {}) as ViewStyle;
+  (StyleSheet.flatten(n.props.style as StyleProp<TextStyle>) ??
+    {}) as ViewStyle;
 const textStyle = (n: { props: { style?: unknown } }) =>
-  (StyleSheet.flatten(n.props.style) ?? {}) as TextStyle;
+  (StyleSheet.flatten(n.props.style as StyleProp<TextStyle>) ??
+    {}) as TextStyle;
 
 describe("CoachTodayPresenter (C2b, PER-186)", () => {
   it("the strip is hairline rules, not a card, with per-area cells", () => {

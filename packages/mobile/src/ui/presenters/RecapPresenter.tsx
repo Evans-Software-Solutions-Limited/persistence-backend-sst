@@ -10,6 +10,7 @@ import { MuscleMap } from "@/ui/components/summary/MuscleMap";
 import type { BodyMapShading, RecapPeriod } from "@/domain/services/youPage";
 import { color } from "@/ui/theme/tokens";
 import { IconButton, LiftRow, type LiftRowData } from "./you/youKit";
+import { carouselPan } from "@/ui/components/carouselPan";
 
 /**
  * <RecapPresenter> — Y4 See a recap (PER-141, note `yn1`): This week · This
@@ -177,7 +178,7 @@ export function RecapPresenter(p: RecapPresenterProps) {
               swiped.current = false;
             }}
             onConfigurePanGesture={(g) => {
-              g.activeOffsetX([-10, 10]);
+              carouselPan(g).activeOffsetX([-10, 10]);
             }}
             renderItem={({ item, index: i }) => (
               <Pressable

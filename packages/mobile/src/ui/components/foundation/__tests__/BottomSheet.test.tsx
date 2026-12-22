@@ -425,11 +425,13 @@ describe("Android back", () => {
     listeners = [];
     spy = jest
       .spyOn(BackHandler, "addEventListener")
-      .mockImplementation((_event, handler: Listener) => {
-        listeners.push(handler);
+      .mockImplementation((_event, handler) => {
+        // The sheet ignores the event the real BackHandler passes.
+        const listener = handler as Listener;
+        listeners.push(listener);
         return {
           remove: () => {
-            listeners = listeners.filter((l) => l !== handler);
+            listeners = listeners.filter((l) => l !== listener);
           },
         };
       });

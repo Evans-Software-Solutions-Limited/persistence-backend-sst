@@ -16,7 +16,13 @@
  */
 
 import React, { useEffect, useRef, useState } from "react";
-import { StyleSheet, Text, TouchableOpacity, View } from "react-native";
+import {
+  StyleSheet,
+  Text,
+  TouchableOpacity,
+  View,
+  type TextInputInstance,
+} from "react-native";
 import { TextInput } from "@/ui/components/foundation/TextInput";
 import { focusNextInput } from "@/ui/components/foundation/KeyboardToolbar";
 import { IconSwap, IconTrash } from "@/ui/components/icons";
@@ -68,7 +74,7 @@ export function ActiveSupersetExerciseRow({
   onRemove,
   lastField = false,
 }: ActiveSupersetExerciseRowProps) {
-  const weightInputRef = useRef<TextInput | null>(null);
+  const weightInputRef = useRef<TextInputInstance | null>(null);
   const [repsValue, setRepsValue] = useState(
     currentSet?.reps != null ? String(currentSet.reps) : "",
   );

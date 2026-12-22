@@ -1,5 +1,5 @@
 import { createRef } from "react";
-import { Text, View } from "react-native";
+import { Text, View, type ViewInstance } from "react-native";
 import { act, fireEvent } from "@testing-library/react-native";
 import {
   KeyboardAvoidingView,
@@ -114,7 +114,7 @@ describe("KeyboardAvoider", () => {
   });
 
   it("forwards its ref to the view (object and callback refs)", () => {
-    const objectRef = createRef<View>();
+    const objectRef = createRef<ViewInstance>();
     renderWithTheme(<KeyboardAvoider ref={objectRef} />);
     expect(objectRef.current).not.toBeNull();
 

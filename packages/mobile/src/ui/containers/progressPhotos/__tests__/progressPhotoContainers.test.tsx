@@ -471,11 +471,11 @@ describe("AddProgressPhotosContainer (Y3b)", () => {
       { cancelable: false },
     );
     const buttons = alert.mock.calls[0]![2]!;
-    act(() => buttons.find((b) => b.text === "Share")!.onPress!());
+    act(() => void buttons.find((b) => b.text === "Share")!.onPress!());
     expect(storage.getPendingMutations()[0]?.endpoint).toBe(
       "/users/me/progress-photos/sharing",
     );
-    act(() => buttons.find((b) => b.text === "Not now")!.onPress!());
+    act(() => void buttons.find((b) => b.text === "Not now")!.onPress!());
     expect(
       storage.getCachedProgressPhotos(USER)?.sharingPromptAnsweredFor,
     ).toEqual(["t1"]);
@@ -590,7 +590,7 @@ describe("ProgressPhotoViewerContainer (Y3c)", () => {
       "The front, side and back photos from 25 Oct will be deleted.",
     );
     const del = alert.mock.calls[0]![2]!.find((b) => b.text === "Delete")!;
-    act(() => del.onPress!());
+    act(() => void del.onPress!());
     expect(storage.getPendingMutations()[0]).toMatchObject({
       method: "DELETE",
       endpoint: "/users/me/progress-photos/s1",
@@ -602,8 +602,10 @@ describe("ProgressPhotoViewerContainer (Y3c)", () => {
     // Deleting the last set closes the viewer.
     fireEvent.press(s.getByTestId("photo-viewer-dropdown"));
     fireEvent.press(s.getByTestId("photo-viewer-delete"));
-    act(() =>
-      alert.mock.calls[1]![2]!.find((b) => b.text === "Delete")!.onPress!(),
+    act(
+      () =>
+        void alert.mock.calls[1]![2]!.find((b) => b.text === "Delete")!
+          .onPress!(),
     );
     expect(mockBack).toHaveBeenCalled();
   });

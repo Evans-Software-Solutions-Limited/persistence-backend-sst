@@ -20,6 +20,7 @@
         "EXPO_PUBLIC_SENTRY_DSN": "https://3f4ad3f4f8967f9efc794a701dba8043@o4511741146169344.ingest.de.sentry.io/4511741227761744"
       },
       "ios": {
+        "image": "macos-tahoe-26.6-xcode-27.1",
         "resourceClass": "m-medium"
       },
       "android": {
@@ -60,6 +61,7 @@
         "EXPO_PUBLIC_SENTRY_DSN": "https://3f4ad3f4f8967f9efc794a701dba8043@o4511741146169344.ingest.de.sentry.io/4511741227761744"
       },
       "ios": {
+        "image": "macos-tahoe-26.6-xcode-27.1",
         "resourceClass": "m-medium"
       },
       "android": {

@@ -1,4 +1,3 @@
-/** @jest-environment node */
 /**
  * PER-177 (Inspector lead): a `GET /meals` list write (`cacheMeals`, items
  * omitted) must not wipe the item detail `GET /meals/:id` cached (`cacheMeal`).

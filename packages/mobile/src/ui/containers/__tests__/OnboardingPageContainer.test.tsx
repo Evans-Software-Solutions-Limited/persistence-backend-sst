@@ -531,7 +531,7 @@ describe("OnboardingPageContainer recommendation", () => {
 
     const buttons = alert.mock.calls[0]?.[2];
     const confirm = buttons?.find((button) => button.text === "Skip setup");
-    act(() => confirm?.onPress?.());
+    act(() => void confirm?.onPress?.());
 
     await waitFor(() => {
       expect(mockDismissJourney).toHaveBeenCalledTimes(1);
@@ -584,7 +584,7 @@ describe("OnboardingPageContainer recommendation", () => {
     jest
       .spyOn(BackHandler, "addEventListener")
       .mockImplementation((_event, handler) => {
-        hardwareBack = handler;
+        hardwareBack = handler as typeof hardwareBack;
         return { remove: jest.fn() };
       });
 
