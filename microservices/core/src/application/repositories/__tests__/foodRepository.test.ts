@@ -135,7 +135,7 @@ describe("FoodRepository", () => {
       (getDb as any).mockReturnValue({
         select: vi.fn().mockReturnValue(searchChain([rawFood])),
       });
-      const out = await new FoodRepository().search("oat", "u1");
+      const out = await new FoodRepository().search("oat", "u1", "en-GB");
       expect(out).toHaveLength(1);
       expect(out[0].kcal).toBe(150);
     });
@@ -213,6 +213,7 @@ describe("FoodRepository", () => {
           allergenTags: ["en:gluten"],
           categoryTags: ["en:breakfast-cereals"],
           localeTags: ["en:united-kingdom"],
+          ingredientsAnalysisTags: null,
           nutritionDataValid: true,
           nutritionDataIssue: null,
           source: "openfoodfacts",
@@ -270,6 +271,7 @@ describe("FoodRepository", () => {
           allergenTags: ["en:gluten"],
           categoryTags: ["en:breakfast-cereals"],
           localeTags: ["en:united-kingdom"],
+          ingredientsAnalysisTags: null,
           nutritionDataValid: true,
           nutritionDataIssue: null,
           source: "openfoodfacts",
@@ -319,6 +321,7 @@ describe("FoodRepository", () => {
           allergenTags: null,
           categoryTags: null,
           localeTags: null,
+          ingredientsAnalysisTags: null,
           nutritionDataValid: true,
           nutritionDataIssue: null,
           source: "openfoodfacts",
@@ -351,6 +354,7 @@ describe("FoodRepository", () => {
           allergenTags: ["en:gluten"],
           categoryTags: ["en:breakfast-cereals"],
           localeTags: ["en:united-kingdom"],
+          ingredientsAnalysisTags: null,
           nutritionDataValid: true,
           nutritionDataIssue: null,
           source: "openfoodfacts",

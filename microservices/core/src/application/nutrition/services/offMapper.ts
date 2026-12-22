@@ -30,6 +30,11 @@ export type OffProduct = {
    * {@link mapOffAllergenTags}.
    */
   ingredients_text?: string;
+  /**
+   * OFF `ingredients_analysis_tags` — language-independent vegan / vegetarian
+   * verdicts derived from the ingredient list (PER-246).
+   */
+  ingredients_analysis_tags?: string[];
   /** OFF data-quality signals used to quarantine contradictory nutrition rows. */
   data_quality_tags?: string[];
   data_quality_errors_tags?: string[];
@@ -57,6 +62,8 @@ export type OffFoodRow = {
   allergenTags: string[] | null;
   categoryTags: string[] | null;
   localeTags: string[] | null;
+  /** `null` = no verdict, which the German market treats as unsafe. */
+  ingredientsAnalysisTags: string[] | null;
   nutritionDataValid: boolean;
   nutritionDataIssue: OffNutritionDataIssue | null;
   source: "openfoodfacts";
@@ -200,6 +207,9 @@ export function mapOffProductToFood(
     // Reuses the SAME array the `countriesAllow` filter above reads, so a row
     // that passed the locale filter always carries the tag that let it through.
     localeTags: normaliseOffTags(product.countries_tags),
+    ingredientsAnalysisTags: normaliseOffTags(
+      product.ingredients_analysis_tags,
+    ),
     nutritionDataValid: energy.nutritionDataValid,
     nutritionDataIssue: energy.nutritionDataIssue,
     source: "openfoodfacts",

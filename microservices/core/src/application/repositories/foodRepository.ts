@@ -1,6 +1,20 @@
-import { and, eq, ilike, or, desc, inArray, ne, sql } from "drizzle-orm";
+import {
+  and,
+  arrayOverlaps,
+  desc,
+  eq,
+  ilike,
+  inArray,
+  ne,
+  or,
+  sql,
+} from "drizzle-orm";
 import { foods, type Food } from "@persistence/db";
 import { getDb } from "@persistence/db/client";
+import {
+  LOCALE_OFF_TAG,
+  type SupportedLocale,
+} from "../nutrition/mealprint/preferences/vocabulary";
 import type { OffFoodRow } from "../nutrition/services/offMapper";
 
 /**
@@ -159,12 +173,35 @@ export class FoodRepository {
   }
 
   /**
-   * Search by name across the global library + the user's own custom foods.
-   * Excludes other users' private custom rows (only `source <> 'user'` OR the
-   * caller's own `created_by`).
+   * Search by name: the caller's own foods first, then the catalogue for their
+   * market (PER-246). When the market's catalogue has no match, the whole
+   * catalogue is searched instead, so a product sold only elsewhere can still
+   * be found. Other users' private custom rows are never returned.
+   *
+   * Own foods sort first so the limit can never cut them: catalogue rows are
+   * loaded in bulk and would otherwise be the newest matches.
    */
-  async search(query: string, userId: string, limit = 50): Promise<FoodDTO[]> {
+  async search(
+    query: string,
+    userId: string,
+    market: SupportedLocale,
+    limit = 50,
+  ): Promise<FoodDTO[]> {
+    const inMarket = await this.searchByName(query, userId, limit, market);
+    const marketHasMatch = inMarket.some((food) => food.createdBy !== userId);
+    // A page already full of own foods has no room for the catalogue.
+    if (marketHasMatch || inMarket.length >= limit) return inMarket;
+    return this.searchByName(query, userId, limit, null);
+  }
+
+  private async searchByName(
+    query: string,
+    userId: string,
+    limit: number,
+    market: SupportedLocale | null,
+  ): Promise<FoodDTO[]> {
     const db = getDb();
+    const catalogue = eq(foods.source, "openfoodfacts");
     const rows = await db
       .select()
       .from(foods)
@@ -172,10 +209,21 @@ export class FoodRepository {
         and(
           ilike(foods.name, `%${query}%`),
           usableFoodCondition(),
-          or(eq(foods.createdBy, userId), eq(foods.source, "openfoodfacts")),
+          or(
+            eq(foods.createdBy, userId),
+            market === null
+              ? catalogue
+              : and(
+                  catalogue,
+                  arrayOverlaps(foods.localeTags, [LOCALE_OFF_TAG[market]]),
+                ),
+          ),
         ),
       )
-      .orderBy(desc(foods.createdAt))
+      .orderBy(
+        sql`(${foods.createdBy} IS NOT DISTINCT FROM ${userId}) DESC`,
+        desc(foods.createdAt),
+      )
       .limit(limit);
     return rows.map(toFoodDTO);
   }
@@ -234,6 +282,7 @@ export class FoodRepository {
           allergenTags: r.allergenTags,
           categoryTags: r.categoryTags,
           localeTags: r.localeTags,
+          ingredientsAnalysisTags: r.ingredientsAnalysisTags,
           nutritionDataValid: r.nutritionDataValid,
           nutritionDataIssue: r.nutritionDataIssue,
           source: r.source,
@@ -269,6 +318,7 @@ export class FoodRepository {
           allergenTags: sql`excluded.allergen_tags`,
           categoryTags: sql`excluded.category_tags`,
           localeTags: sql`excluded.locale_tags`,
+          ingredientsAnalysisTags: sql`excluded.ingredients_analysis_tags`,
           nutritionDataValid: sql`excluded.nutrition_data_valid`,
           nutritionDataIssue: sql`excluded.nutrition_data_issue`,
         },

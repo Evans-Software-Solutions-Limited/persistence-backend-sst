@@ -38,7 +38,18 @@ function makeSelectDb(rows: unknown[], capture: { where?: unknown } = {}) {
     return chain;
   });
   chain.limit = vi.fn().mockResolvedValue(rows);
-  return { select: vi.fn().mockReturnValue(chain) };
+  // `get` also resolves the market, a separate joined read with its own WHERE.
+  // Its SQL runs for real in foodMarkets.integration.test.ts.
+  const marketChain: any = {};
+  for (const step of ["from", "leftJoin", "where"]) {
+    marketChain[step] = vi.fn().mockReturnValue(marketChain);
+  }
+  marketChain.limit = vi.fn().mockResolvedValue([]);
+  return {
+    select: vi.fn((fields: Record<string, unknown>) =>
+      "market" in fields ? marketChain : chain,
+    ),
+  };
 }
 
 function render(where: unknown): string {
@@ -306,6 +317,7 @@ describe("NutritionPreferenceRepository.upsert", () => {
 
     const selectChain: any = {};
     selectChain.from = vi.fn().mockReturnValue(selectChain);
+    selectChain.leftJoin = vi.fn().mockReturnValue(selectChain);
     selectChain.where = vi.fn().mockReturnValue(selectChain);
     selectChain.limit = vi.fn().mockResolvedValue(readRows);
 
