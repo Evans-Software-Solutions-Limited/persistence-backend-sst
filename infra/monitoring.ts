@@ -16,6 +16,7 @@ import {
   togetherQueue,
   togetherWorker,
   togetherRecoveryCron,
+  sentWorkoutCron,
 } from "./together";
 
 /**
@@ -329,6 +330,10 @@ const CRONS = [
   { name: "account-purge-sweep", cron: accountPurgeCron },
   // PER-117: every 15 minutes, so a broken job alarms within the hour.
   { name: "coach-scheduler", cron: coachSchedulerCron },
+  // PER-253: absent when the Together rollback switch is off.
+  ...(sentWorkoutCron
+    ? [{ name: "sent-workout-sweep", cron: sentWorkoutCron }]
+    : []),
 ];
 
 export const cronErrorAlarms = CRONS.map(({ name, cron }) =>

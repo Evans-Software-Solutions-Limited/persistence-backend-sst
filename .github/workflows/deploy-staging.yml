@@ -181,6 +181,10 @@ jobs:
           # The API secret is server-only and must never reach a client.
           STREAM_API_KEY: ${{ secrets.STREAM_API_KEY }}
           STREAM_API_SECRET: ${{ secrets.STREAM_API_SECRET }}
+          # Claude API (PER-104). OPTIONAL + NOT fail-fast: without it staging's
+          # AI routes log an error and stay on Bedrock. Staging only; production
+          # has no key until its own switch.
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
         run: |
           if [ -z "$DATABASE_URL" ]; then
             echo "::error::DATABASE_URL is not set on the staging GitHub environment."
@@ -244,6 +248,8 @@ jobs:
           # Stream (optional + fail-safe — empty is valid until chat ships).
           bunx sst secret set StreamApiKey "$STREAM_API_KEY" --stage staging
           bunx sst secret set StreamApiSecret "$STREAM_API_SECRET" --stage staging
+          # Claude API (optional — empty keeps staging on Bedrock).
+          bunx sst secret set AnthropicApiKey "$ANTHROPIC_API_KEY" --stage staging
 
       # Apple credentials go only to Supabase Auth, never to Vite or SST.
       # Retains native audiences and existing redirect allowlist entries.

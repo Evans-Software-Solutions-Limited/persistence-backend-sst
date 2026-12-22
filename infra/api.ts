@@ -1,4 +1,6 @@
+import { getEnvironment } from "../packages/api-utils/src/domains";
 import {
+  anthropicApiKey,
   databaseUrl,
   expoAccessToken,
   metaCapiAccessToken,
@@ -23,6 +25,18 @@ import { avatarsBucket, coachPrivateMediaBucket } from "./storage";
 import { aiJobQueue } from "./jobs";
 import { clientInviteQueue } from "./invites";
 import { togetherEnvironment, togetherQueue } from "./together";
+
+// PER-104: staging runs on the Claude API, everything else on Bedrock. To roll
+// a stage back, set its AI_PROVIDER to "bedrock"; that is the only change
+// needed, because model ids are mapped per provider (`ai/provider/aiProvider.ts`).
+// Production moves only once the DPIA is signed and the privacy text ships.
+const claudeApiStage = getEnvironment($app.stage) === "staging";
+// Routes with no quality eval gate take Haiku 4.5's successor with the switch.
+// The photo, text, recipe and scan routes keep their models until their evals
+// have run (`scripts/ai-eval/README.md`).
+const haikuModelId = claudeApiStage
+  ? "claude-haiku-5-5"
+  : "eu.anthropic.claude-haiku-4-5-20251001-v1:0";
 
 // Custom domain only on stable named stages (production / staging). Personal
 // dev stages fall back to the auto-generated API Gateway URL — the mobile
@@ -158,7 +172,8 @@ export const coreRoute = coreAPI.route("$default", {
   timeout: "29 seconds",
   // Bedrock IAM auth for Tier B AI nutrition estimation (M9.5 —
   // specs/13-nutrition-tracking/design.md § Revised 2026-07-03). No
-  // API-key secret: SigV4 auth from the Lambda execution role. Both
+  // API-key secret: SigV4 auth from the Lambda execution role. Kept on every
+  // stage: Bedrock is the fallback where the Claude API serves (PER-104). Both
   // resource shapes are required —
   //   - `inference-profile/eu.anthropic.*` authorizes invoking the
   //     cross-region EU inference profile ids used by the adapter
@@ -266,6 +281,9 @@ export const coreRoute = coreAPI.route("$default", {
     // Days after the sale on which Tradedoubler may approve it (`validOn`) —
     // the 14-day refund window. Defaults to 14 in `tradedoubler/reportSale.ts`.
     TRADEDOUBLER_VALID_ON_DAYS: process.env.TRADEDOUBLER_VALID_ON_DAYS ?? "",
+    // Which provider serves every Claude call, and its key (PER-104).
+    AI_PROVIDER: claudeApiStage ? "anthropic" : "bedrock",
+    ANTHROPIC_API_KEY: anthropicApiKey.value,
     // AI Tier B model ids (M9.5). Plain deploy-time config, not secrets —
     // Bedrock auth is IAM (see `permissions` above), so there's nothing
     // sensitive here. Defaults match `nutrition/services/aiEstimation.ts`;
@@ -282,7 +300,7 @@ export const coreRoute = coreAPI.route("$default", {
     // short synthesis over Client Detail modules a–f, so it defaults to the
     // cheap/fast EU Haiku id (override per-stage to a stronger model if the
     // coach summaries want more depth).
-    AI_COACH_SUMMARY_MODEL_ID: "eu.anthropic.claude-haiku-4-5-20251001-v1:0",
+    AI_COACH_SUMMARY_MODEL_ID: haikuModelId,
     // Loadout re-map (spec-21 Phase 1 — the model-selection stage of the hybrid
     // engine D7 settled by the Phase E2 bake-off). Haiku-class BY EVIDENCE, not
     // to save money: arms B and C both ran on Haiku 4.5 and it won every judged
@@ -290,7 +308,7 @@ export const coreRoute = coreAPI.route("$default", {
     // finding for the equipment scan, which needs an Opus-class id — hence two
     // separate variables rather than one shared "Loadout AI" id.
     // Same Bedrock IAM wildcards as above cover it; no IAM change needed.
-    AI_LOADOUT_REMAP_MODEL_ID: "eu.anthropic.claude-haiku-4-5-20251001-v1:0",
+    AI_LOADOUT_REMAP_MODEL_ID: haikuModelId,
     // Loadout equipment scan (spec-21 Phase 3 — the PERCEPTION surface, § 1b).
     // Opus-class BY EVIDENCE and this is the reverse of the food split: design
     // § 8.1 originally said "Haiku-class first (the task is far simpler than food
@@ -341,7 +359,7 @@ export const coreRoute = coreAPI.route("$default", {
     // and the SAME id, which means it is known-granted in both accounts and needs
     // no IAM change. Do NOT move it to an Opus-5 id without checking grants:
     // `eu.anthropic.claude-opus-5` is UNGRANTED in production.
-    AI_MEAL_MODEL_ID: "eu.anthropic.claude-haiku-4-5-20251001-v1:0",
+    AI_MEAL_MODEL_ID: haikuModelId,
     // 20/day — LOCKED by Brad 2026-07-24 (spec-26 requirements checkpoint 3), not
     // provisional. At design § Cost's ~£0.006/suggest that is ~£3.60/month if an
     // abuser consumes every one, against £29.99 gross (~£25.49 net of Apple's

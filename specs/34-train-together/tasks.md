@@ -120,3 +120,12 @@ Earlier T0–T7 items remain historical and unchecked; use this superseding chec
 - [x] One bounded authenticated foreground reconnect; lifecycle cancellation tests.
 - [x] Ten-minute heartbeat simulation, focused coverage and phone-width layout evidence.
 - [ ] Two-phone staging acceptance and exact 09:42 disconnect attribution.
+
+### One-phone partner workouts, backend (D18 / PER-253)
+
+- [x] Tables, notification type and rollbacks (AC21–25).
+- [x] Send, waiting list, read, accept, decline and sender status (AC21–24).
+- [x] Logging switch, mute, previous-numbers permission and gated read (AC25).
+- [x] Partner list flag; block and remove clean-up (AC25).
+- [x] Reminder and expiry sweep with alarms (AC23).
+- [ ] App (PER-254) and staging acceptance with two and four accounts.

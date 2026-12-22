@@ -1,3 +1,4 @@
+import { AiUsageMeter } from "../../../../ai/provider/aiUsageMeter";
 import { AI_BUDGET_EXHAUSTED_BODY, hasAiBudget } from "../../../../ai/aiBudget";
 import { notWantedMealsSchema } from "../mealContext";
 
@@ -157,6 +158,7 @@ export const nutritionAiMealSuggestHandler = new Elysia()
     async (ctx) => {
       const { sub: userId } = getUser(ctx);
       const startedAt = Date.now();
+      const meter = new AiUsageMeter();
       const requestSizeBytes = Buffer.byteLength(JSON.stringify(ctx.body));
       let responseSizeBytes: number | null = null;
       // Usage rows record ACTUAL inferences (success, 422, 503) — never
@@ -376,25 +378,27 @@ export const nutritionAiMealSuggestHandler = new Elysia()
           dailyKcal: target.dailyKcal,
           mealsPerDay: preferences.mealsPerDay,
         });
-        const result = await composeSuggestions(
-          {
-            shape: shape as SuggestShape,
-            occasion,
-            remaining,
-            maxMealKcal: normalMealKcalCeiling,
-            maxCheatMealKcal: cheatMealKcalCeiling,
-            steer: steer ?? null,
-            candidates: assembly.candidates,
-            dietaryPatterns: preferences.dietaryPatterns,
-            avoidAllergens: preferences.avoidAllergens,
-            avoidFoods: preferences.avoidFoods,
-            notWantedMeals: ctx.body.notWantedMeals ?? [],
-            likedFoods: preferences.likedFoods,
-            savedEffortLevel: preferences.effortLevel,
-            effortLevel: preferences.effortLevel,
-            locale,
-          },
-          { timeoutMs: attemptMs },
+        const result = await meter.run(() =>
+          composeSuggestions(
+            {
+              shape: shape as SuggestShape,
+              occasion,
+              remaining,
+              maxMealKcal: normalMealKcalCeiling,
+              maxCheatMealKcal: cheatMealKcalCeiling,
+              steer: steer ?? null,
+              candidates: assembly.candidates,
+              dietaryPatterns: preferences.dietaryPatterns,
+              avoidAllergens: preferences.avoidAllergens,
+              avoidFoods: preferences.avoidFoods,
+              notWantedMeals: ctx.body.notWantedMeals ?? [],
+              likedFoods: preferences.likedFoods,
+              savedEffortLevel: preferences.effortLevel,
+              effortLevel: preferences.effortLevel,
+              locale,
+            },
+            { timeoutMs: attemptMs },
+          ),
         );
 
         // Stage 3 — every macro recomputed from DB rows, avoidance re-run.
@@ -496,6 +500,7 @@ export const nutritionAiMealSuggestHandler = new Elysia()
               requestSizeBytes,
               responseSizeBytes,
               ms: Date.now() - startedAt,
+              usage: meter.total(),
             });
           }
         } catch (logError) {

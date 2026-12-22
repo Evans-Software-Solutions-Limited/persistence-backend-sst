@@ -346,3 +346,40 @@ the hub still never starts discovery (D14). The partners list absorbs one
 transient automatic load failure on a cold start (unauthorized, network or
 timeout, which race the auth bootstrap and the first reachability probe) with a
 single 4-second retry; a second failure or a user pull surfaces the error.
+
+### D18. One-phone partner workouts (PER-253, 22 December 2026)
+
+Implements AC21–25. Execution contract:
+[ONE-PHONE-BACKEND-BRIEF](../milestones/TRAIN-TOGETHER/ONE-PHONE-BACKEND-BRIEF.md).
+
+A sent workout is its own record, not a live session with an absent member. A
+session member must have paid access and may hold only one unfinished session
+(`together_one_unfinished_idx`), so a waiting workout modelled as membership
+would lock the recipient out of Train together.
+
+**Tables** (server-only, RLS on, no client grants)
+
+- `together_sent_workouts`: sender, recipient, client workout id (unique per
+  triple), workout name, start and finish, frozen plan, exercise definitions,
+  recipient's execution, draft ratings, status, history id, received/expiry/
+  resolved times and reminder marks. Plan, definitions, sets and ratings are
+  cleared as soon as the workout stops waiting; the row stays for the sender's
+  status.
+- `together_partner_permissions`: owner → partner, `previous_numbers_since` and
+  `muted_since`; null means off.
+- `together_one_phone_settings`: `partners_can_log`, true when there is no row.
+
+**Definitions** are read by the server from exercises the sender can see at send
+time, never taken from the upload. A custom exercise becomes a private copy in the
+recipient's library on accept, as in a live session.
+
+**Accept** calls `TogetherCompletionRepository`, the same path as `reviewCloud`:
+`writeRecoveredHistory`, a `together_reviewed_results` row keyed by the sent
+workout id, and the existing effects worker. There is no second copy of the
+records, streak or volume logic.
+
+**Locks:** every mutation holds the recipient's actor lock, so accept, decline,
+block and the sweep cannot overlap for one workout.
+
+**Sweep:** `SentWorkoutSweep` runs every 15 minutes. Reads also treat a workout
+past its expiry as expired, so nothing can be saved late between runs.

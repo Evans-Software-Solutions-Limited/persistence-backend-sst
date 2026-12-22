@@ -43,16 +43,18 @@ vi.mock("../../services/parseRecipe", () => ({
 }));
 import { safeRecipeFetch, RecipeFetchError } from "../../services/url-fetch";
 import { parseRecipeFromHtml } from "../../services/parseRecipe";
+import { currentAiUsageMeter } from "../../../ai/provider/aiUsageMeter";
 
 const entitlement = vi.hoisted(() => vi.fn());
 const reserve = vi.hoisted(() => vi.fn());
+const settle = vi.hoisted(() => vi.fn());
 const extract = vi.hoisted(() => vi.fn());
 vi.mock("../../../entitlement/assertEntitlement", () => ({
   assertEntitlement: entitlement,
 }));
 vi.mock("../../../repositories/aiUsageLogRepository", () => ({
   AiUsageLogRepository: vi.fn().mockImplementation(function () {
-    return { reserveForUserToday: reserve };
+    return { reserveForUserToday: reserve, recordReservedUsage: settle };
   }),
 }));
 vi.mock("../../services/aiRecipeFromText", async (orig) => ({
@@ -146,6 +148,11 @@ describe("recipesImportHandler", () => {
         endpoint: "/recipes/import",
         limit: 12,
         requestSizeBytes: expect.any(Number),
+        id: expect.any(String),
+      });
+      currentAiUsageMeter()!.finished("anthropic", "claude-haiku-4-5", {
+        inputTokens: 1_000,
+        outputTokens: 200,
       });
       return {
         name: "Soup",
@@ -165,8 +172,44 @@ describe("recipesImportHandler", () => {
       extractionMethod: "ai",
       sourceUrl: "https://x.test/final",
     });
+    // The reserved row then gets what the call really cost.
+    expect(settle).toHaveBeenCalledWith({
+      userId: "test-user-id",
+      id: reserve.mock.calls[0][0].id,
+      ms: expect.any(Number),
+      usage: {
+        provider: "anthropic",
+        model: "claude-haiku-4-5",
+        inputTokens: 1_000,
+        outputTokens: 200,
+        costUsd: expect.closeTo(0.002, 10),
+      },
+    });
     expect(extract.mock.calls[0][0]).not.toContain("token");
     expect(extract.mock.calls[0][0]).not.toContain("<main>");
+  });
+
+  it("still returns the recipe when its cost cannot be written", async () => {
+    vi.mocked(safeRecipeFetch).mockResolvedValue({
+      html: "<main>Soup Ingredients 100g peas. Simmer peas.</main>",
+      finalUrl: "https://x.test/final",
+    });
+    vi.mocked(parseRecipeFromHtml).mockReturnValue(null);
+    extract.mockResolvedValue({
+      name: "Soup",
+      ingredients: ["100g peas"],
+      instructions: "Simmer peas.",
+      servings: null,
+      nutrition: null,
+      extractionMethod: "ai",
+    });
+    settle.mockRejectedValue(new Error("DB down"));
+    const error = vi.spyOn(console, "error").mockImplementation(() => {});
+    const { recipesImportHandler } = await import("../recipesImportHandler");
+    const res = await recipesImportHandler.handle(post("https://x.test/r"));
+    expect(res.status).toBe(200);
+    expect(error).toHaveBeenCalledWith(expect.stringContaining("DB down"));
+    error.mockRestore();
   });
 
   it.each(["entitlement", "quota", "storage", "provider"])(

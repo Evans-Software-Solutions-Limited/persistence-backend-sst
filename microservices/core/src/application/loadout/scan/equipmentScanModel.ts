@@ -43,6 +43,7 @@
  *    the plan gets swapped for nothing.
  */
 
+import { resolveModelId } from "../../ai/provider/aiProvider";
 import {
   clamp01,
   createSingleAttempt,
@@ -175,9 +176,11 @@ export const DEFAULT_EQUIPMENT_SCAN_MODEL_ID =
 
 export function equipmentScanModelId(): string {
   const configured = process.env.AI_EQUIPMENT_SCAN_MODEL_ID;
-  return configured && configured.trim().length > 0
-    ? configured
-    : DEFAULT_EQUIPMENT_SCAN_MODEL_ID;
+  return resolveModelId(
+    configured && configured.trim().length > 0
+      ? configured
+      : DEFAULT_EQUIPMENT_SCAN_MODEL_ID,
+  );
 }
 
 /** A catalogue row as the prompt sees it. */
@@ -380,6 +383,7 @@ export async function scanEquipmentFromPhoto(
       },
     ],
     tool_choice: { type: "tool", name: TOOL_NAME },
+    effort: "low",
   };
 
   const startedAt = Date.now();
@@ -432,11 +436,7 @@ export async function scanEquipmentFromPhoto(
     }
   }
 
-  const usage = (
-    response as unknown as {
-      usage?: { input_tokens?: number; output_tokens?: number };
-    }
-  ).usage;
+  const { usage } = response;
 
   return {
     detections,
