@@ -20,10 +20,12 @@ import {
 
 const mockPush = jest.fn();
 const mockShowCalendar = jest.fn();
+let mockFocus: () => void = () => {};
 jest.mock("expo-router", () => ({
   useRouter: () => ({ push: mockPush, back: jest.fn() }),
   useFocusEffect: (cb: () => void | (() => void)) => {
     const React = jest.requireActual("react") as typeof import("react");
+    mockFocus = cb;
     React.useEffect(() => cb(), [cb]);
   },
 }));
@@ -555,6 +557,30 @@ describe("CoachTodayContainer: sessions booked today", () => {
       jest.useRealTimers();
     }
   });
+
+  it.each(["a pull", "coming back to the tab"])(
+    "%s picks up a session booked since",
+    async (how) => {
+      const h = setUp();
+      const v = h.render(
+        <CoachTodayContainer
+          now={() => NOW}
+          onShowCalendar={mockShowCalendar}
+        />,
+      );
+      await settle();
+      expect(v.queryByTestId("coach-today-chip-sessions")).toBeNull();
+      h.api.calendarSessions = today();
+      const [scroll] = v.UNSAFE_root.findAll((n) => !!n.props.refreshControl);
+      await act(async () =>
+        how === "a pull"
+          ? scroll!.props.refreshControl.props.onRefresh()
+          : mockFocus(),
+      );
+      await settle();
+      expect(v.getByLabelText("Sessions, 2")).toBeTruthy();
+    },
+  );
 
   it("offline: the calendar on the phone still gives today's sessions", async () => {
     const h = setUp(false);
