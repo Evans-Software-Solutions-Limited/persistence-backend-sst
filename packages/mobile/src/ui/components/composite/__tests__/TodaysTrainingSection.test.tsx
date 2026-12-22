@@ -80,6 +80,28 @@ describe("<TodaysTrainingSection>", () => {
     expect(getByText("From physio · 45 min · Today")).toBeTruthy();
   });
 
+  it("a later workout shows its date, a dateless one nothing, and a nameless one reads Workout", () => {
+    const { getByText } = renderWithTheme(
+      <TodaysTrainingSection
+        items={[
+          item({ dueDate: "2026-07-12", assignedByName: "Jane" }),
+          item({
+            assignmentId: "a-2",
+            workoutId: "w-2",
+            name: null,
+            dueDate: null,
+            assignedByType: null,
+          }),
+        ]}
+        onOpenWorkout={jest.fn()}
+        todayISO={TODAY}
+      />,
+    );
+    expect(getByText("Set by Coach Jane · 45 min · 2026-07-12")).toBeTruthy();
+    expect(getByText("Workout")).toBeTruthy();
+    expect(getByText("45 min")).toBeTruthy();
+  });
+
   it("marks a past due date Overdue and fires onOpenWorkout", () => {
     const onOpen = jest.fn();
     const { getByText, getByTestId } = renderWithTheme(

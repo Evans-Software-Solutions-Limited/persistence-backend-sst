@@ -31,25 +31,24 @@ export function toMySessionRow(s: MyCoachSession, now: Date): MySessionRowVM {
 
 /**
  * PER-144 part 2: the athlete's upcoming sessions with one coach
- * (`coachId`), for Train › Plan. Cache-first from `cached_my_coach_sessions`, so it opens offline; answers are queued
- * and show at once. Returns the section and a refresh for the screen's
+ * (`coachId`), for Train › Plan. Cache-first from
+ * `cached_my_coach_sessions`, so it opens offline; answers are queued and
+ * show at once. Returns the section and a refresh for the screen's
  * pull-to-refresh and focus.
  */
 export function useMyCoachSessionsSection(opts: {
   /** The screen's `useMyCoachSessions` (one read per screen). */
   sessions: CachedResourceState<MyCoachSessions>;
   coachId?: string | null;
-  enabled?: boolean;
   /** The screen's connection state, for the offline line. */
-  online?: boolean;
+  online: boolean;
   /** A session a push opened: picked out, and shown even past the limit. */
   highlightId?: string | null;
   testID: string;
   now?: () => Date;
 }): { element: ReactElement | null; refresh: () => void } {
-  const enabled = opts.enabled ?? true;
   const sessions = opts.sessions;
-  const online = opts.online ?? true;
+  const { online } = opts;
   const answer = useAnswerCoachSession({ onLocalWrite: sessions.reload });
   const at = opts.now?.() ?? new Date();
   const minute = Math.floor(at.getTime() / 60_000);
@@ -68,10 +67,10 @@ export function useMyCoachSessionsSection(opts: {
 
   const refreshSessions = sessions.refresh;
   const refresh = useCallback(() => {
-    if (enabled) void refreshSessions({ silent: true });
-  }, [enabled, refreshSessions]);
+    void refreshSessions({ silent: true });
+  }, [refreshSessions]);
 
-  if (!enabled || upcoming.length === 0) return { element: null, refresh };
+  if (upcoming.length === 0) return { element: null, refresh };
   let shown = upcoming.slice(0, UPCOMING_LIMIT);
   const picked = opts.highlightId
     ? upcoming.find((s) => s.id === opts.highlightId)

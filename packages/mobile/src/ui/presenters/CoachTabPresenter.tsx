@@ -119,11 +119,11 @@ export function CoachTabPresenter(p: CoachTabPresenterProps) {
 
       {p.training}
 
-      {p.resources !== undefined && (
+      {p.resources !== undefined && p.onOpenResource && (
         <CoachTabResources
           firstName={coachMention(coach.firstName)}
           rows={p.resources}
-          onOpen={p.onOpenResource ?? (() => {})}
+          onOpen={p.onOpenResource}
         />
       )}
 
