@@ -111,10 +111,11 @@ function splitHostAndQuery(rest: string): { host: string; query: string } {
 const FORM_LINK_RE = /^forms\/([A-Za-z0-9-]{1,64})$/;
 
 /**
- * PER-254: a workout a partner logged for me opens its review. The sender's
- * own `sent/<clientWorkoutId>` link has no screen yet and goes Home.
+ * PER-254: a workout a partner logged for me opens its review, and one I
+ * logged for partners (`sent/<clientWorkoutId>`) opens it with their statuses.
  */
-const SENT_WORKOUT_LINK_RE = /^together\/sent-workouts\/([A-Za-z0-9-]{1,64})$/;
+const SENT_WORKOUT_LINK_RE =
+  /^together\/sent-workouts\/((?:sent\/)?[A-Za-z0-9-]{1,64})$/;
 function sentWorkoutRoute(host: string): string | null {
   const id = host.match(SENT_WORKOUT_LINK_RE)?.[1];
   return id && id !== "sent" ? `/(app)/together/sent-workouts/${id}` : null;

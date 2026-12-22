@@ -1,7 +1,11 @@
 import React from "react";
 import { act, fireEvent } from "@testing-library/react-native";
 import { renderWithTheme } from "../../../../__tests__/test-utils";
-import { TogetherStartContainer, workoutMeta } from "../TogetherStartContainer";
+import {
+  ONE_PHONE_UNSUPPORTED,
+  TogetherStartContainer,
+  workoutMeta,
+} from "../TogetherStartContainer";
 import { useTogetherSettings } from "@/state/together-settings";
 // Nearby is off in the app (TOGETHER_NEARBY_ENABLED). These tests cover the
 // Nearby code kept behind the flag; tests for the shipped Online-only flow set
@@ -23,12 +27,16 @@ let mockUser: string | null = "u",
   mockWorkouts: any,
   mockParams: any = {},
   mockHome: any = { data: null },
-  mockHasCloud = true;
+  mockHasCloud = true,
+  mockExercises: { id: string; category: string }[] = [];
 const mockReplace = jest.fn(),
   mockPush = jest.fn(),
   mockBack = jest.fn(),
   mockStart = jest.fn();
-const mockStorage = { getActiveSession: () => mockActive };
+const mockStorage = {
+  getActiveSession: () => mockActive,
+  getCachedExercises: () => mockExercises,
+};
 jest.mock("@/ui/hooks/useAdapters", () => ({
   useAdapters: () => ({
     storage: mockStorage,
@@ -82,6 +90,7 @@ beforeEach(() => {
   mockPhase = "idle";
   mockParams = {};
   mockHasCloud = true;
+  mockExercises = [];
   mockHome = {
     data: { todaysTraining: [{ workoutId: "lower", name: "Lower Body B" }] },
   };
@@ -112,18 +121,21 @@ it("picks a workout (today's programme first), asks mode and audience once, then
   expect(r.getAllByRole("radio", { name: "Choose Push A" })).toHaveLength(1);
   expect(r.queryByRole("radio", { name: "Choose Loadout" })).toBeNull();
   fireEvent.press(r.getByRole("radio", { name: "Choose Lower Body B" }));
-  expect(r.getByText("Train together")).toBeTruthy();
-  expect(r.getByText("3 exercises · about 50 min")).toBeTruthy();
+  // PER-254 canvas A1: the choice opens over the list, naming the workout.
+  expect(
+    r.getByText(
+      "Lower Body B. Picked from your Together settings; change them for this session here.",
+    ),
+  ).toBeTruthy();
   // Presets from Together settings: Nearby and Training partners.
   expect(
     r.getByRole("radio", { name: "Nearby · no internet needed" }).props
       .accessibilityState.checked,
   ).toBe(true);
   expect(
-    r.getByRole("radio", { name: "Training partners" }).props.accessibilityState
-      .checked,
+    r.getByRole("radio", { name: "Partners" }).props.accessibilityState.checked,
   ).toBe(true);
-  fireEvent.press(r.getByText("Start workout together"));
+  fireEvent.press(r.getByText("Start the session"));
   expect(mockStart).toHaveBeenCalledWith(
     expect.objectContaining({ userId: "u" }),
     {
@@ -139,7 +151,7 @@ it("picks a workout (today's programme first), asks mode and audience once, then
     },
   });
 });
-it("Change returns to the picker, Back leaves it, and Online drops Open nearby to partners", async () => {
+it("Close returns to the picker, Back leaves it, and Online drops Open nearby to partners", async () => {
   const r = renderWithTheme(<TogetherStartContainer />);
   await act(async () => {});
   fireEvent.press(r.getByRole("radio", { name: "Choose Push A" }));
@@ -149,7 +161,7 @@ it("Change returns to the picker, Back leaves it, and Online drops Open nearby t
     r.getByRole("radio", { name: "Open nearby" }).props.accessibilityState,
   ).toEqual({ checked: false, disabled: true });
   fireEvent.press(r.getByRole("radio", { name: "Private" }));
-  fireEvent.press(r.getByText("Start workout together"));
+  fireEvent.press(r.getByText("Start the session"));
   expect(mockReplace).toHaveBeenLastCalledWith({
     pathname: "/(app)/session",
     params: {
@@ -158,7 +170,7 @@ it("Change returns to the picker, Back leaves it, and Online drops Open nearby t
       togetherConnection: "online",
     },
   });
-  fireEvent.press(r.getByText("Change"));
+  fireEvent.press(r.getByLabelText("Close"));
   expect(r.getByText("Pick a workout")).toBeTruthy();
   fireEvent.press(r.getByLabelText("Back"));
   expect(mockBack).toHaveBeenCalledTimes(1);
@@ -167,7 +179,7 @@ describe("Nearby off", () => {
   beforeEach(() => {
     mockNearby.enabled = false;
   });
-  it("asks nothing and starts Online for training partners, whatever the stored defaults say", async () => {
+  it("offers no Nearby and starts Online for training partners, whatever the stored defaults say", async () => {
     // A default saved while Nearby was offered no longer applies.
     await useTogetherSettings.getState().rehydrate("u");
     await useTogetherSettings
@@ -177,10 +189,10 @@ describe("Nearby off", () => {
     await act(async () => {});
     fireEvent.press(r.getByRole("radio", { name: "Choose Lower Body B" }));
     expect(r.getByText("Train together")).toBeTruthy();
-    expect(r.queryByText("How you connect")).toBeNull();
+    expect(r.getAllByRole("radio", { checked: true })).not.toHaveLength(0);
     expect(r.queryByText("Who can join")).toBeNull();
     expect(r.queryByText(/Nearby|Open nearby/)).toBeNull();
-    fireEvent.press(r.getByText("Start workout together"));
+    fireEvent.press(r.getByText("Start the session"));
     expect(mockReplace).toHaveBeenCalledWith({
       pathname: "/(app)/session",
       params: {
@@ -302,4 +314,90 @@ it("workoutMeta reads naturally for one exercise and without a duration", () => 
   expect(workoutMeta(1, 30)).toBe("1 exercise · about 30 min");
   expect(workoutMeta(4, null)).toBe("4 exercises");
   expect(workoutMeta(2, 0)).toBe("2 exercises");
+});
+
+describe("One phone (PER-254)", () => {
+  const LABEL = "One phone · log for your partners";
+  const LINE =
+    "Up to three training partners. Each one saves their own half later.";
+  const lift = (exerciseId: string, supersetGroup: number | null = null) => ({
+    exerciseId,
+    supersetGroup,
+  });
+  beforeEach(() => {
+    mockNearby.enabled = false;
+    mockWorkouts.mine.workouts = [
+      {
+        ...workout("push", "Push A", 55),
+        exercises: [lift("11111111-1111-4111-8111-111111111111")],
+      },
+      {
+        ...workout("lower", "Lower Body B"),
+        exercises: [
+          lift("11111111-1111-4111-8111-111111111111", 1),
+          lift("22222222-1111-4111-8111-111111111111", 1),
+        ],
+      },
+    ];
+    mockWorkouts.assigned.workouts = [];
+  });
+  it("is never picked for you, and goes to the partner list without starting anything", async () => {
+    const r = renderWithTheme(<TogetherStartContainer />);
+    await act(async () => {});
+    fireEvent.press(r.getByRole("radio", { name: "Choose Push A" }));
+    const choice = () =>
+      r.getByRole("radio", { name: LABEL }).props.accessibilityState.checked;
+    expect(choice()).toBe(false);
+    expect(r.queryByText(LINE)).toBeNull();
+    fireEvent.press(r.getByRole("radio", { name: LABEL }));
+    expect(choice()).toBe(true);
+    expect(r.getByText(LINE)).toBeTruthy();
+    expect(r.queryByText("Who can join")).toBeNull();
+    fireEvent.press(r.getByText("Choose partners"));
+    expect(mockPush).toHaveBeenCalledWith({
+      pathname: "/(app)/together/one-phone",
+      params: { workoutId: "push" },
+    });
+    expect(mockStart).not.toHaveBeenCalled();
+    fireEvent.press(
+      r.getByRole("radio", { name: "Online · internet required" }),
+    );
+    expect(choice()).toBe(false);
+    expect(r.getByText("Start the session")).toBeTruthy();
+  });
+  it("refuses a workout partners can't be logged for, in the shipped words", async () => {
+    const r = renderWithTheme(<TogetherStartContainer />);
+    await act(async () => {});
+    fireEvent.press(r.getByRole("radio", { name: "Choose Lower Body B" }));
+    fireEvent.press(r.getByRole("radio", { name: LABEL }));
+    fireEvent.press(r.getByText("Choose partners"));
+    expect(r.getByText(ONE_PHONE_UNSUPPORTED)).toBeTruthy();
+    fireEvent.press(r.getByLabelText("Close"));
+    mockExercises = [
+      { id: "11111111-1111-4111-8111-111111111111", category: "cardio" },
+    ];
+    fireEvent.press(r.getByRole("radio", { name: "Choose Push A" }));
+    expect(r.queryByText(ONE_PHONE_UNSUPPORTED)).toBeNull();
+    fireEvent.press(r.getByText("Choose partners"));
+    expect(r.getByText(ONE_PHONE_UNSUPPORTED)).toBeTruthy();
+    expect(mockPush).not.toHaveBeenCalled();
+  });
+  it("adds partners to the workout already open", async () => {
+    mockActive = {
+      id: "own",
+      userId: "u",
+      name: "Evening Squats",
+      exercises: [
+        { ...lift("11111111-1111-4111-8111-111111111111"), sets: [] },
+      ],
+    };
+    const r = renderWithTheme(<TogetherStartContainer />);
+    await act(async () => {});
+    fireEvent.press(r.getByRole("radio", { name: LABEL }));
+    fireEvent.press(r.getByText("Choose partners"));
+    expect(mockPush).toHaveBeenCalledWith({
+      pathname: "/(app)/together/one-phone",
+      params: {},
+    });
+  });
 });

@@ -1,33 +1,56 @@
 import { Pressable } from "react-native";
 import { Text, View } from "@tamagui/core";
+import { tint } from "@/ui/theme/tint";
+import { color } from "@/ui/theme/tokens";
 
 export const NEARBY_CONNECTION_LABEL = "Nearby · no internet needed";
 export const ONLINE_CONNECTION_LABEL = "Online · internet required";
+export const ONE_PHONE_CONNECTION_LABEL = "One phone · log for your partners";
 export type TogetherConnection = "local" | "online";
+/** The third way (PER-254, canvas A1), only where a workout is being started. */
+export type OnePhoneChoice = { selected: boolean; onSelect(): void };
 
 /** Two modes only (PER-64): Nearby or Online. Canvas rows 1b/1c "How you connect". */
 export function TogetherConnectionChoice({
   value,
   onChange,
   onlineAvailable,
+  nearbyAvailable = true,
+  onePhone,
 }: {
   value: TogetherConnection;
   onChange(value: TogetherConnection): void;
   onlineAvailable: boolean;
+  nearbyAvailable?: boolean;
+  onePhone?: OnePhoneChoice;
 }) {
-  const options: [TogetherConnection, string, string][] = [
-    [
-      "local",
-      NEARBY_CONNECTION_LABEL,
-      "Phones near each other. Wi-Fi on, no network needed.",
-    ],
+  type Option = TogetherConnection | "one-phone";
+  const options: [Option, string, string][] = [
+    ...(nearbyAvailable
+      ? [
+          [
+            "local",
+            NEARBY_CONNECTION_LABEL,
+            "Phones near each other. Wi-Fi on, no network needed.",
+          ] as [Option, string, string],
+        ]
+      : []),
     ...(onlineAvailable
       ? [
           [
             "online",
             ONLINE_CONNECTION_LABEL,
             "Partners anywhere. Every phone needs internet.",
-          ] as [TogetherConnection, string, string],
+          ] as [Option, string, string],
+        ]
+      : []),
+    ...(onePhone
+      ? [
+          [
+            "one-phone",
+            ONE_PHONE_CONNECTION_LABEL,
+            "No second phone. Each partner saves their half later.",
+          ] as [Option, string, string],
         ]
       : []),
   ];
@@ -38,11 +61,15 @@ export function TogetherConnectionChoice({
       accessibilityLabel="How you connect"
     >
       {options.map(([option, label, detail]) => {
-        const selected = value === option;
+        const selected = onePhone?.selected
+          ? option === "one-phone"
+          : value === option;
         return (
           <Pressable
             key={option}
-            onPress={() => onChange(option)}
+            onPress={() =>
+              option === "one-phone" ? onePhone?.onSelect() : onChange(option)
+            }
             accessibilityRole="radio"
             accessibilityLabel={label}
             accessibilityState={{ checked: selected }}
@@ -77,14 +104,41 @@ export function TogetherConnectionChoice({
                 )}
               </View>
               <View flex={1} gap={2}>
-                <Text
-                  fontFamily="$display"
-                  fontWeight="600"
-                  fontSize={14}
-                  color="$text"
+                <View
+                  flexDirection="row"
+                  alignItems="center"
+                  flexWrap="wrap"
+                  gap={8}
                 >
-                  {label}
-                </Text>
+                  <Text
+                    fontFamily="$display"
+                    fontWeight="600"
+                    fontSize={14}
+                    color="$text"
+                  >
+                    {label}
+                  </Text>
+                  {option === "one-phone" && (
+                    <View
+                      paddingVertical={3}
+                      paddingHorizontal={5}
+                      borderRadius={5}
+                      borderWidth={1}
+                      style={{ borderColor: tint(color.$primary, 0.45) }}
+                    >
+                      <Text
+                        fontFamily="$display"
+                        fontWeight="600"
+                        fontSize={9.5}
+                        lineHeight={10}
+                        textTransform="uppercase"
+                        color="$primary"
+                      >
+                        new
+                      </Text>
+                    </View>
+                  )}
+                </View>
                 <Text
                   fontFamily="$body"
                   fontSize={12}

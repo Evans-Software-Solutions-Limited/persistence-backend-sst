@@ -229,3 +229,5 @@ export function iconDefaults(opts?: { size?: IconSize; active?: boolean }) {
     color: ICON_COLOR_DEFAULT,
   } as const;
 }
+// One phone: a partner's sets logged on this phone (PER-254).
+export { QrCode as IconQr, Smartphone as IconPhone } from "lucide-react-native";

@@ -7,14 +7,25 @@ import {
   renderWithTheme,
 } from "../../../../../__tests__/test-utils";
 import { BottomSheet } from "@/ui/components/foundation/BottomSheet";
+import {
+  editRow,
+  startOnePhone,
+  type OnePhoneLive,
+} from "@/domain/services/onePhoneSession";
+import { useOnePhoneSessionStore } from "@/state/one-phone-session";
+import { ONE_PHONE_RETRY_MS } from "@/ui/hooks/useOnePhoneSession";
 import { useOnePhoneWaitingStore } from "@/state/one-phone-waiting";
 import { usePartnerRequests } from "@/state/partner-requests";
 import { PARTNER_REQUEST_POLL_MS } from "@/ui/hooks/usePartnerRequestOffer";
 import { useTrainSegment } from "@/ui/hooks/useTrainSegment";
 import {
+  at,
   fakeApi,
+  jo,
   ME,
+  mintUuid,
   ok,
+  ownSession,
   refuse,
   SENDER,
 } from "@/ui/presenters/onePhone/__tests__/onePhoneFixtures";
@@ -26,7 +37,21 @@ let mockKeys = 0;
 const mockSocial = { requests: jest.fn(), decide: jest.fn() };
 const mockOnePhone = fakeApi();
 const mockListeners = new Set<(info?: { type: string | null }) => void>();
+const mockNet = new Set<(online: boolean) => void>();
+let mockOnline = true;
+let mockActive: { id: string } | null = null;
 const mockAdapters = {
+  auth: {
+    getSession: async () => ({ ok: true, value: { userId: mockUser } }),
+  },
+  storage: { getActiveSession: () => mockActive },
+  netInfo: {
+    isConnected: async () => mockOnline,
+    subscribe: (l: (online: boolean) => void) => {
+      mockNet.add(l);
+      return () => mockNet.delete(l);
+    },
+  },
   api: { togetherSocial: mockSocial, onePhone: mockOnePhone },
   notifications: {
     addNotificationReceivedListener: (l: () => void) => {
@@ -102,6 +127,9 @@ beforeEach(async () => {
   await AsyncStorage.clear();
   useOnePhoneWaitingStore.getState().reset();
   usePartnerRequests.setState({ ownQrVisible: false, revision: 0 });
+  useOnePhoneSessionStore.getState().reset();
+  mockOnline = true;
+  mockActive = null;
   mockUser = ME;
   mockSegments = ["(app)", "together", "partners"];
   mockSocial.requests.mockReset().mockResolvedValue(page([request()]));
@@ -293,4 +321,76 @@ it("does nothing signed out", async () => {
   expect(r.UNSAFE_queryAllByType(Text)).toHaveLength(0);
   expect(mockSocial.requests).not.toHaveBeenCalled();
   expect(mockOnePhone.waiting).not.toHaveBeenCalled();
+});
+
+describe("partners' halves of my own workout", () => {
+  /** A workout with one logged set for Jo, as a killed app left it. */
+  async function leftBehind(over: Partial<OnePhoneLive> = {}) {
+    const live = startOnePhone(ownSession(), [jo], mintUuid);
+    const [row] = Object.values(live.partners[0]!.rows)[0]!;
+    const store = useOnePhoneSessionStore.getState();
+    await store.load(ME);
+    await store.begin(ME, {
+      ...editRow(live, jo.userId, row!.setId, { reps: 8, weightKg: 70 }),
+      ...over,
+    });
+    store.reset();
+  }
+  const state = () => useOnePhoneSessionStore.getState();
+
+  it("still go when the app was killed after my own workout saved", async () => {
+    await leftBehind({ finishingAt: at(17, 18, 57) });
+    await mount();
+    expect(mockOnePhone.send).toHaveBeenCalledTimes(1);
+    expect(mockOnePhone.send.mock.calls[0]![1]).toMatchObject({
+      recipientId: jo.userId,
+      startedAt: at(17, 18, 5),
+      completedAt: at(17, 18, 57),
+    });
+    expect(state()).toMatchObject({
+      live: null,
+      sent: [{ partners: [{ status: "waiting" }] }],
+    });
+  });
+  it("stay with my open workout when it never finished saving", async () => {
+    await leftBehind({ finishingAt: at(17, 18, 57) });
+    mockActive = { id: "local-1" };
+    await mount();
+    expect(mockOnePhone.send).not.toHaveBeenCalled();
+    expect(state().live).toMatchObject({ localSessionId: "local-1" });
+    expect(state().live!.finishingAt).toBeUndefined();
+  });
+  it("go with my workout when I discarded it", async () => {
+    await leftBehind();
+    await mount();
+    expect(mockOnePhone.send).not.toHaveBeenCalled();
+    expect(state()).toMatchObject({ live: null, sent: [] });
+  });
+  it("wait offline, go when the connection returns, and are retried while open", async () => {
+    await leftBehind({ finishingAt: at(17, 18, 57) });
+    mockOnline = false;
+    mockOnePhone.send.mockResolvedValue(refuse(undefined, "network"));
+    await mount();
+    const before = mockOnePhone.send.mock.calls.length;
+    await tick(ONE_PHONE_RETRY_MS * 2);
+    expect(mockOnePhone.send).toHaveBeenCalledTimes(before);
+    await act(async () => mockNet.forEach((l) => l(true)));
+    expect(mockOnePhone.send).toHaveBeenCalledTimes(before + 1);
+    mockOnePhone.send.mockResolvedValue(
+      ok({
+        id: SENDER,
+        status: "waiting",
+        expiresAt: at(19, 19),
+        resolvedAt: null,
+      }),
+    );
+    await goTo("background");
+    await tick(ONE_PHONE_RETRY_MS * 2);
+    expect(mockOnePhone.send).toHaveBeenCalledTimes(before + 1);
+    await goTo("active");
+    expect(mockOnePhone.send).toHaveBeenCalledTimes(before + 2);
+    await tick(ONE_PHONE_RETRY_MS * 3);
+    expect(mockOnePhone.send).toHaveBeenCalledTimes(before + 2);
+    expect(state().sent[0]!.partners[0]!.status).toBe("waiting");
+  });
 });

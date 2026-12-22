@@ -363,6 +363,21 @@ describe("SessionSummaryContainer", () => {
     expect(q.getByText("120 kg ★")).toBeTruthy();
   });
 
+  it("shows who trained on one phone (PER-254)", async () => {
+    mockUseLocalSearchParams.mockReturnValue({
+      rating: "7",
+      together: JSON.stringify({
+        self: "Bradley Evans",
+        names: ["Jo Hart", "Sam Patel"],
+        connection: "One phone",
+      }),
+    });
+    const storage = new InMemoryStorageAdapter();
+    seedActive(storage);
+    const q = await renderSummary(storage);
+    expect(q.getByText("With Jo Hart and Sam Patel")).toBeTruthy();
+  });
+
   it("shows the effort and who trained together from the rating screen's params", async () => {
     mockUseLocalSearchParams.mockReturnValue({
       rating: "8",

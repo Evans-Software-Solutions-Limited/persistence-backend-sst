@@ -3,6 +3,7 @@ import { useSegments } from "expo-router";
 import { useAdapters } from "@/ui/hooks/useAdapters";
 import { useAppForeground } from "@/ui/hooks/useAppForeground";
 import { useAuth } from "@/ui/hooks/useAuth";
+import { useOnePhoneSender } from "@/ui/hooks/useOnePhoneSession";
 import { usePartnerRequestOffer } from "@/ui/hooks/usePartnerRequestOffer";
 import { useRefreshOnePhoneWaiting } from "@/ui/hooks/useOnePhoneWaiting";
 import { useTrainSegment } from "@/ui/hooks/useTrainSegment";
@@ -59,6 +60,12 @@ function WaitingWorkoutsRefresh() {
   return null;
 }
 
+/** Partners' halves of my own one-phone workouts, sent once there's a way. */
+function OnePhoneSender({ userId }: { userId: string }) {
+  useOnePhoneSender(userId);
+  return null;
+}
+
 /** One per signed-in app, above the screens (PER-254). */
 export function OnePhoneHost() {
   const userId = useAuth().session?.userId ?? null;
@@ -66,6 +73,7 @@ export function OnePhoneHost() {
   return (
     <>
       <WaitingWorkoutsRefresh key={`waiting:${userId}`} />
+      <OnePhoneSender key={`sender:${userId}`} userId={userId} />
       <PartnerRequests key={`requests:${userId}`} userId={userId} />
     </>
   );
