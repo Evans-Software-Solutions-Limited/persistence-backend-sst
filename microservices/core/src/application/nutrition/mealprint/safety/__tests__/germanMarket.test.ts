@@ -20,7 +20,9 @@ import {
   tokeniseFoodName,
   type AllergenKey,
   type DietaryPattern,
+  type NameAxis,
 } from "../../preferences/vocabulary";
+import { GERMAN_NAME_AXES, matchGermanAxisNames } from "../germanMarket";
 
 const german = (
   over: Partial<AvoidancePreferences> = {},
@@ -347,11 +349,7 @@ describe("German names on a person's own foods", () => {
   it.each([
     ["Vegane Bratwurst", "vegan"],
     ["Bio Räuchertofu", "vegan"],
-    ["Schnitzel (vegan)", "vegan"],
-    ["Schnitzel [vegan]", "vegan"],
-    ["Schnitzel - vegan", "vegan"],
     ["Ei-freie Nudeln", "vegan"],
-    ["Schinkenwürstchen, vegetarisch", "vegetarian"],
     ["Bolognese auf Pflanzenbasis", "vegan"],
     ["Vegane Bratwurst mit Paprika", "vegan"],
     ["Milch-freier Drink", "dairy_free"],
@@ -362,7 +360,7 @@ describe("German names on a person's own foods", () => {
     ["Reisbrei", "vegan"],
     ["Tamarindenpaste", "vegetarian"],
     ["Linseneintopf ohne Speck", "vegetarian"],
-    ["Fleischfreie Frikadellenmischung, vegetarisch", "vegetarian"],
+    ["Vegetarische Frikadellenmischung", "vegetarian"],
     ["Glutenfreies Brot", "gluten_free"],
     ["Buchweizenmehl", "gluten_free"],
     ["Honigmelone", "vegan"],
@@ -373,56 +371,37 @@ describe("German names on a person's own foods", () => {
   });
 
   it.each([
-    "bzw.",
-    "bzw",
-    "beziehungsweise",
-    "or",
-    "od.",
-    "oder",
-    "und/oder",
-    "sowie",
-    "wahlweise",
-    "alternativ",
-    "respektive",
-    "resp.",
-    "statt",
-    "anstatt",
-    "plus",
-    "inkl.",
-    "samt",
-    "nebst",
-    "neben",
-    "auch",
-    "vs.",
-    "instead of",
-    "\\",
-    "•",
-    "·",
-  ])("'%s' keeps a claim away from the other option, either way round", (w) => {
-    for (const name of [`Burger Rind ${w} vegan`, `Vegan ${w} Rind Burger`]) {
-      expect(allowed(own(name), pattern("vegetarian")), name).toBe(false);
-    }
-  });
-
-  it.each([
-    // Not on any list: an unknown word before the claim is not a yes.
-    "Burger Rind halb vegan",
-    "Hähnchen Bowl Tofu vegan",
-    "Burger Rind–vegan",
-    "Burger Rind vegan möglich",
-    "Burger Rind (auch vegan)",
-    "Burger Rind, optional vegan",
-  ])("%s may still be meat", (name) => {
-    expect(allowed(own(name), pattern("vegetarian"))).toBe(false);
+    ["Veganer Käse Schinken Toast", "vegetarian"],
+    ["Vegane Soße Hähnchen Reis", "vegetarian"],
+    ["Vegane Mayo Käse Sandwich", "dairy_free"],
+    ["Vegan halb Rind Burger", "vegetarian"],
+    ["Burger Rind-vegan", "vegetarian"],
+    // Next to the chicken, but describing the sauce.
+    ["Hähnchen vegane Soße", "vegetarian"],
+    // A compound vouches for itself, not for its neighbour.
+    ["Veganmayo Käse Sandwich", "dairy_free"],
+    ["Burger Rind bzw. vegan", "vegetarian"],
+    ["Vegan bzw. Rind Burger", "vegetarian"],
+    ["Burger Rind vegan möglich", "vegetarian"],
+    ["Nicht vegane Wurst", "vegetarian"],
+    // Probably fine, but the claim isn't directly beside the word.
+    ["Schnitzel (vegan)", "vegan"],
+    ["Schinkenwürstchen, vegetarisch", "vegetarian"],
+    ["Vegane Mini Bratwurst", "vegan"],
+  ] as const)("%s doesn't fit %s: the claim isn't about it", (name, p) => {
+    expect(allowed(own(name), pattern(p))).toBe(false);
   });
 
   it.each([
     "Schnitzel vegan",
-    "Hähnchen Schnitzel vegan",
     "Schnitzel 200g vegan",
-    "Vegane Mini Bratwurst",
+    "Schnitzel vegan 2x90g",
+    "Schnitzel 100% vegan",
     "Bratwurst vegetarisch vegan",
-  ])("%s is still meat-free", (name) => {
+    "Vegane 4 Bratwurst",
+    "Veganschnitzel",
+    "Reis mit veganem Hähnchen und Paprika",
+  ])("%s is meat-free", (name) => {
     expect(allowed(own(name), pattern("vegetarian"))).toBe(true);
   });
 
@@ -452,6 +431,93 @@ describe("German names on a person's own foods", () => {
     expect(
       allowed(own("Magerquark"), { ...pattern("vegan"), locale: "en-GB" }),
     ).toBe(true);
+  });
+});
+
+/**
+ * Every stem and every claim, in every arrangement. A claim may vouch for a
+ * food word only from directly beside it, so exactly those arrangements pass.
+ */
+describe("a claim clears only the word directly beside it", () => {
+  const SEPARATORS = [
+    "-",
+    " - ",
+    "–",
+    " – ",
+    "—",
+    "/",
+    " / ",
+    "\\",
+    "|",
+    "+",
+    " & ",
+    ",",
+    ", ",
+    ";",
+    ": ",
+    " (",
+    ") ",
+    "[",
+    "•",
+    "·",
+    " · ",
+    ".",
+    "! ",
+    "_",
+    "*",
+    "\u200b",
+  ];
+  const JOINERS = [" oder ", " bzw. ", " or ", " mit ", " xyz "];
+  const FILLERS = ["Tofu", "Tofu Rewe"];
+
+  it.each(Object.keys(GERMAN_NAME_AXES))("%s", (key) => {
+    const axis = GERMAN_NAME_AXES[key];
+    const match = (name: string) =>
+      matchGermanAxisNames(name, [{ key } as NameAxis]);
+    const stems = [...axis.anywhere, ...axis.wordStart, ...axis.wholeWord];
+    const claims = axis.clearedBy.flatMap((c) => [c, `${c}e`, `${c}er`]);
+    const wrong: string[] = [];
+    const expectClear = (name: string) => {
+      if (match(name) !== null) wrong.push(`should clear: ${name}`);
+    };
+    const expectHit = (name: string) => {
+      if (match(name) === null) wrong.push(`should match: ${name}`);
+    };
+
+    for (const stem of stems) {
+      expectHit(stem);
+      for (const claim of claims) {
+        expectClear(`${claim} ${stem}`);
+        expectClear(`${stem} ${claim}`);
+        expectClear(`${claim} 200g ${stem}`);
+        expectClear(`${stem} 200g ${claim}`);
+        expectClear(`Tofu ${claim} ${stem} Tofu`);
+
+        // The claim is directly beside the word but belongs to the next one.
+        expectHit(`${stem} ${claim} Tofu`);
+        expectHit(`${stem} nicht ${claim}`);
+        expectHit(`nicht ${claim} ${stem}`);
+        for (const between of [...SEPARATORS, ...JOINERS]) {
+          expectHit(`${stem}${between}${claim}`);
+          expectHit(`${claim}${between}${stem}`);
+        }
+        for (const filler of FILLERS) {
+          for (const sep of [" ", ...SEPARATORS]) {
+            expectHit(`${stem}${sep}${filler} ${claim}`);
+            expectHit(`${stem} ${filler}${sep}${claim}`);
+            expectHit(`${claim}${sep}${filler} ${stem}`);
+            expectHit(`${claim} ${filler}${sep}${stem}`);
+          }
+        }
+        // One claim never covers two food words, on either side of it.
+        for (const other of [stems[0], stems[stems.length - 1]]) {
+          expectHit(`${claim} ${other} ${stem}`);
+          expectHit(`${stem} ${other} ${claim}`);
+          expectHit(`${stem} ${claim} ${other}`);
+        }
+      }
+    }
+    expect(wrong.slice(0, 20)).toEqual([]);
   });
 });
 

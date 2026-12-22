@@ -192,7 +192,7 @@ interface GermanNameAxis {
   wholeWord: readonly string[];
   /** Removed from the word before matching: "Kokosmilch" is not dairy. */
   except: readonly string[];
-  /** These clear the axis for their own part of the name (see `nameParts`). */
+  /** Claims that clear the word directly beside them: "Vegane Bratwurst". */
   clearedBy: readonly string[];
 }
 
@@ -201,7 +201,7 @@ interface GermanNameAxis {
 const PLANT_BASED = ["vegan", "plantbased", "aufpflanzenbasis"] as const;
 const MEAT_FREE = [
   ...PLANT_BASED,
-  "vegetar",
+  "vegetarisch",
   "veggie",
   "fleischlos",
   "fleischersatz",
@@ -233,10 +233,10 @@ const SHELLFISH: GermanNameAxis = {
   wordStart: ["hummer", "austern", "scampi"],
   wholeWord: ["auster"],
   except: ["austernpilz", "austernseitling", "muschelnudel"],
-  clearedBy: [...PLANT_BASED, "vegetar"],
+  clearedBy: [...PLANT_BASED, "vegetarisch"],
 };
 
-const GERMAN_NAME_AXES: Readonly<Record<string, GermanNameAxis>> = {
+export const GERMAN_NAME_AXES: Readonly<Record<string, GermanNameAxis>> = {
   meat: {
     anywhere: [
       ...PORK.anywhere,
@@ -433,173 +433,107 @@ const DENYING_WORDS: ReadonlySet<string> = new Set([
   "not",
 ]);
 
-/**
- * Words that start a new part of a name: "Hähnchen | mit veganer Soße",
- * "Vegan | bzw. Rind". Abbreviations are listed without their dot. This list
- * can't be complete, so {@link isClearedAt} doesn't lean on it alone.
- */
-const JOINING_WORDS: ReadonlySet<string> = new Set([
-  "mit",
-  "m",
-  "und",
-  "u",
-  "in",
-  "im",
-  "an",
-  "am",
-  "auf",
-  "aus",
-  "fur",
-  "zu",
-  "zum",
-  "zur",
-  "von",
-  "vom",
-  "bei",
-  "beim",
-  "nach",
-  "oder",
-  "od",
-  "o",
-  "bzw",
-  "beziehungsweise",
-  "respektive",
-  "resp",
-  "sowie",
-  "wahlweise",
-  "alternativ",
-  "alternative",
-  "entweder",
-  "statt",
-  "anstatt",
-  "anstelle",
-  "plus",
-  "samt",
-  "nebst",
-  "neben",
-  "inkl",
-  "inklusive",
-  "dazu",
-  "auch",
-  "vs",
-  "versus",
-  "with",
-  "and",
-  "or",
-  "of",
-  "for",
-  "either",
-  "instead",
-  "alternatively",
-]);
-
-/** "vegan möglich", "vegan optional": available that way, not made that way. */
-const OPTIONAL_WORDS: ReadonlySet<string> = new Set([
-  "moglich",
-  "optional",
-  "option",
-  "erhaltlich",
-]);
-
-/**
- * Split a name where a new component starts, so that a claim about one part
- * can't vouch for another: "Hähnchen mit veganer Mayo" is still chicken.
- *
- * A claim standing alone after a comma, bracket or dash belongs to the part
- * before: "Schnitzel (vegan)". One that is an alternative doesn't: "Burger
- * Rind/vegan" and "Burger Rind, vegan oder Käse" may still be beef.
- */
-function nameParts(name: string, markers: readonly string[]): string[][] {
-  // Separators first: normalising strips "·" as if it were an accent.
-  const separated = name.replace(/[;:/\\|+&•·]|(?<=\S)[–—](?=\S)/gu, " oder ");
-  const text = normaliseFoodText(separated)
-    // Hyphenated only. "Gelatine-frei" is one word; the "frei" in "Hähnchen
-    // frei von Antibiotika" and "Eier frei laufender Hühner" says nothing
-    // about the word before it. Nor does "Ei-Freilandhaltung", so "frei" or an
-    // inflection of it has to end the word.
-    .replace(/([a-z0-9])-frei(?=(?:e[mnrs]?)?\b)/gu, "$1frei")
-    .replace(/auf pflanzenbasis/gu, "aufpflanzenbasis")
-    .replace(/plant[ -]based/gu, "plantbased");
-  const parts: string[][] = [];
-  for (const chunk of text.split(/[,()[\]]|\s[-–—]\s/u)) {
-    let part: string[] = [];
-    const chunkParts = [part];
-    for (const word of chunk.split(/[^a-z0-9]+/u)) {
-      if (word === "") continue;
-      if (JOINING_WORDS.has(word)) {
-        part = [];
-        chunkParts.push(part);
-      } else {
-        part.push(word);
-      }
-    }
-    const [first, ...others] = chunkParts;
-    const onlyAClaim =
-      others.length === 0 &&
-      first.length > 0 &&
-      first.every(
-        (word) =>
-          DENYING_WORDS.has(word) ||
-          markers.some((marker) => word.startsWith(marker)),
-      );
-    if (onlyAClaim && parts.length > 0) parts[parts.length - 1].push(...first);
-    else parts.push(first);
-    parts.push(...others);
-  }
-  return parts;
+interface NameWord {
+  text: string;
+  /** Only white space between this word and the previous one. */
+  followsDirectly: boolean;
 }
 
-/**
- * Does a claim in `part` cover the food word at `index`?
- *
- * Before it, anywhere: "Vegane Mini Bratwurst". After it, only directly:
- * "Schnitzel vegan", or with nothing between but amounts and more words for the
- * same food ("Hähnchen Schnitzel 200g vegan"). Any other word in between may
- * mean the claim is about something else, so it doesn't count.
- */
-function isClearedAt(
-  part: readonly string[],
-  index: number,
-  axis: GermanNameAxis,
-): boolean {
-  const isClaim = (i: number) =>
-    axis.clearedBy.some((marker) => part[i].includes(marker)) &&
-    !(i > 0 && DENYING_WORDS.has(part[i - 1])) &&
-    !OPTIONAL_WORDS.has(part[i + 1]);
+/** The words of a name. Amounts ("200g", "100%") are left out. */
+function nameWords(name: string): NameWord[] {
+  const joined = name
+    .normalize("NFC")
+    // "Gelatine-frei" is one word. The "frei" in "Hähnchen frei von
+    // Antibiotika" and "Ei-Freilandhaltung" says nothing about the word before.
+    .replace(/(\p{L})-(frei(?:e[mnrs]?)?)(?![\p{L}\p{N}-])/giu, "$1$2")
+    .replace(/auf\s+pflanzenbasis/giu, "aufpflanzenbasis")
+    .replace(/plant[\s-]based/giu, "plantbased");
 
-  for (let i = 0; i <= index; i++) if (isClaim(i)) return true;
-  for (let i = index + 1; i < part.length; i++) {
-    if (isClaim(i)) return true;
-    if (!/^\d/u.test(part[i]) && !matchesStem(part[i], axis)) return false;
+  const words: NameWord[] = [];
+  let end = 0;
+  let onlySpace = true;
+  for (const match of joined.matchAll(
+    /\d[\p{L}\p{N}]*(?:[.,]\d+)*%?|[\p{L}\p{M}\p{N}]+/gu,
+  )) {
+    // Read from the raw text: normalising would drop "·" as if it were an accent.
+    onlySpace &&= /^\s*$/u.test(joined.slice(end, match.index));
+    end = match.index + match[0].length;
+    if (/^\d/u.test(match[0])) continue;
+    words.push({
+      text: normaliseFoodText(match[0]),
+      followsDirectly: onlySpace && words.length > 0,
+    });
+    onlySpace = true;
   }
-  return false;
+  return words;
 }
 
 /**
  * The first German word in `name` that belongs to one of `axes`, or `null`.
  *
- * Deliberately blunt: when a word could go either way it counts as a match,
- * because the cost is one of the person's own foods not being suggested, not
- * meat offered to a vegan.
+ * One rule decides what a claim like "vegan" covers: the word directly beside
+ * it, and nothing else. No list of joining words is involved, so a word or
+ * separator nobody thought of excludes the food instead of clearing it.
+ *
+ *   - before the word: "Vegane Bratwurst mit Käse" clears the sausage only;
+ *   - after the word, when it ends the name: "Schnitzel vegan". In "Hähnchen
+ *     vegane Soße" the claim is about the sauce.
+ *
+ * Deliberately blunt: "Schnitzel (vegan)" counts as a match, because the cost
+ * is one of the person's own foods not being suggested, not meat offered to a
+ * vegan.
  */
 export function matchGermanAxisNames(
   name: string,
   axes: readonly NameAxis[],
 ): string | null {
+  const words = nameWords(name);
   for (const { key } of axes) {
     const axis = GERMAN_NAME_AXES[key];
-    for (const part of nameParts(name, axis.clearedBy)) {
-      const hit = part.find(
-        (word, index) =>
-          !(index > 0 && NEGATING_WORDS.has(part[index - 1])) &&
-          !word.endsWith("frei") &&
-          matchesStem(word, axis) &&
-          !isClearedAt(part, index, axis),
-      );
-      if (hit !== undefined) return hit;
-    }
+    const hit = words.find(
+      (word, index) =>
+        matchesStem(word.text, axis) &&
+        !word.text.endsWith("frei") &&
+        !(word.followsDirectly && NEGATING_WORDS.has(words[index - 1].text)) &&
+        !isCleared(words, index, axis.clearedBy),
+    );
+    if (hit !== undefined) return hit.text;
   }
   return null;
+}
+
+function isCleared(
+  words: readonly NameWord[],
+  index: number,
+  markers: readonly string[],
+): boolean {
+  const word = words[index];
+  // "Veganschnitzel", "Fleischersatz": a compound vouches for itself.
+  if (markers.some((marker) => word.text.startsWith(marker))) return true;
+
+  if (word.followsDirectly && isClaim(words, index - 1, markers)) return true;
+
+  const after = words.slice(index + 1);
+  return (
+    after.length > 0 &&
+    after.every(
+      (next, offset) =>
+        next.followsDirectly && isClaim(words, index + 1 + offset, markers),
+    )
+  );
+}
+
+/** The bare claim, inflected or not. "Veganmayo" is a food, not a claim. */
+function isClaim(
+  words: readonly NameWord[],
+  index: number,
+  markers: readonly string[],
+): boolean {
+  const bare = words[index].text.replace(/e[mnrs]?$/u, "");
+  return (
+    markers.some((marker) => marker === bare || marker === words[index].text) &&
+    !(index > 0 && DENYING_WORDS.has(words[index - 1].text))
+  );
 }
 
 function matchesStem(word: string, axis: GermanNameAxis): boolean {
