@@ -10,6 +10,7 @@
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
+import { resolveModelId } from "../../../../ai/provider/aiProvider";
 import {
   buildSuggestPrompt,
   capName,
@@ -124,7 +125,7 @@ describe("model configuration", () => {
 
   it("defaults to the Haiku-class EU id", () => {
     delete process.env.AI_MEAL_MODEL_ID;
-    expect(mealModelId()).toBe(DEFAULT_MEAL_MODEL_ID);
+    expect(mealModelId()).toBe(resolveModelId(DEFAULT_MEAL_MODEL_ID));
   });
 
   it("never defaults to a global. inference profile", () => {
@@ -136,9 +137,11 @@ describe("model configuration", () => {
 
   it("honours a configured id but ignores a blank one", () => {
     process.env.AI_MEAL_MODEL_ID = "eu.anthropic.something-else-v1:0";
-    expect(mealModelId()).toBe("eu.anthropic.something-else-v1:0");
+    expect(mealModelId()).toBe(
+      resolveModelId("eu.anthropic.something-else-v1:0"),
+    );
     process.env.AI_MEAL_MODEL_ID = "   ";
-    expect(mealModelId()).toBe(DEFAULT_MEAL_MODEL_ID);
+    expect(mealModelId()).toBe(resolveModelId(DEFAULT_MEAL_MODEL_ID));
   });
 
   it("derives the output ceiling from the attempt budget so the two cannot drift", () => {

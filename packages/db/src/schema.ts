@@ -3358,7 +3358,8 @@ export const waterLog = pgTable(
   (t) => [uniqueIndex("water_log_user_date_uq").on(t.userId, t.loggedDate)],
 );
 
-// Contract stub — cross-cuts § 4.2. Table created in M9; written in M9.5.
+// One row per AI request (cross-cuts § 4.2). Daily ceilings count these rows and
+// the monthly budget sums their cost (`ai/aiBudget.ts`).
 export const aiUsageLog = pgTable(
   "ai_usage_log",
   {
@@ -3370,6 +3371,14 @@ export const aiUsageLog = pgTable(
     requestSizeBytes: integer("request_size_bytes"),
     responseSizeBytes: integer("response_size_bytes"),
     ms: integer("ms"),
+    // PER-104: what the call really cost. Null on older rows and on calls that
+    // failed before the provider reported usage. `inputTokens` counts cached
+    // prompt tokens too; `costUsd` prices them at their own rate.
+    provider: text("provider"),
+    model: text("model"),
+    inputTokens: integer("input_tokens"),
+    outputTokens: integer("output_tokens"),
+    costUsd: numeric("cost_usd", { precision: 12, scale: 8 }),
     createdAt: timestamp("created_at", { withTimezone: true }).defaultNow(),
   },
   (t) => [index("ai_usage_log_user_ts").on(t.userId, t.createdAt)],

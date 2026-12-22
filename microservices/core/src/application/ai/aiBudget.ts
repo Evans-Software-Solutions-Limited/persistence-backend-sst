@@ -1,4 +1,4 @@
-import { and, count, desc, eq, gte } from "drizzle-orm";
+import { and, count, desc, eq, gte, sum } from "drizzle-orm";
 import {
   aiUsageLog,
   subscriptionTiers,
@@ -17,9 +17,14 @@ import {
  *
  * Every AI endpoint already has a per-feature daily ceiling, but those caps
  * don't bound a user's TOTAL spend: a user can max every feature at once. This
- * check prices the user's calls over a rolling 30 days from the shared cost
- * table and refuses the next call when it would take them past their tier's
+ * check adds up what the user's calls cost over a rolling 30 days and refuses
+ * the next call when it would take them past their tier's
  * `subscription_tiers.ai_monthly_budget_usd`.
+ *
+ * Spend is the real `ai_usage_log.cost_usd` where the call recorded one, so it
+ * follows whichever model and provider served the call (PER-104). Rows without
+ * it (older than PER-104, or a call that failed before reporting usage) and the
+ * next call are priced from the shared estimates in `aiCosts.ts`.
  *
  * It is a backend fail-safe, never an advertised quota (AC 2.4): the wire
  * signal is a 429 `ai_budget_exhausted`, with no balance or count exposed.
@@ -62,13 +67,23 @@ export function budgetAllows(input: {
   return input.spentUsd + input.nextCallUsd <= input.budgetUsd + EPSILON_USD;
 }
 
-/** Sum the priced cost of a set of per-endpoint call counts. */
-export function priceUsage(
-  rows: ReadonlyArray<{ endpoint: string; calls: number | string }>,
-): number {
+/** One endpoint's calls in the window. */
+export type EndpointUsage = {
+  endpoint: string;
+  calls: number | string;
+  /** How many of those calls recorded a real cost… */
+  pricedCalls?: number | string;
+  /** …and what they cost in total. */
+  costUsd?: number | string | null;
+};
+
+/** Recorded cost, plus the endpoint's estimate for each call without one. */
+export function priceUsage(rows: ReadonlyArray<EndpointUsage>): number {
   let total = 0;
   for (const row of rows) {
-    total += Number(row.calls) * costPerUsageEndpoint(row.endpoint);
+    const unpriced = Number(row.calls) - Number(row.pricedCalls ?? 0);
+    total +=
+      Number(row.costUsd ?? 0) + unpriced * costPerUsageEndpoint(row.endpoint);
   }
   return total;
 }
@@ -148,7 +163,12 @@ export async function spentInWindowUsd(
     now.getTime() - AI_BUDGET_WINDOW_DAYS * 24 * 60 * 60 * 1000,
   );
   const rows = await getDb()
-    .select({ endpoint: aiUsageLog.endpoint, calls: count() })
+    .select({
+      endpoint: aiUsageLog.endpoint,
+      calls: count(),
+      pricedCalls: count(aiUsageLog.costUsd),
+      costUsd: sum(aiUsageLog.costUsd),
+    })
     .from(aiUsageLog)
     .where(and(eq(aiUsageLog.userId, userId), gte(aiUsageLog.createdAt, since)))
     .groupBy(aiUsageLog.endpoint);
