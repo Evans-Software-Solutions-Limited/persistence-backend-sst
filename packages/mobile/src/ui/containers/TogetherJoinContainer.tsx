@@ -9,6 +9,7 @@ import { AppState, Linking } from "react-native";
 import { CameraView, useCameraPermissions } from "expo-camera";
 import { router, useLocalSearchParams, useFocusEffect } from "expo-router";
 import { randomUUID } from "expo-crypto";
+import { togetherAppState } from "@/adapters/together/promptLifecycle";
 import { useAdapters } from "@/ui/hooks/useAdapters";
 import { useActiveSession } from "@/ui/hooks/useActiveSession";
 import { useTogetherGate } from "@/ui/hooks/useTogetherGate";
@@ -246,7 +247,7 @@ export function TogetherJoinContainer() {
     incoming.current = "";
   }, [userId, lobby, cloud]);
   useEffect(() => {
-    const listener = AppState.addEventListener("change", (state) => {
+    const listener = togetherAppState.addEventListener("change", (state) => {
       if (state !== "background") return;
       generation.current++;
       lock.current = false;
@@ -428,42 +429,69 @@ export function TogetherJoinContainer() {
       };
       const nearbyCodes = TOGETHER_NEARBY_ENABLED && !!lobby?.selectCode;
       if (nearbyCodes && nearbyHasCode(lobby!, typed)) return nearby();
-      const preview = cloud ? await cloud.preview({ code: typed }) : undefined;
-      if (!isCurrent()) return;
-      if (preview?.ok) {
+      type Preview = Awaited<ReturnType<NonNullable<typeof cloud>["preview"]>>;
+      const online = (value: Extract<Preview, { ok: true }>["value"]) => {
         setCold(false);
-        setTarget({
-          kind: "online-code",
-          code: typed,
-          preview: preview.value,
-        });
-        return;
-      }
+        setTarget({ kind: "online-code", code: typed, preview: value });
+      };
       // Timed out is offline too: the server never said the code is unknown.
-      const miss =
-        preview &&
-        !preview.ok &&
-        ["network", "timeout"].includes(preview.error.code)
+      const missed = (result: Preview | undefined) =>
+        result &&
+        !result.ok &&
+        ["network", "timeout"].includes(result.error.code)
           ? "code-offline"
           : "code-not-found";
+      const asking = cloud?.preview({ code: typed });
+      // Wi-Fi with no internet can hang for 15 s: Nearby does not wait for it.
+      const preview =
+        asking && nearbyCodes
+          ? await withinMs(asking, CODE_PREVIEW_WAIT_MS)
+          : await asking;
+      const late = preview === LATE;
+      if (!isCurrent()) return;
+      if (preview !== LATE && preview?.ok) return online(preview.value);
+      let miss = preview === LATE ? "code-offline" : missed(preview);
       if (!nearbyCodes) throw new Error(miss);
       // Left the screen while the code was checked: the radio stays off.
       if (!focused.current) return;
       const s = lobby!.getSnapshot();
-      if (s.phase !== "browsing" || !s.searching) {
-        // Not an Online code, and nothing is searching: only now does the
-        // radio start (PER-249). The search may take its whole 30 s, so the
-        // screen is not locked while it runs.
-        const search = starting.current ?? browseNearby();
+      const running = s.phase === "browsing" && !!s.searching;
+      if (late || !running) {
+        // Not an Online code as far as anyone can say yet, and nothing is
+        // searching: only now does the radio start (PER-249). The search may
+        // take its whole 30 s, so the screen is not locked while it runs.
+        const own = !running && !starting.current;
+        const search =
+          starting.current ?? (running ? Promise.resolve() : browseNearby());
         setNearby(true);
         const wait = ++codeWait.current;
+        const waiting = () => isCurrent() && wait === codeWait.current;
+        // Whichever answers first wins: each ends the other's wait.
+        const answered = !late
+          ? undefined
+          : lateAnswer(
+              asking!,
+              () => cloud!.preview({ code: typed }),
+              waiting,
+            ).then((result) => {
+              if (!result || !waiting() || nearbyHasCode(lobby!, typed)) return;
+              if (!result.ok) {
+                miss = missed(result);
+                return;
+              }
+              codeWait.current++;
+              if (own) void lobby!.cancel().catch(() => {});
+              online(result.value);
+            });
         void search
           .then(() => nearbyFinds(lobby!, typed))
-          .then((found) => {
-            if (!isCurrent() || wait !== codeWait.current) return;
-            if (found) run(nearby);
+          .then(async (found) => {
+            if (!waiting()) return;
+            if (found) return run(nearby);
+            await answered;
+            if (!waiting()) return;
             // A search that failed says why on its own card.
-            else if (lobby!.getSnapshot().phase !== "unavailable")
+            if (lobby!.getSnapshot().phase !== "unavailable")
               setNotice(codeCopy(miss)!);
           });
         return;
@@ -1021,6 +1049,47 @@ function nearbyHasCode(lobby: TogetherLobbyPort, code: string): boolean {
  * mistyped code (Inspector, #522).
  */
 export const NEARBY_CODE_WAIT_MS = 8_000;
+/** How long a typed code waits for the server before Nearby searches as well. */
+export const CODE_PREVIEW_WAIT_MS = 5_000;
+const LATE = Symbol("late");
+function withinMs<T>(work: Promise<T>, ms: number): Promise<T | typeof LATE> {
+  return new Promise((resolve, reject) => {
+    const timer = setTimeout(() => resolve(LATE), ms);
+    void work.then(resolve, reject).finally(() => clearTimeout(timer));
+  });
+}
+/**
+ * The server's answer once it comes. A system prompt from the search makes
+ * the Online side drop its open requests, so one lost that way is asked again
+ * when the app is back in front.
+ */
+async function lateAnswer<T>(
+  first: Promise<T>,
+  again: () => Promise<T>,
+  waiting: () => boolean,
+): Promise<T | undefined> {
+  let asking = first;
+  for (let asks = 1; ; asks++) {
+    try {
+      return await asking;
+    } catch {
+      if (asks === 3 || !waiting()) return undefined;
+      await inFront();
+      if (!waiting()) return undefined;
+      asking = again();
+    }
+  }
+}
+function inFront(): Promise<void> {
+  if (AppState.currentState === "active") return Promise.resolve();
+  return new Promise((resolve) => {
+    const listener = AppState.addEventListener("change", (state) => {
+      if (state !== "active") return;
+      listener.remove();
+      resolve();
+    });
+  });
+}
 /**
  * Resolves true once the running nearby search verifies a host with this
  * code, false when the search ends (30 s, cancelled or failed) without one,

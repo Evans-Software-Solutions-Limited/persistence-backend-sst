@@ -1,3 +1,4 @@
+import { holdBackground } from "@/adapters/together/promptLifecycle";
 import React from "react";
 import {
   Alert,
@@ -1871,6 +1872,33 @@ it("preserves permission interruption during hosting until the workout and plan 
   h.publish({ phase: "preparing" });
   act(() => lifecycle("inactive"));
   act(() => lifecycle("active"));
+  h.publish({ phase: "hosting", role: "host", invitation: "signed" });
+  await act(async () => finishHost());
+  await waitFor(() => expect(h.workout.promote).toHaveBeenCalledTimes(1));
+  expect(h.shared.publishPlan).toHaveBeenCalledWith(plan);
+  expect(r.getByText("Invite partners")).toBeTruthy();
+});
+
+it("Android's permission prompt does not end the host start that opened it (PER-249)", async () => {
+  let lifecycle!: (state: AppStateStatus) => void;
+  jest.spyOn(AppState, "addEventListener").mockImplementation((_, callback) => {
+    lifecycle = callback;
+    return { remove: jest.fn() };
+  });
+  const h = sharingHarness();
+  let finishHost!: () => void;
+  jest
+    .mocked(h.lobby.host)
+    .mockImplementation(
+      () => new Promise<void>((resolve) => (finishHost = resolve)),
+    );
+  jest.mocked(h.workout.getPlan).mockReturnValue(plan);
+  const r = mountShared(h, { initialHostAudience: "invite-only" });
+  h.publish({ phase: "preparing" });
+  const release = holdBackground();
+  act(() => lifecycle("background"));
+  act(() => lifecycle("active"));
+  release();
   h.publish({ phase: "hosting", role: "host", invitation: "signed" });
   await act(async () => finishHost());
   await waitFor(() => expect(h.workout.promote).toHaveBeenCalledTimes(1));

@@ -49,7 +49,8 @@ import { TogetherStartSheet } from "@/ui/presenters/TogetherStartSheet";
 import { TOGETHER_NEARBY_ENABLED } from "@/domain/models/togetherNearby";
 import { TogetherJoinRequestBar } from "@/ui/presenters/TogetherJoinRequestBar";
 import { useTogetherSettings } from "@/state/together-settings";
-import { Alert, AppState, Linking, Share, Platform } from "react-native";
+import { togetherAppState } from "@/adapters/together/promptLifecycle";
+import { Alert, Linking, Share, Platform } from "react-native";
 import { TogetherSharingPresenter } from "@/ui/presenters/TogetherSharingPresenter";
 import type {
   TogetherPreviousRow,
@@ -343,7 +344,7 @@ export function TogetherLobbyContainer({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [defaults.userId, defaults.connection, defaults.audience, accountId]);
   useEffect(() => {
-    const listener = AppState.addEventListener("change", (state) => {
+    const listener = togetherAppState.addEventListener("change", (state) => {
       if (state === "background") {
         setStartOpen(false);
         hostGeneration.current++;

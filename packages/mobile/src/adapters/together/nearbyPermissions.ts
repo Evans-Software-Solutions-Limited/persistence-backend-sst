@@ -1,5 +1,6 @@
 import { PermissionsAndroid, Platform, type Permission } from "react-native";
 import type { TogetherLanNative } from "../../../modules/together-lan";
+import { holdBackground } from "./promptLifecycle";
 
 /**
  * The runtime permissions Google Nearby Connections needs on this Android
@@ -37,22 +38,29 @@ export async function requestNearbyPermissions(
  * found nobody; asking here, in JS, makes the prompt part of the flow
  * whatever the native module does. A refusal fails the start with
  * `permission_denied`, which the lobby explains.
+ *
+ * Wrap everything that Nearby starts, not the Google module alone: nothing
+ * may be on the air while the prompt is open (`promptLifecycle`).
  */
 export function withNearbyPermissionPrompt(
   native: TogetherLanNative,
   request: () => Promise<boolean>,
+  hold: () => () => boolean = holdBackground,
 ): TogetherLanNative {
   // A stop while the prompt is up must not start Nearby when it closes.
   let generation = 0;
   const ask = async () => {
     const asked = ++generation;
+    const release = hold();
     let granted = false;
     try {
       granted = await request();
     } catch {
       granted = false;
     }
-    if (asked !== generation)
+    // Left for real while the prompt was up: the lobby has just been told.
+    const background = release();
+    if (background || asked !== generation)
       throw Object.assign(new Error("Nearby stopped"), { code: "cancelled" });
     if (!granted)
       throw Object.assign(new Error("Nearby permissions were not granted"), {

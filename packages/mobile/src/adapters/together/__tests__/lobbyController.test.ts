@@ -1,3 +1,6 @@
+import { AppState } from "react-native";
+import { withNearbyPermissionPrompt } from "../nearbyPermissions";
+import { togetherAppState } from "../promptLifecycle";
 import type { WorkoutSession } from "../../../domain/models/session";
 import { bindTogetherLobby } from "../bindTogetherLobby";
 import { TogetherProvisioning } from "../provisioning/togetherProvisioning";
@@ -155,6 +158,132 @@ describe("reviewed lobby coordinator, real cryptography and SQLite, simulated na
     controller.setAccount(id(n));
     return { controller, native, provisioning, db, identity };
   }
+  describe("Android's permission prompt pauses the app (PER-249)", () => {
+    /** The real binding, prompt and transports; only the phone is simulated. */
+    async function android() {
+      const lan = new Native(),
+        google = new Native();
+      const answer: ((granted: boolean) => void)[] = [];
+      const callbacks: ((state: never) => void)[] = [];
+      jest
+        .spyOn(AppState, "addEventListener")
+        .mockImplementation((_, callback) => {
+          callbacks.push(callback as never);
+          return { remove: () => {} };
+        });
+      const value = setup(1, {
+        nearby: withNearbyPermissionPrompt(
+          dualTransport(
+            { name: "nearby", native: google },
+            { name: "lan", native: lan },
+          ),
+          () => new Promise((resolve) => answer.push(resolve)),
+        ),
+      });
+      const session = { userId: id(1) } as never;
+      const unbind = bindTogetherLobby(
+        {
+          getPersistedSession: async () => session,
+          getSession: jest.fn(),
+          onAuthStateChange: () => () => {},
+        },
+        { isConnected: async () => true, subscribe: () => () => {} },
+        {
+          currentState: "active",
+          addEventListener: togetherAppState.addEventListener,
+        },
+        value.controller,
+      );
+      await settle();
+      return {
+        ...value,
+        lan,
+        google,
+        unbind,
+        answer: (granted: boolean) => answer.shift()!(granted),
+        app: (state: string) =>
+          callbacks.forEach((callback) => callback(state as never)),
+        radio: () =>
+          [lan, google].flatMap((n) => [
+            ...n.startDiscovery.mock.calls,
+            ...n.startHost.mock.calls,
+          ]).length,
+      };
+    }
+    it("a grant carries on with the same search", async () => {
+      const phone = await android();
+      const browsing = phone.controller.browse();
+      await settle();
+      phone.app("background");
+      await settle();
+      // Nothing is on the air while Android asks.
+      expect(phone.radio()).toBe(0);
+      phone.app("active");
+      phone.answer(true);
+      await browsing;
+      expect(phone.google.startDiscovery).toHaveBeenCalledTimes(1);
+      expect(phone.lan.startDiscovery).toHaveBeenCalledTimes(1);
+      expect(phone.controller.getSnapshot()).toMatchObject({
+        phase: "browsing",
+        searching: true,
+      });
+      // With no prompt open, leaving the app cancels as before.
+      phone.app("background");
+      await settle();
+      expect(phone.controller.getSnapshot().phase).toBe("idle");
+      expect(phone.google.stop).toHaveBeenCalled();
+      phone.unbind();
+    });
+    it("a grant carries on with the same host start", async () => {
+      const phone = await android();
+      const hosting = phone.controller.host("Strength A");
+      await settle();
+      phone.app("background");
+      phone.app("active");
+      phone.answer(true);
+      await hosting;
+      expect(phone.google.startHost).toHaveBeenCalledTimes(1);
+      expect(phone.controller.getSnapshot().phase).toBe("hosting");
+      phone.unbind();
+    });
+    it.each(["browse", "host"] as const)(
+      "a refusal says so (%s)",
+      async (what) => {
+        const phone = await android();
+        const work =
+          what === "host"
+            ? phone.controller.host("Strength A")
+            : phone.controller.browse();
+        await settle();
+        phone.app("background");
+        phone.app("active");
+        phone.answer(false);
+        await work;
+        await settle();
+        expect(phone.controller.getSnapshot()).toMatchObject({
+          phase: "unavailable",
+          error: "permission_denied",
+        });
+        expect(phone.radio()).toBe(0);
+        phone.unbind();
+      },
+    );
+    it("leaving the app for real with the prompt up never starts the radio", async () => {
+      const phone = await android();
+      const browsing = phone.controller.browse();
+      await settle();
+      phone.app("background");
+      await settle();
+      expect(phone.radio()).toBe(0);
+      // Answered with the app still away: the pause was real after all.
+      phone.answer(true);
+      await browsing;
+      await settle();
+      expect(phone.radio()).toBe(0);
+      expect(phone.controller.getSnapshot().phase).toBe("idle");
+      phone.unbind();
+    });
+  });
   const invitation = (n = 1) => {
     const identity = person(n);
     return createLobbyInvitation(

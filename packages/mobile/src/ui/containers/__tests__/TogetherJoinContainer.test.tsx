@@ -1,8 +1,10 @@
 import React from "react";
-import { AppState, Linking } from "react-native";
+import { AppState, Linking, type AppStateStatus } from "react-native";
+import { holdBackground } from "@/adapters/together/promptLifecycle";
 import { act, fireEvent, waitFor } from "@testing-library/react-native";
 import { renderWithTheme } from "../../../../__tests__/test-utils";
 import {
+  CODE_PREVIEW_WAIT_MS,
   NEARBY_CODE_WAIT_MS,
   TogetherJoinContainer,
   togetherSearchFailure,
@@ -1183,6 +1185,161 @@ describe("a typed code nobody asked to search for (Inspector, #701)", () => {
       }),
     );
     expect(mockLobby.browse).not.toHaveBeenCalled();
+  });
+  it("Android's permission prompt does not drop the code (PER-249)", async () => {
+    let lifecycle!: (state: AppStateStatus) => void;
+    jest.spyOn(AppState, "addEventListener").mockImplementation((_, cb) => {
+      lifecycle = cb;
+      return { remove: jest.fn() };
+    });
+    miss("network");
+    let granted!: () => void;
+    mockLobby.browse.mockImplementation(async () => {
+      await new Promise<void>((r) => (granted = r));
+      publish({ phase: "browsing", searching: true, discovered: [host] });
+    });
+    const r = renderWithTheme(<TogetherJoinContainer />);
+    type(r);
+    await waitFor(() => expect(mockLobby.browse).toHaveBeenCalledTimes(1));
+    const release = holdBackground();
+    act(() => lifecycle("background"));
+    act(() => lifecycle("active"));
+    release();
+    await act(async () => granted());
+    await waitFor(() => expect(r.getByText("Join this workout")).toBeTruthy());
+  });
+  describe("a server that is slow to answer", () => {
+    let answers: { resolve(v: unknown): void; reject(e: Error): void }[];
+    const found = { ok: true, value: preview },
+      unknown = {
+        ok: false,
+        error: { kind: "api", code: "not_found", message: "no" },
+      };
+    const pass = (ms: number) =>
+      act(async () => {
+        jest.advanceTimersByTime(ms);
+      });
+    const state = AppState.currentState;
+    beforeEach(() => {
+      jest.useFakeTimers();
+      AppState.currentState = "active";
+      answers = [];
+      mockCloud.preview.mockImplementation(
+        () =>
+          new Promise((resolve, reject) => answers.push({ resolve, reject })),
+      );
+    });
+    afterEach(() => {
+      jest.useRealTimers();
+      AppState.currentState = state;
+    });
+    const ask = async () => {
+      const r = renderWithTheme(<TogetherJoinContainer />);
+      type(r);
+      await act(async () => {});
+      await pass(CODE_PREVIEW_WAIT_MS - 1);
+      expect(mockLobby.browse).not.toHaveBeenCalled();
+      return r;
+    };
+    it("within the cap, an Online code opens without the radio", async () => {
+      const r = await ask();
+      await act(async () => answers[0]!.resolve(found));
+      expect(r.getByText("Kai’s session")).toBeTruthy();
+      await pass(CODE_PREVIEW_WAIT_MS);
+      expect(mockLobby.browse).not.toHaveBeenCalled();
+    });
+    it("past the cap Nearby searches, and its host wins over a later answer", async () => {
+      const r = await ask();
+      await pass(1);
+      expect(mockLobby.browse).toHaveBeenCalledTimes(1);
+      publish({ discovered: [host] });
+      await waitFor(() =>
+        expect(r.getByText("Join this workout")).toBeTruthy(),
+      );
+      expect(mockLobby.selectCode).toHaveBeenCalledWith("4KQ928");
+      await act(async () => answers[0]!.resolve(found));
+      expect(r.queryByText("Kai’s session")).toBeNull();
+      expect(r.getByText("Join this workout")).toBeTruthy();
+    });
+    it("a late Online answer opens it, ends its search, and a later host changes nothing", async () => {
+      const r = await ask();
+      await pass(1);
+      await act(async () => answers[0]!.resolve(found));
+      expect(r.getByText("Kai’s session")).toBeTruthy();
+      expect(mockLobby.cancel).toHaveBeenCalledTimes(1);
+      publish({ phase: "browsing", searching: true, discovered: [host] });
+      await act(async () => {});
+      expect(mockLobby.selectCode).not.toHaveBeenCalled();
+      expect(r.getByText("Kai’s session")).toBeTruthy();
+    });
+    it("a search the athlete started is left running by a late Online answer", async () => {
+      const r = renderWithTheme(<TogetherJoinContainer />);
+      findNearby(r);
+      type(r);
+      await act(async () => {});
+      await pass(CODE_PREVIEW_WAIT_MS);
+      await act(async () => answers[0]!.resolve(found));
+      expect(r.getByText("Kai’s session")).toBeTruthy();
+      expect(mockLobby.browse).toHaveBeenCalledTimes(1);
+      expect(mockLobby.cancel).not.toHaveBeenCalled();
+    });
+    it("a late miss is what the end of the search reports", async () => {
+      const r = await ask();
+      await pass(1);
+      await act(async () => answers[0]!.resolve(unknown));
+      expect(r.queryByText(notFound)).toBeNull();
+      publish({ searching: false });
+      await act(async () => {});
+      expect(r.getByText(notFound)).toBeTruthy();
+    });
+    it("a search that ends first still waits for the server", async () => {
+      const r = await ask();
+      await pass(1);
+      publish({ searching: false });
+      await act(async () => {});
+      expect(r.queryByText(offline)).toBeNull();
+      await act(async () => answers[0]!.resolve(found));
+      expect(r.getByText("Kai’s session")).toBeTruthy();
+    });
+    it("asks again when a prompt made the Online side drop the question", async () => {
+      const r = await ask();
+      await pass(1);
+      await act(async () => answers[0]!.reject(new Error("cloud-cancelled")));
+      expect(answers).toHaveLength(2);
+      await act(async () => answers[1]!.resolve(found));
+      expect(r.getByText("Kai’s session")).toBeTruthy();
+    });
+    it("asks again only once the app is back in front, and gives up after three", async () => {
+      let back!: (state: AppStateStatus) => void;
+      const r = await ask();
+      await pass(1);
+      jest.spyOn(AppState, "addEventListener").mockImplementation((_, cb) => {
+        back = cb;
+        return { remove: jest.fn() };
+      });
+      AppState.currentState = "inactive";
+      await act(async () => answers[0]!.reject(new Error("cloud-cancelled")));
+      await act(async () => back("inactive"));
+      expect(answers).toHaveLength(1);
+      AppState.currentState = "active";
+      await act(async () => back("active"));
+      expect(answers).toHaveLength(2);
+      await act(async () => answers[1]!.reject(new Error("cloud-cancelled")));
+      await act(async () => answers[2]!.reject(new Error("cloud-cancelled")));
+      expect(answers).toHaveLength(3);
+      publish({ searching: false });
+      await act(async () => {});
+      expect(r.getByText(offline)).toBeTruthy();
+    });
+    it("leaving the screen ends both", async () => {
+      const r = await ask();
+      await pass(1);
+      mockFocused = false;
+      r.rerender(<TogetherJoinContainer />);
+      expect(mockLobby.cancel).toHaveBeenCalledTimes(1);
+      await act(async () => answers[0]!.resolve(found));
+      expect(r.queryByText("Kai’s session")).toBeNull();
+    });
   });
   it("editing the code drops the wait: its host is listed, not opened", async () => {
     miss("network");

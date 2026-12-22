@@ -184,13 +184,16 @@ it("gives every phone one Nearby that runs both transports, preferring LAN on iO
     call.find((t) => t.name === "nearby")!.advertise;
   expect(advertised(ios)).toBe(IPHONE_HOST_ADVERTISES_GOOGLE_NEARBY);
   expect(advertised(android)).toBe(true);
-  // Only Android asks for the Nearby permissions up front.
+  // Only Android asks for the Nearby permissions up front, before either
+  // transport starts.
   expect(prompt).toHaveBeenCalledTimes(1);
-  expect(android[0].native).toEqual({ prompted: expect.anything() });
-  for (const call of mockConstruct.mock.calls) {
-    expect(call[0].nearby).toEqual({ dual: true });
+  expect(mockConstruct.mock.calls.map(([options]) => options.nearby)).toEqual([
+    { dual: true },
+    { prompted: { dual: true } },
+    { dual: true },
+  ]);
+  for (const call of mockConstruct.mock.calls)
     expect(call[0].defaultTransport).toBeUndefined();
-  }
   jest.dontMock("../../../../modules/together-nearby");
   jest.dontMock("../dualTransport");
   jest.dontMock("../nearbyPermissions");
