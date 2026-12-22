@@ -60,18 +60,21 @@ vi.mock("../../../ai/aiBudget", () => ({
   AI_BUDGET_EXHAUSTED_BODY: { error: "ai_budget_exhausted" },
   hasAiBudget: async () => budget.allowed,
 }));
-const sdk = vi.hoisted(() => ({
-  create: null as unknown as ReturnType<typeof import("vitest").vi.fn>,
-}));
-vi.mock("@anthropic-ai/bedrock-sdk", () => ({
-  AnthropicBedrock: class {
-    maxRetries = 0;
+const sdk = vi.hoisted(() => {
+  const state = {
+    create: null as unknown as ReturnType<typeof import("vitest").vi.fn>,
+  };
+  // The same answers whichever provider AI_PROVIDER picks.
+  class Client {
     messages = {
       create: (...args: unknown[]) =>
-        (sdk.create as (...a: unknown[]) => unknown)(...args),
+        (state.create as (...a: unknown[]) => unknown)(...args),
     };
-  },
-}));
+  }
+  return Object.assign(state, { Client });
+});
+vi.mock("@anthropic-ai/bedrock-sdk", () => ({ AnthropicBedrock: sdk.Client }));
+vi.mock("@anthropic-ai/sdk", () => ({ default: sdk.Client }));
 
 import Elysia from "elysia";
 import { coreErrorHandler } from "../../../../shared/errorHandler";

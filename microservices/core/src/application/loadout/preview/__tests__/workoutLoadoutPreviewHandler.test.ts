@@ -1,5 +1,9 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
+import {
+  billed,
+  BILLED_USAGE,
+} from "../../../ai/provider/__tests__/billedCall";
 
 // Per-user AI spend budget (spec-29 Phase 1). Allowed by default; a test flips
 // `aiBudget.allowed` to prove the 429 path.
@@ -486,11 +490,15 @@ describe("POST /workouts/:id/loadout/preview", () => {
     });
 
     it("writes exactly one usage row once the model was reached", async () => {
+      selectSubstitutesMock.mockImplementationOnce(
+        billed(selectSubstitutesMock.getMockImplementation()!),
+      );
       await call({ savedGymId: GYM_ID });
 
       expect(usageLogRecordMock).toHaveBeenCalledTimes(1);
       expect(usageLogRecordMock).toHaveBeenCalledWith(
         expect.objectContaining({
+          usage: BILLED_USAGE,
           userId: "user-a",
           endpoint: "/workouts/:id/loadout/preview",
         }),

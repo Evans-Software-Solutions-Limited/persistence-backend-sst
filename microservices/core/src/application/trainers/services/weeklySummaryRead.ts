@@ -1,3 +1,4 @@
+import { AiUsageMeter } from "../../ai/provider/aiUsageMeter";
 import { eq } from "drizzle-orm";
 import { profiles } from "@persistence/db";
 import { getDb } from "@persistence/db/client";
@@ -418,10 +419,13 @@ async function generateAndStore(input: {
 }): Promise<WeeklySummaryModule> {
   const { summaries, trainerId, clientId, coversDate, evidence } = input;
   const startedAt = Date.now();
+  const meter = new AiUsageMeter();
   const requestSizeBytes = Buffer.byteLength(JSON.stringify(evidence));
   let responseSizeBytes: number | null = null;
   try {
-    const result = await generateClientSummary(evidence, input.allowed);
+    const result = await meter.run(() =>
+      generateClientSummary(evidence, input.allowed),
+    );
     const content = {
       summary: legacySummaryText(result),
       model: resolveSummaryModelId(),
@@ -478,6 +482,7 @@ async function generateAndStore(input: {
         requestSizeBytes,
         responseSizeBytes,
         ms: Date.now() - startedAt,
+        usage: meter.total(),
       });
     } catch (logError) {
       console.error(

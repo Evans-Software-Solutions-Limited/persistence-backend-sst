@@ -231,28 +231,11 @@ describe("isRetryable / extractStatus", () => {
   });
 });
 
-describe("getDefaultClient — the SDK's own retries", () => {
+// That the SDK's own retries are off is asserted on both providers in
+// `ai/provider/__tests__/bothProviders.test.ts`.
+describe("getDefaultClient", () => {
   beforeEach(() => resetDefaultClientForTests());
   afterEach(() => resetDefaultClientForTests());
-
-  it("disables them, because two stacked retry layers is an unbounded budget", () => {
-    // ⚠ THE BUG THIS FILE NOW GUARDS. The Anthropic SDK defaults `maxRetries` to
-    // 2 — verified against the installed package, not assumed. Left unset, one
-    // `createWithRetry` call is 3 attempts x 12 s = 36 s, and `createWithRetry`
-    // retries THAT: ~72 s worst case against a 29 s Lambda.
-    //
-    // The damage is not the slowness. The Lambda is killed mid-attempt, so the
-    // code never reaches its own `throw` — no AiUnavailableError, no 503, no
-    // Sentry exception, no log line. Loadout's re-map failed exactly this way on
-    // staging 2026-07-28 and presented as a silent 29 s timeout.
-    const client = getDefaultClient() as unknown as {
-      maxRetries: number;
-      timeout: number;
-    };
-
-    expect(client.maxRetries).toBe(0);
-    expect(client.timeout).toBe(CLIENT_TIMEOUT_MS);
-  });
 
   it("caches, so a warm Lambda does not rebuild the credential chain", () => {
     expect(getDefaultClient()).toBe(getDefaultClient());

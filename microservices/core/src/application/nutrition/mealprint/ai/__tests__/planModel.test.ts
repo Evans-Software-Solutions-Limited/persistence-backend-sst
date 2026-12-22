@@ -6,7 +6,10 @@ import {
   parsePlanMeals,
   MAX_MEALS_PER_DAY,
 } from "../planModel";
-import { AiUnreadableError } from "../../../services/aiBedrockClient";
+import {
+  AiUnavailableError,
+  AiUnreadableError,
+} from "../../../services/aiBedrockClient";
 import type { MealprintCandidate } from "../../../../repositories/mealprintCandidateRepository";
 
 function candidate(id: string): MealprintCandidate {
@@ -213,6 +216,34 @@ describe("composeDayPlan — membership", () => {
       );
     },
   );
+  it.each([
+    ["too little time is left", { timeoutMs: 4_000 }, [candidate("c1")]],
+    ["there is nothing to compose from", {}, []],
+  ])(
+    "does not pay for a call when %s",
+    async (_why, options, candidates: MealprintCandidate[]) => {
+      const client = clientReturning({ meals: [] });
+      await expect(
+        composeDayPlan(
+          {
+            target: { kcal: 2000, proteinG: 150, carbsG: 200, fatG: 60 },
+            mealsPerDay: 2,
+            steer: null,
+            candidates,
+            dietaryPatterns: [],
+            avoidAllergens: [],
+            avoidFoods: [],
+            likedFoods: [],
+            effortLevel: "balanced",
+            locale: "en-GB",
+          },
+          { client, ...options },
+        ),
+      ).rejects.toBeInstanceOf(AiUnavailableError);
+      expect(client.messages.create).not.toHaveBeenCalled();
+    },
+  );
+
   it("drops a meal referencing a non-member candidate but keeps the valid ones", async () => {
     const result = await composeDayPlan(
       {

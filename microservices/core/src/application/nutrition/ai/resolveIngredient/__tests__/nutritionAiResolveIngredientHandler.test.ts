@@ -1,5 +1,9 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
+import {
+  billed,
+  BILLED_USAGE,
+} from "../../../../ai/provider/__tests__/billedCall";
 
 // Per-user AI spend budget (spec-29 Phase 1). Allowed by default; a test flips
 // `aiBudget.allowed` to prove the 429 path.
@@ -298,11 +302,13 @@ describe("nutritionAiResolveIngredientHandler", () => {
     expect(body).toEqual({ error: "ai_unreadable" });
   });
 
-  it("writes a usage-log row on a 422 failure", async () => {
+  it("writes a usage-log row with the real cost on a 422 failure", async () => {
     const { AiUnreadableError } =
       await import("../../../services/recipeExtraction");
-    resolveIngredientFoodMock.mockRejectedValueOnce(
-      new AiUnreadableError("model refused"),
+    resolveIngredientFoodMock.mockImplementationOnce(
+      billed(() => {
+        throw new AiUnreadableError("model refused");
+      }),
     );
 
     const { nutritionAiResolveIngredientHandler } =
@@ -313,6 +319,7 @@ describe("nutritionAiResolveIngredientHandler", () => {
 
     expect(usageLogRecordMock).toHaveBeenCalledWith(
       expect.objectContaining({
+        usage: BILLED_USAGE,
         endpoint: "resolve-ingredient",
         responseSizeBytes: expect.any(Number),
       }),
