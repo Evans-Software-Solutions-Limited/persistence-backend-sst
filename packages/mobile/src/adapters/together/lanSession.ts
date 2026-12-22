@@ -1,9 +1,8 @@
 import type { TogetherSharedSession, SharedEnvelope } from "./sharedSession";
 import { readProbe, type DiscoveryHandoff } from "./lobbyDiscovery";
-import type {
-  TogetherLanNative,
-  TogetherLanEvent,
-} from "../../../modules/together-lan";
+import type { TogetherLanEvent } from "../../../modules/together-lan";
+import type { TogetherLobbyNative } from "./nearbyPermissions";
+import type { TogetherRadioStart } from "@/domain/ports/togetherLobby.port";
 import { TogetherJournal } from "../storage/togetherJournal";
 import { TogetherLocalLink } from "./localLink";
 import { TogetherLocalLobby, type LocalJoinRequest } from "./localLobby";
@@ -45,7 +44,7 @@ interface Connection {
   heartbeat?: ReturnType<typeof setInterval>;
 }
 export interface LanSessionOptions {
-  native: TogetherLanNative | null;
+  native: TogetherLobbyNative | null;
   lobby: TogetherLocalLobby;
   journal: TogetherJournal;
   channelFactory: (role: "host" | "guest") => LocalSecureChannel;
@@ -100,7 +99,7 @@ export class TogetherLanSession {
     this.options = { ...options };
   }
 
-  private begin(mode: "host" | "guest"): TogetherLanNative {
+  private begin(mode: "host" | "guest"): TogetherLobbyNative {
     if (!this.options.enabled) throw new Error("Together LAN is disabled");
     if (!this.options.native)
       throw new Error("Together LAN requires a compatible native build");
@@ -127,22 +126,22 @@ export class TogetherLanSession {
     return this.options.native;
   }
 
-  async startHost(): Promise<void> {
+  async startHost(start: TogetherRadioStart): Promise<void> {
     const native = this.begin("host");
     const generation = this.generation;
     try {
-      await native.startHost(this.options.lobby.pin.sessionId);
+      await native.startHost(this.options.lobby.pin.sessionId, start);
     } catch (error) {
       if (generation === this.generation) await this.stop();
       throw error;
     }
   }
 
-  async startDiscovery(): Promise<void> {
+  async startDiscovery(start: TogetherRadioStart): Promise<void> {
     const native = this.begin("guest");
     const generation = this.generation;
     try {
-      await native.startDiscovery();
+      await native.startDiscovery(start);
     } catch (error) {
       if (generation === this.generation) await this.stop();
       throw error;

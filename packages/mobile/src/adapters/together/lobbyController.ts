@@ -20,6 +20,7 @@ import type {
   TogetherLobbyPort,
   TogetherLobbySnapshot,
   TogetherTransport,
+  TogetherRadioStart,
 } from "../../domain/ports/togetherLobby.port";
 import { newSessionCode, normaliseSessionCode } from "./planDetails";
 import type {
@@ -27,6 +28,7 @@ import type {
   TogetherProvisioningPort,
 } from "../../domain/ports/togetherProvisioning.port";
 import type { TogetherLanNative } from "../../../modules/together-lan";
+import type { TogetherLobbyNative } from "./nearbyPermissions";
 import {
   TogetherJournal,
   type TogetherJournalDatabase,
@@ -59,7 +61,7 @@ export interface TogetherLobbyControllerOptions {
   enabled?: boolean;
   provisioning: TogetherProvisioningPort;
   native: TogetherLanNative | null;
-  nearby?: TogetherLanNative | null;
+  nearby?: TogetherLobbyNative | null;
   /**
    * Transport the "Nearby" button starts with. Defaults to Nearby when its
    * module is present, LAN otherwise. Composition passes no default: its
@@ -153,7 +155,7 @@ export class TogetherLobbyController implements TogetherLobbyPort {
     this.log("transport", { requested: transport, selected: this.transport });
     this.publish({ transport: this.transport });
   }
-  private native() {
+  private native(): TogetherLobbyNative | null {
     return this.transport === "nearby"
       ? (this.options.nearby ?? null)
       : this.options.native;
@@ -197,6 +199,12 @@ export class TogetherLobbyController implements TogetherLobbyPort {
   private generation = 0;
   private resources?: Resources;
   private selected?: LobbyInvitation;
+  /**
+   * A session from an invitation has had no search, so Join is the athlete's
+   * first radio start for it. One a search found has: a late join only
+   * repeats that start.
+   */
+  private joinStart: TogetherRadioStart = "automatic";
   /** The friendship proof that found a selected Training partners host; Join reuses it. */
   private selectedFriendship?: Signed<FriendshipEvidence>;
   /** What this host advertises besides the workout name (PER-60). */
@@ -431,6 +439,7 @@ export class TogetherLobbyController implements TogetherLobbyPort {
     const resources = this.resources;
     if (!resources || this.suspended) return;
     const generation = ++this.generation;
+    this.options.nearby?.abandonStart?.();
     this.clearTimers();
     const browser = this.browser;
     this.browser = undefined;
@@ -465,7 +474,7 @@ export class TogetherLobbyController implements TogetherLobbyPort {
         await resources.session?.stop();
       });
       if (!this.current(generation)) return;
-      await this.start(resources, generation);
+      await this.start(resources, generation, "automatic");
       if (this.current(generation) && resources.lobby.isHost) {
         this.publish({ phase: "hosting", error: undefined });
         this.roster();
@@ -548,6 +557,7 @@ export class TogetherLobbyController implements TogetherLobbyPort {
   }
   async cancel(): Promise<void> {
     const cancelledGeneration = ++this.generation;
+    this.options.nearby?.abandonStart?.();
     this.clearTimers();
     this.suspended = false;
     this.consents.clear();
@@ -683,7 +693,7 @@ export class TogetherLobbyController implements TogetherLobbyPort {
           plan: this.hostDetails.plan,
         },
       });
-      await this.start(resources, generation);
+      await this.start(resources, generation, "person");
       if (this.current(generation)) {
         this.publish({ phase: "hosting" });
         this.roster();
@@ -709,7 +719,7 @@ export class TogetherLobbyController implements TogetherLobbyPort {
       )
     );
   }
-  async browse(): Promise<void> {
+  async browse(start: TogetherRadioStart = "person"): Promise<void> {
     const generation = await this.begin();
     if (generation === undefined) return;
     try {
@@ -770,7 +780,7 @@ export class TogetherLobbyController implements TogetherLobbyPort {
       });
       this.watchExpiry(identity, Infinity, generation);
       await this.enqueue(async () => {
-        if (this.current(generation)) await browser.start();
+        if (this.current(generation)) await browser.start(start);
       });
       if (!this.current(generation) || this.browser !== browser) return;
       // The radio stops by itself; verified results stay listed while their
@@ -871,6 +881,7 @@ export class TogetherLobbyController implements TogetherLobbyPort {
         ...(summary.plan ? { plan: summary.plan } : {}),
         ...(summary.code ? { code: summary.code } : {}),
       };
+      this.joinStart = "automatic";
       this.selectedFriendship = summary.friendship;
       this.discovered.clear();
       this.publish({
@@ -912,6 +923,7 @@ export class TogetherLobbyController implements TogetherLobbyPort {
         throw new Error("host-unavailable");
       this.assertNotLeft(selected.sessionId);
       this.selected = selected;
+      this.joinStart = "person";
       this.publish({
         phase: "selected",
         audience: selected.audience ?? "open",
@@ -983,7 +995,7 @@ export class TogetherLobbyController implements TogetherLobbyPort {
           ? { invitationToken: selected.invitationToken }
           : {}),
       };
-      await this.start(resources, generation);
+      await this.start(resources, generation, this.joinStart);
     } catch (error) {
       this.failure(error, generation);
     }
@@ -1137,7 +1149,11 @@ export class TogetherLobbyController implements TogetherLobbyPort {
     this.resources = resources;
     return resources;
   }
-  private async start(resources: Resources, generation: number) {
+  private async start(
+    resources: Resources,
+    generation: number,
+    start: TogetherRadioStart,
+  ) {
     await this.enqueue(async () => {
       if (!this.current(generation)) return;
       const session = new TogetherLanSession({
@@ -1216,21 +1232,26 @@ export class TogetherLobbyController implements TogetherLobbyPort {
         generation,
       );
       if (resources.lobby.isHost) {
-        await session.startHost();
+        await session.startHost(start);
         return;
       }
       const search: typeof this.search = { expired: false };
       this.search = search;
       this.publish({ phase: "searching" });
-      this.timer = setTimeout(() => {
-        search.expired = true;
-        // A connect still under way has its own deadline.
-        if (this.snapshot.phase === "searching")
-          this.recoverable(
-            search.failure ?? new Error("unreachable-host"),
-            generation,
-          );
-      }, SEARCH_DEADLINE_MS);
+      const deadline = () => {
+        clearTimeout(this.timer);
+        this.timer = setTimeout(() => {
+          search.expired = true;
+          // A connect still under way has its own deadline.
+          if (this.snapshot.phase === "searching")
+            this.recoverable(
+              search.failure ?? new Error("unreachable-host"),
+              generation,
+            );
+        }, SEARCH_DEADLINE_MS);
+      };
+      // A prompt the athlete is still reading is not time spent searching.
+      if (start === "automatic") deadline();
       const browser = this.browser;
       if (browser) {
         await browser.whenIdle();
@@ -1249,7 +1270,9 @@ export class TogetherLobbyController implements TogetherLobbyPort {
         await browser.stop();
         if (!this.current(generation)) return;
       }
-      await session.startDiscovery();
+      await session.startDiscovery(start);
+      if (start === "person" && this.current(generation) && !search.expired)
+        deadline();
     });
   }
   private connectTo(

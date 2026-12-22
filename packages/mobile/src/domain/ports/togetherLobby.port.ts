@@ -61,6 +61,12 @@ export interface TogetherLobbySnapshot {
   members: readonly { userId: string; host: boolean }[];
   pending: readonly { peerId: string; userId: string }[];
 }
+/**
+ * Who turned the radio on. Only a start the athlete makes may show Android's
+ * permission prompt; one the app makes by itself (coming back to the
+ * foreground, a rejoin, a resumed search) uses what is already granted.
+ */
+export type TogetherRadioStart = "person" | "automatic";
 export interface TogetherLobbyPort {
   readonly transports?: readonly TogetherTransport[];
   selectTransport?(transport: TogetherTransport): void;
@@ -73,7 +79,8 @@ export interface TogetherLobbyPort {
     audience?: TogetherLobbyAudience,
     details?: TogetherHostDetails,
   ): Promise<void>;
-  browse(): Promise<void>;
+  /** `"automatic"` when the app resumes a search the athlete had asked for. */
+  browse(start?: TogetherRadioStart): Promise<void>;
   selectDiscovered(sessionId: string): Promise<void>;
   selectInvite(text: string): Promise<void>;
   /** A typed session code: selects the discovered session that advertised it, else "code-not-found". */

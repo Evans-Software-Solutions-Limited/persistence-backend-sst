@@ -258,8 +258,8 @@ describe("LAN session lifecycle with actual crypto and SQLite", () => {
       );
       const start = () =>
         role === "host"
-          ? state.session.startHost()
-          : state.session.startDiscovery();
+          ? state.session.startHost("person")
+          : state.session.startDiscovery("person");
       const old = start();
       const failure = expect(old).rejects.toThrow("old startup");
       await state.session.stop();
@@ -275,7 +275,7 @@ describe("LAN session lifecycle with actual crypto and SQLite", () => {
 
   it("keeps a new connect request and deadline when an old lifecycle's connect rejects", async () => {
     const guest = setup(2);
-    await guest.session.startDiscovery();
+    await guest.session.startDiscovery("person");
     guest.native.emit({
       type: "discovered",
       endpointId: "old",
@@ -291,7 +291,7 @@ describe("LAN session lifecycle with actual crypto and SQLite", () => {
     const old = guest.session.connect("old", request());
     const failure = expect(old).rejects.toThrow("old connect");
     await guest.session.stop();
-    await guest.session.startDiscovery();
+    await guest.session.startDiscovery("person");
     guest.native.emit({
       type: "discovered",
       endpointId: "new",
@@ -314,8 +314,8 @@ describe("LAN session lifecycle with actual crypto and SQLite", () => {
   it("a connect that opened is still admitted when its promise rejects during the handshake", async () => {
     const host = setup(1),
       guest = setup(2);
-    await host.session.startHost();
-    await guest.session.startDiscovery();
+    await host.session.startHost("person");
+    await guest.session.startDiscovery("person");
     host.native.targets.set("peer", { native: guest.native, peerId: "peer" });
     guest.native.targets.set("peer", { native: host.native, peerId: "peer" });
     let reject!: (error: Error) => void;
@@ -340,8 +340,8 @@ describe("LAN session lifecycle with actual crypto and SQLite", () => {
   it("does not disconnect a replacement peer when an old approval send rejects", async () => {
     const host = setup(1),
       guest = setup(2);
-    await host.session.startHost();
-    await guest.session.startDiscovery();
+    await host.session.startHost("person");
+    await guest.session.startDiscovery("person");
     await wire(host, guest, "peer", false);
     let reject!: (error: Error) => void;
     host.native.send.mockImplementationOnce(
@@ -355,8 +355,8 @@ describe("LAN session lifecycle with actual crypto and SQLite", () => {
     await settle();
     await host.session.stop();
     await guest.session.stop();
-    await host.session.startHost();
-    await guest.session.startDiscovery();
+    await host.session.startHost("person");
+    await guest.session.startDiscovery("person");
     await wire(host, guest, "peer");
     const disconnects = host.native.disconnect.mock.calls.length;
     reject(new Error("old approval"));
@@ -373,8 +373,8 @@ describe("LAN session lifecycle with actual crypto and SQLite", () => {
   it("does not publish an old successful approval continuation into a restarted lobby", async () => {
     const host = setup(1),
       guest = setup(2);
-    await host.session.startHost();
-    await guest.session.startDiscovery();
+    await host.session.startHost("person");
+    await guest.session.startDiscovery("person");
     await wire(host, guest, "peer", false);
     let release!: () => void;
     const realSend = host.native.send.getMockImplementation()!;
@@ -393,8 +393,8 @@ describe("LAN session lifecycle with actual crypto and SQLite", () => {
     await host.session.stop();
     await guest.session.stop();
     host.native.send.mockImplementation(realSend);
-    await host.session.startHost();
-    await guest.session.startDiscovery();
+    await host.session.startHost("person");
+    await guest.session.startDiscovery("person");
     await wire(host, guest, "peer");
     const eventCount = host.events.length;
     release();
@@ -414,15 +414,17 @@ describe("LAN session lifecycle with actual crypto and SQLite", () => {
     host.native.addListener.mockImplementationOnce(() => {
       throw new Error("subscription");
     });
-    await expect(host.session.startHost()).rejects.toThrow("subscription");
-    await host.session.startHost();
+    await expect(host.session.startHost("person")).rejects.toThrow(
+      "subscription",
+    );
+    await host.session.startHost("person");
     expect(host.native.startHost).toHaveBeenCalledTimes(1);
     const throwingUi = setup(1, {
       onEvent: () => {
         throw new Error("UI");
       },
     });
-    await throwingUi.session.startHost();
+    await throwingUi.session.startHost("person");
     throwingUi.native.emit({
       type: "connected",
       peerId: "peer",
@@ -436,9 +438,9 @@ describe("LAN session lifecycle with actual crypto and SQLite", () => {
     const host = setup(1),
       guest = setup(2),
       third = setup(3);
-    await host.session.startHost();
-    await guest.session.startDiscovery();
-    await third.session.startDiscovery();
+    await host.session.startHost("person");
+    await guest.session.startDiscovery("person");
+    await third.session.startDiscovery("person");
     await wire(host, guest, "pending", false);
     host.native.send.mockRejectedValueOnce(new Error("approval transport"));
     await expect(host.session.approve("pending")).rejects.toThrow(
@@ -463,7 +465,7 @@ describe("LAN session lifecycle with actual crypto and SQLite", () => {
       peerId: "live",
     });
     const failing = setup(4);
-    await failing.session.startDiscovery();
+    await failing.session.startDiscovery("person");
     failing.native.send.mockRejectedValueOnce(new Error("handshake transport"));
     failing.native.emit({
       type: "discovered",
@@ -486,7 +488,7 @@ describe("LAN session lifecycle with actual crypto and SQLite", () => {
 
   it("does not reopen during asynchronous stop and handles native failure before connected", async () => {
     const guest = setup(2);
-    await guest.session.startDiscovery();
+    await guest.session.startDiscovery("person");
     guest.native.emit({
       type: "discovered",
       endpointId: "peer",
@@ -507,7 +509,9 @@ describe("LAN session lifecycle with actual crypto and SQLite", () => {
         }),
     );
     const stopping = guest.session.stop();
-    await expect(guest.session.startDiscovery()).rejects.toThrow("lifecycle");
+    await expect(guest.session.startDiscovery("person")).rejects.toThrow(
+      "lifecycle",
+    );
     finish();
     await stopping;
     expect(jest.getTimerCount()).toBe(0);
@@ -515,24 +519,26 @@ describe("LAN session lifecycle with actual crypto and SQLite", () => {
 
   it("requires explicit enablement, compatible native binary and correct role", async () => {
     await expect(
-      setup(1, { enabled: undefined }).session.startHost(),
+      setup(1, { enabled: undefined }).session.startHost("person"),
     ).rejects.toThrow("disabled");
     await expect(
-      setup(1, { native: null }).session.startHost(),
+      setup(1, { native: null }).session.startHost("person"),
     ).rejects.toThrow("compatible");
-    await expect(setup(2).session.startHost()).rejects.toThrow("lifecycle");
-    await expect(setup(1).session.startDiscovery()).rejects.toThrow(
+    await expect(setup(2).session.startHost("person")).rejects.toThrow(
+      "lifecycle",
+    );
+    await expect(setup(1).session.startDiscovery("person")).rejects.toThrow(
       "lifecycle",
     );
     const host = setup(1);
-    await host.session.startHost();
-    await expect(host.session.startHost()).rejects.toThrow("lifecycle");
-    expect(host.native.startHost).toHaveBeenCalledWith(pin.sessionId);
+    await host.session.startHost("person");
+    await expect(host.session.startHost("person")).rejects.toThrow("lifecycle");
+    expect(host.native.startHost).toHaveBeenCalledWith(pin.sessionId, "person");
   });
 
   it("ignores native SDK log events: they belong to the Together log, not the transport", async () => {
     const guest = setup(2);
-    await guest.session.startDiscovery();
+    await guest.session.startDiscovery("person");
     guest.native.emit({
       type: "log",
       message: "didFind",
@@ -546,17 +552,21 @@ describe("LAN session lifecycle with actual crypto and SQLite", () => {
   it("cleans up listeners when native startup fails", async () => {
     const host = setup(1);
     host.native.startHost.mockRejectedValueOnce(new Error("permission"));
-    await expect(host.session.startHost()).rejects.toThrow("permission");
+    await expect(host.session.startHost("person")).rejects.toThrow(
+      "permission",
+    );
     expect(host.native.listener).toBeUndefined();
     const guest = setup(2);
     guest.native.startDiscovery.mockRejectedValueOnce(new Error("wifi"));
-    await expect(guest.session.startDiscovery()).rejects.toThrow("wifi");
+    await expect(guest.session.startDiscovery("person")).rejects.toThrow(
+      "wifi",
+    );
     expect(guest.native.stop).toHaveBeenCalledTimes(1);
   });
 
   it("bounds discovery, pins the session, removes lost endpoints and prevents duplicate connections", async () => {
     const guest = setup(2);
-    await guest.session.startDiscovery();
+    await guest.session.startDiscovery("person");
     guest.native.emit({
       type: "discovered",
       endpointId: "wrong",
@@ -607,8 +617,8 @@ describe("LAN session lifecycle with actual crypto and SQLite", () => {
   it("admits friends, delivers durable receipts, replays after reconnect and heartbeats", async () => {
     const host = setup(1),
       guest = setup(2);
-    await host.session.startHost();
-    await guest.session.startDiscovery();
+    await host.session.startHost("person");
+    await guest.session.startDiscovery("person");
     await wire(host, guest);
     expect(guest.events).toContainEqual({ type: "admitted", peerId: "peer" });
     expect(host.events).toContainEqual({ type: "admitted", peerId: "peer" });
@@ -637,8 +647,8 @@ describe("LAN session lifecycle with actual crypto and SQLite", () => {
   it("keeps an idle foreground authenticated pair alive through ten minutes of encrypted heartbeats", async () => {
     const host = setup(1),
       guest = setup(2);
-    await host.session.startHost();
-    await guest.session.startDiscovery();
+    await host.session.startHost("person");
+    await guest.session.startDiscovery("person");
     await wire(host, guest);
     for (let i = 0; i < 60; i++) {
       jest.advanceTimersByTime(10_000);
@@ -661,9 +671,9 @@ describe("LAN session lifecycle with actual crypto and SQLite", () => {
     const host = setup(1),
       guest = setup(2),
       third = setup(3);
-    await host.session.startHost();
-    await guest.session.startDiscovery();
-    await third.session.startDiscovery();
+    await host.session.startHost("person");
+    await guest.session.startDiscovery("person");
+    await third.session.startDiscovery("person");
     await wire(host, guest);
     await wire(host, third, "third", false, 3);
     expect(host.events).toContainEqual({
@@ -692,7 +702,7 @@ describe("LAN session lifecycle with actual crypto and SQLite", () => {
 
   it("disconnects unauthenticated peers and caps links without exposing plaintext", async () => {
     const host = setup(1);
-    await host.session.startHost();
+    await host.session.startHost("person");
     host.native.emit({
       type: "discovered",
       endpointId: "ignore",
@@ -718,7 +728,7 @@ describe("LAN session lifecycle with actual crypto and SQLite", () => {
     });
     expect(jest.getTimerCount()).toBe(0);
     const guest = setup(2);
-    await guest.session.startDiscovery();
+    await guest.session.startDiscovery("person");
     guest.native.emit({
       type: "connected",
       peerId: "unsolicited",
@@ -743,7 +753,7 @@ describe("LAN session lifecycle with actual crypto and SQLite", () => {
     it("the host keeps the socket after its summary and admits the guest over it", async () => {
       const { host, say } = probedHost(),
         guest = setup(2);
-      await host.session.startHost();
+      await host.session.startHost("person");
       host.native.targets.set("peer", { native: guest.native, peerId: "peer" });
       guest.native.targets.set("peer", { native: host.native, peerId: "peer" });
       host.native.emit({ type: "connected", peerId: "peer", incoming: true });
@@ -766,7 +776,7 @@ describe("LAN session lifecycle with actual crypto and SQLite", () => {
     });
     it("a guest that only looked is closed at the deadline, and one that keeps asking is cut off", async () => {
       const { host, say } = probedHost();
-      await host.session.startHost();
+      await host.session.startHost("person");
       host.native.emit({ type: "connected", peerId: "peer", incoming: true });
       await say(probe());
       jest.advanceTimersByTime(AUTHENTICATION_DEADLINE_MS);
@@ -803,8 +813,8 @@ describe("LAN session lifecycle with actual crypto and SQLite", () => {
   it("limits unactioned admission and frame queues", async () => {
     const host = setup(1),
       guest = setup(2);
-    await host.session.startHost();
-    await guest.session.startDiscovery();
+    await host.session.startHost("person");
+    await guest.session.startDiscovery("person");
     await wire(host, guest, "pending", false);
     jest.advanceTimersByTime(60_000);
     await settle();
@@ -830,7 +840,7 @@ describe("LAN session lifecycle with actual crypto and SQLite", () => {
         throw new Error("bad key");
       },
     });
-    await invalid.session.startHost();
+    await invalid.session.startHost("person");
     invalid.native.emit({ type: "connected", peerId: "bad", incoming: true });
     expect(invalid.events).toContainEqual({
       type: "error",
@@ -838,7 +848,7 @@ describe("LAN session lifecycle with actual crypto and SQLite", () => {
       peerId: "bad",
     });
     const host = setup(1);
-    await host.session.startHost();
+    await host.session.startHost("person");
     host.native.emit({ type: "connected", peerId: "bad", incoming: true });
     host.native.emit({ type: "frame", peerId: "bad", frame: "not-json" });
     await settle();
@@ -863,7 +873,7 @@ describe("LAN session lifecycle with actual crypto and SQLite", () => {
     await host.session.stop();
     expect(host.native.stop).toHaveBeenCalledTimes(1);
     const next = setup(2);
-    await next.session.startDiscovery();
+    await next.session.startDiscovery("person");
     next.native.stop.mockRejectedValueOnce(new Error("failed"));
     next.native.emit({ type: "error", code: "wifi_lost" });
     await settle();
@@ -873,8 +883,8 @@ describe("LAN session lifecycle with actual crypto and SQLite", () => {
   it("preserves own journal when sending fails, rejects foreign execution and shuts down failed heartbeats", async () => {
     const host = setup(1),
       guest = setup(2);
-    await host.session.startHost();
-    await guest.session.startDiscovery();
+    await host.session.startHost("person");
+    await guest.session.startDiscovery("person");
     await wire(host, guest);
     await expect(guest.session.sendOwn(command({}, 3))).rejects.toThrow();
     await expect(
@@ -905,12 +915,12 @@ describe("LAN session lifecycle with actual crypto and SQLite", () => {
       ],
     };
     for (const item of [host, guest, other]) item.shared!.setOwnPlan(plan);
-    await host.session.startHost();
+    await host.session.startHost("person");
     await host.shared!.publishPlan(plan);
-    await guest.session.startDiscovery();
+    await guest.session.startDiscovery("person");
     await wire(host, guest);
     expect(guest.shared!.getSnapshot().plan).toEqual(plan);
-    await other.session.startDiscovery();
+    await other.session.startDiscovery("person");
     await wire(host, other, "other", true, 3);
     await settle();
     await guest.session.sendOwn(command({ planHash: requestHash(plan) }));
@@ -951,8 +961,8 @@ describe("LAN session lifecycle with actual crypto and SQLite", () => {
     };
     host.shared!.setOwnPlan(plan);
     guest.shared!.setOwnPlan(plan);
-    await host.session.startHost();
-    await guest.session.startDiscovery();
+    await host.session.startHost("person");
+    await guest.session.startDiscovery("person");
     await wire(host, guest);
     host.native.send.mockRejectedValueOnce(new Error("network"));
     await expect(host.shared!.publishPlan(plan)).rejects.toThrow("network");
@@ -975,10 +985,10 @@ describe("LAN session lifecycle with actual crypto and SQLite", () => {
       ],
     };
     for (const item of [host, guest, other]) item.shared!.setOwnPlan(plan);
-    await host.session.startHost();
-    await guest.session.startDiscovery();
+    await host.session.startHost("person");
+    await guest.session.startDiscovery("person");
     await wire(host, guest);
-    await other.session.startDiscovery();
+    await other.session.startDiscovery("person");
     await wire(host, other, "other", true, 3);
     await host.shared!.publishPlan(plan);
     await settle();

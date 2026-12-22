@@ -171,9 +171,10 @@ describe("reviewed lobby coordinator, real cryptography and SQLite, simulated na
           callbacks.push(callback as never);
           return { remove: () => {} };
         });
-      const prompt = nearbyPermissionPrompt(
-        () => new Promise((resolve) => answer.push(resolve)),
-      );
+      const prompt = nearbyPermissionPrompt({
+        granted: async () => false,
+        request: () => new Promise((resolve) => answer.push(resolve)),
+      });
       const value = setup(1, {
         nearby: prompt.before(
           dualTransport(

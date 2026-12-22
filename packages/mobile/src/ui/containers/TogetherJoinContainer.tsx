@@ -49,6 +49,7 @@ import type {
   TogetherLobbyPort,
   TogetherLobbySnapshot,
   TogetherPlanRow,
+  TogetherRadioStart,
 } from "@/domain/ports/togetherLobby.port";
 import type {
   CloudPreview,
@@ -339,23 +340,30 @@ export function TogetherJoinContainer() {
       })
       .catch(() => {});
   }, [cloud, userId]);
-  const browseNearby = useCallback(() => {
-    codeWait.current++;
-    const started: Promise<void> = lobby!
-      .browse()
-      .catch(() => {})
-      .finally(() => {
-        if (starting.current === started) starting.current = undefined;
-      });
-    starting.current = started;
-    return started;
-  }, [lobby]);
+  const browseNearby = useCallback(
+    (start: TogetherRadioStart) => {
+      codeWait.current++;
+      const started: Promise<void> = lobby!
+        .browse(start)
+        .catch(() => {})
+        .finally(() => {
+          if (starting.current === started) starting.current = undefined;
+        });
+      starting.current = started;
+      return started;
+    },
+    [lobby],
+  );
   /**
    * Refreshes partners' Online sessions and, once the athlete has chosen
    * Nearby, searches nearby too; the controller stops the radio at 30 s.
    */
   const search = useCallback(
-    (pull = false, radio = nearbyRef.current) => {
+    (
+      pull = false,
+      radio = nearbyRef.current,
+      start: TogetherRadioStart = "person",
+    ) => {
       if (!userId || !gate.allowed || blocked) return;
       setNotice("");
       loadPartnerNames();
@@ -370,7 +378,7 @@ export function TogetherJoinContainer() {
       }
       void loadOnline();
       if (pull) setRefreshing(true);
-      void browseNearby().finally(() => {
+      void browseNearby(start).finally(() => {
         if (isCurrent() && pull) setRefreshing(false);
       });
     },
@@ -397,7 +405,7 @@ export function TogetherJoinContainer() {
         !params.session &&
         lobby?.getSnapshot().phase !== "selected"
       )
-        searchRef.current();
+        searchRef.current(false, nearbyRef.current, "automatic");
       return () => {
         focused.current = false;
         codeWait.current++;
@@ -462,7 +470,8 @@ export function TogetherJoinContainer() {
         // take its whole 30 s, so the screen is not locked while it runs.
         const own = !running && !starting.current;
         const search =
-          starting.current ?? (running ? Promise.resolve() : browseNearby());
+          starting.current ??
+          (running ? Promise.resolve() : browseNearby("person"));
         setNearby(true);
         const wait = ++codeWait.current;
         const waiting = () => isCurrent() && wait === codeWait.current;

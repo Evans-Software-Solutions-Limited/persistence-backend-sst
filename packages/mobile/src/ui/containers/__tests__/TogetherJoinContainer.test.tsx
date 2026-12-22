@@ -380,6 +380,36 @@ it("searches once Nearby is chosen, lists verified partners, non-partners and fu
   r.unmount();
   expect(mockLobby.cancel).toHaveBeenCalled();
 });
+it("only a search the athlete asks for may show Android's permission prompt; one resumed on return may not (PER-249)", async () => {
+  const r = renderWithTheme(<TogetherJoinContainer />);
+  findNearby(r);
+  await waitFor(() => expect(mockLobby.browse).toHaveBeenCalledTimes(1));
+  mockFocused = false;
+  r.rerender(<TogetherJoinContainer />);
+  mockFocused = true;
+  r.rerender(<TogetherJoinContainer />);
+  await waitFor(() => expect(mockLobby.browse).toHaveBeenCalledTimes(2));
+  await act(async () =>
+    r
+      .getByTestId("together-join-scroll")
+      .props.refreshControl.props.onRefresh(),
+  );
+  // That search is over, so a typed code gets one of its own.
+  publish({ phase: "browsing", searching: false });
+  mockCloud.preview.mockResolvedValue({
+    ok: false,
+    error: { kind: "api", code: "not_found", message: "no" },
+  });
+  fireEvent.changeText(r.getByLabelText("Session code"), "ZZZ-ZZZ");
+  fireEvent.press(r.getByText("Continue"));
+  await waitFor(() => expect(mockLobby.browse).toHaveBeenCalledTimes(4));
+  expect(mockLobby.browse.mock.calls).toEqual([
+    ["person"],
+    ["automatic"],
+    ["person"],
+    ["person"],
+  ]);
+});
 it("says nothing found after a search with no results and can't search when the radio is off", async () => {
   const r = renderWithTheme(<TogetherJoinContainer />);
   findNearby(r);

@@ -1,7 +1,5 @@
-import type {
-  TogetherLanNative,
-  TogetherLanEvent,
-} from "../../../modules/together-lan";
+import type { TogetherLanEvent } from "../../../modules/together-lan";
+import type { TogetherLobbyNative } from "./nearbyPermissions";
 import type { ReadyIdentity } from "../../domain/ports/togetherProvisioning.port";
 import type { HostPin } from "./localStore";
 import {
@@ -22,6 +20,7 @@ import { isHostDetails } from "./planDetails";
 import type {
   TogetherHostDetails,
   TogetherPlanRow,
+  TogetherRadioStart,
 } from "../../domain/ports/togetherLobby.port";
 
 export const SUMMARY_TTL = 15_000;
@@ -246,7 +245,7 @@ export type DiscoveredSummary = LobbySummary & {
   friendship?: Signed<FriendshipEvidence>;
 };
 interface BrowserOptions {
-  native: TogetherLanNative;
+  native: TogetherLobbyNative;
   trustedKeys: TrustedKeys;
   randomBytes(length: number): Uint8Array;
   now(): number;
@@ -344,7 +343,7 @@ export class TogetherLobbyBrowser {
   /** Sockets this browser closed itself; their closing events say nothing about a probe. */
   private discarded = new Set<string>();
   constructor(private readonly options: BrowserOptions) {}
-  async start() {
+  async start(start: TogetherRadioStart) {
     this.running = true;
     this.searches++;
     this.subscription = this.options.native.addListener("onEvent", (event) =>
@@ -353,7 +352,7 @@ export class TogetherLobbyBrowser {
     this.expiry = setInterval(() => this.publish(), 1000);
     this.loadFriendIds();
     try {
-      await this.options.native.startDiscovery();
+      await this.options.native.startDiscovery(start);
     } catch (error) {
       await this.stop();
       throw error;

@@ -85,9 +85,9 @@ export function createTogetherLobby(
           >
         | undefined;
       if (nearby && platform === "android") {
-        const { nearbyPermissionPrompt, requestNearbyPermissions } =
+        const { androidNearbyPermissions, nearbyPermissionPrompt } =
           require("./nearbyPermissions") as typeof import("./nearbyPermissions");
-        prompt = nearbyPermissionPrompt(() => requestNearbyPermissions());
+        prompt = nearbyPermissionPrompt(androidNearbyPermissions());
         nearby = prompt.googleOnly(nearby);
       }
       // One "Nearby" for every phone: both transports advertise and search,
@@ -110,13 +110,12 @@ export function createTogetherLobby(
             ? dualTransport(named.lan, named.nearby)
             : dualTransport(named.nearby, named.lan);
       }
-      // Around both transports, so neither is on the air while Android asks.
-      if (prompt && nearby) nearby = prompt.before(nearby);
       const controller = new TogetherLobbyController({
         enabled: true,
         provisioning,
         native: lan,
-        nearby,
+        // Around both transports, so neither is on the air while Android asks.
+        nearby: prompt && nearby ? prompt.before(nearby) : nearby,
         database: db,
         diagnostics: togetherLog,
         report,

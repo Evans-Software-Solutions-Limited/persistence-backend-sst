@@ -163,7 +163,7 @@ it("gives every phone one Nearby that runs both transports, preferring LAN on iO
     jest.doMock("../dualTransport", () => ({ dualTransport: dual }));
     jest.doMock("../nearbyPermissions", () => ({
       nearbyPermissionPrompt: () => ({ before, googleOnly }),
-      requestNearbyPermissions: jest.fn(async () => true),
+      androidNearbyPermissions: jest.fn(),
     }));
     // eslint-disable-next-line @typescript-eslint/no-require-imports -- the module registry is reset per test
     const fresh = require("../createTogetherLobby").createTogetherLobby;
@@ -234,6 +234,7 @@ describe("Android's Nearby permissions, through the real composition (PER-249)",
         app = callback as never;
         return { remove: jest.fn() } as never;
       });
+    jest.spyOn(PermissionsAndroid, "check").mockResolvedValue(false);
     let answer!: (refused?: string[]) => void;
     const asked = jest
       .spyOn(PermissionsAndroid, "requestMultiple")
@@ -291,8 +292,8 @@ describe("Android's Nearby permissions, through the real composition (PER-249)",
       const p = phone(sdk);
       const outcome = (
         start === "startHost"
-          ? p.nearby.startHost(lobbyId)
-          : p.nearby.startDiscovery()
+          ? p.nearby.startHost(lobbyId, "person")
+          : p.nearby.startDiscovery("person")
       ).then(
         () => "started",
         (error: { code?: string }) => error.code,
