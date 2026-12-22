@@ -198,10 +198,14 @@ describe("C12e Library → Workouts", () => {
       openList(library);
       fireEvent.click(await screen.findByRole("button", { name: "Duplicate" }));
       expect(await screen.findByText("Created Copy of Upper A")).toBeTruthy();
-      const toastTimer = setSpy.mock.results.find(
-        (_r, i) => setSpy.mock.calls[i]![1] === 2500,
-      )?.value as number | undefined;
-      expect(toastTimer).toBeDefined();
+      // The timer is set in an effect, which can run after the text appears.
+      const toastTimer = await waitFor(() => {
+        const timer = setSpy.mock.results.find(
+          (_r, i) => setSpy.mock.calls[i]![1] === 2500,
+        )?.value as number | undefined;
+        expect(timer).toBeDefined();
+        return timer;
+      });
       // Closing the page before 2.5 s clears the toast's timer.
       cleanup();
       expect(clearSpy).toHaveBeenCalledWith(toastTimer);
