@@ -208,7 +208,12 @@ describe("trainersClientDetailGetHandler", () => {
       "trainer-id",
       "client-1",
     );
-    expect(getClientDetail).toHaveBeenCalledWith("trainer-id", "client-1");
+    expect(getClientDetail).toHaveBeenCalledWith(
+      "trainer-id",
+      "client-1",
+      undefined,
+      "en",
+    );
   });
 
   it("adds adherenceByArea and last7Days from the shared calculation (PER-114)", async () => {

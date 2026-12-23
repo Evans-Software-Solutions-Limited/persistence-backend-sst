@@ -23,6 +23,11 @@ import {
   workoutPrograms,
 } from "@persistence/db";
 import { getDb } from "@persistence/db/client";
+import { DEFAULT_LANGUAGE, type Language } from "@persistence/i18n";
+import {
+  exerciseName,
+  withTranslations,
+} from "../../repositories/exerciseRepository";
 import { liveSubscriptionFilter } from "../../repositories/subscriptionRepository";
 import type { LocalWindow } from "../../training/trainingReadModels";
 import type { AnsweredCheckIn, SetupSignals } from "./practiceModel";
@@ -103,13 +108,17 @@ export class PracticeRepository {
     clientIds: readonly string[],
     tz: string,
     window: LocalWindow,
+    language: Language = DEFAULT_LANGUAGE,
   ): Promise<string[]> {
     if (clientIds.length === 0) return [];
     const localDay = sql`(${personalRecords.achievedAt} AT TIME ZONE ${tz})::date`;
-    const rows = await getDb()
-      .select({ name: exercises.name })
-      .from(personalRecords)
-      .innerJoin(exercises, eq(personalRecords.exerciseId, exercises.id))
+    const rows = await withTranslations(
+      getDb()
+        .select({ name: exerciseName(language) })
+        .from(personalRecords)
+        .innerJoin(exercises, eq(personalRecords.exerciseId, exercises.id)),
+      language,
+    )
       .where(
         and(
           inArray(personalRecords.userId, [...clientIds]),
