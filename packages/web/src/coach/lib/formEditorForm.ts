@@ -1,3 +1,4 @@
+import { t } from "@persistence/i18n";
 import { Type } from "@sinclair/typebox";
 import { ValueErrorType } from "@sinclair/typebox/errors";
 import type { FieldErrors } from "react-hook-form";
@@ -25,9 +26,11 @@ export interface FormEditorValues {
   questions: FormQuestion[];
 }
 
-const OPTIONS_COUNT = `Give 2 to ${MAX_OPTIONS} options.`;
-export const RANGE_MESSAGE = "The lowest number must not be above the highest.";
-export const UNIQUE_MESSAGE = "Options must be different.";
+// Called when a message is shown, so it is in the language in use then.
+const optionsCount = () =>
+  t("webCoachTools:formEditor.optionsCount", { max: MAX_OPTIONS });
+export const rangeMessage = () => t("webCoachTools:formEditor.range");
+export const uniqueMessage = () => t("webCoachTools:formEditor.unique");
 
 const questionSchema = Type.Object({
   id: Type.String({ pattern: "^[A-Za-z0-9_-]{1,64}$" }),
@@ -36,25 +39,30 @@ const questionSchema = Type.Object({
     minLength: 1,
     maxLength: MAX_PROMPT,
     errorMessage: {
-      StringMinLength: "Write the question.",
-      StringMaxLength: `Keep the question under ${MAX_PROMPT} characters.`,
+      StringMinLength: () => t("webCoachTools:formEditor.writeQuestion"),
+      StringMaxLength: () =>
+        t("webCoachTools:formEditor.promptTooLong", { max: MAX_PROMPT }),
     },
   }),
   help: Type.Optional(
     Type.String({
       maxLength: MAX_HELP,
-      errorMessage: `Keep the help text under ${MAX_HELP} characters.`,
+      errorMessage: () =>
+        t("webCoachTools:formEditor.helpTooLong", { max: MAX_HELP }),
     }),
   ),
   options: Type.Optional(
     Type.Array(
-      Type.String({ minLength: 1, errorMessage: "Fill in every option." }),
+      Type.String({
+        minLength: 1,
+        errorMessage: () => t("webCoachTools:formEditor.fillOption"),
+      }),
       {
         minItems: 2,
         maxItems: MAX_OPTIONS,
         errorMessage: {
-          ArrayMinItems: OPTIONS_COUNT,
-          ArrayMaxItems: OPTIONS_COUNT,
+          ArrayMinItems: optionsCount,
+          ArrayMaxItems: optionsCount,
         },
       },
     ),
@@ -91,7 +99,7 @@ export const formEditorResolver = schemaResolver<FormEditorValues>(
           opts.every((o) => o !== "") &&
           new Set(opts).size !== opts.length
         ) {
-          out[`questions.${i}.options`] = UNIQUE_MESSAGE;
+          out[`questions.${i}.options`] = uniqueMessage();
         }
         if (
           q.type === "number" &&
@@ -99,7 +107,7 @@ export const formEditorResolver = schemaResolver<FormEditorValues>(
           q.max !== undefined &&
           q.min > q.max
         ) {
-          out[`questions.${i}.max`] = RANGE_MESSAGE;
+          out[`questions.${i}.max`] = rangeMessage();
         }
       });
       return out;
@@ -150,9 +158,9 @@ export function problemsFrom(
 }
 
 /** Where a 422 lands: `invalid_questions` names each question by index. */
-export const FORM_SERVER_FIELDS: ServerFieldMap<FormEditorValues> = {
+export const formServerFields = (): ServerFieldMap<FormEditorValues> => ({
   questions: {
     field: "questions.{n}.prompt",
-    message: "Check this question and try again.",
+    message: t("webCoachTools:formEditor.checkQuestion"),
   },
-};
+});

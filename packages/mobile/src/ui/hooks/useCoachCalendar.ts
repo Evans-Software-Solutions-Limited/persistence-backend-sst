@@ -1,3 +1,4 @@
+import { t } from "@persistence/i18n";
 import { useCallback, useEffect, useRef } from "react";
 import { getApiBaseUrl } from "@/adapters/api";
 import {
@@ -155,7 +156,7 @@ export type SessionWriteResult =
 const SIGNED_OUT: CoachSessionWriteError = {
   kind: "api",
   code: "unauthorized",
-  message: "Signed out",
+  message: t("coach:words.signedOut"),
 };
 
 /**

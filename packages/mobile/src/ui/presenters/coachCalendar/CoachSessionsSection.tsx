@@ -8,6 +8,7 @@ import {
 } from "@/ui/components/composite";
 import { IconCalendar } from "@/ui/components/icons";
 import { AgendaPillView } from "./calendarKit";
+import { useT } from "@/ui/hooks/useT";
 
 /**
  * "Sessions" in Train › Plan (PER-247, canvas T1): the athlete's upcoming
@@ -41,10 +42,11 @@ export type CoachSessionsSectionProps = {
 };
 
 export function CoachSessionsSection(p: CoachSessionsSectionProps) {
+  const t = useT();
   if (p.rows.length === 0) return null;
   return (
     <View gap={6} testID={p.testID}>
-      <SectionHeading title="Sessions" />
+      <SectionHeading title={t("coach:today.sessions")} />
       {p.note ? (
         <Text
           fontFamily="$body"
@@ -74,7 +76,7 @@ export function CoachSessionsSection(p: CoachSessionsSectionProps) {
           color="$text3"
           testID={`${p.testID}-more`}
         >
-          {`+${p.more} more`}
+          {t("coach:today.moreCount", { number: p.more })}
         </Text>
       ) : null}
     </View>
@@ -87,6 +89,7 @@ function SessionRow(p: {
   onAnswer(answer: SessionAnswer): void;
   testID: string;
 }) {
+  const t = useT();
   const { row } = p;
   const pill = row.cancelled
     ? "cancelled"
@@ -127,21 +130,25 @@ function SessionRow(p: {
                   onPress={() => p.onAnswer("declined")}
                   accessibilityLabel={
                     row.answer === "accepted"
-                      ? `Can't make it: ${row.title}`
-                      : `Decline ${row.title}`
+                      ? t("coach:answers.cantNamed", { title: row.title })
+                      : t("coach:answers.declineNamed", { title: row.title })
                   }
                   testID={`${p.testID}-decline-${row.id}`}
                 >
-                  {row.answer === "accepted" ? "Can't make it" : "Decline"}
+                  {row.answer === "accepted"
+                    ? t("coach:answers.cant")
+                    : t("coach:answers.decline")}
                 </TextAction>
               ) : null}
               {row.answer !== "accepted" ? (
                 <TextAction
                   onPress={() => p.onAnswer("accepted")}
-                  accessibilityLabel={`Accept ${row.title}`}
+                  accessibilityLabel={t("coach:answers.acceptNamed", {
+                    title: row.title,
+                  })}
                   testID={`${p.testID}-accept-${row.id}`}
                 >
-                  Accept
+                  {t("coach:answers.accept")}
                 </TextAction>
               ) : null}
             </View>

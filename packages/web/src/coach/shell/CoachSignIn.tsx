@@ -1,9 +1,11 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
+import { t } from "@persistence/i18n";
 import { Type } from "@sinclair/typebox";
 import { useForm, type Resolver } from "react-hook-form";
 import { Link, useLocation, useNavigate } from "react-router";
 import { messageAt, schemaResolver, trimmed } from "@/lib/form";
 import { COACH_JOIN_PATH, afterSignIn } from "@/lib/coachPlans";
+import { useT } from "@/lib/useT";
 import "../coach.css";
 import {
   CoachAuthError,
@@ -51,6 +53,7 @@ export function CoachSignInView({
   passwordError,
   error,
 }: CoachSignInViewProps) {
+  const t = useT();
   const busy = state === "signingIn" || state === "sending";
   return (
     <AuthPage
@@ -60,24 +63,24 @@ export function CoachSignInView({
       }}
     >
       <AuthBrand />
-      <h1 className="h1">Sign in</h1>
+      <h1 className="h1">{t("webCoach:auth.signIn")}</h1>
       {state === "sent" ? (
         <p className="sub">
-          Check your email. We sent a sign-in link to{" "}
+          {t("webCoach:auth.linkSent")}{" "}
           <b style={{ color: "var(--ink)" }}>{email}</b>.
         </p>
       ) : (
         <>
           <div>
             <label className="fl" htmlFor="coach-email">
-              Email
+              {t("webCoach:auth.email")}
             </label>
             <input
               id="coach-email"
               className="fld"
               type="email"
               autoComplete="email"
-              placeholder="your@email.com"
+              placeholder={t("webCoach:auth.emailPlaceholder")}
               aria-invalid={emailError ? true : undefined}
               aria-describedby={emailError ? "coach-email-err" : undefined}
               value={email}
@@ -86,21 +89,19 @@ export function CoachSignInView({
             {emailError ? (
               <FieldError id="coach-email-err">{emailError}</FieldError>
             ) : (
-              <span className="hint">
-                Use the email of the account you coach from.
-              </span>
+              <span className="hint">{t("webCoach:auth.emailHint")}</span>
             )}
           </div>
           <div>
             <label className="fl" htmlFor="coach-password">
-              Password
+              {t("webCoach:auth.password")}
             </label>
             <input
               id="coach-password"
               className="fld"
               type="password"
               autoComplete="current-password"
-              placeholder="Enter your password"
+              placeholder={t("webCoach:auth.passwordPlaceholder")}
               aria-invalid={passwordError ? true : undefined}
               aria-describedby={
                 passwordError ? "coach-password-err" : undefined
@@ -123,13 +124,15 @@ export function CoachSignInView({
                 to="/coach/forgot-password"
                 state={{ email: email.trim() }}
               >
-                Forgot password?
+                {t("webCoach:auth.forgotPassword")}
               </Link>
             </div>
           </div>
           {error && <Notice tone="error">{error}</Notice>}
           <button className="btn v sm" type="submit" disabled={busy}>
-            {state === "signingIn" ? "Signing in..." : "Sign in"}
+            {state === "signingIn"
+              ? t("webCoach:auth.signingIn")
+              : t("webCoach:auth.signIn")}
           </button>
           <Divider />
           <button
@@ -138,12 +141,14 @@ export function CoachSignInView({
             disabled={busy || !email.trim()}
             onClick={onSendLink}
           >
-            {state === "sending" ? "Sending…" : "Email me a sign-in link"}
+            {state === "sending"
+              ? t("webCoach:say.sending")
+              : t("webCoach:auth.emailLink")}
           </button>
           <p className="sub" style={{ textAlign: "center" }}>
-            New to coaching on Persistence?{" "}
+            {t("webCoach:auth.newToCoaching")}{" "}
             <Link className="lk" to={COACH_JOIN_PATH}>
-              Get a coach plan
+              {t("webCoach:auth.getPlan")}
             </Link>
           </p>
         </>
@@ -161,7 +166,7 @@ interface SignInValues {
 const emailField = Type.String({
   pattern: String.raw`^[^\s@]+@[^\s@]+\.[^\s@]+$`,
   maxLength: 320,
-  errorMessage: "Enter the email of the account you coach from.",
+  errorMessage: () => t("webCoach:auth.enterCoachEmail"),
 });
 
 /** Sign in: email and a password, as on the app (PER-162). */
@@ -170,7 +175,7 @@ const passwordResolver = schemaResolver<SignInValues>(
     email: emailField,
     password: Type.String({
       minLength: 1,
-      errorMessage: "Please enter email and password",
+      errorMessage: () => t("webCoach:auth.enterEmailAndPassword"),
     }),
   }),
   // A password of spaces is empty, as on the app; the typed password is sent.
@@ -184,6 +189,7 @@ const linkResolver = schemaResolver<SignInValues>(
 );
 
 export function CoachSignIn() {
+  const t = useT();
   const navigate = useNavigate();
   const location = useLocation();
   const next = afterSignIn(location.search);
@@ -229,7 +235,7 @@ export function CoachSignIn() {
       saveSession(session);
       void navigate(next, { replace: true });
     } catch (e) {
-      refused(e, "Sign in failed");
+      refused(e, t("webCoach:auth.signInFailed"));
     }
   });
 
@@ -243,7 +249,7 @@ export function CoachSignIn() {
       );
       setState("sent");
     } catch (e) {
-      refused(e, "Sign-in failed");
+      refused(e, t("webCoach:auth.linkSignInFailed"));
     }
   });
 
@@ -275,13 +281,15 @@ export function CoachSignIn() {
  * here with the tokens in the hash. A reset link goes on to set a password.
  */
 export function CoachCallback() {
+  const t = useT();
   const location = useLocation();
   const navigate = useNavigate();
   const parsed = useMemo(
     () => parseCallbackHash(location.hash),
     [location.hash],
   );
-  const error = parsed.session ? null : parsed.error;
+  // Parsed again for the text: its error is made in the language on screen.
+  const error = parsed.session ? null : parseCallbackHash(location.hash).error;
   useEffect(() => {
     if (!parsed.session) return;
     saveSession(parsed.session);
@@ -300,12 +308,12 @@ export function CoachCallback() {
           <>
             <Notice tone="error">{error}</Notice>
             <a className="lk" href="/coach/login">
-              Back to sign in
+              {t("webCoach:auth.backToSignIn")}
             </a>
           </>
         ) : (
           <p className="sub" role="status">
-            Signing you in…
+            {t("webCoach:auth.signingYouIn")}
           </p>
         )}
       </main>

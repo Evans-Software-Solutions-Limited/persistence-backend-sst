@@ -1,4 +1,5 @@
 import { CLIENT_PROFILE_LIMITS } from "@persistence/form-limits";
+import { t } from "@persistence/i18n";
 import { Type } from "@sinclair/typebox";
 import { schemaResolver, trimmed, type ServerFieldMap } from "@/lib/form";
 import type { ClientProfile, NewProfileInput } from "../api/types";
@@ -37,13 +38,18 @@ export function valuesFrom(p: ClientProfile): WhoValues {
  */
 const EMAIL = String.raw`^[^\s@]+@[^\s@]+\.[^\s@]+$`;
 export const NAME_MAX = CLIENT_PROFILE_LIMITS.displayNameMax;
-export const CONTACT_MESSAGE = "Enter an email address.";
-export const NAME_MESSAGE = `Keep the name to ${NAME_MAX} characters.`;
-const GOAL_MESSAGE = "Keep the goal under 200 characters.";
-const NOTES_MESSAGE = "Keep the notes under 4,000 characters.";
+// Called when a message is shown, so it is in the language in use then.
+export const contactMessage = () => t("webCoachTools:whoForm.email");
+export const nameMessage = () =>
+  t("webCoachTools:whoForm.nameTooLong", { max: NAME_MAX });
+const goalMessage = () => t("webCoachTools:whoForm.goalTooLong");
+const notesMessage = () => t("webCoachTools:whoForm.notesTooLong");
 
 export const whoSchema = Type.Object({
-  first: Type.String({ minLength: 1, errorMessage: "Add a first name." }),
+  first: Type.String({
+    minLength: 1,
+    errorMessage: () => t("webCoachTools:whoForm.firstName"),
+  }),
   last: Type.String(),
   contact: Type.Union(
     [
@@ -53,15 +59,15 @@ export const whoSchema = Type.Object({
         maxLength: CLIENT_PROFILE_LIMITS.contactEmailMax,
       }),
     ],
-    { errorMessage: CONTACT_MESSAGE },
+    { errorMessage: contactMessage },
   ),
   goal: Type.String({
     maxLength: CLIENT_PROFILE_LIMITS.goalMax,
-    errorMessage: GOAL_MESSAGE,
+    errorMessage: goalMessage,
   }),
   notes: Type.String({
     maxLength: CLIENT_PROFILE_LIMITS.privateNotesMax,
-    errorMessage: NOTES_MESSAGE,
+    errorMessage: notesMessage,
   }),
 });
 
@@ -71,17 +77,17 @@ export const whoResolver = schemaResolver<WhoValues>(whoSchema, {
   // that made it too long (Last name when there is one).
   refine: (v: WhoValues) =>
     joinName(v.first, v.last).length > NAME_MAX
-      ? { [v.last ? "last" : "first"]: NAME_MESSAGE }
+      ? { [v.last ? "last" : "first"]: nameMessage() }
       : {},
 });
 
 /** Where the API's 422 field errors land on this form. */
-export const WHO_SERVER_FIELDS: ServerFieldMap<WhoValues> = {
-  displayName: { field: "first", message: NAME_MESSAGE },
-  contactEmail: { field: "contact", message: CONTACT_MESSAGE },
-  goal: { field: "goal", message: GOAL_MESSAGE },
-  privateNotes: { field: "notes", message: NOTES_MESSAGE },
-};
+export const whoServerFields = (): ServerFieldMap<WhoValues> => ({
+  displayName: { field: "first", message: nameMessage() },
+  contactEmail: { field: "contact", message: contactMessage() },
+  goal: { field: "goal", message: goalMessage() },
+  privateNotes: { field: "notes", message: notesMessage() },
+});
 
 /**
  * Valid form values (the resolver passed) → the API's profile fields. The

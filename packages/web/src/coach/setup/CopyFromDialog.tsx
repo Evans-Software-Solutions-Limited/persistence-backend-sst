@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { Avatar, Dialog, Notice } from "../ui/parts";
+import { useT } from "@/lib/useT";
 
 /** "Copy setup from a client" (C11b): pick an active client or invited profile. */
 export interface CopySource {
@@ -25,32 +26,32 @@ export function CopyFromDialog({
   onCopy: (source: CopySource) => void;
   onClose: () => void;
 }) {
+  const t = useT();
   const [query, setQuery] = useState("");
   const q = query.trim().toLowerCase();
   const shown = q
     ? sources.filter((s) => s.name.toLowerCase().includes(q))
     : sources;
   return (
-    <Dialog title="Copy setup from a client" onClose={onClose}>
+    <Dialog title={t("webCoach:copyFrom.title")} onClose={onClose}>
       <p className="sub" style={{ margin: 0 }}>
-        Copies what you set up for them into {clientFirst}'s checklist. Anything
-        already in a copied section is replaced.
+        {t("webCoach:copyFrom.intro", { name: clientFirst })}
       </p>
       {sources.length > 5 && (
         <input
           className="fld"
           type="search"
-          placeholder="Search clients"
-          aria-label="Search clients"
+          placeholder={t("webCoach:copyFrom.search")}
+          aria-label={t("webCoach:copyFrom.search")}
           value={query}
           onChange={(e) => setQuery(e.target.value)}
         />
       )}
       {error && <Notice tone="error">{error}</Notice>}
       {sources.length === 0 ? (
-        <p className="sub">No other clients to copy from yet.</p>
+        <p className="sub">{t("webCoach:copyFrom.none")}</p>
       ) : (
-        <div role="list" aria-label="Clients">
+        <div role="list" aria-label={t("webCoach:say.clients")}>
           {shown.map((s) => (
             <div className="row" role="listitem" key={`${s.kind}-${s.id}`}>
               <Avatar initials={s.initials} size={32} seed={s.name} />
@@ -64,7 +65,7 @@ export function CopyFromDialog({
                 disabled={busy}
                 onClick={() => onCopy(s)}
               >
-                Copy
+                {t("webCoach:copyFrom.copy")}
               </button>
             </div>
           ))}
@@ -72,7 +73,7 @@ export function CopyFromDialog({
       )}
       <div className="footer-bar">
         <button type="button" className="btn sm ghost" onClick={onClose}>
-          Close
+          {t("common:close")}
         </button>
       </div>
     </Dialog>

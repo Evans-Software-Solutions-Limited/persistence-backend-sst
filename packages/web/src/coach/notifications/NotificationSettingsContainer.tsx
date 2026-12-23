@@ -1,13 +1,15 @@
 import { useEffect, useRef, useState } from "react";
 import { useForm } from "react-hook-form";
+import { t as translate } from "@persistence/i18n";
 import { useQueryClient } from "@tanstack/react-query";
 import { applyValues, fieldMessages } from "@/lib/form";
+import { useT } from "@/lib/useT";
 import { isCoachApiError } from "../api/coachApi";
 import { useOnline } from "../hooks/coachQueries";
-import { CONFLICT_NOTICE } from "../lib/draft";
+import { conflictNotice } from "../lib/draft";
 import { LoadError, Loading } from "../ui/parts";
 import { useNotificationsApi } from "./api";
-import { CHANNEL_LABELS, SETTINGS_ROWS, channelOptions, clock } from "./lib";
+import { SETTINGS_ROWS, channelLabel, channelOptions, clock } from "./lib";
 import { notificationKeys, useNotificationSettings } from "./queries";
 import {
   DEFAULT_QUIET,
@@ -72,6 +74,7 @@ const fieldsOf = (job: SaveJob) =>
  *   offline.
  */
 export function NotificationSettingsContainer() {
+  const t = useT();
   const api = useNotificationsApi();
   const queryClient = useQueryClient();
   const online = useOnline();
@@ -206,7 +209,7 @@ export function NotificationSettingsContainer() {
         // saves still queued send nothing stale.
         desired.current = settingsToValues(latest ?? before);
         if (!latest) void q.refetch();
-        setNotice(CONFLICT_NOTICE);
+        setNotice(conflictNotice());
         return;
       }
       // This change didn't save: what's desired for its fields goes back to
@@ -234,8 +237,8 @@ export function NotificationSettingsContainer() {
       }
       setError(
         isCoachApiError(e) && e.offline
-          ? "You're offline. Settings change when you're back online."
-          : "We couldn't save that change.",
+          ? translate("webCoach:notificationSettings.saveOffline")
+          : translate("webCoach:notificationSettings.saveFailed"),
       );
     }
   }
@@ -277,8 +280,8 @@ export function NotificationSettingsContainer() {
       <LoadError
         message={
           online
-            ? "We couldn't load your notification settings."
-            : "You're offline. Settings load when you're back online."
+            ? t("webCoach:notificationSettings.loadFailed")
+            : t("webCoach:notificationSettings.loadOffline")
         }
         onRetry={() => void q.refetch()}
       />
@@ -302,11 +305,11 @@ export function NotificationSettingsContainer() {
         const value: Channel = channels[kind] ?? s.defaults[kind]!;
         return {
           kind,
-          label: r.label,
+          label: t(r.labelKey),
           value,
           options: channelOptions(s.emailAvailable, value).map((c) => ({
             value: c,
-            label: CHANNEL_LABELS[c],
+            label: channelLabel(c),
           })),
         };
       })}

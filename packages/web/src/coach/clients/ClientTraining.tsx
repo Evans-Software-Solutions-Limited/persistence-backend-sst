@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { useT } from "@/lib/useT";
 import type { RosterClient } from "../api/types";
 import { FrameSection, Slot } from "./frame";
 
@@ -33,13 +34,14 @@ export function ClientTrainingView({
   client: RosterClient;
   slots?: ClientTrainingSlots;
 }) {
+  const t = useT();
   return (
     <div className="grid-k3" data-frame="client-training">
       <div>
         {slots.programmes ?? (
-          <FrameSection id="programmes" title="Programmes">
+          <FrameSection id="programmes" title={t("webCoach:say.programmes")}>
             <p className="sub" style={{ margin: "4px 0 8px" }}>
-              {client.programLabel ?? "No programme"}
+              {client.programLabel ?? t("webCoach:say.noProgramme")}
             </p>
           </FrameSection>
         )}
@@ -47,18 +49,26 @@ export function ClientTrainingView({
       <div>
         <Slot
           id="last-7-days"
-          title="Last 7 days"
+          title={t("webCoach:clientPage.lastSeven")}
           content={slots.lastSevenDays}
         />
         <Slot
           id="coach-changes"
-          title="Coach changes"
+          title={t("webCoach:clientPage.coachChanges")}
           content={slots.coachChanges}
         />
       </div>
       <div>
-        <Slot id="muscles" title="Muscles" content={slots.muscles} />
-        <Slot id="records" title="Records" content={slots.records} />
+        <Slot
+          id="muscles"
+          title={t("webCoach:clientPage.muscles")}
+          content={slots.muscles}
+        />
+        <Slot
+          id="records"
+          title={t("webCoach:clientPage.records")}
+          content={slots.records}
+        />
       </div>
     </div>
   );

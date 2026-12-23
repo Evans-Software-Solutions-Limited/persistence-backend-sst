@@ -3,6 +3,7 @@ import { useForm } from "react-hook-form";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { applyServerErrors, messageAt } from "@/lib/form";
 import { useRewriteNumbers } from "@/lib/useRewriteNumbers";
+import { useT } from "@/lib/useT";
 import { isCoachApiError } from "../api/coachApi";
 import type { CoachSavedMeal } from "../api/types";
 import {
@@ -13,14 +14,16 @@ import {
 } from "../hooks/coachQueries";
 import { foodName, servingSize } from "../lib/foodPicking";
 import {
-  LIST_ERROR_CODES,
-  MEAL_SERVER_FIELDS,
+  listErrorCodes,
+  mealServerFields,
   mealItemFromDetail,
   mealItemFromFood,
   mealItemFromRecipe,
   newSavedMealResolver,
   pickedMacros,
+  pickedName,
   pickedTotals,
+  pickedUnit,
   toSavedMealInput,
   type SavedMealFormValues,
   rewriteAmount,
@@ -67,10 +70,15 @@ export interface SavedMealBuilderDialogProps {
 
 /** New saved meal / Edit a saved meal, in the coach's own library. */
 export function SavedMealBuilderDialog(p: SavedMealBuilderDialogProps) {
+  const t = useT();
   const id = useId();
   return (
     <Dialog
-      title={p.editing ? "Edit saved meal" : "New saved meal"}
+      title={
+        p.editing
+          ? t("webCoachTools:savedMeal.editTitle")
+          : t("webCoachTools:savedMeal.newTitle")
+      }
       onClose={p.onClose}
     >
       <form
@@ -81,22 +89,20 @@ export function SavedMealBuilderDialog(p: SavedMealBuilderDialogProps) {
           p.onSave();
         }}
       >
-        {p.loading && <p className="sub">Loading…</p>}
+        {p.loading && <p className="sub">{t("common:loadingEllipsis")}</p>}
         {p.offline && (
-          <Notice tone="info">
-            You’re offline. Saving a meal needs a connection.
-          </Notice>
+          <Notice tone="info">{t("webCoachTools:savedMeal.offline")}</Notice>
         )}
         {p.error && <Notice tone="error">{p.error}</Notice>}
         <div>
           <label className="fl" htmlFor={`${id}-name`}>
-            Meal name
+            {t("webCoachTools:savedMeal.name")}
           </label>
           <input
             id={`${id}-name`}
             className="fld"
             value={p.name}
-            placeholder="e.g. Chicken wrap and fruit"
+            placeholder={t("webCoachTools:savedMeal.namePlaceholder")}
             aria-invalid={p.nameError ? "true" : undefined}
             onChange={(e) => p.onName(e.target.value)}
           />
@@ -107,17 +113,19 @@ export function SavedMealBuilderDialog(p: SavedMealBuilderDialogProps) {
           )}
         </div>
         <PickedList
-          title="Foods"
+          title={t("webCoachTools:savedMeal.foods")}
           rows={p.items}
-          amountLabel="Servings"
-          empty="Search for a food, or pick one of your recipes."
+          amountLabel={t("webCoachTools:savedMeal.servings")}
+          empty={t("webCoachTools:savedMeal.foodsEmpty")}
           error={p.itemsError}
           onAmount={p.onAmount}
           onRemove={p.onRemove}
         />
         <PickSearch
           label={
-            p.from === "foods" ? "Search foods to add" : "Search your recipes"
+            p.from === "foods"
+              ? t("webCoachTools:foodLibrary.searchToAdd")
+              : t("webCoachTools:savedMeal.searchRecipes")
           }
           query={p.query}
           rows={p.results}
@@ -125,8 +133,8 @@ export function SavedMealBuilderDialog(p: SavedMealBuilderDialogProps) {
           tabs={{
             value: p.from,
             options: [
-              ["foods", "Foods"],
-              ["recipes", "Your recipes"],
+              ["foods", t("webCoachTools:savedMeal.tabFoods")],
+              ["recipes", t("webCoachTools:foodLibrary.yourRecipes")],
             ],
             onChange: (v) => p.onFrom(v as From),
           }}
@@ -134,19 +142,23 @@ export function SavedMealBuilderDialog(p: SavedMealBuilderDialogProps) {
           onPick={p.onPick}
         />
         <div className="kv">
-          <span>Total</span>
+          <span>{t("webCoachTools:foodLibrary.total")}</span>
           <b className="mono">{p.total}</b>
         </div>
         <div className="footer-bar">
           <button type="button" className="btn ghost sm" onClick={p.onClose}>
-            Cancel
+            {t("common:cancel")}
           </button>
           <button
             type="submit"
             className="btn v sm"
             disabled={p.busy || p.offline || p.loading}
           >
-            {p.busy ? "Saving…" : p.editing ? "Save meal" : "Create meal"}
+            {p.busy
+              ? t("webCoachTools:say.saving")
+              : p.editing
+                ? t("webCoachTools:savedMeal.save")
+                : t("webCoachTools:savedMeal.create")}
           </button>
         </div>
       </form>
@@ -170,6 +182,7 @@ export function SavedMealBuilderContainer({
   onSaved: (meal: CoachSavedMeal) => void;
   onClose: () => void;
 }) {
+  const t = useT();
   const api = useCoachApi();
   const queryClient = useQueryClient();
   const online = useOnline();
@@ -244,20 +257,21 @@ export function SavedMealBuilderContainer({
       onSaved(saved);
     } catch (e) {
       const code = isCoachApiError(e) ? e.code : null;
-      if (code && LIST_ERROR_CODES[code]) {
+      const listError = code ? listErrorCodes()[code] : undefined;
+      if (listError) {
         form.setError("items", {
           type: "server",
-          message: LIST_ERROR_CODES[code],
+          message: listError,
         });
         return;
       }
-      if (applyServerErrors(e, form.setError, MEAL_SERVER_FIELDS)) return;
+      if (applyServerErrors(e, form.setError, mealServerFields())) return;
       setError(
         isCoachApiError(e) && e.offline
-          ? "You’re offline. Your meal is still here; save when you’re back online."
+          ? t("webCoachTools:savedMeal.saveOffline")
           : isCoachApiError(e) && e.status === 404
-            ? "This meal isn’t in your library any more."
-            : "We couldn’t save this meal. Try again.",
+            ? t("webCoachTools:savedMeal.gone")
+            : t("webCoachTools:savedMeal.saveFailed"),
       );
     } finally {
       setBusy(false);
@@ -271,16 +285,16 @@ export function SavedMealBuilderContainer({
       search.rows?.map((f) => ({
         id: f.id,
         name: foodName(f),
-        sub: `Per ${servingSize(f)}`,
+        sub: t("webCoachTools:foodLibrary.per", { size: servingSize(f) }),
         kcal: kcalText(f.kcal),
       })) ?? null;
     empty = search.short
-      ? "Type at least 2 letters to search foods."
+      ? t("webCoachTools:foodLibrary.typeMore")
       : search.failed
         ? online
-          ? "We couldn’t search foods. Try again."
-          : "You’re offline. Food search needs a connection."
-        : "No foods match.";
+          ? t("webCoachTools:foodLibrary.searchFailed")
+          : t("webCoachTools:foodLibrary.searchOffline")
+        : t("webCoachTools:foodLibrary.noFoods");
   } else {
     results = recipes.data
       ? recipes.data
@@ -288,16 +302,18 @@ export function SavedMealBuilderContainer({
           .map((r) => ({
             id: r.id,
             name: r.name,
-            sub: "Your recipe · per portion",
+            sub: t("webCoachTools:savedMeal.recipeSub"),
             kcal: kcalText(recipePortion(r).kcal),
           }))
       : recipes.isError
         ? []
         : null;
-    empty = query.trim() ? "No recipes match." : "No recipes yet.";
+    empty = query.trim()
+      ? t("webCoachTools:savedMeal.noRecipeMatch")
+      : t("webCoachTools:savedMeal.noRecipes");
   }
 
-  const t = pickedTotals(values.items);
+  const totals = pickedTotals(values.items);
 
   return (
     <SavedMealBuilderDialog
@@ -305,9 +321,9 @@ export function SavedMealBuilderContainer({
       name={values.name}
       items={values.items.map((i, n) => ({
         key: i.key,
-        name: i.name,
+        name: pickedName(i),
         amount: i.amount,
-        unit: i.unit,
+        unit: pickedUnit(i),
         kcal: kcalText(pickedMacros(i).kcal),
         error: messageAt(errors, `items.${n}.amount`) ?? null,
       }))}
@@ -317,7 +333,7 @@ export function SavedMealBuilderContainer({
       query={query}
       results={results}
       empty={empty}
-      total={`${kcalText(t.kcal)} kcal · ${macroLine(t)}`}
+      total={`${kcalText(totals.kcal)} kcal · ${macroLine(totals)}`}
       busy={busy}
       offline={!online}
       loading={editing && detail.isPending}

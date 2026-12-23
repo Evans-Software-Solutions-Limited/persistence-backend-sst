@@ -1,3 +1,4 @@
+import { t } from "@persistence/i18n";
 import { decodeJwtPayload, supabaseConfig } from "@/admin/adminAuth";
 
 /**
@@ -51,12 +52,16 @@ export function parseCallbackHash(hash: string): {
   if (error) return { session: null, error, recovery };
   const access = params.get("access_token");
   if (!access) {
-    return { session: null, error: "The link is missing its token", recovery };
+    return {
+      session: null,
+      error: t("webCoach:auth.linkMissingToken"),
+      recovery,
+    };
   }
   const session = sessionFromTokens(access, params.get("refresh_token"));
   return session
     ? { session, error: null, recovery }
-    : { session: null, error: "The link's token couldn't be read", recovery };
+    : { session: null, error: t("webCoach:auth.linkUnreadable"), recovery };
 }
 
 function storage(): Storage | null {
@@ -99,7 +104,7 @@ export async function sendMagicLink(
   fetchImpl: typeof fetch = fetch,
 ): Promise<void> {
   const cfg = supabaseConfig();
-  if (!cfg) throw new Error("Sign-in isn't set up for this site yet");
+  if (!cfg) throw new Error(t("webCoach:auth.notSetUp"));
   const res = await fetchImpl(
     `${cfg.url}/auth/v1/otp?redirect_to=${encodeURIComponent(redirectTo)}`,
     {
@@ -115,8 +120,8 @@ export async function sendMagicLink(
   if (!res.ok) {
     throw new Error(
       res.status === 422 || res.status === 400
-        ? "We couldn't send a link to that address"
-        : `Sign-in failed (${res.status})`,
+        ? t("webCoach:auth.linkNotSent")
+        : t("webCoach:auth.signInFailedStatus", { status: res.status }),
     );
   }
 }
@@ -150,7 +155,7 @@ export class CoachAuthError extends Error {
   }
 }
 
-const NOT_SET_UP = "Sign-in isn't set up for this site yet";
+const notSetUp = () => t("webCoach:auth.notSetUp");
 
 /** GoTrue's error code and message, from either reply shape it uses. */
 async function goTrueError(
@@ -191,7 +196,7 @@ export async function signInWithPassword(
   fetchImpl: typeof fetch = fetch,
 ): Promise<CoachSession> {
   const cfg = supabaseConfig();
-  if (!cfg) throw new CoachAuthError(NOT_SET_UP, null);
+  if (!cfg) throw new CoachAuthError(notSetUp(), null);
   const res = await fetchImpl(`${cfg.url}/auth/v1/token?grant_type=password`, {
     method: "POST",
     headers: { apikey: cfg.anonKey, "Content-Type": "application/json" },
@@ -201,16 +206,20 @@ export async function signInWithPassword(
     const { code, message } = await goTrueError(res);
     if (code && BAD_CREDENTIALS.has(code)) {
       throw new CoachAuthError(
-        message ?? "Invalid login credentials",
+        message ?? t("webCoach:auth.invalidCredentials"),
         "password",
         code,
       );
     }
     if (code === "email_not_confirmed" || (code && BAD_EMAIL.has(code))) {
-      throw new CoachAuthError(message ?? "Sign in failed", "email", code);
+      throw new CoachAuthError(
+        message ?? t("webCoach:auth.signInFailed"),
+        "email",
+        code,
+      );
     }
     throw new CoachAuthError(
-      message ?? `Sign-in failed (${res.status})`,
+      message ?? t("webCoach:auth.signInFailedStatus", { status: res.status }),
       null,
       code,
     );
@@ -226,7 +235,7 @@ export async function signInWithPassword(
           typeof body.refresh_token === "string" ? body.refresh_token : null,
         )
       : null;
-  if (!session) throw new CoachAuthError("Sign in failed", null);
+  if (!session) throw new CoachAuthError(t("webCoach:auth.signInFailed"), null);
   return session;
 }
 
@@ -240,7 +249,7 @@ export async function sendPasswordReset(
   fetchImpl: typeof fetch = fetch,
 ): Promise<void> {
   const cfg = supabaseConfig();
-  if (!cfg) throw new CoachAuthError(NOT_SET_UP, null);
+  if (!cfg) throw new CoachAuthError(notSetUp(), null);
   const res = await fetchImpl(
     `${cfg.url}/auth/v1/recover?redirect_to=${encodeURIComponent(redirectTo)}`,
     {
@@ -252,7 +261,7 @@ export async function sendPasswordReset(
   if (!res.ok) {
     const { code, message } = await goTrueError(res);
     throw new CoachAuthError(
-      message ?? "Failed to send reset link",
+      message ?? t("webCoach:auth.resetFailed"),
       code && BAD_EMAIL.has(code) ? "email" : null,
       code,
     );
@@ -283,7 +292,7 @@ export async function signUpWithPassword(
   fetchImpl: typeof fetch = fetch,
 ): Promise<CoachSignUpResult> {
   const cfg = supabaseConfig();
-  if (!cfg) throw new CoachAuthError(NOT_SET_UP, null);
+  if (!cfg) throw new CoachAuthError(notSetUp(), null);
   const res = await fetchImpl(
     `${cfg.url}/auth/v1/signup?redirect_to=${encodeURIComponent(redirectTo)}`,
     {
@@ -301,7 +310,7 @@ export async function signUpWithPassword(
           ? "email"
           : null;
     throw new CoachAuthError(
-      message ?? `Sign up failed (${res.status})`,
+      message ?? t("webCoach:auth.signUpFailedStatus", { status: res.status }),
       field,
       code,
     );
@@ -333,7 +342,7 @@ export async function updatePassword(
   fetchImpl: typeof fetch = fetch,
 ): Promise<void> {
   const cfg = supabaseConfig();
-  if (!cfg) throw new CoachAuthError(NOT_SET_UP, null);
+  if (!cfg) throw new CoachAuthError(notSetUp(), null);
   const res = await fetchImpl(`${cfg.url}/auth/v1/user`, {
     method: "PUT",
     headers: {
@@ -346,7 +355,7 @@ export async function updatePassword(
   if (!res.ok) {
     const { code, message } = await goTrueError(res);
     throw new CoachAuthError(
-      message ?? "Failed to set new password",
+      message ?? t("webCoach:auth.newPasswordFailed"),
       code && BAD_NEW_PASSWORD.has(code) ? "password" : null,
       code,
     );

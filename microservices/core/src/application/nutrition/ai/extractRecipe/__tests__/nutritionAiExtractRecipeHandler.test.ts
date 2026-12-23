@@ -7,6 +7,12 @@ import {
 
 // Per-user AI spend budget (spec-29 Phase 1). Allowed by default; a test flips
 // `aiBudget.allowed` to prove the 429 path.
+const reader = vi.hoisted(() => ({
+  language: vi.fn(async (_id: string) => "en"),
+}));
+vi.mock("../../../../notifications/text/recipientLanguage", () => ({
+  recipientLanguage: reader.language,
+}));
 const aiBudget = vi.hoisted(() => ({
   allowed: true,
   calls: [] as unknown[][],
@@ -318,6 +324,28 @@ describe("nutritionAiExtractRecipeHandler", () => {
       "test-user-id",
       "extract-recipe",
     );
+  });
+
+  it("asks for the answer in the reader's own language (PER-246)", async () => {
+    reader.language.mockResolvedValueOnce("de");
+    const { nutritionAiExtractRecipeHandler } =
+      await import("../nutritionAiExtractRecipeHandler");
+    for (let i = 0; i < 2; i++) {
+      const res = await nutritionAiExtractRecipeHandler.handle(
+        authedRequest({
+          imageBase64: VALID_JPEG_BASE64,
+          mediaType: "image/jpeg",
+        }),
+      );
+      expect(res.status).toBe(200);
+    }
+
+    expect(reader.language).toHaveBeenCalledWith("test-user-id");
+    const [german, english] = (
+      extractRecipeFromPhotoMock as any
+    ).mock.calls.map((args: any[]) => args[0]);
+    expect(german.language).toBe("de");
+    expect(english).not.toHaveProperty("language");
   });
 
   it("proceeds normally one call under the recipe ceiling", async () => {

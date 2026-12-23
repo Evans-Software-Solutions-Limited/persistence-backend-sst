@@ -1,3 +1,4 @@
+import { t } from "@persistence/i18n";
 import { MEAL_PLAN_LIMITS } from "@persistence/form-limits";
 import { Type } from "@sinclair/typebox";
 import { schemaResolver, trimmed } from "@/shared/form";
@@ -10,14 +11,14 @@ import { schemaResolver, trimmed } from "@/shared/form";
  */
 
 export const NOTE_MAX = MEAL_PLAN_LIMITS.noteMax;
-export const NOTE_MESSAGE = `Keep the note under ${NOTE_MAX} characters.`;
+export const noteMessage = () => t("coach:plans.noteMax", { max: NOTE_MAX });
 
 export interface CoachNoteValues {
   note: string;
 }
 
 export const coachNoteSchema = Type.Object({
-  note: Type.String({ maxLength: NOTE_MAX, errorMessage: NOTE_MESSAGE }),
+  note: Type.String({ maxLength: NOTE_MAX, errorMessage: noteMessage }),
 });
 
 export const coachNoteResolver = schemaResolver<CoachNoteValues>(
@@ -27,8 +28,10 @@ export const coachNoteResolver = schemaResolver<CoachNoteValues>(
 
 export const PLAN_NAME_MAX = MEAL_PLAN_LIMITS.storedNameMax;
 export const MEAL_NAME_MAX = MEAL_PLAN_LIMITS.storedMealNameMax;
-export const PLAN_NAME_MESSAGE = `Give the plan a name of up to ${PLAN_NAME_MAX} characters.`;
-export const MEAL_NAME_MESSAGE = `Give each meal a name of up to ${MEAL_NAME_MAX} characters.`;
+const planNameMessage = () =>
+  t("coach:plans.planNameMax", { max: PLAN_NAME_MAX });
+const mealNameMessage = () =>
+  t("coach:plans.mealNameMax", { max: MEAL_NAME_MAX });
 
 export interface CoachPlanValues {
   name: string;
@@ -39,7 +42,7 @@ export const coachPlanSchema = Type.Object({
   name: Type.String({
     minLength: 1,
     maxLength: PLAN_NAME_MAX,
-    errorMessage: PLAN_NAME_MESSAGE,
+    errorMessage: planNameMessage,
   }),
   meals: Type.Array(
     Type.Object({
@@ -47,10 +50,14 @@ export const coachPlanSchema = Type.Object({
       name: Type.String({
         minLength: 1,
         maxLength: MEAL_NAME_MAX,
-        errorMessage: MEAL_NAME_MESSAGE,
+        errorMessage: mealNameMessage,
       }),
     }),
-    { minItems: 1, maxItems: 20, errorMessage: "A plan has 1 to 20 meals." },
+    {
+      minItems: 1,
+      maxItems: 20,
+      errorMessage: () => t("coach:plans.mealsRange"),
+    },
   ),
 });
 

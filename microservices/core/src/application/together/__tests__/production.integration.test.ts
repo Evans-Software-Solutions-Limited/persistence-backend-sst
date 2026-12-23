@@ -54,6 +54,7 @@ const legacy = [
   schema.subscriptionTiers,
   schema.userSubscriptions,
   schema.exercises,
+  schema.exerciseTranslations,
   schema.workouts,
   schema.workoutSessions,
   schema.sessionExercises,
@@ -205,7 +206,7 @@ beforeEach(async () => {
     center: { latitude: 51, longitude: 0 },
   });
   await pg.exec(
-    `TRUNCATE profiles,exercises,subscription_tiers,user_subscriptions,friendships,workouts,workout_sessions,session_exercises,exercise_sets,personal_records,user_streaks,user_achievements,achievements,weekly_volume_per_user,volume_by_muscle_per_user CASCADE`,
+    `TRUNCATE profiles,exercises,exercise_translations,subscription_tiers,user_subscriptions,friendships,workouts,workout_sessions,session_exercises,exercise_sets,personal_records,user_streaks,user_achievements,achievements,weekly_volume_per_user,volume_by_muscle_per_user CASCADE`,
   );
   await db.insert(schema.profiles).values([
     { id: a, fullName: "A" },
@@ -4637,5 +4638,231 @@ describe("a same-workout restart after the session ended records its sets once (
     });
     expect(bad.status).toBeGreaterThanOrEqual(400);
     expect(bad.status).toBeLessThan(500);
+  });
+});
+
+describe("exercise names in the reader's language (PER-246)", () => {
+  const custom = randomUUID();
+  const mixed = () => ({
+    name: "Session",
+    exercises: [exercise, otherExercise, custom].map((exerciseId, order) => ({
+      planExerciseId: key(),
+      exerciseId,
+      order,
+      targetSets: 3,
+    })),
+  });
+  const GERMAN = ["Kniebeuge", "Press", "My lift"];
+  const ENGLISH = ["Squat", "Press", "My lift"];
+  type Named = { name: string }[];
+  type Snapshot = {
+    participants: {
+      userId: string;
+      exerciseCatalog: Record<string, { name: string }>;
+    }[];
+  };
+  const request = async (
+    actor: string,
+    method: string,
+    path: string,
+    lang?: string,
+    body?: unknown,
+    idempotencyKey = key(),
+  ) => {
+    const url = new URL(path, "http://localhost");
+    if (lang) url.searchParams.set("lang", lang);
+    const response = await togetherRoutes.handle(
+      new Request(url, {
+        method,
+        headers: {
+          authorization: `Bearer ${actor}`,
+          ...(body
+            ? {
+                "content-type": "application/json",
+                "idempotency-key": idempotencyKey,
+              }
+            : {}),
+        },
+        body: body ? JSON.stringify(body) : undefined,
+      }),
+    );
+    return {
+      status: response.status,
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      ...((await response.json()) as { data: any }),
+    };
+  };
+  /** The host's, which holds every exercise in the plan. */
+  const catalogue = (snapshot: Snapshot) => {
+    const host = snapshot.participants.find((p) => p.userId === a)!;
+    return [exercise, otherExercise, custom].map(
+      (id) => host.exerciseCatalog[id]?.name,
+    );
+  };
+  /** Runs a read in each language, and in German while that is hidden. */
+  const inEach = async (read: (lang?: string) => Promise<unknown>) => {
+    expect(await read("de")).toEqual(GERMAN);
+    expect(await read()).toEqual(ENGLISH);
+    expect(await read("en")).toEqual(ENGLISH);
+    vi.stubEnv("SHOW_UNRELEASED_LANGUAGES", "");
+    expect(await read("de")).toEqual(ENGLISH);
+    vi.stubEnv("SHOW_UNRELEASED_LANGUAGES", "1");
+  };
+  beforeEach(async () => {
+    vi.stubEnv("SHOW_UNRELEASED_LANGUAGES", "1");
+    await db
+      .insert(schema.exercises)
+      .values({ id: custom, name: "My lift", createdBy: a, isPublic: false });
+    await db.insert(schema.exerciseTranslations).values(
+      [
+        { exerciseId: exercise, name: "Kniebeuge" },
+        // Can't happen today: a custom exercise keeps the name it was shared with.
+        { exerciseId: custom, name: "Meine Übung" },
+      ].map((row) => ({
+        ...row,
+        language: "de" as const,
+        sourceHash: "x",
+        status: "machine" as const,
+      })),
+    );
+  });
+
+  it("in the answer to starting one, sent again in another language", async () => {
+    const body = {
+      clientDraftId: key(),
+      plan: mixed(),
+      ownExecution: { exercises: [] },
+    };
+    const sameKey = key();
+    await inEach(async (lang) => {
+      const { status, data } = await request(
+        a,
+        "POST",
+        "/together/sessions",
+        lang,
+        body,
+        sameKey,
+      );
+      expect(status).toBe(200);
+      return catalogue(data.snapshot);
+    });
+  });
+
+  it("in the session, for the host and a partner, and never for anyone else", async () => {
+    const s = await create(undefined, mixed());
+    const invite = await repo.invite(a, s.sessionId, key(), {
+      expiresInMinutes: 15,
+    });
+    const names = (data: { plan: Named }) => data.plan.map((e) => e.name);
+    await inEach(async (lang) =>
+      names(
+        (
+          await request(
+            b,
+            "GET",
+            `/together/preview?inviteToken=${invite.token}`,
+            lang,
+          )
+        ).data,
+      ),
+    );
+
+    const join = await repo.requestJoin(b, key(), {
+      inviteToken: invite.token,
+      consentVersion: "together-v1",
+      consentAccepted: true,
+    });
+    const decided = await request(
+      a,
+      "POST",
+      `/together/sessions/${s.sessionId}/join-requests/${join.requestId}/decision`,
+      "de",
+      {
+        decision: "approve",
+        expectedRevision: (await repo.snapshot(a, s.sessionId)).revision,
+      },
+    );
+    expect(catalogue(decided.data)).toEqual(GERMAN);
+
+    for (const actor of [a, b])
+      await inEach(async (lang) =>
+        catalogue(
+          (
+            await request(
+              actor,
+              "GET",
+              `/together/sessions/${s.sessionId}`,
+              lang,
+            )
+          ).data,
+        ),
+      );
+    const outsider = await request(
+      c,
+      "GET",
+      `/together/sessions/${s.sessionId}`,
+      "de",
+    );
+    expect(outsider.status).toBeGreaterThanOrEqual(400);
+    expect(JSON.stringify(outsider)).not.toMatch(/My lift|Kniebeuge/);
+
+    const removed = await request(
+      a,
+      "POST",
+      `/together/sessions/${s.sessionId}/participants/${b}/remove`,
+      "de",
+      { expectedRevision: (await repo.snapshot(a, s.sessionId)).revision },
+    );
+    expect(catalogue(removed.data.snapshot)).toEqual(GERMAN);
+    // What is saved is still the English.
+    const [host] = await db
+      .select()
+      .from(schema.togetherParticipants)
+      .where(eq(schema.togetherParticipants.userId, a));
+    expect(host!.exerciseDefinitions[exercise]!.name).toBe("Squat");
+  });
+
+  it("in a friend's listing, with one lookup however many there are", async () => {
+    await db.insert(schema.friendships).values([
+      { userId: a, friendId: b, status: "accepted", initiatedBy: a },
+      { userId: b, friendId: c, status: "accepted", initiatedBy: c },
+    ]);
+    const listing = {
+      audience: "friends" as const,
+      expiresAt: new Date(Date.now() + 15 * 60000).toISOString(),
+    };
+    const s = await create(undefined, mixed());
+    await repo.visibility(a, s.sessionId, key(), listing);
+    const second = await repo.create(c, key(), {
+      clientDraftId: key(),
+      plan: plan(),
+      ownExecution: { exercises: [] },
+    });
+    await repo.visibility(c, second.sessionId, key(), listing);
+    const listed = async (lang?: string) =>
+      (await request(b, "GET", "/together/discovery?audience=friends", lang))
+        .data as { sessionId: string; plan: Named }[];
+    await inEach(async (lang) =>
+      (await listed(lang))
+        .find((row) => row.sessionId === s.sessionId)!
+        .plan.map((e) => e.name),
+    );
+    const lookups: string[] = [];
+    holder.db = drizzle(pg, {
+      schema,
+      logger: {
+        logQuery: (query) =>
+          void (query.includes("exercise_translations") && lookups.push(query)),
+      },
+    });
+    try {
+      expect(await listed("de")).toHaveLength(2);
+      expect(lookups).toHaveLength(1);
+      // English asks for nothing.
+      await listed();
+      expect(lookups).toHaveLength(1);
+    } finally {
+      holder.db = db;
+    }
   });
 });

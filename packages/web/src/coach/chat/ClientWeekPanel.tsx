@@ -1,4 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
+import { useT } from "@/lib/useT";
 import type { RosterClient } from "../api/types";
 import { useCalendarApi } from "../calendar/api";
 import { NEXT_SESSION_DAYS } from "../clients/Adherence";
@@ -10,7 +11,7 @@ import {
 import { nextSession } from "../lib/adherence";
 import { firstName } from "./chatModel";
 import {
-  COULD_NOT_LOAD,
+  couldNotLoad,
   latestCheckIn,
   weekRows,
   weekSessionLine,
@@ -26,7 +27,8 @@ export function ClientWeekPanel({
   name: string;
   rows: readonly WeekRow[];
 }) {
-  const title = `${firstName(name)} this week`;
+  const t = useT();
+  const title = t("webCoachTools:chat.thisWeek", { name: firstName(name) });
   return (
     <section className="chat-week" aria-label={title}>
       <p className="eb">{title}</p>
@@ -51,6 +53,7 @@ export function ClientWeekPanel({
  * panel when the thread changes, so "Next" and "Sent today" stay current.
  */
 export function ClientWeekPanelContainer({ client }: { client: RosterClient }) {
+  useT(); // The rows are worded here, so they follow a language change.
   const api = useCoachApi();
   const calendar = useCalendarApi();
   const now = useMinuteClock();
@@ -75,7 +78,7 @@ export function ClientWeekPanelContainer({ client }: { client: RosterClient }) {
     const s = nextSession(sessions.data.sessions, client.id, now);
     next = s ? weekSessionLine(s) : null;
   } else if (sessions.isError) {
-    next = COULD_NOT_LOAD;
+    next = couldNotLoad();
   }
   return (
     <ClientWeekPanel

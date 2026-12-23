@@ -1,14 +1,31 @@
+import { t } from "@persistence/i18n";
 import type { ReactNode } from "react";
 import { Link } from "react-router";
-import { NOT_SHARED, onlyTheyCanChange } from "../../lib/sharing";
 import { SectionLine, type SectionState } from "./parts";
+
+/** The section a line is about; each has its own whole sentences. */
+const WHAT = {
+  nutrition: "nutrition",
+  calories: "calories",
+  training: "training",
+  records: "records",
+  "coach changes": "coachChanges",
+  "body data": "bodyData",
+  habits: "habits",
+  notes: "notes",
+  "check-ins": "checkIns",
+  photos: "photos",
+  measurements: "measurements",
+  weight: "weight",
+  week: "week",
+} as const;
 
 /** PER-159: a section's non-ready states, worded for it; null when ready. */
 export function stateLine<T>(
   state: SectionState<T>,
   words: {
     /** "training" → "We couldn't load Sam's training." */
-    what: string;
+    what: keyof typeof WHAT;
     clientFirst: string;
     /** "Habits are switched off for Sam." */
     off?: string;
@@ -19,14 +36,14 @@ export function stateLine<T>(
     case "ready":
       return null;
     case "loading":
-      return <SectionLine>Loading…</SectionLine>;
+      return <SectionLine>{t("common:loadingEllipsis")}</SectionLine>;
     case "off":
       return (
         <SectionLine
           action={
             words.settingsHref ? (
               <Link className="lk" to={words.settingsHref}>
-                Settings
+                {t("webCoach:overview.settings")}
               </Link>
             ) : undefined
           }
@@ -37,7 +54,7 @@ export function stateLine<T>(
     case "notShared":
       return (
         <SectionLine>
-          {`${NOT_SHARED}. ${onlyTheyCanChange(words.clientFirst)}`}
+          {t("webCoach:overview.notShared", { name: words.clientFirst })}
         </SectionLine>
       );
     case "error":
@@ -45,13 +62,17 @@ export function stateLine<T>(
         <SectionLine
           action={
             <button type="button" className="lk" onClick={state.retry}>
-              Retry
+              {t("common:retry")}
             </button>
           }
         >
           {state.offline
-            ? `You're offline. ${words.clientFirst}'s ${words.what} will show when you're back online.`
-            : `We couldn't load ${words.clientFirst}'s ${words.what}.`}
+            ? t(`webCoach:overview.offline.${WHAT[words.what]}`, {
+                name: words.clientFirst,
+              })
+            : t(`webCoach:overview.loadFailed.${WHAT[words.what]}`, {
+                name: words.clientFirst,
+              })}
         </SectionLine>
       );
   }

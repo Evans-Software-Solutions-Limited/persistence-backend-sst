@@ -1,3 +1,4 @@
+import { useT } from "@/lib/useT";
 import type { RosterClient } from "../api/types";
 import { firstName } from "../lib/people";
 import { PLAN_NOTE_MAX } from "../lib/planForm";
@@ -29,11 +30,16 @@ export interface SendPlanDialogProps {
  * and note changes need a connection.
  */
 export function SendPlanDialog(p: SendPlanDialogProps) {
+  const t = useT();
   const first = p.clientName ? firstName(p.clientName) : null;
   const send = p.mode === "send";
   return (
     <Dialog
-      title={send ? "Send meal plan" : "Change the note"}
+      title={
+        send
+          ? t("webCoachTools:sendPlan.sendTitle")
+          : t("webCoachTools:sendPlan.noteTitle")
+      }
       onClose={p.onClose}
     >
       <div style={{ display: "grid", gap: 14 }}>
@@ -41,21 +47,21 @@ export function SendPlanDialog(p: SendPlanDialogProps) {
           <b>{p.planName}</b>
           {send && first && p.versusTarget && (
             <div className="hint">
-              Plan vs {first}’s target{" "}
+              {t("webCoachTools:sendPlan.versus", { name: first })}{" "}
               <span className="mono">{p.versusTarget}</span>
             </div>
           )}
         </div>
         {p.clients && (
           <label className="fl">
-            Send to
+            {t("webCoachTools:sendPlan.sendTo")}
             <select
               className="fld"
               value={p.clientId ?? ""}
               onChange={(e) => p.onClient(e.target.value)}
             >
               <option value="" disabled>
-                Choose a client
+                {t("webCoachTools:sendPlan.chooseClient")}
               </option>
               {p.clients.map((c) => (
                 <option key={c.id} value={c.id}>
@@ -66,7 +72,9 @@ export function SendPlanDialog(p: SendPlanDialogProps) {
           </label>
         )}
         <label className="fl">
-          {first ? `Note for ${first}` : "Note"}
+          {first
+            ? t("webCoachTools:sendPlan.noteFor", { name: first })
+            : t("webCoachTools:sendPlan.note")}
           <textarea
             className="fld"
             rows={4}
@@ -84,21 +92,23 @@ export function SendPlanDialog(p: SendPlanDialogProps) {
         {send && (
           <p className="hint" style={{ margin: 0 }}>
             {first
-              ? `It goes into ${first}’s plans with your note. ${first} chooses when to follow it, and nothing is logged for them. Your later edits reach ${first} automatically.`
-              : "It goes into your client’s plans with your note. They choose when to follow it, and nothing is logged for them. Your later edits reach them automatically."}
+              ? t("webCoachTools:sendPlan.hintNamed", { name: first })
+              : t("webCoachTools:sendPlan.hint")}
           </p>
         )}
         {p.offline && (
           <Notice tone="info">
             {send
-              ? `You’re offline. Sending needs a connection, so Send${first ? ` to ${first}` : ""} waits until you’re back.`
-              : "You’re offline. Changing the note needs a connection."}
+              ? first
+                ? t("webCoachTools:sendPlan.offlineSendTo", { name: first })
+                : t("webCoachTools:sendPlan.offlineSend")
+              : t("webCoachTools:sendPlan.offlineNote")}
           </Notice>
         )}
         {p.error && <Notice tone="error">{p.error}</Notice>}
         <div style={{ display: "flex", gap: 8, justifyContent: "flex-end" }}>
           <button type="button" className="btn ghost sm" onClick={p.onClose}>
-            Cancel
+            {t("common:cancel")}
           </button>
           <button
             type="button"
@@ -110,13 +120,13 @@ export function SendPlanDialog(p: SendPlanDialogProps) {
           >
             {send
               ? p.busy
-                ? "Sending…"
+                ? t("webCoachTools:say.sending")
                 : first
-                  ? `Send to ${first}`
-                  : "Send"
+                  ? t("webCoachTools:sendPlan.sendToName", { name: first })
+                  : t("webCoachTools:say.send")
               : p.busy
-                ? "Saving…"
-                : "Save note"}
+                ? t("webCoachTools:say.saving")
+                : t("webCoachTools:sendPlan.saveNote")}
           </button>
         </div>
       </div>

@@ -16,6 +16,7 @@ import {
   IconLink,
 } from "@/ui/components/icons";
 import { ListRow, OfflineNote, SectionHead } from "./kit";
+import { useT } from "@/ui/hooks/useT";
 
 /**
  * PER-198 — results of the Library's library-wide search (canvas C5c's
@@ -34,6 +35,7 @@ export type LibrarySearchPresenterProps = {
 };
 
 export function LibrarySearchPresenter(p: LibrarySearchPresenterProps) {
+  const t = useT();
   const r = p.results;
   return (
     <ScrollView
@@ -58,7 +60,7 @@ export function LibrarySearchPresenter(p: LibrarySearchPresenterProps) {
             color="$text"
             textAlign="center"
           >
-            {`No matches for “${p.query.trim()}”`}
+            {t("coachTools:library.noMatches", { query: p.query.trim() })}
           </Text>
           <Text
             fontFamily="$body"
@@ -68,12 +70,17 @@ export function LibrarySearchPresenter(p: LibrarySearchPresenterProps) {
             textAlign="center"
             maxWidth={280}
           >
-            Search looks through your programmes, workouts, forms and resources.
+            {t("coachTools:library.searchHint")}
           </Text>
         </View>
       ) : (
         <>
-          <Section title="Programmes" count={r.programmes.length} first>
+          <Section
+            id="programmes"
+            title={t("coachTools:library.programmes")}
+            count={r.programmes.length}
+            first
+          >
             {r.programmes.map((x) => (
               <Row
                 key={x.id}
@@ -86,7 +93,8 @@ export function LibrarySearchPresenter(p: LibrarySearchPresenterProps) {
             ))}
           </Section>
           <Section
-            title="Workouts"
+            id="workouts"
+            title={t("coachTools:library.workouts")}
             count={r.workouts.length}
             first={r.programmes.length === 0}
           >
@@ -102,7 +110,8 @@ export function LibrarySearchPresenter(p: LibrarySearchPresenterProps) {
             ))}
           </Section>
           <Section
-            title="Forms"
+            id="forms"
+            title={t("coachTools:library.forms")}
             count={r.forms.length}
             first={r.programmes.length + r.workouts.length === 0}
           >
@@ -118,7 +127,8 @@ export function LibrarySearchPresenter(p: LibrarySearchPresenterProps) {
             ))}
           </Section>
           <Section
-            title="Resources"
+            id="resources"
+            title={t("coachTools:library.resources")}
             count={r.resources.length}
             first={r.total === r.resources.length}
           >
@@ -140,19 +150,23 @@ export function LibrarySearchPresenter(p: LibrarySearchPresenterProps) {
 }
 
 function Section(p: {
+  id: "programmes" | "workouts" | "forms" | "resources";
   title: string;
   count: number;
   first?: boolean;
   children: ReactNode;
 }) {
+  const t = useT();
   if (p.count === 0) return null;
-  const id = p.title.toLowerCase();
   return (
-    <View testID={`library-search-section-${id}`}>
+    <View testID={`library-search-section-${p.id}`}>
       <SectionHead
-        title={`${p.title} · ${p.count}`}
+        title={t("coachTools:library.sectionCount", {
+          section: p.title,
+          number: p.count,
+        })}
         first={p.first}
-        testID={`library-search-section-${id}-head`}
+        testID={`library-search-section-${p.id}-head`}
       />
       {p.children}
     </View>

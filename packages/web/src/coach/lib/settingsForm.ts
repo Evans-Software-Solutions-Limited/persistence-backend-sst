@@ -1,4 +1,5 @@
 import { CLIENT_SETTINGS_LIMITS } from "@persistence/form-limits";
+import { t } from "@persistence/i18n";
 import { Type } from "@sinclair/typebox";
 import { schemaResolver, type ServerFieldMap } from "@/lib/form";
 import type { AlertMode, ClientSettings, FeatureKey } from "../api/types";
@@ -18,7 +19,8 @@ export interface SettingsFormValues {
   features: Record<FeatureKey, boolean>;
 }
 
-export const SESSIONS_MESSAGE = "Choose 1 to 14 sessions a week.";
+// Called when a message is shown, so it is in the language in use then.
+export const sessionsMessage = () => t("webCoach:clientSettings.sessions");
 
 export const settingsSchema = Type.Object({
   trackTraining: Type.Boolean(),
@@ -31,7 +33,7 @@ export const settingsSchema = Type.Object({
       }),
       Type.Null(),
     ],
-    { errorMessage: SESSIONS_MESSAGE },
+    { errorMessage: sessionsMessage },
   ),
   alertMode: Type.Union([
     Type.Literal("default"),
@@ -60,6 +62,6 @@ export function settingsValues(s: ClientSettings): SettingsFormValues {
   };
 }
 
-export const SETTINGS_SERVER_FIELDS: ServerFieldMap<SettingsFormValues> = {
-  sessionsPerWeek: { field: "sessionsPerWeek", message: SESSIONS_MESSAGE },
-};
+export const settingsServerFields = (): ServerFieldMap<SettingsFormValues> => ({
+  sessionsPerWeek: { field: "sessionsPerWeek", message: sessionsMessage() },
+});

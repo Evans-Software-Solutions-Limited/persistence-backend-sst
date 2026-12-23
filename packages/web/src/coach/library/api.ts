@@ -1,5 +1,6 @@
 import { createContext, useContext } from "react";
 import { coachFetch } from "../api/coachApi";
+import { withLang } from "../lib/nameLanguage";
 import type {
   AssignProgrammeInput,
   CoachClientAssignment,
@@ -80,17 +81,17 @@ export const libraryApi = {
   workouts: async () =>
     (
       await coachFetch<Data<CoachWorkout[]>>(
-        `/workouts?type=mine&limit=${WORKOUT_PAGE}`,
+        withLang(`/workouts?type=mine&limit=${WORKOUT_PAGE}`),
       )
     ).data,
 
   workout: async (id: string) =>
-    (await coachFetch<Data<CoachWorkout>>(`/workouts/${q(id)}`)).data,
+    (await coachFetch<Data<CoachWorkout>>(withLang(`/workouts/${q(id)}`))).data,
 
   createWorkout: async (input: WorkoutInput, idempotencyKey: string) =>
     (
       await coachFetch<Data<CoachWorkout>>(
-        "/workouts",
+        withLang("/workouts"),
         send("POST", input, { "Idempotency-Key": idempotencyKey }),
       )
     ).data,
@@ -98,7 +99,7 @@ export const libraryApi = {
   updateWorkout: async (id: string, input: WorkoutInput) =>
     (
       await coachFetch<Data<CoachWorkout>>(
-        `/workouts/${q(id)}`,
+        withLang(`/workouts/${q(id)}`),
         send("PATCH", input),
       )
     ).data,
@@ -117,10 +118,18 @@ export const libraryApi = {
     for (const id of muscleIds) params.append("targeted_muscles_any", id);
     return (
       await coachFetch<Data<{ data: LibraryExercise[] }>>(
-        `/exercises?${params}`,
+        withLang(`/exercises?${params}`),
       )
     ).data.data;
   },
+
+  /** One exercise, for its name after the language changes. */
+  exercise: async (id: string) =>
+    (
+      await coachFetch<Data<{ id: string; name: string }>>(
+        withLang(`/exercises/${q(id)}`),
+      )
+    ).data,
 
   muscleGroups: async () =>
     (await coachFetch<Data<ReferenceItem[]>>("/exercises/muscle-groups")).data,

@@ -1,3 +1,4 @@
+import { currentLanguage, formatDate, t } from "@persistence/i18n";
 import type {
   ProgramAssignmentEntry,
   ProgramDetail,
@@ -53,9 +54,6 @@ export type ClientProgramme = {
   workouts: ClientProgrammeWorkout[];
 };
 
-const plural = (n: number, one: string, many: string) =>
-  `${n} ${n === 1 ? one : many}`;
-
 /** The client's live assignment on a programme, if any. */
 export function clientAssignment(
   detail: ProgramDetail,
@@ -81,9 +79,11 @@ export function programmeLine(
     of: detail.durationWeeks,
   };
   return [
-    w.of === null ? `Week ${w.week}` : `Week ${w.week} of ${w.of}`,
-    `${detail.daysPerWeek} a week`,
-    plural(detail.workouts.length, "workout", "workouts"),
+    w.of === null
+      ? t("coachTools:programme.week", { week: w.week })
+      : t("coachTools:programme.weekOf", { week: w.week, total: w.of }),
+    t("coachTools:programme.aWeek", { number: detail.daysPerWeek }),
+    t("coachTools:count.workouts", { count: detail.workouts.length }),
   ].join(" · ");
 }
 
@@ -174,8 +174,14 @@ export function workoutMeta(
   w: Pick<ClientProgrammeWorkout, "exerciseCount" | "estimatedDurationMinutes">,
 ): string {
   return [
-    w.exerciseCount ? plural(w.exerciseCount, "exercise", "exercises") : "",
-    w.estimatedDurationMinutes ? `~${w.estimatedDurationMinutes} min` : "",
+    w.exerciseCount
+      ? t("coachTools:count.exercises", { count: w.exerciseCount })
+      : "",
+    w.estimatedDurationMinutes
+      ? t("coachTools:common.minutesAbout", {
+          number: w.estimatedDurationMinutes,
+        })
+      : "",
   ]
     .filter(Boolean)
     .join(" · ");
@@ -197,11 +203,13 @@ export function workoutStatus(
   w: Pick<ClientProgrammeWorkout, "state" | "slot">,
   recordSlots: ReadonlySet<string> = new Set(),
 ): WorkoutStatus | null {
-  if (w.state === "next") return { text: "Next", tone: "next" };
+  if (w.state === "next") {
+    return { text: t("coachTools:programme.next"), tone: "next" };
+  }
   if (w.state !== "done") return null;
   return w.slot !== null && recordSlots.has(w.slot)
-    ? { text: "Done · record", tone: "record" }
-    : { text: "Done", tone: "done" };
+    ? { text: t("coachTools:programme.doneRecord"), tone: "record" }
+    : { text: t("coachTools:programme.done"), tone: "done" };
 }
 
 /**
@@ -229,19 +237,22 @@ export function recordSlots(
  * ("Single workout · due 3 Dec").
  */
 export function singleWorkoutMeta(a: CoachClientAssignment): string {
-  if (!a.dueDate) return "Single workout · Any time";
+  if (!a.dueDate) return t("coachTools:programme.singleAnyTime");
   const d = new Date(`${a.dueDate}T00:00:00Z`);
   const label = Number.isNaN(d.getTime())
     ? a.dueDate
-    : d.toLocaleDateString("en-GB", {
+    : formatDate(d, currentLanguage(), {
         day: "numeric",
         month: "short",
         timeZone: "UTC",
       });
-  return `Single workout · due ${label}`;
+  return t("coachTools:programme.singleDue", { date: label });
 }
 
 /** "Assigned · 2 programmes, 1 workout" (C3.1 heading). */
 export function assignedLine(programmes: number, workouts: number): string {
-  return `Assigned · ${plural(programmes, "programme", "programmes")}, ${plural(workouts, "workout", "workouts")}`;
+  return t("coachTools:programme.assignedLine", {
+    programmes: t("coachTools:count.programmes", { count: programmes }),
+    workouts: t("coachTools:count.workouts", { count: workouts }),
+  });
 }

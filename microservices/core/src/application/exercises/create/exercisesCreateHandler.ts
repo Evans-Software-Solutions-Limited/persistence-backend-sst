@@ -31,15 +31,24 @@ export const exercisesCreateHandler = new Elysia()
       const name = body.name?.trim() ?? "";
       if (name.length === 0) {
         ctx.set.status = 400;
-        return { error: "Exercise name is required" };
+        return {
+          code: "exercise_name_required",
+          error: "Exercise name is required",
+        };
       }
       if (name.length < 2) {
         ctx.set.status = 400;
-        return { error: "Exercise name must be at least 2 characters" };
+        return {
+          code: "exercise_name_too_short",
+          error: "Exercise name must be at least 2 characters",
+        };
       }
       if (name.length > 100) {
         ctx.set.status = 400;
-        return { error: "Exercise name must be 100 characters or fewer" };
+        return {
+          code: "exercise_name_too_long",
+          error: "Exercise name must be 100 characters or fewer",
+        };
       }
 
       // Catalogue references must be UUIDs. Validated here rather than via

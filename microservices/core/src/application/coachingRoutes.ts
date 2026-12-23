@@ -23,6 +23,7 @@ import { privateMediaRoutes } from "./media/mediaHandlers";
 import { coachResourcesRoutes } from "./coaching/resources/resourcesHandlers";
 // PER-120 (BE-E1b, design E) — chat tokens and channels (coaches and athletes).
 import { chatRoutes } from "./chat/chatHandlers";
+import { translationReportRoutes } from "./translation/translationReportHandler";
 // PER-159 — reads for the coach client Overview / Training sections.
 import { clientSectionsRoutes } from "./coaching/clientSections/clientSectionsHandlers";
 // PER-217 — the coach's practice numbers for the web You place (C9a).
@@ -44,6 +45,7 @@ export const coachingRoutes = new Elysia()
   .use(privateMediaRoutes)
   .use(coachResourcesRoutes)
   .use(chatRoutes)
+  .use(translationReportRoutes)
   .use(clientSectionsRoutes)
   .use(practiceHandler)
   .use(trainersClientProgrammeWorkoutSwapHandler)

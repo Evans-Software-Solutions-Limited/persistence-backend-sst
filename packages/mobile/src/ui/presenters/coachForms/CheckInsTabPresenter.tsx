@@ -8,6 +8,7 @@ import type {
 } from "@/domain/services/coachForms.service";
 import { PLogoDrawLoader } from "@/ui/components";
 import { EyebrowHead, ListRow, OfflineNote, StatusPill } from "./kit";
+import { useT } from "@/ui/hooks/useT";
 
 /**
  * C3.3b — iPhone Check-ins: the latest response first (a "New · {date}" card
@@ -34,6 +35,7 @@ export type CheckInsTabPresenterProps = {
 };
 
 export function CheckInsTabPresenter(p: CheckInsTabPresenterProps) {
+  const t = useT();
   if (p.isLoading) {
     return (
       <View paddingVertical={40} alignItems="center" testID="checkins-loader">
@@ -90,13 +92,16 @@ export function CheckInsTabPresenter(p: CheckInsTabPresenterProps) {
             onPress={() => p.onReview(p.latest!.responseId)}
             testID="checkins-review"
           >
-            Review
+            {t("coachTools:checkIns.review")}
           </Btn>
         </View>
       ) : null}
 
       <View marginTop={p.latest ? 0 : 12}>
-        <EyebrowHead title="History" testID="checkins-history-head" />
+        <EyebrowHead
+          title={t("coachTools:checkIns.history")}
+          testID="checkins-history-head"
+        />
         {p.history.length === 0 ? (
           <Text
             fontFamily="$body"
@@ -105,7 +110,7 @@ export function CheckInsTabPresenter(p: CheckInsTabPresenterProps) {
             paddingBottom={12}
             testID="checkins-history-empty"
           >
-            No check-ins yet.
+            {t("coachTools:checkIns.noneYet")}
           </Text>
         ) : (
           p.history.map((h) => (
@@ -122,7 +127,10 @@ export function CheckInsTabPresenter(p: CheckInsTabPresenterProps) {
               subtitle={h.subtitle}
               right={
                 h.toReview ? (
-                  <StatusPill tone="review" text="To review" />
+                  <StatusPill
+                    tone="review"
+                    text={t("coachTools:checkIns.toReview")}
+                  />
                 ) : null
               }
               onPress={() => p.onReview(h.id)}
@@ -134,9 +142,9 @@ export function CheckInsTabPresenter(p: CheckInsTabPresenterProps) {
 
       <View marginTop={10}>
         <EyebrowHead
-          title={`Sent to ${p.firstName}`}
+          title={t("coachTools:checkIns.sentTo", { name: p.firstName })}
           onAdd={p.onAddForm}
-          addLabel={`Send a form to ${p.firstName}`}
+          addLabel={t("coachTools:checkIns.sendTo", { name: p.firstName })}
           testID="checkins-sentto-head"
         />
         {p.sentTo.length === 0 ? (
@@ -147,7 +155,7 @@ export function CheckInsTabPresenter(p: CheckInsTabPresenterProps) {
             paddingBottom={12}
             testID="checkins-sentto-empty"
           >
-            No forms sent yet.
+            {t("coachTools:checkIns.noneSent")}
           </Text>
         ) : (
           p.sentTo.map((f) => (
@@ -158,7 +166,11 @@ export function CheckInsTabPresenter(p: CheckInsTabPresenterProps) {
               subtitle={f.subtitle}
               right={<StatusPill tone={f.pill.tone} text={f.pill.text} />}
               onPress={() => p.onOpenForm(f.formId)}
-              accessibilityLabel={`${f.title}, ${f.pill.text}. Set it up for ${p.firstName}`}
+              accessibilityLabel={t("coachTools:checkIns.setUp", {
+                title: f.title,
+                status: f.pill.text,
+                name: p.firstName,
+              })}
               testID={`checkins-sentto-${f.formId}`}
             />
           ))

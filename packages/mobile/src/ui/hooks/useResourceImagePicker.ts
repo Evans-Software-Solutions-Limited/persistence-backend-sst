@@ -1,3 +1,4 @@
+import { t } from "@persistence/i18n";
 import { useCallback } from "react";
 import { Alert } from "react-native";
 import { compressImageForUpload } from "@/shared/utils/uploadImage";
@@ -26,15 +27,17 @@ export function useResourceImagePicker(): {
   pick(): Promise<PickedResourceImage | null>;
 } {
   const pick = useCallback(async () => {
-    const source = await chooseImageSource("Upload a photo");
+    const source = await chooseImageSource(
+      t("coachTools:resources.uploadPhoto"),
+    );
     if (!source) return null;
     const picked = await pickImage(source);
     if (picked.status === "denied") {
       Alert.alert(
-        "Permission required",
+        t("photo.permissionRequired"),
         source === "camera"
-          ? "We need camera access to take a photo to share."
-          : "We need photo-library access to choose a photo to share.",
+          ? t("coachTools:resources.cameraAccess")
+          : t("coachTools:resources.photosAccess"),
       );
       return null;
     }
@@ -56,8 +59,8 @@ export function useResourceImagePicker(): {
         err instanceof Error ? err.message : err,
       );
       Alert.alert(
-        "Something went wrong",
-        "We couldn't use that photo. Please try again.",
+        t("somethingWentWrong"),
+        t("coachTools:resources.photoFailed"),
       );
       return null;
     }

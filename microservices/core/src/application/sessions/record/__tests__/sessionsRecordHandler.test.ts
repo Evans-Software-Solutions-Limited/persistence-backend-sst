@@ -474,6 +474,7 @@ describe("sessionsRecordHandler", () => {
       "test-user-id",
       "server-session-1",
       fakeTx,
+      "en",
     );
   });
 
@@ -500,6 +501,7 @@ describe("sessionsRecordHandler", () => {
       "test-user-id",
       "server-session-1",
       fakeTx,
+      "en",
     );
   });
 

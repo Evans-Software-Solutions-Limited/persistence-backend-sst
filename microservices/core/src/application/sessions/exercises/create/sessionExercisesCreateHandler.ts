@@ -25,7 +25,10 @@ export const sessionExercisesCreateHandler = new Elysia()
       const session = await ctx.SessionRepository.getById(sessionId, userId);
       if (!session) {
         ctx.set.status = 404;
-        return { error: "Session not found" };
+        return {
+          code: "workout_session_not_found",
+          error: "Session not found",
+        };
       }
 
       // Snapshot the visible exercise's category when it is attached. PR
@@ -37,7 +40,7 @@ export const sessionExercisesCreateHandler = new Elysia()
       );
       if (!sourceExercise) {
         ctx.set.status = 404;
-        return { error: "Exercise not found" };
+        return { code: "exercise_not_found", error: "Exercise not found" };
       }
 
       const exerciseData = {

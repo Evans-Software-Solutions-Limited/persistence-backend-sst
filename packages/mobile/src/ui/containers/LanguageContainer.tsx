@@ -2,6 +2,7 @@ import type { Language } from "@persistence/i18n";
 import { useRouter } from "expo-router";
 import { useState } from "react";
 
+import { preferenceGivenUp } from "@/application/commands/profile-preference-queue";
 import { updateProfileCommand } from "@/application/commands/update-profile.command";
 import { languagesOffered, showLanguage } from "@/application/language";
 import { useAdapters } from "@/ui/hooks/useAdapters";
@@ -35,7 +36,10 @@ export function LanguageContainer() {
       // doesn't say (undefined), and then nothing arrives.
       const page = userId ? storage.getCachedProfilePage(userId) : null;
       const held = page ? page.payload.profile.language : null;
-      if (held !== undefined && held !== next) save();
+      // So is one the app has stopped trying to send.
+      const givenUp =
+        !!userId && preferenceGivenUp(storage, userId, "language", next);
+      if ((held !== undefined && held !== next) || givenUp) save();
       return;
     }
     showLanguage(next);

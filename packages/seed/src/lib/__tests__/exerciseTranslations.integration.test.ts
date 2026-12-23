@@ -8,13 +8,13 @@ import type { Db } from "@persistence/db";
 import * as schema from "@persistence/db/schema";
 import { drizzle } from "drizzle-orm/pglite";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
-import { sourceHash, type CatalogueRow } from "../../translate/source";
-import { SYSTEM_USER_ID } from "../ensureSystemUser";
 import {
-  loadTranslations,
-  readTranslations,
+  sourceHash,
+  type CatalogueRow,
   type TranslationEntry,
-} from "../exerciseTranslations";
+} from "../../translate/source";
+import { SYSTEM_USER_ID } from "../ensureSystemUser";
+import { loadTranslations, readTranslations } from "../exerciseTranslations";
 
 const row = (
   name: string,

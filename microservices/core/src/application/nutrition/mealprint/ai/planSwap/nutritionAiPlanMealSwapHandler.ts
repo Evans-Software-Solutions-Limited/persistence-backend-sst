@@ -1,3 +1,4 @@
+import { answerLanguageFor } from "../../../../ai/answerLanguage";
 import { AiUsageMeter } from "../../../../ai/provider/aiUsageMeter";
 import { AI_BUDGET_EXHAUSTED_BODY, hasAiBudget } from "../../../../ai/aiBudget";
 import { notWantedMealsSchema, type NotWantedMeal } from "../mealContext";
@@ -126,7 +127,10 @@ export const nutritionAiPlanMealSwapHandler = new Elysia()
           return AI_BUDGET_EXHAUSTED_BODY;
         }
 
-        const preferences = await ctx.NutritionPreferenceRepository.get(userId);
+        const [preferences, answerLanguage] = await Promise.all([
+          ctx.NutritionPreferenceRepository.get(userId),
+          answerLanguageFor(userId),
+        ]);
 
         // The target the NEW meal aims at = the day target minus what is held.
         // Clamped at zero: a day already at target leaves nothing to compose.
@@ -256,6 +260,7 @@ export const nutritionAiPlanMealSwapHandler = new Elysia()
               savedEffortLevel: preferences.effortLevel,
               effortLevel: preferences.effortLevel,
               locale,
+              ...answerLanguage,
             },
             { timeoutMs: attemptMs },
           ),

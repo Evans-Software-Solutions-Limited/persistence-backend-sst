@@ -46,7 +46,7 @@ export const trainersInviteCodeCreateHandler = new Elysia()
       role !== "admin"
     ) {
       ctx.set.status = 403;
-      return { message: "Forbidden" };
+      return { code: "forbidden", message: "Forbidden" };
     }
 
     // Expire any stale active codes for this trainer first

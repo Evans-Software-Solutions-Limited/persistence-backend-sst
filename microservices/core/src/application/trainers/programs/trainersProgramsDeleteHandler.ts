@@ -26,7 +26,7 @@ export const trainersProgramsDeleteHandler = new Elysia()
 
       if (!(await ctx.TrainerRepository.isTrainer(userId))) {
         ctx.set.status = 403;
-        return { message: "Forbidden" };
+        return { code: "forbidden", message: "Forbidden" };
       }
 
       const result = await ctx.ProgramRepository.delete(userId, ctx.params.id);

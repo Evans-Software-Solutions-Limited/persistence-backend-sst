@@ -25,6 +25,7 @@ import { StyleSheet } from "react-native";
 import { Avatar } from "@/ui/components/foundation/Avatar";
 import { Pill } from "@/ui/components/foundation/Pill";
 import { color } from "@/ui/theme/tokens";
+import { useT } from "@/ui/hooks/useT";
 
 export type TrainerBannerPresenterProps = {
   withClient: { initials: string; name: string };
@@ -38,6 +39,7 @@ export function TrainerBannerPresenter({
   retroactive,
   testID = "trainer-banner",
 }: TrainerBannerPresenterProps) {
+  const t = useT();
   return (
     <LinearGradient
       colors={[color.$accentTrainerDim, color.$surface2]}
@@ -58,7 +60,9 @@ export function TrainerBannerPresenter({
           color="$accentTrainer"
           testID={`${testID}-eyebrow`}
         >
-          {retroactive ? "LOGGING SESSION FOR" : "TRAINING LIVE WITH"}
+          {retroactive
+            ? t("coach:trainer.loggingFor")
+            : t("coach:trainer.liveWith")}
         </Text>
         <Text color="$text" fontSize={13} fontWeight="600" marginTop={1}>
           {withClient.name}
@@ -67,13 +71,13 @@ export function TrainerBannerPresenter({
 
       {retroactive ? (
         <Pill tone="neutral" size="xs" testID={`${testID}-pill-retro`}>
-          RETRO
+          {t("coach:trainer.retro")}
         </Pill>
       ) : (
         <View flexDirection="row" alignItems="center" gap={4}>
           <View style={styles.liveDot} testID={`${testID}-live-dot`} />
           <Pill tone="success" size="xs" testID={`${testID}-pill-live`}>
-            LIVE
+            {t("coach:trainer.live")}
           </Pill>
         </View>
       )}

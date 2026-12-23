@@ -26,6 +26,18 @@ export function offeredLanguages(
 }
 
 /**
+ * Whether Germany can be picked as the food market (PER-246). Not the same
+ * switch as the text: it needs the German foods loaded in production first.
+ * Say `production: true` whenever the stage isn't known.
+ */
+export function germanFoodsOffered(
+  production: boolean,
+  inProduction: boolean = release.germanFoodsInProduction,
+): boolean {
+  return !production || inProduction;
+}
+
+/**
  * The language to write to someone in, from what their profile says. Anything
  * that isn't on offer reads as English, so a stored `de` shows no German while
  * it is hidden. Server text must use this, never `profiles.language` itself.

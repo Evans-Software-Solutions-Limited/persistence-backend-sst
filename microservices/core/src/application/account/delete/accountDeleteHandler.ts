@@ -51,7 +51,10 @@ export const accountDeleteHandler = new Elysia()
       getSupabaseAdminConfig();
     } catch {
       ctx.set.status = 500;
-      return { error: "Account deletion is not configured" };
+      return {
+        code: "account_delete_unavailable",
+        error: "Account deletion is not configured",
+      };
     }
 
     // 2. Cancel active Stripe subscription (stop billing during cooldown).
@@ -61,6 +64,7 @@ export const accountDeleteHandler = new Elysia()
       console.error("[account:delete] Stripe subscription cancel failed:", err);
       ctx.set.status = 502;
       return {
+        code: "account_delete_subscription_failed",
         error:
           "Couldn't cancel your active subscription. Please try again or cancel it manually first.",
       };
@@ -74,7 +78,10 @@ export const accountDeleteHandler = new Elysia()
     } catch (err) {
       console.error("[account:delete] soft-delete stamp failed:", err);
       ctx.set.status = 500;
-      return { error: "Failed to delete account" };
+      return {
+        code: "account_delete_failed",
+        error: "Failed to delete account",
+      };
     }
 
     return {

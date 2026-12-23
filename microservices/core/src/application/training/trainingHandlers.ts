@@ -4,6 +4,7 @@ import {
   requireAuth,
   getUser,
 } from "@persistence/api-utils/auth/supabaseAuth";
+import { exerciseLanguage, langQuery } from "../exercises/shared/langQuery";
 import { resolveCoachScope } from "../relationships/resolveCoachScope";
 import { notSharedBody } from "../relationships/sharingAreas";
 import { auditClientDataRead } from "../relationships/auditClientDataRead";
@@ -60,12 +61,13 @@ export const muscleVolumeHandler = authed().get(
     }
     const userId = getUser(ctx).sub;
     const r = repo();
+    const language = exerciseLanguage(ctx.query.lang);
     const now = new Date();
     const profile = await r.profileBasics(userId);
     const window = lastDays(now, profile.timezone, days);
     const [sessions, records] = await Promise.all([
-      r.sessions(userId, profile.timezone, window.from, window.to),
-      r.records(userId, profile.timezone, window.from, window.to),
+      r.sessions(userId, profile.timezone, window.from, window.to, language),
+      r.records(userId, profile.timezone, window.from, window.to, language),
     ]);
     return {
       data: muscleVolumeModel({
@@ -79,7 +81,7 @@ export const muscleVolumeHandler = authed().get(
       }),
     };
   },
-  { query: t.Object({ days: t.Optional(t.String()) }) },
+  { query: t.Object({ lang: langQuery, days: t.Optional(t.String()) }) },
 );
 
 /** `GET /users/me/history?month=YYYY-MM` or `?date=YYYY-MM-DD` (one of). */
@@ -93,6 +95,7 @@ export const historyHandler = authed().get(
     }
     const userId = getUser(ctx).sub;
     const r = repo();
+    const language = exerciseLanguage(ctx.query.lang);
     const asOf = new Date().toISOString();
     const profile = await r.profileBasics(userId);
     const tz = profile.timezone;
@@ -104,7 +107,7 @@ export const historyHandler = authed().get(
         return bad("invalid_window", "month must be YYYY-MM");
       }
       const [sessions, logs, targets] = await Promise.all([
-        r.sessions(userId, tz, window.from, window.to),
+        r.sessions(userId, tz, window.from, window.to, language),
         r.dayLogs(userId, tz, window.from, window.to),
         r.targetsForDays(userId, tz, window),
       ]);
@@ -127,8 +130,8 @@ export const historyHandler = authed().get(
       return bad("invalid_window", "date must be a real YYYY-MM-DD day");
     }
     const [sessions, records, logs, targets] = await Promise.all([
-      r.sessions(userId, tz, day, day),
-      r.records(userId, tz, day, day),
+      r.sessions(userId, tz, day, day, language),
+      r.records(userId, tz, day, day, language),
       r.dayLogs(userId, tz, day, day),
       r.targetsForDays(userId, tz, { from: day, to: day }),
     ]);
@@ -146,6 +149,7 @@ export const historyHandler = authed().get(
   },
   {
     query: t.Object({
+      lang: langQuery,
       month: t.Optional(t.String()),
       date: t.Optional(t.String()),
     }),
@@ -163,6 +167,7 @@ export const recapHandler = authed().get(
     }
     const userId = getUser(ctx).sub;
     const r = repo();
+    const language = exerciseLanguage(ctx.query.lang);
     const now = new Date();
     const profile = await r.profileBasics(userId);
     const tz = profile.timezone;
@@ -170,8 +175,14 @@ export const recapHandler = authed().get(
     // One read covers the period and the one before it (for "N more than
     // last week"); records only for the period itself.
     const [sessions, records] = await Promise.all([
-      r.sessions(userId, tz, windows.previous.from, windows.current.to),
-      r.records(userId, tz, windows.current.from, windows.current.to),
+      r.sessions(
+        userId,
+        tz,
+        windows.previous.from,
+        windows.current.to,
+        language,
+      ),
+      r.records(userId, tz, windows.current.from, windows.current.to, language),
     ]);
     // Partners from this period only, as the phone's own recap counts them.
     const together = await r.together(
@@ -192,7 +203,7 @@ export const recapHandler = authed().get(
       }),
     };
   },
-  { query: t.Object({ period: t.Optional(t.String()) }) },
+  { query: t.Object({ lang: langQuery, period: t.Optional(t.String()) }) },
 );
 
 const REVIEW_DAYS: Record<ReviewWindow, number> = { "7d": 7, "28d": 28 };
@@ -232,6 +243,7 @@ export const trainingReviewHandler = authed().get(
     }).catch(() => {});
 
     const r = repo();
+    const language = exerciseLanguage(ctx.query.lang);
     const now = new Date();
     const profile = await r.profileBasics(clientId);
     const tz = profile.timezone;
@@ -241,8 +253,20 @@ export const trainingReviewHandler = authed().get(
       week: lastDays(now, tz, 7),
     };
     const [sessions, records] = await Promise.all([
-      r.sessions(clientId, tz, windows.strength.from, windows.strength.to),
-      r.records(clientId, tz, windows.strength.from, windows.strength.to),
+      r.sessions(
+        clientId,
+        tz,
+        windows.strength.from,
+        windows.strength.to,
+        language,
+      ),
+      r.records(
+        clientId,
+        tz,
+        windows.strength.from,
+        windows.strength.to,
+        language,
+      ),
     ]);
     return {
       data: trainingReviewModel({
@@ -258,6 +282,6 @@ export const trainingReviewHandler = authed().get(
   },
   {
     params: t.Object({ clientId: t.String({ format: "uuid" }) }),
-    query: t.Object({ window: t.Optional(t.String()) }),
+    query: t.Object({ lang: langQuery, window: t.Optional(t.String()) }),
   },
 );
