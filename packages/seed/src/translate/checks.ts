@@ -46,7 +46,8 @@ export type Check =
   | "formal"
   | "length"
   | "spelling"
-  | "name-clash";
+  | "name-clash"
+  | "shared-name";
 export interface Problem {
   check: Check;
   field: Field;
