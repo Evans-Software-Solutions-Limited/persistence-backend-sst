@@ -1,3 +1,4 @@
+import { useT } from "@/lib/useT";
 import { STORE_OFFER_CAMPAIGNS, storeOfferUrl } from "./config";
 import { useCampaign } from "./campaign";
 import { currentPlatform } from "@/lib/platform";
@@ -55,6 +56,7 @@ export function StoreOfferCta({
   campaigns = STORE_OFFER_CAMPAIGNS,
   className,
 }: StoreOfferCtaProps) {
+  const t = useT();
   const campaign = useCampaign();
   const platform = currentPlatform();
 
@@ -74,11 +76,9 @@ export function StoreOfferCta({
         className="btn btn-accent"
         onClick={() => reportStoreClick(platform, campaign)}
       >
-        Redeem the founders' rate
+        {t("marketing:store.offer")}
       </a>
-      <p className="store-offer-note">
-        New subscribers only. Renews at the standard price unless cancelled.
-      </p>
+      <p className="store-offer-note">{t("marketing:store.offerNote")}</p>
     </div>
   );
 }

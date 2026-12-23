@@ -1,3 +1,4 @@
+import { useT } from "@/lib/useT";
 import { AppleIcon } from "./icons";
 import { appStoreLive, appStoreUrl } from "./config";
 import { useCampaign } from "./campaign";
@@ -31,6 +32,7 @@ export function AppStoreCta({
   campaign,
   className,
 }: AppStoreCtaProps) {
+  const t = useT();
   // An explicit prop wins; otherwise inherit the landing route's campaign, so
   // a CTA on /uon attributes without every call-site having to know the route.
   const routeCampaign = useCampaign();
@@ -52,7 +54,9 @@ export function AppStoreCta({
     const content = (
       <>
         <AppleIcon />
-        {live ? "Get it on the App Store" : "Coming to the App Store"}
+        {live
+          ? t("marketing:store.getApple")
+          : t("marketing:store.comingApple")}
       </>
     );
     return live ? (
@@ -76,9 +80,11 @@ export function AppStoreCta({
         <AppleIcon />
         <div className="store-btn-text">
           <span className="small">
-            {live ? "Download on the" : "Coming soon to"}
+            {live
+              ? t("marketing:store.downloadOn")
+              : t("marketing:store.comingTo")}
           </span>
-          <span className="big">App Store</span>
+          <span className="big">{t("marketing:store.apple")}</span>
         </div>
       </>
     );
@@ -104,11 +110,11 @@ export function AppStoreCta({
       className={`nav-btn${extra}`}
       onClick={() => reportStoreClick("ios", attributedCampaign)}
     >
-      Get the app
+      {t("marketing:store.getApp")}
     </a>
   ) : (
     <span className={`nav-btn disabled${extra}`} aria-disabled="true">
-      Coming to App Store
+      {t("marketing:store.comingAppleShort")}
     </span>
   );
 }
