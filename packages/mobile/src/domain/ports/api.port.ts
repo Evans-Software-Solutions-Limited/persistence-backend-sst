@@ -2070,6 +2070,11 @@ export interface ApiPort extends ReferralsPort {
     channelId: string,
     messageId: string,
   ): Promise<Result<ChatTranslationAnswer, ApiError>>;
+  /** PER-246: say a message's translation reads wrong. Sends no text. */
+  reportChatTranslation(
+    channelId: string,
+    messageId: string,
+  ): Promise<Result<void, ApiError>>;
   /**
    * `GET /chat/channels`: the caller's coaching channels. Coaches see active
    * and frozen; athletes active only.

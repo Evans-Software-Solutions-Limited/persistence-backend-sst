@@ -29,6 +29,8 @@ export type ChatTranslationsState = {
   /** Swap one message between its translation and the original. */
   toggleOriginal(id: string): void;
   tryAgain(id: string): Promise<void>;
+  /** Say a translation reads wrong. False when it couldn't be sent. */
+  report(id: string): Promise<boolean>;
 };
 
 const without = (set: ReadonlySet<string>, id: string) =>
@@ -114,5 +116,13 @@ export function useChatTranslations(input: {
     [deps, userId, channelId, language],
   );
 
-  return { byId, toggleOriginal, tryAgain };
+  const report = useCallback(
+    async (id: string) =>
+      !!deps &&
+      !!channelId &&
+      (await deps.api.reportChatTranslation(channelId, id)).ok,
+    [deps, channelId],
+  );
+
+  return { byId, toggleOriginal, tryAgain, report };
 }

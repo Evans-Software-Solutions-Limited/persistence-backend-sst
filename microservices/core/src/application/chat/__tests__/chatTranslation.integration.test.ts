@@ -617,6 +617,32 @@ describe("the reader's app", () => {
   });
 });
 
+describe("the key the apps get", () => {
+  const key = async () => {
+    const res = await chatRoutes.handle(
+      new Request("http://localhost/chat/token", {
+        method: "POST",
+        headers: { authorization: `Bearer ${greta}` },
+      }),
+    );
+    expect(res.status).toBe(200);
+    const { data } = (await res.json()) as {
+      data: { token: string; translationKey: string | null };
+    };
+    expect(data.token).toBeTruthy();
+    return data.translationKey;
+  };
+
+  it("is null while translation is off or can't run: chat itself still works", async () => {
+    expect(await key()).toBe(translationKeys(TEST_STREAM_SECRET).publicKeyText);
+    vi.stubEnv("TRANSLATION_ENABLED", "");
+    expect(await key()).toBeNull();
+    vi.stubEnv("TRANSLATION_ENABLED", "1");
+    vi.stubEnv("ANTHROPIC_API_KEY", "");
+    expect(await key()).toBeNull();
+  });
+});
+
 describe("when it fails", () => {
   const down = () => {
     throw Object.assign(new Error("overloaded: Great session"), {

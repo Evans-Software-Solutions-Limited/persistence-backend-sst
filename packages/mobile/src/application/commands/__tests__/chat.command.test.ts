@@ -717,6 +717,47 @@ describe("translations (PER-246)", () => {
     expect(off.chat.translates()).toBe(false);
   });
 
+  it("lets go of the key and every saved translation once it is switched off", async () => {
+    const s = await thread();
+    const translated = { ...newer, translation };
+    applyChatEventCommand(
+      s.deps,
+      COACH,
+      { type: "updated", channelId: CH, message: translated },
+      null,
+    );
+    expect(s.inbox().lastMessage).toEqual(translated);
+    const plain = ({ senderLanguage: _, ...m }: ChatMessage) => m;
+
+    // The next token, 24 hours at most after the last one.
+    s.api.chatToken = { ...s.api.chatToken, translationKey: null };
+    const heard = jest.fn();
+    const stop = onChatChanged(heard);
+    await s.chat.tokenProvider!();
+    stop();
+    expect(heard).toHaveBeenCalled();
+    expect(s.chat.translates()).toBe(false);
+    expect(s.stored()).toEqual([plain(sent), plain(newer)]);
+    expect(s.inbox().lastMessage).toEqual(plain(newer));
+
+    // Switched on again: the token after that says so.
+    s.api.chatToken = {
+      ...s.api.chatToken,
+      translationKey: TEST_TRANSLATION_KEY,
+    };
+    await s.chat.tokenProvider!();
+    expect(s.chat.translates()).toBe(true);
+  });
+
+  it("lets go of them on opening the app too", async () => {
+    const s = await thread();
+    await s.chat.disconnect();
+    s.api.chatToken = { ...s.api.chatToken, translationKey: null };
+    await connectChatCommand(s.deps, COACH);
+    expect(JSON.stringify(s.stored())).not.toContain("senderLanguage");
+    expect(s.stored()).toHaveLength(2);
+  });
+
   it("an update replaces its message only: nothing moves or becomes unread", async () => {
     const s = await thread();
     const changed = { ...sent, translation };

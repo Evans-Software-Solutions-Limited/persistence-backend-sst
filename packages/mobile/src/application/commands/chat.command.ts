@@ -109,6 +109,7 @@ export async function connectChatCommand(
   if (!first.ok) return fail(unavailableFrom(first.error));
   if (first.value.userId !== userId) return fail("error");
   if (!stillWanted()) return fail("error");
+  if (!first.value.translationKey) forgetTranslations(deps, userId);
   let initial: string | null = first.value.token;
   const connected = await deps.chat.connect({
     apiKey: first.value.apiKey,
@@ -122,10 +123,42 @@ export async function connectChatCommand(
       }
       const next = await deps.api.getChatToken();
       if (!next.ok) throw new Error(next.error.message);
+      // Translation can be switched on or off while the app is open.
+      const key = next.value.translationKey ?? null;
+      deps.chat.setTranslationKey(key);
+      if (!key) forgetTranslations(deps, userId);
+      notifyChatChanged();
       return next.value.token;
     },
   });
   return connectedResult(connected);
+}
+
+/**
+ * PER-246: translation is off, so the phone lets go of the translations it
+ * saved. Otherwise they would come back the next time it is offline, when
+ * nothing can say that translation is off.
+ */
+function forgetTranslations(deps: ChatDeps, userId: string): void {
+  const plain = (m: ChatMessage): ChatMessage => {
+    const { translation: _, senderLanguage: __, ...rest } = m;
+    return rest;
+  };
+  const added = (m: ChatMessage | null) =>
+    !!m && (m.translation !== undefined || m.senderLanguage !== undefined);
+  const threads = deps.storage.getCachedChatThreads(userId);
+  for (const { channelId } of threads) {
+    const cached = deps.storage.getCachedChatMessages(userId, channelId);
+    if (!cached.some(added)) continue;
+    deps.storage.cacheChatMessages(userId, channelId, cached.map(plain));
+  }
+  if (!threads.some((t) => added(t.lastMessage))) return;
+  deps.storage.cacheChatThreads(
+    userId,
+    threads.map((t) =>
+      t.lastMessage ? { ...t, lastMessage: plain(t.lastMessage) } : t,
+    ),
+  );
 }
 
 function connectedResult(

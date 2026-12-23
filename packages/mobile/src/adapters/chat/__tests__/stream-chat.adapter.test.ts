@@ -630,6 +630,20 @@ describe("translations (PER-246)", () => {
     ).toBeNull();
   });
 
+  it("takes the key of a newer token, and none once disconnected", async () => {
+    const { adapter } = await open([raw], TEST_TRANSLATION_KEY);
+    adapter.setTranslationKey(TEST_TRANSLATION_KEY);
+    expect(adapter.checkTranslation(plain, translation)).toEqual(shown);
+    adapter.setTranslationKey(null);
+    expect(adapter.translates()).toBe(false);
+    expect(adapter.checkTranslation(plain, translation)).toBeNull();
+    adapter.setTranslationKey(TEST_TRANSLATION_KEY);
+    expect(adapter.checkTranslation(plain, translation)).toEqual(shown);
+    await adapter.disconnect();
+    adapter.setTranslationKey(TEST_TRANSLATION_KEY);
+    expect(adapter.translates()).toBe(false);
+  });
+
   it("forgets the key when it disconnects", async () => {
     const { adapter } = await open([raw], TEST_TRANSLATION_KEY);
     await adapter.disconnect();

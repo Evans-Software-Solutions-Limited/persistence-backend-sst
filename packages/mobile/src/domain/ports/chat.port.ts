@@ -46,6 +46,11 @@ export interface ChatTransportPort {
   }): Promise<Result<void, ChatError>>;
   /** PER-246: connected, and the server says translation is on. */
   translates(): boolean;
+  /**
+   * The key that came with a newer token, or null once translation has been
+   * switched off. Does nothing while disconnected.
+   */
+  setTranslationKey(key: string | null): void;
   /** A translation the server just returned, if it is ours for this message. */
   checkTranslation(
     message: { id: string; text: string },

@@ -57,6 +57,9 @@ export class FakeTransport implements ChatTransport {
   translates() {
     return this.check !== null;
   }
+  async setTranslationKey(key: string | null) {
+    this.check = key ? await translationCheck(key) : null;
+  }
   async checkTranslation(m: { id: string; text: string }, raw: unknown) {
     return (await this.check?.(m, raw)) ?? null;
   }

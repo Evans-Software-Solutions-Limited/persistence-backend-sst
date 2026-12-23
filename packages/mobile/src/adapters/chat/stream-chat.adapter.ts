@@ -128,6 +128,7 @@ export class StreamChatAdapter implements ChatTransportPort {
   private userId: string | null = null;
   /** PER-246: null while translation is off. */
   private check: TranslationCheck | null = null;
+  private translationKey: string | null = null;
   private readonly listeners = new Set<(event: ChatEvent) => void>();
   private unsubscribeClient: (() => void) | null = null;
   private pending: {
@@ -165,9 +166,7 @@ export class StreamChatAdapter implements ChatTransportPort {
       const client = this.create(input.apiKey);
       this.client = client;
       this.userId = input.userId;
-      this.check = input.translationKey
-        ? translationCheck(input.translationKey)
-        : null;
+      this.setTranslationKey(input.translationKey ?? null);
       const sub = client.on((event) => this.emit(event));
       this.unsubscribeClient = () => sub.unsubscribe();
       const result = await attempt(() =>
@@ -200,6 +199,13 @@ export class StreamChatAdapter implements ChatTransportPort {
     return this.check !== null;
   }
 
+  setTranslationKey(key: string | null): void {
+    // The same key keeps its check, which remembers what it has proven.
+    if (!this.client || key === this.translationKey) return;
+    this.translationKey = key;
+    this.check = key ? translationCheck(key) : null;
+  }
+
   checkTranslation(
     message: { id: string; text: string },
     raw: unknown,
@@ -220,6 +226,7 @@ export class StreamChatAdapter implements ChatTransportPort {
     this.client = null;
     this.userId = null;
     this.check = null;
+    this.translationKey = null;
     if (client) {
       try {
         await client.disconnectUser();

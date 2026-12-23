@@ -261,6 +261,28 @@ describe("StreamTransport translations", () => {
     expect(JSON.stringify(s.events[2])).not.toContain("Pay");
   });
 
+  it("takes the key of a newer token, and none once disconnected", async () => {
+    const raw = { ...plain, translation: await signed(plain) };
+    const s = await connect([raw], KEY);
+    await s.transport.setTranslationKey(KEY);
+    expect(s.transport.translates()).toBe(true);
+    await s.transport.setTranslationKey(null);
+    expect(s.transport.translates()).toBe(false);
+    s.fire("message.updated", raw);
+    s.fire("message.new", raw);
+    expect(s.events).toHaveLength(1);
+    expect(JSON.stringify(s.events)).not.toContain(ENGLISH);
+    await s.transport.setTranslationKey(KEY);
+    s.fire("message.updated", raw);
+    await waitFor(() => expect(s.events).toHaveLength(2));
+    expect(s.events[1]).toMatchObject({ message: { translation } });
+    const late = s.transport.setTranslationKey(SERVER_SIGNED.key);
+    await s.transport.disconnect();
+    await late;
+    await s.transport.setTranslationKey(KEY);
+    expect(s.transport.translates()).toBe(false);
+  });
+
   it("tells nobody about an event that was still being checked at sign-out", async () => {
     const s = await connect([], KEY);
     s.fire("message.new", { ...plain, translation: await signed(plain) });
@@ -471,6 +493,24 @@ describe("a translated conversation (W1)", () => {
   it("offers no Try again once coaching has ended", async () => {
     await open([german({ translation: undefined })], { state: "frozen" });
     expect(screen.queryByRole("button", { name: "Try again" })).toBeNull();
+  });
+
+  it("switched off while the page is open: messages go back to as written", async () => {
+    const { api, t } = await open([german()]);
+    expect(bubble("m1").textContent).toContain(ENGLISH);
+    api.chatToken.mockResolvedValue({
+      apiKey: "k",
+      userId: ME,
+      token: "next",
+      expiresAt: "2099-01-01T00:00:00.000Z",
+      translationKey: null,
+    });
+    // Stream asks for a new token once the old one runs out.
+    await act(async () => {
+      expect(await t.tokenFn!()).toBe("next");
+    });
+    expect(bubble("m1").textContent).toContain(GERMAN);
+    expect(bubble("m1").querySelector(".chat-translation")).toBeNull();
   });
 
   it("off: the conversation is identical to one without translation", async () => {

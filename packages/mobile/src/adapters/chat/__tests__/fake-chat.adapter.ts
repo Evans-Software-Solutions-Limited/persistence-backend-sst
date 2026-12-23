@@ -67,6 +67,10 @@ export class FakeChatTransport implements ChatTransportPort {
     return this.connectedAs !== null && this.translationKey !== null;
   }
 
+  setTranslationKey(key: string | null): void {
+    this.translationKey = key;
+  }
+
   checkTranslation(message: { id: string; text: string }, raw: unknown) {
     return this.translationKey
       ? translationCheck(this.translationKey)(message, raw)

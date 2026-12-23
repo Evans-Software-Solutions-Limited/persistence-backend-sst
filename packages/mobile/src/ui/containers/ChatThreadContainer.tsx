@@ -154,7 +154,7 @@ export function ChatThreadContainer() {
    */
   const [optionsFor, setOptionsFor] = useState<string | null>(null);
   const [optionsOpen, setOptionsOpen] = useState(false);
-  const { byId, toggleOriginal, tryAgain } = chat.translations;
+  const { byId, toggleOriginal, tryAgain, report } = chat.translations;
   const chosen = optionsFor ? byId.get(optionsFor) : undefined;
   const chosenLine = chosen?.kind === "translated" ? chosen : null;
 
@@ -223,6 +223,14 @@ export function ChatThreadContainer() {
       },
       { text: t("cancel"), style: "cancel" },
     ]);
+  };
+
+  const reportTranslation = async (id: string) => {
+    Alert.alert(
+      (await report(id))
+        ? t("together:partners.done.reported")
+        : t("somethingWentWrong"),
+    );
   };
 
   const copyChosen = async () => {
@@ -357,7 +365,10 @@ export function ChatThreadContainer() {
           setOptionsOpen(false);
           void copyChosen();
         }}
-        onReport={() => setOptionsOpen(false)}
+        onReport={() => {
+          setOptionsOpen(false);
+          if (optionsFor) void reportTranslation(optionsFor);
+        }}
       />
     </>
   );

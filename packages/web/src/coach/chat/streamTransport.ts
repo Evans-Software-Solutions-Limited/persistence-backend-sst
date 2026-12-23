@@ -37,6 +37,11 @@ export interface ChatTransport {
   isConnectedAs(userId: string): boolean;
   /** PER-246: connected, translation is on, and this browser can check it. */
   translates(): boolean;
+  /**
+   * The key that came with a newer token, or null once translation has been
+   * switched off. Does nothing while disconnected.
+   */
+  setTranslationKey(key: string | null): Promise<void>;
   /** A translation the server just returned, if it is ours for this message. */
   checkTranslation(
     message: { id: string; text: string },
@@ -205,6 +210,7 @@ export class StreamTransport implements ChatTransport {
   private off: (() => void) | null = null;
   /** PER-246: null while translation is off. */
   private check: TranslationCheck | null = null;
+  private translationKey: string | null = null;
   private readonly listeners = new Set<(e: ChatLiveEvent) => void>();
 
   private readonly create: (apiKey: string) => StreamChat;
@@ -249,6 +255,8 @@ export class StreamTransport implements ChatTransport {
     if (generation !== this.generation) {
       throw new ChatTransportError(null, "Chat was disconnected");
     }
+    this.check = check;
+    this.translationKey = translationKey ?? null;
     const client = this.create(apiKey);
     const tell = (mapped: ChatLiveEvent | null) => {
       if (mapped) for (const l of [...this.listeners]) l(mapped);
@@ -257,6 +265,7 @@ export class StreamTransport implements ChatTransport {
     // version of a message must never land on top of a newer one.
     let turn = Promise.resolve();
     const sub = client.on((e) => {
+      const check = this.check;
       if (!check) {
         tell(mapEvent(e));
         return;
@@ -283,7 +292,6 @@ export class StreamTransport implements ChatTransport {
     }
     this.client = client;
     this.userId = userId;
-    this.check = check;
   }
 
   isConnectedAs(userId: string) {
@@ -291,7 +299,16 @@ export class StreamTransport implements ChatTransport {
   }
 
   translates() {
-    return this.check !== null;
+    return this.client !== null && this.check !== null;
+  }
+
+  async setTranslationKey(key: string | null) {
+    if (!this.client || key === this.translationKey) return;
+    const generation = this.generation;
+    const check = key ? await translationCheck(key) : null;
+    if (generation !== this.generation) return;
+    this.translationKey = key;
+    this.check = check;
   }
 
   async checkTranslation(message: { id: string; text: string }, raw: unknown) {
@@ -308,6 +325,7 @@ export class StreamTransport implements ChatTransport {
     this.client = null;
     this.userId = null;
     this.check = null;
+    this.translationKey = null;
     await client?.disconnectUser().catch(() => undefined);
   }
 

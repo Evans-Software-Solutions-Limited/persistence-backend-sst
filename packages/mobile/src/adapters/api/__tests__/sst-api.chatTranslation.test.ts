@@ -43,3 +43,17 @@ it("passes a refusal through", async () => {
   const result = await new SSTApiAdapter().retryChatTranslation("c", "m");
   expect(!result.ok && result.error.status).toBe(502);
 });
+
+it("reports a translation without sending any text", async () => {
+  const sent = jest.fn(async () => new Response(null, { status: 204 }));
+  globalThis.fetch = sent as unknown as typeof fetch;
+  expect(
+    await new SSTApiAdapter().reportChatTranslation("coach-1", "a/b"),
+  ).toEqual({ ok: true, value: undefined });
+  const [url, init] = sent.mock.calls[0] as unknown as [string, RequestInit];
+  expect(String(url)).toBe(
+    "http://test.local/chat/channels/coach-1/messages/a%2Fb/translation/report",
+  );
+  expect(init.method).toBe("POST");
+  expect(init.body).toBeUndefined();
+});

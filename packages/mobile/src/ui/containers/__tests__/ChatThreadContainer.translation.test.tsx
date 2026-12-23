@@ -8,7 +8,7 @@ import {
   TEST_TRANSLATION_KEY,
 } from "@/adapters/chat/__tests__/signedTranslation";
 import type { ChatMessage } from "@/domain/models/chat";
-import { ok } from "@/shared/errors";
+import { fail, ok } from "@/shared/errors";
 import { useUserMode } from "@/state/user-mode";
 import { ChatThreadContainer } from "@/ui/containers/ChatThreadContainer";
 import { useChatStatus } from "@/ui/hooks/useChatSession";
@@ -183,6 +183,42 @@ describe("translated messages (PER-246, M1–M7)", () => {
     });
     expect(alert).toHaveBeenCalledTimes(1);
     alert.mockRestore();
+  });
+
+  it("reports a translation, and says whether it was sent", async () => {
+    const alert = jest.spyOn(Alert, "alert").mockImplementation(() => {});
+    const { h, v } = await open([fromCoach()]);
+    fireEvent(v.getByTestId("chat-translated-m1"), "longPress");
+    await act(async () => {
+      fireEvent.press(v.getByText("Report translation"));
+    });
+    expect(h.api.chatTranslationReports).toEqual([
+      { channelId: "coach-rel-1", messageId: "m1" },
+    ]);
+    expect(alert).toHaveBeenLastCalledWith(
+      "Report sent privately to the Persistence team.",
+    );
+    h.api.chatTranslationReportResults.push(
+      fail({ kind: "api", code: "server", status: 502, message: "no" }),
+    );
+    fireEvent(v.getByTestId("chat-translated-m1"), "longPress");
+    await act(async () => {
+      fireEvent.press(v.getByText("Report translation"));
+    });
+    expect(alert).toHaveBeenCalledTimes(2);
+    expect(alert).toHaveBeenLastCalledWith("Something went wrong");
+    alert.mockRestore();
+  });
+
+  it("switched off while the app is open: the thread goes back to how it was", async () => {
+    const { h, v } = await open([fromCoach(), mine]);
+    expect(v.getByText(ENGLISH)).toBeTruthy();
+    // Stream asks for a new token once the old one runs out.
+    h.api.chatToken = { ...h.api.chatToken, translationKey: null };
+    await act(async () => void (await h.chat.tokenProvider!()));
+    expect(v.getByText(GERMAN)).toBeTruthy();
+    expect(v.queryByText(ENGLISH)).toBeNull();
+    expect(v.queryByTestId(/^chat-translation-/)).toBeNull();
   });
 
   it("a sender with no name isn't called by the first word of a fallback", async () => {

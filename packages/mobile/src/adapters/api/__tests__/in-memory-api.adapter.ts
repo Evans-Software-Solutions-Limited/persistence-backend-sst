@@ -4829,6 +4829,19 @@ export class InMemoryApiAdapter implements ApiPort {
     );
   }
 
+  /** Answers for `reportChatTranslation`, in order; then success. */
+  public chatTranslationReportResults: Result<void, ApiError>[] = [];
+  public chatTranslationReports: { channelId: string; messageId: string }[] =
+    [];
+
+  async reportChatTranslation(
+    channelId: string,
+    messageId: string,
+  ): Promise<Result<void, ApiError>> {
+    this.chatTranslationReports.push({ channelId, messageId });
+    return this.chatTranslationReportResults.shift() ?? ok(undefined);
+  }
+
   public chatChannels: ChatChannel[] = [];
   /** Answers for `getChatChannels`, in order; then `chatChannels`. */
   public chatChannelsResults: Result<ChatChannel[], ApiError>[] = [];

@@ -67,6 +67,7 @@ interface State {
 
 type Action =
   | { type: "status"; status: ChatStatus; me?: string; translates?: boolean }
+  | { type: "translates"; on: boolean }
   | { type: "summaries"; list: ThreadSummary[] }
   | {
       type: "loaded";
@@ -116,6 +117,8 @@ function reducer(s: State, a: Action): State {
         me: a.me ?? s.me,
         translates: a.translates ?? s.translates,
       };
+    case "translates":
+      return { ...s, translates: a.on };
     case "summaries":
       return {
         ...s,
@@ -358,7 +361,11 @@ export function ChatProvider({ children }: { children: ReactNode }) {
               initial = null;
               return token;
             }
-            return (await api.chatToken()).token;
+            const next = await api.chatToken();
+            // Translation can be switched on or off while the page is open.
+            await transport.setTranslationKey(next.translationKey ?? null);
+            dispatch({ type: "translates", on: transport.translates() });
+            return next.token;
           },
           first.translationKey,
         );
