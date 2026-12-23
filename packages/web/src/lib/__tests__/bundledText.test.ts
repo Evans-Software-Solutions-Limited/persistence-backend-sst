@@ -103,8 +103,14 @@ it("an English page brings no German, and only its own areas", async () => {
 
   const entry = chunks.find((chunk) => chunk.isEntry)!;
   expect(entry.code).toContain(words("en", "common")[0]);
-  for (const text of words("en", "webCoach").filter((w) => w.length > 15))
-    expect(entry.code).not.toContain(text);
+  // The public pages say some of the same things: "Get a coach plan" is in
+  // their "Get a coach plan on the web".
+  const site = ["common", "marketing"].flatMap((area) => words("en", area));
+  const onlyCoach = words("en", "webCoach").filter(
+    (w) => w.length > 15 && !site.some((text) => text.includes(w)),
+  );
+  expect(onlyCoach.length).toBeGreaterThan(10);
+  for (const text of onlyCoach) expect(entry.code).not.toContain(text);
 });
 
 it("another language adds only its line in the list to English pages", async () => {

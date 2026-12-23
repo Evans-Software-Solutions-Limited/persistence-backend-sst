@@ -1,3 +1,4 @@
+import { useT } from "@/lib/useT";
 import type { CSSProperties, ReactNode } from "react";
 import { useScreenCycle } from "./hooks";
 
@@ -20,6 +21,7 @@ export function PhoneDevice({
   haloColor?: string;
   style?: CSSProperties;
 }) {
+  const t = useT();
   // No cycling when a real screenshot is shown (screens aren't rendered then).
   const index = useScreenCycle(screenshot ? 0 : screens.length);
 
@@ -44,7 +46,7 @@ export function PhoneDevice({
             <img
               className="phone-shot"
               src={screenshot}
-              alt="Persistence app screen"
+              alt={t("marketing:app.screen")}
             />
           ) : (
             <div className="app-screens">

@@ -26,7 +26,7 @@ import {
 } from "./review";
 import type { PrHit, TrainingReview, WorkedRow } from "./types";
 import "./training.css";
-import { NOT_SHARED, onlyTheyCanChange } from "../lib/sharing";
+import { notShared, onlyTheyCanChange } from "../lib/sharing";
 
 /**
  * PER-142: the client's muscle map on the web (canvas C3a Overview, C3.1a
@@ -80,7 +80,7 @@ export function MusclesView({
     if (state.kind === "notShared") {
       return (
         <p className="hint" role="status">
-          {`${NOT_SHARED}. ${onlyTheyCanChange(clientFirst)}`}
+          {`${notShared()}. ${onlyTheyCanChange(clientFirst)}`}
         </p>
       );
     }

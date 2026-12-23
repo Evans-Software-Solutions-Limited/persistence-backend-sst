@@ -4,6 +4,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { applyServerErrors, messageAt } from "@/lib/form";
 import { plainNumber } from "@/lib/locale";
 import { useRewriteNumbers } from "@/lib/useRewriteNumbers";
+import { useT } from "@/lib/useT";
 import { isCoachApiError } from "../api/coachApi";
 import type { CoachRecipe } from "../api/types";
 import {
@@ -14,14 +15,16 @@ import {
 } from "../hooks/coachQueries";
 import { foodName, servingSize } from "../lib/foodPicking";
 import {
-  LIST_ERROR_CODES,
-  RECIPE_SERVER_FIELDS,
+  listErrorCodes,
+  recipeServerFields,
   ingredientFromDetail,
   ingredientFromFood,
   newRecipeResolver,
   perPortion,
   pickedMacros,
+  pickedName,
   pickedTotals,
+  pickedUnit,
   toRecipeInput,
   toRecipeUpdate,
   type RecipeFormValues,
@@ -70,10 +73,15 @@ export interface RecipeBuilderDialogProps {
 
 /** New recipe / Edit recipe, in the coach's own library. */
 export function RecipeBuilderDialog(p: RecipeBuilderDialogProps) {
+  const t = useT();
   const id = useId();
   return (
     <Dialog
-      title={p.editing ? "Edit recipe" : "New recipe"}
+      title={
+        p.editing
+          ? t("webCoachTools:recipe.editTitle")
+          : t("webCoachTools:recipe.newTitle")
+      }
       onClose={p.onClose}
     >
       <form
@@ -84,22 +92,20 @@ export function RecipeBuilderDialog(p: RecipeBuilderDialogProps) {
           p.onSave();
         }}
       >
-        {p.loading && <p className="sub">Loading…</p>}
+        {p.loading && <p className="sub">{t("common:loadingEllipsis")}</p>}
         {p.offline && (
-          <Notice tone="info">
-            You’re offline. Saving a recipe needs a connection.
-          </Notice>
+          <Notice tone="info">{t("webCoachTools:recipe.offline")}</Notice>
         )}
         {p.error && <Notice tone="error">{p.error}</Notice>}
         <div>
           <label className="fl" htmlFor={`${id}-name`}>
-            Recipe name
+            {t("webCoachTools:recipe.name")}
           </label>
           <input
             id={`${id}-name`}
             className="fld"
             value={p.name}
-            placeholder="e.g. Overnight oats"
+            placeholder={t("webCoachTools:recipe.namePlaceholder")}
             aria-invalid={p.nameError ? "true" : undefined}
             onChange={(e) => p.onName(e.target.value)}
           />
@@ -111,7 +117,7 @@ export function RecipeBuilderDialog(p: RecipeBuilderDialogProps) {
         </div>
         <div>
           <label className="fl" htmlFor={`${id}-portions`}>
-            Portions it makes
+            {t("webCoachTools:recipe.portionsMade")}
           </label>
           <input
             id={`${id}-portions`}
@@ -129,16 +135,16 @@ export function RecipeBuilderDialog(p: RecipeBuilderDialogProps) {
           )}
         </div>
         <PickedList
-          title="Ingredients"
+          title={t("webCoachTools:recipe.ingredients")}
           rows={p.ingredients}
-          amountLabel="Amount"
-          empty="Search for a food to add it."
+          amountLabel={t("webCoachTools:recipe.amount")}
+          empty={t("webCoachTools:recipe.ingredientsEmpty")}
           error={p.ingredientsError}
           onAmount={p.onAmount}
           onRemove={p.onRemove}
         />
         <PickSearch
-          label="Search foods to add"
+          label={t("webCoachTools:foodLibrary.searchToAdd")}
           query={p.query}
           rows={p.results}
           empty={p.empty}
@@ -147,7 +153,7 @@ export function RecipeBuilderDialog(p: RecipeBuilderDialogProps) {
         />
         <div>
           <label className="fl" htmlFor={`${id}-method`}>
-            Method (optional)
+            {t("webCoachTools:recipe.method")}
           </label>
           <textarea
             id={`${id}-method`}
@@ -159,24 +165,28 @@ export function RecipeBuilderDialog(p: RecipeBuilderDialogProps) {
         </div>
         <div>
           <div className="kv">
-            <span>A portion</span>
+            <span>{t("webCoachTools:foodLibrary.portion")}</span>
             <b className="mono">{p.portion}</b>
           </div>
           <div className="kv">
-            <span>Whole recipe</span>
+            <span>{t("webCoachTools:recipe.whole")}</span>
             <b className="mono">{p.total}</b>
           </div>
         </div>
         <div className="footer-bar">
           <button type="button" className="btn ghost sm" onClick={p.onClose}>
-            Cancel
+            {t("common:cancel")}
           </button>
           <button
             type="submit"
             className="btn v sm"
             disabled={p.busy || p.offline || p.loading}
           >
-            {p.busy ? "Saving…" : p.editing ? "Save recipe" : "Create recipe"}
+            {p.busy
+              ? t("webCoachTools:say.saving")
+              : p.editing
+                ? t("webCoachTools:recipe.save")
+                : t("webCoachTools:recipe.create")}
           </button>
         </div>
       </form>
@@ -203,6 +213,7 @@ export function RecipeBuilderContainer({
   onSaved: (recipe: CoachRecipe) => void;
   onClose: () => void;
 }) {
+  const t = useT();
   const api = useCoachApi();
   const queryClient = useQueryClient();
   const online = useOnline();
@@ -274,20 +285,21 @@ export function RecipeBuilderContainer({
       onSaved(saved);
     } catch (e) {
       const code = isCoachApiError(e) ? e.code : null;
-      if (code && LIST_ERROR_CODES[code]) {
+      const listError = code ? listErrorCodes()[code] : undefined;
+      if (listError) {
         form.setError("ingredients", {
           type: "server",
-          message: LIST_ERROR_CODES[code],
+          message: listError,
         });
         return;
       }
-      if (applyServerErrors(e, form.setError, RECIPE_SERVER_FIELDS)) return;
+      if (applyServerErrors(e, form.setError, recipeServerFields())) return;
       setError(
         isCoachApiError(e) && e.offline
-          ? "You’re offline. Your recipe is still here; save when you’re back online."
+          ? t("webCoachTools:recipe.saveOffline")
           : isCoachApiError(e) && e.status === 404
-            ? "This recipe isn’t in your library any more."
-            : "We couldn’t save this recipe. Try again.",
+            ? t("webCoachTools:recipe.gone")
+            : t("webCoachTools:recipe.saveFailed"),
       );
     } finally {
       setBusy(false);
@@ -300,7 +312,7 @@ export function RecipeBuilderContainer({
     search.rows?.map((f) => ({
       id: f.id,
       name: foodName(f),
-      sub: `Per ${servingSize(f)}`,
+      sub: t("webCoachTools:foodLibrary.per", { size: servingSize(f) }),
       kcal: kcalText(f.kcal),
     })) ?? null;
 
@@ -312,9 +324,9 @@ export function RecipeBuilderContainer({
       instructions={values.instructions}
       ingredients={values.ingredients.map((i, n) => ({
         key: i.key,
-        name: i.name,
+        name: pickedName(i),
         amount: i.amount,
-        unit: i.unit,
+        unit: pickedUnit(i),
         kcal: kcalText(pickedMacros(i).kcal),
         error: rowError(n),
       }))}
@@ -325,12 +337,12 @@ export function RecipeBuilderContainer({
       results={results}
       empty={
         search.short
-          ? "Type at least 2 letters to search foods."
+          ? t("webCoachTools:foodLibrary.typeMore")
           : search.failed
             ? online
-              ? "We couldn’t search foods. Try again."
-              : "You’re offline. Food search needs a connection."
-            : "No foods match."
+              ? t("webCoachTools:foodLibrary.searchFailed")
+              : t("webCoachTools:foodLibrary.searchOffline")
+            : t("webCoachTools:foodLibrary.noFoods")
       }
       total={macrosText(pickedTotals(values.ingredients))}
       portion={macrosText(perPortion(values))}

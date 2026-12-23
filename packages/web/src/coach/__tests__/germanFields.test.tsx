@@ -110,7 +110,7 @@ describe("number fields in German", () => {
       }
       // Amounts show two decimals; the exact one is kept until it's edited.
       expect(numbers()).toEqual(["1,125", "1,13"]);
-      press(/^Save/);
+      press(/^Save|speichern$/i);
       await waitFor(() => expect(api.updateRecipe).toHaveBeenCalled());
       expect(api.updateRecipe.mock.calls[0]![1]).toMatchObject({
         servings: 1.125,
@@ -148,7 +148,7 @@ describe("number fields in German", () => {
     type(0, "1.125");
     switchTo("de");
     expect(numbers()).toEqual(["1,125"]);
-    press(/^Save/);
+    press(/^Save|speichern$/i);
     await waitFor(() => expect(api.updateSavedMeal).toHaveBeenCalled());
     expect(api.updateSavedMeal.mock.calls[0]![1]).toMatchObject({
       items: [{ servings: 1.125 }],
@@ -172,7 +172,7 @@ describe("number fields in German", () => {
     type(1, "180.125");
     switchTo("de");
     expect(numbers()).toEqual(["2600", "180,125", "300", "70"]);
-    press(/^Save/);
+    press(/^Save|speichern$/i);
     await waitFor(() => expect(api.setClientTarget).toHaveBeenCalled());
     expect(api.setClientTarget.mock.calls[0]![1]).toMatchObject({
       dailyKcal: 2600,

@@ -1,3 +1,4 @@
+import { t } from "@persistence/i18n";
 import type { LibraryExercise, ReferenceItem } from "./types";
 
 /**
@@ -16,6 +17,19 @@ export const MUSCLE_CHIPS = [
   "Core",
 ] as const;
 export type MuscleChip = (typeof MUSCLE_CHIPS)[number];
+
+/** The chip's words. The chip itself stays English: it picks the muscles. */
+const CHIP_KEY = {
+  All: "webCoachTools:exercises.chipAll",
+  Chest: "webCoachTools:exercises.chipChest",
+  Back: "webCoachTools:exercises.chipBack",
+  Legs: "webCoachTools:exercises.chipLegs",
+  Shoulders: "webCoachTools:exercises.chipShoulders",
+  Arms: "webCoachTools:exercises.chipArms",
+  Core: "webCoachTools:exercises.chipCore",
+} as const satisfies Record<MuscleChip, string>;
+
+export const chipLabel = (chip: MuscleChip) => t(CHIP_KEY[chip]);
 
 /** Which muscle groups each chip covers (by the reference list's names). */
 const CHIP_GROUPS: Record<Exclude<MuscleChip, "All">, readonly string[]> = {
@@ -53,7 +67,7 @@ export function exerciseDetail(
     .filter((n): n is string => !!n);
   const parts = [
     names.join(", "),
-    kit[0] ?? (names.length ? "Bodyweight" : ""),
+    kit[0] ?? (names.length ? t("webCoachTools:exercises.bodyweight") : ""),
   ];
   return parts.filter(Boolean).join(" · ");
 }

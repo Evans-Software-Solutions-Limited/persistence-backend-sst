@@ -18,6 +18,7 @@ import {
   IconUp,
   IconX,
 } from "../ui/icons";
+import { useT } from "@/lib/useT";
 import { BackLink, Notice, OfflineBanner, Toggle } from "../ui/parts";
 import { useNumberText } from "@/lib/useNumberText";
 
@@ -49,11 +50,15 @@ export interface FormEditorProps {
 }
 
 export function FormEditor(p: FormEditorProps) {
+  const t = useT();
   const q = p.questions[p.selected];
   const canSave = p.dirty && !p.busy && !p.invalid;
   return (
     <>
-      <BackLink to="/coach/library/forms" label="Forms" />
+      <BackLink
+        to="/coach/library/forms"
+        label={t("webCoachTools:forms.title")}
+      />
       <header
         style={{
           display: "flex",
@@ -64,7 +69,7 @@ export function FormEditor(p: FormEditorProps) {
       >
         <div style={{ flex: 1, minWidth: 260 }}>
           <label className="sr-only" htmlFor="form-title">
-            Form name
+            {t("webCoachTools:formEditor.name")}
           </label>
           <input
             id="form-title"
@@ -76,7 +81,7 @@ export function FormEditor(p: FormEditorProps) {
               padding: 0,
               width: "100%",
             }}
-            placeholder="Name this form"
+            placeholder={t("webCoachTools:formEditor.namePlaceholder")}
             maxLength={MAX_TITLE}
             value={p.title}
             disabled={p.busy}
@@ -91,7 +96,7 @@ export function FormEditor(p: FormEditorProps) {
           disabled={p.questions.length === 0}
         >
           <IconEye size={16} />
-          Preview
+          {t("webCoachTools:formEditor.preview")}
         </button>
         <button
           type="button"
@@ -99,10 +104,19 @@ export function FormEditor(p: FormEditorProps) {
           disabled={!canSave}
           onClick={p.onSave}
         >
-          {p.busy ? "Saving…" : p.isNew ? "Save form" : "Save changes"}
+          {p.busy
+            ? t("webCoachTools:say.saving")
+            : p.isNew
+              ? t("webCoachTools:formEditor.saveForm")
+              : t("webCoachTools:forms.saveChanges")}
         </button>
       </header>
-      {p.offline && <OfflineBanner subject="this form" asOf={null} />}
+      {p.offline && (
+        <OfflineBanner
+          subject={t("webCoachTools:formEditor.thisForm")}
+          asOf={null}
+        />
+      )}
       {p.notice && <Notice tone="info">{p.notice}</Notice>}
       {p.error && <Notice tone="error">{p.error}</Notice>}
       {p.banner && (
@@ -124,20 +138,23 @@ export function FormEditor(p: FormEditorProps) {
             }}
           >
             <b style={{ color: "var(--ink)", fontWeight: 600 }}>
-              {p.banner.clients}{" "}
-              {p.banner.clients === 1 ? "client gets" : "clients get"} this
-              form.
+              {t("webCoachTools:formEditor.getsForm", {
+                count: p.banner.clients,
+              })}
             </b>{" "}
-            Your changes apply from the next one
-            {p.banner.nextSend ? `, on ${p.banner.nextSend}` : ""}. Answers
-            already sent keep the questions they were asked.
+            {p.banner.nextSend
+              ? t("webCoachTools:formEditor.fromNextOn", {
+                  date: p.banner.nextSend,
+                })
+              : t("webCoachTools:formEditor.fromNext")}{" "}
+            {t("webCoachTools:formEditor.answersKeep")}
           </span>
         </div>
       )}
       <div className="editor-grid">
         <div>
           {p.questions.length === 0 && (
-            <p className="sub">No questions yet. Add the first one.</p>
+            <p className="sub">{t("webCoachTools:formEditor.noQuestions")}</p>
           )}
           {p.questions.map((x, i) => {
             const on = i === p.selected;
@@ -147,7 +164,10 @@ export function FormEditor(p: FormEditorProps) {
                 type="button"
                 className="row"
                 aria-current={on ? "true" : undefined}
-                aria-label={`Question ${i + 1}: ${x.prompt || "untitled"}`}
+                aria-label={t("webCoachTools:formEditor.questionRow", {
+                  number: i + 1,
+                  prompt: x.prompt || t("webCoachTools:formEditor.untitled"),
+                })}
                 onClick={() => p.onSelect(i)}
                 style={{
                   padding: "8px 0",
@@ -175,13 +195,17 @@ export function FormEditor(p: FormEditorProps) {
                 </span>
                 <span className="tx">
                   <span className="n" style={{ fontSize: 14 }}>
-                    {x.prompt || "Untitled question"}
+                    {x.prompt || t("webCoachTools:formEditor.untitledQuestion")}
                   </span>
                   <span className="s">
                     {p.problems.get(i) ?? questionLine(x)}
                   </span>
                 </span>
-                {x.prefill && <span className="pl plC">Filled for them</span>}
+                {x.prefill && (
+                  <span className="pl plC">
+                    {t("webCoachTools:formEditor.filledForThem")}
+                  </span>
+                )}
               </button>
             );
           })}
@@ -193,7 +217,7 @@ export function FormEditor(p: FormEditorProps) {
             onClick={p.onAdd}
           >
             <IconPlus size={16} />
-            Add question
+            {t("webCoachTools:formEditor.addQuestion")}
           </button>
         </div>
         <div>
@@ -205,13 +229,13 @@ export function FormEditor(p: FormEditorProps) {
               problem={p.problems.get(p.selected) ?? null}
               busy={p.busy}
               onChange={(next) => p.onChange(p.selected, next)}
-              onType={(t) => p.onType(p.selected, t)}
+              onType={(type) => p.onType(p.selected, type)}
               onDuplicate={() => p.onDuplicate(p.selected)}
               onDelete={() => p.onDelete(p.selected)}
               onMove={(by) => p.onMove(p.selected, by)}
             />
           ) : (
-            <p className="sub">Pick a question to edit it.</p>
+            <p className="sub">{t("webCoachTools:formEditor.pickQuestion")}</p>
           )}
           <span
             style={{
@@ -220,8 +244,7 @@ export function FormEditor(p: FormEditorProps) {
               marginTop: 6,
             }}
           >
-            Questions marked “Filled for them” come from what the client already
-            logs. They can still change the answer before sending.
+            {t("webCoachTools:formEditor.filledNote")}
           </span>
         </div>
       </div>
@@ -252,16 +275,17 @@ function QuestionPanel({
   onDelete: () => void;
   onMove: (by: -1 | 1) => void;
 }) {
+  const t = useT();
   const choice = q.type === "single_choice" || q.type === "multiple_choice";
   const sources = prefillFor(q.type);
   return (
     <>
       <span style={{ font: "600 13px var(--font)", color: "var(--violet)" }}>
-        Question {index + 1}
+        {t("webCoachTools:formEditor.questionNumber", { number: index + 1 })}
       </span>
       <div>
         <label className="fl" htmlFor="q-prompt">
-          Question
+          {t("webCoachTools:formEditor.question")}
         </label>
         <input
           id="q-prompt"
@@ -275,7 +299,7 @@ function QuestionPanel({
       </div>
       <div>
         <label className="fl" htmlFor="q-help">
-          Help text, optional
+          {t("webCoachTools:formEditor.helpText")}
         </label>
         <input
           id="q-help"
@@ -287,30 +311,36 @@ function QuestionPanel({
         />
       </div>
       <div>
-        <span className="fl">Answer type</span>
-        <div className="qtypes" role="radiogroup" aria-label="Answer type">
-          {QUESTION_TYPES.map((t) => (
+        <span className="fl">{t("webCoachTools:formEditor.answerType")}</span>
+        <div
+          className="qtypes"
+          role="radiogroup"
+          aria-label={t("webCoachTools:formEditor.answerType")}
+        >
+          {QUESTION_TYPES.map((kind) => (
             <button
-              key={t.type}
+              key={kind.type}
               type="button"
               role="radio"
-              aria-checked={q.type === t.type}
+              aria-checked={q.type === kind.type}
               disabled={busy}
-              onClick={() => onType(t.type)}
+              onClick={() => onType(kind.type)}
             >
-              {t.label}
+              {kind.label}
             </button>
           ))}
         </div>
       </div>
       {choice && (
         <div>
-          <span className="fl">Options</span>
+          <span className="fl">{t("webCoachTools:formEditor.options")}</span>
           {(q.options ?? []).map((o, i) => (
             <div key={i} style={{ display: "flex", gap: 8, marginBottom: 6 }}>
               <input
                 className="fld"
-                aria-label={`Option ${i + 1}`}
+                aria-label={t("webCoachTools:formEditor.option", {
+                  number: i + 1,
+                })}
                 value={o}
                 maxLength={100}
                 disabled={busy}
@@ -326,7 +356,9 @@ function QuestionPanel({
               <button
                 type="button"
                 className="ibtn danger"
-                aria-label={`Remove option ${i + 1}`}
+                aria-label={t("webCoachTools:formEditor.removeOption", {
+                  number: i + 1,
+                })}
                 disabled={busy || (q.options ?? []).length <= 2}
                 onClick={() =>
                   onChange({
@@ -354,7 +386,7 @@ function QuestionPanel({
                 })
               }
             >
-              + Add option
+              {t("webCoachTools:formEditor.addOption")}
             </button>
           )}
         </div>
@@ -362,7 +394,7 @@ function QuestionPanel({
       {q.type === "number" && (
         <div style={{ display: "flex", gap: 12, flexWrap: "wrap" }}>
           <label>
-            <span className="fl">Lowest, optional</span>
+            <span className="fl">{t("webCoachTools:formEditor.lowest")}</span>
             <LimitInput
               value={q.min}
               disabled={busy}
@@ -370,7 +402,7 @@ function QuestionPanel({
             />
           </label>
           <label>
-            <span className="fl">Highest, optional</span>
+            <span className="fl">{t("webCoachTools:formEditor.highest")}</span>
             <LimitInput
               value={q.max}
               disabled={busy}
@@ -378,13 +410,13 @@ function QuestionPanel({
             />
           </label>
           <label>
-            <span className="fl">Unit, optional</span>
+            <span className="fl">{t("webCoachTools:formEditor.unit")}</span>
             <input
               className="fld"
               style={{ width: 120 }}
               value={q.unit ?? ""}
               maxLength={20}
-              placeholder="kg, hours…"
+              placeholder={t("webCoachTools:formEditor.unitPlaceholder")}
               disabled={busy}
               onChange={(e) => onChange({ ...q, unit: e.target.value })}
             />
@@ -395,12 +427,14 @@ function QuestionPanel({
         <div className="row">
           <span className="tx">
             <span className="n" style={{ fontSize: 14 }}>
-              Required
+              {t("webCoachTools:formEditor.required")}
             </span>
-            <span className="s">They can’t send the form without it.</span>
+            <span className="s">
+              {t("webCoachTools:formEditor.requiredNote")}
+            </span>
           </span>
           <Toggle
-            label="Required"
+            label={t("webCoachTools:formEditor.required")}
             checked={q.required}
             disabled={busy}
             onChange={(on) => onChange({ ...q, required: on })}
@@ -410,12 +444,14 @@ function QuestionPanel({
           <div className="row">
             <span className="tx">
               <span className="n" style={{ fontSize: 14 }}>
-                Ask for details if yes
+                {t("webCoachTools:formEditor.detailsIfYes")}
               </span>
-              <span className="s">Shows a text box when they answer yes.</span>
+              <span className="s">
+                {t("webCoachTools:formEditor.detailsNote")}
+              </span>
             </span>
             <Toggle
-              label="Ask for details if yes"
+              label={t("webCoachTools:formEditor.detailsIfYes")}
               checked={!!q.detailsIfYes}
               disabled={busy}
               onChange={(on) => onChange({ ...q, detailsIfYes: on })}
@@ -426,13 +462,15 @@ function QuestionPanel({
           <div className="row">
             <span className="tx">
               <span className="n" style={{ fontSize: 14 }}>
-                Filled for them
+                {t("webCoachTools:formEditor.filledForThem")}
               </span>
-              <span className="s">From what they already log.</span>
+              <span className="s">
+                {t("webCoachTools:formEditor.fromLogs")}
+              </span>
             </span>
             <select
               className="fld"
-              aria-label="Filled for them"
+              aria-label={t("webCoachTools:formEditor.filledForThem")}
               style={{ width: "auto" }}
               value={q.prefill ?? ""}
               disabled={busy}
@@ -445,10 +483,13 @@ function QuestionPanel({
                 })
               }
             >
-              <option value="">No</option>
+              <option value="">{t("webCoachTools:formEditor.noSource")}</option>
               {sources.map((s) => (
                 <option key={s} value={s}>
-                  {PREFILL[s].label} · from {PREFILL[s].from}
+                  {t("webCoachTools:formEditor.source", {
+                    label: PREFILL[s].label,
+                    from: PREFILL[s].from,
+                  })}
                 </option>
               ))}
             </select>
@@ -463,7 +504,7 @@ function QuestionPanel({
           onClick={onDuplicate}
         >
           <IconCopy size={16} />
-          Duplicate
+          {t("webCoachTools:formEditor.duplicate")}
         </button>
         <button
           type="button"
@@ -473,12 +514,12 @@ function QuestionPanel({
           onClick={onDelete}
         >
           <IconTrash size={16} />
-          Delete
+          {t("common:delete")}
         </button>
         <button
           type="button"
           className="ibtn"
-          aria-label="Move up"
+          aria-label={t("webCoachTools:formEditor.moveUp")}
           disabled={busy || index === 0}
           onClick={() => onMove(-1)}
         >
@@ -487,7 +528,7 @@ function QuestionPanel({
         <button
           type="button"
           className="ibtn"
-          aria-label="Move down"
+          aria-label={t("webCoachTools:formEditor.moveDown")}
           disabled={busy || index === count - 1}
           onClick={() => onMove(1)}
         >

@@ -1,3 +1,5 @@
+import type { Translate } from "@persistence/i18n";
+import { useT } from "@/lib/useT";
 import { Link } from "react-router";
 import type { CSSProperties, PointerEvent } from "react";
 import { MarketingLayout } from "@/marketing/MarketingLayout";
@@ -37,24 +39,27 @@ const d = (ms: number) => ({ "--d": `${ms}ms` }) as CSSProperties;
  * post-Android-launch state; neither is a pulled listing, where "Coming soon"
  * is the honest heading.
  */
-function storeKicker(): string {
+function storeKicker(t: Translate): string {
   const ios = appStoreLive();
   const play = playStoreLive();
-  if (ios && play) return "Available on iPhone and Android";
-  if (play) return "Available on Android";
-  if (ios) return "Available on iPhone";
-  return "Coming soon";
+  if (ios && play) return t("marketing:home.available.both");
+  if (play) return t("marketing:home.available.android");
+  if (ios) return t("marketing:home.available.ios");
+  return t("marketing:home.available.soon");
 }
 
-const MARQUEE: { d: string; label: string }[] = [
-  { d: "M9 11l3 3L22 4", label: "Offline-first" },
-  { d: "M3 3v18h18", label: "146k UK foods" },
-  { d: "M12 2v20M2 12h20", label: "Barcode scanner" },
-  { d: "M20 6L9 17l-5-5", label: "Automatic PRs" },
-  { d: "M22 12h-4l-3 9L9 3l-3 9H2", label: "Health sync" },
-  { d: "M17 21v-2a4 4 0 0 0-4-4H5", label: "Coach mode" },
-  { d: "M13 2L3 14h9l-1 8 10-12h-9z", label: "Rest timer haptics" },
-  { d: "M18 20V10M12 20V4M6 20v-6", label: "Progress charts" },
+const marquee = (t: Translate): { d: string; label: string }[] => [
+  { d: "M9 11l3 3L22 4", label: t("marketing:home.strip.offline") },
+  { d: "M3 3v18h18", label: t("marketing:home.strip.foods") },
+  { d: "M12 2v20M2 12h20", label: t("marketing:home.strip.barcode") },
+  { d: "M20 6L9 17l-5-5", label: t("marketing:home.strip.prs") },
+  { d: "M22 12h-4l-3 9L9 3l-3 9H2", label: t("marketing:home.strip.health") },
+  { d: "M17 21v-2a4 4 0 0 0-4-4H5", label: t("marketing:home.strip.coach") },
+  {
+    d: "M13 2L3 14h9l-1 8 10-12h-9z",
+    label: t("marketing:home.strip.haptics"),
+  },
+  { d: "M18 20V10M12 20V4M6 20v-6", label: t("marketing:home.strip.charts") },
 ];
 
 /** Cursor-following spotlight on the pillar cards. */
@@ -66,12 +71,11 @@ function onPillarMove(e: PointerEvent<HTMLDivElement>) {
 }
 
 export function Home() {
+  const t = useT();
   const revealRef = useReveal<HTMLDivElement>();
   useSeo({
-    title:
-      "Persistence — Workout & Nutrition Tracking App (UK) | Train · Fuel · Coach",
-    description:
-      "The UK workout and nutrition tracking app for serious athletes and coaches. Offline-first logging, 146k UK foods, barcode scanner, automatic PRs, Apple Health and Health Connect sync, on iPhone and Android.",
+    title: t("marketing:home.seo.title"),
+    description: t("marketing:home.seo.description"),
     path: "/",
   });
 
@@ -84,28 +88,26 @@ export function Home() {
             <div className="hero-grid">
               <div className="hero-text">
                 <span className="kicker c-accent" data-reveal style={d(40)}>
-                  Workout · Nutrition · Coaching
+                  {t("marketing:home.hero.kicker")}
                 </span>
                 <h1 data-reveal style={d(120)}>
-                  Train smarter.
+                  {t("marketing:home.hero.line1")}
                   <br />
-                  Fuel better.
+                  {t("marketing:home.hero.line2")}
                   <br />
-                  <span className="it">Track everything.</span>
+                  <span className="it">{t("marketing:home.hero.line3")}</span>
                 </h1>
                 <p className="hero-sub" data-reveal style={d(220)}>
-                  The training and nutrition companion built for athletes who
-                  take it seriously — and the coaches who need real visibility
-                  into their clients.
+                  {t("marketing:home.hero.body")}
                 </p>
                 <div className="hero-ctas" data-reveal style={d(300)}>
                   <AppStoreCta variant="hero" />
                   <PlayStoreCta variant="hero" />
                   <Link to="/pricing" className="btn btn-line">
-                    See plans
+                    {t("marketing:home.hero.plans")}
                   </Link>
                   <a href="#coach" className="btn btn-line">
-                    For coaches
+                    {t("marketing:nav.coaches")}
                   </a>
                 </div>
                 {/*
@@ -118,12 +120,14 @@ export function Home() {
                 <div className="hero-proof" data-reveal style={d(380)}>
                   <span className="proof-chip">
                     <WifiOffIcon />
-                    <b>Offline-first</b> — train with zero signal
+                    <b>{t("marketing:home.strip.offline")}</b>{" "}
+                    {t("marketing:home.hero.offlineAfter")}
                   </span>
                   <div className="proof-div" />
                   <span className="proof-chip">
                     <CheckIcon />
-                    <b>Start free</b> — no card needed
+                    <b>{t("marketing:home.hero.free")}</b>{" "}
+                    {t("marketing:home.hero.freeAfter")}
                   </span>
                 </div>
               </div>
@@ -136,7 +140,7 @@ export function Home() {
         <div className="strip">
           <div className="strip-mask">
             <div className="marquee">
-              {[...MARQUEE, ...MARQUEE].map((m, i) => (
+              {[...marquee(t), ...marquee(t)].map((m, i) => (
                 <span className="m-item" key={i}>
                   <MarqueeIcon d={m.d} />
                   {m.label}
@@ -152,21 +156,20 @@ export function Home() {
             <div className="sec-head">
               <div>
                 <span className="kicker" data-reveal>
-                  The system
+                  {t("marketing:home.system.kicker")}
                 </span>
                 <h2
                   className="disp"
                   data-reveal
                   style={{ ...d(80), marginTop: 20 }}
                 >
-                  Three disciplines.
+                  {t("marketing:home.system.line1")}
                   <br />
-                  <span className="it">One loop.</span>
+                  <span className="it">{t("marketing:home.system.line2")}</span>
                 </h2>
               </div>
               <p data-reveal style={d(160)}>
-                Everything an athlete does compounds. Persistence closes the
-                loop between the work, the fuel, and the proof.
+                {t("marketing:home.system.body")}
               </p>
             </div>
             <div className="pillars">
@@ -180,23 +183,20 @@ export function Home() {
                 <div className="pillar-icon cyan">
                   <DumbbellIcon />
                 </div>
-                <h3>Train</h3>
-                <p>
-                  Log every set, track every rep. Offline-first, so the gym's
-                  dead signal never breaks your flow.
-                </p>
+                <h3>{t("marketing:home.train.title")}</h3>
+                <p>{t("marketing:home.train.body")}</p>
                 <ul>
                   <li>
                     <CheckIcon />
-                    Smart rest timers with haptics
+                    {t("marketing:home.train.timers")}
                   </li>
                   <li>
                     <CheckIcon />
-                    Automatic PR detection
+                    {t("marketing:home.train.prs")}
                   </li>
                   <li>
                     <CheckIcon />
-                    Programme templates
+                    {t("marketing:home.train.templates")}
                   </li>
                 </ul>
               </div>
@@ -210,23 +210,20 @@ export function Home() {
                 <div className="pillar-icon ember">
                   <FlameIcon />
                 </div>
-                <h3>Fuel</h3>
-                <p>
-                  Barcode scanner, macro rings and 146k UK foods. Nutrition
-                  tracking that never gets in the way.
-                </p>
+                <h3>{t("marketing:home.fuel.title")}</h3>
+                <p>{t("marketing:home.fuel.body")}</p>
                 <ul>
                   <li>
                     <CheckIcon />
-                    146k UK food database
+                    {t("marketing:home.fuel.database")}
                   </li>
                   <li>
                     <CheckIcon />
-                    Instant barcode scanning
+                    {t("marketing:home.fuel.scanning")}
                   </li>
                   <li>
                     <CheckIcon />
-                    Snap AI nutrition logging (Premium+)
+                    {t("marketing:home.fuel.snap")}
                   </li>
                 </ul>
               </div>
@@ -240,23 +237,20 @@ export function Home() {
                 <div className="pillar-icon gold">
                   <TrendIcon />
                 </div>
-                <h3>Progress</h3>
-                <p>
-                  Streaks, volume trends, body composition and achievements. See
-                  the compound effect of the work.
-                </p>
+                <h3>{t("marketing:home.progress.title")}</h3>
+                <p>{t("marketing:home.progress.body")}</p>
                 <ul>
                   <li>
                     <CheckIcon />
-                    Volume &amp; strength trends
+                    {t("marketing:home.progress.trends")}
                   </li>
                   <li>
                     <CheckIcon />
-                    Body composition tracking
+                    {t("marketing:home.progress.composition")}
                   </li>
                   <li>
                     <CheckIcon />
-                    Apple Health &amp; Health Connect sync
+                    {t("marketing:home.progress.health")}
                   </li>
                 </ul>
               </div>
@@ -289,48 +283,38 @@ export function Home() {
                  * drift out of step with the catalog.
                  */}
                 <span className="kicker c-accent" data-reveal>
-                  Loadout · Premium+
+                  {t("marketing:home.loadout.kicker")}
                 </span>
                 <h2 className="disp" data-reveal style={d(80)}>
-                  Loadout. Any kit.
+                  {t("marketing:home.loadout.line1")}
                   <br />
-                  <span className="it">Same programme.</span>
+                  <span className="it">
+                    {t("marketing:home.loadout.line2")}
+                  </span>
                 </h2>
                 <p data-reveal style={d(160)}>
-                  Scan your gym or tell Persistence what you've got. Loadout
-                  rebuilds today's session around exactly what's in front of you
-                  — a hotel gym, a garage rack, or a single barbell. Never skip
-                  a session for the lack of the right machine again.
+                  {t("marketing:home.loadout.body")}
                 </p>
                 <div className="adapt-steps" data-reveal style={d(220)}>
                   <div className="adaptstep">
                     <span className="adaptstep-n">1</span>
                     <div>
-                      <b>Scan or tell it</b>
-                      <span>
-                        Point your camera at the gym, or pick the kit you have
-                        on hand.
-                      </span>
+                      <b>{t("marketing:home.loadout.scan")}</b>
+                      <span>{t("marketing:home.loadout.scanBody")}</span>
                     </div>
                   </div>
                   <div className="adaptstep">
                     <span className="adaptstep-n">2</span>
                     <div>
-                      <b>Loadout adapts</b>
-                      <span>
-                        Your programme is re-mapped to available equipment —
-                        same targets, matched movements.
-                      </span>
+                      <b>{t("marketing:home.loadout.adapts")}</b>
+                      <span>{t("marketing:home.loadout.adaptsBody")}</span>
                     </div>
                   </div>
                   <div className="adaptstep">
                     <span className="adaptstep-n">3</span>
                     <div>
-                      <b>Train &amp; stay on plan</b>
-                      <span>
-                        Progress keeps counting toward your goals, wherever you
-                        are.
-                      </span>
+                      <b>{t("marketing:home.loadout.stay")}</b>
+                      <span>{t("marketing:home.loadout.stayBody")}</span>
                     </div>
                   </div>
                 </div>
@@ -341,62 +325,88 @@ export function Home() {
                   style={d(300)}
                 >
                   <span>
-                    For teams whose people are always <b>on the move</b>
+                    {t("marketing:home.loadout.teams")}{" "}
+                    <b>{t("marketing:home.loadout.teamsMove")}</b>
                   </span>
                   <span className="go">
-                    Persistence for Teams <span className="arw">→</span>
+                    {t("marketing:home.loadout.teamsLink")}{" "}
+                    <span className="arw">→</span>
                   </span>
                 </Link>
               </div>
               <div className="adaptmock" data-reveal style={d(200)}>
                 <div className="adaptmock-head">
-                  <span className="lbl">Today · Upper body</span>
+                  <span className="lbl">
+                    {t("marketing:home.loadout.today")}
+                  </span>
                   <span className="loc">
                     <PinIcon width={12} height={12} />
-                    Hotel gym
+                    {t("marketing:home.loadout.hotel")}
                   </span>
                 </div>
                 <div className="adaptchips">
                   <div className="adaptchip">
                     <CheckIcon />
-                    Dumbbells
+                    {t("marketing:home.loadout.dumbbells")}
                   </div>
                   <div className="adaptchip">
                     <CheckIcon />
-                    Bench
+                    {t("marketing:home.loadout.bench")}
                   </div>
                   <div className="adaptchip">
                     <CheckIcon />
-                    Cable machine
+                    {t("marketing:home.loadout.cable")}
                   </div>
-                  <div className="adaptchip off">No barbell</div>
-                  <div className="adaptchip off">No leg press</div>
+                  <div className="adaptchip off">
+                    {t("marketing:home.loadout.noBarbell")}
+                  </div>
+                  <div className="adaptchip off">
+                    {t("marketing:home.loadout.noLegPress")}
+                  </div>
                 </div>
                 <div className="adaptdivide">
                   <span className="ln" />
-                  <span className="tx">↓ Adapted for you</span>
+                  <span className="tx">
+                    {t("marketing:home.loadout.adapted")}
+                  </span>
                   <span className="ln" />
                 </div>
                 <div className="adaptworkout">
                   <div className="adaptex">
-                    <span className="ix">A1</span>
-                    <span className="nm">Dumbbell bench press</span>
+                    <span className="ix">
+                      {t("marketing:home.loadout.slotA1")}
+                    </span>
+                    <span className="nm">
+                      {t("marketing:home.loadout.ex1")}
+                    </span>
                     <span className="st">4 × 8</span>
                   </div>
                   <div className="adaptex">
-                    <span className="ix">A2</span>
-                    <span className="nm">Single-arm cable row</span>
+                    <span className="ix">
+                      {t("marketing:home.loadout.slotA2")}
+                    </span>
+                    <span className="nm">
+                      {t("marketing:home.loadout.ex2")}
+                    </span>
                     <span className="st">4 × 10</span>
                   </div>
                   <div className="adaptex">
-                    <span className="ix">B1</span>
-                    <span className="nm">Incline DB press</span>
-                    <span className="swap">swapped</span>
+                    <span className="ix">
+                      {t("marketing:home.loadout.slotB1")}
+                    </span>
+                    <span className="nm">
+                      {t("marketing:home.loadout.ex3")}
+                    </span>
+                    <span className="swap">{t("marketing:home.swapped")}</span>
                     <span className="st">3 × 12</span>
                   </div>
                   <div className="adaptex">
-                    <span className="ix">B2</span>
-                    <span className="nm">Cable face pull</span>
+                    <span className="ix">
+                      {t("marketing:home.loadout.slotB2")}
+                    </span>
+                    <span className="nm">
+                      {t("marketing:home.loadout.ex4")}
+                    </span>
                     <span className="st">3 × 15</span>
                   </div>
                 </div>
@@ -411,48 +421,38 @@ export function Home() {
             <div className="adapt-grid">
               <div className="adapt-left">
                 <span className="kicker c-accent" data-reveal>
-                  Mealprint · Premium+
+                  {t("marketing:home.mealprint.kicker")}
                 </span>
                 <h2 className="disp" data-reveal style={d(80)}>
-                  Mealprint. Your macros,
+                  {t("marketing:home.mealprint.line1")}
                   <br />
-                  <span className="it">on your plate.</span>
+                  <span className="it">
+                    {t("marketing:home.mealprint.line2")}
+                  </span>
                 </h2>
                 <p data-reveal style={d(160)}>
-                  Tell Persistence your targets, your tastes and what you avoid.
-                  Mealprint plans real meals that hit your numbers — built from
-                  food you'll actually find in a UK supermarket — and drops them
-                  into Fuel, one tap to log.
+                  {t("marketing:home.mealprint.body")}
                 </p>
                 <div className="adapt-steps" data-reveal style={d(220)}>
                   <div className="adaptstep">
                     <span className="adaptstep-n">1</span>
                     <div>
-                      <b>Tell it your tastes</b>
-                      <span>
-                        Dietary needs, foods to avoid, favourites, and how many
-                        meals a day suit you.
-                      </span>
+                      <b>{t("marketing:home.mealprint.tastes")}</b>
+                      <span>{t("marketing:home.mealprint.tastesBody")}</span>
                     </div>
                   </div>
                   <div className="adaptstep">
                     <span className="adaptstep-n">2</span>
                     <div>
-                      <b>Mealprint plans</b>
-                      <span>
-                        A day — or a week — of meals matched to your calories
-                        and macros, shopping list included.
-                      </span>
+                      <b>{t("marketing:home.mealprint.plans")}</b>
+                      <span>{t("marketing:home.mealprint.plansBody")}</span>
                     </div>
                   </div>
                   <div className="adaptstep">
                     <span className="adaptstep-n">3</span>
                     <div>
-                      <b>Eat, log, adjust</b>
-                      <span>
-                        Planned meals land in your Fuel log one tap at a time.
-                        Swap anything that doesn't appeal.
-                      </span>
+                      <b>{t("marketing:home.mealprint.eat")}</b>
+                      <span>{t("marketing:home.mealprint.eatBody")}</span>
                     </div>
                   </div>
                 </div>
@@ -463,58 +463,94 @@ export function Home() {
                   style={d(300)}
                 >
                   <span>
-                    Part of <b>Premium+</b> with Loadout
+                    {t("marketing:home.mealprint.partOf")}{" "}
+                    <b>{t("marketing:home.mealprint.premiumPlus")}</b>{" "}
+                    {t("marketing:home.mealprint.withLoadout")}
                   </span>
                   <span className="go">
-                    See plans &amp; pricing <span className="arw">→</span>
+                    {t("marketing:home.mealprint.plansPricing")}{" "}
+                    <span className="arw">→</span>
                   </span>
                 </Link>
               </div>
               <div className="adaptmock" data-reveal style={d(200)}>
                 <div className="adaptmock-head">
-                  <span className="lbl">Tomorrow · 2,450 kcal target</span>
+                  <span className="lbl">
+                    {t("marketing:home.mealprint.tomorrow")}
+                  </span>
                   <span className="loc">
                     <PinIcon width={12} height={12} />
-                    Your supermarket
+                    {t("marketing:home.mealprint.supermarket")}
                   </span>
                 </div>
                 <div className="adaptchips">
                   <div className="adaptchip">
                     <CheckIcon />
-                    Vegetarian
+                    {t("marketing:home.mealprint.vegetarian")}
                   </div>
                   <div className="adaptchip">
-                    <CheckIcon />4 meals
+                    <CheckIcon />
+                    {t("marketing:home.mealprint.fourMeals")}
                   </div>
-                  <div className="adaptchip off">No peanuts</div>
-                  <div className="adaptchip off">No mushrooms</div>
+                  <div className="adaptchip off">
+                    {t("marketing:home.mealprint.noPeanuts")}
+                  </div>
+                  <div className="adaptchip off">
+                    {t("marketing:home.mealprint.noMushrooms")}
+                  </div>
                 </div>
                 <div className="adaptdivide">
                   <span className="ln" />
-                  <span className="tx">↓ Planned for you</span>
+                  <span className="tx">
+                    {t("marketing:home.mealprint.planned")}
+                  </span>
                   <span className="ln" />
                 </div>
                 <div className="adaptworkout">
                   <div className="adaptex">
-                    <span className="ix">B</span>
-                    <span className="nm">Greek yogurt &amp; berry bowl</span>
-                    <span className="st">420 kcal</span>
+                    <span className="ix">
+                      {t("marketing:home.mealprint.breakfast")}
+                    </span>
+                    <span className="nm">
+                      {t("marketing:home.mealprint.meal1")}
+                    </span>
+                    <span className="st">
+                      {t("marketing:home.mealprint.kcal1")}
+                    </span>
                   </div>
                   <div className="adaptex">
-                    <span className="ix">L</span>
-                    <span className="nm">Halloumi &amp; grain box</span>
-                    <span className="st">640 kcal</span>
+                    <span className="ix">
+                      {t("marketing:home.mealprint.lunch")}
+                    </span>
+                    <span className="nm">
+                      {t("marketing:home.mealprint.meal2")}
+                    </span>
+                    <span className="st">
+                      {t("marketing:home.mealprint.kcal2")}
+                    </span>
                   </div>
                   <div className="adaptex">
-                    <span className="ix">S</span>
-                    <span className="nm">Protein oat pot</span>
-                    <span className="swap">swapped</span>
-                    <span className="st">310 kcal</span>
+                    <span className="ix">
+                      {t("marketing:home.mealprint.snack")}
+                    </span>
+                    <span className="nm">
+                      {t("marketing:home.mealprint.meal3")}
+                    </span>
+                    <span className="swap">{t("marketing:home.swapped")}</span>
+                    <span className="st">
+                      {t("marketing:home.mealprint.kcal3")}
+                    </span>
                   </div>
                   <div className="adaptex">
-                    <span className="ix">D</span>
-                    <span className="nm">Paneer curry &amp; rice</span>
-                    <span className="st">720 kcal</span>
+                    <span className="ix">
+                      {t("marketing:home.mealprint.dinner")}
+                    </span>
+                    <span className="nm">
+                      {t("marketing:home.mealprint.meal4")}
+                    </span>
+                    <span className="st">
+                      {t("marketing:home.mealprint.kcal4")}
+                    </span>
                   </div>
                 </div>
               </div>
@@ -528,29 +564,27 @@ export function Home() {
             <div className="coach-card" data-reveal>
               <div className="coach-grid">
                 <div className="coach-left">
-                  <span className="kicker c-violet">For personal trainers</span>
+                  <span className="kicker c-violet">
+                    {t("marketing:home.coach.kicker")}
+                  </span>
                   <h2 className="disp">
-                    Your clients.
+                    {t("marketing:home.coach.line1")}
                     <br />
-                    Your programmes.
+                    {t("marketing:home.coach.line2")}
                     <br />
-                    <span className="it">One place.</span>
+                    <span className="it">
+                      {t("marketing:home.coach.line3")}
+                    </span>
                   </h2>
-                  <p>
-                    A full coach mode, built in — not bolted on. Move your
-                    roster off WhatsApp and spreadsheets and into something your
-                    clients actually want to open.
-                  </p>
+                  <p>{t("marketing:home.coach.body")}</p>
                   <div className="coach-feats">
                     <div className="coach-feat">
                       <span className="dot">
                         <UsersIcon width={15} height={15} />
                       </span>
                       <div>
-                        <b>Client roster &amp; invites</b>
-                        <span>
-                          Onboard clients in seconds with a simple invite flow.
-                        </span>
+                        <b>{t("marketing:home.coach.roster")}</b>
+                        <span>{t("marketing:home.coach.rosterBody")}</span>
                       </div>
                     </div>
                     <div className="coach-feat">
@@ -558,10 +592,8 @@ export function Home() {
                         <FileIcon width={15} height={15} />
                       </span>
                       <div>
-                        <b>Programme assignment</b>
-                        <span>
-                          Build once, assign to many, adjust per athlete.
-                        </span>
+                        <b>{t("marketing:home.coach.assignment")}</b>
+                        <span>{t("marketing:home.coach.assignmentBody")}</span>
                       </div>
                     </div>
                     <div className="coach-feat">
@@ -569,20 +601,18 @@ export function Home() {
                         <BarsIcon width={15} height={15} />
                       </span>
                       <div>
-                        <b>Progress visibility</b>
-                        <span>
-                          See adherence and results without chasing updates.
-                        </span>
+                        <b>{t("marketing:home.coach.visibility")}</b>
+                        <span>{t("marketing:home.coach.visibilityBody")}</span>
                       </div>
                     </div>
                   </div>
                   <Link to="/pricing#coaches" className="coach-cta">
-                    See coach plans <span className="arw">→</span>
+                    {t("marketing:home.coach.plans")}{" "}
+                    <span className="arw">→</span>
                   </Link>
                   <div className="coach-enquiry" style={{ marginTop: 24 }}>
                     <p className="coach-enquiry-lead">
-                      Bringing a roster with you? Tell us about your practice
-                      and we'll help you get set up.
+                      {t("marketing:home.coach.enquiry")}
                     </p>
                     <CoachEnquiryForm />
                   </div>
@@ -613,16 +643,16 @@ export function Home() {
              * for, one element up.
              */}
             <span className="kicker c-accent center" data-reveal>
-              {storeKicker()}
+              {storeKicker(t)}
             </span>
             <h2
               className="disp"
               data-reveal
               style={{ ...d(80), marginTop: 22 }}
             >
-              Your best training,
+              {t("marketing:home.store.line1")}
               <br />
-              <span className="it">in your pocket.</span>
+              <span className="it">{t("marketing:home.store.line2")}</span>
             </h2>
             {/*
              * Driven off `appStore.available` rather than hardcoded: this
@@ -633,14 +663,14 @@ export function Home() {
              * cannot fall out of step with the CTA again.
              */}
             <p className="store-sub" data-reveal style={d(140)}>
-              Built offline-first, so your training never waits for a signal.{" "}
+              {t("marketing:home.store.body")}{" "}
               {appStoreLive() && playStoreLive()
-                ? "Out now on the App Store and Google Play — free to start, no card needed."
+                ? t("marketing:home.store.both")
                 : appStoreLive()
-                  ? "Out now on the App Store — free to start, no card needed."
+                  ? t("marketing:home.store.ios")
                   : playStoreLive()
-                    ? "Out now on Google Play — free to start, no card needed."
-                    : "Coming to iPhone and Android — the store links land here when available."}
+                    ? t("marketing:home.store.android")
+                    : t("marketing:home.store.soon")}
             </p>
             <div className="store-btns" data-reveal style={d(200)}>
               <AppStoreCta variant="store" />
@@ -670,8 +700,7 @@ export function Home() {
                 style={{ ...d(230), margin: "6px auto 34px" }}
               >
                 <p className="store-sub" style={{ marginBottom: 10 }}>
-                  Android is next — get an email the day it lands on Google
-                  Play.
+                  {t("marketing:home.store.androidNext")}
                 </p>
                 <WaitlistForm />
               </div>
@@ -679,35 +708,35 @@ export function Home() {
             <ul className="feat-grid" data-reveal style={d(260)}>
               <li>
                 <CheckIcon />
-                Offline-first with SQLite sync
+                {t("marketing:home.feature.offline")}
               </li>
               <li>
                 <CheckIcon />
-                Barcode food scanner (146k UK foods)
+                {t("marketing:home.feature.barcode")}
               </li>
               <li>
                 <CheckIcon />
-                Apple Health (iOS) and Health Connect (Android)
+                {t("marketing:home.feature.health")}
               </li>
               <li>
                 <CheckIcon />
-                Automatic personal record detection
+                {t("marketing:home.feature.prs")}
               </li>
               <li>
                 <CheckIcon />
-                Rest timer with haptic feedback
+                {t("marketing:home.feature.timer")}
               </li>
               <li>
                 <CheckIcon />
-                Snap AI nutrition logging (Premium+)
+                {t("marketing:home.fuel.snap")}
               </li>
               <li>
                 <CheckIcon />
-                Coach mode with client management
+                {t("marketing:home.feature.coach")}
               </li>
               <li>
                 <CheckIcon />
-                Subscription management via App Store or Google Play
+                {t("marketing:home.feature.subscription")}
               </li>
             </ul>
           </div>

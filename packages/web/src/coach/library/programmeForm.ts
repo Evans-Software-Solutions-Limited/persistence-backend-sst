@@ -1,6 +1,8 @@
 import { PROGRAM_LIMITS } from "@persistence/form-limits";
+import { t } from "@persistence/i18n";
 import { Type } from "@sinclair/typebox";
 import { schemaResolver, type ServerFieldMap } from "@/lib/form";
+import { displayLocale } from "@/lib/locale";
 import type { ProgramDetail, ProgramInput } from "./types";
 
 /**
@@ -11,16 +13,31 @@ import type { ProgramDetail, ProgramInput } from "./types";
 
 const L = PROGRAM_LIMITS;
 
-export const NAME_MESSAGE = "Give the programme a name.";
-export const NAME_LONG_MESSAGE = `Keep the name under ${L.nameMax} characters.`;
-export const DESCRIPTION_MESSAGE = `Keep the description under ${L.descriptionMax.toLocaleString("en-GB")} characters.`;
-export const WEEKS_MESSAGE = `Between ${L.minWeeks} and ${L.maxWeeks} weeks.`;
-export const DAYS_MESSAGE = `Between ${L.minDaysPerWeek} and ${L.maxDaysPerWeek} days.`;
-export const WORKOUTS_MESSAGE =
-  "Add at least one workout to assign this programme.";
-export const WORKOUTS_MAX_MESSAGE = `A programme holds up to ${L.maxWorkouts} workouts.`;
-export const INVALID_WORKOUTS_MESSAGE =
-  "One of these workouts isn't yours any more. Remove it and save.";
+// Called when a message is shown, so it is in the language in use then.
+export const nameMessage = () =>
+  t("webCoachTools:programmeBuilder.nameRequired");
+export const nameLongMessage = () =>
+  t("webCoachTools:programmeBuilder.nameLong", { max: L.nameMax });
+export const descriptionMessage = () =>
+  t("webCoachTools:programmeBuilder.descriptionLong", {
+    max: L.descriptionMax.toLocaleString(displayLocale("en-GB")),
+  });
+export const weeksMessage = () =>
+  t("webCoachTools:programmeBuilder.weeksRange", {
+    min: L.minWeeks,
+    max: L.maxWeeks,
+  });
+export const daysMessage = () =>
+  t("webCoachTools:programmeBuilder.daysRange", {
+    min: L.minDaysPerWeek,
+    max: L.maxDaysPerWeek,
+  });
+export const workoutsMessage = () =>
+  t("webCoachTools:programmeBuilder.workoutsRequired");
+export const workoutsMaxMessage = () =>
+  t("webCoachTools:programmeBuilder.workoutsMax", { max: L.maxWorkouts });
+export const invalidWorkoutsMessage = () =>
+  t("webCoachTools:programmeBuilder.invalidWorkouts");
 
 export interface ProgrammeEntry {
   /** Stable key for the list (the same workout can appear twice). */
@@ -42,24 +59,24 @@ export const programmeSchema = Type.Object({
     minLength: 1,
     maxLength: L.nameMax,
     errorMessage: {
-      StringMinLength: NAME_MESSAGE,
-      StringMaxLength: NAME_LONG_MESSAGE,
+      StringMinLength: nameMessage,
+      StringMaxLength: nameLongMessage,
     },
   }),
   description: Type.String({
     maxLength: L.descriptionMax,
-    errorMessage: DESCRIPTION_MESSAGE,
+    errorMessage: descriptionMessage,
   }),
   duration: Type.Union([Type.Literal("fixed"), Type.Literal("ongoing")]),
   weeks: Type.Integer({
     minimum: L.minWeeks,
     maximum: L.maxWeeks,
-    errorMessage: WEEKS_MESSAGE,
+    errorMessage: weeksMessage,
   }),
   daysPerWeek: Type.Integer({
     minimum: L.minDaysPerWeek,
     maximum: L.maxDaysPerWeek,
-    errorMessage: DAYS_MESSAGE,
+    errorMessage: daysMessage,
   }),
   workouts: Type.Array(
     Type.Object({ key: Type.String(), workoutId: Type.String() }),
@@ -67,8 +84,8 @@ export const programmeSchema = Type.Object({
       minItems: 1,
       maxItems: L.maxWorkouts,
       errorMessage: {
-        ArrayMinItems: WORKOUTS_MESSAGE,
-        ArrayMaxItems: WORKOUTS_MAX_MESSAGE,
+        ArrayMinItems: workoutsMessage,
+        ArrayMaxItems: workoutsMaxMessage,
       },
     },
   ),
@@ -145,18 +162,18 @@ export function moveEntry<T>(list: T[], from: number, to: number): T[] {
 }
 
 /** Elysia's 422 schema check (`validation[].path`) → the builder's fields. */
-export const PROGRAMME_SERVER_FIELDS: ServerFieldMap<ProgrammeValues> = {
-  name: { field: "name", message: NAME_MESSAGE },
-  description: { field: "description", message: DESCRIPTION_MESSAGE },
-  durationWeeks: { field: "weeks", message: WEEKS_MESSAGE },
-  daysPerWeek: { field: "daysPerWeek", message: DAYS_MESSAGE },
-  workoutIds: { field: "workouts", message: WORKOUTS_MAX_MESSAGE },
-};
+export const programmeServerFields = (): ServerFieldMap<ProgrammeValues> => ({
+  name: { field: "name", message: nameMessage() },
+  description: { field: "description", message: descriptionMessage() },
+  durationWeeks: { field: "weeks", message: weeksMessage() },
+  daysPerWeek: { field: "daysPerWeek", message: daysMessage() },
+  workoutIds: { field: "workouts", message: workoutsMaxMessage() },
+});
 
 /** The route's own refusals → a field. */
-export const PROGRAMME_SERVER_CODES: Record<
+export const programmeServerCodes = (): Record<
   string,
   { field: keyof ProgrammeValues; message: string }
-> = {
-  invalid_workouts: { field: "workouts", message: INVALID_WORKOUTS_MESSAGE },
-};
+> => ({
+  invalid_workouts: { field: "workouts", message: invalidWorkoutsMessage() },
+});
