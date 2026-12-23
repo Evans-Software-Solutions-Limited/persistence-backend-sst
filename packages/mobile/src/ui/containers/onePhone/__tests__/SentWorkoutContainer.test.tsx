@@ -1,3 +1,4 @@
+import { setCurrentLanguage } from "@persistence/i18n";
 import React from "react";
 import { act, fireEvent, waitFor, within } from "@testing-library/react-native";
 import {
@@ -489,6 +490,54 @@ it("shows and saves pounds for someone who uses them", async () => {
   const sent = mockApi!.accept.mock.calls[0][2].execution;
   expect(sent).toEqual(waitingDetail().workout.execution);
 });
+
+describe.each([
+  ["en", "de", "1.125", "1,125"],
+  ["de", "en", "1,125", "1.125"],
+] as const)(
+  "the language changes from %s to %s while reviewing (PER-246)",
+  (from, to, before, after) => {
+    afterEach(() => act(async () => setCurrentLanguage("en")));
+
+    it("saves an untouched weight exactly, and marks only what was edited", async () => {
+      setCurrentLanguage(from);
+      const detail = waitingDetail();
+      const sent = detail.workout.execution.exercises
+        .flatMap((e) => e.sets)
+        .find((x) => x.setId === SETS[0])!;
+      sent.weightKg = 1.125;
+      mockApi!.read.mockResolvedValue(ok(detail));
+      const r = await open();
+      const weight = () => r.getByLabelText("Back Squat, set 1, kg");
+      expect(weight().props.value).toBe(before);
+      await act(async () => setCurrentLanguage(to));
+      expect(weight().props.value).toBe(after);
+      expect(r.queryByText("Edited by you")).toBeNull();
+      await type(r, "Back Squat, set 2, reps", "7");
+      expect(r.getAllByText("Edited by you")).toHaveLength(1);
+      await press(r, "sent-workout-save");
+      const sets = mockApi!.accept.mock.calls[0][2].execution.exercises.flatMap(
+        (e) => e.sets,
+      );
+      expect(sets.find((x) => x.setId === SETS[0])!.weightKg).toBe(1.125);
+      expect(sets.find((x) => x.setId === SETS[1])!.reps).toBe(7);
+    });
+
+    it("keeps a corrected weight, still marked as edited", async () => {
+      setCurrentLanguage(from);
+      const r = await open();
+      await type(r, "Back Squat, set 1, kg", before);
+      await act(async () => setCurrentLanguage(to));
+      expect(r.getByLabelText("Back Squat, set 1, kg").props.value).toBe(after);
+      expect(r.getAllByText("Edited by you")).toHaveLength(1);
+      await press(r, "sent-workout-save");
+      const sets = mockApi!.accept.mock.calls[0][2].execution.exercises.flatMap(
+        (e) => e.sets,
+      );
+      expect(sets.find((x) => x.setId === SETS[0])!.weightKg).toBeCloseTo(1.13);
+    });
+  },
+);
 
 it("never shows one account's workout or edits to the next", async () => {
   const r = await open();

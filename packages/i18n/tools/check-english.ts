@@ -4,13 +4,15 @@
  *
  *   bun run i18n:check-english [base ref, default origin/main]
  *
- * Wording changed on purpose goes in ../agreed-english.json with the reason.
+ * Wording changed on purpose goes in ../agreed-english/<area>.json with the
+ * reason.
  */
 import { execFileSync } from "node:child_process";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { NAMESPACES } from "../src/areas";
 import { flatten } from "../src/checks";
+import { agreedEnglish } from "./agreedEnglish";
 import { englishChanges } from "./englishChanges";
 
 const root = path.join(import.meta.dirname, "../../..");
@@ -66,9 +68,7 @@ const problems = [
       .map((file) => ({ path: file, before: then(file), after: now(file) })),
     catalogueBefore: english(then, (file) => baseFiles.has(file)),
     catalogueAfter: english(now, exists),
-    agreed: new Set(
-      Object.keys(JSON.parse(now("packages/i18n/agreed-english.json"))),
-    ),
+    agreed: agreedEnglish(path.join(root, "packages/i18n")),
   }),
 ];
 
