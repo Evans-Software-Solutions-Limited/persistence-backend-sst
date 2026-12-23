@@ -145,6 +145,17 @@ export function updateProfileCommand(
     deps.storage.cacheProfilePage(deps.userId, merged);
   }
 
+  // A terminal older preference must not become live again through the manual
+  // Retry flow after this newer choice succeeds. Remove only the superseded
+  // field; unrelated failed profile edits remain recoverable in place. Before
+  // merging too: the waiting change can be older than the refused one, and then
+  // sending it wouldn't clear the refused copy.
+  stripSupersededPreferences(
+    deps.storage,
+    deps.userId,
+    orderedPreferences(JSON.stringify(input)),
+  );
+
   // Coalesce edits into the newest rewritable profile PATCH. Besides keeping
   // the queue small, this makes a rapid OFF -> ON preference change one
   // latest-write-wins mutation instead of two requests whose failures could
@@ -181,15 +192,6 @@ export function updateProfileCommand(
       // clean patch rather than destroying evidence needed for recovery.
     }
   }
-
-  // A terminal older preference must not become live again through the manual
-  // Retry flow after this newer choice succeeds. Remove only the superseded
-  // field; unrelated failed profile edits remain recoverable in place.
-  stripSupersededPreferences(
-    deps.storage,
-    deps.userId,
-    orderedPreferences(JSON.stringify(input)),
-  );
 
   deps.storage.enqueueMutation({
     entityType: "profile",
