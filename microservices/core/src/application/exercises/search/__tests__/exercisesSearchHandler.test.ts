@@ -115,6 +115,8 @@ describe("ExercisesSearchHandler", () => {
       null,
       5,
       10,
+      // No language asked for.
+      undefined,
     );
   });
 

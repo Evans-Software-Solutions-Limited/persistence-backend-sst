@@ -2,6 +2,7 @@ import Elysia, { t } from "elysia";
 import { MIN_SEARCH_LENGTH } from "../../repositories/exerciseRepository";
 import { ExerciseService } from "../../repositories/exerciseService";
 import { toStringArray } from "../../../shared/queryParams";
+import { langQuery } from "../shared/langQuery";
 import { getAuthUser } from "@persistence/api-utils/auth/supabaseAuth";
 
 const CREATED_BY_VALUES = ["mine", "system", "pt", "physio", "all"] as const;
@@ -97,6 +98,7 @@ export const exercisesSearchHandler = new Elysia()
         userId,
         limit,
         offset,
+        ctx.query.lang,
       );
 
       // Same double-envelope wire shape as `GET /exercises`: outer `data`
@@ -136,6 +138,7 @@ export const exercisesSearchHandler = new Elysia()
         created_by: t.Optional(t.Union([t.String(), t.Array(t.String())])),
         limit: t.Optional(t.Numeric()),
         offset: t.Optional(t.Numeric()),
+        lang: langQuery,
       }),
     },
   );

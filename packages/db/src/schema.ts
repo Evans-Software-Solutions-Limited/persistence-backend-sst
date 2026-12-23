@@ -4293,6 +4293,7 @@ export * from "./coachSessionsSchema";
 
 export * from "./togetherOfflineSchema";
 export * from "./togetherSentSchema";
+export * from "./exerciseTranslationsSchema";
 // PER-121 (design F): progress photos and private media.
 export * from "./progressPhotosSchema";
 // PER-122 (design I): coach resources library and assignments.

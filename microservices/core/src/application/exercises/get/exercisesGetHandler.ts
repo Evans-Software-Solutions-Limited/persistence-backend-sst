@@ -1,5 +1,6 @@
 import Elysia, { t } from "elysia";
 import { ExerciseService } from "../../repositories/exerciseService";
+import { langQuery } from "../shared/langQuery";
 import { getAuthUser } from "@persistence/api-utils/auth/supabaseAuth";
 
 /**
@@ -20,7 +21,11 @@ export const exercisesGetHandler = new Elysia()
       const userId = ctx.user?.sub ?? null;
       const { id } = ctx.params;
 
-      const exercise = await ctx.ExerciseRepository.getById(id, userId);
+      const exercise = await ctx.ExerciseRepository.getById(
+        id,
+        userId,
+        ctx.query.lang,
+      );
 
       if (!exercise) {
         ctx.set.status = 404;
@@ -33,5 +38,6 @@ export const exercisesGetHandler = new Elysia()
       params: t.Object({
         id: t.String(),
       }),
+      query: t.Object({ lang: langQuery }),
     },
   );
