@@ -37,12 +37,9 @@ export function savedMarket(
   return getProfilePageQuery(storage, userId).payload?.profile.nutritionMarket;
 }
 
-/** The newest market change still waiting to be sent, or null. */
-export function waitingMarketChange(
-  storage: StoragePort,
-  userId: string,
-): number | null {
-  const waiting = storage
+/** The market changes the account doesn't have yet, oldest first. */
+function waitingChanges(storage: StoragePort, userId: string) {
+  return storage
     .getQueuedEntriesForEntity("profile", userId)
     .filter(isAutoResolvableSyncEntry)
     .filter((entry) => {
@@ -52,7 +49,26 @@ export function waitingMarketChange(
         return false;
       }
     });
-  return waiting.at(-1)?.id ?? null;
+}
+
+/** The newest market change still waiting to be sent, or null. */
+export function waitingMarketChange(
+  storage: StoragePort,
+  userId: string,
+): number | null {
+  return waitingChanges(storage, userId).at(-1)?.id ?? null;
+}
+
+/** Whether sending a change failed and nothing is trying it again just now. */
+export function marketChangeFailed(
+  storage: StoragePort,
+  userId: string,
+): boolean {
+  const waiting = waitingChanges(storage, userId);
+  return (
+    waiting.some((entry) => entry.status === "failed") &&
+    !waiting.some((entry) => entry.status === "in_flight")
+  );
 }
 
 let settingDefault: Promise<void> = Promise.resolve();

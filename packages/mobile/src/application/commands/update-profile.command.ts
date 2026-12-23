@@ -29,7 +29,10 @@ import type { StoragePort } from "@/domain/ports/storage.port";
 import { isAutoResolvableSyncEntry } from "@/domain/ports/sync.types";
 import { fail, ok, type Result, type ValidationError } from "@/shared/errors";
 import { isIsoDateString } from "@/shared/utils/date";
-import { stripSupersededTemplatePreferences } from "./template-preference-queue";
+import {
+  orderedPreferences,
+  stripSupersededPreferences,
+} from "./profile-preference-queue";
 
 /** The subset of profile fields the Edit Profile screen can patch. */
 export type UpdateProfileInput = Partial<
@@ -182,9 +185,11 @@ export function updateProfileCommand(
   // A terminal older preference must not become live again through the manual
   // Retry flow after this newer choice succeeds. Remove only the superseded
   // field; unrelated failed profile edits remain recoverable in place.
-  if (input.showTemplateWorkouts !== undefined) {
-    stripSupersededTemplatePreferences(deps.storage, deps.userId);
-  }
+  stripSupersededPreferences(
+    deps.storage,
+    deps.userId,
+    orderedPreferences(JSON.stringify(input)),
+  );
 
   deps.storage.enqueueMutation({
     entityType: "profile",

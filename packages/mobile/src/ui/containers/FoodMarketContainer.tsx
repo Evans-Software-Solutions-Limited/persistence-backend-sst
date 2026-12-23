@@ -1,12 +1,14 @@
 import { useRouter } from "expo-router";
-import { useCallback, useEffect, useReducer, useRef, useState } from "react";
+import { useCallback, useEffect, useReducer, useRef } from "react";
 
 import { getApiBaseUrl } from "@/adapters/api";
+import { SYNC_QUEUE_TABLES } from "@/adapters/storage";
 import { processSyncQueue } from "@/application/commands/sync.command";
 import {
   DEFAULT_MARKET,
   chooseMarket,
   defaultMarketSettled,
+  marketChangeFailed,
   marketsOffered,
   savedMarket,
   waitingMarketChange,
@@ -33,41 +35,44 @@ export function FoodMarketContainer() {
   // Fetches the account's market when this phone's copy is old.
   useProfilePage();
   const [, reread] = useReducer((n: number) => n + 1, 0);
-  const [sending, setSending] = useState(false);
   const [toast, showToast] = useTogetherToast();
   const sends = useRef<Promise<void>>(Promise.resolve());
-  const latest = useRef(0);
+  // What to say once the newest choice is saved, whoever sends it.
+  const announce = useRef<{ change: number; text: string } | null>(null);
 
   const saved = userId ? savedMarket(storage, userId) : null;
   const selected = saved ?? DEFAULT_MARKET;
   const waiting = userId ? waitingMarketChange(storage, userId) : null;
 
-  const send = useCallback(
-    (change: number, announce: string | null) => {
-      const turn = ++latest.current;
-      setSending(true);
-      // One at a time, so the last choice is the last to arrive.
-      sends.current = sends.current
-        .then(defaultMarketSettled)
-        .then(() => processSyncQueue(storage, auth, getApiBaseUrl()))
-        .catch((err: unknown) => {
-          console.warn("[FoodMarketContainer] send failed", err);
-        })
-        .then(() => {
-          if (turn !== latest.current) return;
-          setSending(false);
-          const entry = storage.getMutationById(change);
-          if (announce && (!entry || entry.status === "completed"))
-            showToast(announce);
-        });
-    },
-    [auth, showToast, storage],
+  const queueChanged = useCallback(() => {
+    reread();
+    const next = announce.current;
+    if (!next) return;
+    const entry = storage.getMutationById(next.change);
+    if (entry && entry.status !== "completed") return;
+    announce.current = null;
+    showToast(next.text);
+  }, [showToast, storage]);
+  // The app's own sync can send a choice before this page does.
+  useEffect(
+    () => storage.subscribe(SYNC_QUEUE_TABLES, queueChanged),
+    [queueChanged, storage],
   );
+
+  const send = useCallback(() => {
+    sends.current = sends.current
+      .then(defaultMarketSettled)
+      .then(() => processSyncQueue(storage, auth, getApiBaseUrl()))
+      .catch((err: unknown) => {
+        console.warn("[FoodMarketContainer] send failed", err);
+      })
+      .then(queueChanged);
+  }, [auth, queueChanged, storage]);
 
   // A choice made offline, now or on an earlier visit.
   useEffect(() => {
-    const change = userId ? waitingMarketChange(storage, userId) : null;
-    if (online && change !== null) send(change, null);
+    if (online && userId && waitingMarketChange(storage, userId) !== null)
+      send();
   }, [online, send, storage, userId]);
 
   const onChoose = (next: SupportedLocale) => {
@@ -77,17 +82,19 @@ export function FoodMarketContainer() {
     chooseMarket(storage, userId, next);
     reread();
     const change = waitingMarketChange(storage, userId);
-    if (online && change !== null)
-      send(
-        change,
-        next === selected
-          ? null
-          : t(
+    if (!online || change === null) return;
+    announce.current =
+      next === selected
+        ? null
+        : {
+            change,
+            text: t(
               next === "de-DE"
                 ? "account:foodMarket.switchedGermany"
                 : "account:foodMarket.switchedUk",
             ),
-      );
+          };
+    send();
   };
 
   return (
@@ -96,11 +103,13 @@ export function FoodMarketContainer() {
       selected={selected}
       onChoose={onChoose}
       waiting={
-        waiting === null || (online && sending)
+        !userId || waiting === null
           ? null
-          : online
-            ? "notSaved"
-            : "offline"
+          : !online
+            ? "offline"
+            : marketChangeFailed(storage, userId)
+              ? "notSaved"
+              : null
       }
       toast={toast}
       onBack={() => router.back()}

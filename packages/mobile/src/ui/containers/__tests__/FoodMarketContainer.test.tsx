@@ -3,6 +3,7 @@ import { act, fireEvent } from "@testing-library/react-native";
 
 import { PROFILE_PAGE_FIXTURE } from "@/adapters/api/__tests__/fixtures/profile-page.fixture";
 import { InMemoryStorageAdapter } from "@/adapters/storage/__tests__/in-memory-storage.adapter";
+import { processSyncQueue } from "@/application/commands/sync.command";
 import { chooseMarket, savedMarket } from "@/application/foodMarket";
 import type { SupportedLocale } from "@/domain/models/mealprint";
 import { useAdapters } from "@/ui/hooks/useAdapters";
@@ -160,6 +161,29 @@ it("sends quick changes in order, so the last one is what the account holds", as
   expect(savedMarket(storage, USER)).toBe("en-GB");
   expect(view.queryByText(IN_GERMANY)).toBeNull();
   expect(view.getByText("Food search now looks in the UK first")).toBeTruthy();
+});
+
+it("follows a choice the app's own sync is sending", async () => {
+  let finish = (_: Response) => {};
+  send.mockReturnValueOnce(new Promise((resolve) => (finish = resolve)));
+  const view = renderWithTheme(<FoodMarketContainer />);
+  fireEvent.press(view.getByTestId("food-market-de-DE"));
+  // The app's sync claims it first, so this page's own send finds nothing.
+  void processSyncQueue(
+    storage,
+    (useAdapters as jest.Mock)().auth,
+    "https://api.example.test",
+  );
+  await settle();
+  expect(send).toHaveBeenCalledTimes(1);
+  expect(view.queryByText(NOT_SAVED)).toBeNull();
+  expect(view.queryByText(IN_GERMANY)).toBeNull();
+
+  finish(answer(200));
+  await settle();
+  act(() => storage.emitChange("sync_queue"));
+  expect(view.getByText(IN_GERMANY)).toBeTruthy();
+  expect(view.queryByText(NOT_SAVED)).toBeNull();
 });
 
 it("saves the UK for an account with none, so no default replaces it", async () => {

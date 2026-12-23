@@ -165,6 +165,60 @@ describe("processSyncQueue", () => {
     ]);
   });
 
+  it("never lets an older food market arrive after a newer one (PER-246)", async () => {
+    const choose = (nutritionMarket: "de-DE" | "en-GB") =>
+      updateProfileCommand({ storage, userId: "user-1" }, { nutritionMarket });
+    let failOlder!: (response: unknown) => void;
+    mockFetch.mockImplementationOnce(
+      () => new Promise((resolve) => (failOlder = resolve)),
+    );
+    choose("de-DE");
+    const older = processSyncQueue(storage, auth, "https://api.test");
+    for (let i = 0; i < 10 && mockFetch.mock.calls.length === 0; i++)
+      await Promise.resolve();
+
+    // Picked while Germany is on its way; the app's other drain runs at once.
+    choose("en-GB");
+    await processSyncQueue(storage, auth, "https://api.test");
+    expect(mockFetch).toHaveBeenCalledTimes(1);
+
+    failOlder({ ok: false, status: 500, text: async () => "slow" });
+    await older;
+    mockFetch.mockResolvedValue({ ok: true });
+    await processSyncQueue(storage, auth, "https://api.test", AFTER_BACKOFF);
+    expect(
+      mockFetch.mock.calls.map((call) => JSON.parse(call[1].body)),
+    ).toEqual([
+      { nutritionMarket: "de-DE" },
+      { nutritionMarket: "de-DE" },
+      { nutritionMarket: "en-GB" },
+    ]);
+  });
+
+  it("doesn't hold a food market back for an unrelated profile choice", async () => {
+    for (const payload of [
+      { showTemplateWorkouts: false },
+      { nutritionMarket: "de-DE" },
+    ])
+      storage.enqueueMutation({
+        entityType: "profile",
+        entityId: "user-1",
+        operation: "update",
+        payload,
+        endpoint: "/profile",
+        method: "PATCH",
+      });
+    mockFetch.mockResolvedValueOnce({
+      ok: false,
+      status: 500,
+      text: async () => "temporary failure",
+    });
+    mockFetch.mockResolvedValueOnce({ ok: true });
+    expect(
+      await processSyncQueue(storage, auth, "https://api.test"),
+    ).toMatchObject({ succeeded: 1, failed: 1 });
+  });
+
   it("prevents a manually retried terminal preference from reversing newer intent", async () => {
     updateProfileCommand(
       { storage, userId: "user-1" },
