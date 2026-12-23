@@ -142,9 +142,7 @@ export async function swapClientProgrammeWorkoutOnBehalf({
     clientId,
     trainerId,
     type: "workout_assigned",
-    title: "Your coach updated your programme",
-    buildMessage: (coachName) =>
-      `${coachName} changed a workout in your programme`,
+    action: "programmeChanged",
     deepLink: `/workouts/${body.toWorkoutId}`,
     relatedEntityType: "program_assignment",
     relatedEntityId: programAssignmentId,

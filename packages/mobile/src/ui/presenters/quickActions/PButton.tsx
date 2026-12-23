@@ -1,9 +1,11 @@
+import { t } from "@persistence/i18n";
 import { Text, View } from "@tamagui/core";
 import { Pressable } from "react-native";
 import { PLogoMark } from "@/ui/components/brand/PLogoMark";
 import type { TabBarMode } from "@/ui/components/foundation/TabBar";
 import { IconX } from "@/ui/components/icons";
 import { color } from "@/ui/theme";
+import { useLanguage } from "@/ui/hooks/useT";
 
 /** How far P stands above the bar's top edge. */
 export const P_OVERHANG = 28;
@@ -19,9 +21,12 @@ export function pButtonLabel(
   open: boolean,
   elapsed: string | null,
 ): string {
-  if (open) return "Close quick actions";
-  const name = mode === "coach" ? "Coach quick actions" : "Quick log";
-  return elapsed ? `Workout in progress, ${elapsed}. ${name}` : name;
+  if (open) return t("train:quickActions.close");
+  const name =
+    mode === "coach"
+      ? t("train:quickActions.coachPanel")
+      : t("train:quickActions.quickLog");
+  return elapsed ? t("train:quickActions.running", { elapsed, name }) : name;
 }
 
 /**
@@ -41,6 +46,8 @@ export function PButton({
   elapsed: string | null;
   onPress: () => void;
 }) {
+  // `pButtonLabel` reads the language on screen.
+  useLanguage();
   const accent = ACCENT[mode];
   const live = elapsed !== null && !open;
   return (

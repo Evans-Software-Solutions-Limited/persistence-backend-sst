@@ -14,6 +14,8 @@
  * field for M8 so the v1 contract stays back-compat.
  */
 
+import type { SupportedLocale } from "./mealprint";
+
 export type ProfilePageRole =
   | "user"
   | "personal_trainer"
@@ -73,6 +75,8 @@ export type ProfilePageProfile = {
   /** PER-246: null = not known yet; missing = a cache or server from before
    *  it existed. */
   language?: "en" | "de" | null;
+  /** PER-246: the food market. null = never set; missing = as for `language`. */
+  nutritionMarket?: SupportedLocale | null;
   /** ISO timestamp — drives the "member since" copy. */
   createdAt: string;
   /**

@@ -1,3 +1,4 @@
+import { t } from "@persistence/i18n";
 import type { CoachTierId } from "@persistence/subscription-catalog";
 import { coachFetch, isCoachApiError } from "./coachApi";
 
@@ -42,28 +43,24 @@ export async function coachCheckoutStatus(
 }
 
 /** What each refusal tells the coach. */
-const REFUSALS: Record<string, string> = {
-  store_subscription:
-    "You have a plan through the App Store or Google Play. To move to a coach plan, change your plan in the Persistence app.",
-  already_coach:
-    "You're already on a coach plan. Sign in to open your coach workspace.",
-  active_subscription:
-    "You already have a Persistence plan on this account. Contact support to move it to a coach plan.",
-  account_ineligible: "This account can't buy a coach plan.",
-  email_not_verified:
-    "Confirm your email first. Open the link we sent you, then try again.",
-  plan_unavailable:
-    "This plan can't be bought on the website right now. Try again later or choose another plan.",
-  rate_limited: "Too many tries. Wait a minute and try again.",
-};
+const REFUSALS = {
+  store_subscription: "webCoachTools:checkout.store_subscription",
+  already_coach: "webCoachTools:checkout.already_coach",
+  active_subscription: "webCoachTools:checkout.active_subscription",
+  account_ineligible: "webCoachTools:checkout.account_ineligible",
+  email_not_verified: "webCoachTools:checkout.email_not_verified",
+  plan_unavailable: "webCoachTools:checkout.plan_unavailable",
+  rate_limited: "webCoachTools:checkout.rate_limited",
+} as const;
 
 export function checkoutRefusalMessage(e: unknown): string {
   if (isCoachApiError(e)) {
-    if (e.offline)
-      return "You're offline. Check your connection and try again.";
-    if (e.code && REFUSALS[e.code]) return REFUSALS[e.code]!;
+    if (e.offline) return t("webCoachTools:checkout.offline");
+    if (e.code && Object.hasOwn(REFUSALS, e.code)) {
+      return t(REFUSALS[e.code as keyof typeof REFUSALS]);
+    }
   }
-  return "We couldn't start the payment. Try again in a moment.";
+  return t("webCoachTools:checkout.failed");
 }
 
 /** The refusal code, when the API gave one. */

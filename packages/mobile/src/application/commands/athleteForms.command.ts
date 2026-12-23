@@ -17,6 +17,7 @@
  *
  * Entity ids are `<userId>:<requestId>` so the drain knows whose cache to update.
  */
+import { type Language, currentLanguage } from "@persistence/i18n";
 import type { UploadFile } from "@/domain/models/uploadFile";
 import type { StoragePort, SyncQueueEntry } from "@/domain/ports/storage.port";
 import { isAutoResolvableSyncEntry } from "@/domain/ports/sync.types";
@@ -105,6 +106,8 @@ export function saveFormDraftCommand(
   step: number,
   /** PER-154: the answers "Filled for you" put in (`filledInValues`). */
   prefilled?: Record<string, string>,
+  /** The language the number answers are written in. */
+  language: Language = currentLanguage(),
 ): LocalFormState {
   const filled = rememberFilled(prefilled);
   return update(deps, request, (s) => {
@@ -119,9 +122,9 @@ export function saveFormDraftCommand(
       JSON.stringify(s.answers) !== JSON.stringify(answers) &&
       discardDeadRows(deps.storage, `${deps.userId}:${request.id}`)
     ) {
-      return { answers, step, submittedAt: null, ...filled };
+      return { answers, step, language, submittedAt: null, ...filled };
     }
-    return { answers, step, ...filled };
+    return { answers, step, language, ...filled };
   });
 }
 
@@ -199,6 +202,7 @@ export function queueFormResponseCommand(
   const payload = prefilled.length > 0 ? { answers, prefilled } : { answers };
   const state = update(deps, request, (_s, now) => ({
     answers: draft,
+    language: currentLanguage(),
     submittedAt: now,
     sentAt: null,
     rejected: null,
@@ -240,9 +244,11 @@ export function recordFormSentCommand(
   deps: AthleteFormsDeps,
   request: AthleteFormRequest,
   draft: Record<string, AnswerValue>,
+  language: Language = currentLanguage(),
 ): void {
   update(deps, request, (_s, now) => ({
     answers: draft,
+    language,
     submittedAt: now,
     sentAt: now,
     rejected: null,
@@ -459,10 +465,13 @@ export async function sendFormNowCommand(
   photos: readonly { field: string; uri: string }[],
   toApiAnswers: (
     values: Record<string, AnswerValue>,
+    language: Language,
   ) => Record<string, unknown>,
   /** PER-154: what "Filled for you" put in (`filledInValues`). */
   filled: Record<string, string> = {},
 ): Promise<{ outcome: SendNowOutcome; draft: Record<string, AnswerValue> }> {
+  // The draft's language: the app's can change while photos upload.
+  const language = currentLanguage();
   const keyFor = (p: { field: string; uri: string }) => `${p.field}|${p.uri}`;
   // One send per form: a queued row for it (dead, or revived on reconnect
   // but not yet sent) goes before this one; one already on its way means
@@ -490,6 +499,8 @@ export async function sendFormNowCommand(
     photos.map(keyFor),
     deps.newKey,
   );
+  // Compared before the uploads: the language can change while they run.
+  const kept = prefilledIds(request.version.questions, filled, draft);
   let values = { ...draft };
   const failed = (reason: "photo" | "network") => ({
     outcome: { kind: "failed" as const, reason },
@@ -523,14 +534,14 @@ export async function sendFormNowCommand(
         mediaId: created.value.mediaId,
       },
     };
-    saveFormDraftCommand(deps, request, values, keys.step);
+    saveFormDraftCommand(deps, request, values, keys.step, undefined, language);
   }
 
   const sent = await deps.api.submitFormResponse(
     request.id,
-    toApiAnswers(values),
+    toApiAnswers(values, language),
     keys.submitKey!,
-    prefilledIds(request.version.questions, filled, values),
+    kept,
   );
   if (!sent.ok) return failed("network");
   const { status, json } = sent.value;
@@ -539,7 +550,7 @@ export async function sendFormNowCommand(
       ? (json as { code?: unknown }).code
       : undefined;
   if (status >= 200 && status < 300) {
-    recordFormSentCommand(deps, request, values);
+    recordFormSentCommand(deps, request, values, language);
     return { outcome: { kind: "sent" }, draft: values };
   }
   // 409 "completed": this athlete's own response is already on the server
@@ -551,7 +562,7 @@ export async function sendFormNowCommand(
       ? (json as { reason?: unknown }).reason
       : undefined;
   if (status === 409 && code === "request_closed" && reason === "completed") {
-    recordFormSentCommand(deps, request, values);
+    recordFormSentCommand(deps, request, values, language);
     return { outcome: { kind: "sent" }, draft: values };
   }
   if (

@@ -16,6 +16,7 @@ import {
   PinnedActionBar,
   SectionEyebrow,
 } from "./fuel/FoodDetailParts";
+import { useT } from "@/ui/hooks/useT";
 
 /**
  * <RecipeDetailPresenter> — the recipe page, same pattern as the saved-meal
@@ -87,11 +88,12 @@ export function RecipeDetailPresenter({
   onAddToPlan,
   testID = "recipe-detail-screen",
 }: RecipeDetailPresenterProps) {
+  const t = useT();
   const insets = useSafeAreaInsets();
   const state = (body: ReactNode) => (
     <ScreenShell
       template="pushed"
-      title="Recipe"
+      title={t("fuel:recipe.detail.title")}
       onBack={onBack}
       backTestID="recipe-detail-back"
       testID={testID}
@@ -111,7 +113,7 @@ export function RecipeDetailPresenter({
   if (error && !found) {
     return state(
       <ErrorState
-        message="Couldn't load this recipe. Pull to retry."
+        message={t("fuel:recipe.detail.loadFailed")}
         onRetry={onRetry}
         testID="recipe-detail-error"
       />,
@@ -122,8 +124,8 @@ export function RecipeDetailPresenter({
     return state(
       <EmptyState
         icon={<IconBook size={28} color="#8A8A98" />}
-        title="Recipe not found"
-        description="It may have been removed."
+        title={t("fuel:recipe.detail.notFound")}
+        description={t("fuel:recipe.detail.removed")}
         testID="recipe-detail-not-found"
       />,
     );
@@ -132,14 +134,14 @@ export function RecipeDetailPresenter({
   return (
     <ScreenShell
       template="pushed"
-      title="Recipe"
+      title={t("fuel:recipe.detail.title")}
       onBack={onBack}
       backTestID="recipe-detail-back"
       action={
         onEdit ? (
           <HeaderIconButton
             icon={IconEdit}
-            label="Edit recipe"
+            label={t("fuel:recipe.form.edit")}
             onPress={onEdit}
             testID="recipe-detail-edit"
           />
@@ -154,14 +156,18 @@ export function RecipeDetailPresenter({
       >
         <DetailHero
           photoUrl={photoUrl}
-          eyebrow={secondaryLine ? `Recipe · ${secondaryLine}` : "Recipe"}
+          eyebrow={
+            secondaryLine
+              ? t("fuel:recipe.detail.eyebrow", { details: secondaryLine })
+              : t("fuel:recipe.detail.title")
+          }
           title={name}
           testID="recipe-detail"
         />
         <View paddingHorizontal={20} paddingTop={6}>
           <KcalTotal
             kcal={kcal}
-            unitLabel="kcal per serving"
+            unitLabel={t("fuel:recipe.detail.kcalPerServing")}
             testID="recipe-detail"
           />
           <MacroStrip
@@ -171,7 +177,7 @@ export function RecipeDetailPresenter({
             testID="recipe-detail"
           />
 
-          <SectionEyebrow>Ingredients</SectionEyebrow>
+          <SectionEyebrow>{t("fuel:recipe.detail.ingredients")}</SectionEyebrow>
           {ingredients.length === 0 ? (
             <Text
               fontFamily="$body"
@@ -179,7 +185,7 @@ export function RecipeDetailPresenter({
               color="$text3"
               marginTop={12}
             >
-              No ingredients listed.
+              {t("fuel:recipe.detail.noIngredients")}
             </Text>
           ) : (
             ingredients.map((ing) => (
@@ -196,7 +202,9 @@ export function RecipeDetailPresenter({
 
           {instructions ? (
             <>
-              <SectionEyebrow>Instructions</SectionEyebrow>
+              <SectionEyebrow>
+                {t("fuel:recipe.detail.instructions")}
+              </SectionEyebrow>
               <Text
                 fontFamily="$body"
                 fontSize={15}

@@ -5,6 +5,7 @@ import {
   requireAuth,
   getUser,
 } from "@persistence/api-utils/auth/supabaseAuth";
+import { exerciseLanguage, langQuery } from "../exercises/shared/langQuery";
 
 /**
  * GET /users/me/prs?limit=N — recent personal records, newest-first, joined to
@@ -28,11 +29,13 @@ export const getRecentPRsHandler = new Elysia()
         userId,
         limit,
         ctx.query.exerciseId,
+        exerciseLanguage(ctx.query.lang),
       );
       return { data: prs };
     },
     {
       query: t.Object({
+        lang: langQuery,
         limit: t.Optional(t.String()),
         order: t.Optional(t.String()),
         exerciseId: t.Optional(t.String()),

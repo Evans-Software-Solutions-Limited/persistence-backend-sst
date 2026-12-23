@@ -12,6 +12,8 @@ import {
   IconChevronD,
 } from "@/ui/components/icons";
 import { color } from "@/ui/theme/tokens";
+import { displayLocale } from "@/shared/utils";
+import { useT } from "@/ui/hooks/useT";
 import type {
   FoodMacros,
   FoodSourceKind,
@@ -76,7 +78,8 @@ const ON_BORDER = "rgba(34,211,238,0.55)";
 const ON_BG = "rgba(34,211,238,0.10)";
 const RED = "$error";
 
-const kcalText = (n: number) => Math.round(n).toLocaleString("en-GB");
+const kcalText = (n: number) =>
+  Math.round(n).toLocaleString(displayLocale("en-GB"));
 
 function SourceIcon({ kind }: { kind: FoodSourceKind }) {
   if (kind === "scanned") return <IconBarcode size={14} color="#C2C2CE" />;
@@ -260,17 +263,33 @@ export function MacroRing({
   macros: FoodMacros;
   testID: string;
 }) {
+  const t = useT();
   const segs = ringSegments(macros.carbsG, macros.fatG, macros.proteinG, 1);
   const shares = macroShares(macros.carbsG, macros.fatG, macros.proteinG);
   const ringLabel = shares
-    ? `${kcalText(macros.kcal)} kcal: carbs ${shares.carbs} percent, fat ${shares.fat} percent, protein ${shares.protein} percent`
-    : `${kcalText(macros.kcal)} kcal`;
+    ? t("fuel:food.ringLabel", {
+        kcal: kcalText(macros.kcal),
+        carbs: shares.carbs,
+        fat: shares.fat,
+        protein: shares.protein,
+      })
+    : t("fuel:unit.kcal", { number: kcalText(macros.kcal) });
   const cols = [
-    { key: "carbs", label: "Carbs", g: macros.carbsG, hex: MACRO_HEX.carbs },
-    { key: "fat", label: "Fat", g: macros.fatG, hex: MACRO_HEX.fat },
+    {
+      key: "carbs",
+      label: t("fuel:food.carbsShort"),
+      g: macros.carbsG,
+      hex: MACRO_HEX.carbs,
+    },
+    {
+      key: "fat",
+      label: t("fuel:macro.fat"),
+      g: macros.fatG,
+      hex: MACRO_HEX.fat,
+    },
     {
       key: "protein",
-      label: "Protein",
+      label: t("fuel:macro.protein"),
       g: macros.proteinG,
       hex: MACRO_HEX.protein,
     },
@@ -336,7 +355,7 @@ export function MacroRing({
             letterSpacing={1.4}
             color="$text3"
           >
-            KCAL
+            {t("fuel:food.kcalCaps")}
           </Text>
         </View>
       </View>
@@ -369,7 +388,7 @@ export function MacroRing({
                 fontWeight="500"
                 color="$text3"
               >
-                g
+                {t("fuel:food.gramSymbol")}
               </Text>
             </Text>
             <Text
@@ -379,7 +398,7 @@ export function MacroRing({
               fontWeight="500"
               color="$text3"
             >
-              {shares ? `${shares[c.key]}%` : "—"}
+              {shares ? t("fuel:food.percent", { number: shares[c.key] }) : "—"}
             </Text>
           </View>
         ))}
@@ -401,13 +420,30 @@ function Facts({
   per100Unit: string;
   testID: string;
 }) {
+  const t = useT();
   const [showPer100, setShowPer100] = useState(false);
   const shown = showPer100 && per100 ? per100 : macros;
   const rows = [
-    { l: "Energy", v: `${kcalText(shown.kcal)} kcal` },
-    { l: "Fat", v: `${formatGrams(shown.fatG)} g` },
-    { l: "Carbohydrate", v: `${formatGrams(shown.carbsG)} g` },
-    { l: "Protein", v: `${formatGrams(shown.proteinG)} g` },
+    {
+      key: "energy",
+      l: t("fuel:food.energy"),
+      v: t("fuel:unit.kcal", { number: kcalText(shown.kcal) }),
+    },
+    {
+      key: "fat",
+      l: t("fuel:macro.fat"),
+      v: t("fuel:unit.gramsSpaced", { number: formatGrams(shown.fatG) }),
+    },
+    {
+      key: "carbohydrate",
+      l: t("fuel:food.carbohydrate"),
+      v: t("fuel:unit.gramsSpaced", { number: formatGrams(shown.carbsG) }),
+    },
+    {
+      key: "protein",
+      l: t("fuel:macro.protein"),
+      v: t("fuel:unit.gramsSpaced", { number: formatGrams(shown.proteinG) }),
+    },
   ];
   return (
     <View testID={`${testID}-facts`}>
@@ -427,8 +463,8 @@ function Facts({
           testID={`${testID}-facts-for`}
         >
           {showPer100 && per100
-            ? `Nutrition facts · per 100 ${per100Unit}`
-            : `Nutrition facts · for ${factsFor}`}
+            ? t("fuel:food.factsPer100", { unit: per100Unit })
+            : t("fuel:food.factsFor", { amount: factsFor })}
         </Text>
         {per100 ? (
           <Pressable
@@ -444,14 +480,16 @@ function Facts({
               fontWeight="500"
               color={CYAN}
             >
-              {showPer100 ? `For ${factsFor}` : `Per 100 ${per100Unit}`}
+              {showPer100
+                ? t("fuel:food.forAmount", { amount: factsFor })
+                : t("fuel:food.per100", { unit: per100Unit })}
             </Text>
           </Pressable>
         ) : null}
       </View>
       {rows.map((r) => (
         <View
-          key={r.l}
+          key={r.key}
           flexDirection="row"
           justifyContent="space-between"
           paddingVertical={7}
@@ -473,7 +511,7 @@ function Facts({
             lineHeight={18}
             fontWeight="500"
             color="$text"
-            testID={`${testID}-fact-${r.l.toLowerCase()}`}
+            testID={`${testID}-fact-${r.key}`}
           >
             {r.v}
           </Text>
@@ -507,6 +545,7 @@ export function FoodViewPresenter({
   canConfirm,
   testID = "food-view",
 }: FoodViewProps) {
+  const t = useT();
   const servingLabel =
     servings.find((s) => s.key === servingKey)?.label ??
     servings[0]?.label ??
@@ -573,7 +612,7 @@ export function FoodViewPresenter({
 
       <View>
         <SelectField
-          label="Serving size"
+          label={t("fuel:food.serving")}
           value={servingLabel}
           choices={servings}
           selectedKey={servingKey}
@@ -582,14 +621,14 @@ export function FoodViewPresenter({
         />
         <FieldRow>
           <Text fontFamily="$body" fontSize={15} fontWeight="500" color="$text">
-            Amount{" "}
+            {t("fuel:food.amount")}{" "}
             <Text
               fontFamily="$body"
               fontSize={11.5}
               fontWeight="400"
               color="$text3"
             >
-              type any amount
+              {t("fuel:food.typeAnyAmount")}
             </Text>
           </Text>
           <View
@@ -611,7 +650,9 @@ export function FoodViewPresenter({
               keyboardType="decimal-pad"
               selectTextOnFocus
               maxLength={7}
-              accessibilityLabel={`Amount, in ${servingLabel}`}
+              accessibilityLabel={t("fuel:food.amountLabel", {
+                serving: servingLabel,
+              })}
               testID={`${testID}-amount`}
               style={{
                 width: 56,
@@ -636,7 +677,7 @@ export function FoodViewPresenter({
           </View>
         </FieldRow>
         <SelectField
-          label="Meal"
+          label={t("fuel:food.meal")}
           value={mealLabel}
           choices={meals}
           selectedKey={mealKey}
@@ -686,6 +727,7 @@ export function FoodViewLogActions({
   onQuickLog: () => void;
   testID?: string;
 }) {
+  const t = useT();
   return (
     <View gap={4}>
       <Btn
@@ -715,7 +757,7 @@ export function FoodViewLogActions({
       >
         <IconCamera size={14} color={CYAN} />
         <Text fontFamily="$body" fontSize={12} fontWeight="600" color={CYAN}>
-          Numbers wrong? Quick log from the label
+          {t("fuel:food.numbersWrong")}
         </Text>
       </Pressable>
     </View>
@@ -732,6 +774,7 @@ export function FoodViewRemoveAction({
   onRemove: () => void;
   testID?: string;
 }) {
+  const t = useT();
   return (
     <Pressable
       onPress={onRemove}
@@ -748,7 +791,7 @@ export function FoodViewRemoveAction({
       })}
     >
       <Text fontFamily="$body" fontSize={15} fontWeight="600" color={RED}>
-        {`Remove from ${mealLabel}`}
+        {t("fuel:food.removeFrom", { meal: mealLabel })}
       </Text>
     </Pressable>
   );

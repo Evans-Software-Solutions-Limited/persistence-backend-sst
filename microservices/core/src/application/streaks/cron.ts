@@ -22,6 +22,7 @@ import {
   periodsBetween,
   type Period,
 } from "./period";
+import { notice } from "../notifications/text/notificationText";
 import type { StreakNotifier } from "./engine";
 
 export interface StreakCronDataPort {
@@ -152,11 +153,7 @@ export async function streakCron(
           await deps.notifier.notify({
             userId: streak.userId,
             type: "freeze_token_applied",
-            title: "Streak protected",
-            message:
-              missed === 1
-                ? "You missed a period, so a freeze token kept your streak alive."
-                : `You missed ${missed} periods, so ${missed} freeze tokens kept your streak alive.`,
+            ...notice("streakProtected", { periods: missed }),
             data: {
               streakType: streak.streakType,
               streakId: streak.id,

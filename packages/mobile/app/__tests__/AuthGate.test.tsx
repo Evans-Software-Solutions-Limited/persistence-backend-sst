@@ -137,6 +137,10 @@ const mockUseAccountLanguage = jest.fn();
 jest.mock("../../src/ui/hooks/useAccountLanguage", () => ({
   useAccountLanguage: () => mockUseAccountLanguage(),
 }));
+// Same rationale; covered in src/ui/hooks/__tests__/useFoodMarketDefault.test.tsx.
+jest.mock("../../src/ui/hooks/useFoodMarketDefault", () => ({
+  useFoodMarketDefault: jest.fn(),
+}));
 
 // Mock useActiveWorkoutRehydration — the real hook calls useAdapters/useAuth
 // (05-active-session) and throws without an AdapterProvider in scope. Same

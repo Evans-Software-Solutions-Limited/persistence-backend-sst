@@ -1,3 +1,5 @@
+import { currentLanguage } from "@persistence/i18n";
+import { displayLocale } from "@/shared/utils/locale";
 import type {
   PendingProgressPhotoSet,
   ProgressPhotoPose,
@@ -248,6 +250,13 @@ const MONTHS = [
 /** `2026-10-25` → "25 Oct" (with the year: "25 Oct 2026"). */
 export function photoDateLabel(takenOn: string, withYear = false): string {
   const [y, m, d] = takenOn.split("-").map(Number);
+  if (currentLanguage() !== "en") {
+    return new Date(y!, (m ?? 1) - 1, d).toLocaleDateString(displayLocale(), {
+      day: "numeric",
+      month: "short",
+      ...(withYear ? { year: "numeric" } : {}),
+    });
+  }
   const label = `${d} ${MONTHS[(m ?? 1) - 1]}`;
   return withYear ? `${label} ${y}` : label;
 }

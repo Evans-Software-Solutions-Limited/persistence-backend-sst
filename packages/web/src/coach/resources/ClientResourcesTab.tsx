@@ -1,4 +1,5 @@
 import { useRef } from "react";
+import { useT } from "@/lib/useT";
 import type { ClientResource, CoachResource } from "../api/types";
 import { openedLabel, resourceMeta, sharedLine } from "../lib/resources";
 import {
@@ -56,27 +57,32 @@ export interface ClientResourcesTabProps {
 }
 
 export function ClientResourcesTab(p: ClientResourcesTabProps) {
+  const t = useT();
   const search = useRef<HTMLInputElement>(null);
   const n = p.selected.length;
   return (
     <>
       {p.offlineAsOf !== null && (
         <OfflineBanner
-          subject={`${p.clientFirst}'s resources`}
+          subject={t("webCoachTools:clientResources.offlineSubject", {
+            name: p.clientFirst,
+          })}
           asOf={p.offlineAsOf}
         />
       )}
       {p.resourcesOff && (
         <Notice tone="info">
-          Resources are switched off for {p.clientFirst} in Settings, so{" "}
-          {p.clientFirst} can't see these and you can't share more. You can
-          still remove them.
+          {t("webCoachTools:clientResources.off", { name: p.clientFirst })}
         </Notice>
       )}
       {p.notice && <Notice tone="info">{p.notice}</Notice>}
       {p.error && <Notice tone="error">{p.error}</Notice>}
       <div className="resources-grid">
-        <section aria-label={`${p.clientFirst}'s resources`}>
+        <section
+          aria-label={t("webCoachTools:clientResources.sectionLabel", {
+            name: p.clientFirst,
+          })}
+        >
           <div
             style={{
               display: "flex",
@@ -86,7 +92,10 @@ export function ClientResourcesTab(p: ClientResourcesTabProps) {
             }}
           >
             <span className="eb" style={{ flex: 1 }}>
-              {p.clientFirst} has {p.assigned.length}
+              {t("webCoachTools:clientResources.has", {
+                name: p.clientFirst,
+                number: p.assigned.length,
+              })}
             </span>
             <button
               type="button"
@@ -94,13 +103,14 @@ export function ClientResourcesTab(p: ClientResourcesTabProps) {
               onClick={() => search.current?.focus()}
             >
               <IconPlus size={16} />
-              Add resources
+              {t("webCoachTools:clientResources.addResources")}
             </button>
           </div>
           {p.assigned.length === 0 && (
             <p className="hint">
-              Nothing shared with {p.clientFirst} yet. Add something from your
-              Library, or upload a file or a link.
+              {t("webCoachTools:clientResources.nothingShared", {
+                name: p.clientFirst,
+              })}
             </p>
           )}
           {/* C3.7a: a neutral "Opened", an amber "Not opened" and a chevron;
@@ -130,20 +140,28 @@ export function ClientResourcesTab(p: ClientResourcesTabProps) {
         </section>
 
         <section
-          aria-label={`Add resources for ${p.clientFirst}`}
+          aria-label={t("webCoachTools:clientResources.addFor", {
+            name: p.clientFirst,
+          })}
           className="sec-block"
         >
           <p className="eb" style={{ margin: "0 0 10px" }}>
-            Add resources for {p.clientFirst}
+            {t("webCoachTools:clientResources.addFor", {
+              name: p.clientFirst,
+            })}
           </p>
           <label className="search-field">
             <IconSearch size={16} />
-            <span className="sr-only">Search your resources</span>
+            <span className="sr-only">
+              {t("webCoachTools:clientResources.searchLabel")}
+            </span>
             <input
               ref={search}
               type="search"
               className="fld"
-              placeholder={`Search your ${p.libraryCount} resources`}
+              placeholder={t("webCoachTools:clientResources.searchCount", {
+                count: p.libraryCount,
+              })}
               value={p.query}
               onChange={(e) => p.onQuery(e.target.value)}
             />
@@ -151,10 +169,12 @@ export function ClientResourcesTab(p: ClientResourcesTabProps) {
           {p.candidates.length === 0 && (
             <p className="hint">
               {p.libraryCount === 0
-                ? "Your Library has no resources yet. Upload a file or add a link."
+                ? t("webCoachTools:clientResources.libraryEmpty")
                 : p.query.trim()
-                  ? "Nothing matches that search."
-                  : `${p.clientFirst} already has everything in your Library.`}
+                  ? t("webCoachTools:clientResources.noMatch")
+                  : t("webCoachTools:clientResources.hasEverything", {
+                      name: p.clientFirst,
+                    })}
             </p>
           )}
           {p.candidates.map((r) => {
@@ -188,7 +208,7 @@ export function ClientResourcesTab(p: ClientResourcesTabProps) {
               disabled={p.busy}
             >
               <IconUpload size={16} />
-              Upload new
+              {t("webCoachTools:clientResources.uploadNew")}
             </button>
             <button
               type="button"
@@ -197,7 +217,7 @@ export function ClientResourcesTab(p: ClientResourcesTabProps) {
               disabled={p.busy}
             >
               <IconLink size={16} />
-              Link
+              {t("webCoachTools:clientResources.link")}
             </button>
             <span style={{ flex: 1 }} />
             <button
@@ -207,16 +227,21 @@ export function ClientResourcesTab(p: ClientResourcesTabProps) {
               onClick={p.onAdd}
             >
               {n === 0
-                ? `Add for ${p.clientFirst}`
-                : `Add ${n} for ${p.clientFirst}`}
+                ? t("webCoachTools:clientResources.addName", {
+                    name: p.clientFirst,
+                  })
+                : t("webCoachTools:clientResources.addNumber", {
+                    number: n,
+                    name: p.clientFirst,
+                  })}
             </button>
           </div>
           <span className="hint" style={{ display: "block", marginTop: 10 }}>
-            Uploads go to your Library too, so you can share them again.
+            {t("webCoachTools:clientResources.uploadsHint")}
           </span>
           {p.offline && (
             <span className="hint" style={{ display: "block", marginTop: 4 }}>
-              Sharing and uploads need a connection.
+              {t("webCoachTools:clientResources.needConnection")}
             </span>
           )}
         </section>
@@ -230,8 +255,9 @@ export function ClientResourcesTab(p: ClientResourcesTabProps) {
             {sharedLine(p.confirmRemove)} · {openedLabel(p.confirmRemove)}
           </p>
           <p className="sub">
-            Remove it and {p.clientFirst} won't see it any more. It stays in
-            your Library.
+            {t("webCoachTools:clientResources.removeBody", {
+              name: p.clientFirst,
+            })}
           </p>
           <div
             style={{
@@ -246,7 +272,7 @@ export function ClientResourcesTab(p: ClientResourcesTabProps) {
               className="btn sm ghost"
               onClick={p.onCancelRemove}
             >
-              Keep
+              {t("webCoachTools:resources.keep")}
             </button>
             <button
               type="button"
@@ -254,7 +280,9 @@ export function ClientResourcesTab(p: ClientResourcesTabProps) {
               disabled={p.busy}
               onClick={p.onConfirmRemove}
             >
-              Remove from {p.clientFirst}
+              {t("webCoachTools:clientResources.removeFrom", {
+                name: p.clientFirst,
+              })}
             </button>
           </div>
         </Dialog>

@@ -29,7 +29,7 @@ export const exercisesGetHandler = new Elysia()
 
       if (!exercise) {
         ctx.set.status = 404;
-        return { error: "Exercise not found" };
+        return { code: "exercise_not_found", error: "Exercise not found" };
       }
 
       return { data: exercise };

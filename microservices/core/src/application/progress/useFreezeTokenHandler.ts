@@ -41,7 +41,10 @@ export const useFreezeTokenHandler = new Elysia()
             );
       if (!updated) {
         ctx.set.status = 400;
-        return { error: "No freeze token available for this streak" };
+        return {
+          code: "no_freeze_token",
+          error: "No freeze token available for this streak",
+        };
       }
       return { data: updated };
     },

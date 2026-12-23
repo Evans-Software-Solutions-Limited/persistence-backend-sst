@@ -1,3 +1,4 @@
+import { t } from "@persistence/i18n";
 import { router, useLocalSearchParams } from "expo-router";
 import { useCallback } from "react";
 import { Alert } from "react-native";
@@ -98,8 +99,9 @@ export function ExerciseEditorContainer() {
       const result = updateExerciseCommand({ storage }, exercise, input);
       if (!result.ok) {
         const firstFieldMessage =
-          Object.values(result.error.fields)[0] ?? "Failed to save changes";
-        Alert.alert("Invalid input", firstFieldMessage);
+          Object.values(result.error.fields)[0] ??
+          t("train:exercise.editor.failed");
+        Alert.alert(t("train:exercise.create.invalid"), firstFieldMessage);
         throw new Error(firstFieldMessage);
       }
       markChanged();

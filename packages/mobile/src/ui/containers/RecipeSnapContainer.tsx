@@ -9,14 +9,15 @@ import { useExtractRecipePhoto } from "@/ui/hooks/useExtractRecipePhoto";
 import {
   captureSnapPhoto,
   chooseAndCaptureSnapPhoto,
-  SNAP_CAMERA_UNAVAILABLE,
-  SNAP_PHOTO_UNREADABLE,
+  SNAP_CAMERA_UNAVAILABLE_KEY,
+  SNAP_PHOTO_UNREADABLE_KEY,
   type SnapCaptureResult,
 } from "@/ui/hooks/useSnapPhotoCapture";
 import {
   RecipeSnapPresenter,
   type RecipeSnapStage,
 } from "@/ui/presenters/RecipeSnapPresenter";
+import { useT } from "@/ui/hooks/useT";
 
 /**
  * <RecipeSnapContainer> — Snap-a-recipe-photo (recipes.jsx `SnapRecipePhoto`,
@@ -43,9 +44,17 @@ import {
  * Implements: specs/milestones (Recipes AI PR3 brief) § F. Snap-a-recipe-photo
  */
 
+/** The error stage's messages, held as keys so they follow the language. */
+type SnapErrorKey =
+  | typeof SNAP_CAMERA_UNAVAILABLE_KEY
+  | typeof SNAP_PHOTO_UNREADABLE_KEY
+  | "fuel:recipeSnap.offline"
+  | "fuel:recipeSnap.noRecipe"
+  | "fuel:recipeSnap.limit"
+  | "fuel:recipeSnap.failed";
+
 /** Same copy the presenter's offline state shows. */
-const OFFLINE =
-  "Snap needs a connection — try again once you’re back online, or enter the recipe manually.";
+const OFFLINE = "fuel:recipeSnap.offline";
 
 function stageFor(start: SnapStart | null): RecipeSnapStage {
   if (start?.kind === "photo") return "extracting";
@@ -53,13 +62,14 @@ function stageFor(start: SnapStart | null): RecipeSnapStage {
   return "error";
 }
 
-function errorFor(start: SnapStart | null): string | null {
-  if (start?.kind === "cameraUnavailable") return SNAP_CAMERA_UNAVAILABLE;
-  if (start?.kind === "photoUnreadable") return SNAP_PHOTO_UNREADABLE;
+function errorFor(start: SnapStart | null): SnapErrorKey | null {
+  if (start?.kind === "cameraUnavailable") return SNAP_CAMERA_UNAVAILABLE_KEY;
+  if (start?.kind === "photoUnreadable") return SNAP_PHOTO_UNREADABLE_KEY;
   return null;
 }
 
 export function RecipeSnapContainer() {
+  const t = useT();
   const online = useOnlineStatus();
   const aiGate = useNutritionAiGate();
   const setSeed = useRecipeDraft((s) => s.setSeed);
@@ -70,7 +80,7 @@ export function RecipeSnapContainer() {
   const [stage, setStage] = useState<RecipeSnapStage>(() =>
     stageFor(initialStart),
   );
-  const [errorMessage, setErrorMessage] = useState<string | null>(() =>
+  const [errorKey, setErrorMessage] = useState<SnapErrorKey | null>(() =>
     errorFor(initialStart),
   );
   // Retained so "Retry" can re-send the same photo without recapturing.
@@ -110,15 +120,11 @@ export function RecipeSnapContainer() {
         return;
       }
       if (result.status === "unreadable") {
-        setErrorMessage(
-          "Couldn't read a recipe in that photo — try a clearer shot or enter it manually.",
-        );
+        setErrorMessage("fuel:recipeSnap.noRecipe");
       } else if (result.status === "limit") {
-        setErrorMessage(
-          "Daily AI limit reached — it resets tomorrow. Enter the recipe manually instead.",
-        );
+        setErrorMessage("fuel:recipeSnap.limit");
       } else {
-        setErrorMessage("Couldn't read this photo — try again.");
+        setErrorMessage("fuel:recipeSnap.failed");
       }
       setStage("error");
     },
@@ -155,8 +161,8 @@ export function RecipeSnapContainer() {
       }
       setErrorMessage(
         result.status === "cameraUnavailable"
-          ? SNAP_CAMERA_UNAVAILABLE
-          : SNAP_PHOTO_UNREADABLE,
+          ? SNAP_CAMERA_UNAVAILABLE_KEY
+          : SNAP_PHOTO_UNREADABLE_KEY,
       );
       setStage("error");
     },
@@ -210,7 +216,7 @@ export function RecipeSnapContainer() {
       onPickFromLibrary={() =>
         void captureInScreen(() => captureSnapPhoto("library"))
       }
-      errorMessage={errorMessage}
+      errorMessage={errorKey === null ? null : t(errorKey)}
       onRetry={onRetry}
       onChooseAnother={() => void onChooseAnother()}
       onBack={onBack}

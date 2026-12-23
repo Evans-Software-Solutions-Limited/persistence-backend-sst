@@ -125,10 +125,12 @@ describe("coachMessageNotice", () => {
     expect(coachMessageText("Ellie", 1)).toEqual({
       title: "Ellie sent you a message",
       message: "Tap to read.",
+      template: { key: "coachMessage", params: { coach: "Ellie", count: 1 } },
     });
     expect(coachMessageText("  ", 4)).toEqual({
       title: "Your coach sent you a message",
       message: "4 new messages. Tap to read.",
+      template: { key: "coachMessage", params: { coach: null, count: 4 } },
     });
     expect(coachThreadDeepLink("coach-a b")).toBe("/(app)/chat/coach-a%20b");
   });

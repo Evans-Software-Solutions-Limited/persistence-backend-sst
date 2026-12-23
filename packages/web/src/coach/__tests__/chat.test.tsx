@@ -21,7 +21,7 @@ import {
 import { ThreadView } from "../chat/ThreadView";
 import {
   composerNotice,
-  LEAVE_DRAFT,
+  leaveDraft,
   linkHref,
   type ChatMessage,
   type ThreadSummary,
@@ -401,7 +401,7 @@ describe("Messages (C6a)", () => {
       fireEvent.change(box, { target: { value: "Here's the drill" } });
       confirm.mockReturnValueOnce(false);
       expect(fireEvent.click(resource())).toBe(false); // default prevented
-      expect(confirm).toHaveBeenLastCalledWith(LEAVE_DRAFT);
+      expect(confirm).toHaveBeenLastCalledWith(leaveDraft());
       expect(box.value).toBe("Here's the drill");
       // Round 3: Cmd-, Ctrl-, Shift-, Alt- and non-left clicks open a new
       // tab (nothing is lost): no prompt, and the default is not prevented.
@@ -420,7 +420,7 @@ describe("Messages (C6a)", () => {
       // A plain left click with the draft still asks.
       confirm.mockReturnValueOnce(false);
       expect(fireEvent.click(resource(), { button: 0 })).toBe(false);
-      expect(confirm).toHaveBeenCalledWith(LEAVE_DRAFT);
+      expect(confirm).toHaveBeenCalledWith(leaveDraft());
       confirm.mockClear();
       // A photo alone is a draft too.
       fireEvent.change(box, { target: { value: "" } });

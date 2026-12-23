@@ -7,8 +7,10 @@ import type {
   FormTrigger,
   RuleFields,
 } from "@/domain/models/coachForms";
+import { TRIGGER_LABELS } from "@/domain/services/coachForms.service";
 import { FieldLabel, ListRow, OfflineNote, SegRow } from "./kit";
 import { RuleFieldsPresenter } from "./RuleFieldsPresenter";
+import { useT } from "@/ui/hooks/useT";
 
 /**
  * C10j — set a form up for one client (from C3.3b "Sent to"): When (once /
@@ -36,11 +38,12 @@ export type ClientSetupSheetPresenterProps = {
 };
 
 export function ClientSetupSheetPresenter(p: ClientSetupSheetPresenterProps) {
+  const t = useT();
   return (
     <BottomSheet
       visible={p.visible}
       onClose={p.onClose}
-      eyebrow={`For ${p.firstName} only`}
+      eyebrow={t("coachTools:setup.only", { name: p.firstName })}
       title={p.formTitle}
       accent="trainer"
       height="tall"
@@ -67,7 +70,9 @@ export function ClientSetupSheetPresenter(p: ClientSetupSheetPresenterProps) {
                 fontSize={14}
                 color="$text"
               >
-                {p.paused ? "Resume" : "Pause"}
+                {p.paused
+                  ? t("coachTools:setup.resume")
+                  : t("coachTools:setup.pause")}
               </Text>
             </View>
           </Pressable>
@@ -91,7 +96,7 @@ export function ClientSetupSheetPresenter(p: ClientSetupSheetPresenterProps) {
                 fontSize={14}
                 color="#FCA5A5"
               >
-                Stop
+                {t("coachTools:setup.stop")}
               </Text>
             </View>
           </Pressable>
@@ -105,7 +110,7 @@ export function ClientSetupSheetPresenter(p: ClientSetupSheetPresenterProps) {
               onPress={p.onSave}
               testID="client-setup-save"
             >
-              Save
+              {t("coachTools:common.save")}
             </Btn>
           </View>
         </View>
@@ -122,13 +127,13 @@ export function ClientSetupSheetPresenter(p: ClientSetupSheetPresenterProps) {
       {p.offline ? <OfflineNote testID="client-setup-offline" /> : null}
       {p.clientTrigger ? (
         <>
-          <FieldLabel>When</FieldLabel>
+          <FieldLabel>{t("coachTools:send.when")}</FieldLabel>
           <SegRow<ClientTrigger>
-            label="When"
+            label={t("coachTools:send.when")}
             options={[
-              { value: "once", label: "Once" },
-              { value: "weekly", label: "Weekly" },
-              { value: "daily", label: "Daily" },
+              { value: "once", label: TRIGGER_LABELS.once },
+              { value: "weekly", label: TRIGGER_LABELS.weekly },
+              { value: "daily", label: TRIGGER_LABELS.daily },
             ]}
             value={p.clientTrigger}
             onChange={p.onClientTrigger}
@@ -155,11 +160,12 @@ export function FormPickerSheetPresenter(p: {
   onPick: (formId: string) => void;
   onNewForm: () => void;
 }) {
+  const t = useT();
   return (
     <BottomSheet
       visible={p.visible}
       onClose={p.onClose}
-      title={`Send a form to ${p.firstName}`}
+      title={t("coachTools:checkIns.sendTo", { name: p.firstName })}
       accent="trainer"
       testID="form-picker-sheet"
     >
@@ -170,7 +176,7 @@ export function FormPickerSheetPresenter(p: {
           color="$text3"
           testID="form-picker-empty"
         >
-          Your library has no forms yet.
+          {t("coachTools:setup.noForms")}
         </Text>
       ) : (
         p.forms.map((f) => (
@@ -191,7 +197,7 @@ export function FormPickerSheetPresenter(p: {
           onPress={p.onNewForm}
           testID="form-picker-new"
         >
-          New form
+          {t("coachTools:forms.newForm")}
         </Btn>
       </View>
     </BottomSheet>

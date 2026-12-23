@@ -1,3 +1,4 @@
+import { answerLanguageFor } from "../../ai/answerLanguage";
 import { AiUsageMeter } from "../../ai/provider/aiUsageMeter";
 import { AI_BUDGET_EXHAUSTED_BODY, hasAiBudget } from "../../ai/aiBudget";
 import Elysia, { t } from "elysia";
@@ -231,7 +232,10 @@ export const aiEquipmentScanHandler = new Elysia()
           return body;
         }
 
-        const equipmentTypes = await ctx.ExerciseRepository.getEquipmentTypes();
+        const [equipmentTypes, answerLanguage] = await Promise.all([
+          ctx.ExerciseRepository.getEquipmentTypes(),
+          answerLanguageFor(userId),
+        ]);
 
         // `Bodyweight` is withheld from the model and injected below (T-E1.7).
         const bodyweight = equipmentTypes.find(
@@ -262,6 +266,7 @@ export const aiEquipmentScanHandler = new Elysia()
             imageBase64,
             mediaType,
             catalogue,
+            ...answerLanguage,
           }),
         );
 

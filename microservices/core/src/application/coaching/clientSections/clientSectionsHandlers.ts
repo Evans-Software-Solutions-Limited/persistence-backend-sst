@@ -4,6 +4,7 @@ import {
   getUser,
   requireAuth,
 } from "@persistence/api-utils/auth/supabaseAuth";
+import { exerciseLanguage, langQuery } from "../../exercises/shared/langQuery";
 import { resolveCoachScope } from "../../relationships/resolveCoachScope";
 import {
   habitCategoryShared,
@@ -84,9 +85,10 @@ export const trainingWeekHandler = authed().get(
     const now = new Date();
     const { timezone } = await repo.profileBasics(clientId);
     const window = lastSevenDays(now, timezone);
+    const language = exerciseLanguage(ctx.query.lang);
     const [sessions, records] = await Promise.all([
-      repo.sessions(clientId, timezone, window.from, window.to),
-      repo.records(clientId, timezone, window.from, window.to),
+      repo.sessions(clientId, timezone, window.from, window.to, language),
+      repo.records(clientId, timezone, window.from, window.to, language),
     ]);
     const programmeSlots = await new ClientSectionsRepository().programmeSlots(
       trainerId,
@@ -105,7 +107,7 @@ export const trainingWeekHandler = authed().get(
       }),
     };
   },
-  { params },
+  { params, query: t.Object({ lang: langQuery }) },
 );
 
 /**

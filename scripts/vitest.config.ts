@@ -20,6 +20,7 @@ export default defineConfig({
         "codemod-tokens.ts",
         "ai-cost-model.ts",
         "ai-eval/score.ts",
+        "translation-eval/score.ts",
       ],
       exclude: ["node_modules", "**/*.test.ts", "**/vitest.config.ts"],
       thresholds: {

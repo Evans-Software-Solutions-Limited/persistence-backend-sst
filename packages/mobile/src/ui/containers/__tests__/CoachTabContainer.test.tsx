@@ -478,6 +478,21 @@ describe("CoachTabContainer — forms (PER-130, C10p/q/r)", () => {
     expect(utils.queryByTestId("coach-form-card-d")).toBeNull();
   });
 
+  it("form cards follow a language change while Plan is open (PER-246)", async () => {
+    const utils = setup({ server: [ELLIE], requests: [formRequest("a")] });
+    await act(async () => {});
+    expect(utils.getAllByText(/No due date/).length).toBeGreaterThan(0);
+    try {
+      await act(async () => setCurrentLanguage("de"));
+      expect(utils.queryByText(/No due date/)).toBeNull();
+      expect(
+        utils.getAllByText(/Kein Fälligkeitsdatum/).length,
+      ).toBeGreaterThan(0);
+    } finally {
+      await act(async () => setCurrentLanguage("en"));
+    }
+  });
+
   it("online with nothing waiting: no offline note", async () => {
     const utils = setup({ server: [ELLIE], requests: [formRequest("a")] });
     await act(async () => {});

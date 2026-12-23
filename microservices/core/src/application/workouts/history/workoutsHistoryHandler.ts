@@ -32,7 +32,7 @@ export const workoutsHistoryHandler = new Elysia()
       const workout = await ctx.WorkoutRepository.getById(id, userId);
       if (!workout) {
         ctx.set.status = 404;
-        return { error: "Workout not found" };
+        return { code: "workout_not_found", error: "Workout not found" };
       }
       if (workout.variationKind === "loadout") {
         const verdict = await assertEntitlement(userId, "loadout");
@@ -43,7 +43,7 @@ export const workoutsHistoryHandler = new Elysia()
 
       if (!history) {
         ctx.set.status = 404;
-        return { error: "Workout not found" };
+        return { code: "workout_not_found", error: "Workout not found" };
       }
 
       return { data: history };

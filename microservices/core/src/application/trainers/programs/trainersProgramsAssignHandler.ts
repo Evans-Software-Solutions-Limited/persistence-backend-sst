@@ -49,7 +49,7 @@ export const trainersProgramsAssignHandler = new Elysia()
 
       if (!(await ctx.TrainerRepository.isTrainer(userId))) {
         ctx.set.status = 403;
-        return { message: "Forbidden" };
+        return { code: "forbidden", message: "Forbidden" };
       }
       if (!(await hasActiveRelationship(userId, ctx.body.clientId))) {
         ctx.set.status = 403;
@@ -108,8 +108,7 @@ export const trainersProgramsAssignHandler = new Elysia()
         // "programme_assigned" type would need its own enum migration for
         // no behavioural gain (this IS a workout-assignment notification).
         type: "workout_assigned",
-        title: "New programme from your coach",
-        buildMessage: (coachName) => `${coachName} assigned you a programme`,
+        action: "programmeAssigned",
         // No athlete-facing programme detail route exists yet (`/programs`
         // and `/programs/:id` are coach-only, per app/(app)/programs/*) — the
         // programme + its "Today's training" occurrences surface on Home, so

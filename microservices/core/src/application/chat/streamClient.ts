@@ -1,3 +1,4 @@
+import { type TranslationKeys, translationKeys } from "./messageTranslation";
 import { signHs256Jwt } from "@persistence/api-utils/jwt";
 
 /**
@@ -142,6 +143,24 @@ export interface StreamUser {
   id: string;
   name?: string;
   image?: string;
+  /** Only ever set for someone who reads German: picks the push's words. */
+  reads_german?: true;
+}
+
+/** The parts of a stored message that translating it needs (PER-246). */
+export interface StreamMessage {
+  id: string;
+  /** `regular` and `reply` are written by people. */
+  type: string;
+  text: string;
+  senderId: string;
+  channelType: string;
+  channelId: string;
+  deleted: boolean;
+  /** Only its sender sees it (Stream moderation). */
+  shadowed: boolean;
+  /** Custom data as stored; the sender can write it too. */
+  translation: unknown;
 }
 
 export type FetchLike = (
@@ -163,6 +182,11 @@ export class StreamChatClient {
 
   get apiKey(): string {
     return this.config.apiKey;
+  }
+
+  /** Signs translations saved on messages (`messageTranslation.ts`). */
+  get translationKeys(): TranslationKeys {
+    return translationKeys(this.config.apiSecret);
   }
 
   /** A 24-hour token for one Stream user. */
@@ -299,7 +323,7 @@ export class StreamChatClient {
     return "pending";
   }
 
-  /** Create or update users (`name`/`image` replace what Stream holds). */
+  /** Create or update users: this replaces everything Stream holds on them. */
   async upsertUsers(users: StreamUser[]): Promise<void> {
     if (users.length === 0) return;
     const body: Record<string, StreamUser> = {};
@@ -308,6 +332,7 @@ export class StreamChatClient {
         id: u.id,
         ...(u.name ? { name: u.name } : {}),
         ...(u.image ? { image: u.image } : {}),
+        ...(u.reads_german ? { reads_german: true as const } : {}),
       };
     }
     await this.request("POST", "/users", { users: body });
@@ -376,6 +401,61 @@ export class StreamChatClient {
       ) {
         return "duplicate";
       }
+      throw err;
+    }
+  }
+
+  /** A message as Stream has it now, or null when it doesn't exist. */
+  async getMessage(messageId: string): Promise<StreamMessage | null> {
+    let res: unknown;
+    try {
+      res = await this.request("GET", this.messagePath(messageId));
+    } catch (err) {
+      if (isNotFound(err)) return null;
+      throw err;
+    }
+    const m = (res as { message?: Record<string, unknown> } | null)?.message;
+    const senderId = (m?.user as { id?: unknown } | undefined)?.id;
+    const [channelType, channelId] =
+      typeof m?.cid === "string" ? m.cid.split(":") : [];
+    if (!m || typeof senderId !== "string" || !channelType || !channelId) {
+      return null;
+    }
+    return {
+      id: messageId,
+      type: typeof m.type === "string" ? m.type : "",
+      text: typeof m.text === "string" ? m.text : "",
+      senderId,
+      channelType,
+      channelId,
+      deleted: m.type === "deleted" || Boolean(m.deleted_at),
+      shadowed: m.shadowed === true,
+      translation: m.translation ?? null,
+    };
+  }
+
+  /**
+   * Save a translation beside a message (PER-246): only the custom field
+   * `translation` changes, and nobody gets a push. `refused` is a 400: asking
+   * again can't help. The sender can cause it, by filling Stream's 5 KB of
+   * custom data on their own message. `user_id`, not `user`: an object would replace the Stream user.
+   */
+  async saveMessageTranslation(
+    messageId: string,
+    senderId: string,
+    translation: object,
+  ): Promise<"saved" | "gone" | "refused"> {
+    try {
+      await this.request("PUT", this.messagePath(messageId), {
+        set: { translation },
+        user_id: senderId,
+        skip_push: true,
+        skip_enrich_url: true,
+      });
+      return "saved";
+    } catch (err) {
+      if (isNotFound(err)) return "gone";
+      if (err instanceof StreamApiError && err.status === 400) return "refused";
       throw err;
     }
   }
@@ -452,6 +532,10 @@ export class StreamChatClient {
       template: input.template,
       enable_push: true,
     });
+  }
+
+  private messagePath(messageId: string): string {
+    return `/messages/${encodeURIComponent(messageId)}`;
   }
 
   private channelPath(channelId: string): string {

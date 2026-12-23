@@ -14,6 +14,15 @@ import { pushToAthlete } from "../sessionNotifications";
  * This test pins that contract so a later change stays additive.
  */
 
+const SESSION = {
+  coach: "Ellie",
+  kind: "video",
+  startsAt: "2026-12-01T09:00:00.000Z",
+  timeZone: "Europe/London",
+  location: null,
+  occurrences: null,
+};
+
 function capture() {
   const sent: { userId: string; input: Record<string, unknown> }[] = [];
   const dispatcher = {
@@ -33,8 +42,7 @@ describe("coach_session push contract (PER-144, 1.2.0 safe)", () => {
       const ok = await pushToAthlete(
         dispatcher,
         "athlete-1",
-        action,
-        { title: "t", body: "b" },
+        { ...SESSION, action },
         { id: "s-1", startsAt: "2026-12-01T09:00:00.000Z", seriesId: null },
       );
       expect(ok).toBe(true);
@@ -87,8 +95,7 @@ describe("coach_session push contract (PER-144, 1.2.0 safe)", () => {
         await pushToAthlete(
           dispatcher,
           "athlete-1",
-          "booked",
-          { title: "t", body: "b" },
+          { ...SESSION, action: "booked" },
           { id: "s-1", startsAt: "2026-12-01T09:00:00.000Z", seriesId: null },
         ),
       ).toBe(false);

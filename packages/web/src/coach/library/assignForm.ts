@@ -1,4 +1,5 @@
 import { FORM_SCHEDULE_LIMITS } from "@persistence/form-limits";
+import { t } from "@persistence/i18n";
 import { Type } from "@sinclair/typebox";
 import { schemaResolver } from "@/lib/form";
 
@@ -8,8 +9,8 @@ import { schemaResolver } from "@/lib/form";
  * relationship and the programme; its refusals show per client (S10).
  */
 
-export const PICK_CLIENTS = "Pick at least one client.";
-export const PICK_CLIENT = "Pick a client.";
+export const pickClientsMessage = () => t("webCoachTools:assign.pickClients");
+export const pickClientMessage = () => t("webCoachTools:assign.pickClient");
 
 export interface AssignProgrammeValues {
   clientIds: string[];
@@ -22,7 +23,7 @@ export const assignProgrammeResolver = schemaResolver<AssignProgrammeValues>(
     clientIds: Type.Array(Type.String(), {
       minItems: 1,
       maxItems: FORM_SCHEDULE_LIMITS.maxSelectedClients,
-      errorMessage: PICK_CLIENTS,
+      errorMessage: pickClientsMessage,
     }),
     showInPlan: Type.Boolean(),
     showInLibrary: Type.Boolean(),
@@ -35,7 +36,7 @@ export interface AssignWorkoutValues {
 
 export const assignWorkoutResolver = schemaResolver<AssignWorkoutValues>(
   Type.Object({
-    clientId: Type.String({ minLength: 1, errorMessage: PICK_CLIENT }),
+    clientId: Type.String({ minLength: 1, errorMessage: pickClientMessage }),
   }),
 );
 
@@ -43,15 +44,15 @@ export const assignWorkoutResolver = schemaResolver<AssignWorkoutValues>(
 export function assignProgrammeError(code: string | null): string {
   switch (code) {
     case "already_assigned":
-      return "This client already has this programme active.";
+      return t("webCoachTools:assign.alreadyAssigned");
     case "PROGRAM_EMPTY":
-      return "Add workouts to this programme before assigning it.";
+      return t("webCoachTools:assign.programmeEmpty");
     case "not_your_client":
-      return "You can only assign programmes to your active clients.";
+      return t("webCoachTools:assign.programmesActiveOnly");
     case "not_found":
-      return "This programme no longer exists.";
+      return t("webCoachTools:assign.programmeGone");
     default:
-      return "Couldn't assign the programme. Please try again.";
+      return t("webCoachTools:assign.programmeFailed");
   }
 }
 
@@ -59,10 +60,10 @@ export function assignProgrammeError(code: string | null): string {
 export function assignWorkoutError(code: string | null): string {
   switch (code) {
     case "invalid_workout":
-      return "That workout must be your own or a public one.";
+      return t("webCoachTools:assign.workoutNotYours");
     case "not_your_client":
-      return "You can only assign workouts to your active clients.";
+      return t("webCoachTools:assign.workoutsActiveOnly");
     default:
-      return "Couldn't assign the workout. Please try again.";
+      return t("webCoachTools:assign.workoutFailed");
   }
 }

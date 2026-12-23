@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { checkRow, findClashes, type Check } from "../checks";
+import { checkRow, findClashes, isExcusable, type Check } from "../checks";
 import { englishTexts, type Texts } from "../source";
-import { english, glossary, GOOD } from "./fixtures";
+import { catalogue, english, glossary, GOOD } from "./fixtures";
 
 const texts = (over: Partial<Texts>): Texts => ({
   name: "Plank",
@@ -135,6 +135,85 @@ describe("glossary", () => {
     expect(checks(names("MetaBurn Burpee", "Stoffwechsel-Burpee"))).toEqual([
       "kept-name",
     ]);
+  });
+});
+
+describe("terms that depend on the rest of the name", () => {
+  it("wants Obergriff for a reverse-grip curl and Untergriff for the rest", () => {
+    const curl = "Reverse Grip Curl";
+    expect(names(curl, "Curl im Obergriff")).toEqual([]);
+    expect(names(curl, "Curl im Untergriff")).toMatchObject([
+      { check: "term", message: expect.stringContaining('"Obergriff"') },
+    ]);
+    const row = "Reverse-Grip Bent Over Row";
+    expect(names(row, "Rudern vorgebeugt im Untergriff")).toEqual([]);
+    expect(names(row, "Rudern vorgebeugt im Obergriff")).toMatchObject([
+      { check: "term", message: expect.stringContaining('"Untergriff"') },
+    ]);
+  });
+
+  it("asks every reverse-grip exercise for the grip its own English describes", () => {
+    const reverse = catalogue.filter((row) =>
+      /reverse[- ]grip/i.test(row.name),
+    );
+    const asked = (name: string) =>
+      names(name, "x")
+        .map((p) => p.message.match(/says "(Obergriff|Untergriff)"/)?.[1])
+        .filter(Boolean);
+    const described = reverse.flatMap((row) => {
+      const text = `${row.description} ${row.instructions}`;
+      const under = /underhand/i.test(text);
+      const over = /overhand|palms? (facing )?down/i.test(text);
+      // Some mention both, to compare the grip with the usual one, or neither.
+      return under === over
+        ? []
+        : [{ name: row.name, grip: under ? "Untergriff" : "Obergriff" }];
+    });
+    expect(new Set(described.map((row) => row.grip)).size).toBe(2);
+    expect(described.map(({ name }) => ({ name, grip: asked(name) }))).toEqual(
+      described.map(({ name, grip }) => ({ name, grip: [grip] })),
+    );
+  });
+
+  it.each(["Straight-Arm Pulldown", "Straight-Arm Rope Pull-Down"])(
+    "wants Latziehen mit gestreckten Armen, never Überzug: %s",
+    (name) => {
+      const rope = name.includes("Rope") ? " mit Seil" : "";
+      expect(names(name, `Latziehen mit gestreckten Armen${rope}`)).toEqual([]);
+      expect(
+        checks(names(name, `Überzug mit gestreckten Armen${rope}`)),
+      ).toEqual(["term"]);
+      expect(checks(names(name, `Latziehen${rope}`))).toEqual(["term"]);
+    },
+  );
+
+  it("leaves other pulldowns and pull-overs as they were", () => {
+    expect(names("Lat Pulldown", "Latzug")).toEqual([]);
+    expect(names("Dumbbell Pullover", "Überzug mit Kurzhantel")).toEqual([]);
+    expect(
+      checks(names("Dumbbell Pullover", "Latziehen mit Kurzhantel")),
+    ).toEqual(["term"]);
+  });
+});
+
+describe("spelling", () => {
+  it.each(["Halte den Ellenbogen still.", "Mach ruhig Ellenbogenkreisen."])(
+    "fails the form we don't use, in compounds too: %s",
+    (de) => {
+      expect(instructions("Keep your elbow still.", de)).toContainEqual({
+        check: "spelling",
+        field: "instructions",
+        message: 'write "Ellbogen", not "Ellenbogen"',
+      });
+    },
+  );
+
+  it("takes the agreed form, and has no exceptions", () => {
+    expect(
+      instructions("Keep your elbow still.", "Halte den Ellbogen still."),
+    ).toEqual([]);
+    expect(isExcusable("spelling")).toBe(false);
+    expect(isExcusable("shared-name")).toBe(false);
   });
 });
 

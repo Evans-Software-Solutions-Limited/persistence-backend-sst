@@ -16,6 +16,9 @@ import {
   PinnedActionBar,
   SectionEyebrow,
 } from "./fuel/FoodDetailParts";
+import { t as translate } from "@persistence/i18n";
+import { useT } from "@/ui/hooks/useT";
+import { displayDefaultName } from "@/domain/services/userMeals.service";
 
 /**
  * <MealDetailPresenter> — the saved-meal page, canvas N13 (PER-177): a 300px
@@ -64,8 +67,8 @@ export type MealDetailPresenterProps = {
 };
 
 export function mealEyebrow(foodCount: number | null): string {
-  if (!foodCount) return "Saved meal";
-  return `Saved meal · ${foodCount} food${foodCount === 1 ? "" : "s"}`;
+  if (!foodCount) return translate("fuel:meals.detail.saved");
+  return translate("fuel:meals.detail.eyebrow", { count: foodCount });
 }
 
 export function MealDetailPresenter({
@@ -87,11 +90,12 @@ export function MealDetailPresenter({
   onAddToPlan,
   testID = "meal-detail-screen",
 }: MealDetailPresenterProps) {
+  const t = useT();
   const insets = useSafeAreaInsets();
   const state = (body: ReactNode) => (
     <ScreenShell
       template="pushed"
-      title="Meal"
+      title={t("fuel:meals.detail.title")}
       onBack={onBack}
       backTestID="meal-detail-back"
       testID={testID}
@@ -111,7 +115,7 @@ export function MealDetailPresenter({
   if (error && !found) {
     return state(
       <ErrorState
-        message="Couldn't load this meal. Pull to retry."
+        message={t("fuel:meals.detail.loadFailed")}
         onRetry={onRetry}
         testID="meal-detail-error"
       />,
@@ -122,8 +126,8 @@ export function MealDetailPresenter({
     return state(
       <EmptyState
         icon={<IconClipboard size={28} color="#8A8A98" />}
-        title="Meal not found"
-        description="It may have been removed."
+        title={t("fuel:meals.detail.notFound")}
+        description={t("fuel:meals.detail.removed")}
         testID="meal-detail-not-found"
       />,
     );
@@ -132,14 +136,14 @@ export function MealDetailPresenter({
   return (
     <ScreenShell
       template="pushed"
-      title="Meal"
+      title={t("fuel:meals.detail.title")}
       onBack={onBack}
       backTestID="meal-detail-back"
       action={
         onEdit ? (
           <HeaderIconButton
             icon={IconEdit}
-            label="Edit meal"
+            label={t("fuel:meals.detail.edit")}
             onPress={onEdit}
             testID="meal-detail-edit"
           />
@@ -155,7 +159,7 @@ export function MealDetailPresenter({
         <DetailHero
           photoUrl={photoUrl}
           eyebrow={mealEyebrow(foodCount)}
-          title={name}
+          title={displayDefaultName(name)}
           testID="meal-detail"
         />
         <View paddingHorizontal={20} paddingTop={6}>
@@ -168,7 +172,9 @@ export function MealDetailPresenter({
           />
           {ingredients.length > 0 ? (
             <View testID="meal-detail-ingredients">
-              <SectionEyebrow>Ingredients</SectionEyebrow>
+              <SectionEyebrow>
+                {t("fuel:meals.detail.ingredients")}
+              </SectionEyebrow>
               {ingredients.map((ing) => (
                 <IngredientRow
                   key={ing.id}

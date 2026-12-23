@@ -6,6 +6,8 @@
  * estimation). See specs/13-nutrition-tracking/design.md and the
  * PR2_BACKEND_AI_BRIEF (Recipes AI) for the feature spec.
  */
+import type { Language } from "@persistence/i18n";
+import { answerIn } from "../../ai/answerLanguage";
 import {
   getDefaultClient,
   createWithRetry,
@@ -188,13 +190,26 @@ Call the report_recipe_macros tool with your findings. Do not respond with plain
 // ─── Public API ──────────────────────────────────────────────────────────
 
 export async function extractRecipeFromPhoto(
-  input: { imageBase64: string; mediaType: "image/jpeg" | "image/png" },
+  input: {
+    imageBase64: string;
+    mediaType: "image/jpeg" | "image/png";
+    language?: Language;
+  },
   deps: { client?: MinimalBedrockClient } = {},
 ): Promise<ExtractedRecipe> {
   const client = deps.client ?? getDefaultClient();
 
   const content: ContentBlockParam[] = [
-    { type: "text", text: RECIPE_INSTRUCTIONS },
+    {
+      type: "text",
+      text: answerIn(
+        input.language,
+        RECIPE_INSTRUCTIONS,
+        "`notes`",
+        // The rest is a transcription, whatever language the recipe is in.
+        "The title, ingredients, units and steps stay in the language they are written in.",
+      ),
+    },
     {
       type: "image",
       source: {

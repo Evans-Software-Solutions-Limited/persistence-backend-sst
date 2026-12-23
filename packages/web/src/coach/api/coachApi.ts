@@ -1,3 +1,4 @@
+import { serverErrorText, t } from "@persistence/i18n";
 import { apiBase } from "@/admin/adminApi";
 import {
   endSession,
@@ -5,6 +6,7 @@ import {
   loadSession,
   refreshStored,
 } from "./coachAuth";
+import { withLang } from "../lib/nameLanguage";
 import type { PlanTargets } from "../nutrition/nutritionTypes";
 import type {
   AcceptPreview,
@@ -74,11 +76,12 @@ export class CoachApiError extends Error {
     offline = false,
   ) {
     super(
-      typeof body?.message === "string"
-        ? body.message
-        : offline
-          ? "You're offline"
-          : `Request failed (${status})`,
+      serverErrorText(body) ??
+        (typeof body?.message === "string"
+          ? body.message
+          : offline
+            ? t("webCoach:api.offline")
+            : t("common:api.failedStatus", { status })),
     );
     this.name = "CoachApiError";
     this.status = status;
@@ -141,7 +144,7 @@ export async function coachFetch<T>(
   const token = await getAccessToken(fetchImpl);
   if (!token) {
     endSession();
-    throw new CoachApiError(401, { message: "Signed out" });
+    throw new CoachApiError(401, { message: t("webCoach:api.signedOut") });
   }
   const send = async (bearer: string): Promise<Response> => {
     try {
@@ -176,14 +179,13 @@ export async function coachFetch<T>(
     if (refreshed.kind === "unavailable") {
       throw new CoachApiError(503, {
         code: AUTH_UNAVAILABLE,
-        message:
-          "We couldn't confirm your sign-in just now. Try again in a moment.",
+        message: t("webCoach:api.signInUnconfirmed"),
       });
     }
     if (refreshed.kind === "signedOut") {
       // Refused by GoTrue (refreshStored has ended the session), or the coach
       // signed out while the refresh ran: never bring it back.
-      throw new CoachApiError(401, { message: "Signed out" });
+      throw new CoachApiError(401, { message: t("webCoach:api.signedOut") });
     }
     res = await send(refreshed.session.accessToken);
     if (res.status === 401) {
@@ -192,8 +194,7 @@ export async function coachFetch<T>(
       // a sign-out. A real revocation shows up as rejected on the next refresh.
       throw new CoachApiError(503, {
         code: AUTH_UNAVAILABLE,
-        message:
-          "We couldn't confirm your sign-in just now. Try again in a moment.",
+        message: t("webCoach:api.signInUnconfirmed"),
       });
     }
   }
@@ -594,7 +595,7 @@ export const coachApi = {
     if (!res.ok) {
       throw new CoachApiError(res.status, {
         code: "upload_failed",
-        message: "The file didn't upload. Try again.",
+        message: t("webCoach:api.uploadFailed"),
       });
     }
   },
@@ -779,7 +780,7 @@ export const coachApi = {
   workouts: async () =>
     (
       await coachFetch<{ data: WorkoutSummary[] }>(
-        "/workouts?type=mine&limit=100&ownerLibraryOnly=true",
+        withLang("/workouts?type=mine&limit=100&ownerLibraryOnly=true"),
       )
     ).data,
 

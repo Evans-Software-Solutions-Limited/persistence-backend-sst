@@ -18,6 +18,7 @@
  *       "Confirmation to save session"
  */
 
+import { t as translate } from "@persistence/i18n";
 import { ScreenShell } from "@/ui/components/ScreenShell";
 import { HeaderTextButton } from "@/ui/components/foundation/HeaderBar";
 import {
@@ -35,6 +36,7 @@ import {
 } from "react-native";
 import { KeyboardAwareScroll } from "@/ui/components/foundation/KeyboardAwareScroll";
 import { TextInput } from "@/ui/components/foundation/TextInput";
+import { useT } from "@/ui/hooks/useT";
 import { color } from "@/ui/theme/tokens";
 import { SemiCircleSlider } from "@/ui/components/workouts/SemiCircleSlider";
 
@@ -42,11 +44,11 @@ const MIN_RATING = 1;
 const MAX_RATING = 10;
 
 export const getDifficultyMessage = (rating: number): string => {
-  if (rating <= 2) return "Too Easy";
-  if (rating <= 4) return "Easy";
-  if (rating <= 6) return "Moderate";
-  if (rating <= 8) return "Hard";
-  return "Extremely Hard";
+  if (rating <= 2) return translate("train:sessionRating.tooEasy");
+  if (rating <= 4) return translate("train:sessionRating.easy");
+  if (rating <= 6) return translate("train:sessionRating.moderate");
+  if (rating <= 8) return translate("train:sessionRating.hard");
+  return translate("train:sessionRating.extremelyHard");
 };
 
 // 05.6: RPE band → design-system token mapping (design.md § WorkoutRating
@@ -95,6 +97,7 @@ export type WorkoutRatingPresenterProps = {
 };
 
 export function WorkoutRatingPresenter(props: WorkoutRatingPresenterProps) {
+  const t = useT();
   const [rating, setRating] = useState(props.initialRating ?? MIN_RATING);
   const [notes, setNotes] = useState(props.initialNotes ?? "");
   const one = props.onePhone;
@@ -113,15 +116,15 @@ export function WorkoutRatingPresenter(props: WorkoutRatingPresenterProps) {
     <ScreenShell
       template="pushed"
       topInset={Platform.OS === "android"}
-      title={one?.title ?? "Save your workout"}
+      title={one?.title ?? t("train:sessionRating.title")}
       onBack={props.onBack}
-      backLabel={one?.backLabel ?? "Back to active session"}
+      backLabel={one?.backLabel ?? t("train:sessionRating.back")}
       backTestID="workout-rating-back"
       testID="workout-rating-screen"
       action={
         one?.onSkip ? (
           <HeaderTextButton
-            label="Skip"
+            label={t("train:sessionRating.skip")}
             tone="quiet"
             onPress={one.onSkip}
             disabled={props.isLoading}
@@ -145,15 +148,17 @@ export function WorkoutRatingPresenter(props: WorkoutRatingPresenterProps) {
           <TouchableOpacity
             onPress={props.onDiscard}
             disabled={props.isLoading}
-            accessibilityLabel="Discard without saving"
+            accessibilityLabel={t("train:sessionRating.discard")}
             testID="workout-rating-discard"
             style={styles.discard}
           >
-            <Text style={{ color: color.$error }}>Discard without saving</Text>
+            <Text style={{ color: color.$error }}>
+              {t("train:sessionRating.discard")}
+            </Text>
           </TouchableOpacity>
         )}
         <Text style={styles.subtitle}>
-          {one?.subtitle ?? "Review your effort before saving."}
+          {one?.subtitle ?? t("train:sessionRating.subtitle")}
         </Text>
         {one?.badge}
 
@@ -165,7 +170,7 @@ export function WorkoutRatingPresenter(props: WorkoutRatingPresenterProps) {
             <Text
               style={{ color: color.$text, fontSize: 17, fontWeight: "600" }}
             >
-              Finishing together
+              {t("train:sessionRating.finishingTogether")}
             </Text>
             {props.group.map((member) => (
               <View
@@ -187,17 +192,18 @@ export function WorkoutRatingPresenter(props: WorkoutRatingPresenterProps) {
                 </Text>
                 <Text style={{ color: color.$text2, fontSize: 12 }}>
                   {member.own
-                    ? "Your rating below"
-                    : (one?.partnerNote ?? "Rates on their phone")}
+                    ? t("train:sessionRating.yourRating")
+                    : (one?.partnerNote ??
+                      t("train:sessionRating.ratesOnPhone"))}
                 </Text>
               </View>
             ))}
             <Text style={{ color: color.$text2, fontSize: 12 }}>
-              {one?.groupNote ?? "Everyone rates and saves their own workout."}
+              {one?.groupNote ?? t("train:sessionRating.groupNote")}
             </Text>
           </View>
         )}
-        <Text style={styles.question}>How difficult was that?</Text>
+        <Text style={styles.question}>{t("train:sessionRating.question")}</Text>
 
         <View
           style={styles.sliderContainer}
@@ -237,10 +243,12 @@ export function WorkoutRatingPresenter(props: WorkoutRatingPresenterProps) {
 
         {!one?.hideNotes && (
           <View style={styles.notesContainer}>
-            <Text style={styles.notesLabel}>Workout Notes (Optional)</Text>
+            <Text style={styles.notesLabel}>
+              {t("train:sessionRating.notesLabel")}
+            </Text>
             <TextInput
               style={styles.notesInput}
-              placeholder="Add any notes about your workout..."
+              placeholder={t("train:sessionRating.notesPlaceholder")}
               placeholderTextColor={color.$text4}
               value={notes}
               onChangeText={setNotes}
@@ -265,8 +273,8 @@ export function WorkoutRatingPresenter(props: WorkoutRatingPresenterProps) {
         >
           <Text style={styles.submitLabel}>
             {props.isLoading
-              ? "Submitting..."
-              : (one?.submitLabel ?? "Submit Workout")}
+              ? t("train:sessionRating.submitting")
+              : (one?.submitLabel ?? t("train:sessionRating.submit"))}
           </Text>
         </TouchableOpacity>
       </KeyboardAwareScroll>

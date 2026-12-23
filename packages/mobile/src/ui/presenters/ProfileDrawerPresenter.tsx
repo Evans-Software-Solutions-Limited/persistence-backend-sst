@@ -1,3 +1,4 @@
+import type { SupportedLocale } from "@/domain/models/mealprint";
 import { Text, View } from "@tamagui/core";
 import { useState } from "react";
 import { Platform, Pressable } from "react-native";
@@ -10,6 +11,7 @@ import {
   IconBell,
   IconChevronR,
   IconHealth,
+  IconBasket,
   IconLanguage,
   IconLogout,
   IconMedal,
@@ -135,6 +137,9 @@ export type ProfileDrawerPresenterProps = {
   onOpenSettings: () => void;
   /** Left out while there is only one language to choose (PER-246). */
   onOpenLanguage?: () => void;
+  foodMarket?: SupportedLocale;
+  /** Left out while the UK is the only food market to choose (PER-246). */
+  onOpenFoodMarket?: () => void;
   onDeleteAccount: () => void;
   onSignOut: () => void | Promise<void>;
 };
@@ -205,6 +210,8 @@ export function ProfileDrawerPresenter({
   onOpenNotifications,
   onOpenSettings,
   onOpenLanguage,
+  foodMarket,
+  onOpenFoodMarket,
   onDeleteAccount,
   onSignOut,
 }: ProfileDrawerPresenterProps) {
@@ -461,6 +468,19 @@ export function ProfileDrawerPresenter({
             sub={t(`language.${currentLanguage()}`)}
             onPress={onOpenLanguage}
             testID="row-language"
+          />
+        ) : null}
+        {onOpenFoodMarket ? (
+          <DrawerRow
+            icon={<IconBasket {...iconDefaults({ size: 16 })} />}
+            title={t("account:foodMarket.title")}
+            sub={t(
+              foodMarket === "de-DE"
+                ? "account:foodMarket.germany"
+                : "account:foodMarket.uk",
+            )}
+            onPress={onOpenFoodMarket}
+            testID="row-food-market"
           />
         ) : null}
       </DrawerSection>

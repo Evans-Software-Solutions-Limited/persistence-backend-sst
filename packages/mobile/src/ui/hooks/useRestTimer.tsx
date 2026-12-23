@@ -13,6 +13,7 @@
  *       specs/milestones/M3-active-session/EXECUTION_PLAN.md § 2 Commit 5
  */
 
+import { t } from "@persistence/i18n";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { NotificationsPort } from "@/domain/ports/notifications.port";
 import type { StoragePort } from "@/domain/ports/storage.port";
@@ -32,8 +33,6 @@ export type RestTimerControls = {
   skip: () => void;
   dismiss: () => void;
 };
-
-const NOTIFICATION_TITLE = "Rest complete";
 
 const computeRemaining = (
   startedAtMs: number,
@@ -228,10 +227,10 @@ export function useRestTimerWith(
           if (remaining <= 0) return;
 
           const id = await notifications.scheduleLocalNotification({
-            title: NOTIFICATION_TITLE,
+            title: t("train:session.rest.doneTitle"),
             body: exerciseName
-              ? `${exerciseName} — next set ready`
-              : "Next set ready",
+              ? t("train:session.rest.nextFor", { exercise: exerciseName })
+              : t("train:session.rest.next"),
             triggerSeconds: remaining,
           });
 
@@ -299,8 +298,8 @@ export function useRestTimerWith(
           if (remaining <= 0) return;
 
           const id = await notifications.scheduleLocalNotification({
-            title: NOTIFICATION_TITLE,
-            body: "Next set ready",
+            title: t("train:session.rest.doneTitle"),
+            body: t("train:session.rest.next"),
             triggerSeconds: remaining,
           });
           if (gen !== pendingScheduleGenRef.current) {

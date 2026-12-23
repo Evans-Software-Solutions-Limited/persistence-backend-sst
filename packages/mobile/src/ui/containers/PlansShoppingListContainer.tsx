@@ -1,6 +1,8 @@
 import { useCallback, useMemo, useState } from "react";
 import { Alert } from "react-native";
 import { router, type Href } from "expo-router";
+import { t as translate } from "@persistence/i18n";
+import { useT } from "@/ui/hooks/useT";
 import type {
   NutritionPlansCache,
   PlansShoppingAisle,
@@ -66,10 +68,15 @@ export function shoppingChips(
     if (ref.nutritionPlanId) {
       return {
         key: ref.nutritionPlanId,
-        label: names.get(ref.nutritionPlanId) ?? "Plan",
+        label:
+          names.get(ref.nutritionPlanId) ??
+          translate("train:plans.shopping.planFallback"),
       };
     }
-    return { key: `mealprint-${ref.mealPlanId}`, label: "Mealprint plan" };
+    return {
+      key: `mealprint-${ref.mealPlanId}`,
+      label: translate("train:plans.shopping.mealprintPlan"),
+    };
   });
 }
 
@@ -84,7 +91,7 @@ export function shoppingPlanRows(
     .map((p) => ({
       id: p.id,
       name: p.name,
-      sub: "Yours",
+      sub: translate("train:plans.shopping.yours"),
       fromCoach: false,
       included: isPlanInShoppingList(list, p.id),
     }));
@@ -95,7 +102,7 @@ export function shoppingPlanRows(
     .map((c) => ({
       id: c.plan.id,
       name: c.plan.name,
-      sub: `From ${c.coach.name}`,
+      sub: translate("train:plans.shopping.from", { name: c.coach.name }),
       fromCoach: true,
       included: isPlanInShoppingList(list, c.plan.id),
     }));
@@ -108,6 +115,7 @@ export function shoppingPlanRows(
  * phone, and the "+" sheet adds or takes out plans (queued when offline).
  */
 export function PlansShoppingListContainer() {
+  const t = useT();
   const shopping = usePlansShoppingList();
   const plans = useNutritionPlans();
   const online = useOnlineStatus();
@@ -141,11 +149,15 @@ export function PlansShoppingListContainer() {
 
   const chips = useMemo(
     () => (list ? shoppingChips(list, plans.cache) : []),
-    [list, plans.cache],
+    // The text is read in the language on screen.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [list, plans.cache, t],
   );
   const rows = useMemo(
     () => shoppingPlanRows(list, plans.cache),
-    [list, plans.cache],
+    // The text is read in the language on screen.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [list, plans.cache, t],
   );
   const { done, total } = shoppingProgress(list, ticked);
 
@@ -163,18 +175,18 @@ export function PlansShoppingListContainer() {
   const onClose = useCallback(() => setSheetOpen(false), []);
   const onClear = useCallback(() => {
     Alert.alert(
-      "Clear your shopping list?",
-      "Every plan comes off the list and your ticks go. Your plans stay.",
+      t("train:plans.shopping.clearTitle"),
+      t("train:plans.shopping.clearBody"),
       [
-        { text: "Cancel", style: "cancel" },
+        { text: t("cancel"), style: "cancel" },
         {
-          text: "Clear list",
+          text: t("train:plans.shopping.clear"),
           style: "destructive",
           onPress: () => void clear(),
         },
       ],
     );
-  }, [clear]);
+  }, [clear, t]);
   const onTogglePlan = useCallback(
     (planId: string, include: boolean) => {
       void setPlanIncluded(planId, include);

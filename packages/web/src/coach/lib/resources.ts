@@ -1,5 +1,7 @@
+import { t } from "@persistence/i18n";
 import { Type } from "@sinclair/typebox";
 import { schemaResolver, trimmed, type ServerFieldMap } from "@/lib/form";
+import { displayLocale, fixedNumber } from "@/lib/locale";
 import { isCoachApiError } from "../api/coachApi";
 import type { ClientResource, CoachResource } from "../api/types";
 
@@ -27,17 +29,17 @@ export const RESOURCE_FILE_ACCEPT = RESOURCE_FILE_TYPES.join(",");
 export type ResourceFilter = "all" | "file" | "link";
 
 export function typeLabel(r: Pick<CoachResource, "kind" | "mime">): string {
-  if (r.kind === "link") return "Link";
+  if (r.kind === "link") return t("webCoachTools:resources.link");
   if (r.mime === "application/pdf") return "PDF";
-  if (r.mime?.startsWith("image/")) return "Image";
-  return "File";
+  if (r.mime?.startsWith("image/")) return t("webCoachTools:resources.image");
+  return t("webCoachTools:resources.file");
 }
 
 /** "2.4 MB", "840 KB". */
 export function formatBytes(bytes: number): string {
   if (bytes >= 1024 * 1024) {
     const mb = bytes / (1024 * 1024);
-    return `${mb >= 10 ? Math.round(mb) : mb.toFixed(1)} MB`;
+    return `${mb >= 10 ? Math.round(mb) : fixedNumber(mb, 1)} MB`;
   }
   return `${Math.max(1, Math.round(bytes / 1024))} KB`;
 }
@@ -54,7 +56,9 @@ export function hostOf(url: string): string {
 /** C5b Type column: "PDF · 2.4 MB", "Image · 840 KB", "Link · studio.com". */
 export function resourceMeta(r: CoachResource): string {
   if (r.kind === "link") {
-    return r.url ? `Link · ${hostOf(r.url)}` : "Link";
+    return r.url
+      ? t("webCoachTools:resources.linkMeta", { host: hostOf(r.url) })
+      : t("webCoachTools:resources.link");
   }
   const type = typeLabel(r);
   return r.bytes ? `${type} · ${formatBytes(r.bytes)}` : type;
@@ -62,18 +66,25 @@ export function resourceMeta(r: CoachResource): string {
 
 /** "20 Oct". */
 export function dayMonth(iso: string): string {
-  const d = new Date(iso);
-  return `${d.getDate()} ${d.toLocaleString("en-GB", { month: "short" })}`;
+  return new Date(iso).toLocaleDateString(displayLocale("en-GB"), {
+    day: "numeric",
+    month: "short",
+  });
 }
 
 /** C3.7 row: "PDF · shared 20 Oct". */
 export function sharedLine(cr: ClientResource): string {
-  return `${typeLabel(cr.resource)} · shared ${dayMonth(cr.assignedAt)}`;
+  return t("webCoachTools:resources.sharedLine", {
+    type: typeLabel(cr.resource),
+    date: dayMonth(cr.assignedAt),
+  });
 }
 
 /** The C3.7 pill. The API stamps the first open only, so no count. */
 export function openedLabel(cr: Pick<ClientResource, "openedAt">): string {
-  return cr.openedAt ? "Opened" : "Not opened";
+  return cr.openedAt
+    ? t("webCoachTools:resources.opened")
+    : t("webCoachTools:resources.notOpened");
 }
 
 /** How many names the C5b "Shared with" column shows before "+N". */
@@ -89,14 +100,16 @@ export function sharedWithLabel(
   clientIds: readonly string[],
   nameOf: (clientId: string) => string | null,
 ): string {
-  if (clientIds.length === 0) return "Not shared";
+  if (clientIds.length === 0) return t("webCoachTools:say.notShared");
   const names = clientIds
     .map(nameOf)
     .filter((n): n is string => !!n)
     .slice(0, SHARED_WITH_SHOWN)
     .map(firstName);
   if (names.length === 0) {
-    return clientIds.length === 1 ? "1 client" : `${clientIds.length} clients`;
+    return t("webCoachTools:resources.clientCount", {
+      count: clientIds.length,
+    });
   }
   const more = clientIds.length - names.length;
   return more > 0 ? `${names.join(", ")} +${more}` : names.join(", ");
@@ -107,11 +120,15 @@ export function sharedWithFull(
   clientIds: readonly string[],
   nameOf: (clientId: string) => string | null,
 ): string {
-  if (clientIds.length === 0) return "Not shared yet";
+  if (clientIds.length === 0) {
+    return t("webCoachTools:resources.notSharedYet");
+  }
   const names = clientIds.map(nameOf).filter((n): n is string => !!n);
   const more = clientIds.length - names.length;
   if (names.length === 0) {
-    return clientIds.length === 1 ? "1 client" : `${clientIds.length} clients`;
+    return t("webCoachTools:resources.clientCount", {
+      count: clientIds.length,
+    });
   }
   return more > 0 ? `${names.join(", ")} +${more}` : names.join(", ");
 }
@@ -176,10 +193,10 @@ export function resourceError(
   if (isCoachApiError(e)) {
     if (e.code === "resources_off") {
       return clientFirst
-        ? `Resources are switched off for ${clientFirst}, so nothing was shared. Switch Resources on in ${clientFirst}'s Settings to share.`
-        : "Resources are switched off for one of these clients, so nothing was shared. Switch Resources on in their Settings to share.";
+        ? t("webCoachTools:resources.offNamed", { name: clientFirst })
+        : t("webCoachTools:resources.offSome");
     }
-    if (e.offline) return "You're offline. Try again when you're back online.";
+    if (e.offline) return t("webCoachTools:say.offlineRetry");
     return e.message;
   }
   return fallback;
@@ -192,19 +209,21 @@ export interface LinkFormValues {
   url: string;
 }
 
-export const TITLE_MESSAGE = `Add a name of up to ${RESOURCE_TITLE_MAX} characters.`;
-export const URL_MESSAGE = "Enter a full link starting with https://";
+// Called when a message is shown, so it is in the language in use then.
+export const titleMessage = () =>
+  t("webCoachTools:resources.titleMessage", { max: RESOURCE_TITLE_MAX });
+export const urlMessage = () => t("webCoachTools:resources.urlMessage");
 
 export const linkSchema = Type.Object({
   title: Type.String({
     minLength: 1,
     maxLength: RESOURCE_TITLE_MAX,
-    errorMessage: TITLE_MESSAGE,
+    errorMessage: titleMessage,
   }),
   url: Type.String({
     pattern: String.raw`^[Hh][Tt][Tt][Pp][Ss]://[^\s/?#]+\S*$`,
     maxLength: RESOURCE_URL_MAX,
-    errorMessage: URL_MESSAGE,
+    errorMessage: urlMessage,
   }),
 });
 
@@ -212,10 +231,10 @@ export const linkResolver = schemaResolver<LinkFormValues>(linkSchema, {
   prepare: trimmed,
 });
 
-export const LINK_SERVER_FIELDS: ServerFieldMap<LinkFormValues> = {
-  title: { field: "title", message: TITLE_MESSAGE },
-  url: { field: "url", message: URL_MESSAGE },
-};
+export const linkServerFields = (): ServerFieldMap<LinkFormValues> => ({
+  title: { field: "title", message: titleMessage() },
+  url: { field: "url", message: urlMessage() },
+});
 
 // ─── Upload (react-hook-form) ────────────────────────────────────────────────
 
@@ -224,27 +243,27 @@ export interface UploadFormValues {
   file: File | null;
 }
 
-export const FILE_MISSING = "Choose a file to upload.";
-export const FILE_TYPE_MESSAGE = "Choose a PDF, JPEG or PNG file.";
-export const FILE_SIZE_MESSAGE = "Files can be up to 25 MB.";
+export const fileMissing = () => t("webCoachTools:resources.fileMissing");
+export const fileTypeMessage = () => t("webCoachTools:resources.fileType");
+export const fileSizeMessage = () => t("webCoachTools:resources.fileSize");
 
 export const uploadSchema = Type.Object({
   title: Type.String({
     minLength: 1,
     maxLength: RESOURCE_TITLE_MAX,
-    errorMessage: TITLE_MESSAGE,
+    errorMessage: titleMessage,
   }),
   file: Type.Unknown(),
 });
 
 /** The file rules a JSON schema can't say about a `File`. */
 export function fileProblem(file: File | null): string | undefined {
-  if (!file) return FILE_MISSING;
+  if (!file) return fileMissing();
   if (!(RESOURCE_FILE_TYPES as readonly string[]).includes(file.type)) {
-    return FILE_TYPE_MESSAGE;
+    return fileTypeMessage();
   }
   if (file.size < 1 || file.size > RESOURCE_FILE_MAX_BYTES) {
-    return FILE_SIZE_MESSAGE;
+    return fileSizeMessage();
   }
   return undefined;
 }
@@ -254,9 +273,12 @@ export const uploadResolver = schemaResolver<UploadFormValues>(uploadSchema, {
   refine: (v: UploadFormValues) => ({ file: fileProblem(v.file) }),
 });
 
-export const UPLOAD_SERVER_FIELDS: ServerFieldMap<UploadFormValues> = {
-  title: { field: "title", message: TITLE_MESSAGE },
-  contentType: { field: "file", message: FILE_TYPE_MESSAGE },
-  bytes: { field: "file", message: FILE_SIZE_MESSAGE },
-  mediaId: { field: "file", message: "That upload didn't finish. Try again." },
-};
+export const uploadServerFields = (): ServerFieldMap<UploadFormValues> => ({
+  title: { field: "title", message: titleMessage() },
+  contentType: { field: "file", message: fileTypeMessage() },
+  bytes: { field: "file", message: fileSizeMessage() },
+  mediaId: {
+    field: "file",
+    message: t("webCoachTools:resources.uploadUnfinished"),
+  },
+});

@@ -76,5 +76,22 @@
     "permissionRequired": "Permission required",
     "cameraForPhoto": "We need camera access to take this photo.",
     "libraryForPhoto": "We need photo-library access to choose this photo."
+  },
+  "api": {
+    "timedOut": "Request timed out after {{milliseconds}}ms",
+    "network": "Network error",
+    "failed": "Request failed",
+    "failedStatus": "Request failed ({{status}})",
+    "unexpected": "Unexpected response",
+    "invalidTogether": "Invalid Together response",
+    "badFeed": "Bad feed",
+    "inviteAccept": "Failed to accept invite code",
+    "inviteLoad": "Failed to load the invite",
+    "inviteSend": "Couldn't send the invite",
+    "inviteCancel": "Couldn't cancel the invite",
+    "setupCopy": "Couldn't copy the set-up",
+    "declarationSave": "Couldn't save the declaration",
+    "preferencesSave": "Couldn't save your preferences.",
+    "exercisesTruncated": "Exercise refresh truncated at {{pages}} pages; server still reports more data. last_synced_at not updated."
   }
 }

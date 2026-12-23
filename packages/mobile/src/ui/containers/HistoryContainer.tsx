@@ -1,3 +1,4 @@
+import { sessionDisplayName } from "@/domain/services/sessionService";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useFocusEffect, useRouter } from "expo-router";
 import type { BodyTrendPoint } from "@/domain/models/progress";
@@ -23,8 +24,13 @@ import {
 } from "@/application/queries/youRemote";
 import type { RemoteHistoryDay } from "@/domain/models/trainingReads";
 import { useYouRemote } from "@/ui/hooks/useYouRemote";
-import type { WeightUnit } from "@/shared/utils";
-import { weightInUnit } from "@/shared/utils";
+import {
+  type WeightUnit,
+  weightInUnit,
+  displayLocale,
+  fixedNumber,
+  plainNumber,
+} from "@/shared/utils";
 import { useAdapters } from "@/ui/hooks/useAdapters";
 import { useAuth } from "@/ui/hooks/useAuth";
 import { useHealthData } from "@/ui/hooks/useHealthData";
@@ -37,8 +43,11 @@ import {
 import {
   clockTime,
   minutesText,
+  muscleList,
   volumeShort,
 } from "@/ui/presenters/you/youFormat";
+import { t, currentLanguage } from "@persistence/i18n";
+import { useLanguage } from "@/ui/hooks/useT";
 
 /** Everything else the phone has cached about a day. */
 export type DayExtras = {
@@ -221,9 +230,6 @@ const startOfLocalDay = (key: string) => {
   return new Date(d.getFullYear(), d.getMonth(), d.getDate());
 };
 
-const plural = (n: number, one: string, many: string) =>
-  `${n} ${n === 1 ? one : many}`;
-
 /** The Y2 breakdown for a selected day. */
 export function historyDayView(
   model: HistoryDayModel,
@@ -233,7 +239,14 @@ export function historyDayView(
   const date = new Date(`${model.key}T12:00:00`);
   const trained = model.workouts.length > 0;
   const any = trained || extrasLogged(extras);
-  const worked = workedList(model.muscles);
+  const worked =
+    currentLanguage() === "en"
+      ? workedList(model.muscles)
+      : muscleList(
+          model.muscles
+            .filter((r) => r.credit > 0)
+            .sort((a, b) => b.credit - a.credit),
+        );
   const fuel = extras.fuel;
   const target = fuel?.targets?.dailyKcal ?? null;
   const kcal = fuel && fuel.consumed.kcal > 0 ? fuel.consumed.kcal : null;
@@ -241,79 +254,102 @@ export function historyDayView(
   return {
     key: model.key,
     title: date
-      .toLocaleDateString("en-GB", {
+      .toLocaleDateString(displayLocale("en-GB"), {
         weekday: "short",
         day: "numeric",
         month: "long",
       })
-      .replace(",", ""),
-    status: !any ? "Nothing logged" : trained ? "Training day" : "Rest day",
+      // Only English drops the comma: German writes "Mi., 16. Dezember".
+      .replace(currentLanguage() === "en" ? "," : "", ""),
+    status: !any
+      ? t("train:history.status.nothing")
+      : trained
+        ? t("train:history.status.training")
+        : t("train:history.status.rest"),
     trained,
     shading: bodyMapShading(
       model.muscles,
-      trained ? `Muscles worked: ${worked.toLowerCase()}` : "No muscles worked",
+      trained
+        ? t("train:history.muscleLabel", {
+            // German nouns keep their capitals.
+            muscles: currentLanguage() === "en" ? worked.toLowerCase() : worked,
+          })
+        : t("train:history.noMuscles"),
       true,
     ),
     gender: p.gender,
-    musclesText: trained && worked ? worked : "Nothing trained",
+    musclesText: trained && worked ? worked : t("train:history.nothingTrained"),
     summary: trained
-      ? `${plural(model.totals.workouts, "workout", "workouts")} · ${minutesText(model.totals.durationSeconds)} · ${volumeShort(model.totals.volumeKg, p.unit)}`
-      : "Rest day",
+      ? `${t("train:count.workouts", { count: model.totals.workouts })} · ${minutesText(model.totals.durationSeconds)} · ${volumeShort(model.totals.volumeKg, p.unit)}`
+      : t("train:history.status.rest"),
     workoutsTitle:
       model.workouts.length > 1
-        ? plural(model.workouts.length, "workout", "workouts")
-        : "Workout",
+        ? t("train:count.workouts", { count: model.workouts.length })
+        : t("train:history.workoutHeading"),
     workouts: model.workouts.map((w) => {
       const detail = [
         minutesText(w.totals.durationSeconds),
         volumeShort(w.totals.volumeKg, p.unit),
-        plural(w.totals.sets, "set", "sets"),
-        ...(w.records ? [`★ ${plural(w.records, "record", "records")}`] : []),
+        t("train:count.sets", { count: w.totals.sets }),
+        ...(w.records
+          ? [`★ ${t("train:history.records", { count: w.records })}`]
+          : []),
       ].join(" · ");
       return {
         id: w.id,
         time: clockTime(w.startedAt),
-        name: w.name,
+        name: sessionDisplayName(w.name),
         detail,
-        accessibilityLabel: `${w.name} at ${clockTime(w.startedAt)}, ${detail}. Open the summary`,
+        accessibilityLabel: t("train:history.workoutLabel", {
+          name: sessionDisplayName(w.name),
+          time: clockTime(w.startedAt),
+          detail,
+        }),
       };
     }),
     values: [
       {
-        label: "Calories",
+        label: t("train:history.day.calories"),
         value:
           kcal == null
             ? "—"
             : target
-              ? `${Math.round(kcal).toLocaleString("en-GB")} / ${Math.round(target).toLocaleString("en-GB")}`
-              : Math.round(kcal).toLocaleString("en-GB"),
+              ? `${Math.round(kcal).toLocaleString(displayLocale("en-GB"))} / ${Math.round(target).toLocaleString(displayLocale("en-GB"))}`
+              : Math.round(kcal).toLocaleString(displayLocale("en-GB")),
       },
       {
-        label: "Steps",
+        label: t("train:history.day.steps"),
         value:
-          extras.steps != null ? extras.steps.toLocaleString("en-GB") : "—",
-      },
-      {
-        label: "Weight",
-        value:
-          extras.weightKg != null
-            ? `${weightInUnit(extras.weightKg, p.unit).toFixed(1)} ${p.unit}`
+          extras.steps != null
+            ? extras.steps.toLocaleString(displayLocale("en-GB"))
             : "—",
       },
       {
-        label: "Water",
+        label: t("train:history.day.weight"),
+        value:
+          extras.weightKg != null
+            ? `${fixedNumber(weightInUnit(extras.weightKg, p.unit), 1)} ${p.unit}`
+            : "—",
+      },
+      {
+        label: t("train:history.day.water"),
         value: extras.habits.has("water")
           ? cups > 0
-            ? `${plural(cups, "cup", "cups")} ✓`
+            ? `${t("train:history.cups", { count: cups })} ✓`
             : "✓"
           : cups > 0
-            ? plural(cups, "cup", "cups")
+            ? t("train:history.cups", { count: cups })
             : "—",
         good: extras.habits.has("water"),
       },
       {
-        label: "Sleep",
-        value: extras.sleepHours != null ? `${extras.sleepHours}h ✓` : "—",
+        label: t("train:history.day.sleep"),
+        value:
+          extras.sleepHours != null
+            ? t("train:history.sleepHours", {
+                hours: plainNumber(extras.sleepHours),
+              })
+            : "—",
         good: extras.sleepHours != null,
       },
     ],
@@ -344,6 +380,7 @@ export function HistoryContainer({
   const gender =
     profile.payload?.profile.gender === "female" ? "female" : "male";
   const health = useHealthData();
+  const language = useLanguage();
 
   const today = useMemo(() => new Date(), []);
   const [month, setMonth] = useState({
@@ -370,7 +407,7 @@ export function HistoryContainer({
   useFocusEffect(
     useCallback(() => {
       reloadLog();
-      setCacheTick((t) => t + 1);
+      setCacheTick((tick) => tick + 1);
     }, [reloadLog]),
   );
 
@@ -481,6 +518,7 @@ export function HistoryContainer({
   const todayKey = dayKey(today);
 
   const day = useMemo(() => {
+    void language; // Its text follows the language.
     const local = historyDay(
       selected,
       log.sessions,
@@ -515,6 +553,7 @@ export function HistoryContainer({
     remoteForDay,
     targetsForDay,
     todayKey,
+    language,
   ]);
 
   const isCurrentMonth =
@@ -527,7 +566,7 @@ export function HistoryContainer({
 
   return (
     <HistoryPresenter
-      monthTitle={monthStart.toLocaleDateString("en-GB", {
+      monthTitle={monthStart.toLocaleDateString(displayLocale("en-GB"), {
         month: "long",
         year: "numeric",
       })}

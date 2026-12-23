@@ -1,3 +1,4 @@
+import { t as translate } from "@persistence/i18n";
 import { Text, View } from "@tamagui/core";
 import {
   FlatRow,
@@ -14,6 +15,7 @@ import {
   minutesLabel,
   programmeWeek,
 } from "@/domain/services/programmeOrder.service";
+import { useT } from "@/ui/hooks/useT";
 
 /**
  * <ProgrammeInOrderPresenter> — a programme with no dates in Train › Plan
@@ -24,7 +26,12 @@ import {
  * workouts this phone finished since they were read).
  */
 
-const PLACES = ["Next", "2nd", "3rd", "4th"] as const;
+const PLACES = [
+  "train:workout.programme.next",
+  "train:workout.programme.second",
+  "train:workout.programme.third",
+  "train:workout.programme.fourth",
+] as const;
 
 export type ProgrammeInOrderProps = {
   programme: ActiveProgramme | null;
@@ -48,7 +55,7 @@ export function placeLine(
   exerciseCount: number | null,
 ): string {
   const count = exerciseCount
-    ? `${exerciseCount} ${exerciseCount === 1 ? "exercise" : "exercises"}`
+    ? translate("train:count.exercises", { count: exerciseCount })
     : null;
   return [place, count, minutesLabel(row.estimatedDurationMinutes)]
     .filter(Boolean)
@@ -58,7 +65,12 @@ export function placeLine(
 /** "week 6 of 12", or "week 3" without an end. */
 export function weekLabel(programme: ActiveProgramme): string {
   const w = programmeWeek(programme);
-  return w.of === null ? `week ${w.week}` : `week ${w.week} of ${w.of}`;
+  return w.of === null
+    ? translate("train:workout.programme.week", { week: w.week })
+    : translate("train:workout.programme.weekOf", {
+        week: w.week,
+        total: w.of,
+      });
 }
 
 export function ProgrammeInOrderPresenter({
@@ -71,9 +83,12 @@ export function ProgrammeInOrderPresenter({
   onOpenProgramme,
   nextExerciseCount = null,
 }: ProgrammeInOrderProps) {
+  const t = useT();
   const title =
     programme?.name ??
-    (coachName ? `From ${coachName.split(/\s+/)[0]}` : "Your workouts");
+    (coachName
+      ? t("train:workout.programme.from", { name: coachName.split(/\s+/)[0] })
+      : t("train:workout.programme.yourWorkouts"));
   return (
     <View gap={6} testID="train-programme-order">
       <SectionHeading
@@ -82,7 +97,7 @@ export function ProgrammeInOrderPresenter({
         link={
           onOpenProgramme && programme
             ? {
-                label: "All workouts",
+                label: t("train:workout.programme.allWorkouts"),
                 tone: "trainer",
                 onPress: onOpenProgramme,
                 testID: "train-programme-open",
@@ -93,7 +108,7 @@ export function ProgrammeInOrderPresenter({
       {inOrder.length > 0 ? (
         <View>
           {inOrder.slice(0, PLACES.length).map((row, i) => {
-            const name = row.name ?? "Workout";
+            const name = row.name ?? t("train:workout.fallbackName");
             return (
               <FlatRow
                 key={
@@ -102,7 +117,7 @@ export function ProgrammeInOrderPresenter({
                 first={i === 0}
                 title={name}
                 detail={placeLine(
-                  PLACES[i]!,
+                  t(PLACES[i]!),
                   row,
                   i === 0 ? nextExerciseCount : null,
                 )}
@@ -110,7 +125,7 @@ export function ProgrammeInOrderPresenter({
                 trailing={
                   <PlayButton
                     tone="trainer"
-                    label={`Start ${name}`}
+                    label={t("train:workout.start", { name })}
                     onPress={() => onStart(row.workoutId)}
                   />
                 }
@@ -130,8 +145,8 @@ export function ProgrammeInOrderPresenter({
           testID="train-programme-empty"
         >
           {allDone
-            ? "You've done every workout in this programme."
-            : "Your next workout shows here when you're back online."}
+            ? t("train:workout.programme.allDone")
+            : t("train:workout.programme.offline")}
         </Text>
       )}
     </View>

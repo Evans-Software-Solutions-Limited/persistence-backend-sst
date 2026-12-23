@@ -1,3 +1,5 @@
+import { t } from "@persistence/i18n";
+import { displayLocale, plainNumber } from "@/lib/locale";
 import type {
   ClientPlanAssignment,
   ClientTarget,
@@ -29,39 +31,47 @@ export const PORTION_MAX = 100;
 /** Within this many kcal of the target counts as on target (C3 strip). */
 export const ON_TARGET_KCAL = 100;
 
-export const EDITED_ELSEWHERE =
-  "This plan was changed somewhere else. You're seeing the latest version.";
+export const editedElsewhere = () =>
+  t("webCoachTools:mealPlans.editedElsewhere");
 
 const ZERO: Macros = { kcal: 0, proteinG: 0, carbsG: 0, fatG: 0 };
 
 /** "2,476" */
 export function kcalText(n: number): string {
-  return Math.round(n).toLocaleString("en-GB");
+  return Math.round(n).toLocaleString(displayLocale("en-GB"));
 }
 
 /** "186P 294C 63F" */
 export function macroLine(m: Macros): string {
-  return `${Math.round(m.proteinG)}P ${Math.round(m.carbsG)}C ${Math.round(m.fatG)}F`;
+  return t("webCoachTools:mealPlans.macroLine", {
+    protein: Math.round(m.proteinG),
+    carbs: Math.round(m.carbsG),
+    fat: Math.round(m.fatG),
+  });
 }
 
-const plural = (n: number, one: string, many: string) =>
-  `${n} ${n === 1 ? one : many}`;
+const mealCount = (count: number) =>
+  t("webCoachTools:mealPlans.meals", { count });
 
 /** C2 library row: "5 meals · 186P 294C 63F". */
 export function planSubline(plan: Pick<LibraryPlan, "meals" | "totals">) {
-  return `${plural(plan.meals.length, "meal", "meals")} · ${macroLine(plan.totals)}`;
+  return `${mealCount(plan.meals.length)} · ${macroLine(plan.totals)}`;
 }
 
 /** C3.2 row: "5 meals · 2,476 kcal · 186P 294C 63F". */
 export function planDetailLine(plan: Pick<LibraryPlan, "meals" | "totals">) {
-  return `${plural(plan.meals.length, "meal", "meals")} · ${kcalText(plan.totals.kcal)} kcal · ${macroLine(plan.totals)}`;
+  return t("webCoachTools:mealPlans.detail", {
+    meals: mealCount(plan.meals.length),
+    kcal: kcalText(plan.totals.kcal),
+    macros: macroLine(plan.totals),
+  });
 }
 
 /**
  * PER-155 (Brad, 29 Nov): a plan with the client reads "Assigned", never
  * when it was sent or whether it was opened.
  */
-export const ASSIGNED = "Assigned";
+export const assignedLabel = () => t("webCoachTools:mealPlans.assigned");
 
 /**
  * C3.2 / C1b status pill: what the client has done with the plan.
@@ -77,32 +87,53 @@ export function assignmentStatus(
     return {
       text:
         a.usedDays > 0
-          ? `In ${clientFirst}’s plans · used ${plural(a.usedDays, "day", "days")}`
-          : `In ${clientFirst}’s plans`,
+          ? t("webCoachTools:mealPlans.inPlansUsed", {
+              name: clientFirst,
+              count: a.usedDays,
+            })
+          : t("webCoachTools:mealPlans.inPlans", { name: clientFirst }),
       tone: "ok",
     };
   }
   if (a.status === "dismissed") {
-    return { text: `${clientFirst} chose Not now`, tone: "idle" };
+    return {
+      text: t("webCoachTools:mealPlans.choseNotNow", { name: clientFirst }),
+      tone: "idle",
+    };
   }
   // PER-205 (C3.2a, reverses PER-155 on the client Nutrition tab): "Sent 2
   // days ago · not opened". With no `now` (other screens) it still reads
   // Assigned. "· not opened" / "· opened" only when the server tracks opens.
-  if (!now || !a.sentAt) return { text: ASSIGNED, tone: "warn" };
+  if (!now || !a.sentAt) return { text: assignedLabel(), tone: "warn" };
+  const days = daysSince(a.sentAt, now);
+  const sent =
+    days === 0
+      ? t("webCoachTools:mealPlans.sentToday")
+      : days === 1
+        ? t("webCoachTools:mealPlans.sentYesterday")
+        : t("webCoachTools:mealPlans.sentDaysAgo", { count: days });
   const opened =
-    a.openedAt === null ? " · not opened" : a.openedAt ? " · opened" : "";
-  return { text: `Sent ${sentAgo(a.sentAt, now)}${opened}`, tone: "warn" };
+    a.openedAt === null
+      ? t("webCoachTools:mealPlans.notOpened")
+      : a.openedAt
+        ? t("webCoachTools:mealPlans.opened")
+        : null;
+  return { text: opened ? `${sent} · ${opened}` : sent, tone: "warn" };
 }
 
 /** "today", "yesterday", "2 days ago": calendar days in the viewer's zone. */
 export function sentAgo(sentAt: string, now: Date): string {
+  const days = daysSince(sentAt, now);
+  if (days === 0) return t("webCoachTools:mealPlans.today");
+  if (days === 1) return t("webCoachTools:mealPlans.yesterday");
+  return t("webCoachTools:mealPlans.daysAgo", { count: days });
+}
+
+function daysSince(sentAt: string, now: Date): number {
   const sent = new Date(sentAt);
   const day = (d: Date) =>
     Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 86_400_000;
-  const days = Math.max(0, Math.round(day(now) - day(sent)));
-  if (days === 0) return "today";
-  if (days === 1) return "yesterday";
-  return `${days} days ago`;
+  return Math.max(0, Math.round(day(now) - day(sent)));
 }
 
 /** "Plan meals logged this week: 19" across the client's plans. */
@@ -117,8 +148,13 @@ export function calorieLine(c: {
   daysNotLogged: number;
 }): string | null {
   if (c.daysCounted === 0) return null;
-  const base = `${c.daysOnTarget} of ${plural(c.daysCounted, "day", "days")} on target`;
-  return c.daysNotLogged > 0 ? `${base} · ${c.daysNotLogged} not logged` : base;
+  const base = t("webCoachTools:mealPlans.daysOnTarget", {
+    onTarget: c.daysOnTarget,
+    count: c.daysCounted,
+  });
+  return c.daysNotLogged > 0
+    ? `${base} · ${t("webCoachTools:mealPlans.daysNotLogged", { count: c.daysNotLogged })}`
+    : base;
 }
 
 // ─── The editor's form model ──────────────────────────────────────────────────
@@ -129,13 +165,26 @@ export type ItemSource =
   | { kind: "meal"; mealId: string }
   | { kind: "custom" };
 
+type Measure = { size: number; unit: string } | "portion" | "serving";
+
+const servingOfMeasure = (m: Measure) =>
+  typeof m === "string" ? `1 ${m}` : `${m.size} ${m.unit}`;
+
+function measureText(m: Measure): string {
+  if (m === "portion") return t("webCoachTools:mealPlans.onePortion");
+  if (m === "serving") return t("webCoachTools:mealPlans.oneServing");
+  return `${plainNumber(m.size)} ${m.unit}`;
+}
+
 export interface EditorItem {
   /** Stable React key (the server id, or a local one). */
   key: string;
   source: ItemSource;
   name: string;
-  /** "80 g", "1 portion": one serving. */
+  /** "80 g", "1 portion": one serving, in English. Shown by `servingText`. */
   serving: string;
+  /** What `serving` was made from, to show it in the language in use. */
+  measure?: Measure;
   perServing: Macros;
   servings: number;
 }
@@ -184,10 +233,12 @@ function perServingOf(item: PlanItem): Macros {
   };
 }
 
-function servingOf(item: PlanItem): string {
-  if (item.food) return `${item.food.servingSize} ${item.food.servingUnit}`;
-  if (item.recipe) return "1 portion";
-  return "1 serving";
+function measureOf(item: PlanItem): Measure {
+  if (item.food) {
+    return { size: item.food.servingSize, unit: item.food.servingUnit };
+  }
+  if (item.recipe) return "portion";
+  return "serving";
 }
 
 function sourceOf(item: PlanItem): ItemSource {
@@ -216,7 +267,8 @@ export function editorValues(plan: LibraryPlan): PlanEditorValues {
             key: i.id,
             source: sourceOf(i),
             name: i.name,
-            serving: servingOf(i),
+            serving: servingOfMeasure(measureOf(i)),
+            measure: measureOf(i),
             perServing: perServingOf(i),
             servings: i.servings,
           })),
@@ -274,11 +326,11 @@ export function itemMacros(item: EditorItem): Macros {
 
 function sum(list: Macros[]): Macros {
   return list.reduce(
-    (t, m) => ({
-      kcal: t.kcal + m.kcal,
-      proteinG: t.proteinG + m.proteinG,
-      carbsG: t.carbsG + m.carbsG,
-      fatG: t.fatG + m.fatG,
+    (total, m) => ({
+      kcal: total.kcal + m.kcal,
+      proteinG: total.proteinG + m.proteinG,
+      carbsG: total.carbsG + m.carbsG,
+      fatG: total.fatG + m.fatG,
     }),
     { ...ZERO },
   );
@@ -294,14 +346,15 @@ export function planTotals(values: PlanEditorValues): Macros {
 
 /** "×1.25" */
 export function portionText(servings: number): string {
-  return `×${servings}`;
+  return `×${plainNumber(servings)}`;
 }
 
 /** "80 g × 1.25", or the serving alone at one portion. */
 export function servingText(item: EditorItem): string {
+  const serving = item.measure ? measureText(item.measure) : item.serving;
   return item.servings === 1
-    ? item.serving
-    : `${item.serving} × ${item.servings}`;
+    ? serving
+    : `${serving} × ${plainNumber(item.servings)}`;
 }
 
 export function stepPortion(servings: number, by: 1 | -1): number {
@@ -351,6 +404,7 @@ export function foodItem(f: FoodResult): EditorItem {
     source: { kind: "food", foodId: f.id },
     name: f.name,
     serving: `${f.servingSize} ${f.servingUnit}`,
+    measure: { size: f.servingSize, unit: f.servingUnit },
     perServing: {
       kcal: f.kcal,
       proteinG: f.proteinG,
@@ -378,6 +432,7 @@ export function recipeItem(r: CoachRecipe): EditorItem {
     source: { kind: "recipe", recipeId: r.id },
     name: r.name,
     serving: "1 portion",
+    measure: "portion",
     perServing: recipePortion(r),
     servings: 1,
   };
@@ -389,6 +444,7 @@ export function savedMealItem(m: CoachSavedMeal): EditorItem {
     source: { kind: "meal", mealId: m.id },
     name: m.name,
     serving: "1 serving",
+    measure: "serving",
     perServing: {
       kcal: m.totalKcal,
       proteinG: m.totalProteinG,
@@ -401,8 +457,13 @@ export function savedMealItem(m: CoachSavedMeal): EditorItem {
 
 /** C2 Recipes row: "Recipe · 4 portions" / "Imported from a link · 6 portions". */
 export function recipeSubline(r: CoachRecipe): string {
-  const kind = r.sourceUrl ? "Imported from a link" : "Recipe";
-  return `${kind} · ${plural(r.servings, "portion", "portions")}`;
+  const kind = r.sourceUrl
+    ? t("webCoachTools:mealPlans.importedFromLink")
+    : t("webCoachTools:mealPlans.recipe");
+  return `${kind} · ${t("webCoachTools:mealPlans.portions", {
+    count: r.servings,
+    number: plainNumber(r.servings),
+  })}`;
 }
 
 // ─── The wheel and the strip (C3, C3.2, C5) ───────────────────────────────────
@@ -483,37 +544,44 @@ export function planVsTarget(
   const macros = [
     {
       key: "protein" as const,
-      label: "Protein",
+      label: t("webCoachTools:mealPlans.protein"),
       planned: Math.round(planned.proteinG),
       target: target ? Math.round(target.proteinG) : null,
       pct: pct(planned.proteinG, target?.proteinG ?? null),
     },
     {
       key: "carbs" as const,
-      label: "Carbs",
+      label: t("webCoachTools:mealPlans.carbs"),
       planned: Math.round(planned.carbsG),
       target: target ? Math.round(target.carbsG) : null,
       pct: pct(planned.carbsG, target?.carbsG ?? null),
     },
     {
       key: "fat" as const,
-      label: "Fat",
+      label: t("webCoachTools:mealPlans.fat"),
       planned: Math.round(planned.fatG),
       target: target ? Math.round(target.fatG) : null,
       pct: pct(planned.fatG, target?.fatG ?? null),
     },
   ];
   const share = (k: number) => Math.round((k / ks) * 100);
-  const shares = `Carbs ${share(kC)} percent, fat ${share(kF)} percent, protein ${share(kP)} percent of calories.`;
+  const shares = {
+    carbs: share(kC),
+    fat: share(kF),
+    protein: share(kP),
+  };
   if (!target) {
     return {
       segments,
       centre: kcalText(planned.kcal),
-      centreLabel: "Planned",
+      centreLabel: t("webCoachTools:mealPlans.plannedLabel"),
       centreTone: "plain",
       left: "—",
-      leftLabel: "No target",
-      ringLabel: `${kcalText(planned.kcal)} kcal planned. ${shares}`,
+      leftLabel: t("webCoachTools:mealPlans.noTarget"),
+      ringLabel: t("webCoachTools:mealPlans.ringPlanned", {
+        planned: kcalText(planned.kcal),
+        ...shares,
+      }),
       macros,
     };
   }
@@ -527,14 +595,28 @@ export function planVsTarget(
         ? kcalText(left)
         : `+${kcalText(-left)}`,
     centreLabel: ok
-      ? `of ${kcalText(target.dailyKcal)}`
+      ? t("webCoachTools:mealPlans.ofTarget", {
+          target: kcalText(target.dailyKcal),
+        })
       : left > 0
-        ? "To plan"
-        : "Over",
+        ? t("webCoachTools:mealPlans.toPlan")
+        : t("webCoachTools:mealPlans.over"),
     centreTone: ok ? "ok" : left > 0 ? "under" : "over",
-    left: ok ? "On target" : left > 0 ? kcalText(left) : `+${kcalText(-left)}`,
-    leftLabel: ok ? `Within ${ON_TARGET_KCAL}` : left > 0 ? "To plan" : "Over",
-    ringLabel: `${kcalText(planned.kcal)} of ${kcalText(target.dailyKcal)} kcal planned. ${shares}`,
+    left: ok
+      ? t("webCoachTools:mealPlans.onTarget")
+      : left > 0
+        ? kcalText(left)
+        : `+${kcalText(-left)}`,
+    leftLabel: ok
+      ? t("webCoachTools:mealPlans.within", { kcal: ON_TARGET_KCAL })
+      : left > 0
+        ? t("webCoachTools:mealPlans.toPlan")
+        : t("webCoachTools:mealPlans.over"),
+    ringLabel: t("webCoachTools:mealPlans.ringAgainst", {
+      planned: kcalText(planned.kcal),
+      target: kcalText(target.dailyKcal),
+      ...shares,
+    }),
     macros,
   };
 }
@@ -546,11 +628,21 @@ export function targetSetBy(
   clientId: string,
   clientFirst: string,
 ): string {
-  if (setByUserId && setByUserId === coachId) return "Set by you";
-  if (!setByUserId || setByUserId === clientId) {
-    return `${clientFirst}’s own target`;
+  const by = setter(setByUserId, coachId, clientId);
+  if (by === "coach") return t("webCoachTools:mealPlans.setByYou");
+  if (by === "client") {
+    return t("webCoachTools:mealPlans.ownTarget", { name: clientFirst });
   }
-  return "Set by another coach";
+  return t("webCoachTools:mealPlans.setByAnother");
+}
+
+function setter(
+  setByUserId: string | null,
+  coachId: string | null,
+  clientId: string,
+): "coach" | "client" | "other" {
+  if (setByUserId && setByUserId === coachId) return "coach";
+  return !setByUserId || setByUserId === clientId ? "client" : "other";
 }
 
 /** C4 row keys are unique across the picker's tabs. */
@@ -565,13 +657,19 @@ export type TargetNumbers = Pick<
 >;
 
 /** "2,500 kcal · 180P 300C 70F" */
-export function targetLine(t: TargetNumbers): string {
-  return `${kcalText(t.dailyKcal)} kcal · ${macroLine({ ...t, kcal: t.dailyKcal })}`;
+export function targetLine(target: TargetNumbers): string {
+  return t("webCoachTools:mealPlans.targetLine", {
+    kcal: kcalText(target.dailyKcal),
+    macros: macroLine({ ...target, kcal: target.dailyKcal }),
+  });
 }
 
 /** C3.2a card: "5 meals · 2,476 planned". */
 export function plannedLine(plan: Pick<LibraryPlan, "meals" | "totals">) {
-  return `${plural(plan.meals.length, "meal", "meals")} · ${kcalText(plan.totals.kcal)} planned`;
+  return t("webCoachTools:mealPlans.planned", {
+    meals: mealCount(plan.meals.length),
+    kcal: kcalText(plan.totals.kcal),
+  });
 }
 
 /**
@@ -606,10 +704,14 @@ export function ownTargetCaption(
   clientId: string,
   clientFirst: string,
 ): string {
-  const by = targetSetBy(setByUserId, coachId, clientId, clientFirst);
-  return by === `${clientFirst}’s own target`
-    ? `${by} (from their calculator)`
-    : `${clientFirst}’s own target · ${by.toLowerCase()}`;
+  const by = setter(setByUserId, coachId, clientId);
+  const name = { name: clientFirst };
+  if (by === "client") {
+    return t("webCoachTools:mealPlans.ownTargetCalculator", name);
+  }
+  return by === "coach"
+    ? t("webCoachTools:mealPlans.ownTargetSetByYou", name)
+    : t("webCoachTools:mealPlans.ownTargetSetByAnother", name);
 }
 
 /**
@@ -624,9 +726,9 @@ export function planMealsWeek(
     .filter((w): w is { logged: number; expected: number } => !!w);
   if (weeks.length === 0) return null;
   return weeks.reduce(
-    (t, w) => ({
-      logged: t.logged + w.logged,
-      expected: t.expected + w.expected,
+    (total, w) => ({
+      logged: total.logged + w.logged,
+      expected: total.expected + w.expected,
     }),
     { logged: 0, expected: 0 },
   );

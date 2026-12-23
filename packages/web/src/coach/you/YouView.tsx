@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { Link } from "react-router";
+import { useT } from "@/lib/useT";
 import { Avatar, LoadError, Notice } from "../ui/parts";
 import {
   IconApple,
@@ -92,13 +93,16 @@ function ProgrammeLine({
   text: string;
   setBy: string | null;
 }) {
+  const t = useT();
   return (
     <span className="yo-muted">
       {text}
       {setBy && (
         <>
           {" · "}
-          <span className="yo-setby">set by {setBy}</span>
+          <span className="yo-setby">
+            {t("webCoachTools:you.setBy", { name: setBy })}
+          </span>
         </>
       )}
     </span>
@@ -106,6 +110,7 @@ function ProgrammeLine({
 }
 
 export function YouView(p: YouViewProps) {
+  const t = useT();
   return (
     <div className="yo-page">
       <header className="yo-head">
@@ -119,25 +124,25 @@ export function YouView(p: YouViewProps) {
           className="btn ghost yo-edit"
           onClick={p.onEditProfile}
         >
-          Edit profile
+          {t("webCoachTools:you.editProfile")}
         </button>
       </header>
 
       <section aria-labelledby="yo-practice-h">
         <div className="yo-sechead">
           <h2 id="yo-practice-h" className="eb">
-            Your practice
+            {t("webCoachTools:you.yourPractice")}
             {p.practice.state === "ok" && ` · ${p.practice.month}`}
           </h2>
         </div>
         {p.practice.state === "loading" && (
           <p className="yo-muted" role="status">
-            Loading your practice…
+            {t("webCoachTools:you.loadingPractice")}
           </p>
         )}
         {p.practice.state === "error" && (
           <LoadError
-            message="We couldn't load your practice numbers."
+            message={t("webCoachTools:you.practiceFailed")}
             onRetry={p.practice.onRetry}
           />
         )}
@@ -165,10 +170,10 @@ export function YouView(p: YouViewProps) {
         <section aria-labelledby="yo-training-h">
           <div className="yo-sechead">
             <h2 id="yo-training-h" className="eb">
-              Your training
+              {t("webCoachTools:you.yourTraining")}
             </h2>
             <button type="button" className="yo-athlete" onClick={p.onAppOnly}>
-              Open athlete mode
+              {t("webCoachTools:you.athleteMode")}
             </button>
           </div>
           <div className="yo-next">
@@ -189,13 +194,15 @@ export function YouView(p: YouViewProps) {
                   onClick={p.onAppOnly}
                 >
                   <IconPlay />
-                  Start
+                  {t("webCoachTools:you.start")}
                 </button>
               </>
             ) : (
               <span className="yo-next-tx">
-                <span className="yo-muted">Today</span>
-                <b className="yo-next-name">No training booked</b>
+                <span className="yo-muted">{t("webCoachTools:say.today")}</span>
+                <b className="yo-next-name">
+                  {t("webCoachTools:you.noTraining")}
+                </b>
                 {p.programme && <ProgrammeLine {...p.programme} />}
               </span>
             )}
@@ -204,7 +211,7 @@ export function YouView(p: YouViewProps) {
             <div
               className="strip"
               style={{ gridTemplateColumns: "repeat(4, minmax(0, 1fr))" }}
-              aria-label="Your training this week"
+              aria-label={t("webCoachTools:you.trainingThisWeek")}
             >
               {p.week.map((c) => (
                 <div key={c.key}>
@@ -224,7 +231,7 @@ export function YouView(p: YouViewProps) {
               onClick={p.onAppOnly}
             >
               <IconDumbbell />
-              Plan my training
+              {t("webCoachTools:you.planTraining")}
             </button>
             <button
               type="button"
@@ -232,34 +239,31 @@ export function YouView(p: YouViewProps) {
               onClick={p.onAppOnly}
             >
               <IconApple />
-              Plan my meals
+              {t("webCoachTools:you.planMeals")}
             </button>
           </div>
           {p.appHint && (
-            <Notice tone="info">
-              Your own training and meals are in the Persistence app. Open it on
-              your phone to start, plan or log them.
-            </Notice>
+            <Notice tone="info">{t("webCoachTools:you.appOnly")}</Notice>
           )}
         </section>
 
         <section aria-labelledby="yo-settings-h">
           <div className="yo-sechead">
             <h2 id="yo-settings-h" className="eb">
-              Settings
+              {t("webCoachTools:you.settings")}
             </h2>
           </div>
           <ul className="yo-rows">
             <SettingRow
               icon={<IconBellRow />}
-              title="Notifications"
+              title={t("webCoachTools:you.notifications")}
               sub={p.notificationsLine}
               to="/coach/you/notifications"
             />
             <SettingRow
               icon={<IconTicket />}
-              title="Invite codes"
-              sub="Codes and links"
+              title={t("webCoachTools:you.inviteCodes")}
+              sub={t("webCoachTools:you.codesAndLinks")}
               to="/coach/clients/new"
             />
             {p.manage ? (
@@ -274,28 +278,33 @@ export function YouView(p: YouViewProps) {
                     <IconCard />
                   </span>
                   <span className="yo-row-tx">
-                    <span className="yo-row-n">Subscription</span>
+                    <span className="yo-row-n">
+                      {t("webCoachTools:you.subscription")}
+                    </span>
                     <span className="yo-row-s">{p.subscriptionLine}</span>
                     <span className="yo-row-s">{p.manage.label}</span>
                   </span>
                   <span className="yo-manage">
-                    Manage subscription
+                    {t("webCoachTools:you.manageSubscription")}
                     <IconExternal />
-                    <span className="sr-only"> (opens in a new tab)</span>
+                    <span className="sr-only">
+                      {" "}
+                      {t("webCoachTools:you.newTab")}
+                    </span>
                   </span>
                 </a>
               </li>
             ) : (
               <SettingRow
                 icon={<IconCard />}
-                title="Subscription"
+                title={t("webCoachTools:you.subscription")}
                 sub={p.subscriptionLine}
                 to={p.plansHref}
               />
             )}
             <SettingRow
               icon={<IconFlag />}
-              title="Setup checklist"
+              title={t("webCoachTools:you.setupTitle")}
               sub={p.setupLine}
               to="/coach/you/setup"
             />
@@ -306,7 +315,9 @@ export function YouView(p: YouViewProps) {
                     <IconLogOut />
                   </span>
                   <span className="yo-row-tx">
-                    <span className="yo-row-n">Sign out</span>
+                    <span className="yo-row-n">
+                      {t("webCoachTools:you.signOut")}
+                    </span>
                   </span>
                 </button>
               </li>

@@ -10,6 +10,7 @@ import type { LogMeasurementInput } from "@/domain/ports/api.port";
 import type { BodyTrendPoint } from "@/domain/models/progress";
 import { fail, ok, type Result, type ValidationError } from "@/shared/errors";
 import { localDayISO } from "@/shared/utils";
+import { t } from "@persistence/i18n";
 
 export type LogMeasurementCommandDeps = {
   storage: StoragePort;
@@ -27,13 +28,13 @@ export function logMeasurementCommand(
   if (input.weightKg == null && input.bodyFatPercentage == null) {
     return fail({
       kind: "validation",
-      fields: { weightKg: "Enter a weight or body-fat value." },
+      fields: { weightKg: t("train:body.error.weightOrFat") },
     });
   }
   if (input.weightKg != null && (input.weightKg <= 0 || input.weightKg > 999)) {
     return fail({
       kind: "validation",
-      fields: { weightKg: "Enter a realistic weight." },
+      fields: { weightKg: t("train:body.error.weight") },
     });
   }
 

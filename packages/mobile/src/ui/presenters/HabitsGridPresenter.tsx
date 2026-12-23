@@ -5,7 +5,9 @@ import {
   habitTilePressStyle,
   type HabitTone,
 } from "@/ui/components/composite";
-import { localDayISO } from "@/shared/utils";
+import { localDayISO, displayLocale } from "@/shared/utils";
+import { useT } from "@/ui/hooks/useT";
+import { currentLanguage } from "@persistence/i18n";
 
 /**
  * <HabitsGridPresenter> — Home's Mon→Sun habit grid (06-progress-goals
@@ -50,23 +52,48 @@ export type HabitLoggers = { water?: () => void; sleep?: () => void };
  * row still opens the sheet, to correct it).
  */
 const PLUS_WHEN_DONE = { water: true, sleep: false };
-const LOG_LABEL = { water: "Log water", sleep: "Log sleep" };
+const LOG_LABEL = {
+  water: "train:habits.grid.logWater",
+  sleep: "train:habits.grid.logSleep",
+} as const;
 
-const DOW = ["S", "M", "T", "W", "T", "F", "S"];
 const letterFor = (iso: string) =>
-  DOW[new Date(`${iso}T00:00:00.000Z`).getUTCDay()] ?? "";
+  new Date(`${iso}T00:00:00.000Z`).toLocaleDateString(displayLocale("en-GB"), {
+    weekday: "narrow",
+    timeZone: "UTC",
+  });
 
 /** "Gym Monday, 2 sessions"; one session, or any other habit, as "done". */
-function dayLabel(h: HabitVM, i: number, iso: string): string {
+function dayLabel(
+  t: ReturnType<typeof useT>,
+  h: HabitVM,
+  i: number,
+  iso: string,
+): string {
   const sessions = h.sessions?.[i] ?? 0;
   if (h.days[i] && sessions > 1) {
-    const day = new Date(`${iso}T00:00:00.000Z`).toLocaleDateString("en-GB", {
-      weekday: "long",
-      timeZone: "UTC",
+    const day = new Date(`${iso}T00:00:00.000Z`).toLocaleDateString(
+      displayLocale("en-GB"),
+      { weekday: "long", timeZone: "UTC" },
+    );
+    return t("train:habits.grid.sessions", {
+      habit: h.label,
+      day,
+      count: sessions,
     });
-    return `${h.label} ${day}, ${sessions} sessions`;
   }
-  return `${h.label} ${iso} ${h.days[i] ? "done" : "not done"}`;
+  const date =
+    currentLanguage() === "en"
+      ? iso
+      : new Date(`${iso}T00:00:00.000Z`).toLocaleDateString(displayLocale(), {
+          day: "numeric",
+          month: "short",
+          timeZone: "UTC",
+        });
+  return t(h.days[i] ? "train:habits.grid.done" : "train:habits.grid.notDone", {
+    habit: h.label,
+    date,
+  });
 }
 
 const LABEL_WIDTH = 84;
@@ -88,6 +115,7 @@ export function HabitsGridPresenter({
   onLog,
   testID = "habits-grid",
 }: HabitsGridProps) {
+  const t = useT();
   const todayISO = localDayISO();
   if (habits.length === 0) {
     const text = (
@@ -98,7 +126,7 @@ export function HabitsGridPresenter({
         fontWeight="600"
         color="$primary"
       >
-        Get started by setting your habits
+        {t("train:habits.grid.empty")}
       </Text>
     );
     return onManageHabits ? (
@@ -174,7 +202,7 @@ export function HabitsGridPresenter({
                     plus={logToday ? !done || PLUS_WHEN_DONE[logToday] : false}
                     onPress={logToday ? log : undefined}
                     accessibilityLabel={
-                      logToday ? LOG_LABEL[logToday] : dayLabel(h, i, iso)
+                      logToday ? t(LOG_LABEL[logToday]) : dayLabel(t, h, i, iso)
                     }
                     testID={logToday ? `${testID}-log-${logToday}` : undefined}
                   />

@@ -7,6 +7,7 @@ import { Text, View } from "@tamagui/core";
 import { toneHex } from "@/ui/components/foundation/tones";
 import { EmptyState } from "@/ui/components";
 import { IconCheck, IconInfo } from "@/ui/components/icons";
+import { useT } from "@/ui/hooks/useT";
 
 /**
  * <SaveMealPresenter> — "Save a meal" quick-save form (recipes.jsx
@@ -48,17 +49,18 @@ export function SaveMealPresenter({
   onBack,
   testID = "save-meal-screen",
 }: SaveMealPresenterProps) {
+  const t = useT();
   const primaryInk = toneHex("primary").base;
 
   return (
     <ScreenShell
       template="pushed"
-      title="Save a meal"
+      title={t("fuel:mealsSave.title")}
       onBack={onBack}
       backTestID="save-meal-back"
       action={
         <HeaderTextButton
-          label="Save"
+          label={t("fuel:mealsSave.save")}
           onPress={onSave}
           disabled={!canSave || isSaving}
           testID="save-meal-save"
@@ -84,15 +86,15 @@ export function SaveMealPresenter({
             textTransform="uppercase"
             color="$text3"
           >
-            Name
+            {t("fuel:mealsSave.name")}
           </Text>
           <TextInput
             value={name}
             onChangeText={onNameChange}
-            placeholder="e.g. Lunch prep — Mon batch"
+            placeholder={t("fuel:mealsSave.namePlaceholder")}
             placeholderTextColor="#8A8A98"
             editable={!isSaving}
-            accessibilityLabel="Meal name"
+            accessibilityLabel={t("fuel:mealsSave.nameLabel")}
             testID="save-meal-name-input"
             style={{
               height: 44,
@@ -117,14 +119,14 @@ export function SaveMealPresenter({
             textTransform="uppercase"
             color="$text3"
           >
-            Items · build from
+            {t("fuel:mealsSave.items")}
           </Text>
 
           {rows.length === 0 ? (
             <EmptyState
               icon={<IconInfo size={24} color="#8A8A98" />}
-              title="Nothing logged yet"
-              description="Log some food today or yesterday, then come back to save it as a meal."
+              title={t("fuel:mealsSave.emptyTitle")}
+              description={t("fuel:mealsSave.emptyBody")}
               testID="save-meal-empty"
             />
           ) : (
@@ -137,7 +139,7 @@ export function SaveMealPresenter({
               gap={6}
             >
               <Text fontFamily="$body" fontSize={12.5} color="$text2">
-                Pick the logged items to save as a template:
+                {t("fuel:mealsSave.pick")}
               </Text>
               {rows.map((row) => (
                 <Pressable

@@ -1,3 +1,4 @@
+import { useT } from "@/lib/useT";
 import type { ReactNode } from "react";
 
 /** Shared coach tab bar (violet). `active` = which tab is highlighted. */
@@ -6,6 +7,7 @@ export function CoachTabs({
 }: {
   active: "home" | "clients" | "programs" | "you";
 }) {
+  const t = useT();
   const cls = (k: string) => `app-tab${active === k ? " active violet" : ""}`;
   return (
     <nav className="app-tabs" aria-hidden="true">
@@ -21,7 +23,7 @@ export function CoachTabs({
           <path d="M3 10.5 12 3l9 7.5" />
           <path d="M5 9.5V21h14V9.5" />
         </svg>
-        Home
+        {t("marketing:mock.tab.home")}
       </span>
       <span className={cls("clients")}>
         <svg
@@ -36,7 +38,7 @@ export function CoachTabs({
           <circle cx="9" cy="7" r="4" />
           <path d="M23 21v-2a4 4 0 0 0-3-3.87" />
         </svg>
-        Clients
+        {t("marketing:mock.tab.clients")}
       </span>
       <span className={cls("programs")}>
         <svg
@@ -51,7 +53,7 @@ export function CoachTabs({
           <polyline points="2 17 12 22 22 17" />
           <polyline points="2 12 12 17 22 12" />
         </svg>
-        Programs
+        {t("marketing:mock.tab.programs")}
       </span>
       <span className={cls("you")}>
         <svg
@@ -66,7 +68,7 @@ export function CoachTabs({
           <line x1="12" y1="20" x2="12" y2="4" />
           <line x1="6" y1="20" x2="6" y2="14" />
         </svg>
-        You
+        {t("marketing:mock.tab.you")}
       </span>
     </nav>
   );

@@ -9,6 +9,7 @@ import {
   requireAuth,
   getUser,
 } from "@persistence/api-utils/auth/supabaseAuth";
+import { withBriefTranslations } from "../../translation/coachTextReads";
 
 /**
  * GET /clients/me/relationships?status=pending|active — the CLIENT's view of
@@ -103,9 +104,7 @@ export const trainersClientRelationshipsListHandler = new Elysia()
           r.status === "active" ? (assignments.get(r.trainerId) ?? null) : null,
         sharing: sharing.get(r.relationshipId)!,
       }));
-      return {
-        data,
-      };
+      return { data: await withBriefTranslations(userId, data) };
     },
     {
       query: t.Object({

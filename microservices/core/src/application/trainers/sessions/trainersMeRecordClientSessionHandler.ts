@@ -4,6 +4,7 @@ import {
   requireAuth,
   getUser,
 } from "@persistence/api-utils/auth/supabaseAuth";
+import { exerciseLanguage, langQuery } from "../../exercises/shared/langQuery";
 import type { RecordSessionInput } from "../../repositories/sessionRepository";
 import { recordClientSessionOnBehalf } from "./recordClientSession";
 import { recordedSetValueSchema } from "../../sessions/sets/setValueSchemas";
@@ -41,6 +42,7 @@ export const trainersMeRecordClientSessionHandler = new Elysia()
         trainerId,
         clientId,
         payload,
+        language: exerciseLanguage(ctx.query.lang),
       });
 
       if (!result.ok) {
@@ -53,6 +55,7 @@ export const trainersMeRecordClientSessionHandler = new Elysia()
     },
     {
       params: t.Object({ clientId: t.String({ minLength: 1 }) }),
+      query: t.Object({ lang: langQuery }),
       // Reuses the self POST /sessions/record validator verbatim (cross-cuts
       // § 1.2 — same body shape as the self route).
       body: t.Object({

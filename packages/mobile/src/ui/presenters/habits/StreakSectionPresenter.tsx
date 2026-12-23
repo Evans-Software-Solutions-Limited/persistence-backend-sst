@@ -5,6 +5,7 @@ import { LinearGradient } from "expo-linear-gradient";
 import { Card } from "@/ui/components/foundation";
 import { toneHex } from "@/ui/components/foundation/tones";
 import { IconFire } from "@/ui/components/icons";
+import { useT } from "@/ui/hooks/useT";
 
 // Freeze tokens use the prototype's `--info` blue, a distinct accent from the
 // app's cyan `$primary`. The design-system token surface defines `$info` (base)
@@ -49,6 +50,7 @@ export function StreakSectionPresenter({
   onSpendFreeze,
   testID = "habit-streak-section",
 }: StreakSectionProps) {
+  const t = useT();
   const hasTokens = freezeTokens > 0;
 
   return (
@@ -109,7 +111,9 @@ export function StreakSectionPresenter({
             color={atRisk ? "$warning" : "$ember"}
             testID={testID ? `${testID}-eyebrow` : undefined}
           >
-            {atRisk ? "Streak at risk" : "Habit streak"}
+            {atRisk
+              ? t("train:habits.streak.atRisk")
+              : t("train:habits.streak.title")}
           </Text>
           <View flexDirection="row" alignItems="baseline" gap={6} marginTop={3}>
             <Text
@@ -123,11 +127,11 @@ export function StreakSectionPresenter({
               {streak}
             </Text>
             <Text fontFamily="$mono" fontSize={12} color="$text3">
-              days
+              {t("train:habits.streak.days", { count: streak })}
             </Text>
           </View>
           <Text fontFamily="$body" fontSize={11.5} color="$text3" marginTop={2}>
-            All habits together · longest{" "}
+            {t("train:habits.streak.longest")}{" "}
             <Text fontFamily="$body" fontSize={11.5} color="$gold">
               {longest}
             </Text>
@@ -158,10 +162,10 @@ export function StreakSectionPresenter({
               textTransform="uppercase"
               color="$text3"
             >
-              Freeze tokens
+              {t("train:habits.streak.tokens")}
             </Text>
             <Text fontFamily="$body" fontSize={11} color="$text3" marginTop={3}>
-              Earned automatically — 1 per 4 weeks
+              {t("train:habits.streak.earned")}
             </Text>
           </View>
           <View
@@ -208,16 +212,16 @@ export function StreakSectionPresenter({
               color="$text2"
               lineHeight={17}
             >
-              One more miss loses your{" "}
+              {t("train:habits.streak.oneMoreMiss")}{" "}
               <Text
                 fontFamily="$body"
                 fontSize={12}
                 fontWeight="600"
                 color="$warning"
               >
-                {streak}-day streak
+                {t("train:habits.streak.dayStreak", { count: streak })}
               </Text>
-              . Skip this week to protect it.
+              {t("train:habits.streak.protect")}
             </Text>
           </View>
         ) : null}
@@ -230,10 +234,10 @@ export function StreakSectionPresenter({
           const filled = atRisk && hasTokens;
           const disabled = !hasTokens || skipped;
           const label = skipped
-            ? "Week skipped ✓"
+            ? t("train:habits.streak.skipped")
             : hasTokens
-              ? "Skip this week with a freeze"
-              : "No freeze tokens yet";
+              ? t("train:habits.streak.skip")
+              : t("train:habits.streak.noTokens");
           return (
             <Pressable
               testID={testID ? `${testID}-freeze-cta` : undefined}
@@ -279,8 +283,7 @@ export function StreakSectionPresenter({
           marginTop={8}
           textAlign="center"
         >
-          A freeze holds every habit&rsquo;s streak for 7 days with no
-          completions.
+          {t("train:habits.streak.caption")}
         </Text>
       </View>
     </Card>

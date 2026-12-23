@@ -99,7 +99,9 @@ export interface AthleteProgramDetail extends ProgrammeOrderFields {
   endDate: string | null;
   /** 1-based calendar week the athlete is currently in. */
   week: number;
-  workouts: ProgramWorkoutEntry[];
+  /** Who wrote it, for translating (PER-246). The route leaves it out. */
+  createdBy: string | null;
+  workouts: (ProgramWorkoutEntry & { createdBy: string | null })[];
 }
 
 export interface ProgramInput {
@@ -242,6 +244,7 @@ export class ProgramRepository {
         workoutId: programWorkouts.workoutId,
         position: programWorkouts.position,
         name: workouts.name,
+        createdBy: workouts.createdBy,
         estimatedDurationMinutes: workouts.estimatedDurationMinutes,
       })
       .from(programWorkouts)
@@ -266,6 +269,7 @@ export class ProgramRepository {
 
     return {
       id: program.id,
+      createdBy: program.createdBy,
       name: program.name,
       description: program.description,
       durationWeeks: program.durationWeeks,
@@ -281,6 +285,7 @@ export class ProgramRepository {
         workoutId: s.workoutId,
         position: s.position,
         name: s.name,
+        createdBy: s.createdBy,
         estimatedDurationMinutes: s.estimatedDurationMinutes,
       })),
     };

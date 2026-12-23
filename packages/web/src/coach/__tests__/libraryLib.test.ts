@@ -5,18 +5,18 @@ import {
   assignProgrammeResolver,
   assignWorkoutError,
   assignWorkoutResolver,
-  PICK_CLIENT,
-  PICK_CLIENTS,
+  pickClientMessage,
+  pickClientsMessage,
 } from "../library/assignForm";
 import { exerciseDetail, muscleIdsFor, nameMap } from "../library/exercises";
 import {
-  DAYS_MESSAGE,
-  DESCRIPTION_MESSAGE,
-  NAME_LONG_MESSAGE,
-  NAME_MESSAGE,
-  WEEKS_MESSAGE,
-  WORKOUTS_MAX_MESSAGE,
-  WORKOUTS_MESSAGE,
+  daysMessage,
+  descriptionMessage,
+  nameLongMessage,
+  nameMessage,
+  weeksMessage,
+  workoutsMaxMessage,
+  workoutsMessage,
   emptyProgramme,
   entryKey,
   moveEntry,
@@ -73,11 +73,11 @@ import {
   type BuilderExercise,
 } from "../library/workoutBuilder";
 import {
-  REPS_OUT_OF_RANGE,
-  REP_RANGE_INVERTED,
-  SETS_OUT_OF_RANGE,
-  WORKOUT_EXERCISES_REQUIRED,
-  WORKOUT_NAME_REQUIRED,
+  repsOutOfRange,
+  repRangeInverted,
+  setsOutOfRange,
+  workoutExercisesRequired,
+  workoutNameRequired,
   workoutErrors,
   workoutResolver,
   workoutServerField,
@@ -275,11 +275,11 @@ describe("programme form (S8)", () => {
       daysPerWeek: 8,
       workouts: [],
     });
-    expect(errors.name?.message).toBe(NAME_MESSAGE);
-    expect(errors.description?.message).toBe(DESCRIPTION_MESSAGE);
-    expect(errors.weeks?.message).toBe(WEEKS_MESSAGE);
-    expect(errors.daysPerWeek?.message).toBe(DAYS_MESSAGE);
-    expect(errors.workouts?.message).toBe(WORKOUTS_MESSAGE);
+    expect(errors.name?.message).toBe(nameMessage());
+    expect(errors.description?.message).toBe(descriptionMessage());
+    expect(errors.weeks?.message).toBe(weeksMessage());
+    expect(errors.daysPerWeek?.message).toBe(daysMessage());
+    expect(errors.workouts?.message).toBe(workoutsMessage());
     const more = await resolve(programmeResolver, {
       ...valid,
       name: "n".repeat(121),
@@ -289,10 +289,10 @@ describe("programme form (S8)", () => {
         workoutId: "w",
       })),
     });
-    expect(more.errors.name?.message).toBe(NAME_LONG_MESSAGE);
-    expect(more.errors.weeks?.message).toBe(WEEKS_MESSAGE);
-    expect(more.errors.workouts?.message).toBe(WORKOUTS_MAX_MESSAGE);
-    expect(WEEKS_MESSAGE).toBe("Between 1 and 104 weeks.");
+    expect(more.errors.name?.message).toBe(nameLongMessage());
+    expect(more.errors.weeks?.message).toBe(weeksMessage());
+    expect(more.errors.workouts?.message).toBe(workoutsMaxMessage());
+    expect(weeksMessage()).toBe("Between 1 and 104 weeks.");
   });
 
   it("reads a saved programme, compares and reorders", () => {
@@ -672,8 +672,8 @@ describe("workout form (S9)", () => {
 
   it("names, exercises, reps and sets", () => {
     expect(workoutErrors(emptyWorkout())).toMatchObject({
-      name: WORKOUT_NAME_REQUIRED,
-      exercises: WORKOUT_EXERCISES_REQUIRED,
+      name: workoutNameRequired(),
+      exercises: workoutExercisesRequired(),
     });
     const bad = workoutErrors({
       ...emptyWorkout(),
@@ -686,12 +686,12 @@ describe("workout form (S9)", () => {
         { ...ex, reps: [{ min: 8, max: 10 }] },
       ],
     });
-    expect(bad.byExercise[0]).toBe(REPS_OUT_OF_RANGE);
-    expect(bad.byExercise[1]).toBe(SETS_OUT_OF_RANGE);
+    expect(bad.byExercise[0]).toBe(repsOutOfRange());
+    expect(bad.byExercise[1]).toBe(setsOutOfRange());
     expect(bad.byExercise[2]).toBeUndefined();
-    expect(bad.byExercise[3]).toBe(REP_RANGE_INVERTED);
+    expect(bad.byExercise[3]).toBe(repRangeInverted());
     expect(bad.byExercise[4]).toBeUndefined();
-    expect(REPS_OUT_OF_RANGE).toBe("Reps must be between 1 and 100.");
+    expect(repsOutOfRange()).toBe("Reps must be between 1 and 100.");
   });
 
   it("reads the routes' worded 400s", () => {
@@ -715,11 +715,11 @@ describe("assign forms and copy (C12d, S10)", () => {
           showInLibrary: true,
         })
       ).errors.clientIds?.message,
-    ).toBe(PICK_CLIENTS);
+    ).toBe(pickClientsMessage());
     expect(
       (await resolve(assignWorkoutResolver, { clientId: "" })).errors.clientId
         ?.message,
-    ).toBe(PICK_CLIENT);
+    ).toBe(pickClientMessage());
   });
 
   it("uses the iPhone sheets' copy", () => {

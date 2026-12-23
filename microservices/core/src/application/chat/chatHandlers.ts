@@ -22,7 +22,9 @@ import {
   removeChatDevice,
   safeErrorSummary,
 } from "./chatDevices";
+import { chatTranslationRoutes } from "./chatTranslationHandler";
 import { ensureMessagePushTemplatesOnce } from "./chatPushTemplates";
+import { recipientLanguage } from "../notifications/text/recipientLanguage";
 import { rateLimitExceeded } from "../leads/rateLimit";
 import {
   RATE_LIMITED_BODY,
@@ -36,7 +38,7 @@ import {
  * only ever gets a token for their own Stream user, and only their own
  * relationships' channels.
  *
- *   POST /chat/token     → { apiKey, userId, token, expiresAt }
+ *   POST /chat/token     → { apiKey, userId, token, expiresAt, translationKey }
  *   GET  /chat/channels  → [{ relationshipId, channelId, otherParty, state }]
  *
  * Error codes: 503 `chat_not_configured` (no Stream keys on this stage),
@@ -104,6 +106,7 @@ export const chatRoutes = new Elysia()
         await client.upsertUsers([
           streamUserFor(
             rows[0] ?? { id: userId, fullName: null, avatarUrl: null },
+            await recipientLanguage(userId),
           ),
         ]);
       } catch (err) {
@@ -121,6 +124,8 @@ export const chatRoutes = new Elysia()
           userId,
           token,
           expiresAt: expiresAt.toISOString(),
+          // PER-246: proves a translation on a message is ours.
+          translationKey: client.translationKeys.publicKeyText,
         },
       };
     }),
@@ -130,7 +135,8 @@ export const chatRoutes = new Elysia()
       data: await listChannelsFor(getUser(ctx).sub),
     })),
   )
-  .use(chatDeviceRoutes());
+  .use(chatDeviceRoutes())
+  .use(chatTranslationRoutes);
 
 /**
  * PER-153: Stream push devices go through the server, so a phone that signs

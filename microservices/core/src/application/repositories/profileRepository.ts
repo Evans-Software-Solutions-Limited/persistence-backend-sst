@@ -1,3 +1,7 @@
+import {
+  isSupportedLocale,
+  type SupportedLocale,
+} from "../nutrition/mealprint/preferences/vocabulary";
 import { and, desc, eq, isNull, or, sql, type SQL } from "drizzle-orm";
 import {
   achievements,
@@ -109,6 +113,8 @@ export interface ProfilePageProfileSlice {
   gender: "male" | "female" | "other" | null;
   /** PER-246: the app's language, or null when it isn't known yet. */
   language: "en" | "de" | null;
+  /** PER-246: the food market they picked, or null when never set. */
+  nutritionMarket: SupportedLocale | null;
   heightCm: number | null;
   weightKg: number | null;
   /** Independent per-field display-unit preferences (users routinely mix
@@ -319,6 +325,7 @@ export class ProfileRepository {
         dateOfBirth: profiles.dateOfBirth,
         gender: profiles.gender,
         language: profiles.language,
+        nutritionMarket: profiles.nutritionMarket,
         heightCm: profiles.heightCm,
         weightKg: profiles.weightKg,
         weightUnit: profiles.weightUnit,
@@ -363,6 +370,10 @@ export class ProfileRepository {
           : null,
       language:
         row.language === "en" || row.language === "de" ? row.language : null,
+      nutritionMarket:
+        row.nutritionMarket !== null && isSupportedLocale(row.nutritionMarket)
+          ? row.nutritionMarket
+          : null,
       heightCm: coerceDecimal(row.heightCm),
       weightKg: coerceDecimal(row.weightKg),
       weightUnit: row.weightUnit === "lb" ? "lb" : "kg",

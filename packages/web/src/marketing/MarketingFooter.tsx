@@ -7,6 +7,7 @@ import { languagesOffered, showLanguage } from "@/lib/language";
 import { useLanguage, useT } from "@/lib/useT";
 
 export function MarketingFooter() {
+  const t = useT();
   return (
     <footer>
       <div className="c">
@@ -19,31 +20,36 @@ export function MarketingFooter() {
                 alt=""
                 aria-hidden="true"
               />
-              Persistence
+              {t("marketing:app.name")}
             </Link>
             <div className="footer-brand-text">
-              <p>
-                The training and nutrition companion for serious athletes and
-                the coaches who guide them.
-              </p>
+              <p>{t("marketing:footer.about")}</p>
             </div>
           </div>
           <div className="footer-col">
-            <h4>Product</h4>
-            <SectionLink hash="pillars">Features</SectionLink>
-            <SectionLink hash="loadout">Loadout</SectionLink>
-            <SectionLink hash="mealprint">Mealprint</SectionLink>
-            <SectionLink hash="coach">For coaches</SectionLink>
-            <Link to="/pricing">Pricing</Link>
+            <h4>{t("marketing:nav.product")}</h4>
+            <SectionLink hash="pillars">
+              {t("marketing:footer.features")}
+            </SectionLink>
+            <SectionLink hash="loadout">
+              {t("marketing:nav.loadout")}
+            </SectionLink>
+            <SectionLink hash="mealprint">
+              {t("marketing:footer.mealprint")}
+            </SectionLink>
+            <SectionLink hash="coach">{t("marketing:nav.coaches")}</SectionLink>
+            <Link to="/pricing">{t("marketing:nav.pricing")}</Link>
             {/* A full page load, so no marketing script carries into /coach. */}
-            <a href={COACH_SIGN_IN_PATH}>Coach sign in</a>
+            <a href={COACH_SIGN_IN_PATH}>{t("marketing:nav.coachSignIn")}</a>
           </div>
           <div className="footer-col">
-            <h4>Company</h4>
-            <Link to="/support">Support</Link>
-            <Link to="/privacy">Privacy</Link>
-            <Link to="/terms">Terms</Link>
-            <Link to="/delete-account">Delete account</Link>
+            <h4>{t("marketing:footer.company")}</h4>
+            <Link to="/support">{t("marketing:footer.support")}</Link>
+            <Link to="/privacy">{t("marketing:footer.privacy")}</Link>
+            <Link to="/terms">{t("marketing:footer.terms")}</Link>
+            <Link to="/delete-account">
+              {t("marketing:footer.deleteAccount")}
+            </Link>
             {/* Withdrawal route for marketing-cookie consent (spec-30 R3.5) —
                 re-opens the banner so a prior choice can be changed. */}
             <button
@@ -53,17 +59,17 @@ export function MarketingFooter() {
                 window.dispatchEvent(new Event(CONSENT_REOPEN_EVENT))
               }
             >
-              Cookie settings
+              {t("marketing:footer.cookies")}
             </button>
             <a href={COMPANY_URL} target="_blank" rel="noopener noreferrer">
-              Evans Software Solutions ↗
+              {t("marketing:footer.ess")}
             </a>
           </div>
           <LanguageLinks />
         </div>
         <div className="footer-bar">
           <span className="footer-copy">© 2026 {COMPANY}</span>
-          <span className="footer-made">Built in Nottingham, UK</span>
+          <span className="footer-made">{t("marketing:footer.madeIn")}</span>
         </div>
       </div>
     </footer>

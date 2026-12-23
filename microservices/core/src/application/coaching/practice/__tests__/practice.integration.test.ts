@@ -344,7 +344,7 @@ describe("GET /trainers/me/practice", () => {
   it("403 for someone who isn't a coach", async () => {
     const res = await get(PLAIN);
     expect(res.status).toBe(403);
-    expect(res.json).toEqual({ message: "Forbidden" });
+    expect(res.json).toEqual({ code: "forbidden", message: "Forbidden" });
   });
 
   it("returns the coach's month: clients, retention, records, check-ins, seats", async () => {

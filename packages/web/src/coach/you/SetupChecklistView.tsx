@@ -1,7 +1,8 @@
 import { Link } from "react-router";
+import { useT } from "@/lib/useT";
 import { LoadError } from "../ui/parts";
 import { IconChevronRow, IconCircle, IconCircleCheck } from "./icons";
-import { SETUP_STEP_COPY } from "./lib";
+import { setupStepCopy } from "./lib";
 import type { SetupStepKey } from "./types";
 import "./you.css";
 
@@ -22,34 +23,38 @@ export interface SetupChecklistViewProps {
 }
 
 export function SetupChecklistView({ state: s }: SetupChecklistViewProps) {
+  const t = useT();
   return (
     <div className="yo-page yo-setup">
       <header>
-        <p className="eb">You · settings</p>
-        <h1 className="h1">Setup checklist</h1>
+        <p className="eb">{t("webCoachTools:you.eyebrow")}</p>
+        <h1 className="h1">{t("webCoachTools:you.setupTitle")}</h1>
         <span className="yo-line">
           {s.state === "ok"
             ? s.done === s.steps.length
-              ? `All ${s.steps.length} steps done. Your practice is ready.`
-              : `${s.done} of ${s.steps.length} steps done.`
-            : "The steps that get your practice ready."}
+              ? t("webCoachTools:you.allDone", { count: s.steps.length })
+              : t("webCoachTools:you.stepsDone", {
+                  done: s.done,
+                  count: s.steps.length,
+                })
+            : t("webCoachTools:you.stepsIntro")}
         </span>
       </header>
       {s.state === "loading" && (
         <p className="yo-muted" role="status">
-          Loading your checklist…
+          {t("webCoachTools:you.loadingChecklist")}
         </p>
       )}
       {s.state === "error" && (
         <LoadError
-          message="We couldn't load your checklist."
+          message={t("webCoachTools:you.checklistFailed")}
           onRetry={s.onRetry}
         />
       )}
       {s.state === "ok" && (
-        <ol className="yo-rows" aria-label="Setup steps">
+        <ol className="yo-rows" aria-label={t("webCoachTools:you.setupSteps")}>
           {s.steps.map((step) => {
-            const copy = SETUP_STEP_COPY[step.key];
+            const copy = setupStepCopy(step.key);
             return (
               <li key={step.key}>
                 <Link
@@ -63,13 +68,16 @@ export function SetupChecklistView({ state: s }: SetupChecklistViewProps) {
                     <span className="yo-row-n">
                       {copy.title}
                       <span className="sr-only">
-                        {step.done ? " (done)" : " (to do)"}
+                        {" "}
+                        {step.done
+                          ? t("webCoachTools:you.stepDone")
+                          : t("webCoachTools:you.stepToDo")}
                       </span>
                     </span>
                     <span className="yo-row-s">{copy.hint}</span>
                   </span>
                   <span className="yo-row-s">
-                    {step.done ? "Done" : copy.action}
+                    {step.done ? t("webCoachTools:say.done") : copy.action}
                   </span>
                   <span className="yo-row-chev">
                     <IconChevronRow />

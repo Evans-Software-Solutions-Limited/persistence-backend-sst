@@ -1,3 +1,4 @@
+import { currentLanguage, t } from "@persistence/i18n";
 import { Type } from "@sinclair/typebox";
 import {
   COACH_CLIENT_BANDS,
@@ -7,6 +8,7 @@ import {
   type TierPricing,
 } from "@persistence/subscription-catalog";
 import { schemaResolver, trimmed } from "@/lib/form";
+import { displayLocale } from "@/lib/locale";
 import type { CoachCadence } from "../api/coachCheckout";
 
 /** Rules and helpers for the web coach sign-up (`CoachJoin.tsx`). */
@@ -35,22 +37,24 @@ export const accountResolver = schemaResolver<JoinAccountValues>(
     email: Type.String({
       pattern: String.raw`^[^\s@]+@[^\s@]+\.[^\s@]+$`,
       maxLength: 320,
-      errorMessage: "Enter your email address.",
+      errorMessage: () => t("webCoachTools:join.enterEmail"),
     }),
     password: Type.String({
       minLength: 6,
-      errorMessage: "Password must be at least 6 characters",
+      errorMessage: () => t("webCoachTools:join.passwordShort"),
     }),
     confirmPassword: Type.String({
       minLength: 1,
-      errorMessage: "Please fill in all fields",
+      errorMessage: () => t("webCoachTools:join.fillAll"),
     }),
   }),
   {
     prepare: (v) => ({ ...trimmed(v), password: v.password }),
     refine: (v: JoinAccountValues) => ({
       confirmPassword:
-        v.password !== v.confirmPassword ? "Passwords do not match" : undefined,
+        v.password !== v.confirmPassword
+          ? t("webCoachTools:join.mismatch")
+          : undefined,
     }),
   },
 );
@@ -64,10 +68,10 @@ export const questionsResolver = schemaResolver<JoinQuestionValues>(
   Type.Object({
     band: Type.Union(
       COACH_CLIENT_BANDS.map((b) => Type.Literal(b)),
-      { errorMessage: "Choose how many clients you coach." },
+      { errorMessage: () => t("webCoachTools:join.chooseBand") },
     ),
     trainsSelf: Type.Union([Type.Literal("yes"), Type.Literal("no")], {
-      errorMessage: "Choose yes or no.",
+      errorMessage: () => t("webCoachTools:join.chooseYesNo"),
     }),
   }),
 );
@@ -83,5 +87,20 @@ export function priceLabel(
 ): string | null {
   const amount = cadence === "annual" ? pricing?.annual : pricing?.monthly;
   if (amount === null || amount === undefined) return null;
-  return `${formatGbp(amount)} / ${cadence === "annual" ? "year" : "month"}`;
+  // The same price, written as the language writes money: "34,99 £".
+  const price =
+    currentLanguage() === "en"
+      ? formatGbp(amount)
+      : amount.toLocaleString(displayLocale(), {
+          style: "currency",
+          currency: "GBP",
+          minimumFractionDigits: Number.isInteger(amount) ? 0 : 2,
+          maximumFractionDigits: Number.isInteger(amount) ? 0 : 2,
+        });
+  return t(
+    cadence === "annual"
+      ? "webCoachTools:join.perYear"
+      : "webCoachTools:join.perMonth",
+    { price },
+  );
 }

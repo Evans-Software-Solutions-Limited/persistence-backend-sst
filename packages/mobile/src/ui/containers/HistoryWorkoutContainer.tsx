@@ -1,3 +1,4 @@
+import { sessionDisplayName } from "@/domain/services/sessionService";
 import { useMemo, useRef, useState } from "react";
 import { Share } from "react-native";
 import { router, useLocalSearchParams } from "expo-router";
@@ -156,7 +157,7 @@ export function HistoryWorkoutContainer(props: { id?: string; at?: string }) {
       workoutsThisMonth={null}
       rating={rating}
       weightUnit={unit}
-      title={model.name}
+      title={sessionDisplayName(model.name)}
       onDetails={() => setView("details")}
       onClose={close}
       onShare={share}

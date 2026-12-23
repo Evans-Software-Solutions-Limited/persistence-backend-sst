@@ -21,6 +21,12 @@ import {
 } from "@persistence/db";
 import { getDb } from "@persistence/db/client";
 import {
+  languagesOffered,
+  recipientLanguage,
+  recipientLanguages,
+} from "../notifications/text/recipientLanguage";
+import type { Language } from "../notifications/text/serverText";
+import {
   isNotFound,
   STREAM_CHANNEL_TYPE,
   streamClientFromEnv,
@@ -97,16 +103,43 @@ interface Party {
   deletedAt: Date | null;
 }
 
-export function streamUserFor(p: {
-  id: string;
-  fullName: string | null;
-  avatarUrl: string | null;
-}): StreamUser {
+/**
+ * `language` is required: every write replaces the whole Stream user, so one
+ * that forgot it would turn a German reader's pushes back to English.
+ */
+export function streamUserFor(
+  p: { id: string; fullName: string | null; avatarUrl: string | null },
+  language: Language,
+): StreamUser {
   return {
     id: p.id,
     name: p.fullName?.trim() || undefined,
     image: p.avatarUrl || undefined,
+    ...(language === "de" ? { reads_german: true as const } : {}),
   };
+}
+
+/**
+ * Someone changed language (PER-246): tell Stream, so the pushes of the chats
+ * they already have change too. Never throws. If Stream is down, opening chat
+ * (`POST /chat/token`) writes the user again. While English is the only
+ * language on offer it does nothing.
+ */
+export async function safeUpdateChatLanguage(userId: string): Promise<void> {
+  if (!languagesOffered()) return;
+  const client = getStreamClient();
+  if (!client) return;
+  try {
+    // Only someone who has a chat is known to Stream.
+    if ((await listChannelsFor(userId)).length === 0) return;
+    const person = await loadParty(userId);
+    if (!person || person.deletedAt) return;
+    await client.upsertUsers([
+      streamUserFor(person, await recipientLanguage(userId)),
+    ]);
+  } catch (err) {
+    console.warn("[chat] language not sent to Stream", err);
+  }
 }
 
 async function loadParty(id: string): Promise<Party | null> {
@@ -241,7 +274,11 @@ export async function provisionChatChannel(
 
   try {
     await ensureCoachingChannelType(client);
-    await client.upsertUsers([streamUserFor(trainer), streamUserFor(athlete)]);
+    const languageOf = await recipientLanguages([trainer.id, athlete.id]);
+    await client.upsertUsers([
+      streamUserFor(trainer, languageOf(trainer.id)),
+      streamUserFor(athlete, languageOf(athlete.id)),
+    ]);
     await client.getOrCreateChannel(channelId, rel.trainerId, [
       rel.trainerId,
       rel.clientId,

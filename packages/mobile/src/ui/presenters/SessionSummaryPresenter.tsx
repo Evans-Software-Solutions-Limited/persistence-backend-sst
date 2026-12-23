@@ -28,7 +28,8 @@ import type {
   WorkoutSummaryModel,
 } from "@/domain/services/workoutSummary";
 import { summaryPages } from "@/domain/services/workoutSummary";
-import type { WeightUnit } from "@/shared/utils";
+import { sessionDisplayName } from "@/domain/services/sessionService";
+import { fixedNumber, type WeightUnit } from "@/shared/utils";
 import {
   activityDistanceFromMeters,
   activityDistanceUnit,
@@ -40,6 +41,7 @@ import { color } from "@/ui/theme/tokens";
 import { tint } from "@/ui/theme/tint";
 import {
   RECORD_LABEL,
+  connectionText,
   listNames,
   minutes,
   recordText,
@@ -47,6 +49,7 @@ import {
   shortDate,
   summaryShareText,
   volumeText,
+  type SummaryConnection,
 } from "./summaryFormat";
 import {
   togetherToneColor,
@@ -57,6 +60,7 @@ import {
   getDifficultyColor,
   getDifficultyMessage,
 } from "./WorkoutRatingPresenter";
+import { useT } from "@/ui/hooks/useT";
 import { carouselPan } from "@/ui/components/carouselPan";
 
 export type SummaryTogether = {
@@ -64,7 +68,7 @@ export type SummaryTogether = {
   self: string;
   /** Everyone else in the session, in seat order. */
   names: readonly string[];
-  connection: "Nearby" | "Online" | "One phone";
+  connection: SummaryConnection;
 };
 
 export type SessionSummaryPresenterProps = {
@@ -99,20 +103,21 @@ export type SessionSummaryPresenterProps = {
   shareTarget?: Ref<TamaguiElement>;
 };
 
-const PAGE_TITLE: Record<SummaryPage, string> = {
-  totals: "Totals",
-  muscles: "Muscles worked",
-  exercises: "Exercises",
-  volume: "Volume by exercise",
-  records: "Personal records",
-  together: "Trained together",
-};
+const PAGE_TITLE = {
+  totals: "train:sessionSummary.page.totals",
+  muscles: "train:sessionSummary.page.muscles",
+  exercises: "train:sessionSummary.page.exercises",
+  volume: "train:sessionSummary.page.volume",
+  records: "train:sessionSummary.page.records",
+  together: "train:sessionSummary.page.together",
+} as const satisfies Record<SummaryPage, string>;
 
 const MAX_EXERCISES = 6;
 const MAX_VOLUME = 5;
 const MAX_RECORDS = 3;
 
 export function SessionSummaryPresenter(p: SessionSummaryPresenterProps) {
+  const t = useT();
   const insets = useSafeAreaInsets();
   const pages = summaryPages({
     muscles: p.muscles,
@@ -157,8 +162,12 @@ export function SessionSummaryPresenter(p: SessionSummaryPresenterProps) {
         if (!swiped.current) go((i + 1) % pages.length);
       }}
       accessibilityRole="button"
-      accessibilityLabel={`${PAGE_TITLE[kind]}, page ${i + 1} of ${pages.length}`}
-      accessibilityHint="Swipe sideways for the other pages"
+      accessibilityLabel={t("train:sessionSummary.pageSpoken", {
+        title: t(PAGE_TITLE[kind]),
+        page: i + 1,
+        total: pages.length,
+      })}
+      accessibilityHint={t("train:sessionSummary.swipeHint")}
       style={styles.page}
       testID={`summary-page-${kind}`}
     >
@@ -188,12 +197,12 @@ export function SessionSummaryPresenter(p: SessionSummaryPresenterProps) {
       card
       title={p.title}
       onClose={p.onClose}
-      closeLabel="Close summary"
+      closeLabel={t("train:sessionSummary.close")}
       closeTestID="session-summary-close"
       action={
         <HeaderIconButton
           icon={IconShareUp}
-          label="Share this page"
+          label={t("train:sessionSummary.sharePage")}
           onPress={() =>
             p.onShare(
               summaryShareText(pages[current]!, {
@@ -261,14 +270,14 @@ export function SessionSummaryPresenter(p: SessionSummaryPresenterProps) {
           flexDirection="row"
           justifyContent="center"
           accessibilityRole="tablist"
-          accessibilityLabel="Summary pages"
+          accessibilityLabel={t("train:sessionSummary.pages")}
         >
           {pages.map((kind, i) => (
             <Pressable
               key={kind}
               onPress={() => go(i)}
               accessibilityRole="tab"
-              accessibilityLabel={PAGE_TITLE[kind]}
+              accessibilityLabel={t(PAGE_TITLE[kind])}
               accessibilityState={{ selected: i === current }}
               style={styles.dotHit}
               testID={`summary-dot-${kind}`}
@@ -285,13 +294,13 @@ export function SessionSummaryPresenter(p: SessionSummaryPresenterProps) {
         <View flexDirection="row" gap={10}>
           <View flex={1}>
             <OutlineBtn onPress={p.onDetails} testID="summary-details">
-              Workout details
+              {t("train:sessionSummary.details")}
             </OutlineBtn>
           </View>
           {p.onContinue && (
             <View flex={1}>
               <TogetherBtn onPress={p.onContinue} testID="summary-continue">
-                Continue
+                {t("train:sessionSummary.continue")}
               </TogetherBtn>
             </View>
           )}
@@ -329,6 +338,7 @@ function OutlineBtn(p: { children: string; onPress(): void; testID?: string }) {
 
 /** Canvas `.brand`: the P mark and "Persistence", centred on every page. */
 function Brand() {
+  const t = useT();
   return (
     <View
       flexDirection="row"
@@ -345,7 +355,7 @@ function Brand() {
         lineHeight={16}
         color="$text2"
       >
-        Persistence
+        {t("brand")}
       </Text>
     </View>
   );
@@ -458,6 +468,7 @@ function Trio(p: {
 
 /** Canvas `.more`: the rest live in Workout details. */
 function More(p: { count: number; onPress(): void }) {
+  const t = useT();
   return (
     <Pressable
       onPress={p.onPress}
@@ -472,19 +483,23 @@ function More(p: { count: number; onPress(): void }) {
         lineHeight={18}
         color="$primary"
       >
-        {`+${p.count} more · see Workout details`}
+        {t("train:sessionSummary.more", { number: p.count })}
       </Text>
     </Pressable>
   );
 }
 
 function Totals(p: SessionSummaryPresenterProps & { unit: WeightUnit }) {
+  const t = useT();
   const m = p.model;
   const units = p.unit === "lb" ? "imperial" : "metric";
   const cardio = m.volumeKg === 0 && m.distanceMeters > 0;
   const big = cardio
     ? {
-        value: activityDistanceFromMeters(m.distanceMeters, units).toFixed(1),
+        value: fixedNumber(
+          activityDistanceFromMeters(m.distanceMeters, units),
+          1,
+        ),
         unit: activityDistanceUnit(units),
       }
     : { value: volumeText(m.volumeKg, p.unit), unit: p.unit };
@@ -502,16 +517,21 @@ function Totals(p: SessionSummaryPresenterProps & { unit: WeightUnit }) {
         color="$text"
         textAlign="center"
       >
-        Workout complete
+        {t("train:sessionSummary.complete")}
       </Text>
-      <Track marginTop={10}>{`${m.name} · ${shortDate(m.startedAt)}`}</Track>
+      <Track
+        marginTop={10}
+      >{`${sessionDisplayName(m.name)} · ${shortDate(m.startedAt)}`}</Track>
       <Big marginTop={30} value={big.value} unit={big.unit} />
       <Trio
         marginTop={30}
         items={[
-          { value: String(m.sets), label: "Sets" },
-          { value: String(m.reps), label: "Reps" },
-          { value: minutes(m.durationSeconds), label: "Duration" },
+          { value: String(m.sets), label: t("train:sessionSummary.sets") },
+          { value: String(m.reps), label: t("train:sessionSummary.reps") },
+          {
+            value: minutes(m.durationSeconds),
+            label: t("train:sessionSummary.duration"),
+          },
         ]}
       />
       {p.rating != null && effort && (
@@ -534,7 +554,10 @@ function Totals(p: SessionSummaryPresenterProps & { unit: WeightUnit }) {
             lineHeight={18}
             style={{ color: effort }}
           >
-            {`Effort ${p.rating}/10 · ${getDifficultyMessage(p.rating)}`}
+            {t("train:sessionSummary.effort", {
+              rating: p.rating,
+              message: getDifficultyMessage(p.rating),
+            })}
           </Text>
         </View>
       )}
@@ -546,7 +569,9 @@ function Totals(p: SessionSummaryPresenterProps & { unit: WeightUnit }) {
           lineHeight={18}
           color="$text3"
         >
-          {`${p.workoutsThisMonth} ${p.workoutsThisMonth === 1 ? "workout" : "workouts"} this month`}
+          {t("train:sessionSummary.thisMonth", {
+            count: p.workoutsThisMonth,
+          })}
         </Text>
       )}
     </>
@@ -554,21 +579,28 @@ function Totals(p: SessionSummaryPresenterProps & { unit: WeightUnit }) {
 }
 
 function Muscles({ muscles }: { muscles: MuscleShare }) {
+  const t = useT();
   return (
     <>
       <Brand />
-      <Track marginTop={22}>Muscles worked</Track>
+      <Track marginTop={22}>{t("train:sessionSummary.page.muscles")}</Track>
       <View marginTop={22}>
         <MuscleMap muscles={muscles} />
       </View>
       <Trio
         marginTop={24}
-        items={muscles.top.map((m) => ({
-          value: `${m.share}%`,
-          label: m.sets
-            ? `${m.label} · ${m.sets} ${m.sets === 1 ? "set" : "sets"}`
-            : m.label,
-        }))}
+        items={muscles.top.map((m) => {
+          const muscle = t(`reference:muscle.${m.muscle}`);
+          return {
+            value: t("train:session.percent", { share: m.share }),
+            label: m.sets
+              ? t("train:sessionSummary.muscleSets", {
+                  muscle,
+                  count: m.sets,
+                })
+              : muscle,
+          };
+        })}
       />
     </>
   );
@@ -590,7 +622,7 @@ function Exercises(p: { model: WorkoutSummaryModel; onDetails(): void }) {
         color="$text"
         numberOfLines={2}
       >
-        {p.model.name}
+        {sessionDisplayName(p.model.name)}
       </Text>
       <Track left marginTop={8}>
         {`${shortDate(p.model.startedAt)} · ${minutes(p.model.durationSeconds)}`}
@@ -651,6 +683,7 @@ function Volume(p: {
   unit: WeightUnit;
   onDetails(): void;
 }) {
+  const t = useT();
   const rows = p.model.volume.slice(0, MAX_VOLUME);
   const max = rows[0]?.volumeKg ?? 1;
   const rest = p.model.volume.length - rows.length;
@@ -658,7 +691,7 @@ function Volume(p: {
     <View alignSelf="stretch">
       <Brand />
       <Track left marginTop={24}>
-        Volume by exercise
+        {t("train:sessionSummary.page.volume")}
       </Track>
       {rows.map((v) => (
         <View key={v.id}>
@@ -716,10 +749,14 @@ function Records(p: {
   unit: WeightUnit;
   onDetails(): void;
 }) {
-  const was = (r: SummaryRecord) =>
+  const t = useT();
+  const recordLine = (r: SummaryRecord) =>
     r.previousValue != null
-      ? ` · was ${recordText(r, r.previousValue, p.unit)}`
-      : "";
+      ? t("train:sessionSummary.was", {
+          record: RECORD_LABEL[r.recordType],
+          value: recordText(r, r.previousValue, p.unit),
+        })
+      : RECORD_LABEL[r.recordType];
   if (p.records.length === 1) {
     const r = p.records[0]!;
     const v = recordValue(r.recordType, r.newValue, p.unit);
@@ -727,7 +764,7 @@ function Records(p: {
       <>
         <Brand />
         <Track gold marginTop={40}>
-          New personal record
+          {t("train:sessionSummary.newRecord")}
         </Track>
         <Text
           marginTop={14}
@@ -749,7 +786,7 @@ function Records(p: {
           color="$text3"
           textAlign="center"
         >
-          {`${RECORD_LABEL[r.recordType]}${was(r)}`}
+          {recordLine(r)}
         </Text>
       </>
     );
@@ -760,7 +797,7 @@ function Records(p: {
     <View alignSelf="stretch">
       <Brand />
       <Track left gold marginTop={28}>
-        {`${p.records.length} new personal records`}
+        {t("train:sessionSummary.newRecords", { count: p.records.length })}
       </Track>
       <View marginTop={18}>
         {rows.map((r) => (
@@ -791,7 +828,7 @@ function Records(p: {
                 lineHeight={18}
                 color="$text3"
               >
-                {`${RECORD_LABEL[r.recordType]}${was(r)}`}
+                {recordLine(r)}
               </Text>
             </View>
             <Text
@@ -816,6 +853,7 @@ function Together(p: {
   together: SummaryTogether;
   ownAvatarUrl?: string | null;
 }) {
+  const t = useT();
   const [failed, setFailed] = useState<string | null>(null);
   // Partners stay as initials: the page says only names are shared.
   const photo =
@@ -832,7 +870,7 @@ function Together(p: {
   return (
     <>
       <Brand />
-      <Track marginTop={40}>Trained together</Track>
+      <Track marginTop={40}>{t("train:sessionSummary.page.together")}</Track>
       <View flexDirection="row" justifyContent="center" marginTop={26}>
         {faces.map((f, i) => (
           <View
@@ -891,10 +929,12 @@ function Together(p: {
         color="$text"
         textAlign="center"
       >
-        {`With ${listNames(p.together.names)}`}
+        {t("train:sessionSummary.with", {
+          names: listNames(p.together.names),
+        })}
       </Text>
       <Track marginTop={12}>
-        {`${p.model.name} · ${p.together.connection} · ${minutes(p.model.durationSeconds)}`}
+        {`${sessionDisplayName(p.model.name)} · ${connectionText(p.together.connection)} · ${minutes(p.model.durationSeconds)}`}
       </Track>
       <Text
         marginTop={18}
@@ -905,7 +945,7 @@ function Together(p: {
         color="$text3"
         textAlign="center"
       >
-        Everyone saved their own workout. Only names are shared here.
+        {t("train:sessionSummary.ownWorkouts")}
       </Text>
     </>
   );

@@ -1,3 +1,4 @@
+import { t } from "@persistence/i18n";
 /** Customer authentication is deliberately separate from the admin session. */
 export interface RedemptionSession {
   accessToken: string;
@@ -54,13 +55,13 @@ function beginAuthentication() {
 async function finishPending(session: RedemptionSession, attempt: number) {
   try {
     if (session.expiresAt <= Date.now() / 1000)
-      throw new Error("Your sign-in expired. Please sign in again.");
+      throw new Error(t("marketing:redeem.error.expired"));
     const account = await verifiedAccount(session);
     if (
       generation !== attempt ||
       readSession(PENDING_KEY)?.accessToken !== session.accessToken
     )
-      throw new Error("Your account changed. Please sign in again.");
+      throw new Error(t("marketing:redeem.error.changed"));
     saveSession(session);
     sessionStorage.removeItem(PENDING_KEY);
     return account;
@@ -73,7 +74,7 @@ async function finishPending(session: RedemptionSession, attempt: number) {
 
 async function acceptTokens(session: RedemptionSession, attempt: number) {
   if (generation !== attempt)
-    throw new Error("Your account changed. Please sign in again.");
+    throw new Error(t("marketing:redeem.error.changed"));
   sessionStorage.setItem(PENDING_KEY, JSON.stringify(session));
   return finishPending(session, attempt);
 }
@@ -85,10 +86,7 @@ export function saveSession(session: RedemptionSession | null) {
 
 async function authRequest(path: string, body?: unknown, accessToken?: string) {
   const cfg = authConfig();
-  if (!cfg)
-    throw new Error(
-      "Online redemption is not configured. Please contact Persistence support.",
-    );
+  if (!cfg) throw new Error(t("marketing:redeem.error.notConfigured"));
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), 15000);
   const canRetry =
@@ -114,40 +112,24 @@ async function authRequest(path: string, body?: unknown, accessToken?: string) {
         return {};
       });
     } catch {
-      throw transientError(
-        "We couldn't reach sign-in services. Check your connection and try again.",
-      );
+      throw transientError(t("marketing:redeem.error.unreachable"));
     }
     if (!response.ok) {
       if (response.status === 429)
-        throw transientError(
-          "Too many attempts. Please wait before trying again.",
-        );
+        throw transientError(t("marketing:redeem.error.tooMany"));
       if (response.status >= 500)
-        throw transientError(
-          "Sign-in services are temporarily unavailable. Please try again.",
-        );
+        throw transientError(t("marketing:redeem.error.unavailable"));
       // Only allowlisted error codes become user-facing copy; never show payload text.
       const code = data.code ?? data.error_code;
       if (code === "weak_password")
-        throw new Error(
-          "Choose a stronger password: use at least 8 characters and avoid common or previously exposed passwords. A longer, unique passphrase works well.",
-        );
+        throw new Error(t("marketing:redeem.error.weakPassword"));
       if (code === "invalid_credentials")
-        throw new Error(
-          "The email or password is incorrect. Try again or request an email sign-in link.",
-        );
+        throw new Error(t("marketing:redeem.error.wrongPassword"));
       if (code === "email_not_confirmed")
-        throw new Error(
-          "Confirm your membership email using the link we sent before signing in.",
-        );
+        throw new Error(t("marketing:redeem.error.unconfirmed"));
       if (code === "otp_expired")
-        throw new Error(
-          "This sign-in link has expired. Request a new email sign-in link.",
-        );
-      throw new Error(
-        "We couldn't complete sign-in. Check your details or request an email sign-in link.",
-      );
+        throw new Error(t("marketing:redeem.error.linkExpired"));
+      throw new Error(t("marketing:redeem.error.signInFailed"));
     }
     return data;
   } finally {
@@ -160,9 +142,7 @@ function tokenSession(data: Record<string, unknown>): RedemptionSession {
     typeof data.access_token !== "string" ||
     typeof data.refresh_token !== "string"
   )
-    throw new Error(
-      "The sign-in response was incomplete. Please sign in again.",
-    );
+    throw new Error(t("marketing:redeem.error.signInIncomplete"));
   return {
     accessToken: data.access_token,
     refreshToken: data.refresh_token,
@@ -183,14 +163,14 @@ async function verifiedAccount(
     typeof user.email !== "string" ||
     !user.email_confirmed_at
   )
-    throw new Error("Verify your membership account email before redeeming.");
+    throw new Error(t("marketing:redeem.error.verifyFirst"));
   return { id: user.id, email: user.email };
 }
 
 let refresh: Promise<RedemptionSession> | null = null;
 export async function activeSession(): Promise<RedemptionSession> {
   const current = loadSession();
-  if (!current) throw new Error("Please sign in to your membership account.");
+  if (!current) throw new Error(t("marketing:redeem.error.signInFirst"));
   if (current.expiresAt > Date.now() / 1000 + 60) return current;
   if (!refresh) {
     refresh = (async () => {
@@ -200,9 +180,7 @@ export async function activeSession(): Promise<RedemptionSession> {
         }),
       );
       if (loadSession()?.accessToken !== current.accessToken)
-        throw new Error(
-          "Your account changed. Please continue with the current account.",
-        );
+        throw new Error(t("marketing:redeem.error.changedContinue"));
       saveSession(next);
       return next;
     })().finally(() => {
@@ -223,7 +201,7 @@ export async function currentAccount(): Promise<MembershipAccount | null> {
     attempt !== generation ||
     loadSession()?.accessToken !== session.accessToken
   )
-    throw new Error("Your account changed. Please sign in again.");
+    throw new Error(t("marketing:redeem.error.changed"));
   return account;
 }
 
@@ -269,15 +247,11 @@ export async function completeCallback(
   const attempt = beginAuthentication();
   const params = new URLSearchParams(hash.replace(/^#/, ""));
   if (params.has("error"))
-    throw new Error(
-      "This sign-in link has expired or could not be verified. Request a new one.",
-    );
+    throw new Error(t("marketing:redeem.error.linkUnverified"));
   const access = params.get("access_token"),
     refreshToken = params.get("refresh_token");
   if (!access || !refreshToken)
-    throw new Error(
-      "This link is missing its sign-in details. Please sign in again.",
-    );
+    throw new Error(t("marketing:redeem.error.linkIncomplete"));
   const expiry = Number(params.get("expires_in") ?? "3600");
   const session = tokenSession({
     access_token: access,
@@ -290,10 +264,7 @@ export async function completeCallback(
 /** A tab-local proof keeps Apple returns isolated from founding and admin auth. */
 export async function appleOAuthUrl(): Promise<string> {
   const cfg = authConfig();
-  if (!cfg)
-    throw new Error(
-      "Apple sign-in is unavailable. Please contact Persistence support.",
-    );
+  if (!cfg) throw new Error(t("marketing:redeem.error.appleUnavailable"));
   const attempt = beginAuthentication();
   const randomToken = () =>
     btoa(String.fromCharCode(...crypto.getRandomValues(new Uint8Array(32))))
@@ -311,7 +282,7 @@ export async function appleOAuthUrl(): Promise<string> {
     .replaceAll("/", "_")
     .replaceAll("=", "");
   if (attempt !== generation)
-    throw new Error("Your account changed. Please sign in again.");
+    throw new Error(t("marketing:redeem.error.changed"));
   sessionStorage.setItem(
     PROOF_KEY,
     JSON.stringify({ verifier, state, createdAt: Date.now() }),
@@ -344,9 +315,7 @@ export async function completeAppleCallback(
     params.has("error") ||
     new URLSearchParams(hash.replace(/^#/, "")).has("error")
   )
-    throw new Error(
-      "Apple sign-in was cancelled or could not be completed. Please try again.",
-    );
+    throw new Error(t("marketing:redeem.error.appleCancelled"));
   if (
     !proof ||
     typeof proof.verifier !== "string" ||
@@ -359,9 +328,7 @@ export async function completeAppleCallback(
     Date.now() - proof.createdAt > 60 * 60 * 1000 ||
     !params.get("code")
   )
-    throw new Error(
-      "This Apple sign-in could not be verified. Start sign-in again in this same browser tab.",
-    );
+    throw new Error(t("marketing:redeem.error.appleUnverified"));
   const session = tokenSession(
     await authRequest("/token?grant_type=pkce", {
       auth_code: params.get("code"),

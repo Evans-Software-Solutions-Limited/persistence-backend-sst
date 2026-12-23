@@ -206,6 +206,30 @@ export const AI_COSTS = {
         "MEASURED — Phase E1, 7 photos at 1568px: $0.0272/scan, mean 10.1s. Tokens back-derived.",
     },
   },
+  chat_translation: {
+    key: "chat_translation",
+    usageEndpoint: "chat-translation",
+    profile: {
+      model: "claude-haiku-5-5",
+      inputTokens: 900,
+      outputTokens: 100,
+      measured: false,
+      basis:
+        "PER-246: ~800 tokens of instructions and form plus one chat message in, the same message out.",
+    },
+  },
+  content_translation: {
+    key: "content_translation",
+    usageEndpoint: "content-translation",
+    profile: {
+      model: "claude-haiku-5-5",
+      inputTokens: 850,
+      outputTokens: 60,
+      measured: false,
+      basis:
+        "PER-246: ~800 tokens of instructions and form plus one title, note or form question in, the same text out.",
+    },
+  },
 } as const satisfies Record<string, AiCostEntry>;
 
 export type AiCostKey = keyof typeof AI_COSTS;

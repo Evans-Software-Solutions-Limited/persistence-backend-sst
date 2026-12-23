@@ -1,10 +1,11 @@
 import { useCallback, useMemo } from "react";
 import { useFocusEffect, useRouter } from "expo-router";
+import { useLanguage, useT } from "@/ui/hooks/useT";
 import { useProfilePage } from "@/ui/hooks/useProfilePage";
 import { useProgressPhotos } from "@/ui/hooks/useProgressPhotos";
 import { ProgressPhotosGalleryPresenter } from "@/ui/presenters/progressPhotos/ProgressPhotosGalleryPresenter";
 import type { PhotoPoseLabel } from "@/ui/presenters/progressPhotos/PhotoTile";
-import { PENDING_PHOTOS_WARNING, gallerySetView } from "./progressPhotoViews";
+import { gallerySetView } from "./progressPhotoViews";
 
 /**
  * Y3 Gallery — `/(app)/progress-photos` (PER-137). Cache-first: renders the
@@ -12,15 +13,17 @@ import { PENDING_PHOTOS_WARNING, gallerySetView } from "./progressPhotoViews";
  * refreshes the view links on focus.
  */
 export function ProgressPhotosGalleryContainer() {
+  const t = useT();
+  const language = useLanguage();
   const router = useRouter();
   const photos = useProgressPhotos();
   const profile = useProfilePage();
   const unit = profile.payload?.profile.weightUnit ?? "kg";
 
-  const sets = useMemo(
-    () => photos.sets.map((s) => gallerySetView(s, unit)),
-    [photos.sets, unit],
-  );
+  const sets = useMemo(() => {
+    void language; // The dates and weights are written in it.
+    return photos.sets.map((s) => gallerySetView(s, unit));
+  }, [photos.sets, unit, language]);
   const hasUnsent = photos.sets.some((s) => s.upload !== "done");
 
   const reloadAll = photos.reloadAll;
@@ -56,7 +59,11 @@ export function ProgressPhotosGalleryContainer() {
   return (
     <ProgressPhotosGalleryPresenter
       sets={sets}
-      pendingWarning={hasUnsent ? PENDING_PHOTOS_WARNING : null}
+      // Copy not on the canvas — Brad to confirm. With no `expo-file-system`
+      // import, unsent photos live in the phone's temporary storage.
+      pendingWarning={
+        hasUnsent ? t("train:photos.gallery.pendingWarning") : null
+      }
       isRefreshing={photos.isRefreshing}
       onRefresh={() => void refresh()}
       onBack={() => router.back()}

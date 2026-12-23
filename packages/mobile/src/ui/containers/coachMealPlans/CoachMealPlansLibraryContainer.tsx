@@ -1,3 +1,4 @@
+import { t } from "@persistence/i18n";
 import { useState } from "react";
 import { router } from "expo-router";
 
@@ -20,6 +21,7 @@ import {
 import { Note } from "@/ui/presenters/coachForms/kit";
 import { CoachRecipeShareContainer } from "./CoachRecipeShareContainer";
 import { useCoachPlanActions } from "./useCoachPlanActions";
+import { useT } from "@/ui/hooks/useT";
 
 const portionKcal = (total: number | null, servings: number) =>
   kcalText((total ?? 0) / (servings > 0 ? servings : 1));
@@ -32,8 +34,9 @@ const portionKcal = (total: number | null, servings: number) =>
 export function mealSubline(meal: Pick<Meal, "items" | "itemCount">): string {
   const n =
     meal.itemCount ?? (meal.items.length > 0 ? meal.items.length : null);
-  if (n === null) return "Saved meal";
-  return `Saved meal · ${n} ${n === 1 ? "food" : "foods"}`;
+  const saved = t("coachTools:nutrition.savedMeal");
+  if (n === null) return saved;
+  return `${saved} · ${t("coachTools:nutrition.foods", { count: n })}`;
 }
 
 /**
@@ -48,6 +51,7 @@ export function mealSubline(meal: Pick<Meal, "items" | "itemCount">): string {
  * athlete-side import (PER-56): the recipe lands in the coach's own recipes.
  */
 export function CoachMealPlansLibraryContainer() {
+  const t = useT();
   const online = useOnlineStatus();
   const plans = useNutritionPlans();
   const recipes = useGetRecipes();
@@ -94,7 +98,11 @@ export function CoachMealPlansLibraryContainer() {
             ? recipes.data.map((r) => ({
                 id: r.id,
                 title: r.name,
-                subtitle: `${r.sourceUrl ? "Imported from a link" : "Recipe"} · ${r.servings} ${r.servings === 1 ? "portion" : "portions"}`,
+                subtitle: `${
+                  r.sourceUrl
+                    ? t("coachTools:nutrition.imported")
+                    : t("coachTools:nutrition.recipe")
+                } · ${t("coachTools:nutrition.portions", { count: r.servings })}`,
                 kcal: portionKcal(r.totalKcal, r.servings),
               }))
             : null

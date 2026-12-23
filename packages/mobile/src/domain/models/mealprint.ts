@@ -697,9 +697,12 @@ export type AllergenKey = (typeof AVOID_ALLERGENS)[number];
 export const EFFORT_LEVELS = ["quick", "balanced", "high_maintenance"] as const;
 export type EffortLevel = (typeof EFFORT_LEVELS)[number];
 
-/** v1 ships en-GB only (locked decision 5); the field exists so adding one is data. */
-export const SUPPORTED_LOCALES = ["en-GB"] as const;
+/** The food markets, as on the server (PER-246). Not the app's language. */
+export const SUPPORTED_LOCALES = ["en-GB", "de-DE"] as const;
 export type SupportedLocale = (typeof SUPPORTED_LOCALES)[number];
+export function isSupportedLocale(value: unknown): value is SupportedLocale {
+  return SUPPORTED_LOCALES.some((locale) => locale === value);
+}
 
 export const MIN_MEALS_PER_DAY = 2;
 export const MAX_MEALS_PER_DAY = 6;

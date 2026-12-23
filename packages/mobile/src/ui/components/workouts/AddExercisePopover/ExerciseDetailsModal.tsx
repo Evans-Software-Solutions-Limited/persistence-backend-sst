@@ -10,6 +10,8 @@ import {
   View,
 } from "react-native";
 import { Image } from "expo-image";
+import { useT } from "@/ui/hooks/useT";
+import { referenceName } from "@/shared/utils";
 
 interface ExerciseDetailsModalProps {
   readonly exercise: any; // Using any to match the original
@@ -33,9 +35,13 @@ const getDifficultyColor = (difficulty: string | null | undefined) => {
 };
 
 export function ExerciseDetailsModal({ exercise }: ExerciseDetailsModalProps) {
+  const t = useT();
   const handlePlayVideo = (videoUrl: string) => {
     Linking.openURL(videoUrl).catch(() => {
-      Alert.alert("Error", "Could not open video");
+      Alert.alert(
+        t("train:workout.exercise.error"),
+        t("train:workout.exercise.videoFailed"),
+      );
     });
   };
 
@@ -71,7 +77,9 @@ export function ExerciseDetailsModal({ exercise }: ExerciseDetailsModalProps) {
                     <Ionicons name="play" size={24} color={color.$text} />
                   </View>
                   <View style={styles.fullVideoButton}>
-                    <Text style={styles.fullVideoText}>FULL VIDEO</Text>
+                    <Text style={styles.fullVideoText}>
+                      {t("train:workout.exercise.fullVideo")}
+                    </Text>
                   </View>
                 </TouchableOpacity>
               );
@@ -93,7 +101,7 @@ export function ExerciseDetailsModal({ exercise }: ExerciseDetailsModalProps) {
               <View style={styles.defaultPlaceholder}>
                 <Ionicons name="fitness" size={48} color={color.$text3} />
                 <Text style={styles.defaultPlaceholderText}>
-                  Exercise Image
+                  {t("train:workout.exercise.image")}
                 </Text>
               </View>
             );
@@ -110,7 +118,9 @@ export function ExerciseDetailsModal({ exercise }: ExerciseDetailsModalProps) {
           {/* Description */}
           {exercise.description && (
             <View style={styles.infoSection}>
-              <Text style={styles.infoTitle}>Description</Text>
+              <Text style={styles.infoTitle}>
+                {t("train:workout.exercise.description")}
+              </Text>
               <Text style={styles.infoText}>{exercise.description}</Text>
             </View>
           )}
@@ -118,7 +128,9 @@ export function ExerciseDetailsModal({ exercise }: ExerciseDetailsModalProps) {
           {/* Instructions */}
           {exercise.instructions && (
             <View style={styles.infoSection}>
-              <Text style={styles.infoTitle}>Instructions</Text>
+              <Text style={styles.infoTitle}>
+                {t("train:workout.exercise.instructions")}
+              </Text>
               <Text style={styles.infoText}>{exercise.instructions}</Text>
             </View>
           )}
@@ -126,11 +138,18 @@ export function ExerciseDetailsModal({ exercise }: ExerciseDetailsModalProps) {
           {/* Primary Muscles */}
           {exercise.primary_muscles && exercise.primary_muscles.length > 0 && (
             <View style={styles.infoSection}>
-              <Text style={styles.infoTitle}>Primary Muscles</Text>
+              <Text style={styles.infoTitle}>
+                {t("train:workout.exercise.primaryMuscles")}
+              </Text>
               <Text style={styles.infoText}>
                 {exercise.primary_muscles
 
-                  .map((muscle: any) => muscle.display_name || muscle.name)
+                  .map((muscle: any) =>
+                    referenceName(
+                      "muscleGroup",
+                      muscle.display_name || muscle.name,
+                    ),
+                  )
                   .join(", ")}
               </Text>
             </View>
@@ -140,11 +159,13 @@ export function ExerciseDetailsModal({ exercise }: ExerciseDetailsModalProps) {
           {exercise.equipment_required &&
             exercise.equipment_required.length > 0 && (
               <View style={styles.infoSection}>
-                <Text style={styles.infoTitle}>Equipment</Text>
+                <Text style={styles.infoTitle}>
+                  {t("train:workout.exercise.equipment")}
+                </Text>
                 <Text style={styles.infoText}>
                   {exercise.equipment_required
 
-                    .map((eq: any) => eq.name)
+                    .map((eq: any) => referenceName("equipment", eq.name))
                     .join(", ")}
                 </Text>
               </View>
@@ -153,7 +174,9 @@ export function ExerciseDetailsModal({ exercise }: ExerciseDetailsModalProps) {
           {/* Difficulty */}
           {exercise.difficulty_level && (
             <View style={styles.infoSection}>
-              <Text style={styles.infoTitle}>Difficulty</Text>
+              <Text style={styles.infoTitle}>
+                {t("train:workout.exercise.difficulty")}
+              </Text>
               <View style={styles.difficultyContainer}>
                 <View
                   style={[
@@ -171,9 +194,17 @@ export function ExerciseDetailsModal({ exercise }: ExerciseDetailsModalProps) {
                     ]}
                   >
                     {exercise.difficulty_level
-                      ? exercise.difficulty_level.charAt(0).toUpperCase() +
-                        exercise.difficulty_level.slice(1)
-                      : "Unknown"}
+                      ? t(
+                          `reference:difficulty.${exercise.difficulty_level}` as "reference:difficulty.beginner",
+                          {
+                            defaultValue:
+                              exercise.difficulty_level
+                                .charAt(0)
+                                .toUpperCase() +
+                              exercise.difficulty_level.slice(1),
+                          },
+                        )
+                      : t("train:workout.exercise.unknown")}
                   </Text>
                 </View>
               </View>

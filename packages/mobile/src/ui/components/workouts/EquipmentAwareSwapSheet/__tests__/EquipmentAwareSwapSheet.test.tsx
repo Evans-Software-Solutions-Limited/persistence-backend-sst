@@ -418,6 +418,24 @@ describe("EquipmentAwareSwapSheet", () => {
     );
   });
 
+  it("finds a translated exercise by its English name (PER-246)", async () => {
+    const api = new InMemoryApiAdapter();
+    const names = { name: "Bankdrücken", nameEn: "Bench Press" };
+    api.substitutes = {
+      best: [],
+      others: [
+        candidate({ id: "ex-1", ...names }),
+        candidate({ id: "ex-2", name: "Rudern" }),
+      ],
+      meta: { truncated: false },
+    };
+    const { findByTestId, getByText, queryByText } = renderSheet(api);
+    await waitFor(() => getByText("Rudern"));
+    fireEvent.changeText(await findByTestId("swap-sheet-search"), "bench");
+    getByText("Bankdrücken");
+    expect(queryByText("Rudern")).toBeNull();
+  });
+
   it("says so when a search matches nothing, distinctly from an empty feed", async () => {
     jest.useFakeTimers();
     const api = new InMemoryApiAdapter();
