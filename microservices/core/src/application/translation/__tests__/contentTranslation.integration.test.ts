@@ -597,6 +597,83 @@ describe("what a client reads", () => {
     expect(asked).toEqual(["Morgen Beine, nimm es leicht"]);
   });
 
+  describe("a plan saved on the phone before it was translated", () => {
+    const PLANS = "/nutrition/meal-plans";
+    /** As the app does it: the `asOf` of one read is the `since` of the next. */
+    const plans = async (since?: string) => {
+      const { status, body } = await call(
+        since ? `${PLANS}?since=${encodeURIComponent(since)}` : PLANS,
+        emma,
+      );
+      expect(status).toBe(200);
+      return body.data as { asOf: string; fromCoaches: Json[] };
+    };
+    const note = (d: { fromCoaches: Json[] }) =>
+      d.fromCoaches[0]?.translations?.note?.text;
+    const translatedAt = (at: string) =>
+      db.update(schema.contentTranslations).set({ createdAt: new Date(at) });
+
+    // Nothing else about the plan is new, so only a translation can bring it.
+    beforeEach(async () => {
+      await pg.exec(`
+        update profiles set updated_at = '2026-01-01';
+        update nutrition_plans set updated_at = '2026-01-01';
+        update nutrition_plan_assignments set updated_at = '2026-01-01';
+        update pt_client_relationships set updated_at = '2026-01-01';
+      `);
+    });
+
+    it("arrives with the next changes-only read", async () => {
+      const full = await plans();
+      expect(full.fromCoaches[0].note).toBe("Für dich, Emma");
+      expect(full.fromCoaches[0].translations).toBeUndefined();
+
+      // The worker hasn't got to it: nothing changed, and nothing is lost.
+      const early = await plans(full.asOf);
+      expect(early.fromCoaches).toEqual([]);
+
+      await drain();
+      const next = await plans(early.asOf);
+      expect(next.fromCoaches[0].note).toBe("Für dich, Emma");
+      expect(note(next)).toBe("EN(Für dich, Emma)");
+      expect(next.fromCoaches[0].plan.translations.name.text).toBe(
+        "EN(Aufbauplan)",
+      );
+    });
+
+    it("isn't missed when it is saved while the full read is being answered", async () => {
+      setContentTranslationQueueForTests({
+        send: async (job) => void (await work(job)),
+      });
+      const full = await plans();
+      // Saved before the answer left, but after it was put together.
+      expect(await rows()).not.toHaveLength(0);
+      expect(full.fromCoaches[0].translations).toBeUndefined();
+      expect(note(await plans(full.asOf))).toBe("EN(Für dich, Emma)");
+    });
+
+    it("isn't missed when it is dated the same instant as `since`, or by a clock running behind", async () => {
+      const full = await plans();
+      await drain();
+      for (const behindMs of [0, 1, 60_000]) {
+        await translatedAt(
+          new Date(Date.parse(full.asOf) + behindMs).toISOString(),
+        );
+        expect(note(await plans(full.asOf)), `${behindMs}`).toBe(
+          "EN(Für dich, Emma)",
+        );
+      }
+      // `since` is two minutes behind the read it came from, so anything
+      // older than that was already there to be read.
+      expect(Date.now() - Date.parse(full.asOf)).toBeGreaterThanOrEqual(
+        120_000,
+      );
+      await translatedAt("2026-06-01T00:00:00.000Z");
+      expect((await plans(full.asOf)).fromCoaches).toEqual([]);
+      expect(note(await plans())).toBe("EN(Für dich, Emma)");
+    });
+  });
+
   it("sends a phone that syncs changes the translation made since", async () => {
     const paths = {
       "/nutrition/meal-plans": (d: Json) => d.fromCoaches,
