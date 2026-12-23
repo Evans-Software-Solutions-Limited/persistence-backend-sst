@@ -25,13 +25,17 @@ export function LanguageContainer() {
   const onChoose = (next: Language) => {
     const userId = session?.userId;
     const save = () => {
-      if (userId) updateProfileCommand({ storage, userId }, { language: next });
+      // Nothing is saved while there is only one language to choose.
+      if (userId && languagesOffered().length > 1)
+        updateProfileCommand({ storage, userId }, { language: next });
     };
     if (next === language) {
       // Still a choice when the account isn't known to hold it: its own
-      // language could arrive later and replace this one.
-      const profile = userId && storage.getCachedProfilePage(userId)?.payload;
-      if (!profile || profile.profile.language !== next) save();
+      // language could arrive later and replace this one. An older server
+      // doesn't say (undefined), and then nothing arrives.
+      const page = userId ? storage.getCachedProfilePage(userId) : null;
+      const held = page ? page.payload.profile.language : null;
+      if (held !== undefined && held !== next) save();
       return;
     }
     showLanguage(next);

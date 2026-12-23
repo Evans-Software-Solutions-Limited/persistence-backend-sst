@@ -99,6 +99,52 @@ it("does nothing when the language in use is pressed", () => {
   expect(view.queryByText("Persistence is now in English")).toBeNull();
 });
 
+/** Its own language could arrive later and replace the one on screen. */
+it.each([
+  ["has another language", "de"],
+  ["has none", null],
+] as const)("saves the language in use when the account %s", (_name, held) => {
+  storage.cacheProfilePage(USER, {
+    ...PROFILE_PAGE_FIXTURE,
+    profile: { ...PROFILE_PAGE_FIXTURE.profile, language: held },
+  });
+  const view = renderWithTheme(<LanguageContainer />);
+  fireEvent.press(view.getByTestId("language-en"));
+  const entries = storage.getQueuedEntriesForEntity("profile", USER);
+  expect(entries.map((e) => JSON.parse(e.payload))).toEqual([
+    { language: "en" },
+  ]);
+  expect(storage.getCachedProfilePage(USER)?.payload.profile.language).toBe(
+    "en",
+  );
+  expect(currentLanguage()).toBe("en");
+  // Nothing switched, so nothing says so.
+  expect(view.queryByText("Persistence is now in English")).toBeNull();
+});
+
+it("saves the language in use when the account isn't loaded yet", () => {
+  storage = new InMemoryStorageAdapter();
+  (useAdapters as jest.Mock).mockReturnValue({ storage });
+  const view = renderWithTheme(<LanguageContainer />);
+  fireEvent.press(view.getByTestId("language-en"));
+  expect(storage.getQueuedEntriesForEntity("profile", USER)).toHaveLength(1);
+});
+
+it("saves nothing signed out, or while German is hidden", () => {
+  storage = new InMemoryStorageAdapter();
+  (useAdapters as jest.Mock).mockReturnValue({ storage });
+  const enqueue = jest.spyOn(storage, "enqueueMutation");
+  mockExtra.appVariant = "production";
+  const hidden = renderWithTheme(<LanguageContainer />);
+  fireEvent.press(hidden.getByTestId("language-en"));
+  hidden.unmount();
+  mockExtra.appVariant = "staging";
+  (useAuth as jest.Mock).mockReturnValue({ session: null });
+  const signedOut = renderWithTheme(<LanguageContainer />);
+  fireEvent.press(signedOut.getByTestId("language-en"));
+  expect(enqueue).not.toHaveBeenCalled();
+});
+
 it("goes back", () => {
   const view = renderWithTheme(<LanguageContainer />);
   fireEvent.press(view.getByLabelText("Back"));
