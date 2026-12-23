@@ -20,7 +20,7 @@ import { AdapterProvider } from "@/ui/hooks/useAdapters";
 import { useSnapPhotoCapture } from "@/ui/hooks/useSnapPhotoCapture";
 import type { SnapAISheetProps } from "@/ui/presenters/SnapAISheetPresenter";
 import { SnapAISheetContainer } from "../SnapAISheetContainer";
-import { settle } from "../../../../__tests__/test-utils";
+import { settle, settleDelay } from "../../../../__tests__/test-utils";
 
 const mockProbe: { last: SnapAISheetProps | null } = { last: null };
 
@@ -135,6 +135,8 @@ function answerSheet(index: number) {
   headers: { get: () => null },
   json: async () => ({ data: {} }),
 }));
+
+afterEach(() => jest.useRealTimers());
 
 describe("SnapAISheetContainer", () => {
   beforeEach(() => {
@@ -1169,6 +1171,7 @@ describe("SnapAISheetContainer — Brad, 15 Dec", () => {
   });
 
   it("fixing a corrected row again offers to go back to the AI estimate", async () => {
+    jest.useFakeTimers();
     const { api } = mount();
     api.foods = [STEAK];
     await openReview(api);
@@ -1184,9 +1187,11 @@ describe("SnapAISheetContainer — Brad, 15 Dec", () => {
     expect(mockProbe.last?.stage).toBe("confirm");
     expect(mockProbe.last?.items[0]?.foodId).toBeUndefined();
     expect(mockProbe.last?.items[0]?.kcal).toBe(300);
+    await settleDelay(300);
   });
 
   it("back from fixing a corrected row keeps the correction", async () => {
+    jest.useFakeTimers();
     const { api } = mount();
     api.foods = [STEAK];
     await openReview(api);
@@ -1197,9 +1202,11 @@ describe("SnapAISheetContainer — Brad, 15 Dec", () => {
     expect(mockProbe.last?.stage).toBe("confirm");
     expect(mockProbe.last?.items[0]?.foodId).toBe("f-steak");
     expect(mockProbe.last?.fixReplaced).toBe(false);
+    await settleDelay(300);
   });
 
   it("Keep as AI estimate leaves an uncorrected row alone", async () => {
+    jest.useFakeTimers();
     const { api } = mount();
     await openReview(api);
     act(() => mockProbe.last!.onFixFood(1));
@@ -1209,9 +1216,11 @@ describe("SnapAISheetContainer — Brad, 15 Dec", () => {
     // An out-of-range row opens nothing.
     act(() => mockProbe.last!.onFixFood(7));
     expect(mockProbe.last?.stage).toBe("confirm");
+    await settleDelay(300);
   });
 
   it("rename keeps the AI estimate under the typed name, and it logs so", async () => {
+    jest.useFakeTimers();
     const { api, storage } = mount();
     api.foods = [STEAK];
     await openReview(api);
@@ -1234,5 +1243,6 @@ describe("SnapAISheetContainer — Brad, 15 Dec", () => {
     expect(dinner?.find((e) => e.customName === "Ribeye")).toMatchObject({
       aiEstimated: true,
     });
+    await settleDelay(300);
   });
 });

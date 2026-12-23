@@ -8,7 +8,10 @@ import { fail, ok } from "@/shared/errors";
 import type { Adapters } from "@/shared/types";
 import { AdapterProvider } from "@/ui/hooks/useAdapters";
 import { EquipmentAwareSwapSheet } from "../EquipmentAwareSwapSheet";
-import { renderWithTheme } from "../../../../../../__tests__/test-utils";
+import {
+  renderWithTheme,
+  settleDelay,
+} from "../../../../../../__tests__/test-utils";
 
 /**
  * Same convention as every other heavy container suite here (ProfileContainer,
@@ -83,6 +86,10 @@ function renderSheet(
   );
   return { ...utils, onSelect };
 }
+
+/** How long the search box waits for typing to stop. */
+const SEARCH_DELAY_MS = 250;
+afterEach(() => jest.useRealTimers());
 
 describe("EquipmentAwareSwapSheet", () => {
   beforeEach(() => jest.clearAllMocks());
@@ -412,6 +419,7 @@ describe("EquipmentAwareSwapSheet", () => {
   });
 
   it("says so when a search matches nothing, distinctly from an empty feed", async () => {
+    jest.useFakeTimers();
     const api = new InMemoryApiAdapter();
     api.substitutes = {
       best: [],
@@ -423,6 +431,7 @@ describe("EquipmentAwareSwapSheet", () => {
 
     fireEvent.changeText(await findByTestId("swap-sheet-search"), "zzz");
     await waitFor(() => getByText("No matches with that name."));
+    await settleDelay(SEARCH_DELAY_MS);
   });
 
   it("renders an empty state when the endpoint returns nothing", async () => {
@@ -678,6 +687,7 @@ describe("EquipmentAwareSwapSheet", () => {
     });
 
     it("does NOT wipe the search box or the override panel on the way out", async () => {
+      jest.useFakeTimers();
       const api = new InMemoryApiAdapter();
       api.substitutes = {
         best: [],
@@ -700,6 +710,7 @@ describe("EquipmentAwareSwapSheet", () => {
       // Clearing on the close edge visibly empties the field and re-expands the
       // list as the sheet slides away.
       expect(queryByTestId("swap-others-ex-fly")).toBeNull();
+      await settleDelay(SEARCH_DELAY_MS);
     });
 
     it("DOES reset the search when it opens again", async () => {
@@ -728,6 +739,7 @@ describe("EquipmentAwareSwapSheet", () => {
     });
 
     it("does not send the previous open's search term on reopening", async () => {
+      jest.useFakeTimers();
       const api = new InMemoryApiAdapter();
       api.substitutes = {
         best: [],
@@ -756,6 +768,7 @@ describe("EquipmentAwareSwapSheet", () => {
           spy.mock.calls[spy.mock.calls.length - 1]?.[0],
         ).not.toHaveProperty("search"),
       );
+      await settleDelay(SEARCH_DELAY_MS);
     });
 
     it("does NOT flip to the empty state when a dismiss beats the response", async () => {
@@ -886,6 +899,7 @@ describe("EquipmentAwareSwapSheet", () => {
   });
 
   it("searches the whole fetched pool, not just the rows it mounted", async () => {
+    jest.useFakeTimers();
     const api = new InMemoryApiAdapter();
     api.substitutes = {
       best: [],
@@ -907,6 +921,7 @@ describe("EquipmentAwareSwapSheet", () => {
     // Slicing before matching would make the search — and the note that tells
     // the user to use it — able to find nothing past row 50.
     expect(await findByTestId("swap-others-ex-deep")).toBeTruthy();
+    await settleDelay(SEARCH_DELAY_MS);
   });
 
   it("does not claim a match signal for a row nothing ranked", async () => {

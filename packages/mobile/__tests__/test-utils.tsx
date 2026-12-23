@@ -38,7 +38,7 @@ export function renderWithTheme(
   return render(ui, { wrapper: ThemeWrapper, ...options });
 }
 
-export { settle } from "./settle";
+export { settle, settleDelay } from "./settle";
 
 /**
  * The keyboard-aware scroll (foundation `KeyboardAwareScroll`) under `root`:
