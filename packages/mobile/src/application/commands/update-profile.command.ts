@@ -150,21 +150,24 @@ export function updateProfileCommand(
   // field; unrelated failed profile edits remain recoverable in place. Before
   // merging too: the waiting change can be older than the refused one, and then
   // sending it wouldn't clear the refused copy.
-  stripSupersededPreferences(
-    deps.storage,
-    deps.userId,
-    orderedPreferences(JSON.stringify(input)),
-  );
+  const ordered = orderedPreferences(JSON.stringify(input));
+  stripSupersededPreferences(deps.storage, deps.userId, ordered);
 
   // Coalesce edits into the newest rewritable profile PATCH. Besides keeping
   // the queue small, this makes a rapid OFF -> ON preference change one
   // latest-write-wins mutation instead of two requests whose failures could
   // later replay the older value. In-flight/terminal rows are deliberately
   // not rewritten by the storage port, so they receive a following PATCH.
-  const queuedUpdate = deps.storage
-    .getQueuedEntriesForEntity("profile", deps.userId)
+  //
+  // An ordered choice joins only the newest row of all, whatever its state.
+  // Rows are sent by id, so in an older one it could go before a value of the
+  // same setting that is already on its way, and lose to it.
+  const rows = deps.storage.getQueuedEntriesForEntity("profile", deps.userId);
+  const newestId = Math.max(...rows.map((entry) => entry.id));
+  const queuedUpdate = rows
     .filter(
       (entry) =>
+        (ordered.length === 0 || entry.id === newestId) &&
         entry.operation === "update" &&
         entry.endpoint === "/profile" &&
         entry.method === "PATCH" &&

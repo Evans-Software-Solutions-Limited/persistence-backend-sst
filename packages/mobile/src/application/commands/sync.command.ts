@@ -919,13 +919,19 @@ export async function processSyncQueue(
   for (let entry of entries) {
     if (batchHandled.has(entry.id)) continue;
     if (entry.entityType === "profile" && entry.entityId !== null) {
+      // A choice may have joined this row since the list above was read, while
+      // an earlier entry was being sent. The checks below need what it holds now.
+      const userId = entry.entityId;
+      const current = storage.getMutationById(entry.id);
+      if (current === null) continue;
+      entry = current;
       // An older request may have been in flight when this newer preference
       // was written, then become terminal afterwards. Neutralise that stale
       // field now, before eligibility and before a later manual Retry can
       // replay it over the newer choice.
       stripSupersededPreferences(
         storage,
-        entry.entityId,
+        userId,
         orderedPreferences(entry.payload),
         entry.id,
       );
