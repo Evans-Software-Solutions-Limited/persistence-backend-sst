@@ -4,6 +4,7 @@ import { renderWithTheme } from "../../../../__tests__/test-utils";
 import {
   AiDraftConfirmPresenter,
   logLabel,
+  shownUnit,
   type AiDraftItem,
 } from "../AiDraftConfirmPresenter";
 
@@ -60,4 +61,13 @@ it("changes an open review, its numbers and the field being typed in", () => {
 
   fireEvent.changeText(screen.getByTestId(FIELD), "1,125");
   expect(onEditGrams).toHaveBeenLastCalledWith(0, 1.125);
+});
+
+it("shows the app's own serving in German and leaves other units alone", () => {
+  expect(shownUnit("serving")).toBe("serving");
+  expect(shownUnit("portion")).toBe("portion");
+  setCurrentLanguage("de");
+  expect(shownUnit("serving")).toBe("Portion");
+  expect(shownUnit("g")).toBe("g");
+  expect(shownUnit("slice")).toBe("slice");
 });

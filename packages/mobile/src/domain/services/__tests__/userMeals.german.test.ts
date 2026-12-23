@@ -6,7 +6,9 @@ import {
   copyYesterdayLabel,
   displayDefaultName,
   entryPortionLabel,
+  nameToStore,
   quickLogFromLabel,
+  shownEntryName,
   syntheticDefaultUserMeals,
 } from "../userMeals.service";
 
@@ -40,6 +42,31 @@ describe("meals services in German", () => {
     expect(copyYesterdayLabel("Meal 4")).toBe("Meal 4 wie gestern");
   });
 
+  it("stores a default name again when it is typed back", () => {
+    setCurrentLanguage("de");
+    expect(nameToStore(null, "Breakfast")).toBe("Breakfast");
+    expect(nameToStore("Frühstück ", "Breakfast")).toBe("Breakfast");
+    expect(nameToStore("Müsli", "Breakfast")).toBe("Müsli");
+    expect(nameToStore("Frühstück", "Porridge")).toBe("Frühstück");
+  });
+
+  it.each([
+    [{ foodId: "f" }, "Logged food", "Erfasstes Essen"],
+    [{ foodId: "f" }, "Lunch", "Lunch"],
+    [{ recipeId: "r" }, "Recipe", "Rezept"],
+    [{ recipeId: "r" }, "Dinner", "Dinner"],
+    [{ mealId: "m" }, "Meal", "Mahlzeit"],
+    [{ mealId: "m" }, "Breakfast", "Frühstück"],
+    [{}, "Quick entry", "Schnelleintrag"],
+    [{}, "Quick log", "Schnelleintrag"],
+    [{}, "My shake", "My shake"],
+  ])("shows %j stored as %s as %s", (ids, stored, shown) => {
+    const e = entry(ids);
+    expect(shownEntryName(e, stored)).toBe(stored);
+    setCurrentLanguage("de");
+    expect(shownEntryName(e, stored)).toBe(shown);
+  });
+
   it("writes portions with plurals and decimal commas", () => {
     setCurrentLanguage("de");
     const recipe = (servings: number) =>
@@ -48,6 +75,9 @@ describe("meals services in German", () => {
     expect(recipe(2)).toBe("Rezept · 2 Portionen");
     expect(recipe(1.5)).toBe("Rezept · 1,5 Portionen");
     expect(formatAmount(0.5, "kg")).toBe("0,5 kg");
+    expect(formatAmount(2, "serving")).toBe("2 Portionen");
+    // A unit someone typed gets no English "s".
+    expect(formatAmount(2, "Zehe")).toBe("2 Zehe");
     expect(
       formatMacrosLine({ kcal: 1, carbsG: 46, fatG: 1.2, proteinG: 8.9 }),
     ).toBe("46 g KH · 1,2 g F · 8,9 g E");

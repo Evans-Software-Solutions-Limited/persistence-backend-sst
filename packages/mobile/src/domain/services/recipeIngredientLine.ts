@@ -81,11 +81,8 @@ const RANGE_OR_MULTIPLIER_RE = /^\s*(?:-|–|—|to\b|x\b|×)/i;
  */
 function amountValue(text: string, unit: string): number | null {
   const t = text.trim();
-  if (
-    unit === "g" &&
-    currentLanguage() === "de" &&
-    /^[1-9]\d{0,2}\.\d{3}$/.test(t)
-  ) {
+  const german = currentLanguage() === "de";
+  if (german && unit === "g" && /^[1-9]\d{0,2}\.\d{3}$/.test(t)) {
     return Number(t.replace(".", ""));
   }
   const mixed = t.match(/^(\d+)\s+(\d+)\/(\d+)$/);
@@ -100,10 +97,12 @@ function amountValue(text: string, unit: string): number | null {
   }
   const uni = t.match(new RegExp(`^(\\d*)\\s?([${FRACTION_CHARS}])$`));
   if (uni) return Number(uni[1] || 0) + UNICODE_FRACTIONS[uni[2]];
-  // "1,000" is a thousands separator; "1,5" is a decimal comma.
-  const n = /^\d{1,3}(?:,\d{3})+$/.test(t)
-    ? Number(t.replace(/,/g, ""))
-    : Number(t.replace(",", "."));
+  // "1,000" is a thousands separator; "1,5" and "0,250" are decimal commas,
+  // and so is "1,250 kg" for a German reader.
+  const n =
+    /^[1-9]\d{0,2}(?:,\d{3})+$/.test(t) && (!german || unit === "g")
+      ? Number(t.replace(/,/g, ""))
+      : Number(t.replace(",", "."));
   return Number.isFinite(n) ? n : null;
 }
 

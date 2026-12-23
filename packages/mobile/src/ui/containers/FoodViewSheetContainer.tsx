@@ -16,14 +16,13 @@ import {
   entryBasis,
   foodBasis,
   foodSourceLine,
-  formatAmount,
   initialPortion,
-  parseAmount,
   resolveLoggedEntry,
   type FoodPortion,
 } from "@/domain/services/foodView.service";
 import {
   displayDefaultName,
+  shownEntryName,
   userMealIdForEntry,
 } from "@/domain/services/userMeals.service";
 import type { NutritionEntry } from "@/domain/models/nutrition";
@@ -110,7 +109,10 @@ function LoggedFoodView({
   userId: string | null;
 }) {
   const translate = useT();
-  const title = useFuelSheets((s) => s.foodTitle);
+  const title = shownEntryName(
+    entry,
+    useFuelSheets((s) => s.foodTitle),
+  );
   const close = useFuelSheets((s) => s.close);
   const notifyMutated = useFuelSheets((s) => s.notifyMutated);
   const { storage } = useAdapters();
@@ -200,7 +202,6 @@ function LoggedFoodView({
     close();
   }, [current, date, deleteEntry, notifyMutated, close]);
 
-  const fields = foodViewFields(basis, portion);
   return (
     <FoodViewSheetPresenter
       visible={visible}
@@ -208,7 +209,7 @@ function LoggedFoodView({
       onRemove={onRemove}
       title={title}
       source={foodSourceLine({ scanned: false, food, entry })}
-      {...fields}
+      {...foodViewFields(basis, portion)}
       // Shown, not changed: no picker (see the docstring).
       meals={[]}
       mealKey={mealId ?? ""}

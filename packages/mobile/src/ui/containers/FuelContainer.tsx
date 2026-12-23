@@ -20,7 +20,7 @@ import { useT } from "@/ui/hooks/useT";
 import {
   defaultMealSlot,
   detectDailyGoalHit,
-  entryShownLabel,
+  entryDisplayLabel,
   flattenFuelEntries,
   type EntryNameLookups,
 } from "@/domain/services";
@@ -28,6 +28,7 @@ import {
   copyYesterdayLabel,
   defaultUserMealIdForSlot,
   displayDefaultName,
+  shownEntryName,
   entryPortionLabel,
   firstDayNote,
   groupEntriesByUserMeal,
@@ -227,7 +228,7 @@ export function FuelContainer() {
           macroLine: mealMacroLine(totals),
           rows: inMeal.map((e) => ({
             id: e.id,
-            name: entryShownLabel(e, lookups),
+            name: shownEntryName(e, entryDisplayLabel(e, lookups)),
             sub: entryPortionLabel(
               e,
               e.foodId ? storage.getCachedFoodById(e.foodId) : null,
@@ -381,9 +382,11 @@ export function FuelContainer() {
       const tapped = data
         ? flattenFuelEntries(data).find((e) => e.id === id)
         : undefined;
-      openFood(id, row?.name ?? "", tapped);
+      // The stored name: the view shows it in the language on screen.
+      const title = tapped ? entryDisplayLabel(tapped, lookups) : row?.name;
+      openFood(id, title ?? "", tapped);
     },
-    [slots, data, openFood],
+    [slots, data, lookups, openFood],
   );
 
   // Log · Plan · Meals (canvas N1). PER-133: Plan is the meal plans tab

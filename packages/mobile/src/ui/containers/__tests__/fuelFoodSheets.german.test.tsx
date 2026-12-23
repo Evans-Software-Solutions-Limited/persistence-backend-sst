@@ -221,6 +221,14 @@ describe("Quick log's number fields across a language switch", () => {
 });
 
 describe("the food view in German", () => {
+  it("renames an unnamed entry's title when the language changes", async () => {
+    setup(<FoodViewSheetContainer />);
+    act(() => useFuelSheets.getState().openFood("e1", "Quick entry"));
+    await waitFor(() => expect(mockProbe.view?.title).toBe("Quick entry"));
+    inGerman();
+    expect(mockProbe.view!.title).toBe("Schnelleintrag");
+  });
+
   async function open() {
     const ctx = setup(<FoodViewSheetContainer />);
     act(() => useFuelSheets.getState().openFood("e1", "Porridge"));

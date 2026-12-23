@@ -9,7 +9,7 @@ import { color } from "@/ui/theme/tokens";
 import type { AiFoodItem } from "@/domain/models/nutrition";
 import { MealPickerPresenter, type MealChoice } from "./MealPickerPresenter";
 import { parseTypedNumber } from "@/shared/utils/typed-number";
-import { t } from "@persistence/i18n";
+import { currentLanguage, t } from "@persistence/i18n";
 import { displayLocale, plainNumber } from "@/shared/utils/locale";
 import { useRewriteNumbers } from "@/ui/hooks/useRewriteNumbers";
 import { useT } from "@/ui/hooks/useT";
@@ -115,6 +115,13 @@ export function formatPortion(value: number, unit: string): string {
 export function portionOf(item: AiDraftItem): { amount: number; unit: string } {
   if (item.byQuantity) return { amount: item.quantity, unit: item.unit };
   return { amount: item.estimatedGrams, unit: item.portionUnit ?? "g" };
+}
+
+/** A food counted in the app's own "serving", in the language on screen. */
+export function shownUnit(unit: string): string {
+  return currentLanguage() !== "en" && /^(serving|portion)$/i.test(unit)
+    ? t("fuel:ai.amount.servingUnit")
+    : unit;
 }
 
 export type AiDraftConfirmProps = {
@@ -498,7 +505,7 @@ export function AiDraftConfirmPresenter({
                 {onOpenAmount ? (
                   <PortionButton
                     value={portion.amount}
-                    unit={portion.unit}
+                    unit={shownUnit(portion.unit)}
                     name={item.name}
                     onPress={() => onOpenAmount(i)}
                     disabled={locked}
@@ -507,7 +514,7 @@ export function AiDraftConfirmPresenter({
                 ) : (
                   <PortionChip
                     value={portion.amount}
-                    unit={portion.unit}
+                    unit={shownUnit(portion.unit)}
                     name={item.name}
                     onChange={(g) => onEditGrams(i, g)}
                     testID={`${testID}-item-${i}-grams`}

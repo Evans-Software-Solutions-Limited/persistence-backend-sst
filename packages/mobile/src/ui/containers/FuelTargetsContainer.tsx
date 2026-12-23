@@ -69,8 +69,9 @@ const DEFAULT_WATER_CUPS = 8;
 const DEFAULT_GOAL = 0;
 const DEFAULT_MACRO_MODE: MacroPresetMode = "recommended";
 
-/** The typed kcal as the device keeps it: plain digits, in any language. */
+/** The typed kcal as the device keeps it: as English writes it. */
 function storedKcalText(text: string): string {
+  if (currentLanguage() === "en") return text;
   const value = parseTypedNumber(text);
   return value === null ? text : String(value);
 }

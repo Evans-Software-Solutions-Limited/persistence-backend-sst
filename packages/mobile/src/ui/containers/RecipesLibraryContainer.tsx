@@ -6,6 +6,7 @@ import { useAuth } from "@/ui/hooks/useAuth";
 import { useGetMeals } from "@/ui/hooks/useGetMeals";
 import { useGetRecipes } from "@/ui/hooks/useGetRecipes";
 import { perServingDivisor } from "@/domain/services";
+import { displayDefaultName } from "@/domain/services/userMeals.service";
 import {
   RecipesLibraryPresenter,
   type LibraryTab,
@@ -74,10 +75,11 @@ export function RecipesLibraryContainer() {
   const mealRows: MealRowVM[] = useMemo(() => {
     const q = query.trim().toLowerCase();
     return (meals.data ?? [])
-      .filter((m) => q.length === 0 || m.name.toLowerCase().includes(q))
-      .map((m) => ({
+      .map((m) => ({ m, name: displayDefaultName(m.name) }))
+      .filter(({ name }) => q.length === 0 || name.toLowerCase().includes(q))
+      .map(({ m, name }) => ({
         id: m.id,
-        name: m.name,
+        name,
         kcal: m.totalKcal,
         itemsSummary: mealItemsSummary(m, resolveItemName),
       }));

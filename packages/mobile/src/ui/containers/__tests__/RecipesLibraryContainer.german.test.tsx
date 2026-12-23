@@ -4,7 +4,7 @@ import type { ReactNode } from "react";
 import { InMemoryApiAdapter } from "@/adapters/api/__tests__/in-memory-api.adapter";
 import { InMemoryStorageAdapter } from "@/adapters/storage/__tests__/in-memory-storage.adapter";
 import type { AuthSession } from "@/domain/ports/auth.port";
-import type { Recipe } from "@/domain/models/nutrition";
+import type { Meal, Recipe } from "@/domain/models/nutrition";
 import { ok } from "@/shared/errors";
 import type { Adapters } from "@/shared/types";
 import { AdapterProvider } from "@/ui/hooks/useAdapters";
@@ -121,5 +121,34 @@ it("shows German tabs and serving counts, and the tabs keep their values", async
   expect(screen.getByText("Noch keine eigenen Mahlzeiten")).toBeTruthy();
   fireEvent.press(screen.getByText("Rezepte"));
   expect(screen.getByText("1 Portion · Mein Rezept")).toBeTruthy();
+  await settle();
+});
+
+it("shows and finds a saved meal by its German default name", async () => {
+  const { adapters, api, storage } = makeAdapters();
+  const meal = {
+    id: "m1",
+    userId: USER,
+    name: "Breakfast",
+    totalKcal: 300,
+    totalProteinG: 10,
+    totalCarbsG: 30,
+    totalFatG: 5,
+    items: [],
+  } as unknown as Meal;
+  api.meals = [meal];
+  storage.cacheMeal(USER, meal);
+  setCurrentLanguage("de");
+  const screen = renderWithTheme(
+    <Wrapper adapters={adapters}>
+      <RecipesLibraryContainer />
+    </Wrapper>,
+  );
+  await waitFor(() => expect(screen.getByText("Frühstück")).toBeTruthy());
+  fireEvent.changeText(
+    screen.getByPlaceholderText("Mahlzeiten suchen"),
+    "früh",
+  );
+  expect(screen.getByText("Frühstück")).toBeTruthy();
   await settle();
 });

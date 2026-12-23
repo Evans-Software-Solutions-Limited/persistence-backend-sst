@@ -6,7 +6,10 @@ import { useCreateMeal } from "@/ui/hooks/useCreateMeal";
 import { useLeaveAfterSave } from "@/ui/hooks/useLeaveAfterSave";
 import { localDayISO, plainNumber } from "@/shared/utils";
 import { useT } from "@/ui/hooks/useT";
-import { displayDefaultName } from "@/domain/services/userMeals.service";
+import {
+  displayDefaultName,
+  nameToStore,
+} from "@/domain/services/userMeals.service";
 import {
   MEAL_SLOTS,
   entryShownLabel,
@@ -53,7 +56,7 @@ export function SaveMealContainer() {
   const [typedName, setName] = useState<string | null>(null);
   const prefill = typeof params.name === "string" ? params.name : "";
   const name = typedName ?? displayDefaultName(prefill);
-  const savedName = typedName ?? prefill;
+  const savedName = nameToStore(typedName, prefill);
   const [selectedIds, setSelectedIds] = useState<ReadonlySet<string>>(
     () =>
       new Set(

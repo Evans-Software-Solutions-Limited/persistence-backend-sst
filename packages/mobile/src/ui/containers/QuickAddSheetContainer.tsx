@@ -26,7 +26,7 @@ import {
   localDayISO,
 } from "@/shared/utils";
 import {
-  entryShownLabel,
+  entryDisplayLabel,
   flattenFuelEntries,
   foodOwnServing,
   perServingDivisor,
@@ -34,6 +34,7 @@ import {
 } from "@/domain/services";
 import {
   displayDefaultName,
+  shownEntryName,
   entryPortionLabel,
   recentEntries,
   relogInput,
@@ -211,7 +212,7 @@ export function QuickAddSheetContainer() {
       m.set(`e:${e.id}`, {
         row: {
           key: `e:${e.id}`,
-          name: entryShownLabel(e, lookups),
+          name: shownEntryName(e, entryDisplayLabel(e, lookups)),
           sub: t("fuel:quickAdd.rowSub", {
             portion: entryPortionLabel(e, food),
             number: fmt(e.kcal),
@@ -225,7 +226,7 @@ export function QuickAddSheetContainer() {
       m.set(`m:${sm.id}`, {
         row: {
           key: `m:${sm.id}`,
-          name: sm.name,
+          name: displayDefaultName(sm.name),
           sub: t("fuel:quickAdd.rowMeal", { number: fmt(sm.totalKcal) }),
         },
         kcal: sm.totalKcal,

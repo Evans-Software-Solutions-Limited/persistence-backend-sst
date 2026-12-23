@@ -4,6 +4,7 @@ import { plainNumber } from "@/shared/utils/locale";
 import {
   isWholeUnit,
   portionOf,
+  shownUnit,
   type AiDraftItem,
 } from "@/ui/presenters/AiDraftConfirmPresenter";
 import { withPortion } from "./useAiDraftItems";
@@ -42,7 +43,9 @@ export const AMOUNT_MULTIPLES: readonly { value: number; label: string }[] = [
  */
 export function amountUnits(basis: AiDraftItem): AmountUnit[] {
   const own = portionOf(basis).unit;
-  const units: AmountUnit[] = [{ key: "base", label: own, perUnit: 1 }];
+  const units: AmountUnit[] = [
+    { key: "base", label: shownUnit(own), perUnit: 1 },
+  ];
   if (basis.foodId) {
     if (basis.foodServing && basis.foodServing > 0) {
       units.push({
@@ -64,7 +67,7 @@ export function amountUnits(basis: AiDraftItem): AmountUnit[] {
   ) {
     units.push({
       key: "serving",
-      label: unit,
+      label: shownUnit(unit),
       perUnit: basis.estimatedGrams / basis.quantity,
     });
   }

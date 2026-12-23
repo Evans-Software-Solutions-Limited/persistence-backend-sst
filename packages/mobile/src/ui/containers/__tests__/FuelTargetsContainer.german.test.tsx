@@ -113,7 +113,7 @@ afterEach(() => act(() => setCurrentLanguage("en")));
 describe("FuelTargetsContainer manual calories across languages (PER-246)", () => {
   it('keeps "2,000" typed in English as 2000 when reopened in German', async () => {
     await typeAndSave("2,000");
-    expect(await AsyncStorage.getItem(KEY)).toContain('"2000"');
+    expect(await AsyncStorage.getItem(KEY)).toContain('"2,000"');
 
     setCurrentLanguage("de");
     const props = await reopened();

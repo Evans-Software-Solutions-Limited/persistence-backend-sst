@@ -20,12 +20,13 @@ import {
 } from "@/shared/utils";
 import { useT } from "@/ui/hooks/useT";
 import {
-  entryShownLabel,
+  entryDisplayLabel,
   perServingDivisor,
   type EntryNameLookups,
 } from "@/domain/services";
 import {
   displayDefaultName,
+  shownEntryName,
   earlierDayGroups,
   findUserMeal,
   logTargetForUserMeal,
@@ -134,11 +135,7 @@ export function AddToMealContainer() {
     heading: g.heading,
     rows: g.entries.map((e) => ({
       key: `e:${e.id}`,
-      // A food's or recipe's own name is never translated.
-      name:
-        e.foodId || e.recipeId
-          ? entryShownLabel(e, lookups)
-          : displayDefaultName(entryShownLabel(e, lookups)),
+      name: shownEntryName(e, entryDisplayLabel(e, lookups)),
       sub: t("fuel:count.servings", {
         count: e.servings,
         number: plainNumber(e.servings),

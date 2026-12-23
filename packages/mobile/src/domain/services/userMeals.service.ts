@@ -53,6 +53,34 @@ export function displayDefaultName(name: string): string {
     : name;
 }
 
+/**
+ * What to save for a name field: the stored name unless the person changed it.
+ * Typing and then putting a shown default back is not a change, so the
+ * translated word is never stored.
+ */
+export function nameToStore(typed: string | null, stored: string): string {
+  return typed === null || typed.trim() === displayDefaultName(stored)
+    ? stored
+    : typed;
+}
+
+/**
+ * A logged entry's stored name (`entryDisplayLabel`) as it is shown. Only the
+ * app's own words are translated: a food's or recipe's name never is.
+ */
+export function shownEntryName(
+  entry: Pick<NutritionEntry, "foodId" | "recipeId" | "mealId">,
+  stored: string,
+): string {
+  if (entry.foodId)
+    return stored === "Logged food" ? t("fuel:diary.entry.loggedFood") : stored;
+  if (entry.recipeId)
+    return stored === "Recipe" ? t("fuel:diary.entry.recipe") : stored;
+  if (entry.mealId && stored === "Meal") return t("fuel:diary.entry.meal");
+  if (stored === "Quick entry") return t("fuel:diary.entry.quickEntry");
+  return displayDefaultName(stored);
+}
+
 /** A placeholder meal shown before Your meals has ever been fetched. */
 export function isSyntheticUserMealId(id: string): boolean {
   return id.startsWith(SYNTHETIC_PREFIX);

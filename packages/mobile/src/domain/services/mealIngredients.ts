@@ -6,6 +6,7 @@ import type {
 } from "@/domain/models/nutrition";
 import { t } from "@persistence/i18n";
 import { plainNumber } from "@/shared/utils/locale";
+import { translatedUnitCount } from "./nutrition.service";
 import { servingScaleFactor, toGrams } from "./units";
 
 /**
@@ -60,6 +61,8 @@ export function formatAmount(quantity: number, unit: string): string {
   const q = formatQuantity(quantity);
   const u = unit.trim();
   if (!u) return q;
+  const translated = translatedUnitCount(Math.round(quantity * 10) / 10, u);
+  if (translated !== null) return translated;
   const plural =
     quantity !== 1 &&
     !UNCOUNTED_UNITS.has(u.toLowerCase()) &&
