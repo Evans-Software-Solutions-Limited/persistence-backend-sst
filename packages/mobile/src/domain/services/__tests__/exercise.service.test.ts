@@ -838,7 +838,12 @@ describe("searching a library in German (PER-246)", () => {
       nameEn: "Bench Press",
       description: "Eine Übung für die Brust",
     }),
-    makeExercise({ id: "squat", name: "Kniebeuge", nameEn: "Back Squat" }),
+    makeExercise({
+      id: "squat",
+      name: "Kniebeuge",
+      nameEn: "Back Squat",
+      description: null,
+    }),
     makeExercise({ id: "mine", name: "Annas Curl", description: null }),
   ];
   const found = (search: string) =>
