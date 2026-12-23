@@ -72,6 +72,12 @@ export interface TodaysTrainingItem {
    */
   assignedByName: string | null;
   /**
+   * Who set this workout (`workout_assignments.trainer_id`), so a reader can
+   * tell two coaches apart when a name is missing or shared. The athlete's own
+   * id when they set it themselves (a coach's "Me" programme).
+   */
+  assignedById: string;
+  /**
    * PER-112: this is Next of a `sequence` programme, at this position in
    * programme order. Omitted for dated and ad-hoc rows.
    */
@@ -155,6 +161,7 @@ export class HomeReadRepository {
         sequenceIndex: workoutAssignments.sequenceIndex,
         trainerRole: profiles.role,
         trainerName: profiles.fullName,
+        assignedById: workoutAssignments.trainerId,
       })
       .from(workoutAssignments)
       .innerJoin(workouts, eq(workoutAssignments.workoutId, workouts.id))
@@ -186,6 +193,7 @@ export class HomeReadRepository {
       dueDate: r.dueDate ?? null,
       assignedByType: mapTrainerRoleToAssignedByType(r.trainerRole),
       assignedByName: r.trainerName ?? null,
+      assignedById: r.assignedById,
       ...(typeof r.sequenceIndex === "number"
         ? { sequenceIndex: r.sequenceIndex }
         : {}),

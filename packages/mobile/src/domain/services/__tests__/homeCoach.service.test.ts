@@ -237,10 +237,55 @@ describe("homeWorkFromCoach", () => {
   });
 
   it.each([
+    ["have no name", null, "Your coach"],
+    ["share a name", "Jordan Reed", "Jordan Reed"],
+  ])(
+    "gives each workout to who set it when two coaches %s",
+    (_, setBy, name) => {
+      const home = {
+        activeProgramme: programme({
+          scheduleMode: "dated",
+          nextAssignmentId: null,
+          assignedById: "jordan",
+          assignedByName: setBy,
+        }),
+        todaysTraining: [
+          { ...named("a", setBy), assignedById: "jordan" },
+          { ...named("b", setBy), assignedById: "other" },
+          // Set by the athlete themselves.
+          { ...named("c", setBy), assignedById: "athlete" },
+        ],
+      };
+      const work = (trainerId: string) =>
+        homeWorkFromCoach(home, { trainerId, name }, [{ name }]);
+      expect(work("jordan").programme).toBe(home.activeProgramme);
+      expect(work("jordan").rows.map((r) => r.assignmentId)).toEqual(["a"]);
+      expect(work("other").programme).toBeNull();
+      expect(work("other").rows.map((r) => r.assignmentId)).toEqual(["b"]);
+    },
+  );
+
+  it("goes by a workout's own id over its name or the programme's Next", () => {
+    const home = {
+      activeProgramme: programme({
+        assignedById: "jordan",
+        assignedByName: "Jordan Reed",
+        nextAssignmentId: "a",
+      }),
+      todaysTraining: [
+        { ...named("a", "Jordan Reed"), assignedById: "someone-else" },
+        { ...named("b", "Old Name"), assignedById: "jordan" },
+      ],
+    };
+    const work = homeWorkFromCoach(home, jordan, []);
+    expect(work.rows.map((r) => r.assignmentId)).toEqual(["b"]);
+  });
+
+  it.each([
     ["has no name", null, "Your coach", []],
     ["shares a name", "Jordan Reed", "Jordan Reed", [{ name: "Jordan Reed" }]],
   ])(
-    "keeps a dated programme but not its workouts when the coach %s",
+    "leaves out an older read's dated workouts when the coach %s",
     (_, setBy, name, others) => {
       const home = {
         activeProgramme: programme({
@@ -251,7 +296,7 @@ describe("homeWorkFromCoach", () => {
         }),
         todaysTraining: [{ ...named("a", setBy), dueDate: "2026-12-16" }],
       };
-      // Nothing on the row says which coach it came from.
+      // Nothing on an older row says which coach it came from.
       const work = homeWorkFromCoach(home, { ...jordan, name }, others);
       expect(work.programme).toBe(home.activeProgramme);
       expect(work.rows).toEqual([]);

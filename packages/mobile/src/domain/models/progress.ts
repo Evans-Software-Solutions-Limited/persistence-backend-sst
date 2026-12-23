@@ -127,6 +127,11 @@ export type TodaysTrainingItem = {
    */
   assignedByName?: string | null;
   /**
+   * The user id of whoever set this workout: a coach, or the athlete
+   * themselves. Absent from an older API or cached payload.
+   */
+  assignedById?: string | null;
+  /**
    * PER-140: position in a `sequence` programme's order (Next = the lowest
    * open one). Absent for dated and single workouts.
    */

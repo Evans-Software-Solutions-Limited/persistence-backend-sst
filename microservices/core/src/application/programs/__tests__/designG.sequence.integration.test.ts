@@ -574,6 +574,51 @@ describe("Next", () => {
     expect(card!.nextAssignmentId).toBe(rows[2]!.id);
   });
 
+  it("each of today's workouts says who set it, for that athlete only", async () => {
+    await db.insert(schema.ptClientRelationships).values([
+      { trainerId: COACH_A, clientId: ATHLETE_E, status: "active" },
+      { trainerId: COACH_B, clientId: ATHLETE_E, status: "active" },
+    ]);
+    // Neither coach has a name, so only the id tells them apart.
+    await db.update(schema.profiles).set({ fullName: null });
+    await db
+      .update(schema.workouts)
+      .set({ visibility: "public" })
+      .where(eq(schema.workouts.createdBy, COACH_A));
+    const set = async (coach: string, athlete: string, workoutId: string) => {
+      const res = await repo.createAdHoc(
+        coach,
+        athlete,
+        { workoutId, dueDate: today() },
+        today(),
+      );
+      if ("error" in res) throw new Error(res.error);
+      return res.assignment!.id;
+    };
+    const aForC = await set(COACH_A, ATHLETE_C, W_A);
+    const bForC = await set(COACH_B, ATHLETE_C, W_B);
+    const aForE = await set(COACH_A, ATHLETE_E, W_C);
+    const bForE = await set(COACH_B, ATHLETE_E, W_A);
+
+    const home = new HomeReadRepository();
+    const setBy = async (athlete: string) =>
+      Object.fromEntries(
+        (await home.getTodaysTraining(athlete, today())).map((t) => [
+          t.assignmentId,
+          t.assignedById,
+        ]),
+      );
+    expect(await setBy(ATHLETE_C)).toEqual({
+      [aForC]: COACH_A,
+      [bForC]: COACH_B,
+    });
+    expect(await setBy(ATHLETE_E)).toEqual({
+      [aForE]: COACH_A,
+      [bForE]: COACH_B,
+    });
+    expect(await setBy(ATHLETE_F)).toEqual({});
+  });
+
   it("Home and the dashboard show only Next of a sequence programme, beside dated and ad-hoc rows", async () => {
     const program = await makeProgram(COACH_A, { durationWeeks: 4 });
     const assignment = await assignNoDate(program);
@@ -792,6 +837,12 @@ describe("POST /users/me/program-assignments (Me)", () => {
       programId: program,
       scheduleMode: "sequence",
     });
+    // Its workouts are their own, never another coach's.
+    const training = await new HomeReadRepository().getTodaysTraining(
+      COACH_A,
+      today(),
+    );
+    expect(training.map((t) => t.assignedById)).toEqual([COACH_A]);
   });
 
   it("a re-sent request returns the first row, not a duplicate", async () => {

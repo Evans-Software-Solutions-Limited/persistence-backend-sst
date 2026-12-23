@@ -1079,6 +1079,47 @@ describe("<TrainOverviewContainer> inside a coach's page (PER-242)", () => {
       expect(props().activeProgramme?.name).toBe("Strength Foundations");
       expect(names()).toEqual(["Upper A"]);
     });
+
+    it.each([
+      ["with no name", "Your coach", null],
+      ["with the same name", "Ellie Hart", "Ellie Hart"],
+    ])(
+      "shows today's dated workouts under the right coach, two %s",
+      async (_, name, setBy) => {
+        const A = { trainerId: "coach-a", name };
+        const D = { trainerId: "coach-d", name };
+        const dated = (assignmentId: string, assignedById: string) => ({
+          ...DATED,
+          assignmentId,
+          assignedById,
+          assignedByName: setBy,
+        });
+        const view = await offline(
+          `u-dated-${setBy}`,
+          {
+            activeProgramme: programme({
+              scheduleMode: "dated",
+              nextAssignmentId: null,
+              assignedById: "coach-a",
+              assignedByName: setBy,
+            }),
+            todaysTraining: [
+              dated("wa-a", "coach-a"),
+              dated("wa-d", "coach-d"),
+            ],
+          },
+          <TrainOverviewContainer coach={A} otherCoaches={[D]} />,
+        );
+        const ids = () => props().todaysTraining.map((r) => r.assignmentId);
+        expect(props().activeProgramme?.name).toBe("Strength Foundations");
+        expect(ids()).toEqual(["wa-a"]);
+        await view.show(
+          <TrainOverviewContainer coach={D} otherCoaches={[A]} />,
+        );
+        expect(props().activeProgramme).toBeNull();
+        expect(ids()).toEqual(["wa-d"]);
+      },
+    );
   });
 
   it("reads again when the page around it is pulled, once per pull", async () => {
