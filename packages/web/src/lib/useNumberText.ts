@@ -1,10 +1,14 @@
 import { useState } from "react";
+import { plainNumber } from "./locale";
 import { editTypedNumber, parseTypedNumber } from "./typedNumber";
+import { useLanguage } from "./useT";
 
-const show = (value: number | null) => (value === null ? "" : String(value));
+// Not `String(value)`: German reads "1.125" back as over a thousand.
+const show = (value: number | null) =>
+  value === null ? "" : plainNumber(value);
 
 /**
- * The text of a field whose value is a number. Showing `String(value)` alone
+ * The text of a field whose value is a number. Showing the value alone
  * rewrites the field on each keystroke, so the mark in "82,5" is lost as soon
  * as it is typed. This keeps the typed text while it still means the value,
  * and shows the value when it is changed from outside.
@@ -13,6 +17,7 @@ export function useNumberText(
   value: number | null,
   onChange: (value: number | null) => void,
 ): { text: string; onChangeText: (text: string) => void } {
+  useLanguage(); // An open field is rewritten when the language changes.
   const [typed, setTyped] = useState(() => show(value));
   return {
     text: parseTypedNumber(typed) === value ? typed : show(value),

@@ -83,6 +83,20 @@ function storedAmount(value: number): Pick<PickedFood, "amount" | "stored"> {
   return { amount: text, stored: { text, value } };
 }
 
+/** The same amount, written for a new language (see `useRewriteNumbers`). */
+export function rewriteAmount(
+  p: PickedFood,
+  inNewLanguage: (text: string) => string,
+): PickedFood {
+  return {
+    ...p,
+    amount: inNewLanguage(p.amount),
+    ...(p.stored
+      ? { stored: { ...p.stored, text: inNewLanguage(p.stored.text) } }
+      : {}),
+  };
+}
+
 export interface RecipeFormValues {
   name: string;
   portions: string;

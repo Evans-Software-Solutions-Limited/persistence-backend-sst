@@ -25,7 +25,12 @@ import {
   type BodyTable,
   type MeasureDialog,
 } from "./BodyTab";
-import { measurementInput, type MeasurementFormValues } from "./forms";
+import {
+  type HabitFormValues,
+  type MeasurementFormValues,
+  measurementInput,
+  typedTarget,
+} from "./forms";
 import { HabitsTabView } from "./HabitsTab";
 import { measureTable, weeksLogged } from "./lib";
 import { NotesTabView } from "./NotesTab";
@@ -164,8 +169,8 @@ export function HabitsTabContainer({ client }: { client: RosterClient }) {
   const refused =
     isCoachApiError(habits.error) && habits.error.code === "habits_off";
 
-  async function saveHabit(values: { category: string; target: string }) {
-    await api.setHabit(client.id, values.category, Number(values.target));
+  async function saveHabit(values: HabitFormValues) {
+    await api.setHabit(client.id, values.category, typedTarget(values));
     setAdding(false);
     await Promise.all([
       queryClient.invalidateQueries({
