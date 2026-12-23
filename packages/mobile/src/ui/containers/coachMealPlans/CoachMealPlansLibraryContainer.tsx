@@ -130,10 +130,7 @@ export function CoachMealPlansLibraryContainer() {
           recipe={sharing}
           client={null}
           clients={clients.data ?? []}
-          onDone={(m) => {
-            setShareId(null);
-            setToast(m);
-          }}
+          onDone={setToast}
           onClose={() => setShareId(null)}
         />
       ) : null}

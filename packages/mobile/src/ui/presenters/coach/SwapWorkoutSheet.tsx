@@ -6,6 +6,7 @@ import { Btn } from "@/ui/components/foundation/Btn";
 import { IconCheck } from "@/ui/components/icons";
 import { useSwapWorkoutSheet } from "@/state/swap-workout-sheet";
 import { useAdapters } from "@/ui/hooks/useAdapters";
+import { useCloseAfterSave } from "@/ui/hooks/useCloseAfterSave";
 
 /**
  * <SwapWorkoutSheet> — coach replaces the workout on an open assignment (M18).
@@ -40,6 +41,7 @@ export function SwapWorkoutSheet() {
   const currentName = useSwapWorkoutSheet((s) => s.currentName);
   const onSwapped = useSwapWorkoutSheet((s) => s.onSwapped);
   const closeSheet = useSwapWorkoutSheet((s) => s.closeSheet);
+  const startSave = useCloseAfterSave(open, closeSheet);
 
   const { api } = useAdapters();
 
@@ -80,6 +82,7 @@ export function SwapWorkoutSheet() {
       return;
     setError(null);
     setSubmitting(true);
+    const save = startSave();
     const result = await api.swapClientWorkoutAssignment(
       clientId,
       assignmentId,
@@ -88,11 +91,11 @@ export function SwapWorkoutSheet() {
     setSubmitting(false);
     if (result.ok) {
       onSwapped?.();
-      closeSheet();
+      save.close();
       return;
     }
     setError(swapWorkoutErrorCopy(result.error.programCode));
-  }, [api, clientId, assignmentId, workoutId, onSwapped, closeSheet]);
+  }, [api, clientId, assignmentId, workoutId, onSwapped, startSave]);
 
   return (
     <BottomSheet

@@ -23,6 +23,7 @@ import { useMySubscription } from "@/ui/hooks/useMySubscription";
 import { useOnlineStatus } from "@/ui/hooks/useOnlineStatus";
 import { usePurchases } from "@/ui/hooks/usePurchases";
 import { useSubscriptionTiers } from "@/ui/hooks/useSubscriptionTiers";
+import { useLeaveAfterSave } from "@/ui/hooks/useLeaveAfterSave";
 import { newIdempotencyKey } from "@/shared/utils";
 import { CancelSubscriptionModal } from "@/ui/components/subscription/CancelSubscriptionModal";
 import {
@@ -314,6 +315,7 @@ function SubscriptionCatalogueContainer({
     ],
   );
 
+  const leaveAfterSave = useLeaveAfterSave();
   const handleConfirmCancel = useCallback(async () => {
     // M10.5 — offline pre-flight on the cancel mutation. AC 11.4.
     if (!isOnline) {
@@ -343,7 +345,7 @@ function SubscriptionCatalogueContainer({
       Alert.alert(
         "Subscription Cancelled",
         `Your subscription will remain active until ${formatted}. You'll continue to have access to all features until then.`,
-        [{ text: "OK", onPress: () => router.back() }],
+        [{ text: "OK", onPress: () => leaveAfterSave(() => router.back()) }],
       );
     } catch (err) {
       Alert.alert("Error", (err as { message: string }).message);
@@ -351,7 +353,13 @@ function SubscriptionCatalogueContainer({
       setIsCancellingSubscription(false);
       setShowCancelConfirm(false);
     }
-  }, [subscriptionData, cancelSubscriptionMutation, router, isOnline]);
+  }, [
+    subscriptionData,
+    cancelSubscriptionMutation,
+    router,
+    isOnline,
+    leaveAfterSave,
+  ]);
 
   return (
     <>

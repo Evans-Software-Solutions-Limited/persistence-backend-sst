@@ -16,6 +16,7 @@ import {
   acceptErrorCopy,
   previewErrorCopy,
 } from "@/ui/containers/AcceptInviteContainer";
+import { settleDelay } from "../../../../__tests__/settle";
 
 const mockBack = jest.fn();
 const mockReplace = jest.fn();
@@ -329,6 +330,26 @@ describe("AcceptInviteContainer", () => {
       expect(alertSpy).toHaveBeenCalledWith("You're connected with Ellie Hart");
       const copy = JSON.stringify(alertSpy.mock.calls);
       expect(copy).not.toMatch(/awaiting/i);
+    });
+
+    it("left while saving: doesn't leave the page opened next", async () => {
+      const utils = await renderFlow();
+      utils.api.nextAcceptInviteCodeResult = {
+        success: true,
+        relationshipId: "rel-ellie",
+        trainerName: "Ellie Hart",
+        message: "You're now connected with Ellie Hart",
+        relationshipStatus: "active",
+        ready: PERSONAL.ready,
+      };
+      utils.api.myCoaching = { coaches: [ELLIE], asOf: "2026-11-23T09:00:00Z" };
+      await previewCode(utils, "ELLIE1");
+      fireEvent.press(utils.getByTestId("invite-preview-agree"));
+      fireEvent.press(utils.getByTestId("invite-preview-accept"));
+      utils.unmount();
+      await settleDelay(50);
+      expect(utils.api.acceptInviteCodeCalls).toEqual(["ELLIE1"]);
+      expect(mockReplace).not.toHaveBeenCalled();
     });
 
     it("a second coach's personal code opens the tab on the new coach, not the existing one (Inspector Brad, #547)", async () => {

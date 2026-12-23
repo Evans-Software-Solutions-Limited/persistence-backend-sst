@@ -4,6 +4,7 @@ import { useAdapters } from "@/ui/hooks/useAdapters";
 import { useAuth } from "@/ui/hooks/useAuth";
 import { useLogEntries } from "@/ui/hooks/useLogEntries";
 import { useUserMeals } from "@/ui/hooks/useUserMeals";
+import { useCloseAfterSave } from "@/ui/hooks/useCloseAfterSave";
 import { useFuelSheets } from "@/state/fuel-sheets";
 import { addDaysISO, localDayISO, loggedAtNoonUtc } from "@/shared/utils";
 import {
@@ -35,7 +36,10 @@ export type LogMealSheetContainerProps = {
   visible: boolean;
   item: LogMealItem | null;
   onClose: () => void;
-  /** Called after the entry is written (the detail page goes back). */
+  /**
+   * Called after the entry is written (the detail page goes back), unless the
+   * sheet was closed or its page left while the entry was saving.
+   */
   onLogged: () => void;
 };
 
@@ -81,6 +85,7 @@ export function LogMealSheetContainer({
   const [portion, setPortion] = useState(1);
   const [openField, setOpenField] = useState<LogMealField | null>(null);
   const [logging, setLogging] = useState(false);
+  const startSave = useCloseAfterSave(visible, onClose);
 
   // Every open starts on the day Fuel is showing, the meal for the time of
   // day and one portion.
@@ -141,6 +146,7 @@ export function LogMealSheetContainer({
   const onLog = useCallback(async () => {
     if (!item || !meal || logging) return;
     setLogging(true);
+    const save = startSave();
     const input: LogEntryInput = {
       ...logTargetForUserMeal(meal),
       ...(item.kind === "meal" ? { mealId: item.id } : { recipeId: item.id }),
@@ -151,7 +157,7 @@ export function LogMealSheetContainer({
     try {
       await logEntries.mutate([input]);
       notifyMutated();
-      onLogged();
+      if (save.isOpen()) onLogged();
     } finally {
       setLogging(false);
     }
@@ -163,6 +169,7 @@ export function LogMealSheetContainer({
     dayIso,
     logEntries,
     notifyMutated,
+    startSave,
     onLogged,
   ]);
 

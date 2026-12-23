@@ -129,7 +129,6 @@ export function useCoachPlanActions(opts: {
           client={null}
           clients={clients.data ?? []}
           onDone={(m) => {
-            setSendId(null);
             opts.onToast(m);
             // The send changed this plan's "With N clients".
             void plans.refresh();

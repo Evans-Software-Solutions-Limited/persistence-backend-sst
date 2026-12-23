@@ -42,6 +42,7 @@ import {
 import { PlanEditContainer } from "../PlanEditContainer";
 import { PlanAddFoodContainer } from "../PlanAddFoodContainer";
 import { NOT_ON_PHONE, SAVE_FAILED } from "../PlanBuilderContainer";
+import { settleDelay } from "../../../../../__tests__/settle";
 
 // -- Probes -------------------------------------------------------------------
 
@@ -435,6 +436,24 @@ describe("NewPlanContainer (N28 → N29 → N33)", () => {
     expect(mockPush).toHaveBeenCalledWith("/(app)/fuel/plans-shopping");
   });
 
+  it("left while adding to the shopping list: it doesn't open over the next page", async () => {
+    const view = render(<NewPlanContainer />);
+    act(() => probe.newPlan!.onName("Rest day"));
+    await act(async () => probe.newPlan!.onContinue());
+    act(() =>
+      usePlanDraft
+        .getState()
+        .addItems(draft().meals[0].id, [planItemFromFood("x", FOOD, 1)]),
+    );
+    await act(async () => probe.builder!.onSave());
+    mockPush.mockClear();
+    act(() => void probe.saved!.onShoppingList());
+    view.unmount();
+    await settleDelay(20);
+    expect(mockSetPlanIncluded).toHaveBeenCalledTimes(1);
+    expect(mockPush).not.toHaveBeenCalled();
+  });
+
   it("View in Plan goes back and drops the draft", async () => {
     render(<NewPlanContainer />);
     act(() => probe.newPlan!.onName("Rest day"));
@@ -801,6 +820,27 @@ describe("PlanEditContainer + builder (N34, N31)", () => {
     expect(mockRemove).toHaveBeenCalledWith("p1");
     expect(mockBack).toHaveBeenCalled();
   });
+
+  it.each([
+    ["saving", () => probe.builder!.onSave(), mockSavePlan],
+    ["duplicating", () => probe.options!.onDuplicate(), mockDuplicate],
+    ["deleting", () => probe.options!.onDelete(), mockRemove],
+  ] as const)(
+    "left while %s: doesn't leave the page opened next",
+    async (_what, press, call) => {
+      mockParams = { id: "p1" };
+      const view = render(<PlanEditContainer />);
+      mockBack.mockClear();
+      mockReplace.mockClear();
+      call.mockClear();
+      act(() => void press());
+      view.unmount();
+      await settleDelay(20);
+      expect(call).toHaveBeenCalledTimes(1);
+      expect(mockBack).not.toHaveBeenCalled();
+      expect(mockReplace).not.toHaveBeenCalled();
+    },
+  );
 
   it("shows — without a target", async () => {
     mockTarget = null;

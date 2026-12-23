@@ -16,6 +16,7 @@ import { useAuth } from "@/ui/hooks/useAuth";
 import { useNow } from "@/ui/hooks/useNow";
 import { useProfilePage } from "@/ui/hooks/useProfilePage";
 import { useTogetherGate } from "@/ui/hooks/useTogetherGate";
+import { useLeaveAfterSave } from "@/ui/hooks/useLeaveAfterSave";
 import { openTogether } from "@/ui/navigation/openTogether";
 import type { WeightUnit } from "@/shared/utils/units";
 import {
@@ -281,6 +282,7 @@ function SentWorkoutReview(p: {
       }
       finish("not_saved");
     }, `Could not confirm that. ${TRY_AGAIN}`);
+  const leaveAfterSave = useLeaveAfterSave();
   const showNumbers = () =>
     run(async () => {
       const sender = detail.sender;
@@ -292,7 +294,7 @@ function SentWorkoutReview(p: {
         );
         if (!result.ok) throw new Error(result.error.code);
       }
-      openTogether();
+      leaveAfterSave(openTogether);
     }, `Could not change that. ${TRY_AGAIN}`);
 
   const result = {

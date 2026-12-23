@@ -2,6 +2,7 @@ import { useCallback, useState } from "react";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useAdapters } from "@/ui/hooks/useAdapters";
 import { useProfilePage } from "@/ui/hooks/useProfilePage";
+import { useLeaveAfterSave } from "@/ui/hooks/useLeaveAfterSave";
 import {
   LogClientWeightPresenter,
   type LogClientWeightSaveInput,
@@ -26,6 +27,8 @@ export function LogClientWeightContainer() {
   const [success, setSuccess] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
+  const leaveAfterSave = useLeaveAfterSave();
+
   const onBack = useCallback(() => {
     if (router.canGoBack()) router.back();
   }, [router]);
@@ -42,14 +45,12 @@ export function LogClientWeightContainer() {
       setSaving(false);
       if (result.ok) {
         setSuccess(true);
-        setTimeout(() => {
-          if (router.canGoBack()) router.back();
-        }, 800);
+        setTimeout(() => leaveAfterSave(onBack), 800);
       } else {
         setError("Couldn't log the weight. Please try again.");
       }
     },
-    [api, id, router],
+    [api, id, leaveAfterSave, onBack],
   );
 
   return (
