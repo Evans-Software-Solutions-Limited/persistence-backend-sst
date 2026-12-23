@@ -4,6 +4,7 @@ import { Card, IconBtn, Stat } from "@/ui/components/foundation";
 import { toneHex } from "@/ui/components/foundation/tones";
 import { IconDroplet, IconMinus, IconPlus } from "@/ui/components/icons";
 import { cupsToLitres, formatLitres, type VolumeUnit } from "@/shared/utils";
+import { useT } from "@/ui/hooks/useT";
 
 /**
  * <WaterTrackerPresenter> — cups grid vs goal (nutrition.jsx:178–214). Tap a cup
@@ -47,6 +48,7 @@ export function WaterTrackerPresenter({
   volumeUnit = "l",
   testID = "fuel-water",
 }: WaterTrackerProps) {
+  const t = useT();
   const safeGoal = Math.max(1, goal);
   const isCups = volumeUnit === "cups";
   /** Cups value → its display string, in whichever unit is preferred. */
@@ -69,12 +71,19 @@ export function WaterTrackerPresenter({
             textTransform="uppercase"
             color="$primary"
           >
-            Water
+            {t("fuel:water.tracker.title")}
           </Text>
           <View marginTop={4}>
             <Stat
               value={fmt(cups)}
-              unit={isCups ? `/ ${fmt(goal)} cups` : `/ ${fmt(goal)} L`}
+              unit={
+                isCups
+                  ? t("fuel:water.tracker.ofCups", {
+                      count: goal,
+                      number: fmt(goal),
+                    })
+                  : t("fuel:water.tracker.ofLitres", { number: fmt(goal) })
+              }
               size="md"
               testID="fuel-water-count"
             />
@@ -87,7 +96,9 @@ export function WaterTrackerPresenter({
             onPress={() => onSetCups(Math.max(0, cups - 1))}
             testID="fuel-water-minus"
             accessibilityLabel={
-              isCups ? "Remove 1 cup of water" : "Remove 0.25 litres of water"
+              isCups
+                ? t("fuel:water.tracker.removeCup")
+                : t("fuel:water.tracker.removeLitres")
             }
           />
           <IconBtn
@@ -96,7 +107,9 @@ export function WaterTrackerPresenter({
             onPress={() => onSetCups(cups + 1)}
             testID="fuel-water-plus"
             accessibilityLabel={
-              isCups ? "Add 1 cup of water" : "Add 0.25 litres of water"
+              isCups
+                ? t("fuel:water.tracker.addCup")
+                : t("fuel:water.tracker.addLitres")
             }
           />
         </View>
@@ -112,8 +125,8 @@ export function WaterTrackerPresenter({
               accessibilityRole="button"
               accessibilityLabel={
                 isCups
-                  ? `Set water to ${i + 1} cups`
-                  : `Set water to ${fmt(i + 1)} litres`
+                  ? t("fuel:water.tracker.setCups", { count: i + 1 })
+                  : t("fuel:water.tracker.setLitres", { number: fmt(i + 1) })
               }
               style={{ flex: 1 }}
             >

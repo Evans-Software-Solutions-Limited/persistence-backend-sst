@@ -17,6 +17,10 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "expo-router";
+import {
+  currentLanguage,
+  parseTypedNumber as parseIn,
+} from "@persistence/i18n";
 
 import { useProfilePage } from "@/ui/hooks/useProfilePage";
 import { useDashboard } from "@/ui/hooks/useDashboard";
@@ -34,7 +38,12 @@ import {
   type FuelCalculatorInputs,
 } from "@/state/fuel-calculator-inputs";
 import { useAuth } from "@/ui/hooks/useAuth";
-import { computeAge, localDayISO, preferredVolumeUnit } from "@/shared/utils";
+import {
+  computeAge,
+  localDayISO,
+  plainNumber,
+  preferredVolumeUnit,
+} from "@/shared/utils";
 import {
   computeFuelTargetsPreview,
   computeManualFuelTargetsPreview,
@@ -49,6 +58,8 @@ import {
 } from "@/domain/services/nutrition.service";
 import { useFuelProfileEditor } from "@/ui/hooks/useFuelProfileEditor";
 import { useLeaveAfterSave } from "@/ui/hooks/useLeaveAfterSave";
+import { useRewriteNumbers } from "@/ui/hooks/useRewriteNumbers";
+import { useT } from "@/ui/hooks/useT";
 import { FuelProfileEditor } from "@/ui/presenters/FuelProfileEditor";
 import { WeighInSheetContainer } from "./WeighInSheetContainer";
 import { FuelTargetsPresenter } from "@/ui/presenters/FuelTargetsPresenter";
@@ -57,6 +68,22 @@ import { parseTypedNumber } from "@/shared/utils/typed-number";
 const DEFAULT_WATER_CUPS = 8;
 const DEFAULT_GOAL = 0;
 const DEFAULT_MACRO_MODE: MacroPresetMode = "recommended";
+
+/** The typed kcal as the device keeps it: plain digits, in any language. */
+function storedKcalText(text: string): string {
+  const value = parseTypedNumber(text);
+  return value === null ? text : String(value);
+}
+
+/**
+ * A kept kcal as the language on screen writes it. Kept text is read as
+ * English: older saves hold what was typed in English, such as "2,000".
+ */
+function shownKcalText(stored: string): string {
+  if (currentLanguage() === "en") return stored;
+  const value = parseIn(stored, "en");
+  return value === null ? stored : plainNumber(value);
+}
 
 /**
  * `onboarding` marks the `(onboarding)/fuel-targets` mount. The root layout
@@ -69,6 +96,7 @@ const DEFAULT_MACRO_MODE: MacroPresetMode = "recommended";
 export function FuelTargetsContainer({
   onboarding = false,
 }: { onboarding?: boolean } = {}) {
+  const t = useT();
   const router = useRouter();
   const leaveAfterSave = useLeaveAfterSave();
   const userId = useAuth().session?.userId ?? null;
@@ -103,6 +131,7 @@ export function FuelTargetsContainer({
   // the weigh-in fields (PR #144): deriving the input's value from a parsed
   // number makes the field impossible to clear mid-edit.
   const [manualKcalText, setManualKcalText] = useState("");
+  useRewriteNumbers((again) => setManualKcalText(again));
   const [macroMode, setMacroMode] =
     useState<MacroPresetMode>(DEFAULT_MACRO_MODE);
   const [customSplit, setCustomSplit] = useState<MacroSplit>(
@@ -110,7 +139,7 @@ export function FuelTargetsContainer({
   );
   const [waterCups, setWaterCups] = useState(DEFAULT_WATER_CUPS);
   const [isSaving, setIsSaving] = useState(false);
-  const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [saveFailed, setSaveFailed] = useState(false);
 
   // PER-97 — reopen on the inputs the athlete last saved. The device record
   // (activity, goal, calorie mode, split) wins; without one (another device,
@@ -132,7 +161,7 @@ export function FuelTargetsContainer({
       setActivityId(saved.activityId);
       setGoal(saved.goal);
       setCalorieMode(saved.calorieMode);
-      setManualKcalText(saved.manualKcalText);
+      setManualKcalText(shownKcalText(saved.manualKcalText));
       setMacroMode(saved.macroMode);
       setCustomSplit(saved.customSplit);
     });
@@ -257,7 +286,7 @@ export function FuelTargetsContainer({
       touchInputs();
       if (mode === "manual" && manualKcalText === "") {
         const seed = preview.kcal ?? target.data?.dailyKcal ?? null;
-        if (seed !== null) setManualKcalText(String(seed));
+        if (seed !== null) setManualKcalText(plainNumber(seed));
       }
       setCalorieMode(mode);
     },
@@ -344,7 +373,7 @@ export function FuelTargetsContainer({
     )
       return;
     setIsSaving(true);
-    setErrorMessage(null);
+    setSaveFailed(false);
     try {
       const result = await setTargets(
         {
@@ -358,7 +387,7 @@ export function FuelTargetsContainer({
         localDayISO(),
       );
       if (result === null) {
-        setErrorMessage("Couldn't save your targets. Please try again.");
+        setSaveFailed(true);
         return;
       }
       // PER-97 — remember the inputs behind these targets for the next open.
@@ -367,7 +396,7 @@ export function FuelTargetsContainer({
           activityId,
           goal,
           calorieMode,
-          manualKcalText,
+          manualKcalText: storedKcalText(manualKcalText),
           macroMode,
           customSplit,
         });
@@ -408,7 +437,7 @@ export function FuelTargetsContainer({
       isLoadingInitial={isLoadingInitial}
       isSaving={isSaving}
       hasChanges={hasChanges}
-      errorMessage={errorMessage}
+      errorMessage={saveFailed ? t("fuel:targets.saveFailed") : null}
       onCancel={onCancel}
       onSave={() => void onSave()}
       trainerName={target.data?.setByName ?? null}
