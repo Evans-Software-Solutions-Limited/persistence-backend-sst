@@ -393,6 +393,30 @@ function matchesAxisNames(
   return null;
 }
 
+/** German forms of the one marker both languages share, and its denial. */
+const GERMAN_VEGAN = /\bvegan(?:e[mnrs]?)\b|\bnicht[\s-]+vegan\b/gu;
+
+/**
+ * The axes an English claim leaves open for the German rules: "Gluten Free
+ * Toast" is not gluten, but "Gluten free Käse Toast" is still dairy.
+ *
+ * An English claim clears its axis for the whole name. A German one covers only
+ * the word beside it, so "Hähnchen mit veganer Soße" must not pass as an English
+ * "vegan". Those forms are left to the German rules.
+ */
+function axesNotClearedInEnglish(
+  subjectName: string,
+  categoryTags: readonly string[],
+  axes: readonly NameAxis[],
+): NameAxis[] {
+  const name = normaliseFoodText(subjectName).replace(GERMAN_VEGAN, " ");
+  const tokens = new Set(tokeniseFoodName(name));
+  const compactName = compactify(name);
+  return axes.filter(
+    (axis) => !isAxisCleared(name, tokens, compactName, categoryTags, axis),
+  );
+}
+
 /**
  * German market: does the row carry POSITIVE evidence that it fits `pattern`?
  *
@@ -740,11 +764,13 @@ export function assessAvoidance(
     //     English market that is only a person's own foods, and only where the
     //     app offers German (PER-246). It runs last, so it can only add blocks.
     if (isGermanMarket || (subject.isOwn === true && isGermanOffered())) {
-      const germanHit = matchGermanAxisNames(
-        subject.name,
-        axes,
-        isGermanMarket ? undefined : ENGLISH_LOOKALIKES,
-      );
+      const germanHit = isGermanMarket
+        ? matchGermanAxisNames(subject.name, axes)
+        : matchGermanAxisNames(
+            subject.name,
+            axesNotClearedInEnglish(subject.name, categoryTags, axes),
+            ENGLISH_LOOKALIKES,
+          );
       if (germanHit !== null) {
         return {
           allowed: false,

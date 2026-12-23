@@ -125,11 +125,49 @@ describe("where German is on", () => {
   });
 });
 
+describe("free-from claims", () => {
+  it.each<[string, DietaryPattern]>([
+    ["Gluten Free Toast", "gluten_free"],
+    ["Gluten-Free Toast", "gluten_free"],
+    ["Free From Toast", "gluten_free"],
+    ["Dairy Free Butter", "dairy_free"],
+    ["Dairy free feta", "dairy_free"],
+    ["Egg free mayo", "vegan"],
+    ["Meat free bolognese", "vegetarian"],
+    ["Vegetarian bolognese", "vegetarian"],
+    ["Vegan spaghetti bolognese", "vegan"],
+    ["Plant-based feta", "vegan"],
+    // The same in German.
+    ["Glutenfreies Toastbrot", "gluten_free"],
+    ["Vegetarische Bolognese", "vegetarian"],
+    ["Vegane Mayo", "vegan"],
+  ])("%s stays allowed for %s", (name, pattern) => {
+    expect(judge(name, pattern).allowed).toBe(true);
+  });
+
+  it.each<[string, DietaryPattern]>([
+    ["Gluten free cheese toast", "dairy_free"],
+    ["Gluten free Käsetoast", "dairy_free"],
+    ["Dairy free Toast", "gluten_free"],
+    ["Dairy free mayo", "vegan"],
+    ["Egg free Hähnchenbrust", "vegan"],
+    ["Meat free Garnelenpfanne", "vegetarian"],
+    // A German claim covers only the word beside it, also in the UK market.
+    ["Hähnchen mit veganer Soße", "vegetarian"],
+    ["Käsepizza, nicht vegan", "vegan"],
+  ])("%s is still blocked for %s", (name, pattern) => {
+    expect(judge(name, pattern).allowed).toBe(false);
+  });
+});
+
 describe("English words that only look German", () => {
   it.each<[string, DietaryPattern]>([
     ["Crunchy Peanut Butter", "vegan"],
     ["Peanut Butter", "dairy_free"],
     ["Smooth Almond Butter", "vegan"],
+    ["Peanut-Butter", "vegan"],
+    ["Crunchy almond-butter", "dairy_free"],
+    ["Cashew nut-butter", "dairy_free"],
     ["Cashew Nut Butter", "dairy_free"],
     ["Hazelnut Butter", "vegan"],
     ["Pistachio Butter", "dairy_free"],
@@ -161,6 +199,9 @@ describe("English words that only look German", () => {
     // Only directly after the nut, and only the bare word.
     ["Almond Croissant Butter", "dairy_free"],
     ["Almond, Butter", "dairy_free"],
+    ["Peanut & butter", "dairy_free"],
+    ["Peanut - butter", "vegan"],
+    ["Peanut--butter", "vegan"],
     ["Almond Buttermilk", "dairy_free"],
     ["Butterfly Chicken", "dairy_free"],
     ["Peanut Butterkeks", "gluten_free"],

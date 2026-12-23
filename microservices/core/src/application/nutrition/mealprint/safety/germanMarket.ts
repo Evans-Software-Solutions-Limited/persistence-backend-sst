@@ -634,6 +634,8 @@ interface NameWord {
   readings: readonly string[];
   /** Only white space between this word and the previous one. */
   followsDirectly: boolean;
+  /** Joined to the previous word by a space or one hyphen: "Peanut-Butter". */
+  isCompound: boolean;
 }
 
 /** The words of a name. Amounts ("200g", "100%") are left out, but
@@ -649,6 +651,7 @@ function nameWords(name: string): NameWord[] {
 
   const words: NameWord[] = [];
   let end = 0;
+  let wordEnd = 0;
   let onlySpace = true;
   let afterNumber = false;
   for (const match of joined.matchAll(
@@ -679,7 +682,11 @@ function nameWords(name: string): NameWord[] {
           : []),
       ],
       followsDirectly: onlySpace && words.length > 0,
+      isCompound:
+        words.length > 0 &&
+        /^(?:\s+|[-\u2010\u2011])$/u.test(joined.slice(wordEnd, match.index)),
     });
+    wordEnd = end;
     onlySpace = true;
   }
   return words;
@@ -730,7 +737,7 @@ function isLookalike(
   return (
     words[index].text === word &&
     (after === undefined ||
-      (words[index].followsDirectly && after.includes(words[index - 1].text)))
+      (words[index].isCompound && after.includes(words[index - 1].text)))
   );
 }
 
