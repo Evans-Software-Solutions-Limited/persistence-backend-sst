@@ -7,11 +7,7 @@ import {
 import { getDb } from "@persistence/db/client";
 import type { SchedulerJob } from "../coachScheduler";
 import { BOOKED_STATUSES } from "../../sessions/sessionRepository";
-import {
-  peopleInfo,
-  pushToAthlete,
-  sessionPushText,
-} from "../../sessions/sessionNotifications";
+import { peopleInfo, pushToAthlete } from "../../sessions/sessionNotifications";
 import { safeTimeZone } from "../zonedTime";
 
 /**
@@ -110,18 +106,18 @@ export const sessionRemindersJob: SchedulerJob = {
           .returning({ sessionId: coachSessionAttendees.sessionId });
         if (won.length === 0) continue;
         claimed += 1;
-        const text = sessionPushText("reminder", {
-          coachName: people.get(r.trainerId)?.name || "your coach",
-          kind: r.kind,
-          startsAt: r.startsAt,
-          timeZone: people.get(r.clientId)?.timeZone ?? safeTimeZone(null),
-          location: r.location,
-        });
         const ok = await pushToAthlete(
           dispatcher,
           r.clientId,
-          "reminder",
-          text,
+          {
+            action: "reminder",
+            coach: people.get(r.trainerId)?.name || null,
+            kind: r.kind,
+            startsAt: r.startsAt.toISOString(),
+            timeZone: people.get(r.clientId)?.timeZone ?? safeTimeZone(null),
+            location: r.location,
+            occurrences: null,
+          },
           {
             id: r.sessionId,
             startsAt: r.startsAt.toISOString(),

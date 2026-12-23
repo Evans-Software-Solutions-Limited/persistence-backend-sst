@@ -8,6 +8,7 @@ import {
 } from "./secrets";
 import { supabaseUrl } from "./domains";
 import { togetherEnabledForDeployment } from "./togetherFlag";
+import { languageEnvironment } from "./languageFlag";
 
 // Enabled for release. Explicit false remains an operational rollback switch.
 const enabled = togetherEnabledForDeployment(process.env.TOGETHER_ENABLED);
@@ -104,6 +105,7 @@ export const sentWorkoutCron = enabled
         handler: "microservices/core/src/sentWorkoutCron.handler",
         timeout: "120 seconds",
         environment: {
+          ...languageEnvironment($app.stage),
           DATABASE_URL: databaseUrl.value,
           TOGETHER_ENABLED: "true",
           // Same binding as the API route, so reminder pushes work with Expo

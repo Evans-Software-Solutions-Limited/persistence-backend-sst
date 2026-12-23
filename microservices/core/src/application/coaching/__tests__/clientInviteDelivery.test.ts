@@ -105,6 +105,10 @@ describe("inviteNotification", () => {
       type: "coach_invite",
       title: "Ellie invited you to train with them",
       message: "Open the invite to see what's ready. Your code is AB23CD.",
+      template: {
+        key: "coachInvite",
+        params: { coach: "Ellie", code: "AB23CD" },
+      },
       data: {
         code: "AB23CD",
         deepLink: "persistencemobile://accept-invite?code=AB23CD",

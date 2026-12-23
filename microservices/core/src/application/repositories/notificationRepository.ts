@@ -1,6 +1,13 @@
 import { and, desc, eq, lt, or, sql } from "drizzle-orm";
 import { notifications } from "@persistence/db";
 import { getDb } from "@persistence/db/client";
+import {
+  DATABASE_TEMPLATES,
+  type NotificationParams,
+  renderNotification,
+  type TemplateRef,
+} from "../notifications/text/notificationText";
+import { recipientLanguage } from "../notifications/text/recipientLanguage";
 import type { DbOrTx } from "./personalRecordsRepository";
 
 /**
@@ -285,9 +292,69 @@ export interface CreateNotificationInput {
   type: NotificationType;
   title: string;
   message?: string | null;
+  /** From `notice()`: writes the text in the recipient's language. */
+  template?: TemplateRef;
   data?: Record<string, unknown>;
   relatedEntityType?: string | null;
   relatedEntityId?: string | null;
+}
+
+/**
+ * The words to store for `userId`, in the language they use (PER-246), and the
+ * template they came from. Text without a template is stored as it is.
+ */
+async function wordsFor(
+  userId: string,
+  input: Pick<CreateNotificationInput, "title" | "message" | "template">,
+  db: DbOrTx,
+) {
+  const { template, title, message = null } = input;
+  if (!template)
+    return { title, message, templateKey: null, templateParams: null };
+  const saved = { templateKey: template.key, templateParams: template.params };
+  const language = await recipientLanguage(userId, db);
+  // `notice()` already wrote the English.
+  if (language === "en") return { title, message, ...saved };
+  const written = renderNotification(
+    template.key,
+    template.params as NotificationParams[typeof template.key],
+    language,
+  );
+  return {
+    title: written.title,
+    message: written.message ?? message,
+    ...saved,
+  };
+}
+
+/**
+ * The database writes a few notifications itself, and only in English
+ * (`create_pt_relationship_notifications`). It saves their template, so they
+ * are put into the reader's language here, when they are read.
+ */
+async function inReadersLanguage<
+  Row extends {
+    title: string;
+    message: string | null;
+    templateKey: string | null;
+    templateParams: unknown;
+  },
+>(userId: string, rows: Row[]): Promise<Row[]> {
+  const fromDatabase = (row: Row) =>
+    row.templateKey !== null && DATABASE_TEMPLATES.has(row.templateKey);
+  if (!rows.some(fromDatabase)) return rows;
+  const language = await recipientLanguage(userId);
+  if (language === "en") return rows;
+  return rows.map((row) => {
+    if (!fromDatabase(row)) return row;
+    const key = row.templateKey as TemplateRef["key"];
+    const { title, message } = renderNotification(
+      key,
+      (row.templateParams ?? {}) as NotificationParams[typeof key],
+      language,
+    );
+    return { ...row, title, message: message ?? row.message };
+  });
 }
 
 export class NotificationRepository {
@@ -319,8 +386,7 @@ export class NotificationRepository {
       .values({
         userId,
         type: input.type,
-        title: input.title,
-        message: input.message ?? null,
+        ...(await wordsFor(userId, input, db)),
         data: input.data ?? {},
         relatedEntityType: input.relatedEntityType ?? null,
         relatedEntityId: input.relatedEntityId ?? null,
@@ -390,6 +456,8 @@ export class NotificationRepository {
         readAt: notifications.readAt,
         relatedEntityType: notifications.relatedEntityType,
         relatedEntityId: notifications.relatedEntityId,
+        templateKey: notifications.templateKey,
+        templateParams: notifications.templateParams,
         createdAt: notifications.createdAt,
         // Full-precision (microsecond) cursor key. `timestamptz::text`
         // round-trips losslessly through `::timestamptz`, unlike a JS
@@ -405,7 +473,7 @@ export class NotificationRepository {
     const hasMore = rows.length > limit;
     const pageRows = hasMore ? rows.slice(0, limit) : rows;
 
-    const mapped = pageRows.map((row) =>
+    const mapped = (await inReadersLanguage(userId, pageRows)).map((row) =>
       toAppNotification({
         ...row,
         type: row.type as NotificationType,
@@ -477,7 +545,7 @@ export class NotificationRepository {
       )
       .returning();
 
-    const row = result[0];
+    const [row] = await inReadersLanguage(userId, result);
     if (!row) return null;
 
     return toAppNotification({
@@ -525,15 +593,16 @@ export class NotificationRepository {
     patch: {
       title: string;
       message: string | null;
+      template?: TemplateRef;
       data: Record<string, unknown>;
     },
     tx?: DbOrTx,
   ): Promise<AppNotification | null> {
-    const rows = await (tx ?? getDb())
+    const db = tx ?? getDb();
+    const rows = await db
       .update(notifications)
       .set({
-        title: patch.title,
-        message: patch.message,
+        ...(await wordsFor(userId, patch, db)),
         data: patch.data,
         createdAt: new Date(),
       })

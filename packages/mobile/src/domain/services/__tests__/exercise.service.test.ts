@@ -1,6 +1,7 @@
 import type { Exercise, CreateExerciseInput } from "@/domain/models/exercise";
 import {
   filterExercises,
+  matchesExerciseName,
   scoreExercise,
   sortExercisesByName,
   tokenizeSearch,
@@ -100,6 +101,26 @@ const EXERCISES: Exercise[] = [
     equipment: ["barbell"],
   }),
 ];
+
+// -- matchesExerciseName --
+
+describe("matchesExerciseName", () => {
+  const matches = (term: string, over: Partial<Exercise> = {}) =>
+    matchesExerciseName(makeExercise(over), tokenizeSearch(term));
+
+  it("needs every word in the name, in any order, and not the description", () => {
+    expect(matches("PRESS ben")).toBe(true);
+    expect(matches("bench row")).toBe(false);
+    expect(matches("barbell")).toBe(false);
+  });
+
+  it("finds a translated exercise by either name, not a mix of the two", () => {
+    const german = { name: "Bankdrücken", nameEn: "Bench Press" };
+    expect(matches("bankdr", german)).toBe(true);
+    expect(matches("press bench", german)).toBe(true);
+    expect(matches("bankdr bench", german)).toBe(false);
+  });
+});
 
 // -- scoreExercise --
 
@@ -827,5 +848,38 @@ describe("sortExercisesByName", () => {
     ]);
     // Pure: input untouched.
     expect(input[0].id).toBe("c");
+  });
+});
+
+describe("searching a library in German (PER-246)", () => {
+  const german = [
+    makeExercise({
+      id: "bench",
+      name: "Bankdrücken",
+      nameEn: "Bench Press",
+      description: "Eine Übung für die Brust",
+    }),
+    makeExercise({
+      id: "squat",
+      name: "Kniebeuge",
+      nameEn: "Back Squat",
+      description: null,
+    }),
+    makeExercise({ id: "mine", name: "Annas Curl", description: null }),
+  ];
+  const found = (search: string) =>
+    filterExercises(german, { search }).map((e) => e.id);
+
+  it("finds an exercise by either name, once", () => {
+    expect(found("bankdr")).toEqual(["bench"]);
+    expect(found("press bench")).toEqual(["bench"]);
+    expect(found("brust")).toEqual(["bench"]);
+    expect(found("curl")).toEqual(["mine"]);
+  });
+
+  it("ranks by the name that matches better", () => {
+    expect(scoreExercise(german[0], "Bench Press")).toBe(4);
+    expect(scoreExercise(german[0], "bankdrücken")).toBe(4);
+    expect(scoreExercise(german[0], "deadlift")).toBe(0);
   });
 });
