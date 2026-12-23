@@ -1,0 +1,435 @@
+{
+  "batch": "044",
+  "notes": [
+    {
+      "en": "hack squat",
+      "note": "The description has a barbell behind the body, the instructions a hack squat machine. Translated as written; the name stays \"Hackenschmidt-Kniebeuge\", the other row is \"... mit Langhantel\"."
+    },
+    {
+      "en": "overhead squat",
+      "note": "\"Überkopfkniebeuge\", as in the text of the snatch rows."
+    },
+    {
+      "en": "single-arm overhead kettlebell squat / single-arm kettlebell overhead squat",
+      "note": "The same exercise listed twice in English, not one of the 19 pairs. Told apart by word order: \"Überkopfkniebeuge einarmig mit Kettlebell\" / \"Einarmige Überkopfkniebeuge mit Kettlebell\"."
+    },
+    {
+      "en": "sissy squat / pop squat",
+      "note": "Kept in English; German gyms use these names. Needs a `term` exception on the name each time."
+    },
+    {
+      "en": "tall kneeling",
+      "note": "\"aufrechter Kniestand\"."
+    },
+    {
+      "en": "plie squat",
+      "note": "\"Plié-Kniebeuge\"."
+    },
+    {
+      "en": "in-out jump squat",
+      "note": "\"Sprungkniebeuge eng-weit\"."
+    },
+    {
+      "en": "weighted jump squat",
+      "note": "The instructions only say to hold the barbell with hands shoulder-width apart, not where. Translated as written."
+    },
+    {
+      "en": "lying machine squat",
+      "note": "The instructions line the knees up with a pivot point, which fits a leg extension better. Translated as written."
+    },
+    {
+      "en": "sissy squat",
+      "note": "The instructions push through the heels and, in the Holman row, keep the knees behind the toes, although the knees travel forward here. Translated as written."
+    },
+    {
+      "en": "Holman towel alternating prisoner squat",
+      "note": "The text never mentions the towel; only the name does."
+    },
+    {
+      "en": "Holman towel right side squat",
+      "note": "The description repeats on the right side before switching legs. Left and right rows load the leg on the named side."
+    }
+  ],
+  "rows": [
+    {
+      "key": "Pulsing Goblet Squat",
+      "name": "Pulsierender Goblet Squat",
+      "description": "Der pulsierende Goblet Squat ist eine Variante der Kniebeuge, bei der du eine Kettlebell auf Brusthöhe hältst und nahe dem tiefsten Punkt kleine, durchgehende pulsierende Bewegungen machst. Das verlängert die Zeit unter Spannung und fordert das Herz-Kreislauf-System stärker. So werden auch leichtere Gewichte anspruchsvoller.",
+      "instructions": "Stell dich schulterbreit hin und halte eine Kettlebell auf Brusthöhe. Geh in die Kniebeuge, der Rücken bleibt gerade und die Knie hinter den Zehen. Mach am tiefsten Punkt kleine pulsierende Bewegungen, etwa einen Zoll nach oben und unten, der Rumpf bleibt dabei angespannt. Mach so die gewünschte Zahl an Wiederholungen und steh dann wieder auf in die Ausgangsposition.",
+      "accessibility_modifications": null,
+      "source_hash": "19a99974221562213f8b7f796ef03b1e6076b94735a785fc464f896e6600a6f6",
+      "second_pass": true
+    },
+    {
+      "key": "Gorilla Squat",
+      "name": "Gorilla-Kniebeuge",
+      "description": "Die Gorilla-Kniebeuge ist eine Abfolge mit dem eigenen Körpergewicht aus zwei Ausfallschritten rückwärts und einer Kniebeuge. Sie trainiert vor allem Quadrizeps, Gesäß und Beinbeuger. Für mehr Widerstand kannst du dabei auch Kurzhanteln oder Kettlebells halten. Üblicherweise wird die Übung im Unterkörperteil eines Workouts auf Zeit oder auf Wiederholungen ausgeführt.",
+      "instructions": "Stell dich schulterbreit hin. Mach mit einem Fuß einen großen Schritt nach hinten und senk dich in den Ausfallschritt rückwärts, das hintere Knie berührt fast den Boden. Mach sofort mit dem anderen Fuß einen Schritt nach hinten in den nächsten Ausfallschritt rückwärts. Bring dann beide Füße nach vorn in die Position für die Kniebeuge und senk den Körper. Drück dich über die Fersen wieder in den Stand.",
+      "accessibility_modifications": null,
+      "source_hash": "770239306176a330a16e74a7c3d11a983365c8c6df11adb11c6faa1d05e1175a",
+      "second_pass": true
+    },
+    {
+      "key": "Hack Squat",
+      "name": "Hackenschmidt-Kniebeuge",
+      "description": "Die Hackenschmidt-Kniebeuge ist eine Langhantelübung für den Unterkörper, die den Quadrizeps betont. Auch Gesäß und Beinbeuger arbeiten mit. Du hältst die Langhantel dabei hinter dem Körper. Häufig dient die Übung als Zusatzübung zu klassischen Kniebeugen oder als Hauptübung für die Beine, üblicherweise mit mittleren bis hohen Wiederholungszahlen wie 8–12 Wiederholungen pro Satz.",
+      "instructions": "Stell dich in die Hackenschmidt-Maschine, der Rücken liegt am Polster an. Stell die Füße schulterbreit auf die Plattform, die Zehen zeigen leicht nach außen. Senk den Körper, indem du die Knie beugst, bis die Oberschenkel parallel zum Boden sind. Der Rücken bleibt dabei am Polster. Drück dich über die Fersen zurück in die Ausgangsposition.",
+      "accessibility_modifications": null,
+      "source_hash": "36767cd298a92ce00516e7c107eb3bdd490dab9b8470999303e4fc66452b75c8",
+      "second_pass": true
+    },
+    {
+      "key": "Barbell Hack Squat",
+      "name": "Hackenschmidt-Kniebeuge mit Langhantel",
+      "description": "Die Hackenschmidt-Kniebeuge mit Langhantel ist eine Variante der Kniebeuge, die dem Kreuzheben ähnelt. Die Langhantel befindet sich dabei hinter den Beinen. Das verlagert den Schwerpunkt auf Quadrizeps und Gesäß. Auch Beinbeuger und unterer Rücken arbeiten für die Stabilität mit. Du kannst die Übung als Alternative mit freien Gewichten zur Hackenschmidt-Maschine oder als Hauptübung für Kraft und Muskelaufbau im Unterkörper einsetzen.",
+      "instructions": "Stell dich schulterbreit hinter eine Langhantel. Beug dich nach unten und fass die Langhantel mit den Händen außerhalb der Beine, der Rücken bleibt gerade und der Rumpf angespannt. Heb die Langhantel an und steh auf. Geh dann in die Kniebeuge, dein Gewicht bleibt auf den Fersen und der Rücken gerade, und drück dich über die Fersen wieder in den Stand. Behalte während der ganzen Bewegung die Kontrolle.",
+      "accessibility_modifications": null,
+      "source_hash": "ee024656dcb1f218a0b4499a051f3b484c4f29c01a3650d6fa0b1e61569a77af",
+      "second_pass": true
+    },
+    {
+      "key": "Single-Leg Hack Squat",
+      "name": "Einbeinige Hackenschmidt-Kniebeuge",
+      "description": "Die einbeinige Hackenschmidt-Kniebeuge ist eine Kraftübung für den Unterkörper, die du an der Hackenschmidt-Maschine mit einem Bein nach dem anderen ausführst. Sie betont den Quadrizeps, auch Gesäß und Beinbeuger arbeiten für Stabilität und Kontrolle mit. Meist dient die Übung als Zusatzübung zur Langhantel-Kniebeuge oder als Hauptübung für den Muskelaufbau im Unterkörpertraining. Häufig sind mittlere bis hohe Wiederholungszahlen, etwa 8–12 Wiederholungen oder mehr pro Bein.",
+      "instructions": "Stell dich in die Hackenschmidt-Maschine, ein Fuß steht auf der Plattform. Halte dich für das Gleichgewicht an den seitlichen Griffen fest und heb den anderen Fuß vom Boden ab. Senk den Körper, indem du das arbeitende Bein beugst. Der Rücken bleibt gerade und das Knie in einer Linie mit den Zehen. Drück dich über die Ferse zurück in die Ausgangsposition.",
+      "accessibility_modifications": null,
+      "source_hash": "babf1f175c75c32d8cf25866e973d1a668d7c25f8ac806a8b30543faa217d83b",
+      "second_pass": true
+    },
+    {
+      "key": "Narrow-Stance Hack Squat",
+      "name": "Hackenschmidt-Kniebeuge mit enger Fußstellung",
+      "description": "Eine Variante der Kniebeuge an der Maschine, bei der die enge Fußstellung den Quadrizeps stärker betont. Auch Gesäß und Beinbeuger arbeiten mit. Meist dient die Übung als Zusatzübung oder zum Muskelaufbau mit mittleren bis hohen Wiederholungszahlen.",
+      "instructions": "Stell dich in die Hackenschmidt-Maschine, die Füße stehen zusammen auf der Plattform. Halte dich an den seitlichen Griffen fest, um stabil und im Gleichgewicht zu bleiben. Senk den Körper, indem du die Knie beugst, der Rücken bleibt gerade und dein Gewicht auf den Fersen. Drück dich über die Fersen zurück in die Ausgangsposition.",
+      "accessibility_modifications": null,
+      "source_hash": "d6c4a7a42151880d846f82454394fe4b9649a774739764dd5882c9551c2f528e",
+      "second_pass": true
+    },
+    {
+      "key": "Jump Squat",
+      "name": "Sprungkniebeuge",
+      "description": "Eine explosive Variante der Kniebeuge mit dem eigenen Körpergewicht, bei der du in die Kniebeuge gehst und dann kraftvoll nach oben springst. Sie trainiert Quadrizeps, Beinbeuger und Gesäß und fordert das Herz-Kreislauf-System stark.",
+      "instructions": "Stell dich schulterbreit hin. Geh in die Kniebeuge, der Rücken bleibt gerade und die Knie hinter den Zehen. Drück dich über die Fersen ab, spring explosiv nach oben und streck dabei Hüfte und Knie. Lande weich auf den Fußballen und geh sofort in die nächste Kniebeuge.",
+      "accessibility_modifications": null,
+      "source_hash": "2c8100aab5e642dfe0d82e85697d1f1e0ef58485e041c49f22f0b13b62fb56b3",
+      "second_pass": true
+    },
+    {
+      "key": "Banded Jump Squat",
+      "name": "Sprungkniebeuge mit Band",
+      "description": "Eine explosive Variante der Kniebeuge, bei der ein Widerstandsband knapp über den Knien um die Oberschenkel liegt. Das Band aktiviert Hüfte und Gesäß stärker, während der Sprung Schnellkraft, Kraft und Kondition im Unterkörper betont.",
+      "instructions": "Stell dich schulterbreit hin, ein Widerstandsband liegt knapp über den Knien um deine Oberschenkel. Geh in die Kniebeuge, der Rücken bleibt gerade und die Knie hinter den Zehen. Spring aus der Kniebeuge explosiv nach oben und streck dabei Hüfte und Knie. Lande weich auf den Fußballen und geh sofort in die nächste Kniebeuge.",
+      "accessibility_modifications": null,
+      "source_hash": "700687d98010809150fa136b5fa8853139830a0dfa85d6b4b80a3e37a05a469f",
+      "second_pass": true
+    },
+    {
+      "key": "Banded Compass Jump Squat",
+      "name": "Kompass-Sprungkniebeuge mit Band",
+      "description": "Eine explosive Variante der Kniebeuge mit einem Widerstandsband knapp über den Knien um die Oberschenkel. Bei jedem Sprung landest du um 90 Grad gedreht. Das aktiviert Hüfte und Gesäß stärker und trainiert Quadrizeps, Beinbeuger und Gesäß. Du kannst die Übung für Schnellkraft, Kondition oder Muskelaufbau im Unterkörper einsetzen.",
+      "instructions": "Stell dich schulterbreit hin, ein Widerstandsband liegt knapp über den Knien um deine Oberschenkel. Geh in die Kniebeuge, der Rücken bleibt gerade und die Knie hinter den Zehen. Spring explosiv nach oben, dreh dich um 90 Grad und lande weich auf den Fußballen. Wiederhole die Bewegung dann sofort in die andere Richtung. Halte den Rumpf angespannt und achte auf eine saubere Landung, um während der ganzen Übung die Kontrolle zu behalten.",
+      "accessibility_modifications": null,
+      "source_hash": "6958a07d4a9a66c871ccbf3ffe6713e20a2b69e477ae079f139ab3e19c0e53a7",
+      "second_pass": true
+    },
+    {
+      "key": "Arms-Crossed Jump Squat",
+      "name": "Sprungkniebeuge mit verschränkten Armen",
+      "description": "Die Sprungkniebeuge mit verschränkten Armen ist eine explosive plyometrische Übung für den Unterkörper. Du machst eine Kniebeuge und springst dann kraftvoll hoch, die Arme bleiben dabei vor der Brust verschränkt. Ohne den Schwung der Arme müssen Beine und Rumpf mehr leisten. Das macht die Übung zu einer sauberen und anspruchsvollen Variante, um Schnellkraft, Kondition und Athletik aufzubauen.",
+      "instructions": "Stell dich schulterbreit hin. Verschränk die Arme vor der Brust und halte sie eng am Körper. Geh in die Kniebeuge, der Rücken bleibt gerade und die Knie hinter den Zehen. Spring dann explosiv nach oben und lande weich auf den Fußballen. Wiederhole die Übung und achte auf schnelle Wechsel und kontrollierte Landungen.",
+      "accessibility_modifications": null,
+      "source_hash": "85d163bac4146e9904388be334cf521ca310fa41d797b94ab0fc0a5daded6e90",
+      "second_pass": true
+    },
+    {
+      "key": "90-Degree Jump Squat",
+      "name": "90-Grad-Sprungkniebeuge",
+      "description": "Die 90-Grad-Sprungkniebeuge ist eine explosive plyometrische Übung mit dem eigenen Körpergewicht, die Quadrizeps, Gesäß und Beinbeuger trainiert und den Puls steigen lässt. Du springst aus der Kniebeuge nach oben, drehst den Körper um 90 Grad und landest weich wieder in der Kniebeuge. Das wiederholst du auf Zeit oder auf Wiederholungen. Häufig wird die Übung in Zirkeln für Fettabbau und sportliche Kondition eingesetzt, um Schnellkraft im Unterkörper aufzubauen und die Ausdauer des Herz-Kreislauf-Systems zu verbessern.",
+      "instructions": "Beginne in der Position für die Kniebeuge, die Füße stehen schulterbreit. Geh nach unten in die Kniebeuge, der Rücken bleibt gerade und die Knie hinter den Zehen. Spring aus der Kniebeuge explosiv nach oben, dreh den Körper um 90 Grad und lande weich wieder in der Kniebeuge. Wiederhole die Bewegung und wechsle bei jedem Sprung die Richtung.",
+      "accessibility_modifications": null,
+      "source_hash": "d8ee1cd2f18ae108fa0672ffa637269e23b1cdf9dc924922867e8f1718da1d51",
+      "second_pass": true
+    },
+    {
+      "key": "Dumbbell Jump Squat",
+      "name": "Sprungkniebeuge mit Kurzhanteln",
+      "description": "Die Sprungkniebeuge mit Kurzhanteln ist eine explosive plyometrische Übung für den Unterkörper. Du hältst Kurzhanteln seitlich am Körper und springst kraftvoll aus der Kniebeuge nach oben. Mit schwereren Gewichten und wenigen Wiederholungen trainierst du Schnellkraft, mit leichteren Gewichten und mehr Wiederholungen förderst du Kondition und Fettabbau.",
+      "instructions": "Stell dich schulterbreit hin und halte Kurzhanteln seitlich am Körper. Geh in die Kniebeuge, der Rücken bleibt gerade und die Knie hinter den Zehen. Spring aus der Kniebeuge explosiv nach oben und lande weich auf den Fußballen. Wiederhole die Bewegung sofort und mach weiter, bis du die gewünschte Zahl an Wiederholungen erreicht hast.",
+      "accessibility_modifications": null,
+      "source_hash": "1342ebe1fd22430b48fb5fa1f88ef9c01e139c42c30035cf88376d4a578c2b48",
+      "second_pass": true
+    },
+    {
+      "key": "Kneeling Jump Squat",
+      "name": "Sprungkniebeuge aus dem Kniestand",
+      "description": "Du bist im aufrechten Kniestand, eine Langhantel liegt auf dem oberen Rücken. Schieb die Hüfte explosiv nach vorn, streck die Knie und spring von den Knien auf die Füße. Lande in der Kniebeuge und richte dich dann ganz auf. Die Bewegung betont eine kraftvolle Hüftstreckung und die Aktivierung der Gesäßmuskeln.",
+      "instructions": "Beginne im aufrechten Kniestand, eine Langhantel liegt auf dem oberen Rücken. Schieb die Hüfte explosiv nach vorn, streck die Knie und spring von den Knien auf die Füße. Lande in der Kniebeuge, die Knie sind gebeugt und der Rücken ist gerade. Richte dich ganz auf, um die Bewegung abzuschließen.",
+      "accessibility_modifications": null,
+      "source_hash": "112cd9362940846d7919dbef263c2a92cd1e520233ee0d5cf2093d763a190df3",
+      "second_pass": true
+    },
+    {
+      "key": "In-Out Jump Squat",
+      "name": "Sprungkniebeuge eng-weit",
+      "description": "Die Sprungkniebeuge eng-weit ist eine plyometrische Variante der Kniebeuge mit dem eigenen Körpergewicht, bei der du im Sprung zwischen engem und weitem Stand wechselst. Sie trainiert vor allem Quadrizeps und Gesäß, zusätzlich arbeiten Beinbeuger und Waden mit. Der Puls steigt deutlich, das fordert das Herz-Kreislauf-System stark. Häufig wird die Übung in Zirkeln für Fettabbau oder sportliche Kondition eingesetzt. Du kannst sie auf Zeit oder auf Wiederholungen machen.",
+      "instructions": "Beginne im engen Stand für die Kniebeuge, die Füße sind zusammen. Geh in die Kniebeuge, spring dann explosiv nach oben und lande im weiten Stand, die Füße schulterbreit auseinander. Geh sofort in die nächste Kniebeuge und spring wieder hoch, zurück in den engen Stand. Wiederhole die Übung und wechsle bei jedem Sprung zwischen engem und weitem Stand.",
+      "accessibility_modifications": null,
+      "source_hash": "3288acb007fce80c15b6db22c5b32a64de891b58149eb2b22551b072d444651e",
+      "second_pass": true
+    },
+    {
+      "key": "Weighted Jump Squat",
+      "name": "Sprungkniebeuge mit Gewicht",
+      "description": "Eine Variante der Kniebeuge, bei der du mit einer Langhantel explosiv nach oben springst. Im Mittelpunkt stehen Schnellkraft und Kraft in Beinen und Hüfte.",
+      "instructions": "Stell dich schulterbreit hin und halte eine Langhantel, die Hände schulterbreit auseinander. Geh in die Kniebeuge, der Rücken bleibt gerade und die Knie hinter den Zehen. Spring explosiv nach oben, streck Beine und Hüfte und halte dabei die Langhantel fest. Lande weich auf den Fußballen und wiederhole dann die Bewegung.",
+      "accessibility_modifications": null,
+      "source_hash": "d761d2766bd545853354e593533abd62f5005c249fbb065b3281cb01b269e2da",
+      "second_pass": true
+    },
+    {
+      "key": "Single Arm Overhead Kettlebell Squat",
+      "name": "Überkopfkniebeuge einarmig mit Kettlebell",
+      "description": "Bei der einarmigen Überkopfkniebeuge mit Kettlebell hältst du eine Kettlebell mit durchgestrecktem Arm über Kopf und machst dabei eine volle Kniebeuge. Die Übung trainiert den Unterkörper dynamisch und verlangt viel Schulterstabilität, Rumpfspannung und Kontrolle im oberen Rücken.",
+      "instructions": "Halte eine Kettlebell mit einem Arm über Kopf, streck den Arm durch und spann die Schulter an. Stell dich schulterbreit hin, die Zehen zeigen nach vorn. Geh in die Kniebeuge, der Rücken bleibt gerade und der Rumpf angespannt. Drück dich dann über die Fersen wieder in den Stand. Halte die Kettlebell während der ganzen Bewegung stabil über Kopf.",
+      "accessibility_modifications": null,
+      "source_hash": "4af1b9bee6aab450cea963cb8505865349ed38e69172d7de0fd0d9dde681ccf7",
+      "second_pass": true
+    },
+    {
+      "key": "Kneeling Squat",
+      "name": "Kniebeuge im Kniestand",
+      "description": "Du bist im aufrechten Kniestand mit gestreckter Hüfte, eine Langhantel liegt auf dem oberen Rücken und den Schultern. Spann Rumpf und Gesäß an und schieb die Hüfte nach hinten in Richtung Fersen, der Oberkörper bleibt aufrecht. Schieb die Hüfte wieder nach vorn, um in den aufrechten Kniestand zurückzukehren, und konzentrier dich darauf, oben das Gesäß anzuspannen.",
+      "instructions": "Beginne im aufrechten Kniestand, eine Langhantel liegt auf dem oberen Rücken und den Schultern. Spann Rumpf und Gesäß an und schieb die Hüfte nach hinten in Richtung Fersen. Halte den Oberkörper aufrecht und geh nicht ins Hohlkreuz. Schieb die Hüfte nach vorn zurück in die Ausgangsposition und spann oben das Gesäß an.",
+      "accessibility_modifications": null,
+      "source_hash": "24d0432ec33b98adc6c922237dd8486f0a3bc66567e37604a2605b41e23ffd7d",
+      "second_pass": true
+    },
+    {
+      "key": "Landmine Squat",
+      "name": "Landmine-Kniebeuge",
+      "description": "Die Landmine-Kniebeuge ist eine Kraftübung für den Unterkörper, bei der ein Ende der Langhantel am Boden verankert ist. So bewegst du dich in der Kniebeuge auf einem geführten Bogen. Du hältst das freie Ende der Stange auf Brusthöhe, setzt dich nach hinten und unten in die Kniebeuge und drückst dich aus den Beinen wieder hoch. Die Übung betont den Quadrizeps, auch Gesäß und Rumpf arbeiten mit.",
+      "instructions": "Stell dich schulterbreit mit dem Gesicht zum verankerten Ende der Langhantel hin. Halte das freie Ende der Stange mit beiden Händen auf Brusthöhe. Setz dich nach hinten und unten in die Kniebeuge, der Rücken bleibt gerade und der Rumpf angespannt. Drück dich dann aus den Beinen wieder in den Stand. Behalte während der ganzen Bewegung die Kontrolle und achte auf saubere Ausführung und Technik.",
+      "accessibility_modifications": null,
+      "source_hash": "136fb7ac356478aa767e7106a2f7f3f3ac70d6c20ccaebdf0cb62b38dcd0e7c4",
+      "second_pass": true
+    },
+    {
+      "key": "Smith Machine Lunge Squat",
+      "name": "Ausfallschritt-Kniebeuge an der Multipresse",
+      "description": "Die Ausfallschritt-Kniebeuge an der Multipresse trainiert Quadrizeps, Gesäß und Beinbeuger, die Stange wird dabei geführt. Die feste Führung gibt zusätzliche Stabilität. So kannst du sicher mehr Gewicht nehmen als bei einem normalen Ausfallschritt mit dem eigenen Körpergewicht und dich auf kontrollierte, kraftorientierte Wiederholungen konzentrieren.",
+      "instructions": "Stell dich in die Multipresse, die Stange ist auf Schulterhöhe. Stell die Füße schulterbreit auf, ein Fuß steht vorn und der andere hinten im Ausfallschritt. Senk den Körper in die Ausfallschritt-Kniebeuge, der Rücken bleibt gerade und das vordere Knie hinter den Zehen. Drück dich dann über die vordere Ferse wieder in den Stand. Halte den Rumpf angespannt und kontrollier die Bewegung über den ganzen Bewegungsumfang.",
+      "accessibility_modifications": null,
+      "source_hash": "6008e043e7f4af726459bd2cf6193baf356a8129ca2959f33fed412fd5e38b9b",
+      "second_pass": true
+    },
+    {
+      "key": "Holman Towel Alternating Side Lunge Squat",
+      "name": "Holman Seitliche Ausfallschritt-Kniebeuge mit Handtuch im Wechsel",
+      "description": "Stell dich aufrecht und hüftbreit hin und halte ein Handtuch auf Brusthöhe leicht gespannt. Mach mit einem Fuß einen Schritt zur Seite, beug dieses Knie und schieb die Hüfte nach hinten in den seitlichen Ausfallschritt. Das andere Bein bleibt gestreckt und die Brust aufrecht. Drück dich mit dem gebeugten Bein zurück in die Ausgangsposition und wiederhole die Bewegung zur anderen Seite. Wechsle bei jeder Wiederholung das Bein, um den Quadrizeps und die umliegenden Muskeln des Unterkörpers zu trainieren.",
+      "instructions": "Stell dich aufrecht und hüftbreit hin und halte ein Handtuch auf Brusthöhe. Mach mit einem Fuß einen Schritt zur Seite, beug dieses Knie und lass das andere Bein gestreckt. Drück dich mit dem gebeugten Bein zurück in die Ausgangsposition. Wechsle bei jeder Wiederholung das Bein, halte die Brust aufrecht und behalte während der ganzen Bewegung die Kontrolle.",
+      "accessibility_modifications": null,
+      "source_hash": "2d9541cb4caca11421a1ff765ad3a0e9548c06dc80be9ba2c04019b0743e4eb6",
+      "second_pass": true,
+      "exceptions": {
+        "name": {
+          "length": "Side lunge, squat, towel and alternating are all needed to tell this row from its neighbours; no shorter German has them all"
+        }
+      }
+    },
+    {
+      "key": "Machine Squat",
+      "name": "Kniebeuge an der Maschine",
+      "description": "Eine geführte Variante der Kniebeuge an einer Maschine, die hilft, die Bewegungsbahn zu kontrollieren. Sie trainiert Quadrizeps und Gesäß.",
+      "instructions": "Stell dich in die Maschine, die Füße stehen schulterbreit auf der Plattform. Halte dich an den seitlichen Griffen fest und senk den Körper langsam, der Rücken bleibt am Polster, bis die Beine um 90 Grad gebeugt sind. Drück dich über die Fersen zurück in die Ausgangsposition und spann dabei Quadrizeps und Gesäß an. Halte während der ganzen Bewegung den Rumpf angespannt und behalte die Kontrolle.",
+      "accessibility_modifications": null,
+      "source_hash": "90dda8b5a6a253e41da20565cce1bbd6e7b7a64921e135b0265cc62c40c1a8ef",
+      "second_pass": true
+    },
+    {
+      "key": "Lying Machine Squat",
+      "name": "Kniebeuge liegend an der Maschine",
+      "description": "Eine Kraftübung für den Unterkörper an einer speziellen Maschine für Kniebeugen im Liegen. Sie trainiert den Quadrizeps, auch Gesäß und Beinbeuger arbeiten mit. Du liegst gestützt und drückst mit den Beinen eine Plattform mit Gewicht von dir weg. Das belastet die Wirbelsäule weniger als klassische Kniebeugen.",
+      "instructions": "Leg dich in die Maschine, der Rücken liegt am Polster an. Stell die Füße schulterbreit auf die Plattform, die Knie sind in einer Linie mit dem Drehpunkt der Maschine. Drück die Plattform von dir weg, indem du die Beine streckst, der Rücken bleibt am Polster. Senk die Plattform langsam zurück in die Ausgangsposition und kontrollier die Bewegung während der ganzen Übung.",
+      "accessibility_modifications": null,
+      "source_hash": "fb6e5ac1d3438a928aee3452ca54537133e280a03b38318de87077bd78df1ee9",
+      "second_pass": true
+    },
+    {
+      "key": "Smith Machine Squat",
+      "name": "Kniebeuge an der Multipresse",
+      "description": "Eine Kraftübung für den Unterkörper an der Multipresse, die vor allem den Quadrizeps trainiert. Auch Gesäß und Beinbeuger arbeiten mit. Die geführte Stange erleichtert Stabilität und Kontrolle im Vergleich zur freien Kniebeuge mit der Langhantel.",
+      "instructions": "Stell dich schulterbreit in die Multipresse. Fass die Stange etwas weiter als schulterbreit und heb sie aus den Haken. Geh in die Kniebeuge, der Rücken bleibt gerade und die Knie hinter den Zehen. Drück dich über die Fersen zurück in die Ausgangsposition.",
+      "accessibility_modifications": null,
+      "source_hash": "7304c53ef8720500b642409fa67d7c4af1bfda647d33078cb9b27301daae6be7",
+      "second_pass": true
+    },
+    {
+      "key": "Olympic Squat",
+      "name": "Olympische Kniebeuge",
+      "description": "Eine Variante der Langhantel-Kniebeuge mit aufrechterem Oberkörper und größerem Bewegungsumfang. Sie betont den Quadrizeps, auch Gesäß und Rumpf arbeiten für die Stabilität mit.",
+      "instructions": "Stell dich schulterbreit hin, die Zehen zeigen leicht nach außen. Halte eine Langhantel, die Hände etwas weiter als schulterbreit, der Rücken bleibt gerade und der Rumpf angespannt. Geh in die Kniebeuge, dein Gewicht bleibt auf den Fersen, bis die Oberschenkel parallel zum Boden sind. Drück dich über die Fersen wieder in den Stand und spann am höchsten Punkt Quadrizeps und Gesäß an.",
+      "accessibility_modifications": null,
+      "source_hash": "bd5fe34f50ce109de4a159b55638ff5e021d687c2cb07f68f19280fa3435ad09",
+      "second_pass": true
+    },
+    {
+      "key": "Band Overhead Squat",
+      "name": "Überkopfkniebeuge mit Band",
+      "description": "Die Überkopfkniebeuge mit Band ist eine funktionelle Ganzkörperübung, die Kraft und Stabilität in Beinen, Rumpf und Schultern aufbaut. Mit Widerstandsbändern statt einer Langhantel hilft sie, Rumpfkontrolle und Stabilität über Kopf für olympisches Gewichtheben oder CrossFit-Training zu entwickeln.",
+      "instructions": "Stell dich schulterbreit hin und halte ein Widerstandsband mit ganz gestreckten Armen über Kopf. Geh in die Kniebeuge, der Rücken bleibt gerade und der Rumpf angespannt. Drück dich über die Fersen wieder in den Stand, bleib dabei stabil und behalte die Kontrolle. Halte das Band während der ganzen Übung mit gestreckten Armen über Kopf.",
+      "accessibility_modifications": null,
+      "source_hash": "31bae5ff2144f8d7ad68b02e7a05b3b2a161519ec800143af833db430c38c1e3",
+      "second_pass": true
+    },
+    {
+      "key": "Single-Arm Dumbbell Overhead Squat",
+      "name": "Überkopfkniebeuge einarmig mit Kurzhantel",
+      "description": "Stell dich schulterbreit hin und halte eine Kurzhantel in einer Hand mit ganz gestrecktem Arm über Kopf, der Rumpf ist angespannt. Halte die Kurzhantel genau über der Schulter, schieb die Hüfte nach hinten und beug die Knie. Geh so tief in die Kniebeuge, wie es für dich angenehm ist, der Oberkörper bleibt aufrecht und die Schulter stabil. Drück dich über die Fersen wieder in den Stand und halte die Kurzhantel während der ganzen Bewegung über Kopf. Wechsle den Arm, um beide Seiten gleichmäßig zu trainieren.",
+      "instructions": "Stell dich schulterbreit hin und halte eine Kurzhantel in einer Hand mit ganz gestrecktem Arm über Kopf. Schieb die Hüfte nach hinten und beug die Knie, um in die Kniebeuge zu gehen. Die Kurzhantel bleibt genau über der Schulter und der Oberkörper aufrecht. Drück dich über die Fersen wieder in den Stand, die Kurzhantel bleibt dabei über Kopf. Wechsle den Arm, um beide Seiten gleichmäßig zu trainieren.",
+      "accessibility_modifications": null,
+      "source_hash": "98a64213681eabd4178993dfe6bdaefaf5840d9b5877f4920e5f4c331fa6b819",
+      "second_pass": true
+    },
+    {
+      "key": "HM Dumbbell Overhead Squat",
+      "name": "HM Überkopfkniebeuge mit Kurzhantel",
+      "description": "Stell dich schulterbreit hin und halte eine Kurzhantel mit beiden Händen und ganz gestreckten Armen über Kopf. Spann den Rumpf an, halte die Brust aufrecht und senk die Hüfte nach hinten und unten in eine tiefe Kniebeuge. Die Kurzhantel bleibt über Kopf und die Fersen bleiben am Boden. Drück dich über die Füße wieder in den Stand und halte das Gewicht während der ganzen Bewegung stabil über Kopf.",
+      "instructions": "Stell dich schulterbreit hin und halte eine Kurzhantel mit beiden Händen über Kopf. Geh in eine tiefe Kniebeuge, die Brust bleibt aufrecht und die Fersen bleiben am Boden. Drück dich über die Füße wieder in den Stand, die Kurzhantel bleibt dabei über Kopf. Halte während der ganzen Bewegung den Rumpf angespannt und das Gewicht stabil.",
+      "accessibility_modifications": null,
+      "source_hash": "64cdc2b89aceb7a1d85406c2bc0f49f50ae472b88fef810c7ca4a7c385f34caa",
+      "second_pass": true
+    },
+    {
+      "key": "Single-arm kettlebell overhead squat",
+      "name": "Einarmige Überkopfkniebeuge mit Kettlebell",
+      "description": "Die einarmige Überkopfkniebeuge mit Kettlebell ist eine Variante der Kniebeuge, bei der du eine einzelne Kettlebell mit durchgestrecktem Arm über Kopf hältst. Sie baut Kraft und Schnellkraft in den Beinen auf und fordert Schulterstabilität, Rumpfspannung und Kontrolle im oberen Rücken stark.",
+      "instructions": "Halte eine Kettlebell in einer Hand mit durchgestrecktem Arm über Kopf. Stell dich schulterbreit hin und geh dann in die Kniebeuge, der Rücken bleibt gerade und der Rumpf angespannt. Halte die Kettlebell während der ganzen Bewegung stabil über Kopf und drück dich über die Fersen wieder in den Stand. Wechsle den Arm und wiederhole die Übung auf der anderen Seite.",
+      "accessibility_modifications": null,
+      "source_hash": "985b789ded883bd0224020bf39931ee3bbffe48b75ecbc937738d39ac1ea2f71",
+      "second_pass": true
+    },
+    {
+      "key": "Dumbbell Pistol Squat",
+      "name": "Pistol Squat mit Kurzhantel",
+      "description": "Eine einbeinige Kniebeuge, bei der eine Kurzhantel für zusätzlichen Widerstand sorgt. Sie trainiert den Quadrizeps und fordert Gleichgewicht und Stabilität.",
+      "instructions": "Stell dich auf ein Bein und halte eine Kurzhantel in der gegenüberliegenden Hand. Geh in die Kniebeuge, der Rücken bleibt gerade und der Rumpf angespannt. Drück dich über die Ferse zurück in die Ausgangsposition und bleib während der ganzen Bewegung auf einem Bein im Gleichgewicht. Wechsle das Bein und wiederhole die Übung mit dem anderen Bein und der gegenüberliegenden Hand.",
+      "accessibility_modifications": null,
+      "source_hash": "1f7081f5d08bac4575feb71a80711974b72f4e0a9300ee8d27ac7b2edf9959f3",
+      "second_pass": true
+    },
+    {
+      "key": "Smith Machine Pistol Squat",
+      "name": "Pistol Squat an der Multipresse",
+      "description": "Der Pistol Squat an der Multipresse ist eine einbeinige Variante der Kniebeuge, bei der die Stange auf dem oberen Rücken liegt. Durch die geführte Stange musst du weniger balancieren als beim freien Pistol Squat und kannst das arbeitende Bein stärker belasten. Achte darauf, dass die Brust aufrecht und das Knie über den Zehen bleibt, und schieb die Hüfte nach hinten, während du dich kontrolliert senkst. Drück dich dann über den Mittelfuß wieder hoch.",
+      "instructions": "Stell dich in die Multipresse, die Stange liegt auf dem oberen Rücken. Heb einen Fuß vom Boden ab und halte dich auf dem anderen im Gleichgewicht, die Brust bleibt aufrecht und der Rumpf angespannt. Geh in die Kniebeuge, das Knie bleibt über den Zehen und die Hüfte schiebt sich nach hinten. Drück dich dann über den Mittelfuß wieder hoch. Wechsle bei jeder Wiederholung das Bein.",
+      "accessibility_modifications": null,
+      "source_hash": "6af98edeab5b6efa9d7e5971b13df10b960522bb5b269a3c4871710243b01b28",
+      "second_pass": true
+    },
+    {
+      "key": "Holman Weighted Plie Squat",
+      "name": "Holman Plié-Kniebeuge mit Gewicht",
+      "description": "Stell dich weiter als schulterbreit hin, die Zehen zeigen nach außen. Halte ein Gewicht mit beiden Händen nah an der Brust. Die Brust bleibt aufrecht und der Rumpf angespannt. Beug die Knie und senk die Hüfte gerade nach unten, die Knie bleiben über den Zehen. Geh nach unten, bis die Oberschenkel fast parallel zum Boden sind. Drück dich dann über die Fersen wieder in den Stand und spann oben das Gesäß an.",
+      "instructions": "Stell dich weiter als schulterbreit hin, die Zehen zeigen nach außen. Halte ein Gewicht mit beiden Händen nah an der Brust. Senk die Hüfte gerade nach unten, die Knie bleiben über den Zehen, bis die Oberschenkel fast parallel zum Boden sind. Drück dich über die Fersen wieder in den Stand und spann oben das Gesäß an.",
+      "accessibility_modifications": null,
+      "source_hash": "9b9c64d43da42b521208526c0ac6fa549d0c055e7d2de1d909da77216a4a7a7c",
+      "second_pass": true
+    },
+    {
+      "key": "Holman Slow Weighted Plie Squat",
+      "name": "Holman Langsame Plié-Kniebeuge mit Gewicht",
+      "description": "Stell dich weiter als schulterbreit hin, die Zehen zeigen nach außen. Halte eine Kurzhantel mit beiden Händen auf Brusthöhe. Der Oberkörper bleibt aufrecht und der Rumpf angespannt. Beug langsam die Knie und senk die Hüfte gerade nach unten in eine tiefe Plié-Kniebeuge, die Knie bleiben über den Zehen. Halte unten kurz inne, drück dich dann über die Fersen wieder in den Stand und spann oben Gesäß und Quadrizeps an. Beweg dich während des ganzen Satzes kontrolliert und in langsamem Tempo.",
+      "instructions": "Stell dich weiter als schulterbreit hin, die Zehen zeigen nach außen. Halte eine Kurzhantel mit beiden Händen auf Brusthöhe. Geh langsam in eine tiefe Plié-Kniebeuge, der Oberkörper bleibt aufrecht und die Knie bleiben über den Zehen. Drück dich über die Fersen wieder in den Stand und spann oben Gesäß und Quadrizeps an.",
+      "accessibility_modifications": null,
+      "source_hash": "500bf29cfe5507142b4cc8e789e3619fe6f892d33b28824917d3196d47800d28",
+      "second_pass": true
+    },
+    {
+      "key": "Pop Squat",
+      "name": "Pop Squat",
+      "description": "Eine explosive Variante der Kniebeuge mit dem eigenen Körpergewicht, bei der du mit jedem Sprung zwischen engem und weitem Stand wechselst. Sie trainiert Quadrizeps, Gesäß und Beinbeuger und lässt den Puls steigen, was dem Training für Schnellkraft und Fettabbau dient.",
+      "instructions": "Beginne im engen Stand, die Füße sind zusammen. Geh in die Kniebeuge, spring dann explosiv nach oben und lande im weiten Stand. Geh sofort in die nächste Kniebeuge und spring wieder hoch, zurück in den engen Stand. Wiederhole die Übung und wechsle bei jedem Sprung den Stand.",
+      "accessibility_modifications": null,
+      "source_hash": "cd9ccfc2f78f89180358626b56b4e2d07437af008dbcc91d1774c97cfe20789e",
+      "second_pass": true,
+      "exceptions": {
+        "name": {
+          "term": "Pop Squat is the name German gyms use for this explosive squat; Kniebeuge would hide it"
+        }
+      }
+    },
+    {
+      "key": "Reverse Band Power Squat",
+      "name": "Power-Kniebeuge mit Reverse Band",
+      "description": "Leg eine Langhantel in ein Power-Rack und befestige Widerstandsbänder oberhalb der Stange, die das Gewicht am tiefsten Punkt der Bewegung verringern. Stell dich unter die Stange, leg sie auf den oberen Rücken und heb sie aus dem Rack, die Füße stehen schulterbreit. Spann den Rumpf an, halte die Brust aufrecht und senk die Hüfte nach hinten und unten, bis die Oberschenkel mindestens parallel zum Boden sind. Die Bänder unterstützen dich dabei unten. Drück dich über Mittelfuß und Fersen wieder hoch in die Ausgangsposition und halte die Wirbelsäule durchgehend neutral.",
+      "instructions": "Stell dich schulterbreit unter die Langhantel im Power-Rack. Leg die Stange auf den oberen Rücken und heb sie aus dem Rack, der Rumpf ist angespannt und die Brust bleibt aufrecht. Senk die Hüfte, bis die Oberschenkel parallel zum Boden sind, die Widerstandsbänder unterstützen dich dabei. Drück dich dann über Mittelfuß und Fersen wieder in den Stand. Halte die Wirbelsäule während der ganzen Bewegung neutral.",
+      "accessibility_modifications": null,
+      "source_hash": "36daaae522e33350dfea2effa4e753d8c7b58060abd78f32ee6439315f256302",
+      "second_pass": true
+    },
+    {
+      "key": "Holman Towel Alternating Prisoner Squat",
+      "name": "Holman Prisoner-Kniebeuge mit Handtuch im Wechsel",
+      "description": "Stell dich schulterbreit hin, die Hände liegen in der Prisoner-Position locker hinter dem Kopf. Die Brust bleibt aufrecht und der Rumpf angespannt. Geh in die Kniebeuge, indem du Hüfte und Knie beugst, bis die Oberschenkel mindestens parallel zum Boden sind. Drück dich dann über die Fersen wieder in den Stand. Verlagere bei jeder Wiederholung im Wechsel etwas mehr Gewicht auf ein Bein, um jeweils einen Quadrizeps zu betonen. Die Hüfte bleibt dabei gerade und die Bewegung kontrolliert.",
+      "instructions": "Stell dich schulterbreit hin, die Hände liegen in der Prisoner-Position hinter dem Kopf. Geh in die Kniebeuge, indem du Hüfte und Knie beugst, bis die Oberschenkel parallel zum Boden sind. Drück dich über die Fersen wieder in den Stand und verlagere das Gewicht jeweils auf ein Bein, um einen Quadrizeps zu betonen. Wechsle bei jeder Wiederholung das Bein und halte die Brust aufrecht und den Rumpf angespannt, um die Kontrolle zu behalten.",
+      "accessibility_modifications": null,
+      "source_hash": "25c1ba7a40ae0441d69b154c75b4365fa5272bb1ed79ba99fa4b7067d1fd9061",
+      "second_pass": true
+    },
+    {
+      "key": "Kettlebell Side Squat",
+      "name": "Seitliche Kniebeuge mit Kettlebell",
+      "description": "Die seitliche Kniebeuge mit Kettlebell baut Kraft und Beweglichkeit in Hüfte und Beinen auf. Du machst einen Schritt zur Seite oder verlagerst dein Gewicht zur Seite und hältst dabei eine Kettlebell. Die Übung betont Quadrizeps und Gesäß und fordert auch Gleichgewicht und Hüftbeweglichkeit.",
+      "instructions": "Halte eine Kettlebell mit beiden Händen auf Brusthöhe. Mach einen Schritt zur Seite und geh in die Kniebeuge, der Rücken bleibt gerade und die Knie hinter den Zehen. Drück dich über die Ferse wieder in den Stand und wiederhole die Bewegung dann auf der anderen Seite. Halte während der ganzen Bewegung den Rumpf angespannt und bleib im Gleichgewicht.",
+      "accessibility_modifications": null,
+      "source_hash": "3cffa36080d05b20358a3b22423d4ec88f0a250362c971849863ccd9a5ff4510",
+      "second_pass": true
+    },
+    {
+      "key": "Holman Towel Left Side Squat",
+      "name": "Holman Seitliche Kniebeuge mit Handtuch links",
+      "description": "Stell dich schulterbreit hin und halte ein Handtuch oder streck die Arme für das Gleichgewicht nach vorn. Verlagere dein Gewicht auf das linke Bein und setz den rechten Fuß etwas zur Seite, während du in die Kniebeuge gehst. Die Brust bleibt aufrecht und die Knie bleiben über den Zehen. Drück dich über die linke Ferse wieder in den Stand und achte während der ganzen Bewegung auf Kontrolle und Stabilität auf der linken Seite.",
+      "instructions": "Stell dich schulterbreit hin und halte ein Handtuch oder lass die Arme für das Gleichgewicht gestreckt. Verlagere dein Gewicht auf das linke Bein und setz den rechten Fuß etwas zur Seite, während du in die Kniebeuge gehst. Die Brust bleibt aufrecht und die Knie bleiben über den Zehen. Drück dich über die linke Ferse wieder in den Stand und achte auf Kontrolle und Stabilität auf der linken Seite. Beweg dich durchgehend langsam und kontrolliert.",
+      "accessibility_modifications": null,
+      "source_hash": "028f14996a4ddddf6c8e0fd980f38c88447842b6da43c8397c63a6b852ee0376",
+      "second_pass": true
+    },
+    {
+      "key": "Holman Towel Right Side Squat",
+      "name": "Holman Seitliche Kniebeuge mit Handtuch rechts",
+      "description": "Stell dich aufrecht und hüftbreit hin und halte ein Handtuch oder etwas Ähnliches mit beiden Händen, für leichte Spannung und das Gleichgewicht. Setz den rechten Fuß zur Seite und geh in die Kniebeuge. Die Brust bleibt aufrecht, der Rumpf angespannt und die Knie bleiben über den Zehen. Drück dich über die rechte Ferse zurück in die Ausgangsposition und halte das Handtuch durchgehend gespannt. Mach alle Wiederholungen auf der rechten Seite, bevor du auf Wunsch das Bein wechselst.",
+      "instructions": "Stell dich aufrecht und hüftbreit hin und halte ein Handtuch mit beiden Händen. Setz den rechten Fuß zur Seite und geh in die Kniebeuge, die Brust bleibt aufrecht und die Knie bleiben über den Zehen. Drück dich über die rechte Ferse zurück in die Ausgangsposition und halte das Handtuch gespannt. Wiederhole die Übung auf der rechten Seite, bevor du auf Wunsch zur linken wechselst.",
+      "accessibility_modifications": null,
+      "source_hash": "e31323801af22660f29306e222b516c3d3552457ebce2ff1ce0ff05671456e71",
+      "second_pass": true
+    },
+    {
+      "key": "Sissy Squat",
+      "name": "Sissy Squat",
+      "description": "Der Sissy Squat ist eine Variante der Kniebeuge mit dem eigenen Körpergewicht, bei der du dich zurücklehnst und die Knie nach vorn über die Zehen schiebst. Das dehnt und belastet den Quadrizeps stark. Üblicherweise wird die Übung nur mit dem Körpergewicht ausgeführt, je nach Gefühl im Knie und Kontrolle mit teilweisem oder vollem Bewegungsumfang.",
+      "instructions": "Stell dich schulterbreit hin. Lehn dich leicht zurück und lass die Knie nach vorn über die Zehen wandern. Geh in die Kniebeuge, der Rücken bleibt gerade und die Knie bleiben in einer Linie mit den Zehen. Drück dich dann über die Fersen wieder in den Stand. Halte während der ganzen Übung den Rumpf angespannt und kontrollier die Bewegung.",
+      "accessibility_modifications": null,
+      "source_hash": "e5c5452c7415420db2d0b3f9094b65365e0d4d67501a14330d19a6681092d3ab",
+      "second_pass": true,
+      "exceptions": {
+        "name": {
+          "term": "Sissy Squat is the name German gyms use; Kniebeuge isn't part of it"
+        }
+      }
+    },
+    {
+      "key": "Holman Heels-Elevated Sissy Squat",
+      "name": "Holman Sissy Squat mit erhöhten Fersen",
+      "description": "Eine Variante der Kniebeuge mit erhöhten Fersen, die auf den Quadrizeps zielt. Sie betont die Kniebeugung und einen aufrechten Oberkörper, um den Quadrizeps zu isolieren und die Hüfte möglichst wenig einzubeziehen.",
+      "instructions": "Stell dich mit erhöhten Fersen auf eine Erhöhung. Halte dich bei Bedarf für das Gleichgewicht irgendwo fest. Geh in die Kniebeuge, der Rücken bleibt gerade und die Knie hinter den Zehen, und konzentrier dich darauf, die Knie zu beugen. Drück dich mit der Kraft des Quadrizeps zurück in die Ausgangsposition.",
+      "accessibility_modifications": null,
+      "source_hash": "41cfa77217dfda377bebb153bee0f4de78de989b8406bfa772ff4b935897ddda",
+      "second_pass": true,
+      "exceptions": {
+        "name": {
+          "term": "Sissy Squat is the name German gyms use; Kniebeuge isn't part of it"
+        }
+      }
+    }
+  ]
+}
