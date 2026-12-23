@@ -253,7 +253,7 @@
       "kicker": "Das System",
       "line1": "Drei Disziplinen.",
       "line2": "Ein Kreislauf.",
-      "body": "Alles, was du für deinen Sport tust, baut aufeinander auf. Persistence verbindet das Training, die Ernährung und den Beweis, dass es wirkt."
+      "body": "Alles, was du für deinen Sport tust, baut aufeinander auf. Persistence verbindet das Training, die Ernährung und den Nachweis deiner Fortschritte."
     },
     "train": {
       "title": "Training",
@@ -730,7 +730,7 @@
       "tagline": "Individuell und auf Rechnung",
       "feature1": "Alles aus Studio Pro",
       "feature2": "Single Sign-on (SSO), ein Auftragsverarbeitungsvertrag und Unterstützung für den Betriebsrat",
-      "feature3": "Mehr als 200 Mitglieder, auf Rechnung"
+      "feature3": "Ab 200 Mitgliedern, auf Rechnung"
     }
   }
 }
