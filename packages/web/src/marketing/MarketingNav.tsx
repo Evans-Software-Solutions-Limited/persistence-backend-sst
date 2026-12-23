@@ -1,3 +1,4 @@
+import { useT } from "@/lib/useT";
 import { COACH_SIGN_IN_PATH } from "@/lib/coachPlans";
 import { Link, useLocation } from "react-router";
 import { downloadSectionPath } from "./campaign";
@@ -8,6 +9,7 @@ import { SectionLink } from "./SectionLink";
 
 /** Wordmark + gradient "P" glyph, links to home. */
 function Logo() {
+  const t = useT();
   return (
     <Link to="/" className="logo">
       <img
@@ -16,7 +18,7 @@ function Logo() {
         alt=""
         aria-hidden="true"
       />
-      Persistence
+      {t("marketing:app.name")}
     </Link>
   );
 }
@@ -28,6 +30,7 @@ function Logo() {
  * visitors can choose their store.
  */
 export function MarketingNav({ current }: { current?: "pricing" }) {
+  const t = useT();
   const { pathname } = useLocation();
   const scrolled = useScrolled();
   const { theme, setTheme } = useTheme();
@@ -44,30 +47,34 @@ export function MarketingNav({ current }: { current?: "pricing" }) {
         <Logo />
         <div className="nav-r">
           <div className="nav-links">
-            <SectionLink hash="pillars">Product</SectionLink>
-            <SectionLink hash="loadout">Loadout</SectionLink>
-            <SectionLink hash="coach">For coaches</SectionLink>
+            <SectionLink hash="pillars">
+              {t("marketing:nav.product")}
+            </SectionLink>
+            <SectionLink hash="loadout">
+              {t("marketing:nav.loadout")}
+            </SectionLink>
+            <SectionLink hash="coach">{t("marketing:nav.coaches")}</SectionLink>
             <Link
               to="/pricing"
               className={current === "pricing" ? "current" : undefined}
             >
-              Pricing
+              {t("marketing:nav.pricing")}
             </Link>
             {/* A full page load, so no marketing script carries into /coach. */}
-            <a href={COACH_SIGN_IN_PATH}>Coach sign in</a>
+            <a href={COACH_SIGN_IN_PATH}>{t("marketing:nav.coachSignIn")}</a>
           </div>
           <button
             type="button"
             className="theme-toggle"
             onClick={() => setTheme(isDark ? "light" : "dark")}
             aria-label={
-              isDark ? "Switch to light theme" : "Switch to dark theme"
+              isDark ? t("marketing:nav.light") : t("marketing:nav.dark")
             }
           >
             {isDark ? <SunIcon /> : <MoonIcon />}
           </button>
           <Link to={downloadSectionPath(pathname)} className="nav-btn">
-            Get the app
+            {t("marketing:store.getApp")}
           </Link>
         </div>
       </div>

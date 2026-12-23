@@ -265,6 +265,44 @@ describe("translated messages (PER-246, M1–M7)", () => {
     expect(v.queryByText("Couldn’t translate yet")).toBeNull();
   });
 
+  it("switched on while the phone is offline: saved messages get no lines, and are read again once it is back", async () => {
+    const english = fromCoach({
+      id: "m3",
+      text: "See you Friday.",
+      senderLanguage: "en",
+      translation: undefined,
+    });
+    const now = [fromCoach(), english];
+    // Read and saved while translation was off.
+    const saved = now.map(
+      ({ translation: _, senderLanguage: __, ...m }: ChatMessage) => m,
+    );
+    const { h, v } = await open(saved, { online: false });
+    expect(v.getByText(GERMAN)).toBeTruthy();
+    expect(v.queryByTestId(/^chat-translation-/)).toBeNull();
+
+    h.chat.server.set("coach-rel-1", now);
+    let answer!: () => void;
+    const reached = new Promise<void>((r) => (answer = r));
+    const read = h.chat.loadMessages.bind(h.chat);
+    const load = jest
+      .spyOn(h.chat, "loadMessages")
+      .mockImplementation(async (...a) => {
+        await reached;
+        return read(...a);
+      });
+    await act(async () => h.netInfo.setConnected(true));
+    // Back online and translation is on, but the thread is still the old one.
+    expect(load).toHaveBeenCalled();
+    expect(v.getByText(GERMAN)).toBeTruthy();
+    expect(v.queryByText("Couldn’t translate yet")).toBeNull();
+
+    await act(async () => answer());
+    expect(v.getByText(ENGLISH)).toBeTruthy();
+    expect(v.getByText("See you Friday.")).toBeTruthy();
+    expect(v.queryByText("Couldn’t translate yet")).toBeNull();
+  });
+
   it("a sender with no name isn't called by the first word of a fallback", async () => {
     const { v } = await open([fromCoach()], { name: null });
     fireEvent(v.getByTestId("chat-translated-m1"), "longPress");

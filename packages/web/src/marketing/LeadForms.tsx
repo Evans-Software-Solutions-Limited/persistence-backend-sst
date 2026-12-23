@@ -1,3 +1,5 @@
+import { translator } from "@persistence/i18n";
+import { useT } from "@/lib/useT";
 import {
   forwardRef,
   useEffect,
@@ -35,10 +37,12 @@ export function Honeypot({
   value: string;
   onChange: (v: string) => void;
 }) {
+  // Nobody sees it, and English-only pages use it too.
+  const t = translator("en");
   return (
     <div className="lead-hp" aria-hidden="true">
       <label>
-        Leave this field blank
+        {t("marketing:lead.honeypot")}
         <input
           type="text"
           name="lead_hp"
@@ -64,6 +68,7 @@ export function ConsentRow({
   /** True once the form is submitted without ticking — shows the error state. */
   invalid?: boolean;
 }) {
+  const t = useT();
   return (
     <label
       className={`lead-consent${invalid ? " lead-consent-invalid" : ""}`}
@@ -78,10 +83,9 @@ export function ConsentRow({
         aria-required="true"
       />
       <span>
-        <span className="lead-consent-req">Required</span>
-        Tick to confirm you're happy for us to email you about the launch and
-        product updates. You can unsubscribe at any time — see our{" "}
-        <Link to="/privacy">Privacy policy</Link>.
+        <span className="lead-consent-req">{t("marketing:lead.required")}</span>
+        {t("marketing:lead.consent")}{" "}
+        <Link to="/privacy">{t("marketing:cookies.policy")}</Link>.
       </span>
     </label>
   );
@@ -168,6 +172,7 @@ export const TurnstileWidget = forwardRef<
 });
 
 export function WaitlistForm() {
+  const t = useT();
   const { status, submit } = useLeadSubmit("waitlist");
   const [email, setEmail] = useState("");
   const [consent, setConsent] = useState(false);
@@ -200,8 +205,7 @@ export function WaitlistForm() {
   if (status === "success") {
     return (
       <p className="lead-success" role="status">
-        You're on the list — we'll email you the moment the Android app lands on
-        Google Play.
+        {t("marketing:lead.listed")}
       </p>
     );
   }
@@ -212,8 +216,8 @@ export function WaitlistForm() {
         <input
           type="email"
           className="lead-input"
-          placeholder="you@email.com"
-          aria-label="Email address"
+          placeholder={t("marketing:lead.emailPlaceholder")}
+          aria-label={t("marketing:lead.email")}
           value={email}
           onChange={(e) => setEmail(e.target.value)}
           autoComplete="email"
@@ -223,7 +227,9 @@ export function WaitlistForm() {
           className="btn btn-accent"
           disabled={status === "submitting"}
         >
-          {status === "submitting" ? "Joining…" : "Notify me at launch"}
+          {status === "submitting"
+            ? t("marketing:lead.joining")
+            : t("marketing:lead.notify")}
         </button>
       </div>
       <ConsentRow
@@ -236,17 +242,17 @@ export function WaitlistForm() {
       <Honeypot value={hp} onChange={setHp} />
       {touched && !emailOk && (
         <p className="lead-error" role="alert">
-          Enter a valid email address.
+          {t("marketing:lead.badEmail")}
         </p>
       )}
       {touched && emailOk && !consent && (
         <p className="lead-error" role="alert">
-          Please tick the box so we can email you.
+          {t("marketing:lead.tickBox")}
         </p>
       )}
       {status === "error" && (
         <p className="lead-error" role="alert">
-          Something went wrong. Please try again.
+          {t("common:somethingWentWrongRetry")}
         </p>
       )}
     </form>
@@ -254,6 +260,7 @@ export function WaitlistForm() {
 }
 
 export function CoachEnquiryForm() {
+  const t = useT();
   const { status, submit } = useLeadSubmit("coach");
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
@@ -294,7 +301,7 @@ export function CoachEnquiryForm() {
   if (status === "success") {
     return (
       <p className="lead-success" role="status">
-        Thanks — we've got your details and we'll be in touch soon.
+        {t("marketing:lead.thanks")}
       </p>
     );
   }
@@ -305,8 +312,8 @@ export function CoachEnquiryForm() {
         <input
           type="text"
           className="lead-input"
-          placeholder="Your name"
-          aria-label="Your name"
+          placeholder={t("marketing:lead.name")}
+          aria-label={t("marketing:lead.name")}
           value={name}
           onChange={(e) => setName(e.target.value)}
           autoComplete="name"
@@ -314,19 +321,19 @@ export function CoachEnquiryForm() {
         <input
           type="email"
           className="lead-input"
-          placeholder="you@email.com"
-          aria-label="Email address"
+          placeholder={t("marketing:lead.emailPlaceholder")}
+          aria-label={t("marketing:lead.email")}
           value={email}
           onChange={(e) => setEmail(e.target.value)}
           autoComplete="email"
         />
         <select
           className="lead-input"
-          aria-label="How many clients do you train?"
+          aria-label={t("marketing:lead.howManyLabel")}
           value={clientCount}
           onChange={(e) => setClientCount(e.target.value)}
         >
-          <option value="">How many clients?</option>
+          <option value="">{t("marketing:lead.howMany")}</option>
           <option value="1-5">1–5</option>
           <option value="6-20">6–20</option>
           <option value="21-50">21–50</option>
@@ -335,16 +342,16 @@ export function CoachEnquiryForm() {
         <input
           type="text"
           className="lead-input"
-          placeholder="What do you use now? (optional)"
-          aria-label="Current tools"
+          placeholder={t("marketing:lead.nowUsing")}
+          aria-label={t("marketing:lead.tools")}
           value={currentTool}
           onChange={(e) => setCurrentTool(e.target.value)}
         />
       </div>
       <textarea
         className="lead-input lead-textarea"
-        placeholder="Anything you'd like us to know? (optional)"
-        aria-label="Message"
+        placeholder={t("marketing:lead.anything")}
+        aria-label={t("marketing:lead.message")}
         rows={3}
         value={message}
         onChange={(e) => setMessage(e.target.value)}
@@ -362,22 +369,24 @@ export function CoachEnquiryForm() {
           className="btn btn-violet"
           disabled={status === "submitting"}
         >
-          {status === "submitting" ? "Sending…" : "Register your interest"}
+          {status === "submitting"
+            ? t("marketing:lead.sending")
+            : t("marketing:lead.register")}
         </button>
       </div>
       {touched && !(nameOk && emailOk) && (
         <p className="lead-error" role="alert">
-          Please add your name and a valid email.
+          {t("marketing:lead.nameAndEmail")}
         </p>
       )}
       {touched && nameOk && emailOk && !consent && (
         <p className="lead-error" role="alert">
-          Please tick the consent box so we can reply.
+          {t("marketing:lead.tickConsent")}
         </p>
       )}
       {status === "error" && (
         <p className="lead-error" role="alert">
-          Something went wrong. Please try again.
+          {t("common:somethingWentWrongRetry")}
         </p>
       )}
       <Honeypot value={hp} onChange={setHp} />
