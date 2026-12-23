@@ -593,7 +593,7 @@ export function ProgramEditorPresenter(props: ProgramEditorPresenterProps) {
             testID="program-save"
           >
             {saving
-              ? t("coachTools:programmeEditor.saving")
+              ? t("coachTools:common.saving")
               : mode === "create"
                 ? t("coachTools:programmeEditor.create")
                 : t("coachTools:programmeEditor.save")}

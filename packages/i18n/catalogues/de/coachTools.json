@@ -77,7 +77,13 @@
     "signedOut": "Abgemeldet",
     "minutesAbout": "ca. {{number}} Min.",
     "minutes": "{{number}} Min.",
-    "kcal": "{{kcal}} kcal"
+    "kcal": "{{kcal}} kcal",
+    "error": "Fehler",
+    "saving": "Speichert …",
+    "assigning": "Wird zugewiesen …",
+    "keep": "Behalten",
+    "remove": "Entfernen",
+    "isoDate": "JJJJ-MM-TT"
   },
   "rule": {
     "trigger": {
@@ -400,13 +406,19 @@
       "skipped": "AUSGELASSEN"
     },
     "assignClient": "Kunden zuweisen",
-    "saving": "Speichert …",
     "create": "Programm erstellen",
     "save": "Änderungen speichern",
     "deleting": "Wird gelöscht …",
     "delete": "Programm löschen",
     "addAWorkout": "Workout hinzufügen",
-    "noneToAdd": "Keine Workouts zum Hinzufügen – erstelle zuerst eins im Tab „Training“."
+    "noneToAdd": "Keine Workouts zum Hinzufügen – erstelle zuerst eins im Tab „Training“.",
+    "error": {
+      "workouts": "Jedes Workout muss dein eigenes oder ein öffentliches sein.",
+      "save": "Das Programm konnte nicht gespeichert werden. Bitte versuche es noch einmal.",
+      "delete": "Das Programm konnte nicht gelöscht werden. Bitte versuche es noch einmal."
+    },
+    "cantDelete": "Löschen noch nicht möglich",
+    "unassignFirst": "Hebe zuerst die Zuweisung bei allen Kunden auf, bevor du dieses Programm löschst."
   },
   "assign": {
     "waiting": "Wartet auf Versand · wird zugewiesen, sobald du online bist",
@@ -427,7 +439,6 @@
     "yourClient": "deinen Kunden",
     "titleNamed": "{{name}} zuweisen",
     "title": "Programm zuweisen",
-    "assigning": "Wird zugewiesen …",
     "noProgrammes": "Noch keine Programme – erstelle eins im Tab „Programme“.",
     "weeksDays": "{{number}} Wo. · {{days}}",
     "ongoingDays": "Fortlaufend · {{days}}",
@@ -472,7 +483,14 @@
     "import": "Rezept über einen Link importieren",
     "rowLabel": "{{title}}, {{subtitle}}, {{kcal}} kcal",
     "assignOffline": "Zum Zuweisen brauchst du eine Verbindung",
-    "assignSyncing": "Zuweisen ist möglich, sobald dieser Plan synchronisiert ist"
+    "assignSyncing": "Zuweisen ist möglich, sobald dieser Plan synchronisiert ist",
+    "savedMeal": "Gespeichertes Gericht",
+    "foods_one": "{{count}} Lebensmittel",
+    "foods_other": "{{count}} Lebensmittel",
+    "portions_one": "{{count}} Portion",
+    "portions_other": "{{count}} Portionen",
+    "imported": "Über einen Link importiert",
+    "recipe": "Rezept"
   },
   "resources": {
     "type": {
@@ -485,9 +503,9 @@
     "notOpened": "Nicht geöffnet",
     "opened": "Geöffnet",
     "openedTimes": "{{number}}-mal geöffnet",
-    "offNamed": "Material ist für {{name}} ausgeschaltet, deshalb wurde nichts geteilt. Schalte Material in den Einstellungen von {{name}} ein, um etwas zu teilen.",
+    "offNamed": "Material ist für {{name}} ausgeschaltet, deshalb wurde nichts geteilt. Schalte Material in den Einstellungen für {{name}} ein, um etwas zu teilen.",
     "offSome": "Material ist für mindestens einen dieser Kunden ausgeschaltet, deshalb wurde nichts geteilt. Schalte Material in den Einstellungen des Kunden ein, um etwas zu teilen.",
-    "offThat": "Material ist für {{name}} ausgeschaltet, deshalb wurde das nicht geteilt. Schalte Material in den Einstellungen von {{name}} ein, um etwas zu teilen.",
+    "offThat": "Material ist für {{name}} ausgeschaltet, deshalb wurde das nicht geteilt. Schalte Material in den Einstellungen für {{name}} ein, um etwas zu teilen.",
     "imageDated": "Bild {{date}}",
     "notShared": "Noch nicht geteilt",
     "sharedWith": "Geteilt mit {{names}}",
@@ -520,7 +538,7 @@
     "clientOffline": "Du bist offline. Geteiltes und Links werden auf diesem Handy gespeichert und gesendet, sobald du wieder online bist. Zum Hochladen brauchst du eine Verbindung.",
     "loading": "Material wird geladen …",
     "loadingLabel": "Material wird geladen",
-    "nothingShared": "Noch nichts mit {{name}} geteilt. Füge etwas aus deiner Bibliothek hinzu, lade ein Foto hoch oder füge einen Link hinzu.",
+    "nothingShared": "Noch nichts für {{name}} geteilt. Füge etwas aus deiner Bibliothek hinzu, lade ein Foto hoch oder füge einen Link hinzu.",
     "add": "Material hinzufügen",
     "nothingFrom": "Noch nichts von {{name}}. Dateien und Links, die {{name}} teilt, erscheinen hier.",
     "openedLower": "geöffnet",
@@ -546,6 +564,68 @@
     "shareWith_one": "Mit {{count}} Kunden teilen",
     "shareWith_other": "Mit {{count}} Kunden teilen",
     "searchClients": "Kunden suchen",
-    "noClients": "Du hast noch keine aktiven Kunden, mit denen du teilen kannst."
+    "noClients": "Du hast noch keine aktiven Kunden, mit denen du teilen kannst.",
+    "yourClient": "diese Person",
+    "thatClient": "Diese Person",
+    "notYourClient": "{{name}} gehört nicht mehr zu deinen aktiven Kunden.",
+    "deleted": "Dieses Material wurde gelöscht. Aktualisiere und versuche es noch einmal.",
+    "offlineShare": "Du bist offline. Versuche es noch einmal, wenn du wieder online bist.",
+    "linkFailed": "Dieser Link konnte nicht hinzugefügt werden.",
+    "uploadNeedsConnection": "Zum Hochladen brauchst du eine Verbindung. Versuche es noch einmal, wenn du wieder online bist.",
+    "uploadFailed": "Dieses Foto konnte nicht hochgeladen werden.",
+    "addedFor": "{{title}} für {{name}} hinzugefügt.",
+    "sharedNumber_one": "Material ({{count}}) für {{name}} geteilt.",
+    "sharedNumber_other": "Material ({{count}}) für {{name}} geteilt.",
+    "removeTitle": "{{title}} entfernen?",
+    "removeBody": "Für {{name}} ist es dann nicht mehr sichtbar. In deiner Bibliothek bleibt es erhalten.",
+    "removeOffline": "Zum Entfernen brauchst du eine Verbindung. Versuche es noch einmal, wenn du wieder online bist.",
+    "couldntRemove": "Entfernen hat nicht geklappt",
+    "removed": "{{title}} für {{name}} entfernt.",
+    "addHint": "Kommt in deine Bibliothek und wird für {{name}} geteilt.",
+    "addedToLibrary": "{{title}} zu deiner Bibliothek hinzugefügt.",
+    "sharedTitle_one": "{{title}} mit {{count}} Kunden geteilt.",
+    "sharedTitle_other": "{{title}} mit {{count}} Kunden geteilt.",
+    "shareWithClients": "Mit Kunden teilen",
+    "deleteTitle": "{{title}} löschen?",
+    "deleteBody": "Es wird aus deiner Bibliothek und bei allen Kunden entfernt, die es haben.",
+    "deleteOffline": "Zum Löschen brauchst du eine Verbindung. Versuche es noch einmal, wenn du wieder online bist.",
+    "couldntDelete": "Löschen hat nicht geklappt",
+    "deletedTitle": "{{title}} gelöscht.",
+    "libraryHint": "Kommt in deine Bibliothek. Teile es von hier aus oder im Tab „Material“ eines Kunden."
+  },
+  "goal": {
+    "notAssigner": "Du kannst nur Ziele bearbeiten, die du diesem Kunden zugewiesen hast.",
+    "gone": "Dieses Ziel gibt es nicht mehr – aktualisiere und versuche es noch einmal.",
+    "noFields": "Ändere mindestens ein Feld, bevor du speicherst.",
+    "couldntSave": "Das Ziel konnte nicht gespeichert werden. Bitte versuche es noch einmal.",
+    "edit": "Ziel bearbeiten",
+    "assignA": "Ziel zuweisen",
+    "goal": "Ziel",
+    "type": "Art des Ziels",
+    "loadingTypes": "Zielarten werden geladen",
+    "typesError": "Die Zielarten konnten nicht geladen werden.",
+    "noTypes": "Keine Zielarten verfügbar.",
+    "targetDate": "Zieldatum (optional)",
+    "save": "Ziel speichern",
+    "assign": "Ziel zuweisen"
+  },
+  "brief": {
+    "title": "Kurznachricht senden",
+    "for": "Kurznachricht für {{name}}",
+    "brief": "Kurznachricht",
+    "placeholder": "z. B. Dein neuer Block startet am Montag – schau auf deine Trainingsseite",
+    "note": "Eine Mitteilung öffnet dann direkt die Trainingsseite.",
+    "failed": "Die Kurznachricht konnte nicht gesendet werden. Bitte versuche es noch einmal.",
+    "sending": "Wird gesendet …"
+  },
+  "assignWorkout": {
+    "notYours": "Dieses Workout muss dein eigenes oder ein öffentliches sein.",
+    "notYourClient": "Du kannst Workouts nur deinen aktiven Kunden zuweisen.",
+    "failed": "Das Workout konnte nicht zugewiesen werden. Bitte versuche es noch einmal.",
+    "dueFormat": "Gib das Fälligkeitsdatum als JJJJ-MM-TT ein oder lass das Feld leer.",
+    "title": "Workout zuweisen",
+    "none": "Keine Workouts zum Zuweisen – erstelle zuerst eins im Tab „Training“.",
+    "dueDate": "Fällig am (optional)",
+    "assign": "Workout zuweisen"
   }
 }

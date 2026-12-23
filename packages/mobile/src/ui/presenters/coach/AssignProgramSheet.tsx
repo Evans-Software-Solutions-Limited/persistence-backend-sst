@@ -551,7 +551,7 @@ export function AssignProgramSheet() {
       : null;
 
   const buttonLabel = submitting
-    ? t("coachTools:assign.assigning")
+    ? t("coachTools:common.assigning")
     : finished
       ? t("done")
       : clientAnchored

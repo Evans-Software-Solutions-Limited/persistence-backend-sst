@@ -106,5 +106,18 @@
   "Shared with {} clients": "PER-246: an unlisted coach file already showed it.",
   "Add a name of up to {} characters.": "PER-246: an unlisted coach file already showed it.",
   "Enter a full link starting with https://": "PER-246: an unlisted coach file already showed it.",
-  "Share with {} client": "PER-246: the same words on screen, joined from other pieces before or now."
+  "Share with {} client": "PER-246: the same words on screen, joined from other pieces before or now.",
+  "Imported from a link · {} portion": "PER-246: the same words on screen, joined from other pieces before or now.",
+  "Imported from a link · {} portions": "PER-246: the same words on screen, joined from other pieces before or now.",
+  "Recipe · {} portion": "PER-246: the same words on screen, joined from other pieces before or now.",
+  "Recipe · {} portions": "PER-246: the same words on screen, joined from other pieces before or now.",
+  "{} food": "PER-246: the same words on screen, joined from other pieces before or now.",
+  "{} foods": "PER-246: the same words on screen, joined from other pieces before or now.",
+  "{} portion": "PER-246: the same words on screen, joined from other pieces before or now.",
+  "{} portions": "PER-246: the same words on screen, joined from other pieces before or now.",
+  "We couldn't add that link.": "PER-246: useNewResourceFlow, an unlisted coach file, already showed it.",
+  "Uploading needs a connection. Try again when you're back online.": "PER-246: useNewResourceFlow, an unlisted coach file, already showed it.",
+  "We couldn't upload that photo.": "PER-246: useNewResourceFlow, an unlisted coach file, already showed it.",
+  "Shared {} resource with {}.": "PER-246: the same words on screen, joined from other pieces before or now.",
+  "Shared {} with {} client.": "PER-246: the same words on screen, joined from other pieces before or now."
 }

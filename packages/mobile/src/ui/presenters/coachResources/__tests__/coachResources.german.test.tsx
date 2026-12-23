@@ -20,6 +20,7 @@ import {
   ResourcesLibraryPresenter,
   ShareResourceSheetPresenter,
 } from "../ResourcesLibraryPresenter";
+import { OpenedPill, ResourceRow } from "../resourceKit";
 import { renderWithTheme } from "../../../../../__tests__/test-utils";
 
 const noop = () => {};
@@ -151,13 +152,13 @@ describe("coach resources screens in German", () => {
     const view = german(tab(null));
     expect(view.getByText("Link · geteilt am 20. Okt.")).toBeTruthy();
     expect(view.getByText("Nicht geöffnet")).toBeTruthy();
-    expect(view.texts().join("|")).toContain("Einstellungen von Sam");
+    expect(view.texts().join("|")).toContain("Einstellungen für Sam");
     view.rerender(tab(3));
     view.check();
     expect(view.getByText("3-mal geöffnet")).toBeTruthy();
     view.rerender(tab(1, false));
     view.check();
-    expect(view.texts().join("|")).toContain("Noch nichts mit Sam geteilt.");
+    expect(view.texts().join("|")).toContain("Noch nichts für Sam geteilt.");
 
     const sheet = (selected: string[], libraryCount: number, query = "") => (
       <AddResourcesSheetPresenter
@@ -241,5 +242,27 @@ describe("coach resources screens in German", () => {
     view.check();
     view.rerender(rows(null));
     view.check();
+  });
+
+  it("a row with nothing to press isn't a button, and the pill has its own words", () => {
+    const view = renderWithTheme(
+      <>
+        <ResourceRow
+          kind="link"
+          mime={null}
+          title="A"
+          subtitle="B"
+          detail="C"
+        />
+        <OpenedPill opened />
+        <OpenedPill opened={false} />
+      </>,
+    );
+    expect(view.getByText("C")).toBeTruthy();
+    expect(view.queryByRole("button")).toBeNull();
+    expect(view.getByText("Not opened")).toBeTruthy();
+    act(() => setCurrentLanguage("de"));
+    expect(view.getByText("Geöffnet")).toBeTruthy();
+    expect(view.getByText("Nicht geöffnet")).toBeTruthy();
   });
 });

@@ -77,7 +77,13 @@
     "signedOut": "Signed out",
     "minutesAbout": "~{{number}} min",
     "minutes": "{{number}} min",
-    "kcal": "{{kcal}} kcal"
+    "kcal": "{{kcal}} kcal",
+    "error": "Error",
+    "saving": "Saving…",
+    "assigning": "Assigning…",
+    "keep": "Keep",
+    "remove": "Remove",
+    "isoDate": "YYYY-MM-DD"
   },
   "rule": {
     "trigger": {
@@ -400,13 +406,19 @@
       "skipped": "SKIPPED"
     },
     "assignClient": "Assign to client",
-    "saving": "Saving…",
     "create": "Create programme",
     "save": "Save changes",
     "deleting": "Deleting…",
     "delete": "Delete programme",
     "addAWorkout": "Add a workout",
-    "noneToAdd": "No workouts to add — create one from the Train tab first."
+    "noneToAdd": "No workouts to add — create one from the Train tab first.",
+    "error": {
+      "workouts": "Every workout must be your own or a public one.",
+      "save": "Couldn't save the programme. Please try again.",
+      "delete": "Couldn't delete the programme. Please try again."
+    },
+    "cantDelete": "Can't delete yet",
+    "unassignFirst": "Unassign all clients before deleting this programme."
   },
   "assign": {
     "waiting": "Waiting to send · assigns when you're back online",
@@ -427,7 +439,6 @@
     "yourClient": "your client",
     "titleNamed": "Assign {{name}}",
     "title": "Assign programme",
-    "assigning": "Assigning…",
     "noProgrammes": "No programmes yet — create one from the Programmes tab.",
     "weeksDays": "{{number}} wks · {{days}}",
     "ongoingDays": "Ongoing · {{days}}",
@@ -472,7 +483,14 @@
     "import": "Import a recipe from a link",
     "rowLabel": "{{title}}, {{subtitle}}, {{kcal}} kcal",
     "assignOffline": "Assigning needs a connection",
-    "assignSyncing": "Assign opens once this plan has synced"
+    "assignSyncing": "Assign opens once this plan has synced",
+    "savedMeal": "Saved meal",
+    "foods_one": "{{count}} food",
+    "foods_other": "{{count}} foods",
+    "portions_one": "{{count}} portion",
+    "portions_other": "{{count}} portions",
+    "imported": "Imported from a link",
+    "recipe": "Recipe"
   },
   "resources": {
     "type": {
@@ -546,6 +564,68 @@
     "shareWith_one": "Share with {{count}} client",
     "shareWith_other": "Share with {{count}} clients",
     "searchClients": "Search clients",
-    "noClients": "You have no active clients to share with yet."
+    "noClients": "You have no active clients to share with yet.",
+    "yourClient": "your client",
+    "thatClient": "That client",
+    "notYourClient": "{{name}} isn't one of your active clients any more.",
+    "deleted": "That resource was deleted. Refresh and try again.",
+    "offlineShare": "You're offline. Try again when you're back online.",
+    "linkFailed": "We couldn't add that link.",
+    "uploadNeedsConnection": "Uploading needs a connection. Try again when you're back online.",
+    "uploadFailed": "We couldn't upload that photo.",
+    "addedFor": "Added {{title}} for {{name}}.",
+    "sharedNumber_one": "Shared {{count}} resource with {{name}}.",
+    "sharedNumber_other": "Shared {{count}} resources with {{name}}.",
+    "removeTitle": "Remove {{title}}?",
+    "removeBody": "{{name}} won't see it any more. It stays in your Library.",
+    "removeOffline": "Removing needs a connection. Try again when you're back online.",
+    "couldntRemove": "Couldn't remove it",
+    "removed": "Removed {{title}} from {{name}}.",
+    "addHint": "Adds to your Library and shares with {{name}}.",
+    "addedToLibrary": "Added {{title}} to your Library.",
+    "sharedTitle_one": "Shared {{title}} with {{count}} client.",
+    "sharedTitle_other": "Shared {{title}} with {{count}} clients.",
+    "shareWithClients": "Share with clients",
+    "deleteTitle": "Delete {{title}}?",
+    "deleteBody": "It's removed from your Library and from every client who has it.",
+    "deleteOffline": "Deleting needs a connection. Try again when you're back online.",
+    "couldntDelete": "Couldn't delete it",
+    "deletedTitle": "Deleted {{title}}.",
+    "libraryHint": "Adds to your Library. Share it with clients from here or from a client's Resources tab."
+  },
+  "goal": {
+    "notAssigner": "You can only edit goals you assigned to this client.",
+    "gone": "That goal no longer exists — refresh and try again.",
+    "noFields": "Change at least one field before saving.",
+    "couldntSave": "Couldn't save the goal. Please try again.",
+    "edit": "Edit goal",
+    "assignA": "Assign a goal",
+    "goal": "Goal",
+    "type": "Goal type",
+    "loadingTypes": "Loading goal types",
+    "typesError": "Couldn’t load goal types.",
+    "noTypes": "No goal types available.",
+    "targetDate": "Target date (optional)",
+    "save": "Save goal",
+    "assign": "Assign goal"
+  },
+  "brief": {
+    "title": "Send brief",
+    "for": "Brief for {{name}}",
+    "brief": "Brief",
+    "placeholder": "e.g. Your new block starts Monday — check your Training page",
+    "note": "They’ll get a notification that opens their Training page.",
+    "failed": "Couldn’t send the brief. Please try again.",
+    "sending": "Sending…"
+  },
+  "assignWorkout": {
+    "notYours": "That workout must be your own or a public one.",
+    "notYourClient": "You can only assign workouts to your active clients.",
+    "failed": "Couldn't assign the workout. Please try again.",
+    "dueFormat": "Enter the due date as YYYY-MM-DD, or leave it blank.",
+    "title": "Assign a workout",
+    "none": "No workouts to assign — create one from the Train tab first.",
+    "dueDate": "Due date (optional)",
+    "assign": "Assign workout"
   }
 }

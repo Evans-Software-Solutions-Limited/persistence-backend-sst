@@ -198,9 +198,15 @@ describe("coach forms screens in German", () => {
         prefill: "meal_plan_followed",
       },
     ];
+    const bare: Question = {
+      id: "b",
+      type: "single_choice",
+      prompt: "",
+      required: false,
+    };
     const saved = jest.fn();
     function Editor(p: { open: number | null; isNew: boolean }) {
-      const [questions, setQuestions] = useState(start);
+      const [questions, setQuestions] = useState([...start, bare]);
       return (
         <FormEditorPresenter
           isNew={p.isNew}
@@ -248,6 +254,34 @@ describe("coach forms screens in German", () => {
     view.rerender(<Editor open={2} isNew />);
     view.check();
     expect(view.getByText("Bei Ja nach Details fragen")).toBeTruthy();
+    const last = () => {
+      fireEvent.press(view.getByText("Speichern"));
+      return (saved.mock.calls.at(-1)![0] as Question[]).at(-1)!;
+    };
+    const yesNo = () => {
+      last();
+      return (saved.mock.calls.at(-1)![0] as Question[])[2]!;
+    };
+    fireEvent(view.getByLabelText("Bei Ja nach Details fragen"), "press");
+    expect(yesNo().detailsIfYes).toBe(true);
+    fireEvent(view.getByLabelText("Bei Ja nach Details fragen"), "press");
+    expect(yesNo()).not.toHaveProperty("detailsIfYes");
+
+    // "Filled in for them" on and off again, and a choice question that
+    // arrived without any options.
+    view.rerender(<Editor open={0} isNew />);
+    const number = () => {
+      last();
+      return (saved.mock.calls.at(-1)![0] as Question[])[0]!;
+    };
+    fireEvent.press(view.getByTestId("form-editor-q-0-prefill-weight"));
+    expect(number().prefill).toBe("weight");
+    fireEvent.press(view.getByTestId("form-editor-q-0-prefill-none"));
+    expect(number()).not.toHaveProperty("prefill");
+    view.rerender(<Editor open={3} isNew />);
+    view.check();
+    fireEvent.press(view.getByText("+ Option hinzufügen"));
+    expect(last().options).toEqual(["Option 1"]);
   });
 
   it("shows a form's page", () => {
