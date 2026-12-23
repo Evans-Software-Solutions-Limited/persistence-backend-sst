@@ -94,6 +94,7 @@ export const exercisesSubstitutesHandler = new Elysia()
       const forExerciseId = ctx.query.forExerciseId;
       const equipment = toStringArray(ctx.query.equipment);
       const search = ctx.query.search?.trim();
+      const language = exerciseLanguage(ctx.query.lang);
       const limit = Math.min(
         Math.max(1, ctx.query.limit ?? DEFAULT_LIMIT),
         MAX_LIMIT,
@@ -157,12 +158,14 @@ export const exercisesSubstitutesHandler = new Elysia()
               equipmentTypeIds: equipment,
               excludeExerciseIds: [source.id],
               search,
+              language,
             })
           : Promise.resolve({ candidates: [], truncated: false }),
         ctx.ExerciseRepository.listRankableExercises(userId, {
           muscleIds: sourceCandidate.primaryMuscles,
           excludeExerciseIds: [source.id],
           search,
+          language,
         }),
       ]);
 
@@ -204,7 +207,7 @@ export const exercisesSubstitutesHandler = new Elysia()
       // language; only what is shown is translated.
       const names = await ctx.ExerciseRepository.translatedNames(
         [...best, ...others].map((ranked) => ranked.candidate.id),
-        exerciseLanguage(ctx.query.lang),
+        language,
       );
       const toEntry = (ranked: RankedCandidate): SubstituteEntry => ({
         ...toExerciseDisplay(ranked.candidate, names),

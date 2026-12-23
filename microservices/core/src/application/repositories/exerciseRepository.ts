@@ -1047,6 +1047,8 @@ export class ExerciseRepository {
       excludeExerciseIds?: string[];
       cap?: number;
       search?: string;
+      /** Also searched, beside English. The names returned stay English. */
+      language?: Language;
     },
   ): Promise<{ candidates: AdaptationCandidate[]; truncated: boolean }> {
     if (params.muscleIds.length === 0) {
@@ -1074,9 +1076,22 @@ export class ExerciseRepository {
         .trim()
         .split(/\s+/)
         .filter(Boolean) ?? [];
+    // Without a search there is nothing to translate, so no join.
+    const searchLanguage =
+      searchTokens.length > 0
+        ? (params.language ?? DEFAULT_LANGUAGE)
+        : DEFAULT_LANGUAGE;
     for (const token of searchTokens) {
       const escaped = token.replace(/[%_\\]/g, "\\$&");
-      conditions.push(ilike(exercises.name, `%${escaped}%`));
+      const pattern = `%${escaped}%`;
+      conditions.push(
+        searchLanguage === "en"
+          ? ilike(exercises.name, pattern)
+          : or(
+              ilike(exercises.name, pattern),
+              ilike(exerciseTranslations.name, pattern),
+            )!,
+      );
     }
 
     const exclude = Array.from(new Set(params.excludeExerciseIds ?? []));
@@ -1084,9 +1099,10 @@ export class ExerciseRepository {
       conditions.push(sql`${exercises.id} <> ALL(${uuidArray(exclude)})`);
     }
 
-    const rows = await db
-      .select(ADAPTATION_CANDIDATE_PROJECTION)
-      .from(exercises)
+    const rows = await withTranslations(
+      db.select(ADAPTATION_CANDIDATE_PROJECTION).from(exercises),
+      searchLanguage,
+    )
       .where(and(...conditions))
       .orderBy(sql`${exercises.name} ASC`)
       .limit(cap + 1);
@@ -1112,6 +1128,8 @@ export class ExerciseRepository {
       excludeExerciseIds?: string[];
       cap?: number;
       search?: string;
+      /** Also searched, beside English. The names returned stay English. */
+      language?: Language;
     },
   ): Promise<{ candidates: AdaptationCandidate[]; truncated: boolean }> {
     return this.listAdaptationCandidates(userId, {
@@ -1122,6 +1140,7 @@ export class ExerciseRepository {
       excludeExerciseIds: params.excludeExerciseIds,
       cap: params.cap,
       search: params.search,
+      language: params.language,
     });
   }
 

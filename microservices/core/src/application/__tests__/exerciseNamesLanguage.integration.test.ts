@@ -805,6 +805,50 @@ describe("swap suggestions", () => {
     expect(await hidden(() => suggest("de"))).toEqual(english);
   });
 
+  describe("searched", () => {
+    const find = async (search: string, lang?: string, user = anna) => {
+      const { data } = (
+        await ok(
+          user,
+          `/exercises/substitutes?forExerciseId=${id.plank}&equipment=${barbell}&search=${encodeURIComponent(search)}`,
+          lang,
+        )
+      ).json;
+      return {
+        best: data.best.map((e: Json) => e.name),
+        others: data.others.map((e: Json) => e.name),
+      };
+    };
+
+    it.each([
+      ["Bankdrücken", ["Bankdrücken"], []],
+      ["bankdr", ["Bankdrücken"], []],
+      // By its English name, or a word of each.
+      ["bench press", ["Bankdrücken"], []],
+      ["bench-drücken", ["Bankdrücken"], []],
+      ["drücken", ["Bankdrücken"], ["Zweihanteldrücken"]],
+      ["press", ["Bankdrücken"], ["Zweihanteldrücken"]],
+      ["curl", ["Annas Curl"], []],
+      ["100%", [], []],
+    ])("%s, in German", async (search, best, others) => {
+      expect(await find(search, "de")).toEqual({ best, others });
+    });
+
+    it("is unchanged in English and while German is hidden", async () => {
+      const press = { best: ["Bench Press"], others: ["Dumbbell Press"] };
+      const none = { best: [], others: [] };
+      expect(await find("press")).toEqual(press);
+      expect(await find("press", "en")).toEqual(press);
+      expect(await find("Bankdrücken")).toEqual(none);
+      expect(await hidden(() => find("Bankdrücken", "de"))).toEqual(none);
+      expect(await hidden(() => find("press", "de"))).toEqual(press);
+    });
+
+    it("never finds someone else's custom exercise", async () => {
+      expect(await find("curl", "de", ben)).toEqual({ best: [], others: [] });
+    });
+  });
+
   it("never offer someone else's custom exercise", async () => {
     expect((await suggest("de", ben)).map((e) => e.name).sort()).toEqual([
       "Bens Row",
