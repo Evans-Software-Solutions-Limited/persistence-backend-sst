@@ -3,6 +3,7 @@ import * as Haptics from "expo-haptics";
 import { localIdFactory } from "@/application/commands/localId";
 import { useNutritionPlans } from "@/ui/hooks/useNutritionPlans";
 import { useT } from "@/ui/hooks/useT";
+import { useCloseAfterSave } from "@/ui/hooks/useCloseAfterSave";
 import {
   addItemToMeal,
   planItemFromRecipe,
@@ -44,6 +45,7 @@ export function AddToPlanSheetContainer({
   const [planId, setPlanId] = useState<string | null>(null);
   const [mealId, setMealId] = useState<string | null>(null);
   const [adding, setAdding] = useState(false);
+  const startSave = useCloseAfterSave(visible, onClose);
 
   useEffect(() => {
     if (!visible) return;
@@ -65,6 +67,7 @@ export function AddToPlanSheetContainer({
   const onAdd = useCallback(async () => {
     if (!source || !plan || !planMeal || full || adding) return;
     setAdding(true);
+    const save = startSave();
     const id = `local-${localIdFactory()}`;
     const item =
       source.kind === "meal"
@@ -73,11 +76,11 @@ export function AddToPlanSheetContainer({
     void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
     try {
       await plansState.save(addItemToMeal(plan, planMeal.id, item));
-      onClose();
+      save.close();
     } finally {
       setAdding(false);
     }
-  }, [source, plan, planMeal, full, adding, plansState, onClose]);
+  }, [source, plan, planMeal, full, adding, plansState, startSave]);
 
   const itemName =
     source?.kind === "meal" ? source.meal.name : (source?.recipe.name ?? "");

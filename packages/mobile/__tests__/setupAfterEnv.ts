@@ -1,6 +1,7 @@
 import { format } from "node:util";
 
 import "./lateUpdates";
+import "./settledWaitFor";
 
 import { configure } from "@testing-library/react-native";
 

@@ -97,10 +97,7 @@ function CoachSheets() {
           target={{ mode: "create" }}
           clients={active}
           onClose={onClose}
-          onSaved={(message) => {
-            onClose();
-            Alert.alert(message);
-          }}
+          onSaved={(message) => Alert.alert(message)}
         />
       ) : null}
     </>

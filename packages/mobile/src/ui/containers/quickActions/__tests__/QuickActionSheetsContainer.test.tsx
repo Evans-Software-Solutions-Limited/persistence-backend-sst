@@ -144,8 +144,12 @@ it("Schedule books with the active clients, and says it saved", async () => {
       clients: [{ id: "c-tom", name: "Tom Hayward" }],
     }),
   );
+  // A late save only says so: by then this may be another sheet.
   await act(async () => last().onSaved("Session booked."));
   expect(alert).toHaveBeenCalledWith("Session booked.");
+  expect(useQuickActions.getState().sheet).toBe("schedule");
+  // The sheet closes itself.
+  await act(async () => last().onClose());
   expect(useQuickActions.getState().sheet).toBeNull();
   alert.mockRestore();
 });

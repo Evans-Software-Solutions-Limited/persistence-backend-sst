@@ -7,6 +7,7 @@ import { Btn } from "@/ui/components/foundation/Btn";
 import { IconCheck } from "@/ui/components/icons";
 import { useAssignWorkoutSheet } from "@/state/assign-workout-sheet";
 import { useAdapters } from "@/ui/hooks/useAdapters";
+import { useCloseAfterSave } from "@/ui/hooks/useCloseAfterSave";
 
 /**
  * <AssignWorkoutSheet> — minimal ad-hoc single-workout assignment (specs/
@@ -37,6 +38,7 @@ export function AssignWorkoutSheet() {
   const clientId = useAssignWorkoutSheet((s) => s.clientId);
   const onAssigned = useAssignWorkoutSheet((s) => s.onAssigned);
   const closeSheet = useAssignWorkoutSheet((s) => s.closeSheet);
+  const startSave = useCloseAfterSave(open, closeSheet);
 
   const { api } = useAdapters();
 
@@ -81,6 +83,7 @@ export function AssignWorkoutSheet() {
     }
     setError(null);
     setSubmitting(true);
+    const save = startSave();
     const result = await api.assignWorkout(clientId, {
       workoutId,
       dueDate: dueDate === "" ? null : dueDate,
@@ -88,11 +91,11 @@ export function AssignWorkoutSheet() {
     setSubmitting(false);
     if (result.ok) {
       onAssigned?.();
-      closeSheet();
+      save.close();
       return;
     }
     setError(assignWorkoutErrorCopy(result.error.programCode));
-  }, [api, clientId, workoutId, dueDate, onAssigned, closeSheet]);
+  }, [api, clientId, workoutId, dueDate, onAssigned, startSave]);
 
   return (
     <BottomSheet

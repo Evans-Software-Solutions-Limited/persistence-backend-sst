@@ -518,6 +518,25 @@ describe("useSearchFoods", () => {
     expect(result.current.results).toEqual([]);
   });
 
+  it("drops a result that arrives after the search is cleared", async () => {
+    const { api, wrapper } = setup();
+    let arrive!: () => void;
+    const search = jest.spyOn(api, "searchFoods").mockReturnValue(
+      new Promise((resolve) => {
+        arrive = () => resolve(ok([food]));
+      }),
+    );
+    const { result, rerender } = renderHook(
+      ({ query }: { query: string }) => useSearchFoods(query),
+      { wrapper, initialProps: { query: "oat" } },
+    );
+    await waitFor(() => expect(search).toHaveBeenCalledTimes(1));
+    rerender({ query: "" });
+    await waitFor(() => expect(result.current.isSearching).toBe(false));
+    await act(async () => arrive());
+    expect(result.current.results).toEqual([]);
+  });
+
   it("surfaces a server error", async () => {
     const { api, wrapper } = setup();
     api.shouldFail = true;

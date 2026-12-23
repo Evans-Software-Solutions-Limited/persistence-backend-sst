@@ -77,6 +77,7 @@ import {
 } from "@/domain/services/coachClientHeader.service";
 import { ClientHabitsContainer } from "@/ui/containers/coachClients/ClientHabitsContainer";
 import { useClientSettings } from "@/ui/hooks/useCoachClientProfiles";
+import { useLeaveAfterSave } from "@/ui/hooks/useLeaveAfterSave";
 
 /** PER-129: placeholder tabs whose feature has its own ticket. */
 const TAB_TICKETS: Partial<Record<ClientTab, string>> = {};
@@ -102,6 +103,7 @@ export function ClientDetailContainer({
   bottomBar?: ReactNode;
 } = {}) {
   const router = useRouter();
+  const leaveAfterSave = useLeaveAfterSave();
   const {
     id,
     name,
@@ -287,7 +289,7 @@ export function ClientDetailContainer({
                 storage.invalidateTrainerClients(userId);
                 storage.invalidateClientDetail(userId, id);
               }
-              onBack();
+              leaveAfterSave(onBack);
             } finally {
               isRemovingClientRef.current = false;
             }
@@ -303,7 +305,7 @@ export function ClientDetailContainer({
         },
       },
     );
-  }, [id, api, storage, session, clientName, onBack]);
+  }, [id, api, storage, session, clientName, onBack, leaveAfterSave]);
 
   const onManageHabits = useCallback(() => {
     if (!id) return;
@@ -700,10 +702,7 @@ export function ClientDetailContainer({
           client: { id, name: clientName ?? "Client" },
         }}
         onClose={() => setScheduling(false)}
-        onSaved={(message) => {
-          setScheduling(false);
-          Alert.alert(message);
-        }}
+        onSaved={(message) => Alert.alert(message)}
       />
     </>
   );

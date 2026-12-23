@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { useAdapters } from "@/ui/hooks/useAdapters";
+import { useCloseAfterSave } from "@/ui/hooks/useCloseAfterSave";
 import { useLogSleep } from "@/ui/hooks/useLogSleep";
 import { localDayISO } from "@/shared/utils";
 import {
@@ -28,6 +29,7 @@ export function SleepLogSheetContainer() {
   const { health } = useAdapters();
   const log = useLogSleep();
   const [saving, setSaving] = useState(false);
+  const startSave = useCloseAfterSave(visible, onClose);
   const [prefillMinutes, setPrefillMinutes] = useState<number | undefined>();
 
   // Prefill from Apple Health when the sheet opens. Best-effort: stub/Android
@@ -51,6 +53,7 @@ export function SleepLogSheetContainer() {
   const onSave = useCallback(
     async (input: SleepSaveInput) => {
       setSaving(true);
+      const save = startSave();
       // Decision D2: sleepDate is the wake day (today, user-local).
       const sleepDate = localDayISO();
       // Decision D1: synthesise a HealthKit-style window — wake anchored at
@@ -79,9 +82,9 @@ export function SleepLogSheetContainer() {
       // the log that already succeeded. `.catch` swallows a rejection so it
       // never surfaces as an unhandled promise rejection.
       health.writeSleep(start, end).catch(() => {});
-      onClose();
+      save.close();
     },
-    [log, health, onClose],
+    [log, health, startSave],
   );
 
   return (

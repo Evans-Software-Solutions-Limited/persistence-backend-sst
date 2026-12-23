@@ -43,6 +43,7 @@ import {
   usePlansShoppingList,
 } from "@/ui/hooks/useNutritionPlans";
 import { useUserMeals } from "@/ui/hooks/useUserMeals";
+import { useLeaveAfterSave } from "@/ui/hooks/useLeaveAfterSave";
 import {
   NewPlanPresenter,
   type StartFrom,
@@ -222,6 +223,7 @@ export function NewPlanContainer() {
     ticked,
   ]);
 
+  const leaveAfterSave = useLeaveAfterSave();
   const leave = useCallback(() => {
     clearDraft();
     router.back();
@@ -248,8 +250,10 @@ export function NewPlanContainer() {
           setAddingToList(true);
           void shopping.setPlanIncluded(saved.id, true).then(() => {
             setAddingToList(false);
-            clearDraft();
-            router.push("/(app)/fuel/plans-shopping" as Href);
+            leaveAfterSave(() => {
+              clearDraft();
+              router.push("/(app)/fuel/plans-shopping" as Href);
+            });
           });
         }}
       />
