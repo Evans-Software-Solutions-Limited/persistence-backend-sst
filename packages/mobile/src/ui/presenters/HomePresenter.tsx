@@ -15,7 +15,11 @@ import type { HomePayload } from "@/domain/models/progress";
 import type { PersonalRecord } from "@/domain/models/record";
 import type { HomeCoachSection } from "@/domain/services/homeCoach.service";
 import { TodayHeroPresenter } from "./TodayHeroPresenter";
-import { HabitsGridPresenter, type HabitVM } from "./HabitsGridPresenter";
+import {
+  HabitsGridPresenter,
+  type HabitLoggers,
+  type HabitVM,
+} from "./HabitsGridPresenter";
 import { RecentPRsSection } from "./RecentPRsSection";
 import { HomeCoachSections } from "./home/HomeCoachSections";
 import {
@@ -70,6 +74,8 @@ export type HomePresenterProps = {
   onOpenTab: (tab: "train" | "fuel" | "you") => void;
   /** Open the habit-setup screen (18-habit-setup STORY-007). */
   onManageHabits: () => void;
+  /** Open the water or sleep sheet from its row in "This week". */
+  onLogHabit: HabitLoggers;
   /** "Your plan ›" for one coach. */
   onOpenPlan: (relationshipId: string) => void;
   onFillInForm: (requestId: string) => void;
@@ -103,6 +109,7 @@ export function HomePresenter(props: HomePresenterProps) {
     onOpenWorkoutsList,
     onOpenTab,
     onManageHabits,
+    onLogHabit,
     onOpenPlan,
     onFillInForm,
     onAnswerSession,
@@ -229,6 +236,7 @@ export function HomePresenter(props: HomePresenterProps) {
             habits={habits}
             weekDates={weekDates}
             onManageHabits={onManageHabits}
+            onLog={onLogHabit}
           />
         </Animated.View>
 

@@ -259,6 +259,11 @@ export interface StoragePort {
    */
   updateMutationPayload(id: number, payload: unknown): void;
   /**
+   * Rewrite a row the drain has claimed, for the drain itself: what it is about
+   * to send, saved first so a retry knows it. Only touches an in-flight row.
+   */
+  updateClaimedMutationPayload(id: number, payload: unknown): void;
+  /**
    * Replace the payload of a queued row without changing its lifecycle state.
    * Unlike `updateMutationPayload`, this may touch terminal/blocked rows, but
    * never an in-flight or completed row. Used when newer intent supersedes one

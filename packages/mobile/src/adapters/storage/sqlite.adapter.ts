@@ -1735,6 +1735,15 @@ ${indentSyncQueueDdl(12)}
     );
   }
 
+  updateClaimedMutationPayload(id: number, payload: unknown): void {
+    this.getDb().runSync(
+      `UPDATE sync_queue
+       SET payload = ?, updated_at = datetime('now')
+       WHERE id = ? AND status = 'in_flight'`,
+      [JSON.stringify(payload), id],
+    );
+  }
+
   replaceInactiveMutationPayload(id: number, payload: unknown): void {
     const db = this.getDb();
     db.runSync(
