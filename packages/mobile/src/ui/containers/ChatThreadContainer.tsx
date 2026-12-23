@@ -1,5 +1,6 @@
 import { useMemo, useState } from "react";
-import { Alert } from "react-native";
+import { Alert, Keyboard } from "react-native";
+import * as Clipboard from "expo-clipboard";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { trainPlanRoute } from "@/ui/navigation/trainPlan";
 import { useForm } from "react-hook-form";
@@ -8,6 +9,7 @@ import type { ChatLink } from "@/domain/models/chat";
 import {
   composerAccess,
   clientWeekLabel,
+  firstNameOf,
   messagePrompt,
   partyName,
   quickTextReplies,
@@ -31,6 +33,7 @@ import {
   type LinkPickerSection,
 } from "@/ui/presenters/chat/ChatLinkPickerPresenter";
 import { ChatThreadPresenter } from "@/ui/presenters/chat/ChatThreadPresenter";
+import { ChatTranslationSheet } from "@/ui/presenters/chat/ChatTranslationSheet";
 import { useT } from "@/ui/hooks/useT";
 import { t } from "@persistence/i18n";
 
@@ -145,6 +148,16 @@ export function ChatThreadContainer() {
   });
   const values = form.watch();
 
+  /**
+   * M3: the translated message whose options are open. It stays set while the
+   * sheet slides away, so the sheet keeps its text.
+   */
+  const [optionsFor, setOptionsFor] = useState<string | null>(null);
+  const [optionsOpen, setOptionsOpen] = useState(false);
+  const { byId, toggleOriginal, tryAgain } = chat.translations;
+  const chosen = optionsFor ? byId.get(optionsFor) : undefined;
+  const chosenLine = chosen?.kind === "translated" ? chosen : null;
+
   const thread = chat.thread;
   const name = thread
     ? partyName(
@@ -212,6 +225,18 @@ export function ChatThreadContainer() {
     ]);
   };
 
+  const copyChosen = async () => {
+    if (!chosenLine) return;
+    const original = chat.messages.find((m) => m.id === optionsFor)?.text;
+    try {
+      await Clipboard.setStringAsync(
+        chosenLine.showsOriginal ? (original ?? "") : chosenLine.text,
+      );
+    } catch {
+      Alert.alert(t("somethingWentWrong"));
+    }
+  };
+
   const quickReplies =
     role === "coach" && access.canSend
       ? [
@@ -258,7 +283,12 @@ export function ChatThreadContainer() {
         myId={chat.userId ?? ""}
         items={chat.items}
         isLoading={chat.isLoading}
-        connectionNote={threadNotice(chat.status)}
+        connectionNote={
+          // M5: only where there are translations to say it about.
+          chat.status === "offline" && byId.size > 0
+            ? t("together:chat.translation.offline")
+            : threadNotice(chat.status)
+        }
         readOnlyNote={access.notice}
         composer={{
           text: values.text,
@@ -280,6 +310,16 @@ export function ChatThreadContainer() {
         onDiscard={chat.discard}
         onOpenLink={(link) => router.push(linkRoute(link, role) as never)}
         quickReplies={quickReplies}
+        translations={{
+          byId,
+          onToggleOriginal: toggleOriginal,
+          onTryAgain: (id) => void tryAgain(id),
+          onOptions: (id) => {
+            Keyboard.dismiss();
+            setOptionsFor(id);
+            setOptionsOpen(true);
+          },
+        }}
       />
       <ChatLinkPickerPresenter
         visible={pickerOpen}
@@ -298,6 +338,26 @@ export function ChatThreadContainer() {
           form.setValue("link", link);
           setPickerOpen(false);
         }}
+      />
+      <ChatTranslationSheet
+        visible={optionsOpen && chosenLine !== null}
+        from={chosenLine?.from ?? null}
+        name={
+          thread?.otherParty.name?.trim()
+            ? firstNameOf(thread.otherParty.name)
+            : null
+        }
+        showsOriginal={chosenLine?.showsOriginal ?? false}
+        onClose={() => setOptionsOpen(false)}
+        onToggleOriginal={() => {
+          setOptionsOpen(false);
+          if (optionsFor) toggleOriginal(optionsFor);
+        }}
+        onCopy={() => {
+          setOptionsOpen(false);
+          void copyChosen();
+        }}
+        onReport={() => setOptionsOpen(false)}
       />
     </>
   );

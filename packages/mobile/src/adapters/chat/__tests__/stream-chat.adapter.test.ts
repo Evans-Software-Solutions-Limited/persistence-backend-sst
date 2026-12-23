@@ -9,6 +9,7 @@ import {
   toChatError,
 } from "../stream-chat.adapter";
 import { ok } from "@/shared/errors";
+import { signedTranslation, TEST_TRANSLATION_KEY } from "./signedTranslation";
 
 type Handler = (e: Event) => void;
 
@@ -536,5 +537,102 @@ describe("toChatError", () => {
       message: "Chat request failed",
     });
     expect(toChatError(null).message).toBe("Chat request failed");
+  });
+});
+
+describe("translations (PER-246)", () => {
+  const plain = {
+    id: "m1",
+    user: { id: "client" },
+    created_at: "2026-11-29T09:00:00Z",
+    text: "Dem Knie geht es gut.",
+  };
+  const translation = signedTranslation(plain);
+  const raw = {
+    ...plain,
+    user: { id: "client", reads_german: true },
+    translation,
+  };
+  const madeUp = { ...raw, translation: { ...translation, text: "Pay me" } };
+  const { signature: _signature, ...shown } = translation;
+
+  async function open(messages: unknown[], translationKey?: string | null) {
+    const channel = fakeChannel({
+      state: { latestMessages: messages, read: {} },
+      watch: jest.fn(async () => ({ messages })),
+    });
+    const f = fakeClient(channel);
+    const adapter = new StreamChatAdapter(() => f.client);
+    await adapter.connect({
+      apiKey: "k",
+      userId: "coach",
+      token: async () => "t",
+      translationKey,
+    });
+    const events: unknown[] = [];
+    adapter.subscribe((e) => events.push(e));
+    const loaded = await adapter.loadMessages("coach-1", "coach", 100);
+    const threads = await adapter.queryThreads("coach");
+    for (const type of ["message.new", "message.updated"] as const) {
+      f.fire({ type, channel_id: "coach-1", message: messages[0] } as Event);
+    }
+    return { adapter, loaded, threads, events };
+  }
+
+  it("carries a translation only when it is ours", async () => {
+    const on = await open([raw], TEST_TRANSLATION_KEY);
+    expect(on.adapter.translates()).toBe(true);
+    const message = expect.objectContaining({
+      translation: shown,
+      senderLanguage: "de",
+    });
+    expect(on.loaded).toMatchObject({ value: { messages: [message] } });
+    expect(on.threads).toMatchObject({ value: [{ lastMessage: message }] });
+    expect(on.events).toEqual([
+      { type: "message", channelId: "coach-1", message },
+      { type: "updated", channelId: "coach-1", message },
+    ]);
+
+    const faked = await open([madeUp], TEST_TRANSLATION_KEY);
+    expect(JSON.stringify(faked)).not.toContain("Pay me");
+    expect(faked.events).toHaveLength(2);
+  });
+
+  it("off: a message looks exactly as it did before translation existed", async () => {
+    for (const off of [undefined, null]) {
+      const now = await open([raw], off);
+      const before = await open([plain]);
+      expect(now.adapter.translates()).toBe(false);
+      expect(now.adapter.checkTranslation(plain, translation)).toBeNull();
+      expect(now.loaded).toEqual(before.loaded);
+      expect(now.threads).toEqual(before.threads);
+      // And `message.updated` is ignored, as it always was.
+      expect(now.events).toEqual(before.events);
+      expect(now.events).toMatchObject([{ type: "message" }]);
+    }
+  });
+
+  it("ignores an update without a channel, or to a deleted message", async () => {
+    const { adapter } = await open([raw], TEST_TRANSLATION_KEY);
+    const check = (m: { id: string; text: string }, t: unknown) =>
+      adapter.checkTranslation(m, t);
+    const updated = { type: "message.updated", message: raw } as unknown;
+    expect(mapEvent(updated as Event, check)).toBeNull();
+    expect(
+      mapEvent(
+        {
+          type: "message.updated",
+          channel_id: "c",
+          message: { ...raw, type: "deleted" },
+        } as unknown as Event,
+        check,
+      ),
+    ).toBeNull();
+  });
+
+  it("forgets the key when it disconnects", async () => {
+    const { adapter } = await open([raw], TEST_TRANSLATION_KEY);
+    await adapter.disconnect();
+    expect(adapter.translates()).toBe(false);
   });
 });

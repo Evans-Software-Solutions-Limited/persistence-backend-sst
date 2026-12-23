@@ -79,7 +79,33 @@
     },
     "yesterday": "Yest.",
     "unavailable": "This conversation isn't available.",
-    "coachingEnded": "Coaching has ended. This conversation is read only."
+    "coachingEnded": "Coaching has ended. This conversation is read only.",
+    "translation": {
+      "from": {
+        "de": "Translated from German",
+        "en": "Translated from English",
+        "other": "Translated"
+      },
+      "original": {
+        "de": "Original · German",
+        "en": "Original · English",
+        "other": "Original"
+      },
+      "showOriginal": "Show original",
+      "showTranslation": "Show translation",
+      "failed": "Couldn’t translate yet",
+      "offline": "You’re offline. Translations you’ve already seen still show. New messages show as written.",
+      "options": "Message options",
+      "written": {
+        "de": "German, as {{name}} wrote it",
+        "en": "English, as {{name}} wrote it"
+      },
+      "copyTranslation": "Copy translation",
+      "copyOriginal": "Copy original",
+      "report": "Report translation",
+      "reportNote": "Tell us it reads wrong. {{name}} isn’t told.",
+      "reportNoteUnnamed": "Tell us it reads wrong. They aren’t told."
+    }
   },
   "onePhone": {
     "rate": {

@@ -975,7 +975,22 @@
     "photoFile": "Photo file",
     "attach": "Attach",
     "attachOther": "Workout, plan or form",
-    "thisWeek": "{{name}} this week"
+    "thisWeek": "{{name}} this week",
+    "translation": {
+      "from": {
+        "de": "Translated from German",
+        "en": "Translated from English",
+        "other": "Translated"
+      },
+      "original": {
+        "de": "Original · German",
+        "en": "Original · English",
+        "other": "Original"
+      },
+      "showOriginal": "Show original",
+      "showTranslation": "Show translation",
+      "failed": "Couldn’t translate yet"
+    }
   },
   "join": {
     "band": {

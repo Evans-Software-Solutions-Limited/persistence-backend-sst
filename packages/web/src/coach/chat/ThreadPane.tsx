@@ -22,6 +22,7 @@ import {
 } from "./chatForm";
 import { useChat } from "./ChatProvider";
 import { ThreadView } from "./ThreadView";
+import { useTranslationLines } from "./useTranslationLines";
 
 const SEND_TITLE = {
   meal_plan: "webCoachTools:chat.send.meal_plan",
@@ -146,6 +147,7 @@ export function ThreadPane({
 }) {
   const t = useT();
   const chat = useChat();
+  const translations = useTranslationLines(channel);
   const [file, setFile] = useState<File | null>(null);
   // null: closed; "all": every kind; else only that kind.
   const [picking, setPicking] = useState<LinkKind | "all" | null>(null);
@@ -212,6 +214,7 @@ export function ThreadPane({
               }
             : null,
         }}
+        translations={translations}
         onRetry={(id) => void chat.retry(channel.channelId, id)}
         onDiscard={(id) => chat.discard(channel.channelId, id)}
       />

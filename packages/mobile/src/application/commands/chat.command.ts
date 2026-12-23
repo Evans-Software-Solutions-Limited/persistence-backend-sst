@@ -31,6 +31,7 @@ import {
   mergeMessages,
   outboxAsMessage,
   reconcileThreads,
+  replaceMessage,
   refusedCopy,
   sendableOutbox,
   toStreamAttachments,
@@ -112,6 +113,7 @@ export async function connectChatCommand(
   const connected = await deps.chat.connect({
     apiKey: first.value.apiKey,
     userId,
+    translationKey: first.value.translationKey ?? null,
     token: async () => {
       if (initial) {
         const t = initial;
@@ -457,6 +459,61 @@ function recordMessage(
   );
 }
 
+/** A message that changed after it was sent, in the thread and the inbox. */
+function recordChange(
+  deps: ChatDeps,
+  userId: string,
+  changed: ChatMessage,
+): void {
+  const { channelId } = changed;
+  const cached = deps.storage.getCachedChatMessages(userId, channelId);
+  if (cached.some((m) => m.id === changed.id)) {
+    deps.storage.cacheChatMessages(
+      userId,
+      channelId,
+      replaceMessage(cached, changed),
+    );
+  }
+  updateThread(deps, userId, channelId, (t) =>
+    t.lastMessage?.id === changed.id ? { ...t, lastMessage: changed } : t,
+  );
+  notifyChatChanged();
+}
+
+/**
+ * "Try again" under a message we couldn't translate (PER-246). The server
+ * also saves the result on the Stream message, so it comes back with the next
+ * load. True when there is nothing left to retry.
+ */
+export async function retryChatTranslationCommand(
+  deps: ChatDeps,
+  userId: string,
+  channelId: string,
+  messageId: string,
+  /** The language on screen, which the answer is for. */
+  language: string,
+): Promise<boolean> {
+  const answer = await deps.api.retryChatTranslation(channelId, messageId);
+  if (!answer.ok) return false;
+  // Read after the wait: the message may have been edited meanwhile.
+  const message = deps.storage
+    .getCachedChatMessages(userId, channelId)
+    .find((m) => m.id === messageId);
+  if (!message) return false;
+  const translation =
+    answer.value.status === "not_needed"
+      ? {
+          status: "not_needed" as const,
+          language,
+          sourceLanguage: null,
+          text: null,
+        }
+      : deps.chat.checkTranslation(message, answer.value.translation);
+  if (!translation) return false;
+  recordChange(deps, userId, { ...message, translation });
+  return true;
+}
+
 /**
  * A websocket event into the cache. `openChannelId` is the thread on
  * screen: a message arriving there isn't counted as unread.
@@ -481,6 +538,10 @@ export function applyChatEventCommand(
       if (waiting) deps.storage.removeChatOutboxItem(userId, waiting.id);
     }
     notifyChatChanged();
+    return;
+  }
+  if (event.type === "updated") {
+    recordChange(deps, userId, event.message);
     return;
   }
   if (event.type === "read") {

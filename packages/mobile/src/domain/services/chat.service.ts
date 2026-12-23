@@ -16,9 +16,16 @@ import {
   type ChatOutboxItem,
   type ChatParty,
   type ChatThread,
+  type ChatTranslation,
 } from "@/domain/models/chat";
 import { t, translator } from "@persistence/i18n";
 import { displayLocale } from "@/shared/utils/locale";
+
+/** The translation on a Stream message if our server made it, else null. */
+export type TranslationCheck = (
+  message: { id: string; text: string },
+  raw: unknown,
+) => ChatTranslation | null;
 
 /** The attachment type our link cards travel as in Stream. */
 export const LINK_ATTACHMENT_TYPE = "persistence_link";
@@ -125,6 +132,8 @@ function attachmentFrom(raw: unknown): ChatAttachment | null {
 export function fromStreamMessage(
   raw: unknown,
   channelId: string,
+  /** Gives back a translation only if it is ours. None: translation is off. */
+  check: TranslationCheck | null = null,
 ): ChatMessage | null {
   if (!isRecord(raw)) return null;
   const id = str(raw.id);
@@ -139,14 +148,20 @@ export function fromStreamMessage(
         .map(attachmentFrom)
         .filter((a): a is ChatAttachment => a !== null)
     : [];
+  const text = typeof raw.text === "string" ? raw.text : "";
+  const translation = check?.({ id, text }, raw.translation) ?? null;
   return {
     id,
     channelId,
     userId,
-    text: typeof raw.text === "string" ? raw.text : "",
+    text,
     createdAt,
     attachments,
     ...(raw.type === "system" ? { system: true } : {}),
+    ...(check && user?.reads_german === true
+      ? { senderLanguage: "de" as const }
+      : {}),
+    ...(translation ? { translation } : {}),
   };
 }
 
@@ -187,6 +202,18 @@ export function mergeMessages(
   for (const m of incoming) byId.set(m.id, m);
   const all = [...byId.values()].sort(byTime);
   return all.slice(Math.max(0, all.length - limit));
+}
+
+/**
+ * A message that changed after it was sent (PER-246: its translation was
+ * saved, or its text edited). It replaces the copy we hold and nothing else:
+ * one we don't hold isn't added, and nothing becomes unread.
+ */
+export function replaceMessage(
+  messages: readonly ChatMessage[],
+  changed: ChatMessage,
+): ChatMessage[] {
+  return messages.map((m) => (m.id === changed.id ? changed : m));
 }
 
 export type TimelineStatus = "sent" | "pending" | "sending" | "failed";

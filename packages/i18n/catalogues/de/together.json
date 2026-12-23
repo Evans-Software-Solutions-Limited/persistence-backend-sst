@@ -79,7 +79,33 @@
     },
     "yesterday": "Gestern",
     "unavailable": "Diese Unterhaltung ist nicht verfügbar.",
-    "coachingEnded": "Das Coaching ist beendet. Diese Unterhaltung ist schreibgeschützt."
+    "coachingEnded": "Das Coaching ist beendet. Diese Unterhaltung ist schreibgeschützt.",
+    "translation": {
+      "from": {
+        "de": "Aus dem Deutschen übersetzt",
+        "en": "Aus dem Englischen übersetzt",
+        "other": "Übersetzt"
+      },
+      "original": {
+        "de": "Original · Deutsch",
+        "en": "Original · Englisch",
+        "other": "Original"
+      },
+      "showOriginal": "Original anzeigen",
+      "showTranslation": "Übersetzung anzeigen",
+      "failed": "Noch nicht übersetzt",
+      "offline": "Du bist offline. Übersetzungen, die du schon gesehen hast, werden weiter angezeigt. Neue Nachrichten erscheinen im Original.",
+      "options": "Optionen für die Nachricht",
+      "written": {
+        "de": "Deutsch, wie {{name}} es geschrieben hat",
+        "en": "Englisch, wie {{name}} es geschrieben hat"
+      },
+      "copyTranslation": "Übersetzung kopieren",
+      "copyOriginal": "Original kopieren",
+      "report": "Übersetzung melden",
+      "reportNote": "Sag uns, dass sie nicht stimmt. {{name}} erfährt nichts davon.",
+      "reportNoteUnnamed": "Sag uns, dass sie nicht stimmt. Die andere Person erfährt nichts davon."
+    }
   },
   "onePhone": {
     "rate": {

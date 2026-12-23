@@ -1,6 +1,10 @@
 import { StreamChat, type Channel, type Event } from "stream-chat";
 
-import { CHAT_CHANNEL_TYPE, type ChatMessage } from "@/domain/models/chat";
+import {
+  CHAT_CHANNEL_TYPE,
+  type ChatMessage,
+  type ChatTranslation,
+} from "@/domain/models/chat";
 import type {
   ChatError,
   ChatEvent,
@@ -10,8 +14,10 @@ import type {
 import {
   fromStreamMessage,
   type ThreadSummary,
+  type TranslationCheck,
 } from "@/domain/services/chat.service";
 import { fail, ok, type Result } from "@/shared/errors";
+import { translationCheck } from "./translationCheck";
 
 /**
  * `connectUser` doesn't throw an HTTP error: Stream refusing the socket
@@ -70,12 +76,16 @@ type ReadState = Record<
 >;
 
 /** Read state of a channel for `userId`: their unread, the other's last read. */
-export function summaryOf(channel: Channel, userId: string): ThreadSummary {
+export function summaryOf(
+  channel: Channel,
+  userId: string,
+  check: TranslationCheck | null = null,
+): ThreadSummary {
   const channelId = channel.id ?? "";
   const messages = channel.state.latestMessages ?? channel.state.messages ?? [];
   let lastMessage: ChatMessage | null = null;
   for (let i = messages.length - 1; i >= 0 && !lastMessage; i -= 1) {
-    lastMessage = fromStreamMessage(messages[i], channelId);
+    lastMessage = fromStreamMessage(messages[i], channelId, check);
   }
   const read = (channel.state.read ?? {}) as ReadState;
   let otherLastReadAt: string | null = null;
@@ -116,6 +126,8 @@ const CHAT_CANCELLED: ChatError = {
 export class StreamChatAdapter implements ChatTransportPort {
   private client: StreamChat | null = null;
   private userId: string | null = null;
+  /** PER-246: null while translation is off. */
+  private check: TranslationCheck | null = null;
   private readonly listeners = new Set<(event: ChatEvent) => void>();
   private unsubscribeClient: (() => void) | null = null;
   private pending: {
@@ -132,6 +144,7 @@ export class StreamChatAdapter implements ChatTransportPort {
     apiKey: string;
     userId: string;
     token: () => Promise<string>;
+    translationKey?: string | null;
   }): Promise<Result<void, ChatError>> {
     // A same-user caller during the handshake shares its real result.
     const pending = this.pendingConnect(input.userId);
@@ -152,6 +165,9 @@ export class StreamChatAdapter implements ChatTransportPort {
       const client = this.create(input.apiKey);
       this.client = client;
       this.userId = input.userId;
+      this.check = input.translationKey
+        ? translationCheck(input.translationKey)
+        : null;
       const sub = client.on((event) => this.emit(event));
       this.unsubscribeClient = () => sub.unsubscribe();
       const result = await attempt(() =>
@@ -180,6 +196,17 @@ export class StreamChatAdapter implements ChatTransportPort {
     return this.client !== null && this.userId === userId;
   }
 
+  translates(): boolean {
+    return this.check !== null;
+  }
+
+  checkTranslation(
+    message: { id: string; text: string },
+    raw: unknown,
+  ): ChatTranslation | null {
+    return this.check?.(message, raw) ?? null;
+  }
+
   async disconnect(): Promise<void> {
     this.pending = null;
     await this.closeClient();
@@ -192,6 +219,7 @@ export class StreamChatAdapter implements ChatTransportPort {
     this.unsubscribeClient = null;
     this.client = null;
     this.userId = null;
+    this.check = null;
     if (client) {
       try {
         await client.disconnectUser();
@@ -221,7 +249,7 @@ export class StreamChatAdapter implements ChatTransportPort {
         [{ last_message_at: -1 }],
         { watch: true, state: true, message_limit: 1, limit: 30 },
       );
-      return channels.map((c) => summaryOf(c, userId));
+      return channels.map((c) => summaryOf(c, userId, this.check));
     });
   }
 
@@ -236,9 +264,9 @@ export class StreamChatAdapter implements ChatTransportPort {
       const channel = this.channel(channelId);
       const res = await channel.watch({ messages: { limit } });
       const messages = (res.messages ?? [])
-        .map((m) => fromStreamMessage(m, channelId))
+        .map((m) => fromStreamMessage(m, channelId, this.check))
         .filter((m): m is ChatMessage => m !== null);
-      return { messages, summary: summaryOf(channel, userId) };
+      return { messages, summary: summaryOf(channel, userId, this.check) };
     });
   }
 
@@ -254,7 +282,11 @@ export class StreamChatAdapter implements ChatTransportPort {
       }),
     );
     if (!result.ok) return result;
-    const message = fromStreamMessage(result.value.message, channelId);
+    const message = fromStreamMessage(
+      result.value.message,
+      channelId,
+      this.check,
+    );
     if (!message) {
       return fail({
         kind: "chat",
@@ -306,22 +338,32 @@ export class StreamChatAdapter implements ChatTransportPort {
   }
 
   private emit(event: Event): void {
-    const mapped = mapEvent(event);
+    const mapped = mapEvent(event, this.check);
     if (!mapped) return;
     for (const l of [...this.listeners]) l(mapped);
   }
 }
 
 /** A Stream websocket event as ours (null for the ones we don't use). */
-export function mapEvent(event: Event): ChatEvent | null {
+export function mapEvent(
+  event: Event,
+  check: TranslationCheck | null = null,
+): ChatEvent | null {
   const channelId =
     event.channel_id ?? (event.cid ? event.cid.split(":")[1] : undefined);
   switch (event.type) {
     case "message.new":
     case "notification.message_new": {
       if (!channelId) return null;
-      const message = fromStreamMessage(event.message, channelId);
+      const message = fromStreamMessage(event.message, channelId, check);
       return message ? { type: "message", channelId, message } : null;
+    }
+    case "message.updated": {
+      // How a translation arrives. With translation off it is ignored, as it
+      // always was.
+      if (!channelId || !check) return null;
+      const message = fromStreamMessage(event.message, channelId, check);
+      return message ? { type: "updated", channelId, message } : null;
     }
     case "message.read":
     case "notification.mark_read": {

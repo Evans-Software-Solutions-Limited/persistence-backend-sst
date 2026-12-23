@@ -29,6 +29,10 @@ import { fail } from "@/shared/errors";
 import { useAdapters } from "./useAdapters";
 import { useAuth } from "./useAuth";
 import { useChatStatus, type ChatStatus } from "./useChatSession";
+import {
+  useChatTranslations,
+  type ChatTranslationsState,
+} from "./useChatTranslations";
 
 const NO_THREADS: ChatThread[] = [];
 const NO_OUTBOX: ChatOutboxItem[] = [];
@@ -119,6 +123,8 @@ export type ChatThreadState = {
   items: TimelineItem[];
   status: ChatStatus;
   isLoading: boolean;
+  /** PER-246: the translated lines under the other person's messages. */
+  translations: ChatTranslationsState;
   send(draft: ChatDraft): Result<ChatOutboxItem, QueueRefusal>;
   retry(id: string): void;
   discard(id: string): void;
@@ -202,6 +208,14 @@ export function useChatThread(routeId: string): ChatThreadState {
     }
   }, [unread, deps, userId, channelId]);
 
+  const translations = useChatTranslations({
+    deps,
+    userId,
+    thread,
+    messages,
+    status,
+  });
+
   const send = useCallback(
     (draft: ChatDraft): Result<ChatOutboxItem, QueueRefusal> => {
       if (!deps || !userId || !channelId) return fail("read_only");
@@ -236,6 +250,7 @@ export function useChatThread(routeId: string): ChatThreadState {
     items,
     status,
     isLoading,
+    translations,
     send,
     retry,
     discard,

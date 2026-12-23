@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router";
 import { useT } from "@/lib/useT";
-import { IconForm, IconPlus, IconSend, IconX } from "../ui/icons";
+import { IconForm, IconLanguage, IconPlus, IconSend, IconX } from "../ui/icons";
 import {
   clockTime,
   isReadByOther,
@@ -14,6 +14,10 @@ import {
   leaveDraft,
   QUICK_TEXT_REPLIES,
 } from "./chatModel";
+import type {
+  MessageTranslation,
+  TranslationLines,
+} from "./useTranslationLines";
 
 /**
  * One conversation (C6a centre, C3.6a; PER-136): bubbles (the coach's in
@@ -54,6 +58,8 @@ export interface ThreadViewProps {
   };
   onRetry(id: string): void;
   onDiscard(id: string): void;
+  /** PER-246: the lines under translated messages. Absent: there are none. */
+  translations?: TranslationLines;
 }
 
 function LinkCard({ link }: { link: ChatLink }) {
@@ -84,16 +90,66 @@ function LinkCard({ link }: { link: ChatLink }) {
   );
 }
 
+/**
+ * W1: the quiet line under a message's text, "Translated from German · Show
+ * original", or "Couldn’t translate yet · Try again" under the original.
+ */
+function TranslationLine({
+  line,
+  onToggleOriginal,
+  onTryAgain,
+}: {
+  line: MessageTranslation;
+  onToggleOriginal(): void;
+  onTryAgain(): void;
+}) {
+  const t = useT();
+  const failed = line.kind === "failed";
+  return (
+    <span className="chat-translation">
+      <IconLanguage size={14} />
+      <span>
+        {failed
+          ? t("webCoachTools:chat.translation.failed")
+          : line.showsOriginal
+            ? t(
+                `webCoachTools:chat.translation.original.${line.from ?? "other"}`,
+              )
+            : t(`webCoachTools:chat.translation.from.${line.from ?? "other"}`)}
+      </span>
+      <span aria-hidden="true" className="dot">
+        ·
+      </span>
+      <button
+        type="button"
+        disabled={failed && line.asking}
+        onClick={failed ? onTryAgain : onToggleOriginal}
+      >
+        {failed
+          ? t("common:tryAgain")
+          : line.showsOriginal
+            ? t("webCoachTools:chat.translation.showTranslation")
+            : t("webCoachTools:chat.translation.showOriginal")}
+      </button>
+    </span>
+  );
+}
+
 function Bubble({
   m,
   own,
   status,
+  translations,
 }: {
   m: ChatMessage;
   own: boolean;
   status: string;
+  translations?: TranslationLines;
 }) {
   const t = useT();
+  const line = translations?.byId.get(m.id);
+  const text =
+    line?.kind === "translated" && !line.showsOriginal ? line.text : m.text;
   if (m.system) {
     return <div className="chat-system">{m.text}</div>;
   }
@@ -120,7 +176,14 @@ function Bubble({
           <LinkCard key={i} link={a.link} />
         ),
       )}
-      {m.text && <span className="chat-text">{m.text}</span>}
+      {text && <span className="chat-text">{text}</span>}
+      {line && translations && (
+        <TranslationLine
+          line={line}
+          onToggleOriginal={() => translations.onToggleOriginal(m.id)}
+          onTryAgain={() => translations.onTryAgain(m.id)}
+        />
+      )}
       <span className="mono chat-time">{status}</span>
     </div>
   );
@@ -169,6 +232,7 @@ export function ThreadView(p: ThreadViewProps) {
               key={m.id}
               m={m}
               own={own}
+              translations={p.translations}
               status={
                 own && isReadByOther(m, p.otherLastReadAt)
                   ? t("webCoachTools:chat.read", { time })

@@ -838,6 +838,18 @@ export interface ChatToken {
   userId: string;
   token: string;
   expiresAt: string;
+  /**
+   * PER-246: the public key that proves a message's translation is ours
+   * (Ed25519, base64url). Missing or null: translation is off.
+   */
+  translationKey?: string | null;
+}
+
+/** `POST /chat/channels/:channelId/messages/:messageId/translation`. */
+export interface ChatTranslationAnswer {
+  status: "translated" | "not_needed" | "too_long";
+  /** Unchecked: `ChatTransport.checkTranslation` says whether it is ours. */
+  translation: unknown;
 }
 
 /** One coaching conversation (`GET /chat/channels`). */
