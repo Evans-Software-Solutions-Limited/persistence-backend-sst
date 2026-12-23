@@ -307,9 +307,23 @@ it("closes for a request already answered on another phone", async () => {
   expect(visible(r)).toBe(false);
 });
 
-it("survives an unreadable list of requests already shown", async () => {
-  await AsyncStorage.setItem(`together.partner-request.seen.v1:${ME}`, "{oops");
-  expect(visible(await mount())).toBe(true);
+it.each(["{oops", "{}"])(
+  "survives an unreadable list of requests already shown: %s",
+  async (kept) => {
+    await AsyncStorage.setItem(`together.partner-request.seen.v1:${ME}`, kept);
+    expect(visible(await mount())).toBe(true);
+  },
+);
+
+it("Not now holds while the app is open, even if the phone can't save it", async () => {
+  const r = await mount();
+  const full = jest
+    .spyOn(AsyncStorage, "setItem")
+    .mockRejectedValue(new Error("disk full"));
+  await act(async () => void fireEvent.press(r.getByText("Not now")));
+  await push("friend_request");
+  expect(visible(r)).toBe(false);
+  full.mockRestore();
 });
 
 it.each([
@@ -419,6 +433,12 @@ describe("my own QR open during a workout", () => {
     mockSocial.requests.mockResolvedValue(page([request()]));
     await tick();
     await setQr(r, false);
+    // Still sliding away: too late to answer, either way.
+    await act(async () => {
+      fireEvent.press(r.getByText("Accept"));
+      fireEvent.press(r.getByText("Not now"));
+    });
+    expect(mockSocial.decide).not.toHaveBeenCalled();
     await tick(SHEET_SLIDE_MS * 2);
     expect(sheets(r)).toEqual(NONE);
     expect(await AsyncStorage.getItem(SEEN)).toBeNull();
