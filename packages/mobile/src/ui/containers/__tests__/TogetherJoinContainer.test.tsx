@@ -833,6 +833,7 @@ it("an unknown hub session reports instead of joining", async () => {
 it("preserves an existing live workout and gates unpaid access", async () => {
   mockActive = { together: { sessionId: "s" } };
   const r = renderWithTheme(<TogetherJoinContainer />);
+  await act(async () => {});
   expect(r.getByText(/You already have a live session/)).toBeTruthy();
   expect(mockLobby.browse).not.toHaveBeenCalled();
   fireEvent.press(r.getByText("Back to my workout"));
