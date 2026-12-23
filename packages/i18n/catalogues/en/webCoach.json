@@ -10,6 +10,9 @@
     "label": "Your account",
     "settings": "Account settings",
     "billing": "Billing",
-    "saveFailed": "We couldn't save your language. Try again."
+    "saveFailed": "We couldn't save your language. Try again.",
+    "englishSub": "English (UK)",
+    "germanSub": "German",
+    "signOut": "Sign out"
   }
 }

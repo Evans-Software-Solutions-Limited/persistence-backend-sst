@@ -881,3 +881,6 @@ jest.mock("react-native-reanimated-carousel", () => {
   );
   return { __esModule: true, default: Carousel };
 });
+
+// The app's text, which `src/application/language.ts` brings in when it runs.
+require("@persistence/i18n/mobile");

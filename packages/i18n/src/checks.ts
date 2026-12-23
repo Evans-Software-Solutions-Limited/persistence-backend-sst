@@ -1,4 +1,4 @@
-import type { Catalogue } from "./catalogues";
+import type { Catalogue } from "./areas";
 
 /** { a: { b: "x" } } → [["a.b", "x"]]. */
 export function flatten(catalogue: Catalogue, prefix = ""): [string, string][] {
@@ -15,15 +15,39 @@ const placeholders = (text: string) =>
     .sort()
     .join(", ");
 
-/** Everything that would show a person a gap, a wrong value or a raw key. */
+const ENGLISH_FORMS = ["one", "other"];
+const PLURAL = /^(.*)_(zero|one|two|few|many|other)$/;
+
+/**
+ * Everything that would show a person a gap, a wrong value or a raw key.
+ * `forms` are the plural forms the language has, from `PLURALS`.
+ */
 export function catalogueProblems(
   english: Catalogue,
   translated: Catalogue,
+  forms: readonly string[] = ENGLISH_FORMS,
 ): string[] {
   const problems: string[] = [];
   const source = new Map(flatten(english));
   const target = new Map(flatten(translated));
+  const expected = new Map<string, string>();
   for (const [key, text] of source) {
+    const [, base, form] = PLURAL.exec(key) ?? [];
+    if (base === undefined) {
+      expected.set(key, text);
+      continue;
+    }
+    for (const needed of ENGLISH_FORMS)
+      if (!source.has(`${base}_${needed}`))
+        problems.push(`${base}_${needed}: missing from the English`);
+    if (forms.includes(form!)) expected.set(key, text);
+    // The forms English doesn't have say what its plural says.
+    if (form === "other")
+      for (const extra of forms)
+        if (!ENGLISH_FORMS.includes(extra))
+          expected.set(`${base}_${extra}`, text);
+  }
+  for (const [key, text] of expected) {
     const translation = target.get(key);
     if (translation === undefined) {
       problems.push(`${key}: not translated`);
@@ -34,13 +58,10 @@ export function catalogueProblems(
         `${key}: placeholders differ (${placeholders(text) || "none"} / ${placeholders(translation) || "none"})`,
       );
     }
-    const other = key.replace(/_one$/, "_other");
-    if (other !== key && !source.has(other)) problems.push(`${other}: missing`);
-    const one = key.replace(/_other$/, "_one");
-    if (one !== key && !source.has(one)) problems.push(`${one}: missing`);
   }
   for (const key of target.keys()) {
-    if (!source.has(key)) problems.push(`${key}: not in the English catalogue`);
+    if (!expected.has(key))
+      problems.push(`${key}: not in the English catalogue`);
   }
   return problems;
 }

@@ -86,7 +86,7 @@ function LanguageLinks() {
           className="footer-linkbtn"
           lang={language}
           aria-pressed={language === selected}
-          onClick={() => showLanguage(language)}
+          onClick={() => void showLanguage(language)}
         >
           {t(`language.${language}`)}
         </button>

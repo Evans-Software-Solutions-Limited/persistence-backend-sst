@@ -1,3 +1,4 @@
+import "@persistence/i18n/web-coach";
 import type { ComponentType } from "react";
 import { Navigate, Route, Routes, useParams } from "react-router";
 import { CalendarContainer } from "./calendar/CalendarContainer";

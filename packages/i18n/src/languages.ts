@@ -10,6 +10,12 @@ export const DEFAULT_LANGUAGE: Language = "en";
 
 const LOCALES: Record<Language, string> = { en: "en-GB", de: "de-DE" };
 
+/** Every language but English, which is always loaded as the fallback. */
+export type OtherLanguage = Exclude<Language, "en">;
+export const OTHER_LANGUAGES = SUPPORTED_LANGUAGES.filter(
+  (language): language is OtherLanguage => language !== "en",
+);
+
 /** The BCP 47 locale that `Intl` formats a language with. */
 export function localeOf(language: Language): string {
   return LOCALES[language];

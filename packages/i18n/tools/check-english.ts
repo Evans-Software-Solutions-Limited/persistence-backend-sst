@@ -9,7 +9,7 @@
 import { execFileSync } from "node:child_process";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
-import { NAMESPACES } from "../src/catalogues";
+import { NAMESPACES } from "../src/areas";
 import { flatten } from "../src/checks";
 import { englishChanges } from "./englishChanges";
 
