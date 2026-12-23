@@ -1,6 +1,7 @@
 import type {
   AttendeeStatus,
   CalendarFormDue,
+  CoachCalendarCache,
   CoachCalendarRange,
   CoachSession,
   CoachSessionPatch,
@@ -241,6 +242,25 @@ export function rangeCovers(
     new Date(range.from).getTime() <= from.getTime() &&
     new Date(range.to).getTime() >= to.getTime()
   );
+}
+
+/**
+ * What the phone holds for `[from, to)`, or null when neither the weeks last
+ * browsed nor the weeks around today cover all of it.
+ */
+export function cachedRange(
+  cache: CoachCalendarCache | null,
+  from: Date,
+  to: Date,
+): CoachCalendarRange | null {
+  if (!cache) return null;
+  const { sessions, formsDue, asOf } = cache;
+  const span = [cache, cache.today].find((s) =>
+    rangeCovers(s ?? null, from, to),
+  );
+  return span
+    ? { from: span.from, to: span.to, sessions, formsDue, asOf }
+    : null;
 }
 
 // ── Sessions ─────────────────────────────────────────────────────────────────

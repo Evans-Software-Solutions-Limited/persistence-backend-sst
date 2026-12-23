@@ -1583,15 +1583,24 @@ export async function processSyncQueue(
         }
       }
 
-      // PER-144: a queued session create or edit synced. Its server copies
-      // replace the phone's and later queued edits move to the new
-      // revision. Non-fatal: the request already succeeded.
-      if (
-        entry.entityType === COACH_SESSION_ENTITY &&
-        entry.method !== "DELETE"
-      ) {
+      // PER-144: a queued session write synced. Its server copies replace the
+      // phone's and later queued edits move to the new revision. A cancel, or
+      // an answer that can't be read, still settles its note (PER-247), so a
+      // noted row missing from the queue can only have been discarded.
+      // Non-fatal: the request already succeeded.
+      if (entry.entityType === COACH_SESSION_ENTITY) {
         try {
-          applyCoachSessionSyncSuccess(storage, entry, await response.json());
+          let body: unknown = null;
+          if (entry.method !== "DELETE") {
+            body = await response.json().catch((err: unknown) => {
+              console.warn(
+                "[sync] coach session write succeeded but its answer couldn't be read; the next read reconciles:",
+                err,
+              );
+              return null;
+            });
+          }
+          applyCoachSessionSyncSuccess(storage, entry, body);
         } catch (err) {
           console.warn(
             "[sync] coach session write succeeded but response capture failed; the next read reconciles:",
