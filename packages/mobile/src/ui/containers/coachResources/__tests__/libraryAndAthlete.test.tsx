@@ -393,8 +393,13 @@ describe("Athlete resources (Coach tab)", () => {
   it("empty and loading states", async () => {
     const h = setupCoachForms();
     const view = h.render(<Harness />);
-    expect(view.getByTestId("coach-tab-resources-loading")).toBeTruthy();
+    // The P loader, named for screen readers, with no text of its own.
+    expect(
+      view.getByRole("progressbar", { name: "Loading resources" }),
+    ).toBeTruthy();
+    expect(view.queryByText(/Loading/)).toBeNull();
     await waitFor(() => view.getByTestId("coach-tab-resources-empty"));
+    expect(view.queryByRole("progressbar")).toBeNull();
   });
 
   it("an expired file link is fetched again before opening", async () => {
