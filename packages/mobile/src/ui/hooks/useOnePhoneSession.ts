@@ -34,6 +34,18 @@ export function useOnePhoneLive(
   };
 }
 
+/**
+ * Whether the open workout is a one-phone workout, read now rather than at the
+ * last render. False until this account's record has been read.
+ */
+export function isOnePhoneWorkout(
+  userId: string,
+  open: Pick<WorkoutSession, "id"> | null,
+): boolean {
+  const { userId: owner, live } = useOnePhoneSessionStore.getState();
+  return !!open && owner === userId && live?.localSessionId === open.id;
+}
+
 /** The partners a finished workout was logged for, by when it started. */
 export function useOnePhoneSent(
   userId: string | null,
