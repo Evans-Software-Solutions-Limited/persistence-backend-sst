@@ -2,7 +2,11 @@ import type { StoragePort } from "@/domain/ports/storage.port";
 import { isAutoResolvableSyncEntry } from "@/domain/ports/sync.types";
 
 /** Profile choices whose last answer must be the last to reach the account. */
-const ORDERED = ["showTemplateWorkouts", "nutritionMarket"] as const;
+const ORDERED = [
+  "showTemplateWorkouts",
+  "language",
+  "nutritionMarket",
+] as const;
 export type OrderedPreference = (typeof ORDERED)[number];
 
 function parsed(payload: string): Record<string, unknown> | null {

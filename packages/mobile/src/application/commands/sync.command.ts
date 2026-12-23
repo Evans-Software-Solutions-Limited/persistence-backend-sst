@@ -778,7 +778,7 @@ export function isMutationEligible(
   const choices = orderedPreferences(entry.payload);
   if (choices.length === 0) return true;
 
-  // A template-visibility or food-market PATCH is ordered intent: an older OFF
+  // A template-visibility, language or food-market PATCH is ordered intent: an older OFF
   // must never arrive after a newer ON (or vice versa). Concurrent drains claim
   // different rows, so a per-row claim alone cannot preserve that order.
   return !storage

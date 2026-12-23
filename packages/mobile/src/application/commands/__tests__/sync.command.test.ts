@@ -165,35 +165,37 @@ describe("processSyncQueue", () => {
     ]);
   });
 
-  it("never lets an older food market arrive after a newer one (PER-246)", async () => {
-    const choose = (nutritionMarket: "de-DE" | "en-GB") =>
-      updateProfileCommand({ storage, userId: "user-1" }, { nutritionMarket });
-    let failOlder!: (response: unknown) => void;
-    mockFetch.mockImplementationOnce(
-      () => new Promise((resolve) => (failOlder = resolve)),
-    );
-    choose("de-DE");
-    const older = processSyncQueue(storage, auth, "https://api.test");
-    for (let i = 0; i < 10 && mockFetch.mock.calls.length === 0; i++)
-      await Promise.resolve();
+  it.each([
+    ["food market", { nutritionMarket: "de-DE" }, { nutritionMarket: "en-GB" }],
+    ["language", { language: "de" }, { language: "en" }],
+  ] as const)(
+    "never lets an older %s arrive after a newer one (PER-246)",
+    async (_, first, second) => {
+      const choose = (patch: typeof first | typeof second) =>
+        updateProfileCommand({ storage, userId: "user-1" }, patch);
+      let failOlder!: (response: unknown) => void;
+      mockFetch.mockImplementationOnce(
+        () => new Promise((resolve) => (failOlder = resolve)),
+      );
+      choose(first);
+      const older = processSyncQueue(storage, auth, "https://api.test");
+      for (let i = 0; i < 10 && mockFetch.mock.calls.length === 0; i++)
+        await Promise.resolve();
 
-    // Picked while Germany is on its way; the app's other drain runs at once.
-    choose("en-GB");
-    await processSyncQueue(storage, auth, "https://api.test");
-    expect(mockFetch).toHaveBeenCalledTimes(1);
+      // Picked while the first is on its way; the app's other drain runs at once.
+      choose(second);
+      await processSyncQueue(storage, auth, "https://api.test");
+      expect(mockFetch).toHaveBeenCalledTimes(1);
 
-    failOlder({ ok: false, status: 500, text: async () => "slow" });
-    await older;
-    mockFetch.mockResolvedValue({ ok: true });
-    await processSyncQueue(storage, auth, "https://api.test", AFTER_BACKOFF);
-    expect(
-      mockFetch.mock.calls.map((call) => JSON.parse(call[1].body)),
-    ).toEqual([
-      { nutritionMarket: "de-DE" },
-      { nutritionMarket: "de-DE" },
-      { nutritionMarket: "en-GB" },
-    ]);
-  });
+      failOlder({ ok: false, status: 500, text: async () => "slow" });
+      await older;
+      mockFetch.mockResolvedValue({ ok: true });
+      await processSyncQueue(storage, auth, "https://api.test", AFTER_BACKOFF);
+      expect(
+        mockFetch.mock.calls.map((call) => JSON.parse(call[1].body)),
+      ).toEqual([first, first, second]);
+    },
+  );
 
   it("doesn't hold a food market back for an unrelated profile choice", async () => {
     for (const payload of [
