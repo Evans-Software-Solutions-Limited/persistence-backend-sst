@@ -1,4 +1,4 @@
-import { setCurrentLanguage } from "@persistence/i18n";
+import { setCurrentLanguage, t } from "@persistence/i18n";
 import React from "react";
 import { act, fireEvent, waitFor, within } from "@testing-library/react-native";
 import {
@@ -497,6 +497,13 @@ describe.each([
 ] as const)(
   "the language changes from %s to %s while reviewing (PER-246)",
   (from, to, before, after) => {
+    /** What the weight cell is called in the language on screen. */
+    const weightLabel = () =>
+      t("together:review.weightLabel", {
+        exercise: "Back Squat",
+        number: 1,
+        unit: "kg",
+      });
     afterEach(() => act(async () => setCurrentLanguage("en")));
 
     it("saves an untouched weight exactly, and marks only what was edited", async () => {
@@ -508,13 +515,17 @@ describe.each([
       sent.weightKg = 1.125;
       mockApi!.read.mockResolvedValue(ok(detail));
       const r = await open();
-      const weight = () => r.getByLabelText("Back Squat, set 1, kg");
+      const weight = () => r.getByLabelText(weightLabel());
       expect(weight().props.value).toBe(before);
       await act(async () => setCurrentLanguage(to));
       expect(weight().props.value).toBe(after);
-      expect(r.queryByText("Edited by you")).toBeNull();
-      await type(r, "Back Squat, set 2, reps", "7");
-      expect(r.getAllByText("Edited by you")).toHaveLength(1);
+      expect(r.queryByText(t("together:review.edited"))).toBeNull();
+      await type(
+        r,
+        t("together:review.repsLabel", { exercise: "Back Squat", number: 2 }),
+        "7",
+      );
+      expect(r.getAllByText(t("together:review.edited"))).toHaveLength(1);
       await press(r, "sent-workout-save");
       const sets = mockApi!.accept.mock.calls[0][2].execution.exercises.flatMap(
         (e) => e.sets,
@@ -526,10 +537,10 @@ describe.each([
     it("keeps a corrected weight, still marked as edited", async () => {
       setCurrentLanguage(from);
       const r = await open();
-      await type(r, "Back Squat, set 1, kg", before);
+      await type(r, weightLabel(), before);
       await act(async () => setCurrentLanguage(to));
-      expect(r.getByLabelText("Back Squat, set 1, kg").props.value).toBe(after);
-      expect(r.getAllByText("Edited by you")).toHaveLength(1);
+      expect(r.getByLabelText(weightLabel()).props.value).toBe(after);
+      expect(r.getAllByText(t("together:review.edited"))).toHaveLength(1);
       await press(r, "sent-workout-save");
       const sets = mockApi!.accept.mock.calls[0][2].execution.exercises.flatMap(
         (e) => e.sets,

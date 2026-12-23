@@ -22,6 +22,7 @@ import {
 } from "@/ui/presenters/TogetherRecoveryPresenter";
 import type { TogetherWorkoutReview } from "@/domain/ports/togetherWorkout.port";
 import type { TogetherCloudState } from "@/domain/ports/togetherCloud.port";
+import { useT } from "@/ui/hooks/useT";
 const EMPTY: TogetherCloudState = {
   phase: "idle" as const,
   requests: [],
@@ -29,6 +30,7 @@ const EMPTY: TogetherCloudState = {
   pendingCount: 0,
 };
 export function TogetherCloudRecoveryContainer() {
+  const t = useT();
   const { togetherCloud: cloud, storage } = useAdapters();
   const { session: auth } = useAuth();
   // PER-98: reviewed sets are shown in the athlete's weight unit.
@@ -80,8 +82,8 @@ export function TogetherCloudRecoveryContainer() {
         if (current())
           setError(
             e instanceof Error
-              ? `Could not save this review (${e.message}). Your own workout remains on this device.`
-              : "Could not save this review. Your workout remains on this device.",
+              ? t("together:recovery.saveFailedCode", { code: e.message })
+              : t("together:recovery.saveFailed"),
           );
       })
       .finally(() => {
@@ -175,17 +177,12 @@ export function TogetherCloudRecoveryContainer() {
         <View gap={16}>
           {params.mode === "finish_all" && (
             <Text fontFamily="$body" color="$text2">
-              End for everyone saves only the work already acknowledged by the
-              server. Unsent work remains on each athlete’s phone for their own
-              review.
+              {t("together:recovery.endAll")}
             </Text>
           )}
           {state.pendingCount > 0 && (
             <Text fontFamily="$body" color="$text2">
-              {state.pendingCount}{" "}
-              {state.pendingCount === 1 ? "change is" : "changes are"} still
-              waiting to sync. Review must account for your local work before
-              finishing.
+              {t("together:recovery.pending", { count: state.pendingCount })}
             </Text>
           )}
           {valid && !state.snapshot ? (
@@ -217,15 +214,11 @@ export function TogetherCloudRecoveryContainer() {
           ) : (
             <TogetherRecoveryPresenter
               weightUnit={weightUnit}
-              name={draft?.name ?? "My workout"}
+              name={draft?.name ?? t("together:myWorkout")}
               available={valid}
               review={review}
               busy={busy}
-              error={
-                valid
-                  ? error
-                  : "This account’s cloud workout is unavailable. Your saved local work has not been deleted."
-              }
+              error={valid ? error : t("together:recovery.cloudUnavailable")}
               exerciseNames={Object.fromEntries(
                 draft?.exercises.map((e) => [e.exerciseId, e.exerciseName]) ??
                   [],

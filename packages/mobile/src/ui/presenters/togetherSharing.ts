@@ -14,6 +14,7 @@ import type { TogetherSharingConsent } from "@/domain/ports/togetherShared.port"
 import type { TogetherAvatarTone } from "./TogetherAthleteAvatar";
 import { TOGETHER_PARTNER_TONES } from "./TogetherAthleteAvatar";
 import { listNames } from "./summaryFormat";
+import { t } from "@persistence/i18n";
 
 export type SharingKey = "numbers" | "previous" | "logging";
 
@@ -142,24 +143,20 @@ export function refusalFor(change: SharingChange): SharingRefusal {
     : { key: change.key, wanted: change.value };
 }
 
-const REFUSED_NAME: Record<SharingKey, string> = {
-  numbers: "your numbers",
-  previous: "previous values",
-  logging: "fill-in",
-};
-
 /** Canvas phone 3: "Couldn't turn on fill-in. The session didn't accept it, so it's switched back off." */
 export function refusedCopy(r: SharingRefusal) {
-  return `Couldn’t turn ${r.wanted ? "on" : "off"} ${REFUSED_NAME[r.key]}. The session didn’t accept it, so it’s switched back ${r.wanted ? "off" : "on"}.`;
+  return t(`together:refused.${r.key}.${r.wanted ? "on" : "off"}`);
 }
 
 /** The live card's Previous values line. */
 export function previousSummary(state: TogetherSharingState) {
   const picked = state.recipients.filter((r) => r.on);
-  if (!picked.length) return "Off";
+  if (!picked.length) return t("together:sharing.off");
   if (picked.length === state.recipients.length)
-    return "Everyone in the session";
-  return `To ${listNames(picked.map((r) => r.name))}`;
+    return t("together:sharing.everyone");
+  return t("together:sharing.to", {
+    names: listNames(picked.map((r) => r.name)),
+  });
 }
 
 // ── Nearby: one grant per recipient ──

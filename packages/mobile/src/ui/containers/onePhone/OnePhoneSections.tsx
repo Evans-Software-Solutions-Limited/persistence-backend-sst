@@ -12,6 +12,7 @@ import {
   HubNoneWaiting,
   HubWaitingWorkouts,
 } from "@/ui/presenters/onePhone/WaitingWorkouts";
+import { t } from "@persistence/i18n";
 
 /**
  * The one-phone sections that sit inside other screens, and the two pages
@@ -20,8 +21,7 @@ import {
  */
 const openReview = (id: string) =>
   router.push(`/(app)/together/sent-workouts/${id}` as never);
-const COULD_NOT_LOAD =
-  "Could not load this. Check your connection and try again.";
+const couldNotLoad = () => t("together:error.load");
 
 /** Top of the Together page; nothing when none wait. */
 export function HubWaitingSection() {
@@ -61,7 +61,7 @@ export function OnePhoneSettings() {
       mutedCount={settings?.muted.length ?? 0}
       busy={sharing.busy}
       notice={
-        sharing.notice || (sharing.failed && !settings ? COULD_NOT_LOAD : "")
+        sharing.notice || (sharing.failed && !settings ? couldNotLoad() : "")
       }
       onPartnersCanLog={sharing.setPartnersCanLog}
       onPreviousNumbers={() =>
@@ -79,7 +79,7 @@ export function PreviousNumbersContainer() {
       busy={sharing.busy}
       notice={
         sharing.notice ||
-        (sharing.failed && !sharing.permissions ? COULD_NOT_LOAD : "")
+        (sharing.failed && !sharing.permissions ? couldNotLoad() : "")
       }
       onChange={sharing.setPreviousNumbers}
       onBack={() => router.back()}
@@ -94,7 +94,7 @@ export function MutedPartnersContainer() {
       busy={sharing.busy}
       notice={
         sharing.notice ||
-        (sharing.failed && !sharing.settings ? COULD_NOT_LOAD : "")
+        (sharing.failed && !sharing.settings ? couldNotLoad() : "")
       }
       onUnmute={(person) => sharing.setMuted(person, false)}
       onBack={() => router.back()}

@@ -16,6 +16,7 @@ import { requestHash } from "./security/identity";
 import { uuid } from "./security/schema";
 import type { LocalCommand } from "./localStore";
 import { recoveryCandidate, recoveryResult } from "./recoverySchema";
+import { omission } from "@/domain/services/togetherOmissions";
 
 export interface WorkoutRecoveryOptions {
   api: TogetherRecoveryApi;
@@ -62,22 +63,17 @@ const unwrap = <T>(
 };
 function omissions(c: Checkpoint): string[] {
   const values: string[] = [];
-  if (c.error)
-    values.push(
-      "Changes made after sharing paused are not included. This review contains the original supported plan and its recorded sets; your full changed workout stays active on this device for personal continuation.",
-    );
+  if (c.error) values.push(omission("afterPause"));
   if (c.snapshot.notes || c.snapshot.exercises.some((e) => e.notes))
-    values.push("Workout and exercise notes stay on this device.");
+    values.push(omission("notes"));
   if (
     c.snapshot.exercises.some((e) =>
       e.sets.some((s) => s.reps === null || s.weightKg === null),
     )
   )
-    values.push(
-      "Unfinished sets stay on this device and are not included in this result.",
-    );
+    values.push(omission("unfinished"));
   if (c.snapshot.locationName || c.snapshot.activityEnvironment)
-    values.push("Workout location details stay on this device.");
+    values.push(omission("location"));
   return values;
 }
 function checked(

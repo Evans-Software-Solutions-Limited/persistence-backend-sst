@@ -16,16 +16,19 @@ import {
   type SharingRefusal,
   type TogetherSharingState,
 } from "./togetherSharing";
-
-export const NOBODY_YET =
-  "Nobody else is here yet. Everyone who joins starts with your defaults.";
+import { useT } from "@/ui/hooks/useT";
+import { t } from "@persistence/i18n";
 
 const SUB = {
-  numbers:
-    "Off: partners see your progress through the plan, not weights or reps.",
-  previous:
-    "On by default. Partners see your last numbers in your Prev column, blank where you have none.",
-  logging: "Anyone here could log on your record. Turn it off at any time.",
+  get numbers() {
+    return t("together:sharing.numbersDetail");
+  },
+  get previous() {
+    return t("together:sharing.previousDetail");
+  },
+  get logging() {
+    return t("together:sharing.fillInDetail");
+  },
 };
 
 function Row(p: {
@@ -66,11 +69,14 @@ function Row(p: {
 
 /** A previous-values recipient: avatar in their strip colour, then their name. */
 function Chip(p: { person: SharingPerson; on: boolean; onPress(): void }) {
+  const t = useT();
   return (
     <Pressable
       accessibilityRole="checkbox"
       accessibilityState={{ checked: p.on }}
-      accessibilityLabel={`Share previous values with ${p.person.name}`}
+      accessibilityLabel={t("together:sharing.previousWith", {
+        name: p.person.name,
+      })}
       hitSlop={{ top: 4, bottom: 4 }}
       onPress={p.onPress}
       testID={`together-sharing-chip-${p.person.userId}`}
@@ -116,14 +122,16 @@ export function TogetherSharingRows(p: {
   onChange(change: SharingChange): void;
   variant: "sheet" | "card";
 }) {
+  const t = useT();
   const sheet = p.variant === "sheet";
-  const label = (text: string) => (sheet ? text : `${text} in this session`);
+  const label = (text: string) =>
+    sheet ? text : t("together:sharing.inSession", { what: text });
   // Nobody to share with yet: switches would have nothing to grant.
   if (p.state.alone)
     return (
       <View paddingVertical={12} testID="together-sharing-nobody">
         <Text fontFamily="$body" fontSize={12} lineHeight={17} color="$text3">
-          {NOBODY_YET}
+          {t("together:sharing.nobody")}
         </Text>
       </View>
     );
@@ -133,23 +141,23 @@ export function TogetherSharingRows(p: {
   return (
     <>
       <Row
-        title="Show my numbers"
+        title={t("together:sharing.numbers")}
         detail={sheet ? SUB.numbers : undefined}
         first
       >
         <TogetherSwitch
-          accessibilityLabel={label("Show my numbers")}
+          accessibilityLabel={label(t("together:sharing.numbers"))}
           value={p.state.numbers}
           disabled={locked(p.state.numbers)}
           onValueChange={(value) => p.onChange({ key: "numbers", value })}
         />
       </Row>
       <Row
-        title="Share previous values"
+        title={t("together:sharing.previous")}
         detail={sheet ? SUB.previous : previousSummary(p.state)}
       >
         <TogetherSwitch
-          accessibilityLabel={label("Share previous values")}
+          accessibilityLabel={label(t("together:sharing.previous"))}
           value={p.state.previous}
           disabled={locked(p.state.previous)}
           onValueChange={(value) => p.onChange({ key: "previous", value })}
@@ -168,11 +176,11 @@ export function TogetherSharingRows(p: {
         </View>
       )}
       <Row
-        title="Let others fill in my sets"
+        title={t("together:sharing.fillIn")}
         detail={sheet ? SUB.logging : undefined}
       >
         <TogetherSwitch
-          accessibilityLabel={label("Let others fill in my sets")}
+          accessibilityLabel={label(t("together:sharing.fillIn"))}
           value={p.state.logging}
           onValueChange={(value) => p.onChange({ key: "logging", value })}
         />
@@ -237,6 +245,7 @@ export function TogetherSharingPresenter(p: {
   onRemove?(userId: string): void;
   onDone(): void;
 }) {
+  const t = useT();
   return (
     <BottomSheet
       visible={p.visible}
@@ -256,15 +265,15 @@ export function TogetherSharingPresenter(p: {
             color="$text"
             accessibilityRole="header"
           >
-            Together settings
+            {t("together:settings.title")}
           </Text>
           <Text fontFamily="$body" fontSize={12} lineHeight={17} color="$text3">
-            This session only. Defaults live in Train › Together › Settings.
+            {t("together:sharing.thisSession")}
           </Text>
         </View>
         {p.state ? (
           <>
-            <TogetherEyebrow>What you share</TogetherEyebrow>
+            <TogetherEyebrow>{t("together:sharing.what")}</TogetherEyebrow>
             <Card padX={14} padY={4}>
               <TogetherSharingRows
                 state={p.state}
@@ -277,7 +286,9 @@ export function TogetherSharingPresenter(p: {
             )}
             {p.audience && (
               <>
-                <TogetherEyebrow>Who can join</TogetherEyebrow>
+                <TogetherEyebrow>
+                  {t("together:audience.title")}
+                </TogetherEyebrow>
                 <TogetherAudienceSegment
                   value={p.audience.value}
                   online={p.audience.online}
@@ -294,9 +305,11 @@ export function TogetherSharingPresenter(p: {
                       variant="quiet"
                       size="md"
                       onPress={() => p.onRemove!(person.userId)}
-                      accessibilityLabel={`Remove ${person.name} from the session`}
+                      accessibilityLabel={t("together:sharing.removeName", {
+                        name: person.name,
+                      })}
                     >
-                      Remove
+                      {t("together:remove")}
                     </TogetherBtn>
                   </Row>
                 ))}
@@ -305,12 +318,12 @@ export function TogetherSharingPresenter(p: {
           </>
         ) : (
           <Text fontFamily="$body" fontSize={14} lineHeight={20} color="$text2">
-            Sharing has ended. Your own workout carries on here.
+            {t("together:sharing.ended")}
           </Text>
         )}
         <View marginTop={4}>
           <TogetherBtn onPress={p.onDone} testID="together-sharing-done">
-            Done
+            {t("done")}
           </TogetherBtn>
         </View>
       </View>

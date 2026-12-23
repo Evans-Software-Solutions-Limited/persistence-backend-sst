@@ -5,6 +5,8 @@ import { listNames } from "./summaryFormat";
 import { TogetherBtn } from "./TogetherBtn";
 import { TogetherPill } from "./TogetherPill";
 import type { WorkoutSession } from "@/domain/models/session";
+import { useT } from "@/ui/hooks/useT";
+import { t } from "@persistence/i18n";
 
 /** Completed sets: a session starts with an empty row per planned set. */
 export function loggedSets(workout: WorkoutSession | null | undefined) {
@@ -16,16 +18,18 @@ export function loggedSets(workout: WorkoutSession | null | undefined) {
   );
 }
 /** Row 3's toast after leaving: "You left Brad’s session. Your 6 sets are here." */
-export function leftCopy(hostName: string, logged: number) {
-  return `You left ${hostName}’s session. ${
-    logged
-      ? `Your ${logged} ${logged === 1 ? "set is" : "sets are"} here.`
-      : "Your workout carries on."
-  }`;
+export function leftCopy(hostName: string | undefined, logged: number) {
+  const left = hostName
+    ? t("together:leave.left", { name: hostName })
+    : t("together:leave.leftHost");
+  const kept = logged
+    ? t("together:leave.setsHere", { count: logged })
+    : t("together:leave.carriesOn");
+  return `${left} ${kept}`;
 }
-export const ENDED_COPY = "Live session ended. Your workout carries on.";
+export const endedCopy = () => t("together:leave.ended");
 export const hostEndedCopy = (hostName: string) =>
-  `${hostName} ended the live session. Your workout carries on.`;
+  t("together:leave.hostEnded", { name: hostName });
 /**
  * The leave warning's count and names, from the partner outbox. Only
  * partners still in the session count: a set typed for someone who has
@@ -40,8 +44,7 @@ export function unsentFor(
   const count = here.reduce((n, r) => n + r.count, 0);
   return count ? { count, names: here.map((r) => name(r.ownerId)) } : null;
 }
-export const LEAVE_FAILED_COPY =
-  "Could not leave the session. Your workout is safe. Try again.";
+export const leaveFailedCopy = () => t("together:leave.failed");
 
 /** Sets typed into partners' workouts that have not reached them. */
 export type TogetherUnsent = { count: number; names: readonly string[] };
@@ -54,8 +57,8 @@ export type TogetherUnsent = { count: number; names: readonly string[] };
 export function TogetherLeaveSheet(p: {
   visible: boolean;
   role: "host" | "guest";
-  /** The host, for a guest's title. */
-  hostName: string;
+  /** The host, for a guest's title; undefined while no name has arrived. */
+  hostName?: string;
   /** Everyone else in the session, for a guest's sentence. */
   others: readonly string[];
   /** Your completed sets. */
@@ -65,18 +68,28 @@ export function TogetherLeaveSheet(p: {
   onStay(): void;
   onConfirm(): void;
 }) {
+  const t = useT();
   const host = p.role === "host";
   const title = host
-    ? "End the live session?"
-    : `Leave ${p.hostName}’s session?`;
-  const sets = `${p.loggedSets} logged ${p.loggedSets === 1 ? "set" : "sets"}`;
+    ? t("together:leave.endTitle")
+    : p.hostName
+      ? t("together:leave.title", { name: p.hostName })
+      : t("together:leave.titleHost");
   const body = host
-    ? "Everyone keeps their own workout and carries on solo. Nobody new can join."
-    : `Your workout carries on here${p.loggedSets ? ` with your ${sets}` : ""}.${
+    ? t("together:leave.endBody")
+    : [
+        p.loggedSets
+          ? t("together:leave.bodySets", { count: p.loggedSets })
+          : t("together:leave.body"),
         p.others.length
-          ? ` ${listNames(p.others)} ${p.others.length === 1 ? "keeps" : "keep"} training.`
-          : ""
-      }`;
+          ? t("together:leave.others", {
+              count: p.others.length,
+              names: listNames(p.others),
+            })
+          : "",
+      ]
+        .filter(Boolean)
+        .join(" ");
   const unsent = p.unsent?.count ? p.unsent : null;
   return (
     <BottomSheet
@@ -111,7 +124,7 @@ export function TogetherLeaveSheet(p: {
           </View>
           <TogetherPill
             onPress={p.onStay}
-            accessibilityLabel="Close"
+            accessibilityLabel={t("close")}
             icon={<IconX {...iconDefaults({ size: 16 })} />}
           />
         </View>
@@ -143,11 +156,12 @@ export function TogetherLeaveSheet(p: {
               lineHeight={17}
               color="$text2"
             >
-              {`${unsent.count} ${unsent.count === 1 ? "set hasn’t" : "sets haven’t"} reached ${listNames(
-                unsent.names,
-              )} yet. If you ${host ? "end" : "leave"} now, ${
-                unsent.count === 1 ? "it" : "they"
-              } won’t be sent.`}
+              {t(
+                host
+                  ? "together:leave.unsentEnd"
+                  : "together:leave.unsentLeave",
+                { count: unsent.count, names: listNames(unsent.names) },
+              )}
             </Text>
           </View>
         )}
@@ -158,7 +172,7 @@ export function TogetherLeaveSheet(p: {
               onPress={p.onStay}
               testID="together-leave-stay"
             >
-              {host ? "Keep it live" : "Stay"}
+              {host ? t("together:leave.keep") : t("together:leave.stay")}
             </TogetherBtn>
           </View>
           <View flex={1.4}>
@@ -168,7 +182,7 @@ export function TogetherLeaveSheet(p: {
               disabled={p.busy}
               testID="together-leave-confirm"
             >
-              {host ? "End session" : "Leave"}
+              {host ? t("together:leave.end") : t("together:leave.action")}
             </TogetherBtn>
           </View>
         </View>

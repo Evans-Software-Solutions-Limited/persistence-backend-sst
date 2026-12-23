@@ -42,8 +42,8 @@ import {
   SavedResult,
 } from "@/ui/presenters/onePhone/SentWorkoutResults";
 import { TogetherBtn } from "@/ui/presenters/TogetherBtn";
+import { useT } from "@/ui/hooks/useT";
 
-const TRY_AGAIN = "Check your connection and try again.";
 type Waiting = SentWorkout & { workout: NonNullable<SentWorkout["workout"]> };
 type Ending = "offer" | "saved" | "not_saved" | "expired" | "gone";
 type Read =
@@ -78,6 +78,7 @@ function SentWorkoutLoader(p: {
   userId: string;
   api: OnePhoneApi;
 }) {
+  const t = useT();
   const { id, userId, api } = p;
   const [state, setState] = useState<Read>({ kind: "loading" });
   const profile = useProfilePage();
@@ -121,15 +122,15 @@ function SentWorkoutLoader(p: {
       <ScreenShell
         template="pushed"
         onBack={goBack}
-        backLabel="Back to Together"
+        backLabel={t("together:back.together")}
         testID="sent-workout-loading"
       >
         <ScrollView contentContainerStyle={{ padding: 20, gap: 14 }}>
           {state.kind === "loading" ? (
-            <Small>Loading…</Small>
+            <Small>{t("loadingEllipsis")}</Small>
           ) : (
             <View gap={14}>
-              <Notice>{`Could not load this workout. ${TRY_AGAIN}`}</Notice>
+              <Notice>{t("together:review.error.load")}</Notice>
               <TogetherBtn
                 variant="quiet"
                 size="md"
@@ -138,7 +139,7 @@ function SentWorkoutLoader(p: {
                   void load();
                 }}
               >
-                Try again
+                {t("tryAgain")}
               </TogetherBtn>
             </View>
           )}
@@ -164,6 +165,7 @@ function SentWorkoutReview(p: {
   unit: WeightUnit;
   reload(): Promise<void>;
 }) {
+  const t = useT();
   const { id, userId, api, detail, unit, reload } = p;
   const { storage } = useAdapters();
   const gate = useTogetherGate();
@@ -256,7 +258,7 @@ function SentWorkoutReview(p: {
         setRefused(true);
         return true;
       case "EMPTY_WORKOUT":
-        setNotice("There are no completed sets to save.");
+        setNotice(t("together:review.noSets"));
         return true;
       default:
         return false;
@@ -283,7 +285,7 @@ function SentWorkoutReview(p: {
       }
       storage.invalidateDashboard(userId);
       finish(result.value.offerPreviousNumbers ? "offer" : "saved");
-    }, `Could not save this workout. Your changes are still here. ${TRY_AGAIN}`);
+    }, t("together:review.error.save"));
   const submit = () => {
     setNotice("");
     void form.handleSubmit((values) => {
@@ -301,7 +303,7 @@ function SentWorkoutReview(p: {
         throw new Error(result.error.code);
       }
       finish("not_saved");
-    }, `Could not confirm that. ${TRY_AGAIN}`);
+    }, t("together:review.error.confirm"));
   const leaveAfterSave = useLeaveAfterSave();
   const showNumbers = () =>
     run(async () => {
@@ -315,7 +317,7 @@ function SentWorkoutReview(p: {
         if (!result.ok) throw new Error(result.error.code);
       }
       leaveAfterSave(openTogether);
-    }, `Could not change that. ${TRY_AGAIN}`);
+    }, t("together:error.change"));
 
   const result = {
     workoutName: detail.workoutName,

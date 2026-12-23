@@ -10,7 +10,7 @@ import {
 import { act, fireEvent, waitFor, within } from "@testing-library/react-native";
 import { renderWithTheme, settle } from "../../../../__tests__/test-utils";
 import {
-  ONLINE_START_FAILED_COPY,
+  onlineStartFailedCopy,
   TogetherLobbyContainer,
   liveStatus,
   startRowDetail,
@@ -2577,7 +2577,7 @@ describe("Nearby off: Start is one tap to an Online session (Brad, 13 Dec)", () 
     const r = mountShared(h, { cloud: {} as TogetherCloudPort });
     fireEvent.press(r.getByText("Start"));
     await waitFor(() =>
-      expect(r.getByText(ONLINE_START_FAILED_COPY)).toBeTruthy(),
+      expect(r.getByText(onlineStartFailedCopy())).toBeTruthy(),
     );
     expect(mockCloud).not.toHaveBeenCalled();
     expect(r.getByText("Start")).toBeTruthy();

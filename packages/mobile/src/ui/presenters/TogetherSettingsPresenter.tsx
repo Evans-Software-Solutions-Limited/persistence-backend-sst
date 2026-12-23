@@ -17,6 +17,7 @@ import {
   TogetherSharingRows,
 } from "./TogetherSharingPresenter";
 import type { SharingChange, TogetherSharingState } from "./togetherSharing";
+import { useT } from "@/ui/hooks/useT";
 
 /**
  * Canvas row 4 "Together settings": what every new session starts with, and
@@ -52,6 +53,7 @@ export function TogetherSettingsPresenter(p: {
   onePhone?: ReactNode;
   onBack(): void;
 }) {
+  const t = useT();
   const insets = useSafeAreaInsets();
   const row = (
     title: string,
@@ -128,7 +130,7 @@ export function TogetherSettingsPresenter(p: {
   return (
     <ScreenShell
       template="pushed"
-      title="Settings"
+      title={t("together:settings.short")}
       onBack={p.onBack}
       testID="together-settings"
     >
@@ -159,7 +161,9 @@ export function TogetherSettingsPresenter(p: {
                 flexShrink={1}
                 numberOfLines={1}
               >
-                {`NOW · ${p.live.title.toUpperCase()}`}
+                {t("together:settings.now", {
+                  session: p.live.title.toUpperCase(),
+                })}
               </Text>
               <Text
                 fontFamily="$body"
@@ -167,7 +171,7 @@ export function TogetherSettingsPresenter(p: {
                 lineHeight={17}
                 color="$text3"
               >
-                Ends with the session
+                {t("together:settings.ends")}
               </Text>
             </View>
             <View
@@ -190,40 +194,42 @@ export function TogetherSettingsPresenter(p: {
           </View>
         )}
         <View gap={8}>
-          <TogetherEyebrow>Every new session starts with</TogetherEyebrow>
+          <TogetherEyebrow>{t("together:settings.every")}</TogetherEyebrow>
           {p.audience && p.onAudience && (
             <TogetherAudienceSegment
               value={p.audience}
               online={false}
               onChange={p.onAudience}
               copy={false}
-              accessibilityLabel="Default who can join"
+              accessibilityLabel={t("together:settings.defaultAudience")}
             />
           )}
           <Card surface={0} padX={14} padY={4}>
             {row(
-              "Show my numbers",
+              t("together:sharing.numbers"),
               undefined,
-              toggle("Default: show my numbers", p.sharing.numbers, (v) =>
-                p.onSharing("numbers", v),
+              toggle(
+                t("together:settings.defaultNumbers"),
+                p.sharing.numbers,
+                (v) => p.onSharing("numbers", v),
               ),
               true,
             )}
             {row(
-              "Share previous values",
-              "With everyone in the session",
+              t("together:sharing.previous"),
+              t("together:settings.withEveryone"),
               toggle(
-                "Default: share previous values",
+                t("together:settings.defaultPrevious"),
                 p.sharing.previous,
                 (v) => p.onSharing("previous", v),
               ),
               false,
             )}
             {row(
-              "Let others fill in my sets",
+              t("together:sharing.fillIn"),
               undefined,
               toggle(
-                "Default: let others fill in my sets",
+                t("together:settings.defaultFillIn"),
                 p.sharing.logging,
                 (v) => p.onSharing("logging", v),
               ),
@@ -234,21 +240,21 @@ export function TogetherSettingsPresenter(p: {
         {p.onePhone}
         <Card surface={0} padX={14} padY={4}>
           {row(
-            "Let people find me by name",
+            t("together:settings.findable"),
             p.discoverable === null
-              ? "Your code and QR work either way."
-              : `${p.discoverable ? "On" : "Off"}. Your code and QR work either way.`,
+              ? t("together:settings.codeWorks")
+              : `${t(p.discoverable ? "together:sharing.on" : "together:sharing.off")}. ${t("together:settings.codeWorks")}`,
             p.discoverable === null
               ? count(null)
               : toggle(
-                  "Let people find me by name",
+                  t("together:settings.findable"),
                   p.discoverable,
                   p.onDiscoverable,
                 ),
             true,
           )}
           {row(
-            "Training partners",
+            t("together:partners.title"),
             undefined,
             <>
               {count(p.partnersCount)}
@@ -258,7 +264,7 @@ export function TogetherSettingsPresenter(p: {
             p.onPartners,
           )}
           {row(
-            "Blocked people",
+            t("together:settings.blocked"),
             undefined,
             <>
               {count(p.blockedCount)}

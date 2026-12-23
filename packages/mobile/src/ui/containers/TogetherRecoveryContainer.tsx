@@ -11,6 +11,7 @@ import {
   togetherRecoveryTitle,
   TogetherRecoveryPresenter,
 } from "@/ui/presenters/TogetherRecoveryPresenter";
+import { t } from "@persistence/i18n";
 
 export function TogetherRecoveryContainer() {
   const params = useLocalSearchParams<{ localSessionId?: string | string[] }>();
@@ -61,13 +62,13 @@ export function TogetherRecoveryContainer() {
   const available =
     !!workout && !!userId && !!localSessionId && !!draft && !unavailable;
   const availabilityError = !userId
-    ? "Sign in to review your own workout."
+    ? t("together:recovery.signIn")
     : !workout
-      ? "Together recovery is unavailable in this app version. Your workout remains on this device."
+      ? t("together:recovery.version")
       : !localSessionId
-        ? "Choose a Together workout to review."
+        ? t("together:recovery.choose")
         : !draft
-          ? "This workout is not available for this account."
+          ? t("together:recovery.notYours")
           : "";
   const invoke = (save: boolean) => {
     if (
@@ -101,16 +102,14 @@ export function TogetherRecoveryContainer() {
         const message = e instanceof Error ? e.message : "";
         if (message === "recovery-unavailable") {
           setUnavailable(true);
-          setError(
-            "Together recovery is unavailable in this app version. Your workout remains on this device.",
-          );
+          setError(t("together:recovery.version"));
         } else
           setError(
             /changed|VERSION|conflict/i.test(message)
-              ? "Your workout changed. Refresh and review it again before saving."
+              ? t("together:recovery.changed")
               : /key/i.test(message)
-                ? "The original device key is unavailable. Your workout remains on this device."
-                : "Could not confirm your result. Your workout remains on this device; reconnect and refresh the review to check before trying again.",
+                ? t("together:recovery.key")
+                : t("together:recovery.unconfirmed"),
           );
       })
       .finally(() => {
@@ -155,9 +154,7 @@ export function TogetherRecoveryContainer() {
     } catch {
       locked.current = false;
       setBusy(false);
-      setError(
-        "Your result is saved, but the local workout could not be closed. Try Continue again.",
-      );
+      setError(t("together:recovery.notClosed"));
     }
   };
   return (

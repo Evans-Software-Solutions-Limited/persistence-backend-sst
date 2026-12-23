@@ -27,7 +27,7 @@ import {
   outboxAsMessage,
   partyName,
   previewOf,
-  QUICK_TEXT_REPLIES,
+  quickTextReplies,
   reconcileThreads,
   refusedCopy,
   sendableOutbox,
@@ -662,7 +662,7 @@ describe("coach iPhone inbox and thread (PER-192)", () => {
   });
 
   it("a quick reply fills an empty box, or goes in front of typed text", () => {
-    expect(QUICK_TEXT_REPLIES).toEqual(["Moved it for you", "See you then"]);
+    expect(quickTextReplies()).toEqual(["Moved it for you", "See you then"]);
     expect(withQuickReply("", "See you then")).toBe("See you then");
     expect(withQuickReply("   ", "See you then")).toBe("See you then");
     expect(withQuickReply(" Friday 12:30 works. ", "Moved it for you")).toBe(

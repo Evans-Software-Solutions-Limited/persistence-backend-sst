@@ -2,7 +2,7 @@ import React from "react";
 import { act, fireEvent } from "@testing-library/react-native";
 import { renderWithTheme } from "../../../../__tests__/test-utils";
 import {
-  ONE_PHONE_UNSUPPORTED,
+  onePhoneUnsupported,
   TogetherStartContainer,
   workoutMeta,
 } from "../TogetherStartContainer";
@@ -378,15 +378,15 @@ describe.each([true, false])("One phone (PER-254), Nearby on: %s", (on) => {
     fireEvent.press(r.getByRole("radio", { name: "Choose Lower Body B" }));
     fireEvent.press(r.getByRole("radio", { name: LABEL }));
     fireEvent.press(r.getByText("Choose partners"));
-    expect(r.getByText(ONE_PHONE_UNSUPPORTED)).toBeTruthy();
+    expect(r.getByText(onePhoneUnsupported())).toBeTruthy();
     fireEvent.press(r.getByLabelText("Close"));
     mockExercises = [
       { id: "11111111-1111-4111-8111-111111111111", category: "cardio" },
     ];
     fireEvent.press(r.getByRole("radio", { name: "Choose Push A" }));
-    expect(r.queryByText(ONE_PHONE_UNSUPPORTED)).toBeNull();
+    expect(r.queryByText(onePhoneUnsupported())).toBeNull();
     fireEvent.press(r.getByText("Choose partners"));
-    expect(r.getByText(ONE_PHONE_UNSUPPORTED)).toBeTruthy();
+    expect(r.getByText(onePhoneUnsupported())).toBeTruthy();
     expect(mockPush).not.toHaveBeenCalled();
   });
   it("doesn't start a session over a one-phone workout: it says so and keeps it", async () => {

@@ -22,6 +22,8 @@ import {
   SolidBtn,
 } from "./onePhoneKit";
 import { clock, dayAndTime, personNames } from "./onePhoneCopy";
+import { useT } from "@/ui/hooks/useT";
+import { displayLocale } from "@/shared/utils/locale";
 
 const PADDING = { top: 4, bottom: 28 };
 
@@ -35,6 +37,7 @@ export function EffortSheet(p: {
   onUse(value: number): void;
   onClose(): void;
 }) {
+  const t = useT();
   const [draft, setDraft] = useState(p.value ?? 1);
   useEffect(() => {
     if (p.visible) setDraft(p.value ?? 1);
@@ -50,9 +53,14 @@ export function EffortSheet(p: {
       testID="sent-workout-effort-sheet"
     >
       <View gap={14}>
-        <SheetHeading>Your effort</SheetHeading>
+        <SheetHeading>{t("together:review.effort")}</SheetHeading>
         {p.rated !== null && (
-          <Small>{`You rated ${p.rated} on ${personNames(p.senderName).first}’s phone. Change it if it felt different.`}</Small>
+          <Small>
+            {t("together:review.effortWas", {
+              rating: p.rated,
+              name: personNames(p.senderName).first,
+            })}
+          </Small>
         )}
         <View alignItems="center">
           <SemiCircleSlider
@@ -101,7 +109,7 @@ export function EffortSheet(p: {
           onPress={() => p.onUse(draft)}
           testID="sent-workout-use-effort"
         >
-          {`Use ${draft}`}
+          {t("together:review.useEffort", { rating: draft })}
         </SolidBtn>
       </View>
     </BottomSheet>
@@ -118,8 +126,9 @@ export function OverlapSheet(p: {
   onDecline(): void;
   onClose(): void;
 }) {
+  const t = useT();
   const { overlap } = p;
-  const name = overlap?.name?.trim() || "Workout";
+  const name = overlap?.name?.trim() || t("together:workout");
   // "Don't save" swaps this for the next sheet, which its late close must not shut.
   const visible = p.visible && !!overlap;
   const dismissed = useSheetDismiss(visible, p.onClose);
@@ -143,9 +152,13 @@ export function OverlapSheet(p: {
           >
             <IconWarning size={20} color={color.$ember} strokeWidth={1.75} />
           </View>
-          <SheetHeading>You already logged a workout then</SheetHeading>
+          <SheetHeading>{t("together:review.overlap.title")}</SheetHeading>
           <Lead>
-            {`${name} on your own phone, ${dayAndTime(overlap.startedAt)}–${clock(overlap.completedAt)}, overlaps this one. Saving both may count the same training twice.`}
+            {t("together:review.overlap.body", {
+              workout: name,
+              start: dayAndTime(overlap.startedAt),
+              end: clock(overlap.completedAt),
+            })}
           </Lead>
           <FlatRow
             first
@@ -159,7 +172,13 @@ export function OverlapSheet(p: {
               </IconTile>
             }
             title={name}
-            subtitle={`Your workout · ${overlap.exerciseCount} ${overlap.exerciseCount === 1 ? "exercise" : "exercises"} · ${volumeInUnit(overlap.volumeKg, p.unit).toLocaleString("en-GB")} ${p.unit}`}
+            subtitle={t("together:review.overlap.yours", {
+              count: overlap.exerciseCount,
+              volume: volumeInUnit(overlap.volumeKg, p.unit).toLocaleString(
+                displayLocale("en-GB"),
+              ),
+              unit: p.unit,
+            })}
           />
           <View gap={6}>
             <TogetherBtn
@@ -167,10 +186,10 @@ export function OverlapSheet(p: {
               disabled={p.busy}
               testID="sent-workout-save-anyway"
             >
-              Save anyway
+              {t("together:review.saveAnyway")}
             </TogetherBtn>
             <GhostBtn onPress={p.onDecline} disabled={p.busy}>
-              Don’t save
+              {t("together:review.dontSave")}
             </GhostBtn>
           </View>
         </View>
@@ -187,6 +206,7 @@ export function DeclineSheet(p: {
   onDecline(): void;
   onClose(): void;
 }) {
+  const t = useT();
   const dismissed = useSheetDismiss(p.visible, p.onClose);
   return (
     <BottomSheet
@@ -197,9 +217,11 @@ export function DeclineSheet(p: {
       testID="sent-workout-decline-sheet"
     >
       <View gap={14}>
-        <SheetHeading>Don’t save this workout?</SheetHeading>
+        <SheetHeading>{t("together:review.decline.title")}</SheetHeading>
         <Lead>
-          {`It’s removed from your list and never added to your history. ${personNames(p.senderName).first} sees that you didn’t save it.`}
+          {t("together:review.decline.body", {
+            name: personNames(p.senderName).first,
+          })}
         </Lead>
         <View gap={6}>
           <SolidBtn
@@ -208,10 +230,10 @@ export function DeclineSheet(p: {
             disabled={p.busy}
             testID="sent-workout-confirm-decline"
           >
-            Don’t save
+            {t("together:review.dontSave")}
           </SolidBtn>
           <GhostBtn onPress={p.onClose} disabled={p.busy}>
-            Keep it
+            {t("together:review.decline.keep")}
           </GhostBtn>
         </View>
       </View>
