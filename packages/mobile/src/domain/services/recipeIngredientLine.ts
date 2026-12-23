@@ -1,3 +1,5 @@
+import { currentLanguage } from "@persistence/i18n";
+
 /**
  * Read the amount off an imported recipe ingredient line (PER-78).
  *
@@ -43,12 +45,14 @@ const MASS_UNITS: Record<string, string> = {
   grams: "g",
   gramme: "g",
   grammes: "g",
+  gramm: "g",
   kg: "kg",
   kgs: "kg",
   kilo: "kg",
   kilos: "kg",
   kilogram: "kg",
   kilograms: "kg",
+  kilogramm: "kg",
   oz: "oz",
   ounce: "oz",
   ounces: "oz",
@@ -70,8 +74,20 @@ const UNIT_RE = /^\s*([a-z]+)\.?(?=$|[\s,;:)(/])/i;
 const ALT_MEASURE_RE = /^\s*\/\s*[\d.,½¼¾⅓⅔]+\s*[a-z]+\.?/i;
 const RANGE_OR_MULTIPLIER_RE = /^\s*(?:-|–|—|to\b|x\b|×)/i;
 
-function amountValue(text: string): number | null {
+/**
+ * `unit` settles "1.000" for a German reader: grams are written with a dot for
+ * thousands ("1.000 g"), and no recipe weighs a thousandth of a gram. Larger
+ * units keep the dot as a decimal ("1.125 kg", as an English page writes it).
+ */
+function amountValue(text: string, unit: string): number | null {
   const t = text.trim();
+  if (
+    unit === "g" &&
+    currentLanguage() === "de" &&
+    /^[1-9]\d{0,2}\.\d{3}$/.test(t)
+  ) {
+    return Number(t.replace(".", ""));
+  }
   const mixed = t.match(/^(\d+)\s+(\d+)\/(\d+)$/);
   if (mixed) {
     const den = Number(mixed[3]);
@@ -102,7 +118,7 @@ export function parseIngredientLine(line: string): ParsedIngredientLine {
   const unitMatch = afterAmount.match(UNIT_RE);
   const unit = unitMatch ? MASS_UNITS[unitMatch[1].toLowerCase()] : undefined;
   if (!unitMatch || !unit) return unread;
-  const quantity = amountValue(amount[0]);
+  const quantity = amountValue(amount[0], unit);
   if (quantity === null || !(quantity > 0)) return unread;
   const name = afterAmount
     .slice(unitMatch[0].length)

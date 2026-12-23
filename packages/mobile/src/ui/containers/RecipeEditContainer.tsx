@@ -3,6 +3,7 @@ import { router, useLocalSearchParams } from "expo-router";
 import { useGetRecipe } from "@/ui/hooks/useGetRecipe";
 import { LibraryEditGatePresenter } from "@/ui/presenters/fuel/LibraryEditGatePresenter";
 import { RecipeCreateContainer } from "./RecipeCreateContainer";
+import { useT } from "@/ui/hooks/useT";
 
 /**
  * `/(app)/fuel/recipe-edit?id=` — Edit recipe. Waits for `GET /recipes/:id`
@@ -12,6 +13,7 @@ import { RecipeCreateContainer } from "./RecipeCreateContainer";
  * replace the real list with nothing.
  */
 export function RecipeEditContainer() {
+  const t = useT();
   const params = useLocalSearchParams<{ id?: string }>();
   const id = typeof params.id === "string" ? params.id : "";
   const recipe = useGetRecipe(id);
@@ -26,7 +28,7 @@ export function RecipeEditContainer() {
   }
   return (
     <LibraryEditGatePresenter
-      title="Edit recipe"
+      title={t("fuel:recipe.form.edit")}
       state={settled ? "unavailable" : "loading"}
       onBack={onBack}
       testID="recipe-edit-gate"
