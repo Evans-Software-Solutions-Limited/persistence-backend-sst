@@ -2,6 +2,7 @@
   "$schema": "https://turbo.build/schema.json",
   "globalDependencies": [
     "bun.lock",
+    "turbo.json",
     "tsconfig.json",
     "tsconfig.base.ts",
     "package.json",
@@ -41,7 +42,8 @@
       "inputs": [
         "$TURBO_DEFAULT$",
         "$TURBO_ROOT$/infra/**",
-        "$TURBO_ROOT$/supabase/**"
+        "$TURBO_ROOT$/supabase/**",
+        "$TURBO_ROOT$/packages/seed/**"
       ],
       "env": ["CI", "NODE_OPTIONS", "TZ", "UNIT_TEST_RUNTIME"],
       "outputs": [".vitest/blob/**"]

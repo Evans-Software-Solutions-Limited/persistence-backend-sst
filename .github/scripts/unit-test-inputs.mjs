@@ -73,8 +73,6 @@ if (mode === "key") {
     appendFileSync(process.env.GITHUB_OUTPUT, `key=${before.key}\n`);
   }
 } else {
-  // turbo.json is part of every task hash, but turbo does not list it.
-  before.inputs.add("turbo.json");
   const tracked = run("git", ["ls-files", "-z"]).split("\0").filter(Boolean);
   const undeclared = tracked.filter((file) => !before.inputs.has(file));
   for (const file of undeclared) rmSync(file, { force: true });
