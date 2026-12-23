@@ -4,7 +4,7 @@
  * the in-memory API and storage. Presenters are probes.
  */
 import { act, waitFor } from "@testing-library/react-native";
-import { renderWithTheme } from "../../../../../__tests__/test-utils";
+import { renderWithTheme, settle } from "../../../../../__tests__/test-utils";
 import { InMemoryApiAdapter } from "@/adapters/api/__tests__/in-memory-api.adapter";
 import { InMemoryStorageAdapter } from "@/adapters/storage/__tests__/in-memory-storage.adapter";
 import type {
@@ -431,7 +431,7 @@ describe("MealprintContainer — the shell", () => {
     await waitFor(() => expect(mockProbe.screen).toBe("home-meal"));
   });
 
-  it("offline, each tab shows the offline state", () => {
+  it("offline, each tab shows the offline state", async () => {
     mockOnline = false;
     const r = setup();
     expect(mockProbe.screen).toBe("state-offline");
@@ -439,6 +439,7 @@ describe("MealprintContainer — the shell", () => {
     mockParams = { mode: "day" };
     setup();
     expect(mockProbe.screen).toBe("state-offline");
+    await settle();
   });
 });
 

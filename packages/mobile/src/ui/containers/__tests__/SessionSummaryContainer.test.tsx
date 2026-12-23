@@ -18,7 +18,7 @@ import { ok } from "@/shared/errors";
 import type { Adapters } from "@/shared/types";
 import { AdapterProvider } from "@/ui/hooks/useAdapters";
 import { SessionSummaryContainer } from "@/ui/containers/SessionSummaryContainer";
-import { renderWithTheme } from "../../../../__tests__/test-utils";
+import { renderWithTheme, settle } from "../../../../__tests__/test-utils";
 
 const mockCaptureRef = jest.fn(
   async (_view: unknown, _options: unknown) => "file:///tmp/summary.png",
@@ -516,7 +516,7 @@ describe("SessionSummaryContainer", () => {
     expect(mockCaptureRef).toHaveBeenCalledTimes(2);
   });
 
-  it("renders nothing when no active session exists (race guard)", () => {
+  it("renders nothing when no active session exists (race guard)", async () => {
     const api = new InMemoryApiAdapter();
     const storage = new InMemoryStorageAdapter();
 
@@ -527,6 +527,7 @@ describe("SessionSummaryContainer", () => {
     );
 
     expect(queryByTestId("session-summary-screen")).toBeNull();
+    await settle();
   });
 });
 

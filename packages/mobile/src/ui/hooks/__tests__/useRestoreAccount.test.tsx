@@ -1,4 +1,4 @@
-import { renderHook, waitFor } from "@testing-library/react-native";
+import { act, renderHook, waitFor } from "@testing-library/react-native";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import type { ReactNode } from "react";
 import { InMemoryApiAdapter } from "@/adapters/api/__tests__/in-memory-api.adapter";
@@ -66,8 +66,9 @@ describe("useRestoreAccount", () => {
       wrapper: wrapper(adapters, makeQueryClient()),
     });
 
-    const value = await result.current.mutateAsync();
-    expect(value).toEqual({ restored: true });
+    await act(async () => {
+      expect(await result.current.mutateAsync()).toEqual({ restored: true });
+    });
     await waitFor(() => expect(result.current.isSuccess).toBe(true));
 
     expect(api.profiles[0]?.deletedAt).toBeNull();
@@ -83,7 +84,10 @@ describe("useRestoreAccount", () => {
     const { result } = renderHook(() => useRestoreAccount(), {
       wrapper: wrapper(adapters, queryClient),
     });
-    await result.current.mutateAsync();
+    await act(async () => {
+      await result.current.mutateAsync();
+    });
+    await waitFor(() => expect(result.current.isSuccess).toBe(true));
 
     const keys = spy.mock.calls.map((call) => call[0]?.queryKey);
     expect(keys).toEqual(
@@ -101,9 +105,11 @@ describe("useRestoreAccount", () => {
       wrapper: wrapper(adapters, makeQueryClient()),
     });
 
-    await expect(result.current.mutateAsync()).rejects.toMatchObject({
-      kind: "api",
-      status: 409,
+    await act(async () => {
+      await expect(result.current.mutateAsync()).rejects.toMatchObject({
+        kind: "api",
+        status: 409,
+      });
     });
     await waitFor(() => expect(result.current.isError).toBe(true));
   });
@@ -117,8 +123,10 @@ describe("useRestoreAccount", () => {
       wrapper: wrapper(adapters, makeQueryClient()),
     });
 
-    await expect(result.current.mutateAsync()).rejects.toMatchObject({
-      kind: "api",
+    await act(async () => {
+      await expect(result.current.mutateAsync()).rejects.toMatchObject({
+        kind: "api",
+      });
     });
     await waitFor(() => expect(result.current.isError).toBe(true));
   });

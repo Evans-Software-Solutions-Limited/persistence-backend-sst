@@ -31,6 +31,7 @@ import { AddToMealContainer, earlierDayLabel } from "../AddToMealContainer";
 import { YourMealsSheetContainer } from "../YourMealsSheetContainer";
 import { MealOptionsSheetContainer } from "../MealOptionsSheetContainer";
 import { QuickLogSheetContainer } from "../QuickLogSheetContainer";
+import { settle } from "../../../../__tests__/settle";
 
 const probe: {
   add: AddToMealProps | null;
@@ -258,7 +259,7 @@ describe("useMealQuickActions — the five quick buttons for one meal", () => {
     expect(mockPush).not.toHaveBeenCalled();
   });
 
-  it("Premium+ goes to the preferences wizard first, then One meal preset to the meal", () => {
+  it("Premium+ goes to the preferences wizard first, then One meal preset to the meal", async () => {
     mockGate.allowed = true;
     const { Wrapper, storage } = setup();
     const { result, rerender } = renderHook(() => useMealQuickActions(meal), {
@@ -278,6 +279,7 @@ describe("useMealQuickActions — the five quick buttons for one meal", () => {
     expect(mockPush).toHaveBeenLastCalledWith(
       "/(app)/fuel/mealprint?mode=meal&slot=snack&userMealId=um-pre",
     );
+    await settle();
   });
 
   it("each other button opens its drawer aimed at the meal", () => {

@@ -14,6 +14,7 @@ import { useTrainSegment } from "@/ui/hooks/useTrainSegment";
 import { renderWithTheme } from "../../../../__tests__/test-utils";
 import { PROFILE_PAGE_FIXTURE } from "@/adapters/api/__tests__/fixtures/profile-page.fixture";
 import { updateProfileCommand } from "@/application/commands/update-profile.command";
+import { settle } from "../../../../__tests__/settle";
 
 const buildWorkout = (overrides: Partial<Workout> = {}): Workout => ({
   id: overrides.id ?? "w-1",
@@ -159,6 +160,7 @@ describe("WorkoutsListContainer", () => {
     );
 
     expect(await findByText("Cached Push")).toBeTruthy();
+    await settle();
   });
 
   it("pushes the workout-detail route when a row is pressed", async () => {
@@ -174,6 +176,7 @@ describe("WorkoutsListContainer", () => {
 
     fireEvent.press(await findByTestId("workout-row-w-1"));
     expect(mockRouterPush).toHaveBeenCalledWith("/(app)/workouts/w-1");
+    await settle();
   });
 
   it("starts a session from the Play button via the session route", async () => {
@@ -189,6 +192,7 @@ describe("WorkoutsListContainer", () => {
 
     fireEvent.press(await findByLabelText("Start Push Day"));
     expect(mockRouterPush).toHaveBeenCalledWith("/(app)/session?workoutId=w-1");
+    await settle();
   });
 
   it("long-press → Edit routes to the editor modal", async () => {
@@ -209,8 +213,10 @@ describe("WorkoutsListContainer", () => {
       withAdapters(adapters, <WorkoutsListContainer />),
     );
 
-    fireEvent(await findByTestId("workout-row-w-1"), "longPress");
+    const row = await findByTestId("workout-row-w-1");
+    fireEvent(row, "longPress");
     expect(mockRouterPush).toHaveBeenCalledWith("/(app)/workouts/w-1/edit");
+    await settle();
   });
 
   it("long-press → Delete enqueues a DELETE sync intent and prunes the cache", async () => {
@@ -232,8 +238,9 @@ describe("WorkoutsListContainer", () => {
       withAdapters(adapters, <WorkoutsListContainer />),
     );
 
+    const row = await findByTestId("workout-row-w-delete");
     await act(async () => {
-      fireEvent(await findByTestId("workout-row-w-delete"), "longPress");
+      fireEvent(row, "longPress");
     });
 
     const pending = storage.getPendingMutations();
@@ -244,6 +251,7 @@ describe("WorkoutsListContainer", () => {
       storage.getCachedWorkoutsList("test-user", "mine")?.workouts,
     ).toEqual([]);
     expect(storage.getCachedWorkoutDetail("test-user", "w-delete")).toBeNull();
+    await settle();
   });
 
   it("Create Workout routes to the creator modal", async () => {
@@ -257,6 +265,7 @@ describe("WorkoutsListContainer", () => {
 
     fireEvent.press(await findByTestId("create-workout-cta"));
     expect(mockRouterPush).toHaveBeenCalledWith("/(app)/workouts/create");
+    await settle();
   });
 
   it("Create Workout at the cap is disabled and does not route to the creator", async () => {
@@ -280,6 +289,7 @@ describe("WorkoutsListContainer", () => {
     expect(cta.props.accessibilityState?.disabled).toBe(true);
     fireEvent.press(cta);
     expect(mockRouterPush).not.toHaveBeenCalledWith("/(app)/workouts/create");
+    await settle();
   }, 30_000);
 
   it("at-limit users see the indicator and Upgrade routes to subscription selection", async () => {
@@ -318,6 +328,7 @@ describe("WorkoutsListContainer", () => {
     expect(mockRouterPush).toHaveBeenCalledWith(
       "/(app)/session?workoutId=tpl-1",
     );
+    await settle();
   });
 
   it("hides public defaults after returning with the profile preference disabled", async () => {
@@ -402,6 +413,7 @@ describe("WorkoutsListContainer", () => {
     );
 
     expect(await findByText("Visible Template")).toBeTruthy();
+    await settle();
   });
 
   it("shows what the coach assigned apart, Next first, offline", async () => {
@@ -469,6 +481,7 @@ describe("WorkoutsListContainer", () => {
     );
     fireEvent.press(await findByLabelText("Start an empty workout"));
     expect(mockRouterPush).toHaveBeenCalledWith("/(app)/session");
+    await settle();
   });
 
   it("over the free limit, every way to start a workout is locked", async () => {
@@ -491,6 +504,7 @@ describe("WorkoutsListContainer", () => {
     } finally {
       mockGate.value = null;
     }
+    await settle();
   });
 
   it("pull-to-refresh re-fetches the workouts from the API", async () => {
@@ -532,6 +546,7 @@ describe("WorkoutsListContainer", () => {
     expect(mockRouterPush).toHaveBeenCalledWith(
       "/(app)/session?retroactive=true",
     );
+    await settle();
   });
 
   it("renders the empty state when there is no authenticated user", async () => {
@@ -546,5 +561,6 @@ describe("WorkoutsListContainer", () => {
     // userId resolves to null → currentUserId undefined, no rows; the Mine
     // empty state still renders.
     expect(await findByText("No workouts yet")).toBeTruthy();
+    await settle();
   });
 });

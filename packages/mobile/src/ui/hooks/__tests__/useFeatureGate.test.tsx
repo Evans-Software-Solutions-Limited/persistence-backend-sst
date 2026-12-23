@@ -1,4 +1,5 @@
 import { renderHook, waitFor, act } from "@testing-library/react-native";
+import { settle } from "../../../../__tests__/settle";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import type { ReactNode } from "react";
 
@@ -505,7 +506,7 @@ describe("computeFeatureGateVerdict (pure)", () => {
 });
 
 describe("useFeatureGate hook", () => {
-  it("returns allowed=false reason='unknown' before subscription cache resolves", () => {
+  it("returns allowed=false reason='unknown' before subscription cache resolves", async () => {
     const { adapters } = makeAdapters();
     // No sign-in → useMySubscription never fires → data stays undefined.
     const { result } = renderHook(() => useFeatureGate("create_workout"), {
@@ -515,6 +516,7 @@ describe("useFeatureGate hook", () => {
     expect(result.current.reason).toBe("unknown");
     expect(result.current.gateProps.feature).toBe("create_workout");
     expect(result.current.gateProps.currentTier).toBe("free");
+    await settle();
   });
 
   it("computes a denied verdict for create_workout when the cached sub is free-tier", async () => {
@@ -651,6 +653,8 @@ describe("useFeatureGate hook", () => {
     await waitFor(() =>
       expect(result.current.gateProps.upgradeTo).toBe("premium"),
     );
+    // The pre-load fallback already says "premium"; "tier" means it loaded.
+    await waitFor(() => expect(result.current.reason).toBe("tier"));
 
     act(() => {
       result.current.gateProps.onUpgrade();
@@ -708,10 +712,13 @@ describe("useFeatureGate hook", () => {
     await waitFor(() =>
       expect(result.current.gateProps.upgradeTo).toBe("premium"),
     );
+    // The pre-load fallback already says "premium"; "tier" means it loaded.
+    await waitFor(() => expect(result.current.reason).toBe("tier"));
     expect(result.current.gateProps.upgradePriceMonthly).toBeNull();
+    await settle();
   });
 
-  it("fallback onUpgrade (before subscription cache resolves) still routes with default basic tier", () => {
+  it("fallback onUpgrade (before subscription cache resolves) still routes with default basic tier", async () => {
     const { adapters } = makeAdapters();
     const { result } = renderHook(() => useFeatureGate("ai_workout"), {
       wrapper: wrapper(adapters, makeQueryClient()),
@@ -726,6 +733,7 @@ describe("useFeatureGate hook", () => {
     // feature routes there. (`tier=premium&` would be the old, wrong target.)
     expect(mockPush.mock.calls[0][0]).toContain("tier=premium_plus");
     expect(mockPush.mock.calls[0][0]).toContain("cycle=monthly");
+    await settle();
   });
 
   // PER-103: Premium carries no AI. An athlete denied AI is upsold Premium+
@@ -860,6 +868,8 @@ describe("useFeatureGate hook", () => {
     await waitFor(() =>
       expect(result.current.gateProps.currentTier).toBe("free"),
     );
+    // The pre-load fallback already says "free"; "tier" means it loaded.
+    await waitFor(() => expect(result.current.reason).toBe("tier"));
     expect(result.current.allowed).toBe(false);
     expect(result.current.gateProps.upgradeTo).toBe("individual_trainer");
 
@@ -869,7 +879,7 @@ describe("useFeatureGate hook", () => {
     expect(mockPush.mock.calls[0][0]).toContain("tier=individual_trainer");
   });
 
-  it("trainer_clients fallback (pre-cache) also routes to individual_trainer, not premium", () => {
+  it("trainer_clients fallback (pre-cache) also routes to individual_trainer, not premium", async () => {
     const { adapters } = makeAdapters();
     const { result } = renderHook(() => useFeatureGate("trainer_clients"), {
       wrapper: wrapper(adapters, makeQueryClient()),
@@ -879,6 +889,7 @@ describe("useFeatureGate hook", () => {
       result.current.gateProps.onUpgrade();
     });
     expect(mockPush.mock.calls[0][0]).toContain("tier=individual_trainer");
+    await settle();
   });
 
   it("trainer_clients on a user already on a trainer tier returns upgradeTo=null (no sideways switch)", async () => {

@@ -19,6 +19,7 @@ import {
   profile,
   setupClients,
 } from "./kit";
+import { settle } from "../../../../../__tests__/test-utils";
 
 const mockRouter = {
   push: jest.fn(),
@@ -309,6 +310,7 @@ describe("C11h Invite", () => {
     expect(v3.getByTestId("redirect").props.children).toBe(
       "/(app)/clients/c-lena",
     );
+    await settle();
   });
 
   it("a profile still only on this phone can't be invited yet", async () => {
@@ -417,6 +419,7 @@ describe("C11i invited client", () => {
     });
     fireEvent.press(view.getByTestId("invited-back"));
     expect(mockRouter.back).toHaveBeenCalled();
+    await settle();
   });
 
   it("Copy link, Resend invite and Cancel invite (confirmed) go online", async () => {
@@ -482,7 +485,7 @@ describe("C11i invited client", () => {
     const view = h.render(<InvitedClientContainer />);
     fireEvent.press(view.getByTestId("invited-resend"));
     // The PUT is still on the wire: nothing goes to the server yet.
-    await new Promise((r) => setTimeout(r, 400));
+    await act(() => new Promise((r) => setTimeout(r, 400)));
     expect(h.api.coachClientCalls.some((c) => c.startsWith("issue:"))).toBe(
       false,
     );
@@ -504,6 +507,7 @@ describe("C11i invited client", () => {
     expect(
       h.storage.getCachedCoachClientProfile(COACH, "p-lena")?.setup.resource,
     ).toBeUndefined();
+    await settle();
   });
 
   it("a refused cancel says why and keeps the invite", async () => {
@@ -570,6 +574,7 @@ describe("C11i invited client", () => {
       "/(app)/clients/c-lena",
     );
     expect(inviteLine(null, "invited")).toBe("No code sent yet.");
+    await settle();
   });
 });
 
@@ -642,7 +647,7 @@ describe("C3.9b client settings", () => {
           `${s.props.accessibilityLabel}:${s.props.accessibilityState.checked}`,
       );
 
-  it("PER-193: the board's seven switches, no Tracked or Resources, Meal plans not Nutrition", () => {
+  it("PER-193: the board's seven switches, no Tracked or Resources, Meal plans not Nutrition", async () => {
     const { view } = open(null, true, {
       settings: clientSettings({
         features: {
@@ -671,9 +676,10 @@ describe("C3.9b client settings", () => {
     expect(view.queryByText("AI summary")).toBeNull();
     expect(view.queryByTestId("settings-training")).toBeNull();
     expect(view.queryByTestId("settings-calories")).toBeNull();
+    await settle();
   });
 
-  it("PER-193: an older cache without the new switches shows them on, and Meal plans follows Nutrition", () => {
+  it("PER-193: an older cache without the new switches shows them on, and Meal plans follows Nutrition", async () => {
     const { view } = open(null, true, {
       settings: clientSettings({
         features: { ...clientSettings().features, nutrition: false },
@@ -684,6 +690,7 @@ describe("C3.9b client settings", () => {
       "Workout logging:true",
       "Meal plans:false",
     ]);
+    await settle();
   });
 
   it("each switch saves on its own, offline, through one queued PATCH", async () => {
@@ -738,9 +745,10 @@ describe("C3.9b client settings", () => {
     });
     fireEvent.press(view.getByTestId("settings-end"));
     expect(onEnd).toHaveBeenCalled();
+    await settle();
   });
 
-  it("PER-193: What Sam shares with you · 4 of 5 shared · set by Sam, read only", () => {
+  it("PER-193: What Sam shares with you · 4 of 5 shared · set by Sam, read only", async () => {
     const { view, h } = open();
     const row = view.getByTestId("settings-shares");
     expect(within(row).getByText("What Sam shares with you")).toBeTruthy();
@@ -768,9 +776,10 @@ describe("C3.9b client settings", () => {
     expect(payloads(h)).toEqual([]);
     fireEvent.press(row);
     expect(view.queryByTestId("settings-shares-list")).toBeNull();
+    await settle();
   });
 
-  it("PER-239 PR 2: Sleep and heart data reads Shared once Sam shares it", () => {
+  it("PER-239 PR 2: Sleep and heart data reads Shared once Sam shares it", async () => {
     const { view } = open(null, true, {
       sharing: { ...CANVAS_SHARING, sleep: true },
     });
@@ -790,9 +799,10 @@ describe("C3.9b client settings", () => {
         "Not shared",
       ),
     ).toBeNull();
+    await settle();
   });
 
-  it("PER-193: counts what is shared, and hides the row before sharing is known", () => {
+  it("PER-193: counts what is shared, and hides the row before sharing is known", async () => {
     const some = open(null, true, {
       sharing: { ...CANVAS_SHARING, workouts: false, photos: false },
     });
@@ -801,6 +811,7 @@ describe("C3.9b client settings", () => {
     const none = open(null, true, { sharing: null });
     expect(none.view.queryByTestId("settings-shares")).toBeNull();
     expect(none.view.getByTestId("settings-alerts")).toBeTruthy();
+    await settle();
   });
 
   it("shows the conflict note and clears it", async () => {
@@ -810,6 +821,7 @@ describe("C3.9b client settings", () => {
     await waitFor(() =>
       expect(view.queryByTestId("settings-conflict")).toBeNull(),
     );
+    await settle();
   });
 
   it("loads from the server when nothing is cached, and says when it can't", async () => {

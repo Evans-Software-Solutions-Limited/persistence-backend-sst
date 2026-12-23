@@ -28,6 +28,7 @@ import {
   PLAY_STORE_SUBSCRIPTIONS_URL,
 } from "@/ui/containers/IOSPurchaseFlowContainer";
 import { PURCHASE_OFFERINGS_QUERY_KEY } from "@/ui/hooks/usePurchaseOfferings";
+import { settle } from "../../../../__tests__/test-utils";
 
 const mockPush = jest.fn();
 const mockBack = jest.fn();
@@ -409,6 +410,8 @@ describe("IOSPurchaseFlowContainer", () => {
     );
     expect(purchases.purchaseCalls).toEqual(["$rc_monthly"]);
     expect(api.syncSubscriptionCalls).toBe(1);
+    // A successful purchase reloads the plan, and so does a successful sync.
+    await settle();
   });
 
   it("shows only a real, eligible introductory trial", async () => {
@@ -479,10 +482,11 @@ describe("IOSPurchaseFlowContainer", () => {
       };
 
       renderContainer(adapters);
+      const button = await screen.findByTestId(
+        "subscription-card-premium-subscribe",
+      );
       await act(async () => {
-        fireEvent.press(
-          await screen.findByTestId("subscription-card-premium-subscribe"),
-        );
+        fireEvent.press(button);
       });
 
       await waitFor(() => expect(purchases.purchaseCalls).toHaveLength(1));
@@ -530,6 +534,8 @@ describe("IOSPurchaseFlowContainer", () => {
       ),
     );
     expect(mockPush).not.toHaveBeenCalled();
+    // A successful purchase reloads the plan, and so does a successful sync.
+    await settle();
   });
 
   it("keeps the activation cover visible while the server reconciliation is pending", async () => {
@@ -573,6 +579,8 @@ describe("IOSPurchaseFlowContainer", () => {
     await waitFor(() =>
       expect(mockPush).toHaveBeenCalledWith("/(auth)/success?tier=premium"),
     );
+    // A successful purchase reloads the plan, and so does a successful sync.
+    await settle();
   });
 
   it("keeps plan-change wording neutral while both sources still report the old tier", async () => {
@@ -628,6 +636,8 @@ describe("IOSPurchaseFlowContainer", () => {
       ),
     );
     expect(mockPush).not.toHaveBeenCalled();
+    // A successful purchase reloads the plan, and so does a successful sync.
+    await settle();
   });
 
   it("does not call a stale device entitlement a scheduled change when the server activated the tier", async () => {
@@ -655,6 +665,8 @@ describe("IOSPurchaseFlowContainer", () => {
       expect.any(String),
     );
     expect(mockPush).not.toHaveBeenCalled();
+    // A successful purchase reloads the plan, and so does a successful sync.
+    await settle();
   });
 
   it("reports activation pending when neither RevenueCat nor the server can confirm the tier", async () => {
@@ -684,6 +696,8 @@ describe("IOSPurchaseFlowContainer", () => {
       expect.any(String),
     );
     expect(mockPush).not.toHaveBeenCalled();
+    // A successful purchase reloads the plan, and so does a successful sync.
+    await settle();
   });
 
   it("handles an offering disappearing between render and selection", async () => {
@@ -743,6 +757,8 @@ describe("IOSPurchaseFlowContainer", () => {
           expect(mockPush).toHaveBeenCalledWith(expectedRoute),
         );
       }
+      // The restore succeeds in every row, and that alone reloads the plan.
+      await settle();
     },
   );
 
@@ -756,6 +772,8 @@ describe("IOSPurchaseFlowContainer", () => {
         expect.any(String),
       ),
     );
+    // An empty restore still succeeds, so the plan reloads.
+    await settle();
 
     purchases.nextRestoreResponse = {
       ok: false,

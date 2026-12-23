@@ -8,6 +8,7 @@ import { ok } from "@/shared/errors";
 import type { Adapters } from "@/shared/types";
 import { AdapterProvider } from "@/ui/hooks/useAdapters";
 import { useWorkoutHistory } from "@/ui/hooks/useWorkoutHistory";
+import { settle } from "../../../../__tests__/settle";
 
 function makeAdapters(
   api: InMemoryApiAdapter,
@@ -94,7 +95,7 @@ describe("useWorkoutHistory", () => {
     );
   });
 
-  it("renders a fresh cached row synchronously without fetching (cache-first)", () => {
+  it("renders a fresh cached row synchronously without fetching (cache-first)", async () => {
     const api = new InMemoryApiAdapter();
     const spy = jest.spyOn(api, "getWorkoutHistory");
     const storage = new InMemoryStorageAdapter();
@@ -105,6 +106,7 @@ describe("useWorkoutHistory", () => {
     expect(result.current.history).toEqual(CACHED);
     expect(result.current.isLoading).toBe(false);
     expect(spy).not.toHaveBeenCalled();
+    await settle();
   });
 
   it("keeps the cached history when a stale-triggered refresh errors (offline)", async () => {

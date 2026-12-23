@@ -288,7 +288,7 @@ it("shows a waiting workout even once Train together has ended, and re-reads on 
   expect(mockOnePhone.waiting).toHaveBeenCalledTimes(2);
   mockOnePhone = undefined;
   mockAllowed = true;
-  useOnePhoneWaitingStore.getState().reset();
+  act(() => useOnePhoneWaitingStore.getState().reset());
 });
 
 it("shows a partner's photo on their row (PER-256)", async () => {

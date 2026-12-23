@@ -1,4 +1,4 @@
-import { renderHook, waitFor } from "@testing-library/react-native";
+import { act, renderHook, waitFor } from "@testing-library/react-native";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import type { ReactNode } from "react";
 import { InMemoryApiAdapter } from "@/adapters/api/__tests__/in-memory-api.adapter";
@@ -47,11 +47,13 @@ describe("useCreateSubscription", () => {
     const { result } = renderHook(() => useCreateSubscription(), {
       wrapper: wrapper(adapters, makeQueryClient()),
     });
-    await result.current.mutateAsync({
-      tierName: "premium",
-      billingCycle: "monthly",
-      paymentMethodId: "pm_test",
-      useTrial: true,
+    await act(async () => {
+      await result.current.mutateAsync({
+        tierName: "premium",
+        billingCycle: "monthly",
+        paymentMethodId: "pm_test",
+        useTrial: true,
+      });
     });
     expect(api.createSubscriptionCalls).toBe(1);
     await waitFor(() => expect(result.current.isSuccess).toBe(true));
@@ -65,14 +67,16 @@ describe("useCreateSubscription", () => {
     const { result } = renderHook(() => useCreateSubscription(), {
       wrapper: wrapper(adapters, makeQueryClient()),
     });
-    await expect(
-      result.current.mutateAsync({
-        tierName: "premium",
-        billingCycle: "monthly",
-        paymentMethodId: "pm_test",
-        useTrial: false,
-      }),
-    ).rejects.toMatchObject({ kind: "api" });
+    await act(() =>
+      expect(
+        result.current.mutateAsync({
+          tierName: "premium",
+          billingCycle: "monthly",
+          paymentMethodId: "pm_test",
+          useTrial: false,
+        }),
+      ).rejects.toMatchObject({ kind: "api" }),
+    );
     await waitFor(() => expect(result.current.isError).toBe(true));
   });
 
@@ -83,10 +87,12 @@ describe("useCreateSubscription", () => {
     const { result } = renderHook(() => useCreateSubscription(), {
       wrapper: wrapper(adapters, queryClient),
     });
-    await result.current.mutateAsync({
-      tierName: "premium",
-      billingCycle: "monthly",
-      useTrial: false,
+    await act(async () => {
+      await result.current.mutateAsync({
+        tierName: "premium",
+        billingCycle: "monthly",
+        useTrial: false,
+      });
     });
     const keys = spy.mock.calls.map((call) => call[0]?.queryKey);
     expect(keys).toEqual(
@@ -96,6 +102,7 @@ describe("useCreateSubscription", () => {
         ["profile-data"],
       ]),
     );
+    await waitFor(() => expect(result.current.isSuccess).toBe(true));
   });
 
   it("passes camelCase input through to the adapter unchanged", async () => {
@@ -103,12 +110,14 @@ describe("useCreateSubscription", () => {
     const { result } = renderHook(() => useCreateSubscription(), {
       wrapper: wrapper(adapters, makeQueryClient()),
     });
-    await result.current.mutateAsync({
-      tierName: "individual_trainer",
-      billingCycle: "yearly",
-      paymentMethodId: "pm_train",
-      useTrial: true,
-      platform: "ios",
+    await act(async () => {
+      await result.current.mutateAsync({
+        tierName: "individual_trainer",
+        billingCycle: "yearly",
+        paymentMethodId: "pm_train",
+        useTrial: true,
+        platform: "ios",
+      });
     });
     expect(api.lastCreateSubscriptionInput).toEqual({
       tierName: "individual_trainer",
@@ -117,5 +126,6 @@ describe("useCreateSubscription", () => {
       useTrial: true,
       platform: "ios",
     });
+    await waitFor(() => expect(result.current.isSuccess).toBe(true));
   });
 });

@@ -1,4 +1,4 @@
-import { renderHook, waitFor } from "@testing-library/react-native";
+import { act, renderHook, waitFor } from "@testing-library/react-native";
 import type { ReactNode } from "react";
 
 jest.mock("@/adapters/api", () => ({
@@ -95,7 +95,7 @@ describe("useHydrateRecentSets", () => {
 
     renderHook(() => useHydrateRecentSets(), { wrapper: wrapper(adapters) });
 
-    await new Promise((r) => setTimeout(r, 10));
+    await act(() => new Promise<void>((r) => setTimeout(r, 10)));
     expect(spy).not.toHaveBeenCalled();
   });
 
@@ -116,7 +116,7 @@ describe("useHydrateRecentSets", () => {
 
     renderHook(() => useHydrateRecentSets(), { wrapper: wrapper(adapters) });
 
-    await new Promise((r) => setTimeout(r, 10));
+    await act(() => new Promise<void>((r) => setTimeout(r, 10)));
     expect(spy).not.toHaveBeenCalled();
     // Local entry untouched.
     expect(storage.getRecentSetsByExercise("u-1", ["ex-squat"])).toEqual({

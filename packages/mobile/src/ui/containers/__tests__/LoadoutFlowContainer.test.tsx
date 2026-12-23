@@ -21,7 +21,7 @@ import {
   buildRowTags,
   classifyAdaptingError,
 } from "@/ui/containers/LoadoutFlowContainer";
-import { renderWithTheme } from "../../../../__tests__/test-utils";
+import { renderWithTheme, settle } from "../../../../__tests__/test-utils";
 
 /**
  * Same convention as every other heavy container suite here (ProfileContainer,
@@ -187,7 +187,7 @@ function seedEquipment(storage: InMemoryStorageAdapter) {
 }
 
 function openFlow(workoutName = "Upper Body") {
-  useLoadoutFlow.getState().open("w-1", workoutName);
+  act(() => useLoadoutFlow.getState().open("w-1", workoutName));
 }
 
 describe("LoadoutFlowContainer", () => {
@@ -216,14 +216,15 @@ describe("LoadoutFlowContainer", () => {
    * one: no RN Modal in the tree, and closing dismisses the route.
    */
   describe("presentation shape (guards two device-only failures)", () => {
-    it("renders NO RN Modal — presentation is the navigator's job", () => {
+    it("renders NO RN Modal — presentation is the navigator's job", async () => {
       const api = new InMemoryApiAdapter();
       const storage = new InMemoryStorageAdapter();
       seedEquipment(storage);
       const { UNSAFE_root } = renderFlow(api, storage);
-      act(() => openFlow());
+      openFlow();
 
       expect(UNSAFE_root.findAllByType(Modal)).toHaveLength(0);
+      await settle();
     });
 
     it("closing DISMISSES the route as well as clearing the store", async () => {
@@ -231,7 +232,7 @@ describe("LoadoutFlowContainer", () => {
       const storage = new InMemoryStorageAdapter();
       seedEquipment(storage);
       const { findByTestId } = renderFlow(api, storage);
-      act(() => openFlow());
+      openFlow();
 
       fireEvent.press(await findByTestId("loadout-collect-back"));
 
@@ -243,7 +244,7 @@ describe("LoadoutFlowContainer", () => {
     });
   });
 
-  it("renders no step screen when the store has not been seeded", () => {
+  it("renders no step screen when the store has not been seeded", async () => {
     // Reachable only by mounting the container without `open()` — which the
     // route itself prevents by redirecting on a null `workoutId`. Pinned here so
     // the container degrades to an empty shell rather than throwing.
@@ -253,6 +254,7 @@ describe("LoadoutFlowContainer", () => {
     expect(queryByTestId("loadout-collect")).toBeNull();
     expect(queryByTestId("loadout-review")).toBeNull();
     expect(queryByTestId("loadout-saved")).toBeNull();
+    await settle();
   });
 
   describe("collect", () => {
@@ -385,6 +387,7 @@ describe("LoadoutFlowContainer", () => {
 
       await waitFor(() => expect(spy).toHaveBeenCalled());
       expect(spy.mock.calls.map((call) => call[0])).toContain("equipment");
+      await settle();
     });
 
     it("does NOT refresh when the cached list is already categorised", async () => {
@@ -402,6 +405,7 @@ describe("LoadoutFlowContainer", () => {
       const { findByTestId } = renderFlow(api, storage);
       openFlow();
       await findByTestId("loadout-collect-manual");
+      await settle();
 
       // A `category: null` row is the server saying "uncategorised" — that is an
       // ANSWER, not a stale cache, and refetching on it would churn every open.
@@ -1550,6 +1554,7 @@ describe("LoadoutFlowContainer", () => {
       // Offered-then-failed is worse than not offered: the picker works offline
       // and is the floor (AC-2.1/2.2).
       expect(queryByTestId("loadout-collect-scan")).toBeNull();
+      await settle();
     });
 
     it("RE-ADAPTS the same workout against the same gym after a close", async () => {

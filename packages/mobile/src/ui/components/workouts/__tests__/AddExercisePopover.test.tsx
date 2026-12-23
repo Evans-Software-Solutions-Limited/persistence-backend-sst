@@ -9,7 +9,7 @@ import { ok } from "@/shared/errors";
 import type { Adapters } from "@/shared/types";
 import { AdapterProvider } from "@/ui/hooks/useAdapters";
 import { AddExercisePopover } from "@/ui/components/workouts/AddExercisePopover";
-import { renderWithTheme } from "../../../../../__tests__/test-utils";
+import { renderWithTheme, settle } from "../../../../../__tests__/test-utils";
 
 const buildExercise = (overrides: Partial<Exercise> = {}): Exercise => ({
   id: overrides.id ?? "ex-1",
@@ -462,7 +462,7 @@ describe("AddExercisePopover", () => {
 });
 
 describe("AddExercisePopover safe area (Brad, 15 Dec)", () => {
-  it("keeps the Add footer clear of the home indicator", () => {
+  it("keeps the Add footer clear of the home indicator", async () => {
     const { getByTestId } = renderWithTheme(
       withAdapters(
         makeAdapters(new InMemoryApiAdapter(), new InMemoryStorageAdapter()),
@@ -479,5 +479,6 @@ describe("AddExercisePopover safe area (Brad, 15 Dec)", () => {
       StyleSheet.flatten(getByTestId("add-exercises-footer").props.style)
         .paddingBottom,
     ).toBe(42);
+    await settle();
   });
 });

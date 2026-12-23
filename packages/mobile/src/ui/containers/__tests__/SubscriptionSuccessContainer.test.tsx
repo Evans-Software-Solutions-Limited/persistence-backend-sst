@@ -28,6 +28,7 @@ import {
   getSuccessMessage,
   getSuccessTitle,
 } from "@/ui/containers/SubscriptionSuccessContainer";
+import { settle } from "../../../../__tests__/settle";
 
 const mockReplace = jest.fn();
 let mockSearchParams: Record<string, string | undefined> = {};
@@ -158,6 +159,7 @@ describe("SubscriptionSuccessContainer", () => {
       "/(app)/accept-invite?code=AB23CD",
     );
     usePendingInvite.getState().reset();
+    await settle();
   });
 
   it("shows Manage Clients CTA on trainer tiers and routes appropriately", async () => {
@@ -200,6 +202,7 @@ describe("SubscriptionSuccessContainer", () => {
       role: "user",
     };
     const { adapters } = makeAdapters(freeSub);
+    const fetchSub = jest.spyOn(adapters.api, "getMySubscription");
     render(
       <Wrapper adapters={adapters} queryClient={makeQueryClient()}>
         <SubscriptionSuccessContainer />
@@ -207,6 +210,8 @@ describe("SubscriptionSuccessContainer", () => {
     );
     expect(screen.getByText(/coach subscription is now active/)).toBeTruthy();
     expect(screen.getByTestId("success-manage-clients")).toBeTruthy();
+    await waitFor(() => expect(fetchSub).toHaveBeenCalled());
+    await settle();
   });
 
   it.each(["not-a-real-tier", "toString", "constructor"])(
@@ -244,6 +249,7 @@ describe("SubscriptionSuccessContainer", () => {
     expect(screen.queryByText("Subscription Activated!")).toBeNull();
     expect(screen.queryByText("Unlimited workouts")).toBeNull();
     expect(screen.getByText("What's included:")).toBeTruthy();
+    await settle();
   });
 
   it("falls back to generic messaging when no subscription is loaded yet", async () => {
@@ -258,6 +264,7 @@ describe("SubscriptionSuccessContainer", () => {
       expect(screen.getByText("Subscription Activated!")).toBeTruthy(),
     );
     expect(screen.getByText(/subscription is now active/)).toBeTruthy();
+    await settle();
   });
 });
 

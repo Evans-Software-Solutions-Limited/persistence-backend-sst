@@ -18,6 +18,7 @@ import {
   rememberNearbyRoster,
 } from "@/ui/state/togetherRosterSeen";
 import { renderWithTheme } from "../../../../__tests__/test-utils";
+import { settle } from "../../../../__tests__/settle";
 
 function makeAdapters(storage: InMemoryStorageAdapter): Adapters {
   const session: AuthSession = {
@@ -351,7 +352,7 @@ describe("WorkoutRatingContainer", () => {
     expect(mockRouterBack).toHaveBeenCalledTimes(1);
   });
 
-  it("renders nothing when no active session exists (race guard)", () => {
+  it("renders nothing when no active session exists (race guard)", async () => {
     const storage = new InMemoryStorageAdapter();
     const { queryByTestId } = renderWithTheme(
       <AdapterProvider adapters={makeAdapters(storage)}>
@@ -359,6 +360,7 @@ describe("WorkoutRatingContainer", () => {
       </AdapterProvider>,
     );
     expect(queryByTestId("workout-rating-screen")).toBeNull();
+    await settle();
   });
 });
 

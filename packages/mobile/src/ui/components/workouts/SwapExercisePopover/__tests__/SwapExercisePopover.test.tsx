@@ -443,8 +443,10 @@ describe("SwapExercisePopover (T-2.7 adapter)", () => {
 
       // What `createExerciseCommand` does. In production SQLite's update hook
       // drives the bus; the in-memory double needs the write announced.
-      storage.saveCustomExercise(localExercise());
-      storage.emitChange("cached_exercises");
+      act(() => {
+        storage.saveCustomExercise(localExercise());
+        storage.emitChange("cached_exercises");
+      });
 
       expect(await findByTestId("swap-local-local-abc")).toBeTruthy();
     });

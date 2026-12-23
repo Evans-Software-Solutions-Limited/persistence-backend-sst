@@ -12,6 +12,7 @@ import { useFuelSheets } from "@/state/fuel-sheets";
 import { AdapterProvider } from "@/ui/hooks/useAdapters";
 import type { ScanBarcodeSheetProps } from "@/ui/presenters/ScanBarcodeSheetPresenter";
 import { ScanBarcodeSheetContainer } from "../ScanBarcodeSheetContainer";
+import { settle } from "../../../../__tests__/test-utils";
 
 const mockProbe: { last: ScanBarcodeSheetProps | null } = { last: null };
 
@@ -411,7 +412,7 @@ describe("ScanBarcodeSheetContainer", () => {
     ).toBe(0);
   });
 
-  it("surfaces a day-context line only when the active day isn't today", () => {
+  it("surfaces a day-context line only when the active day isn't today", async () => {
     const { adapters } = makeAdapters();
     render(
       <Wrapper adapters={adapters}>
@@ -423,6 +424,7 @@ describe("ScanBarcodeSheetContainer", () => {
 
     act(() => useFuelSheets.getState().setDate(previousDayISO(localDayISO())));
     expect(mockProbe.last?.dayContext).toEqual(expect.any(String));
+    await settle();
   });
 
   it("opens on the 240 g pack with its per-100 g facts, and logs the pack (PER-95, canvas N2c)", async () => {

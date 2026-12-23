@@ -6,7 +6,7 @@ import React from "react";
 import QRCode from "react-native-qrcode-svg";
 import { Alert, AppState, Share, Text } from "react-native";
 import { act, fireEvent, waitFor, within } from "@testing-library/react-native";
-import { renderWithTheme } from "../../../../__tests__/test-utils";
+import { renderWithTheme, settle } from "../../../../__tests__/test-utils";
 import {
   PARTNERS_RETRIES,
   TogetherCloudContainer,
@@ -279,6 +279,7 @@ it("Open with nothing confirmed yet shows one line and a way out, no join or par
   expect(r.queryByText("Starting a shared session…")).toBeNull();
   expect(h.cloud.join).not.toHaveBeenCalled();
   expect(h.cloud.friends).not.toHaveBeenCalled();
+  await settle();
 });
 it("wires host invitations, join requests, who can join and every-partner sharing from the strip", async () => {
   const h = setup(true);
@@ -449,6 +450,7 @@ it("selects partner views and sends edits against the revision actually displaye
   expect(r.queryByTestId("set-logger-reps")).toBeNull();
   fireEvent.press(r.getByLabelText("Show my workout"));
   expect(r.queryByTestId("together-partner-view")).toBeNull();
+  await settle();
 });
 it("Online partner tab: planned rows editable at once, own avatar returns, a revoked grant refuses mid-view", async () => {
   const h = setup(true);
@@ -505,6 +507,7 @@ it("Online partner tab: planned rows editable at once, own avatar returns, a rev
   expect(h.cloud.command).toHaveBeenCalledTimes(1);
   fireEvent.press(r.getByLabelText("Show my workout"));
   expect(r.getByTestId("own-workout")).toBeTruthy();
+  await settle();
 });
 it("Online: a set queued behind one in flight is sent after its echo, though the echo bumps the partner's revision", async () => {
   const h = setup(true);
@@ -2069,6 +2072,7 @@ it("Start opens one sheet: the QR, code, Share and Copy, who's in and End", asyn
   expect(
     r.UNSAFE_getByType(TogetherSharingPresenter).props.audience?.value,
   ).toBe("friends");
+  await settle();
 });
 it("does not publish a late generated invitation after lifecycle interruption", async () => {
   const h = setup();
@@ -2216,7 +2220,7 @@ it("applies the stored sharing defaults to newcomers in an Online session, and t
   expect(fresh.cloud.numbersConsent).toHaveBeenCalledWith(["v"]);
   expect(fresh.cloud.previousConsent).not.toHaveBeenCalled();
   expect(fresh.cloud.delegation).toHaveBeenCalledWith(true);
-  useTogetherSettings.getState().reset();
+  act(() => useTogetherSettings.getState().reset());
 });
 
 it("leaves finished partners out of the joining defaults, so the server takes the grant (inspector lead)", async () => {
@@ -2317,7 +2321,7 @@ it("grants nothing until this account's settings have been read (inspector lead 
   await act(async () => {});
   expect(h.cloud.numbersConsent).not.toHaveBeenCalled();
   expect(h.cloud.previousConsent).toHaveBeenCalledWith(["v"]);
-  useTogetherSettings.getState().reset();
+  act(() => useTogetherSettings.getState().reset());
 });
 
 describe("leaving and ending Online (canvas row 3)", () => {

@@ -1,7 +1,7 @@
 import React from "react";
 import { Text } from "react-native";
 import { act, fireEvent, waitFor } from "@testing-library/react-native";
-import { renderWithTheme } from "../../../../__tests__/test-utils";
+import { renderWithTheme, settle } from "../../../../__tests__/test-utils";
 import {
   TogetherSettingsContainer,
   loadBlocked,
@@ -160,6 +160,7 @@ it("without a social API or account nothing loads", async () => {
   const r = renderWithTheme(<TogetherSettingsContainer />);
   expect(r.getAllByText("…")).toHaveLength(3);
   expect(social.getProfile).not.toHaveBeenCalled();
+  await settle();
 });
 
 it("loadBlocked walks pages and names the nameless; the blocked screen unblocks", async () => {

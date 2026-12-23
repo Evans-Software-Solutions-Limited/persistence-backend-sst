@@ -30,6 +30,7 @@ import {
   servingLabel,
   stepPortion,
 } from "../CoachPlanEditorContainer";
+import { settle } from "../../../../../__tests__/test-utils";
 
 const mockRouter = {
   push: jest.fn(),
@@ -196,7 +197,7 @@ function seedClient(h: ReturnType<typeof setupCoachForms>) {
 }
 
 describe("Library → Nutrition (C1, iPhone)", () => {
-  it("lists plans, recipes and meals as filter pills; New plan opens the editor", () => {
+  it("lists plans, recipes and meals as filter pills; New plan opens the editor", async () => {
     const h = setupCoachForms();
     const view = h.render(<CoachMealPlansLibraryContainer />);
     expect(view.getByText("Lean bulk · Training day")).toBeTruthy();
@@ -223,9 +224,10 @@ describe("Library → Nutrition (C1, iPhone)", () => {
     expect(mockRouter.push).toHaveBeenCalledWith(
       "/(app)/coach-meal-plans/edit",
     );
+    await settle();
   });
 
-  it("PER-197: each plan shows With N clients or Not sent yet", () => {
+  it("PER-197: each plan shows With N clients or Not sent yet", async () => {
     const h = setupCoachForms();
     mockPlans.cache = {
       ...mockPlans.cache,
@@ -246,9 +248,10 @@ describe("Library → Nutrition (C1, iPhone)", () => {
     expect(
       view.queryByTestId(`coach-meals-row-${RECIPE.id}-clients`),
     ).toBeNull();
+    await settle();
   });
 
-  it("PER-197: Import a recipe from a link opens the recipe import, on Recipes only", () => {
+  it("PER-197: Import a recipe from a link opens the recipe import, on Recipes only", async () => {
     const h = setupCoachForms();
     const view = h.render(<CoachMealPlansLibraryContainer />);
     expect(view.queryByTestId("coach-meals-import")).toBeNull();
@@ -257,6 +260,7 @@ describe("Library → Nutrition (C1, iPhone)", () => {
     expect(mockRouter.push).toHaveBeenCalledWith("/(app)/fuel/recipe-import");
     fireEvent.press(view.getByText("Meals · 1"));
     expect(view.queryByTestId("coach-meals-import")).toBeNull();
+    await settle();
   });
 
   it("15 Dec: a tap opens the plan page, not the editor; a long press still opens the menu (Delete queued)", async () => {
@@ -324,7 +328,7 @@ describe("Library → Nutrition (C1, iPhone)", () => {
     expect(view.queryByText("Added to your plans")).toBeNull();
   });
 
-  it("row lines: imported and one-portion recipes, one-food meals, loading", () => {
+  it("row lines: imported and one-portion recipes, one-food meals, loading", async () => {
     const h = setupCoachForms();
     mockRecipes = [
       {
@@ -363,6 +367,7 @@ describe("Library → Nutrition (C1, iPhone)", () => {
     const v2 = h.render(<CoachMealPlansLibraryContainer />);
     fireEvent.press(v2.getByText("Meals"));
     expect(v2.getByText("Loading…")).toBeTruthy();
+    await settle();
   });
 
   it("every sheet closes without acting; the toast dismisses", async () => {
@@ -428,7 +433,7 @@ describe("Library → Nutrition (C1, iPhone)", () => {
     ).toBeTruthy();
   });
 
-  it("offline note, conflict notice, empty and loading states", () => {
+  it("offline note, conflict notice, empty and loading states", async () => {
     const h = setupCoachForms({ online: false });
     mockPlans.cache = { ...mockPlans.cache, conflictPlanIds: ["plan-train"] };
     const view = h.render(<CoachMealPlansLibraryContainer />);
@@ -442,11 +447,12 @@ describe("Library → Nutrition (C1, iPhone)", () => {
     expect(v2.getByTestId("coach-meals-empty")).toBeTruthy();
     fireEvent.press(v2.getByText("Recipes"));
     expect(v2.getByText("Loading…")).toBeTruthy();
+    await settle();
   });
 });
 
 describe("Plan ⋯ menu (15 Dec, iPhone)", () => {
-  it("every plan row has a visible ⋯ button with the same actions as the long press", () => {
+  it("every plan row has a visible ⋯ button with the same actions as the long press", async () => {
     const h = setupCoachForms();
     const view = h.render(<CoachMealPlansLibraryContainer />);
     const more = view.getByLabelText("More actions for Lean bulk · Rest day");
@@ -470,15 +476,17 @@ describe("Plan ⋯ menu (15 Dec, iPhone)", () => {
     expect(mockRouter.push).toHaveBeenCalledWith(
       "/(app)/coach-meal-plans/edit?id=plan-rest",
     );
+    await settle();
   });
 
-  it("recipes and saved meals have no ⋯ button", () => {
+  it("recipes and saved meals have no ⋯ button", async () => {
     const h = setupCoachForms();
     const view = h.render(<CoachMealPlansLibraryContainer />);
     fireEvent.press(view.getByText("Recipes · 1"));
     expect(view.queryByTestId(`coach-meals-row-${RECIPE.id}-more`)).toBeNull();
     fireEvent.press(view.getByText("Meals · 1"));
     expect(view.queryByTestId(`coach-meals-row-${MEAL.id}-more`)).toBeNull();
+    await settle();
   });
 
   it("Assign is off offline and for a plan still waiting to sync", async () => {
@@ -630,7 +638,7 @@ describe("Edit a plan (C3, iPhone)", () => {
     ]);
   });
 
-  it("keeps the plan fields and the pinned Save above the keyboard", () => {
+  it("keeps the plan fields and the pinned Save above the keyboard", async () => {
     const h = setupCoachForms();
     mockParams = { client: "c1", clientName: "Sam Patel" };
     const view = h.render(<CoachPlanEditorContainer />);
@@ -644,9 +652,10 @@ describe("Edit a plan (C3, iPhone)", () => {
     )[0];
     expect(scroll.props.bottomOffset).toBe(72 + 34 + 24);
     expect(within(scroll).getByTestId("coach-plan-name")).toBeTruthy();
+    await settle();
   });
 
-  it("15 Dec: sits below the status bar, Save above the home indicator", () => {
+  it("15 Dec: sits below the status bar, Save above the home indicator", async () => {
     const h = setupCoachForms();
     mockParams = { id: TRAIN.id };
     const view = h.render(<CoachPlanEditorContainer />);
@@ -661,6 +670,7 @@ describe("Edit a plan (C3, iPhone)", () => {
         "coach-plan-save",
       ),
     ).toBeTruthy();
+    await settle();
   });
 
   it("a new plan for a client is created, then their Nutrition tab opens Send", async () => {
@@ -738,11 +748,12 @@ describe("Edit a plan (C3, iPhone)", () => {
     expect(usePlanDraft.getState().draft).toBeNull();
   });
 
-  it("an unknown plan goes back", () => {
+  it("an unknown plan goes back", async () => {
     const h = setupCoachForms();
     mockParams = { id: "nope" };
     h.render(<CoachPlanEditorContainer />);
     expect(mockRouter.back).toHaveBeenCalled();
+    await settle();
   });
 });
 
