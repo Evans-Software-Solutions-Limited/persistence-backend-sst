@@ -32,8 +32,49 @@
     "items_one": "{{count}} Eintrag",
     "items_other": "{{count}} Einträge"
   },
+  "diet": {
+    "vegetarian": "Vegetarisch",
+    "vegan": "Vegan",
+    "pescatarian": "Pescetarisch",
+    "halal": "Halal",
+    "kosher": "Koscher",
+    "dairy_free": "Ohne Milchprodukte",
+    "gluten_free": "Glutenfrei"
+  },
+  "allergen": {
+    "celery": "Sellerie",
+    "gluten": "Gluten",
+    "crustaceans": "Krebstiere",
+    "eggs": "Eier",
+    "fish": "Fisch",
+    "lupin": "Lupinen",
+    "milk": "Milch",
+    "molluscs": "Weichtiere",
+    "mustard": "Senf",
+    "nuts": "Schalenfrüchte (Nüsse)",
+    "peanuts": "Erdnüsse",
+    "sesame": "Sesam",
+    "soybeans": "Soja",
+    "sulphites": "Sulfite"
+  },
   "safety": {
-    "dietAllergensDislikes": "Ernährungsweise, Allergene und Abneigungen"
+    "labelCheck": "Mealprint filtert bekannte Zutaten, aber prüfe immer die Etiketten – Allergene und Kreuzkontaminationen kann es nicht überprüfen.",
+    "medicalScope": "Mealprint ist eine Fitness- und Lifestyle-Funktion und keine medizinische Beratung. Wenn du eine Erkrankung hast oder eine medizinisch begleitete Ernährung einhältst, sprich mit einer medizinischen Fachperson.",
+    "partialHalal": "Eine Halal-Zertifizierung ist in unseren Lebensmitteldaten nicht enthalten. Mealprint kann daher nur Schweinefleisch und Alkohol anhand der Zutaten ausschließen. Prüfe die Zertifizierung selbst.",
+    "partialKosher": "Eine Koscher-Zertifizierung ist in unseren Lebensmitteldaten nicht enthalten. Mealprint kann daher nur Schweinefleisch sowie Krebs- und Weichtiere anhand der Zutaten ausschließen. Prüfe die Zertifizierung selbst.",
+    "partialBoth": "Eine Halal- oder Koscher-Zertifizierung ist in unseren Lebensmitteldaten nicht enthalten. Mealprint kann daher nur Schweinefleisch, Alkohol sowie Krebs- und Weichtiere anhand der Zutaten ausschließen. Prüfe die Zertifizierung selbst.",
+    "partialGeneric": "Eine deiner Ernährungsvorgaben lässt sich mit unseren Lebensmitteldaten nicht vollständig prüfen – Mealprint schließt aus, was es anhand der Zutaten erkennen kann, aber es gibt keine Angaben zur Zertifizierung. Prüfe es selbst.",
+    "allergensTitle": "Allergene, die du meidest",
+    "allergensSub": "Strikt nach Zutatendaten gefiltert",
+    "avoiding": "{{label}}, wird gemieden",
+    "notAvoiding": "{{label}}, wird nicht gemieden",
+    "nameMatchOnly": "Diese werden nur anhand des Namens abgeglichen. Bei einer Allergie nutze die Allergen-Auswahl oben.",
+    "loadFailedTitle": "Deine Vorlieben konnten nicht geladen werden",
+    "loadFailedBody": "Wir zeigen das Formular erst, wenn wir deine bisherigen Angaben lesen können – sonst würden beim Speichern deine Allergene gelöscht.",
+    "allergensAvoided_one": "{{count}} Allergen gemieden",
+    "allergensAvoided_other": "{{count}} Allergene gemieden",
+    "dietAllergensDislikes": "Ernährungsweise, Allergene und Abneigungen",
+    "dietAllergensFoods": "Ernährungsweise, Allergene und Lebensmittel, die du nicht magst"
   },
   "diary": {
     "serving": {
@@ -457,6 +498,297 @@
     "unavailable": "Der Barcode-Dienst ist gerade nicht verfügbar. Bitte versuche es später noch einmal.",
     "logKcal": "{{kcal}} kcal für {{meal}} erfassen"
   },
+  "mealprint": {
+    "list": {
+      "and": "{{head}} und {{last}}",
+      "andWord": "und"
+    },
+    "disliked_one": "{{count}} Abneigung",
+    "disliked_other": "{{count}} Abneigungen",
+    "mealsADay_one": "{{count}} Mahlzeit pro Tag",
+    "mealsADay_other": "{{count}} Mahlzeiten pro Tag",
+    "effort": {
+      "quick": "Schnell & einfach",
+      "balanced": "Ausgewogen",
+      "high_maintenance": "Aufwendig"
+    },
+    "effortBlurb": {
+      "quick": "Wenig Kochen, wenige Zutaten",
+      "balanced": "Normaler Kochaufwand",
+      "high_maintenance": "Vorkochen und richtig kochen"
+    },
+    "effortBlurbInline": {
+      "quick": "wenig Kochen, wenige Zutaten",
+      "balanced": "normaler Kochaufwand",
+      "high_maintenance": "Vorkochen und richtig kochen"
+    },
+    "effortSummary": {
+      "quick": "schnell & einfach",
+      "balanced": "ausgewogen",
+      "high_maintenance": "aufwendig"
+    },
+    "shape": {
+      "snack": "Snack",
+      "meal": "Mahlzeit",
+      "either": "Egal"
+    },
+    "occasion": {
+      "on_plan": "Nach Plan",
+      "cheat_meal": "Cheat Meal",
+      "eating_out": "Auswärts"
+    },
+    "searchFull": "Diese Suche hat ihr Ersatzlimit erreicht. Schließe sie und starte eine neue Suche.",
+    "steerTooLong": "Höchstens {{max}} Zeichen.",
+    "failure": {
+      "notEntitled": "Mealprint ist eine Premium+-Funktion.",
+      "cap": "Du hast alle heutigen Mealprint-Vorschläge aufgebraucht – morgen gibt es neue.",
+      "noFit": "Wir haben keine Mahlzeit gefunden, die zu deiner Anfrage und deinen Vorlieben passt. Versuche es noch einmal oder ändere deine Anfrage.",
+      "down": "Mealprint ist gerade nicht verfügbar. Versuche es in ein paar Minuten noch einmal.",
+      "network": "Mealprint ist nicht erreichbar. Prüfe deine Verbindung und versuche es noch einmal."
+    },
+    "chip": {
+      "protein": "{{number}}E",
+      "carbs": "{{number}}KH",
+      "fat": "{{number}}F"
+    },
+    "optional": "(optional)",
+    "delta": {
+      "macroOver": "{{label}} {{grams}} g drüber",
+      "macroUnder": "{{label}} {{grams}} g drunter"
+    },
+    "name": "Mealprint",
+    "premiumPlus": "Premium+",
+    "premiumPlusCaps": "PREMIUM+",
+    "kcal": "kcal"
+  },
+  "mealprintHome": {
+    "title": "Was soll ich essen?",
+    "oneMeal": "1 Mahlzeit",
+    "wholeDay": "Ganzer Tag",
+    "whatToPlan": "Was planen",
+    "foodPreferences": "Essensvorlieben",
+    "showOptions": "Optionen zeigen",
+    "suggestMeal": "Essen vorschlagen",
+    "planMyDay": "Tag planen",
+    "infoMeal": "Richtet sich nach dem, was du heute noch übrig hast, und nach deinen Vorlieben.",
+    "infoDay": "Füllt deinen ganzen Tag. Erfasst wird erst, wenn du jede Mahlzeit einträgst.",
+    "noLeft": "Lege im Tagebuch ein Ziel fest, um zu sehen, was du noch übrig hast.",
+    "leftSpoken": "{{label}}: {{protein}} Gramm Eiweiß, {{carbs}} Gramm Kohlenhydrate, {{fat}} Gramm Fett",
+    "occasion": "Anlass",
+    "cheatHint": "Lust, dir was zu gönnen? Sieh, wie es passt – oder nimm die leichtere Alternative, die den Heißhunger stillt.",
+    "onPlanHint": "Mahlzeiten, mit denen du im Ziel bleibst.",
+    "whatAfter": "Worauf hast du Lust",
+    "shapeGroup": "Snack, Mahlzeit oder egal",
+    "anythingSpecific": "Etwas Bestimmtes?",
+    "anythingSpecificA11y": "Etwas Bestimmtes? (optional)",
+    "steerMeal": "Ein Hinweis – „etwas Süßes“",
+    "steerDay": "Eiweißreiches Frühstück, leichtes Abendessen …",
+    "target": "Ziel",
+    "setTargetTitle": "Lege ein Kalorienziel fest, um einen ganzen Tag zu planen",
+    "setTargetBody": "Mealprint passt jede Mahlzeit an deine Kalorien und Makros an. Das dauert eine Minute, und du kommst direkt hierher zurück.",
+    "setTarget": "Kalorienziel festlegen",
+    "yourMeals": "Deine Mahlzeiten",
+    "cooking": "Wie viel kochen",
+    "notSetUp": "Noch nicht eingerichtet",
+    "edit": "Bearbeiten"
+  },
+  "mealprintDay": {
+    "title": "Mealprint · dein Tag",
+    "shoppingList": "Einkaufsliste",
+    "logAll": "Heute eintragen",
+    "saveAsPlan": "Als Plan speichern",
+    "addToShopping": "Zur Einkaufsliste",
+    "shoppingNote": "Speichert diesen Tag als Plan und setzt ihn dann auf deine Liste",
+    "ofKcal": "von {{number}} kcal",
+    "offTarget": "Neben dem Ziel: {{note}}. Ändere eine Portion oder tausche eine Mahlzeit, um das auszugleichen.",
+    "check": "PRÜFEN",
+    "swapped": "GETAUSCHT",
+    "swapSlot": "{{slot}} tauschen",
+    "needsSwap": "Diese Mahlzeit musst du tauschen, bevor du den Tag übernehmen kannst.",
+    "portion": "Portion",
+    "less": "Weniger",
+    "more": "Mehr",
+    "undoSwap": "Rückgängig",
+    "remove": "Entfernen",
+    "macrosSpoken": ", {{protein}} g Eiweiß, {{carbs}} g Kohlenhydrate, {{fat}} g Fett",
+    "feedbackPlaceholder": "z. B. etwas Warmes, kein Reis, unter 600 kcal",
+    "feedbackLabel": "Sag Mealprint, was besser passen würde",
+    "feedbackSend": "Ideen mit deinem Feedback aktualisieren",
+    "updatedFor": "Angepasst an „{{text}}“ · deine Vorlieben gelten weiterhin",
+    "finding": "Drei Optionen werden gesucht …",
+    "showOthers": "3 andere zeigen",
+    "slotRaw": {
+      "breakfast": "Frühstück",
+      "lunch": "Mittagessen",
+      "dinner": "Abendessen",
+      "snack": "Snack"
+    },
+    "noReplacement": "Kein passender Ersatz gefunden. Versuche es mit anderem Feedback.",
+    "saveError": {
+      "premium": "Zum Speichern von Plänen brauchst du Premium oder Premium+.",
+      "unsavable": "Einige dieser Lebensmittel lassen sich nicht in einem Plan speichern. Tausche die Mahlzeit und versuche es noch einmal.",
+      "generic": "Der Plan konnte nicht gespeichert werden. Prüfe deine Verbindung und versuche es noch einmal."
+    },
+    "nothingToLog": "Jede Mahlzeit hat heute schon Einträge, daher gibt es nichts zu erfassen.",
+    "skippedDetail": "Übersprungen · hat schon Einträge",
+    "working": "Deine Mahlzeiten werden nach deinem Ziel und deinen Vorlieben gefüllt. Das dauert ein paar Sekunden.",
+    "blocked": {
+      "swapOpen": "Ersatz wählen oder Mahlzeit behalten",
+      "flagged": "Markierte Mahlzeit tauschen",
+      "empty": "Alle Mahlzeiten entfernt"
+    },
+    "keepMeal": "Mahlzeit behalten",
+    "accept": {
+      "unresolvable": "Einige Einträge dieses Tages sind nicht mehr verfügbar. Tausche die markierte Mahlzeit und versuche es noch einmal.",
+      "avoidance": "Deine Vorlieben haben sich geändert, seit dieser Tag erstellt wurde. Starte neu, um einen neuen zu erstellen.",
+      "portion": "Eine Mahlzeit ist für eine realistische Portion zu groß. Tausche sie oder ändere die Portion.",
+      "activePlan": "Du hast für heute schon einen Mealprint-Plan."
+    },
+    "replaceIt": "Ersetzen",
+    "startOver": "Neu starten",
+    "offline": "Du bist offline. Mealprint braucht eine Verbindung.",
+    "optionSpoken": "{{name}}, {{kcal}} kcal{{macros}}, {{delta}}",
+    "mealSpoken": "{{slot}}: {{name}}, {{kcal}} kcal{{macros}}. {{ingredients}}"
+  },
+  "mealprintOneMeal": {
+    "leftToday": "Heute übrig",
+    "leftOn": "Übrig am {{date}}",
+    "kcalLeftToday": "kcal heute übrig",
+    "kcalLeftOn": "kcal übrig am {{date}}",
+    "pickMeal": "Mahlzeit wählen",
+    "partialAdd": "Einige Einträge wurden vielleicht nicht hinzugefügt. Prüfe dein Tagebuch, bevor du es noch einmal versuchst.",
+    "working": "Eine Mahlzeit wird an deine restlichen Makros und Vorlieben angepasst. Das dauert ein paar Sekunden."
+  },
+  "mealprintIdeas": {
+    "title_one": "Mealprint · {{count}} Idee",
+    "title_other": "Mealprint · {{count}} Ideen",
+    "somethingElse": "Etwas anderes zeigen",
+    "ideaSpoken": "{{name}}, {{kcal}} kcal. Prüfen und erfassen"
+  },
+  "mealprintReview": {
+    "title": "Prüfen und erfassen",
+    "backToIdeas": "Zurück zu den Ideen",
+    "added": "Erfasst ✓",
+    "log": "{{number}} kcal erfassen",
+    "pickSomething": "Etwas auswählen",
+    "whatsInIt": "Das ist drin",
+    "logTo": "Erfassen in",
+    "logToSpoken": "Erfassen in {{meal}}. Mahlzeit ändern",
+    "itemSpoken": "{{name}}, {{serving}}, {{kcal}} kcal"
+  },
+  "mealprintWorking": {
+    "title": "Wir suchen, was passt …"
+  },
+  "mealprintState": {
+    "offline": {
+      "title": "Du bist offline",
+      "body": "Mealprint braucht eine Verbindung – nutze stattdessen „Schnell hinzufügen“.",
+      "secondary": "Zum Tagebuch"
+    },
+    "cap": {
+      "title": "Morgen wieder"
+    },
+    "none": {
+      "title": "Nichts passt zu deiner Anfrage",
+      "body": "Wir haben keine Mahlzeiten gefunden, die zu deiner Anfrage, deinen Zielen und deinen Vorlieben passen. Versuche eine andere Anfrage oder füge eigene Lebensmittel und Rezepte hinzu. Deine gespeicherten Ausschlüsse gelten weiterhin.",
+      "primary": "Anfrage ändern"
+    },
+    "full": {
+      "title": "Für heute bist du durch",
+      "body": "Für heute sind nicht genug Kalorien übrig, damit Mealprint etwas Sinnvolles vorschlagen kann."
+    },
+    "down": {
+      "title": "Gleich nochmal"
+    },
+    "noTarget": {
+      "title": "Erst ein Ziel festlegen",
+      "body": "Mealprint füllt dein Kalorien- und Makroziel. Lege jetzt eines fest, dann kommst du direkt hierher zurück und planst deinen Tag."
+    }
+  },
+  "mealprintDone": {
+    "viewInPlan": "Im Plan ansehen",
+    "viewShopping": "Liste ansehen",
+    "savedTitle": "In deinen Plänen gespeichert",
+    "savedBody": "Du findest ihn im Plan unter „Meine“. Die Mahlzeiten kannst du jederzeit von dort zu heute hinzufügen.",
+    "name": "Name",
+    "meals": "Mahlzeiten",
+    "undone": "Rückgängig gemacht",
+    "logged_one": "{{count}} Mahlzeit erfasst",
+    "logged_other": "{{count}} Mahlzeiten erfasst",
+    "undoneBody": "Diese Mahlzeiten sind aus dem heutigen Tagebuch entfernt.",
+    "added": "Zum heutigen Tagebuch hinzugefügt.",
+    "addedSkipped_one": "Zum heutigen Tagebuch hinzugefügt. {{names}} hatte schon Einträge und blieb unverändert.",
+    "addedSkipped_other": "Zum heutigen Tagebuch hinzugefügt. {{names}} hatten schon Einträge und blieben unverändert.",
+    "viewInLog": "Im Tagebuch ansehen",
+    "undo": "Rückgängig",
+    "eaten": "Gegessen",
+    "target": "Ziel",
+    "over": "Drüber",
+    "left": "Übrig"
+  },
+  "mealprintEntry": {
+    "stalledSpoken": "Dein Abo konnte nicht geprüft werden. Tippe, um es noch einmal zu versuchen.",
+    "checking": "Dein Abo wird geprüft …",
+    "locked": "Schalte Ideen frei, die zu deinen restlichen Kalorien und deinem Eiweiß passen",
+    "setupToday": "Lege fest, wie du isst, und erhalte Ideen, die zu dem passen, was heute übrig ist",
+    "setupDay": "Lege fest, wie du isst, und erhalte Ideen, die zum angezeigten Tag passen",
+    "ideasToday": "Ideen, die zu den Kalorien und dem Eiweiß passen, die du heute übrig hast",
+    "ideasDay": "Ideen, die zu dem passen, was am angezeigten Tag übrig ist",
+    "seePremium": "Premium+ ansehen",
+    "setUp": "Mealprint einrichten",
+    "lockedSpoken": "{{title}}. {{subtitle}}. Premium+-Funktion, gesperrt. {{cta}}.",
+    "next": "Als Nächstes: {{label}} · {{kcal}} kcal",
+    "allLogged": "Alle geplanten Mahlzeiten sind erfasst",
+    "activeSpoken": "Dein Mealprint-Plan für heute. {{logged}} von {{total}} Mahlzeiten erfasst. {{next}}. Plan ansehen.",
+    "active": "AKTIV",
+    "logged": "ERFASST",
+    "editPreferences": "Essensvorlieben bearbeiten",
+    "preferences": "Vorlieben",
+    "budget": "Du hast heute noch {{kcal}} kcal übrig. Lass Mealprint die Lücke füllen.",
+    "budgetProtein": "Du hast heute noch {{kcal}} kcal und {{protein}} g Eiweiß übrig. Lass Mealprint die Lücke füllen."
+  },
+  "mealprintLocked": {
+    "oneTitle": "Eine Mahlzeit, sofort",
+    "oneSub": "Ideen, die zu dem passen, was du heute noch übrig hast",
+    "dayTitle": "Ein ganzer Tag, geplant",
+    "daySub": "Deine Mahlzeiten, passend zu deinem Ziel",
+    "shopTitle": "Eine Einkaufsliste",
+    "shopSub": "Alles für den Tag, nach Abteilung",
+    "prefsTitle": "Deine Vorlieben zählen",
+    "notNow": "Jetzt nicht",
+    "headline": "Mahlzeiten, die zu\ndeinem Rest passen.",
+    "body": "Schalte Ideen frei, die zu deinen restlichen Kalorien und deinem Eiweiß passen."
+  },
+  "mealprintPrefs": {
+    "goBack": "Zurück",
+    "cancelSetup": "Einrichtung abbrechen",
+    "cancelEditing": "Bearbeiten der Essensvorlieben abbrechen",
+    "saving": "Speichert …",
+    "save": "Speichern",
+    "saveSpoken": "Essensvorlieben speichern",
+    "introSkip": "Sag Mealprint, wie du isst, und es schlägt dir nur Essen vor, das du wirklich willst. Du kannst alles später ändern oder es ganz überspringen.",
+    "introSaved": "Sag Mealprint, wie du isst, und es schlägt dir nur Essen vor, das du wirklich willst. Du kannst alles später ändern. Deine gespeicherte Auswahl ist unten schon eingetragen.",
+    "howYouEat": "So isst du",
+    "pickAny": "Wähle alles Zutreffende",
+    "dislikesTitle": "Was du lieber nicht isst",
+    "dislikesSub": "Pilze, Oliven, alles, was du einfach nicht magst",
+    "dislikesPlaceholder": "Etwas, das du nicht magst",
+    "likesTitle": "Wovon du mehr willst",
+    "likesSub": "Mealprint bevorzugt diese",
+    "likesPlaceholder": "Etwas, das du magst",
+    "meals": "Mahlzeiten",
+    "usesMeals_one": "Nutzt deine {{count}} Mahlzeit",
+    "usesMeals_other": "Nutzt deine {{count}} Mahlzeiten",
+    "usesMealsSpoken_one": "Nutzt deine {{count}} Mahlzeit: {{meals}}. Bearbeiten",
+    "usesMealsSpoken_other": "Nutzt deine {{count}} Mahlzeiten: {{meals}}. Bearbeiten",
+    "saveContinue": "Speichern und weiter",
+    "skipForNow": "Vorerst überspringen",
+    "maximum": "Mehr geht nicht",
+    "add": "Hinzufügen",
+    "removeValue": "{{value}} entfernen",
+    "notLoaded": "Deine Vorlieben konnten nicht geladen werden, daher gibt es noch nichts zu speichern. Prüfe deine Verbindung und öffne diese Seite erneut.",
+    "signedOut": "Du musst angemeldet sein, um Vorlieben zu speichern."
+  },
   "mealsDefaults": {
     "quickLog": "Schnelleintrag"
   },
@@ -608,6 +940,236 @@
     "removeTitle": "{{name}} entfernen?",
     "removeBody": "Bereits dort erfasstes Essen bleibt in deinem Verlauf.",
     "remove": "Entfernen"
+  },
+  "planErrors": {
+    "thisMeal": "Diese Mahlzeit",
+    "mealFull": "{{name}} ist voll. Wähle eine andere Mahlzeit.",
+    "mealRoom_one": "In {{name}} passt noch {{count}} Eintrag.",
+    "mealRoom_other": "In {{name}} passen noch {{count}} Einträge."
+  },
+  "planAdd": {
+    "emptyAll": "An früheren Tagen ist noch nichts erfasst.",
+    "emptyMeals": "Noch keine eigenen Mahlzeiten.",
+    "emptyFoods": "An früheren Tagen sind noch keine Lebensmittel erfasst.",
+    "emptyRecipes": "Noch keine Rezepte.",
+    "myMealSub": "Eigene Mahlzeit · {{kcal}} kcal",
+    "recipeSub": "Rezept · {{kcal}} kcal",
+    "servingsSub_one": "{{number}} Portion · {{kcal}} kcal",
+    "servingsSub_other": "{{number}} Portionen · {{kcal}} kcal",
+    "searching": "Suche läuft …",
+    "noResults": "Keine Lebensmittel gefunden. Die Suche braucht eine Verbindung.",
+    "addItems_one": "{{count}} Eintrag zu {{meal}} hinzufügen",
+    "addItems_other": "{{count}} Einträge zu {{meal}} hinzufügen",
+    "tapToAdd": "Tippe auf + oder auf ein Lebensmittel für die Menge",
+    "results": "Ergebnisse",
+    "history": "Verlauf",
+    "mismatch": "Deine Makros ergeben {{macroKcal}} kcal. Wir übernehmen deine {{kcal}}.",
+    "tabAll": "Alle",
+    "tabMeals": "Mahlzeiten",
+    "tabFoods": "Lebensmittel",
+    "tabRecipes": "Rezepte",
+    "changeMeal": "{{meal}}. Mahlzeit wechseln",
+    "search": "Lebensmittel suchen",
+    "barcode": "Barcode-Scan",
+    "photo": "Neues Foto",
+    "quickLog": "Schnelleintrag",
+    "note": "Wird zu deinem Plan {{name}} hinzugefügt, nicht zum heutigen Tagebuch",
+    "pickAmount": "{{name}}: Menge wählen",
+    "pick": "{{name}} hinzufügen",
+    "unpick": "{{name}} entfernen",
+    "meal": "Mahlzeit"
+  },
+  "planMeals": {
+    "default": "Standard",
+    "addedByYou": "Von dir hinzugefügt",
+    "title": "Deine Mahlzeiten",
+    "intro": "Wähle die Mahlzeiten dieses Plans. Hier kannst du sie auch umbenennen oder neu sortieren.",
+    "renameMeal": "{{name}} umbenennen",
+    "rename": "Umbenennen",
+    "offline": "Geh einmal online, um deine Mahlzeiten zu bearbeiten.",
+    "mealName": "Name der Mahlzeit",
+    "add": "Mahlzeit hinzufügen"
+  },
+  "planAddTo": {
+    "title": "{{name}} zu einem Plan hinzufügen",
+    "empty": "Du hast noch keine eigenen Ernährungspläne. Erstelle einen im Tab Plan.",
+    "plan": "Plan",
+    "meal": "Mahlzeit",
+    "noMeals": "Dieser Plan hat noch keine Mahlzeiten."
+  },
+  "planMealSheet": {
+    "addToToday": "Heute erfassen",
+    "whichMeal": "Zu welcher Mahlzeit soll es?",
+    "addTo": "Zu {{meal}} hinzufügen"
+  },
+  "planSheets": {
+    "yourPlans": "Deine Pläne",
+    "newPlan": "Neuer Plan",
+    "viewPlan": "Plan ansehen",
+    "fromCoach": "Vom Coach · {{name}}",
+    "quote": "„{{note}}“",
+    "inYourPlans": "Der Plan ist jetzt in deinen Plänen, unter deinem Coach. Erfasst wird erst, wenn du etwas einträgst."
+  },
+  "planTab": {
+    "macroChip": "{{grams}} g {{letter}}",
+    "eyebrow": "Plan",
+    "emptyTitle": "Plane dein Essen und hake es ab",
+    "emptyBody": "Trage eine Mahlzeit oder den ganzen Plan ins Tagebuch ein, wenn du sie isst. Erstelle einen Plan für Trainingstage und einen für Ruhetage.",
+    "buildOwn": "Eigenen Plan erstellen",
+    "buildOwnSub": "Aus deinen Lebensmitteln, eigenen Mahlzeiten und Rezepten",
+    "fromDay": "Mit einem früheren Tag starten",
+    "fromDaySub": "Mach aus einem erfassten Tag einen Plan",
+    "mealprint": "Von Mealprint erstellen lassen",
+    "mealprintSub": " · Ideen, die zu deinen Zielen passen",
+    "shoppingList": "Einkaufsliste",
+    "shoppingSub": "Was du für deine hinzugefügten Pläne brauchst",
+    "shoppingSubEmpty": "Plan hinzufügen und sehen, was du brauchst, nach Abteilung",
+    "haveCoach": "Du hast einen Coach? Pläne von deinem Coach erscheinen hier automatisch.",
+    "loading": "Deine Pläne werden geladen …",
+    "switch": "{{name}}. Plan wechseln",
+    "updated": "Aktualisiert",
+    "dismiss": "Ausblenden",
+    "conflict": "Dieser Plan wurde auf einem anderen Gerät geändert, deshalb wurde deine letzte Änderung nicht gespeichert. Du siehst die neueste Version.",
+    "duplicate": "Kopieren",
+    "edit": "Bearbeiten",
+    "seeMeal": "{{name}}. Inhalt ansehen",
+    "changeMeal": "{{name}}. Ändern",
+    "mealEyebrow": "{{slot}} · {{kcal}} kcal",
+    "logMeal": "{{name}} heute erfassen",
+    "gap": "{{meal}} · {{kcal}} kcal offen",
+    "addFood": "Hinzufügen",
+    "fill": "Mit Mealprint füllen",
+    "viewShopping": "Einkaufsliste ansehen",
+    "addShopping": "Auf die Einkaufsliste",
+    "addAll": "Alles heute erfassen"
+  },
+  "planSummary": {
+    "target": "Ziel",
+    "planned": "Geplant",
+    "toPlan": "Offen",
+    "over": "Drüber",
+    "onTarget": "Im Ziel",
+    "within": "±100",
+    "of": "von {{number}}",
+    "ringPlanned": "{{number}} kcal geplant",
+    "ringPlannedOf": "{{planned}} von {{number}} kcal geplant",
+    "carbs": "KH",
+    "ofGrams": " / {{number}} g"
+  },
+  "shopping": {
+    "addPlan": "Plan hinzufügen",
+    "noPlansYet": "Noch keine Pläne. Erstelle einen unter Plan oder füge einen von deinem Coach hinzu.",
+    "title": "Einkaufsliste",
+    "loading": "Deine Einkaufsliste wird geladen …",
+    "offlineTitle": "Du bist offline",
+    "offlineBody": "Deine Einkaufsliste erscheint hier, sobald du wieder online bist.",
+    "errorTitle": "Einkaufsliste konnte nicht geladen werden",
+    "errorBody": "Prüfe deine Verbindung und versuche es noch einmal.",
+    "emptyTitle": "Noch keine Pläne auf der Liste",
+    "emptyBody": "Füge einen Plan hinzu, dann erscheint hier alles, was er braucht, nach Abteilung sortiert.",
+    "ofItems_one": "von {{count}} Artikel",
+    "ofItems_other": "von {{count}} Artikeln",
+    "clearLabel": "Einkaufsliste leeren",
+    "clear": "Liste leeren",
+    "nothingToBuy": "Noch nichts zu kaufen. Die Lebensmittel deiner Pläne erscheinen hier, sobald sie drin sind.",
+    "aisle": {
+      "meatFish": "Fleisch & Fisch",
+      "dairyEggs": "Milch & Eier",
+      "fruitVeg": "Obst & Gemüse",
+      "bakery": "Backwaren",
+      "cupboard": "Vorrat",
+      "other": "Sonstiges"
+    },
+    "entry": {
+      "empty": "Leer. Füge im Tab Plan einen Plan hinzu, um zu sehen, was du kaufen musst, nach Abteilung.",
+      "plans_one": "{{count}} Plan",
+      "plans_other": "{{count}} Pläne",
+      "nothing": "{{plans}} · noch nichts zu kaufen",
+      "allTicked_one": "{{plans}} · {{count}} Artikel abgehakt",
+      "allTicked_other": "{{plans}} · alle {{count}} Artikel abgehakt",
+      "someTicked_one": "{{plans}} · {{done}} von {{count}} Artikel abgehakt",
+      "someTicked_other": "{{plans}} · {{done}} von {{count}} Artikeln abgehakt",
+      "label": "Einkaufsliste. {{sub}}"
+    }
+  },
+  "planNew": {
+    "title": "Neuer Plan",
+    "intro": "Ein Plan ist eine Reihe von Mahlzeiten für eine Art von Tag.",
+    "name": "Name",
+    "namePlaceholder": "Gib dem Plan einen Namen",
+    "target": "Ziel",
+    "targetSub": "Öffnet deinen Zielrechner",
+    "targetLabel": "Ziel: {{value}}. Öffnet deinen Zielrechner",
+    "meals": "Mahlzeiten",
+    "mealsLabel": "Mahlzeiten: {{meals}}. Mahlzeiten bearbeiten",
+    "edit": "Bearbeiten",
+    "startFrom": "Start mit",
+    "loggedDay": "Ein erfasster Tag",
+    "yourPlans": "Deine Pläne"
+  },
+  "planBuilder": {
+    "newTitle": "Neuer Plan",
+    "editTitle": "Plan bearbeiten",
+    "save": "Speichern",
+    "options": "Planoptionen",
+    "addTo": "Zu {{meal}} hinzufügen",
+    "itemLabel": "{{name}}: Menge ändern oder entfernen",
+    "nothingYet": "Noch nichts",
+    "addFood": "Hinzufügen",
+    "addFoodTo": "Lebensmittel zu {{meal}} hinzufügen",
+    "pastDay": "Früherer Tag",
+    "mealPastDay": "{{meal}} aus einem früheren Tag",
+    "addMeal": "Mahlzeit hinzufügen"
+  },
+  "planAmount": {
+    "addTo": "Zu {{meal}} hinzufügen · {{kcal}} kcal",
+    "save": "Speichern",
+    "remove": "Aus Plan entfernen",
+    "servingSize": "Portionsgröße",
+    "amount": "Menge",
+    "amountHint": "beliebige Menge",
+    "meal": "Mahlzeit",
+    "mealLabel": "Mahlzeit: {{meal}}",
+    "percent": "{{number}} %"
+  },
+  "planOptions": {
+    "rename": "Umbenennen",
+    "save": "Speichern",
+    "name": "Name",
+    "target": "Ziel",
+    "targetSub": "Öffnet deinen Zielrechner",
+    "meals": "Mahlzeiten",
+    "duplicate": "Kopieren",
+    "deletePlan": "Plan löschen",
+    "deleteTitle": "{{name}} löschen?",
+    "deleteBody": "Bereits erfasstes Essen bleibt in deinem Tagebuch."
+  },
+  "planQuick": {
+    "title": "Schnelleintrag",
+    "name": "Name",
+    "optional": "Optional",
+    "fieldInUnit": "{{label}} in {{unit}}",
+    "addKcal": "{{kcal}} kcal zu {{meal}} hinzufügen",
+    "addTo": "Zu {{meal}} hinzufügen"
+  },
+  "planSaved": {
+    "newPlan": "Neuer Plan",
+    "title": "In deinen Plänen gespeichert",
+    "where": "Unter „Meine“ im Plan.",
+    "name": "Name",
+    "meals": "Mahlzeiten",
+    "view": "Im Plan ansehen",
+    "addShopping": "Auf die Einkaufsliste"
+  },
+  "planCoach": {
+    "heading": "Ernährungsplan",
+    "detail": "{{meta}} · öffnet Ernährung"
+  },
+  "planUnit": {
+    "kcal": "kcal",
+    "g": "g",
+    "mealprint": "Mealprint",
+    "premiumPlus": "Premium+"
   },
   "ai": {
     "failsafe": {
