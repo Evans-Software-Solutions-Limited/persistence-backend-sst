@@ -1,0 +1,1214 @@
+{
+  "about": "German terms for the exercise library (PER-246). `de` is the term to use. `accept` lists the lower-case word stems the checks look for, so inflected and compound forms pass. `confirm: true` means a native speaker should confirm the choice. `nameCheck: false` means the term is guidance only.",
+  "keptNames": [
+    "Holman",
+    "MetaBurn",
+    "HM",
+    "AM",
+    "RG",
+    "Total Fitness",
+    "Taylor",
+    "Tyler Holt",
+    "Boss Everline",
+    "Robertson",
+    "Jordan Shallow",
+    "ACFT",
+    "Muscle Beach",
+    "Dumbbell Fix",
+    "30 Arms",
+    "30 Chest",
+    "30 Back",
+    "30 Legs",
+    "30 Shoulders",
+    "30° Arms",
+    "30° Chest",
+    "30° Back",
+    "30° Legs",
+    "30° Shoulders",
+    "Rusin",
+    "Janda",
+    "Pallof",
+    "Yates",
+    "Arnold",
+    "Bradford",
+    "JM",
+    "TRX",
+    "BFR",
+    "SMR",
+    "PVC",
+    "Turkish Get-Up"
+  ],
+  "equipment": [
+    {
+      "en": ["cable machine", "cable"],
+      "de": "Kabelzug",
+      "accept": ["kabel"]
+    },
+    {
+      "en": ["smith machine"],
+      "de": "Multipresse",
+      "accept": ["multipress", "smith"],
+      "note": "\"Smith Machine\" is also seen in German gyms",
+      "confirm": true
+    },
+    {
+      "en": ["leg press machine"],
+      "de": "Beinpresse",
+      "accept": ["beinpresse"]
+    },
+    {
+      "en": ["leg curl machine"],
+      "de": "Beinbeuger-Maschine",
+      "accept": ["beinbeuge", "beincurl"]
+    },
+    {
+      "en": ["leg extension machine"],
+      "de": "Beinstrecker-Maschine",
+      "accept": ["beinstreck"]
+    },
+    {
+      "en": ["lat pulldown machine"],
+      "de": "Latzug",
+      "accept": ["latzug"]
+    },
+    {
+      "en": ["rowing machine", "rower"],
+      "de": "Rudergerät",
+      "accept": ["ruder"]
+    },
+    {
+      "en": ["elliptical machine", "elliptical trainer", "elliptical"],
+      "de": "Crosstrainer",
+      "accept": ["crosstrainer", "ellips"]
+    },
+    {
+      "en": ["machine"],
+      "de": "Maschine",
+      "accept": [
+        "maschine",
+        "gerät",
+        "multipress",
+        "presse",
+        "kabelzug",
+        "latzug"
+      ]
+    },
+    {
+      "en": ["dumbbell"],
+      "de": "Kurzhantel",
+      "accept": ["hantel"]
+    },
+    {
+      "en": ["barbell"],
+      "de": "Langhantel",
+      "accept": ["hantel", "stange"]
+    },
+    {
+      "en": ["kettlebell"],
+      "de": "Kettlebell",
+      "accept": ["kettlebell"],
+      "note": "Kept in English; \"Kugelhantel\" is dated"
+    },
+    {
+      "en": ["resistance band", "band"],
+      "de": "Widerstandsband (short: Band)",
+      "accept": ["band", "bänd"]
+    },
+    {
+      "en": ["ez bar"],
+      "de": "SZ-Stange",
+      "accept": ["sz-"]
+    },
+    {
+      "en": ["trap bar", "hex bar"],
+      "de": "Trap-Bar",
+      "accept": ["trap-bar", "hex"],
+      "note": "German gyms say Trap-Bar or Hexbar",
+      "confirm": true
+    },
+    {
+      "en": ["pull up bar", "pullup bar", "chin up bar"],
+      "de": "Klimmzugstange",
+      "accept": ["stange"]
+    },
+    {
+      "en": ["bench"],
+      "de": "Bank",
+      "accept": ["bank", "bänk"],
+      "not": ["bench press"]
+    },
+    {
+      "en": ["squat rack", "power rack", "rack"],
+      "de": "Rack",
+      "accept": ["rack", "ständer", "ablage", "gestell"],
+      "note": "Power-Rack for squat rack and power rack",
+      "confirm": true
+    },
+    {
+      "en": ["treadmill"],
+      "de": "Laufband",
+      "accept": ["laufband"]
+    },
+    {
+      "en": ["exercise bike", "stationary bike"],
+      "de": "Fahrradergometer",
+      "accept": ["ergometer", "bike", "fahrrad"]
+    },
+    {
+      "en": ["medicine ball"],
+      "de": "Medizinball",
+      "accept": ["medizinb"]
+    },
+    {
+      "en": ["exercise ball", "stability ball", "swiss ball"],
+      "de": "Gymnastikball",
+      "accept": ["ball", "bäll"]
+    },
+    {
+      "en": ["bosu ball", "bosu"],
+      "de": "BOSU-Ball",
+      "accept": ["bosu"]
+    },
+    {
+      "en": ["foam roller"],
+      "de": "Faszienrolle",
+      "accept": ["rolle"],
+      "note": "\"Foam Roller\" is also used",
+      "confirm": true
+    },
+    {
+      "en": ["yoga mat", "exercise mat"],
+      "de": "Matte",
+      "accept": ["matte"]
+    },
+    {
+      "en": ["trx", "suspension trainer"],
+      "de": "TRX / Schlingentrainer",
+      "accept": ["trx", "schling"]
+    },
+    {
+      "en": ["dip station", "dip bar", "parallel bar"],
+      "de": "Dip-Barren",
+      "accept": ["barren", "dip"]
+    },
+    {
+      "en": ["battle rope"],
+      "de": "Battle Ropes",
+      "accept": ["rope"]
+    },
+    {
+      "en": ["rope"],
+      "de": "Seil",
+      "accept": ["seil"],
+      "note": "The cable attachment is also \"Seil\""
+    },
+    {
+      "en": ["sled"],
+      "de": "Schlitten",
+      "accept": ["schlitten"]
+    },
+    {
+      "en": ["ab wheel"],
+      "de": "Bauchroller",
+      "accept": ["roller"]
+    },
+    {
+      "en": ["weight plate", "plate"],
+      "de": "Hantelscheibe",
+      "accept": ["scheibe"]
+    },
+    {
+      "en": ["landmine"],
+      "de": "Landmine",
+      "accept": ["landmine"],
+      "note": "Kept in English",
+      "confirm": true
+    },
+    {
+      "en": ["sandbag"],
+      "de": "Sandsack",
+      "accept": ["sandsack", "sandbag"]
+    },
+    {
+      "en": ["towel"],
+      "de": "Handtuch",
+      "accept": ["handtuch", "handtüch"]
+    },
+    {
+      "en": ["chair"],
+      "de": "Stuhl",
+      "accept": ["stuhl", "stühl", "chair"]
+    },
+    {
+      "en": ["weight vest", "weighted vest"],
+      "de": "Gewichtsweste",
+      "accept": ["weste"]
+    },
+    {
+      "en": ["chain"],
+      "de": "Ketten",
+      "accept": ["kette"],
+      "not": ["posterior chain", "kinetic chain"]
+    },
+    {
+      "en": ["sledgehammer"],
+      "de": "Vorschlaghammer",
+      "accept": ["hammer"]
+    }
+  ],
+  "movements": [
+    {
+      "en": ["bench press"],
+      "de": "Bankdrücken",
+      "accept": ["bankdrück"],
+      "note": "Has an everyday German name, so not kept in English"
+    },
+    {
+      "en": ["chest press"],
+      "de": "Brustdrücken",
+      "accept": ["brust", "bankdrück"]
+    },
+    {
+      "en": ["shoulder press", "military press"],
+      "de": "Schulterdrücken",
+      "accept": ["schulterdrück", "military"],
+      "note": "Military Press: keep as \"Military Press\""
+    },
+    {
+      "en": ["overhead press"],
+      "de": "Überkopfdrücken",
+      "accept": ["überkopf", "über kopf"]
+    },
+    {
+      "en": ["floor press"],
+      "de": "Bodendrücken",
+      "accept": ["bodendrück", "floor press"],
+      "note": "\"Floor Press\" is common among lifters",
+      "confirm": true
+    },
+    {
+      "en": ["leg press"],
+      "de": "Beinpresse",
+      "accept": ["beinpresse"]
+    },
+    {
+      "en": ["push press"],
+      "de": "Push Press",
+      "accept": ["push press", "push-press"],
+      "note": "Kept in English"
+    },
+    {
+      "en": ["arnold press"],
+      "de": "Arnold Press",
+      "accept": ["arnold"],
+      "note": "Kept in English"
+    },
+    {
+      "en": ["press"],
+      "de": "Drücken",
+      "accept": ["drück", "press"],
+      "note": "Compounds: …drücken"
+    },
+    {
+      "en": ["romanian deadlift"],
+      "de": "Rumänisches Kreuzheben",
+      "accept": ["rumänisch"]
+    },
+    {
+      "en": ["sumo deadlift"],
+      "de": "Sumo-Kreuzheben",
+      "accept": ["sumo"]
+    },
+    {
+      "en": [
+        "stiff legged deadlift",
+        "straight legged deadlift",
+        "stiff leg deadlift",
+        "straight leg deadlift"
+      ],
+      "de": "Kreuzheben mit gestreckten Beinen",
+      "accept": ["kreuzheben"]
+    },
+    {
+      "en": ["deadlift"],
+      "de": "Kreuzheben",
+      "accept": ["kreuzheben"],
+      "note": "Has an everyday German name, so not kept in English"
+    },
+    {
+      "en": ["bulgarian split squat"],
+      "de": "Bulgarian Split Squat",
+      "accept": ["split squat", "split-squat", "bulgar"],
+      "confirm": true
+    },
+    {
+      "en": ["split squat"],
+      "de": "Split Squat",
+      "accept": ["split squat", "split-squat"],
+      "note": "Kept in English",
+      "confirm": true
+    },
+    {
+      "en": ["hack squat"],
+      "de": "Hackenschmidt-Kniebeuge",
+      "accept": ["hack"],
+      "note": "\"Hack Squat\" is the common rival",
+      "confirm": true
+    },
+    {
+      "en": ["goblet squat"],
+      "de": "Goblet Squat",
+      "accept": ["goblet"],
+      "note": "Kept in English",
+      "confirm": true
+    },
+    {
+      "en": ["pistol squat"],
+      "de": "Pistol Squat",
+      "accept": ["pistol"],
+      "note": "Kept in English"
+    },
+    {
+      "en": ["front squat"],
+      "de": "Frontkniebeuge",
+      "accept": ["frontknie"]
+    },
+    {
+      "en": ["jump squat", "squat jump"],
+      "de": "Sprungkniebeuge",
+      "accept": ["sprung", "jump squat"]
+    },
+    {
+      "en": ["squat thrust"],
+      "de": "Squat Thrust",
+      "accept": ["squat thrust", "squat-thrust"],
+      "note": "A burpee without the jump. Kept in English",
+      "confirm": true
+    },
+    {
+      "en": ["squat"],
+      "de": "Kniebeuge",
+      "accept": ["kniebeug", "hock"]
+    },
+    {
+      "en": ["lunge jump", "jump lunge", "jumping lunge"],
+      "de": "Ausfallschrittsprung",
+      "accept": ["ausfallschritt"]
+    },
+    {
+      "en": ["lunge"],
+      "de": "Ausfallschritt",
+      "accept": ["ausfallschritt"]
+    },
+    {
+      "en": ["step up"],
+      "de": "Step-up",
+      "accept": ["step-up", "aufsteig"],
+      "note": "Kept in English",
+      "confirm": true
+    },
+    {
+      "en": ["hip thrust"],
+      "de": "Hip Thrust",
+      "accept": ["hip thrust", "hip-thrust"],
+      "note": "Kept in English"
+    },
+    {
+      "en": ["glute bridge"],
+      "de": "Glute Bridge",
+      "accept": ["glute bridge", "glute-bridge", "beckenheben"],
+      "note": "\"Beckenheben\" is the German alternative",
+      "confirm": true
+    },
+    {
+      "en": ["calf raise"],
+      "de": "Wadenheben",
+      "accept": ["waden"]
+    },
+    {
+      "en": ["leg raise"],
+      "de": "Beinheben",
+      "accept": ["beinheb", "bein"]
+    },
+    {
+      "en": ["leg curl"],
+      "de": "Beinbeugen",
+      "accept": ["beinbeug", "beincurl"]
+    },
+    {
+      "en": ["leg extension"],
+      "de": "Beinstrecken",
+      "accept": ["beinstreck"]
+    },
+    {
+      "en": ["lateral raise", "side raise"],
+      "de": "Seitheben",
+      "accept": ["seitheb", "seitlich"]
+    },
+    {
+      "en": ["front raise"],
+      "de": "Frontheben",
+      "accept": ["frontheb"]
+    },
+    {
+      "en": ["push up", "pushup"],
+      "de": "Liegestütz",
+      "accept": ["liegestütz"]
+    },
+    {
+      "en": ["pull up", "pullup"],
+      "de": "Klimmzug",
+      "accept": ["klimmz"]
+    },
+    {
+      "en": ["chin up", "chinup"],
+      "de": "Klimmzug im Untergriff",
+      "accept": ["untergriff", "chin-up"],
+      "note": "\"Chin-up\" is the short form in lifting circles",
+      "confirm": true
+    },
+    {
+      "en": ["lat pull down", "lat pulldown", "pull down", "pulldown"],
+      "de": "Latzug (Straight-Arm: Überzug am Kabel)",
+      "accept": ["zug", "zieh"],
+      "confirm": true
+    },
+    {
+      "en": ["push down", "pushdown"],
+      "de": "Trizepsdrücken",
+      "accept": ["drück", "pushdown", "push-down"]
+    },
+    {
+      "en": ["upright row"],
+      "de": "Aufrechtes Rudern",
+      "accept": ["aufrecht"]
+    },
+    {
+      "en": ["renegade row"],
+      "de": "Renegade Row",
+      "accept": ["renegade"],
+      "note": "Kept in English"
+    },
+    {
+      "en": ["row"],
+      "de": "Rudern",
+      "accept": ["ruder"]
+    },
+    {
+      "en": ["hammer curl"],
+      "de": "Hammercurl",
+      "accept": ["hammer"]
+    },
+    {
+      "en": ["preacher curl"],
+      "de": "Scottcurl",
+      "accept": ["scott", "preacher"],
+      "note": "From the Scott bench; \"Preacher Curl\" is the rival",
+      "confirm": true
+    },
+    {
+      "en": ["concentration curl"],
+      "de": "Konzentrationscurl",
+      "accept": ["konzentration"]
+    },
+    {
+      "en": ["wrist curl"],
+      "de": "Handgelenkcurl",
+      "accept": ["handgelenk", "unterarm"],
+      "note": "\"Unterarmcurl\" is also used",
+      "confirm": true
+    },
+    {
+      "en": ["curl"],
+      "de": "Curl",
+      "accept": ["curl", "beug"],
+      "note": "Kept in English: Bizepscurl, Kabelcurl"
+    },
+    {
+      "en": ["triceps extension", "tricep extension"],
+      "de": "Trizepsstrecken",
+      "accept": ["trizepsstreck", "trizeps"]
+    },
+    {
+      "en": ["skullcrusher", "skull crusher"],
+      "de": "Skullcrusher",
+      "accept": ["skullcrusher", "skull crusher"],
+      "note": "Kept in English; \"Stirndrücken\" is the German alternative",
+      "confirm": true
+    },
+    {
+      "en": ["kick back", "kickback"],
+      "de": "Kickback",
+      "accept": ["kickback", "kick-back"],
+      "note": "Kept in English"
+    },
+    {
+      "en": ["chest fly", "fly", "flye"],
+      "de": "Fliegende",
+      "accept": ["flieg", "fly", "flys"],
+      "note": "\"Flys\" is also used; use Fliegende throughout",
+      "confirm": true
+    },
+    {
+      "en": ["face pull"],
+      "de": "Face Pull",
+      "accept": ["face pull", "face-pull"],
+      "note": "Kept in English"
+    },
+    {
+      "en": ["pull over", "pullover"],
+      "de": "Überzug",
+      "accept": ["überz", "pullover"],
+      "note": "\"Pullover\" also means a jumper",
+      "confirm": true
+    },
+    {
+      "en": ["shrug"],
+      "de": "Schulterheben (Shrugs)",
+      "accept": ["shrug", "schulterheb"],
+      "note": "Shrugs is the common rival",
+      "confirm": true
+    },
+    {
+      "en": ["cross over", "crossover"],
+      "de": "Crossover (am Kabelzug)",
+      "accept": ["kreuz", "crossover", "cross-over"],
+      "confirm": true
+    },
+    {
+      "en": ["good morning"],
+      "de": "Good Morning",
+      "accept": ["good morning", "good-morning"],
+      "note": "Kept in English"
+    },
+    {
+      "en": ["back extension", "hyperextension"],
+      "de": "Rückenstrecken / Hyperextension",
+      "accept": ["rückenstreck", "hyperextension"]
+    },
+    {
+      "en": ["side plank"],
+      "de": "Seitstütz",
+      "accept": ["seitstütz", "side plank", "seitlich"]
+    },
+    {
+      "en": ["elbow plank"],
+      "de": "Unterarmstütz",
+      "accept": ["unterarm"]
+    },
+    {
+      "en": ["straight plank", "high plank"],
+      "de": "Hoher Plank",
+      "accept": ["plank", "liegestützposition"],
+      "note": "Plank on the hands",
+      "confirm": true
+    },
+    {
+      "en": ["plank"],
+      "de": "Plank",
+      "accept": ["plank", "unterarmstütz", "stütz"],
+      "note": "Kept in English; \"Unterarmstütz\" when it is on the forearms",
+      "confirm": true
+    },
+    {
+      "en": ["oblique crunch"],
+      "de": "Schräger Crunch",
+      "accept": ["crunch"]
+    },
+    {
+      "en": ["crunch"],
+      "de": "Crunch",
+      "accept": ["crunch"],
+      "note": "Kept in English"
+    },
+    {
+      "en": ["sit up", "situp"],
+      "de": "Sit-up",
+      "accept": ["sit-up"],
+      "note": "Kept in English"
+    },
+    {
+      "en": ["v up"],
+      "de": "V-Up",
+      "accept": ["v-up", "klappmesser"],
+      "note": "\"Klappmesser\" is the German alternative",
+      "confirm": true
+    },
+    {
+      "en": ["russian twist"],
+      "de": "Russian Twist",
+      "accept": ["russian"],
+      "note": "Kept in English"
+    },
+    {
+      "en": ["mountain climber"],
+      "de": "Mountain Climber",
+      "accept": ["mountain climber", "mountain-climber", "bergsteiger"],
+      "note": "Kept in English; \"Bergsteiger\" also exists",
+      "confirm": true
+    },
+    {
+      "en": ["burpee"],
+      "de": "Burpee",
+      "accept": ["burpee"],
+      "note": "Kept in English"
+    },
+    {
+      "en": ["jumping jack"],
+      "de": "Hampelmann",
+      "accept": ["hampel", "jumping jack"],
+      "confirm": true
+    },
+    {
+      "en": ["plank jack"],
+      "de": "Plank Jack",
+      "accept": ["plank jack", "plank-jack"],
+      "note": "Kept in English"
+    },
+    {
+      "en": ["box jump"],
+      "de": "Box Jump",
+      "accept": ["box jump", "box-jump", "kastensprung"],
+      "note": "Kept in English",
+      "confirm": true
+    },
+    {
+      "en": ["tuck jump"],
+      "de": "Hocksprung",
+      "accept": ["hocksprung", "sprung"]
+    },
+    {
+      "en": ["jump", "hop", "leap"],
+      "de": "Sprung",
+      "accept": ["sprung", "spring", "spräng", "sprüng", "hüpf", "jump", "hop"]
+    },
+    {
+      "en": ["high knee"],
+      "de": "Kniehebelauf",
+      "accept": ["knie"]
+    },
+    {
+      "en": ["bear crawl"],
+      "de": "Bear Crawl",
+      "accept": ["bear crawl", "bear-crawl", "bärengang"],
+      "note": "Kept in English; \"Bärengang\" also exists",
+      "confirm": true
+    },
+    {
+      "en": ["clean"],
+      "de": "Clean",
+      "accept": ["clean", "umsetz"],
+      "note": "Kept in English; \"Umsetzen\" in Olympic lifting",
+      "confirm": true
+    },
+    {
+      "en": ["snatch"],
+      "de": "Snatch",
+      "accept": ["snatch", "reißen"],
+      "note": "Kept in English; \"Reißen\" in Olympic lifting",
+      "confirm": true
+    },
+    {
+      "en": ["jerk"],
+      "de": "Jerk",
+      "accept": ["jerk", "stoß"],
+      "note": "Kept in English; \"Stoßen\" in Olympic lifting",
+      "confirm": true
+    },
+    {
+      "en": ["thruster"],
+      "de": "Thruster",
+      "accept": ["thruster"],
+      "note": "Kept in English"
+    },
+    {
+      "en": ["swing"],
+      "de": "Swing",
+      "accept": ["swing", "schwung"],
+      "note": "Kept in English"
+    },
+    {
+      "en": ["farmer's walk", "farmer's carry"],
+      "de": "Farmer's Walk",
+      "accept": ["farmer"],
+      "note": "Kept in English",
+      "confirm": true
+    },
+    {
+      "en": ["dip"],
+      "de": "Dip",
+      "accept": ["dip"],
+      "note": "Kept in English"
+    },
+    {
+      "en": ["stretch"],
+      "de": "Dehnung",
+      "accept": ["dehn", "stretch"]
+    },
+    {
+      "en": ["circle"],
+      "de": "Kreisen",
+      "accept": ["kreis"]
+    },
+    {
+      "en": ["hollow hold", "hollow body hold"],
+      "de": "Hollow Hold",
+      "accept": ["hollow"],
+      "note": "Kept in English",
+      "confirm": true
+    },
+    {
+      "en": ["toe touch", "toe toucher"],
+      "de": "Zehenberührung",
+      "accept": ["zehen", "toe touch", "toe-touch"],
+      "confirm": true
+    },
+    {
+      "en": ["donkey kick"],
+      "de": "Donkey Kick",
+      "accept": ["donkey"],
+      "note": "Kept in English",
+      "confirm": true
+    },
+    {
+      "en": ["fire hydrant"],
+      "de": "Fire Hydrant",
+      "accept": ["fire hydrant", "fire-hydrant"],
+      "note": "Kept in English",
+      "confirm": true
+    },
+    {
+      "en": ["hill climber"],
+      "de": "Hill Climber",
+      "accept": ["hill climber", "hill-climber"],
+      "note": "Kept in English, separate from Mountain Climber",
+      "confirm": true
+    },
+    {
+      "en": ["bird dog"],
+      "de": "Bird Dog",
+      "accept": ["bird dog", "bird-dog"],
+      "note": "Kept in English"
+    },
+    {
+      "en": ["dead bug"],
+      "de": "Dead Bug",
+      "accept": ["dead bug", "dead-bug", "käfer"],
+      "note": "Kept in English; \"Käfer\" also exists",
+      "confirm": true
+    },
+    {
+      "en": ["superman"],
+      "de": "Superman",
+      "accept": ["superman"],
+      "note": "Kept in English"
+    },
+    {
+      "en": ["sprawl"],
+      "de": "Sprawl",
+      "accept": ["sprawl"],
+      "note": "Kept in English",
+      "confirm": true
+    },
+    {
+      "en": ["groiner"],
+      "de": "Groiner",
+      "accept": ["groiner"],
+      "note": "Kept in English",
+      "confirm": true
+    },
+    {
+      "en": ["muscle up"],
+      "de": "Muscle-up",
+      "accept": ["muscle-up"],
+      "note": "Kept in English"
+    },
+    {
+      "en": ["man maker"],
+      "de": "Man Maker",
+      "accept": ["man maker", "man-maker", "manmaker"],
+      "note": "Kept in English",
+      "confirm": true
+    },
+    {
+      "en": ["hip raise"],
+      "de": "Hüftheben",
+      "accept": ["hüft", "becken"]
+    },
+    {
+      "en": ["leg lift"],
+      "de": "Beinheben",
+      "accept": ["bein"]
+    },
+    {
+      "en": ["self myofascial release", "foam roll"],
+      "de": "Faszienmassage",
+      "accept": ["faszien"],
+      "confirm": true
+    }
+  ],
+  "modifiers": [
+    {
+      "en": ["standing"],
+      "de": "stehend / im Stehen",
+      "accept": ["steh", "stand"]
+    },
+    {
+      "en": ["seated"],
+      "de": "sitzend / im Sitzen",
+      "accept": ["sitz"]
+    },
+    {
+      "en": ["lying"],
+      "de": "liegend / im Liegen",
+      "accept": ["lieg"]
+    },
+    {
+      "en": ["half kneeling", "kneeling"],
+      "de": "kniend / halbkniend",
+      "accept": ["knie"]
+    },
+    {
+      "en": ["incline"],
+      "de": "Schrägbank / schräg",
+      "accept": ["schräg", "erhöht"]
+    },
+    {
+      "en": ["decline"],
+      "de": "Negativbank / negativ",
+      "accept": [
+        "negativ",
+        "decline",
+        "abschüssig",
+        "abfallend",
+        "füße",
+        "füßen"
+      ]
+    },
+    {
+      "en": ["bent over"],
+      "de": "vorgebeugt",
+      "accept": ["vorgebeugt"]
+    },
+    {
+      "en": ["single arm", "one arm"],
+      "de": "einarmig",
+      "accept": ["einarm", "einem arm", "ein arm"]
+    },
+    {
+      "en": ["single leg", "one leg", "single legged", "one legged"],
+      "de": "einbeinig",
+      "accept": ["einbein", "einem bein", "ein bein"]
+    },
+    {
+      "en": ["alternating", "alternate"],
+      "de": "abwechselnd / im Wechsel",
+      "accept": ["wechsel"]
+    },
+    {
+      "en": ["reverse grip", "underhand grip", "underhand"],
+      "de": "Untergriff",
+      "accept": ["untergriff"]
+    },
+    {
+      "en": ["overhand grip", "overhand"],
+      "de": "Obergriff",
+      "accept": ["obergriff"]
+    },
+    {
+      "en": ["neutral grip", "hammer grip"],
+      "de": "neutraler Griff",
+      "accept": ["neutral", "hammergriff", "parallelgriff"]
+    },
+    {
+      "en": ["close grip", "narrow grip"],
+      "de": "enger Griff",
+      "accept": ["eng"]
+    },
+    {
+      "en": ["wide grip"],
+      "de": "weiter Griff",
+      "accept": ["weit", "breit"],
+      "note": "\"breiter Griff\" is also used",
+      "confirm": true
+    },
+    {
+      "en": ["weighted"],
+      "de": "mit Gewicht",
+      "accept": ["gewicht"]
+    },
+    {
+      "en": ["overhead"],
+      "de": "über Kopf",
+      "accept": ["kopf"]
+    },
+    {
+      "en": ["feet elevated"],
+      "de": "mit erhöhten Füßen",
+      "accept": ["füße", "füßen", "fuß"]
+    },
+    {
+      "en": ["hands elevated"],
+      "de": "mit erhöhten Händen",
+      "accept": ["händ"]
+    },
+    {
+      "en": ["cross body"],
+      "de": "über Kreuz",
+      "accept": ["kreuz", "diagonal", "körper"]
+    }
+  ],
+  "muscles": [
+    {
+      "en": ["chest"],
+      "de": "Brust",
+      "accept": ["brust"]
+    },
+    {
+      "en": ["back"],
+      "de": "Rücken",
+      "accept": ["rücken"],
+      "note": "Not checked in names, because \"back\" is also a direction",
+      "nameCheck": false
+    },
+    {
+      "en": ["upper back"],
+      "de": "oberer Rücken",
+      "accept": ["rücken"]
+    },
+    {
+      "en": ["lower back"],
+      "de": "unterer Rücken",
+      "accept": ["rücken"]
+    },
+    {
+      "en": ["shoulder"],
+      "de": "Schultern",
+      "accept": ["schulter"]
+    },
+    {
+      "en": ["rear delt", "rear deltoid", "rear shoulder"],
+      "de": "hintere Schulter",
+      "accept": ["hinter"]
+    },
+    {
+      "en": ["biceps", "bicep"],
+      "de": "Bizeps",
+      "accept": ["bizeps", "scott", "hammer", "konzentration"]
+    },
+    {
+      "en": ["triceps", "tricep"],
+      "de": "Trizeps",
+      "accept": ["trizeps"]
+    },
+    {
+      "en": ["forearm"],
+      "de": "Unterarme",
+      "accept": ["unterarm"]
+    },
+    {
+      "en": ["abs", "ab"],
+      "de": "Bauchmuskeln (short: Bauch)",
+      "accept": ["bauch"]
+    },
+    {
+      "en": ["oblique"],
+      "de": "schräge Bauchmuskeln",
+      "accept": ["schräg", "seitlich"]
+    },
+    {
+      "en": ["quadriceps", "quad"],
+      "de": "Quadrizeps (Oberschenkelvorderseite)",
+      "accept": ["quadrizeps", "oberschenkel"],
+      "note": "Quadrizeps in the text; Oberschenkelvorderseite where it reads better"
+    },
+    {
+      "en": ["hamstring"],
+      "de": "Beinbeuger (Oberschenkelrückseite)",
+      "accept": ["beinbeuger", "oberschenkel", "beinrückseite"],
+      "note": "\"Hamstrings\" is also common in gyms",
+      "confirm": true
+    },
+    {
+      "en": ["glute"],
+      "de": "Gesäß (Gesäßmuskeln)",
+      "accept": ["gesäß", "glute", "po"],
+      "note": "Avoid \"Po\" in instructions",
+      "confirm": true
+    },
+    {
+      "en": ["calf", "calves"],
+      "de": "Waden",
+      "accept": ["wade"]
+    },
+    {
+      "en": ["hip flexor"],
+      "de": "Hüftbeuger",
+      "accept": ["hüftbeuge"]
+    },
+    {
+      "en": ["trap"],
+      "de": "Trapezmuskel (Nacken)",
+      "accept": ["trap", "nacken"],
+      "note": "\"Trapezius\" or \"Nacken\"",
+      "confirm": true
+    },
+    {
+      "en": ["lat"],
+      "de": "Latissimus (short: Lat)",
+      "accept": ["lat"]
+    },
+    {
+      "en": ["full body", "total body"],
+      "de": "Ganzkörper",
+      "accept": ["ganzkörper", "ganzer körper", "ganzen körper"]
+    },
+    {
+      "en": ["core"],
+      "de": "Rumpf",
+      "accept": ["rumpf", "core"],
+      "note": "\"Core\" is also common in German fitness; use Rumpf throughout",
+      "confirm": true
+    },
+    {
+      "en": ["posterior chain"],
+      "de": "hintere Muskelkette",
+      "accept": ["kette"],
+      "nameCheck": false
+    }
+  ],
+  "phrases": [
+    {
+      "en": ["rep", "repetition"],
+      "de": "Wiederholung",
+      "accept": ["wiederholung"]
+    },
+    {
+      "en": ["set"],
+      "de": "Satz",
+      "accept": ["satz", "sätze"]
+    },
+    {
+      "en": ["engage your core", "brace your core"],
+      "de": "Spann den Rumpf an",
+      "accept": ["rumpf"]
+    },
+    {
+      "en": ["starting position"],
+      "de": "Ausgangsposition",
+      "accept": ["ausgangs"]
+    },
+    {
+      "en": ["shoulder-width apart"],
+      "de": "schulterbreit",
+      "accept": ["schulterbreit"]
+    },
+    {
+      "en": ["hip-width apart"],
+      "de": "hüftbreit",
+      "accept": ["hüftbreit"]
+    },
+    {
+      "en": ["range of motion"],
+      "de": "Bewegungsumfang",
+      "accept": ["bewegungsumfang"],
+      "note": "\"Bewegungsradius\" is also heard",
+      "confirm": true
+    },
+    {
+      "en": ["time under tension"],
+      "de": "Zeit unter Spannung",
+      "accept": ["spannung"]
+    },
+    {
+      "en": ["lockout"],
+      "de": "vollständige Streckung",
+      "accept": ["streckung"],
+      "confirm": true
+    },
+    {
+      "en": ["circuit"],
+      "de": "Zirkel",
+      "accept": ["zirkel"]
+    },
+    {
+      "en": ["finisher"],
+      "de": "Finisher",
+      "accept": ["finisher"],
+      "note": "Kept in English",
+      "confirm": true
+    },
+    {
+      "en": ["warm-up"],
+      "de": "Aufwärmen",
+      "accept": ["aufwärm"]
+    },
+    {
+      "en": ["balls of your feet"],
+      "de": "Fußballen",
+      "accept": ["fußballen"]
+    },
+    {
+      "en": ["squeeze"],
+      "de": "anspannen",
+      "accept": ["anspann", "spann"]
+    }
+  ],
+  "englishOnly": [
+    "dumbbell",
+    "barbell",
+    "seated",
+    "standing",
+    "lying",
+    "shoulder",
+    "shoulders",
+    "chest",
+    "knee",
+    "knees",
+    "elbow",
+    "elbows",
+    "wrist",
+    "ankle",
+    "thigh",
+    "thighs",
+    "hamstring",
+    "hamstrings",
+    "calf",
+    "calves",
+    "raise",
+    "row",
+    "rows",
+    "lunges",
+    "weighted",
+    "alternating",
+    "kneeling",
+    "elevated",
+    "hips",
+    "feet",
+    "foot",
+    "floor",
+    "slowly",
+    "bench",
+    "machine",
+    "cable",
+    "towel",
+    "plate",
+    "rope",
+    "chair",
+    "squeeze",
+    "lower",
+    "both",
+    "hands",
+    "legs",
+    "starting",
+    "repeat",
+    "while",
+    "throughout",
+    "movement",
+    "straight",
+    "engaged",
+    "upper",
+    "incline",
+    "decline"
+  ]
+}
