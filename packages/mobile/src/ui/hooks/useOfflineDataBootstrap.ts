@@ -17,6 +17,7 @@ import type { StoragePort } from "@/domain/ports/storage.port";
 import { localDayISO } from "@/shared/utils";
 import { useAdapters } from "./useAdapters";
 import { useAuth } from "./useAuth";
+import { useExerciseLibrary } from "./useExerciseLibrary";
 import { useLanguage } from "./useT";
 import { liveUserMealEdits } from "./useUserMeals";
 import { livePlanEdits } from "@/application/commands/nutritionPlans.command";
@@ -294,6 +295,8 @@ export function useOfflineDataBootstrap(): void {
         if (cancelled || !isExerciseCacheStale(storage)) return;
         if (!(await netInfo.isConnected()) || cancelled) return;
         await refreshExerciseCache(api, storage);
+        // An exercise left open behind the language page re-reads its row.
+        useExerciseLibrary.getState().markChanged();
       })
       .catch(() => {});
     return () => {

@@ -12,6 +12,7 @@ import type { SyncResult } from "@/application/commands/sync.command";
 import { fail, ok } from "@/shared/errors";
 import type { Adapters } from "@/shared/types";
 import { AdapterProvider } from "@/ui/hooks/useAdapters";
+import { useExercise } from "@/ui/hooks/useExercise";
 import {
   useOfflineDataBootstrap,
   warmOfflineData,
@@ -541,11 +542,15 @@ describe("changing the language (PER-246)", () => {
     act(() => new Promise<void>((resolve) => setTimeout(resolve, 50)));
 
   it("fetches the exercises again once, and not for the same language", async () => {
-    const { asked, name } = open();
+    const { adapters, asked, name } = open();
     await waitFor(() => expect(name()).toBe("Squat en"));
+    // A detail screen left open behind the language page.
+    const { result: detail } = renderHook(() => useExercise("exercise-1"), {
+      wrapper: wrapper(adapters),
+    });
     act(() => setCurrentLanguage("de"));
-    expect(name()).toBe("Squat en");
-    await waitFor(() => expect(name()).toBe("Squat de"));
+    expect(detail.current.exercise?.name).toBe("Squat en");
+    await waitFor(() => expect(detail.current.exercise?.name).toBe("Squat de"));
     await settle();
     expect(asked).toEqual(["en", "de"]);
   });
