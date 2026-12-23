@@ -1,3 +1,4 @@
+import { useT } from "@/lib/useT";
 import { IconCheck, IconCopy, IconEye, IconMail } from "../ui/icons";
 import { BackLink, Notice, OfflineBanner, Steps } from "../ui/parts";
 import type { InviteState } from "../lib/setup";
@@ -29,13 +30,16 @@ export interface InviteStepViewProps {
 }
 
 export function InviteStepView(p: InviteStepViewProps) {
+  const t = useT();
   const live = p.state === "active" && p.code;
   return (
     <>
       <BackLink to={p.backTo.to} label={p.backTo.label} />
       <header>
-        <h1 className="h1">Invite {p.clientFirst}</h1>
-        <span className="sub">Almost done.</span>
+        <h1 className="h1">
+          {t("webCoach:invite.title", { name: p.clientFirst })}
+        </h1>
+        <span className="sub">{t("webCoach:invite.almostDone")}</span>
       </header>
       <div
         style={{
@@ -49,14 +53,16 @@ export function InviteStepView(p: InviteStepViewProps) {
         <span style={{ flex: 1 }} />
         <button type="button" className="btn sm ghost" onClick={p.onPreview}>
           <IconEye size={16} />
-          Preview as {p.clientFirst}
+          {t("webCoach:invite.previewAs", { name: p.clientFirst })}
         </button>
       </div>
       {p.offline && <OfflineBanner subject={p.clientFirst} asOf={null} />}
       {p.error && <Notice tone="error">{p.error}</Notice>}
       <div className="divider grid-2" style={{ flex: 1 }}>
         <div>
-          <span className="st">Send {p.clientFirst} their invite</span>
+          <span className="st">
+            {t("webCoach:invite.sendTheirs", { name: p.clientFirst })}
+          </span>
           {live ? (
             <>
               <div
@@ -72,11 +78,13 @@ export function InviteStepView(p: InviteStepViewProps) {
                   style={{ display: "flex", flexDirection: "column", gap: 6 }}
                 >
                   <span className="fl" style={{ margin: 0 }}>
-                    {p.clientFirst}'s code
+                    {t("webCoach:invite.codeFor", { name: p.clientFirst })}
                   </span>
                   <span
                     className="code"
-                    aria-label={`Code ${p.code!.split("").join(" ")}`}
+                    aria-label={t("webCoach:invite.codeLabel", {
+                      code: p.code!.split("").join(" "),
+                    })}
                   >
                     {p.code}
                   </span>
@@ -87,9 +95,10 @@ export function InviteStepView(p: InviteStepViewProps) {
                       maxWidth: 260,
                     }}
                   >
-                    Just for {p.clientFirst} · links to the profile you made ·
-                    expires in{" "}
-                    {p.daysLeft === 1 ? "1 day" : `${p.daysLeft ?? 7} days`}
+                    {t("webCoach:invite.codeDetail", {
+                      name: p.clientFirst,
+                      count: p.daysLeft ?? 7,
+                    })}
                   </span>
                 </div>
               </div>
@@ -104,7 +113,7 @@ export function InviteStepView(p: InviteStepViewProps) {
                 {p.mailtoHref && (
                   <a className="btn v sm" href={p.mailtoHref}>
                     <IconMail size={16} />
-                    Email {p.clientFirst}
+                    {t("webCoach:invite.emailClient", { name: p.clientFirst })}
                   </a>
                 )}
                 <button
@@ -113,14 +122,17 @@ export function InviteStepView(p: InviteStepViewProps) {
                   onClick={p.onCopyLink}
                 >
                   {p.copied ? <IconCheck size={16} /> : <IconCopy size={16} />}
-                  {p.copied ? "Copied" : "Copy link"}
+                  {p.copied
+                    ? t("webCoach:invite.copied")
+                    : t("webCoach:invite.copyLink")}
                 </button>
               </div>
               <p className="hint" style={{ marginTop: 10 }}>
                 {p.email
-                  ? `We've emailed an invite to ${p.email}. You can also share the code or link. `
-                  : `Share the code or link with ${p.clientFirst}. `}
-                Your general code still works for anyone else.
+                  ? t("webCoach:invite.emailed", { email: p.email })
+                  : t("webCoach:invite.shareWith", {
+                      name: p.clientFirst,
+                    })}
               </p>
             </>
           ) : (
@@ -135,10 +147,10 @@ export function InviteStepView(p: InviteStepViewProps) {
             >
               <p className="sub" style={{ margin: 0 }}>
                 {p.busy
-                  ? "Making the code…"
+                  ? t("webCoach:invite.makingCode")
                   : p.state === "expired"
-                    ? `${p.clientFirst}'s code has expired. Send a new one.`
-                    : `${p.clientFirst} doesn't have a code yet.`}
+                    ? t("webCoach:invite.codeExpired", { name: p.clientFirst })
+                    : t("webCoach:invite.noCode", { name: p.clientFirst })}
               </p>
               {!p.busy && (
                 <button
@@ -147,19 +159,21 @@ export function InviteStepView(p: InviteStepViewProps) {
                   onClick={p.onIssue}
                   disabled={p.offline}
                 >
-                  {p.state === "expired" ? "Resend invite" : "Send invite"}
+                  {p.state === "expired"
+                    ? t("webCoach:invite.resendInvite")
+                    : t("webCoach:invite.sendInvite")}
                 </button>
               )}
             </div>
           )}
         </div>
         <div>
-          <span className="st">When {p.clientFirst} accepts, they get</span>
+          <span className="st">
+            {t("webCoach:invite.whenAccepts", { name: p.clientFirst })}
+          </span>
           <div style={{ marginTop: 8 }}>
             {p.ready.length === 0 ? (
-              <p className="sub">
-                Nothing set up yet. You can add it before or after they accept.
-              </p>
+              <p className="sub">{t("webCoach:invite.nothingReady")}</p>
             ) : (
               p.ready.map((line) => (
                 <div className="row" key={line}>
@@ -176,16 +190,16 @@ export function InviteStepView(p: InviteStepViewProps) {
             )}
           </div>
           <p className="hint">
-            {p.clientFirst} picks what you can see before anything is shared.
+            {t("webCoach:invite.picksSharing", { name: p.clientFirst })}
           </p>
         </div>
       </div>
       <div className="footer-bar">
         <button type="button" className="btn sm ghost" onClick={p.onBack}>
-          Back
+          {t("webCoach:invite.back")}
         </button>
         <button type="button" className="btn v sm" onClick={p.onDone}>
-          Done
+          {t("common:done")}
         </button>
       </div>
     </>

@@ -1,3 +1,4 @@
+import { currentLanguage } from "@persistence/i18n";
 import { Text, View } from "@tamagui/core";
 import { Image } from "expo-image";
 import { memo } from "react";
@@ -8,6 +9,8 @@ import type { Exercise, ExerciseDifficulty } from "@/domain/models/exercise";
 import { FLAT_HAIRLINE, RowChevron } from "@/ui/components/composite/Flat";
 import { IconPlay } from "@/ui/components/icons";
 import { color } from "@/ui/theme/tokens";
+import { referenceName } from "@/shared/utils";
+import { useT } from "@/ui/hooks/useT";
 
 /**
  * <ExerciseCard> — a row of Train › Library › Exercises (PER-247, canvas T5):
@@ -32,6 +35,8 @@ const DIFFICULTY: Record<ExerciseDifficulty, { ink: string; fill: string }> = {
 
 /** "Quads, glutes": lower case after the first, but "EZ bar" keeps its EZ. */
 function listed(labels: readonly string[]): string {
+  // German nouns keep their capital.
+  if (currentLanguage() !== "en") return labels.join(", ");
   return labels
     .map((label, i) =>
       i === 0
@@ -77,12 +82,26 @@ function ExerciseCardBase({
   first = false,
   testID,
 }: ExerciseCardProps) {
+  const t = useT();
   // `*Labels` are parallel-indexed with the UUID arrays; the adapter emits
   // "" for ids it couldn't resolve (partial reference-cache hydration).
   const known = (labels?: readonly string[]) =>
     (labels ?? []).filter((l) => l.length > 0);
-  const muscles = muscleLine(known(exercise.primaryMuscleGroupLabels));
-  const equipment = listed(known(exercise.equipmentLabels).slice(0, 2));
+  const muscles = muscleLine(
+    known(exercise.primaryMuscleGroupLabels).map((l) =>
+      referenceName("muscleGroup", l),
+    ),
+  );
+  const equipment = listed(
+    known(exercise.equipmentLabels)
+      .slice(0, 2)
+      .map((l) => referenceName("equipment", l)),
+  );
+  // English shows the stored value, as before.
+  const difficulty =
+    currentLanguage() === "en"
+      ? exercise.difficulty
+      : t(`reference:difficulty.${exercise.difficulty}`);
   const media = exerciseMedia(exercise);
   const tone = DIFFICULTY[exercise.difficulty];
 
@@ -93,9 +112,9 @@ function ExerciseCardBase({
       testID={testID}
       accessibilityRole="button"
       accessibilityLabel={[
-        `Open ${exercise.name}`,
-        mine ? "yours" : "",
-        exercise.difficulty,
+        t("train:exercise.card.open", { name: exercise.name }),
+        mine ? t("train:exercise.row.yours") : "",
+        difficulty,
         muscles,
         equipment,
       ]
@@ -166,7 +185,7 @@ function ExerciseCardBase({
                   letterSpacing={0.6}
                   color="$primary"
                 >
-                  MINE
+                  {t("train:exercise.row.mine")}
                 </Text>
               </View>
             ) : null}
@@ -201,7 +220,7 @@ function ExerciseCardBase({
             textTransform="uppercase"
             style={{ color: tone.ink }}
           >
-            {exercise.difficulty}
+            {difficulty}
           </Text>
         </View>
         <RowChevron />

@@ -9,6 +9,7 @@
  *       specs/04-workout-management/requirements.md STORY-002, STORY-003
  */
 
+import { t } from "@persistence/i18n";
 import type {
   CreateWorkoutInput,
   WorkoutExercise,
@@ -35,11 +36,11 @@ export function validateWorkoutInput(
   const fields: Record<string, string> = {};
 
   if (!input.name || input.name.trim().length === 0) {
-    fields.name = "Workout name is required";
+    fields.name = t("train:workoutErrors.nameRequired");
   }
 
   if (!input.exercises || input.exercises.length === 0) {
-    fields.exercises = "Add at least one exercise";
+    fields.exercises = t("train:workoutErrors.addExercise");
   } else {
     input.exercises.forEach((ex, idx) => {
       if (
@@ -47,15 +48,18 @@ export function validateWorkoutInput(
         ex.targetSets !== null &&
         ex.targetSets < 1
       ) {
-        fields[`exercises[${idx}].targetSets`] = "Sets must be at least 1";
+        fields[`exercises[${idx}].targetSets`] = t(
+          "train:workoutErrors.setsMin",
+        );
       }
       if (
         ex.targetRepsMin !== undefined &&
         ex.targetRepsMax !== undefined &&
         ex.targetRepsMin > ex.targetRepsMax
       ) {
-        fields[`exercises[${idx}].targetRepsMin`] =
-          "Min reps cannot exceed max reps";
+        fields[`exercises[${idx}].targetRepsMin`] = t(
+          "train:workoutErrors.repsOrder",
+        );
       }
     });
   }

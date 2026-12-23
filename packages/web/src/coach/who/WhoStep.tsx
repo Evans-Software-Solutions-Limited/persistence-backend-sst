@@ -1,5 +1,6 @@
 import type { FormEvent } from "react";
 import { BackLink, Notice, OfflineBanner, Steps } from "../ui/parts";
+import { useT } from "@/lib/useT";
 
 /** Add client · 1 Who (C11a). Only the name is needed. */
 export interface WhoValues {
@@ -92,6 +93,7 @@ function Field({
 }
 
 export function WhoStepView(p: WhoStepViewProps) {
+  const t = useT();
   const set = (key: keyof WhoValues) => (v: string) =>
     p.onChange({ ...p.values, [key]: v });
   const name = p.values.first.trim();
@@ -104,13 +106,15 @@ export function WhoStepView(p: WhoStepViewProps) {
         p.onNext();
       }}
     >
-      <BackLink to="/coach/clients" label="Clients" />
+      <BackLink to="/coach/clients" label={t("webCoach:say.clients")} />
       <header>
-        <h1 className="h1">Add a client</h1>
-        <span className="sub">Three short steps. Only the name is needed.</span>
+        <h1 className="h1">{t("webCoach:who.title")}</h1>
+        <span className="sub">{t("webCoach:who.sub")}</span>
       </header>
       <Steps current={1} />
-      {p.offline && <OfflineBanner subject="this client" asOf={null} />}
+      {p.offline && (
+        <OfflineBanner subject={t("webCoach:who.thisClient")} asOf={null} />
+      )}
       {p.notice && <Notice tone="info">{p.notice}</Notice>}
       {p.error && <Notice tone="error">{p.error}</Notice>}
       <div className="divider" style={{ flex: 1 }}>
@@ -127,7 +131,7 @@ export function WhoStepView(p: WhoStepViewProps) {
           >
             <Field
               id="who-first"
-              label="First name"
+              label={t("webCoach:who.firstName")}
               value={p.values.first}
               error={p.errors.first}
               onChange={set("first")}
@@ -136,7 +140,7 @@ export function WhoStepView(p: WhoStepViewProps) {
             />
             <Field
               id="who-last"
-              label="Last name"
+              label={t("webCoach:who.lastName")}
               value={p.values.last}
               error={p.errors.last}
               onChange={set("last")}
@@ -146,18 +150,18 @@ export function WhoStepView(p: WhoStepViewProps) {
           </div>
           <Field
             id="who-contact"
-            label="Email"
+            label={t("webCoach:who.email")}
             type="email"
             value={p.values.contact}
             error={p.errors.contact}
-            hint="Used to send the invite. You can also share the code or link in step 3."
+            hint={t("webCoach:who.emailHint")}
             onChange={set("contact")}
             maxLength={320}
             autoComplete="off"
           />
           <Field
             id="who-goal"
-            label="Goal, optional"
+            label={t("webCoach:who.goal")}
             value={p.values.goal}
             error={p.errors.goal}
             onChange={set("goal")}
@@ -165,10 +169,10 @@ export function WhoStepView(p: WhoStepViewProps) {
           />
           <Field
             id="who-notes"
-            label="Private notes, optional"
+            label={t("webCoach:who.notes")}
             value={p.values.notes}
             error={p.errors.notes}
-            hint="Only you see these."
+            hint={t("webCoach:who.notesHint")}
             onChange={set("notes")}
             multiline
             maxLength={4000}
@@ -176,22 +180,27 @@ export function WhoStepView(p: WhoStepViewProps) {
           <span
             style={{ fontSize: 13, lineHeight: "19px", color: "var(--ink-2)" }}
           >
-            {name ? `${name}'s profile` : "Their profile"} is made now and shows
-            as <b style={{ color: "var(--ink)" }}>Invited</b> on Clients.
-            Weight, body and photos come from {name || "them"} once they accept.
+            {name
+              ? t("webCoach:who.profileNamed", { name })
+              : t("webCoach:who.profileTheir")}
+            <b style={{ color: "var(--ink)" }}>{t("webCoach:who.invited")}</b>
+            {t("webCoach:who.onClients")}{" "}
+            {name
+              ? t("webCoach:who.comesFromNamed", { name })
+              : t("webCoach:who.comesFromThem")}
           </span>
         </div>
       </div>
       <div className="footer-bar">
         <button type="button" className="btn sm ghost" onClick={p.onCancel}>
-          Cancel
+          {t("common:cancel")}
         </button>
         <button
           type="submit"
           className="btn v sm"
           disabled={p.busy || p.offline}
         >
-          {p.busy ? "Saving…" : "Next: set up"}
+          {p.busy ? t("webCoach:say.saving") : t("webCoach:who.nextSetUp")}
         </button>
       </div>
     </form>

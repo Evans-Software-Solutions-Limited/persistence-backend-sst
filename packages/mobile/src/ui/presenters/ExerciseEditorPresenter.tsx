@@ -18,6 +18,7 @@ import { IconAlert, IconCheck, IconLock } from "@/ui/components/icons";
 import type { Exercise } from "@/domain/models/exercise";
 import type { ApiError } from "@/shared/errors";
 import { color } from "@/ui/theme/tokens";
+import { useT } from "@/ui/hooks/useT";
 
 /**
  * <ExerciseEditorPresenter> — full-screen "edit a custom exercise" flow.
@@ -63,6 +64,7 @@ export function ExerciseEditorPresenter({
   onSave,
   onRetry,
 }: ExerciseEditorProps) {
+  const t = useT();
   const [value, setValue] = useState<NewExerciseInput>(EMPTY_NEW_EXERCISE);
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
@@ -125,7 +127,7 @@ export function ExerciseEditorPresenter({
       <ScreenShell
         template="pushed"
         bottomInset
-        title="Edit exercise"
+        title={t("train:exercise.editor.title")}
         onBack={handleClose}
         testID="exercise-editor-screen"
       >
@@ -144,7 +146,7 @@ export function ExerciseEditorPresenter({
             fontSize={16}
             color="$text"
           >
-            Read-only
+            {t("train:exercise.editor.readOnly")}
           </Text>
           <Text
             fontFamily="$body"
@@ -152,7 +154,7 @@ export function ExerciseEditorPresenter({
             color="$text3"
             textAlign="center"
           >
-            You can only edit exercises you created.
+            {t("train:exercise.editor.readOnlyBody")}
           </Text>
         </View>
       </ScreenShell>
@@ -163,7 +165,7 @@ export function ExerciseEditorPresenter({
     <ScreenShell
       template="pushed"
       bottomInset
-      title="Edit exercise"
+      title={t("train:exercise.editor.title")}
       onBack={handleClose}
       testID="exercise-editor-screen"
     >
@@ -176,7 +178,7 @@ export function ExerciseEditorPresenter({
           testID="exercise-editor-loading"
         >
           <Text fontFamily="$body" fontSize={13} color="$text3">
-            Loading exercise…
+            {t("train:exercise.editor.loading")}
           </Text>
         </View>
       ) : error && !exercise ? (
@@ -195,7 +197,7 @@ export function ExerciseEditorPresenter({
             fontSize={16}
             color="$text"
           >
-            Couldn’t load exercise
+            {t("train:exercise.editor.loadError")}
           </Text>
           <Text
             fontFamily="$body"
@@ -212,7 +214,7 @@ export function ExerciseEditorPresenter({
             onPress={onRetry}
             testID="exercise-editor-retry"
           >
-            Try again
+            {t("tryAgain")}
           </Btn>
         </View>
       ) : exercise ? (
@@ -252,7 +254,7 @@ export function ExerciseEditorPresenter({
                 onPress={handleClose}
                 testID="exercise-editor-cancel"
               >
-                Cancel
+                {t("cancel")}
               </Btn>
             </View>
             <View flex={2}>
@@ -266,7 +268,9 @@ export function ExerciseEditorPresenter({
                 disabled={saveDisabled}
                 testID="exercise-editor-save"
               >
-                {saved ? "Saved ✓" : "Save changes"}
+                {saved
+                  ? t("train:exercise.editor.saved")
+                  : t("train:exercise.editor.save")}
               </Btn>
             </View>
           </View>
@@ -287,7 +291,7 @@ export function ExerciseEditorPresenter({
             fontSize={16}
             color="$text"
           >
-            Exercise not found
+            {t("train:exercise.editor.notFound")}
           </Text>
         </View>
       )}

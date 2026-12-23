@@ -5,6 +5,7 @@ import { Text, View } from "@tamagui/core";
 
 import { Btn } from "@/ui/components/foundation/Btn";
 import { IconClipboard, IconLock, IconTimer } from "@/ui/components/icons";
+import { useT } from "@/ui/hooks/useT";
 
 /**
  * PER-130 — canvas C10q: every "when they join" form from one coach, in the
@@ -81,13 +82,14 @@ function Stat(p: {
 }
 
 export function JoiningFormsPresenter(p: JoiningFormsPresenterProps) {
+  const t = useT();
   const insets = useSafeAreaInsets();
   return (
     <ScreenShell
       template="pushed"
-      title="Before you start"
+      title={t("train:forms.join.title")}
       onBack={p.onLater}
-      backLabel="Later"
+      backLabel={t("train:forms.join.later")}
       backTestID="joining-later"
     >
       <ScrollView
@@ -104,7 +106,7 @@ export function JoiningFormsPresenter(p: JoiningFormsPresenterProps) {
           fontSize={12.5}
           color="$accentTrainer"
         >
-          {`From ${p.coachFirstName} · before you start`}
+          {t("train:forms.join.from", { name: p.coachFirstName })}
         </Text>
         <Text
           fontFamily="$display"
@@ -120,7 +122,7 @@ export function JoiningFormsPresenter(p: JoiningFormsPresenterProps) {
           {p.headline}
         </Text>
         <Text fontFamily="$body" fontSize={14} lineHeight={20} color="$text2">
-          {`${p.coachFirstName} asks every new client to fill these in first, to plan around you.`}
+          {t("train:forms.join.intro", { name: p.coachFirstName })}
         </Text>
         <View
           flexDirection="row"
@@ -131,17 +133,21 @@ export function JoiningFormsPresenter(p: JoiningFormsPresenterProps) {
           borderColor="$border2"
           testID="joining-strip"
         >
-          <Stat first value={String(p.summary.forms)} label="Forms" />
+          <Stat
+            first
+            value={String(p.summary.forms)}
+            label={t("train:forms.join.forms")}
+          />
           <Stat
             first={false}
             value={String(p.summary.questions)}
-            label="Questions"
+            label={t("train:forms.join.questions")}
           />
           <Stat
             first={false}
             value={String(p.summary.minutes)}
-            unit="min"
-            label="About"
+            unit={t("train:forms.join.min")}
+            label={t("train:forms.join.about")}
           />
         </View>
         {p.rows.map((row) => (
@@ -191,7 +197,7 @@ export function JoiningFormsPresenter(p: JoiningFormsPresenterProps) {
                 fontSize={11}
                 color="$text2"
               >
-                To do
+                {t("train:forms.join.toDo")}
               </Text>
             </View>
           </View>
@@ -206,8 +212,8 @@ export function JoiningFormsPresenter(p: JoiningFormsPresenterProps) {
             color="$text2"
           >
             {p.healthCopy
-              ? `Only ${p.coachFirstName} sees your answers. ${p.healthCopy}`
-              : `Only ${p.coachFirstName} sees your answers.`}
+              ? `${t("train:forms.join.onlySees", { name: p.coachFirstName })} ${p.healthCopy}`
+              : t("train:forms.join.onlySees", { name: p.coachFirstName })}
           </Text>
         </View>
       </ScrollView>
@@ -226,7 +232,7 @@ export function JoiningFormsPresenter(p: JoiningFormsPresenterProps) {
           onPress={p.onStart}
           testID="joining-start"
         >
-          Start the first one
+          {t("train:forms.join.start")}
         </Btn>
         <Text
           textAlign="center"
@@ -234,7 +240,7 @@ export function JoiningFormsPresenter(p: JoiningFormsPresenterProps) {
           fontSize={12}
           color="$text3"
         >
-          Saved as you go. They wait in Train › Plan.
+          {t("train:forms.join.saved")}
         </Text>
       </View>
     </ScreenShell>

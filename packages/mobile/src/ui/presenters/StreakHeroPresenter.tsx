@@ -2,6 +2,7 @@ import { Text, View } from "@tamagui/core";
 import { Card, Btn } from "@/ui/components/foundation";
 import { toneHex } from "@/ui/components/foundation/tones";
 import { IconFlame } from "@/ui/components/icons";
+import { useT } from "@/ui/hooks/useT";
 
 /**
  * <StreakHeroPresenter> — You/Progress streak hero (06-progress-goals,
@@ -29,6 +30,13 @@ export function StreakHeroPresenter({
   busy = false,
   testID = "streak-hero",
 }: StreakHeroProps) {
+  const t = useT();
+  const unitFor = (count: number) =>
+    unit === "days"
+      ? t("train:you.streakHero.days", { count })
+      : unit === "weeks"
+        ? t("train:you.streakHero.weeks", { count })
+        : unit;
   return (
     <Card pad={20} radius={20} accent="ember" testID={testID}>
       <View flexDirection="row" gap={16} alignItems="center">
@@ -49,7 +57,7 @@ export function StreakHeroPresenter({
             letterSpacing={1.5}
             color="$ember"
           >
-            CURRENT STREAK
+            {t("train:you.streakHero.current")}
           </Text>
           <View flexDirection="row" alignItems="baseline" gap={6} marginTop={4}>
             <Text
@@ -62,13 +70,13 @@ export function StreakHeroPresenter({
               {current}
             </Text>
             <Text fontFamily="$mono" fontSize={13} color="$text3">
-              {unit}
+              {unitFor(current)}
             </Text>
           </View>
           <Text fontSize={12.5} color="$text2" marginTop={2}>
-            Longest:{" "}
+            {t("train:you.streakHero.longest")}{" "}
             <Text color="$gold">
-              {longest} {unit}
+              {longest} {unitFor(longest)}
             </Text>
           </Text>
         </View>
@@ -87,10 +95,10 @@ export function StreakHeroPresenter({
           <Text fontSize={22}>🧊</Text>
           <View flex={1}>
             <Text fontSize={13} fontWeight="600" color="$text">
-              {freezeTokens} freeze {freezeTokens === 1 ? "token" : "tokens"}
+              {t("train:you.streakHero.tokens", { count: freezeTokens })}
             </Text>
             <Text fontSize={11} color="$text3">
-              Skip a day without breaking your streak
+              {t("train:you.streakHero.hint")}
             </Text>
           </View>
         </View>
@@ -101,7 +109,7 @@ export function StreakHeroPresenter({
           disabled={busy || freezeTokens <= 0}
           onPress={onUseToken}
         >
-          Use
+          {t("train:you.streakHero.use")}
         </Btn>
       </View>
     </Card>

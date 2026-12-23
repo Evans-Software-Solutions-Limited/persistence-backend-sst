@@ -1,11 +1,15 @@
 import { styled, View, Text as TamaguiText } from "@tamagui/core";
 import { memo } from "react";
+import type { Translate } from "@persistence/i18n";
 import {
   EQUIPMENT_LABELS,
   MUSCLE_GROUP_LABELS,
   type Exercise,
   type ExerciseDifficulty,
 } from "@/domain/models/exercise";
+
+import { referenceName } from "@/shared/utils";
+import { useT } from "@/ui/hooks/useT";
 
 import { Column } from "./Column";
 import { Row } from "./Row";
@@ -27,6 +31,8 @@ function labelledChips(
   ids: readonly string[],
   labels: readonly string[] | undefined,
   fallbackMap: Record<string, string>,
+  kind: "muscleGroup" | "equipment",
+  t: Translate,
 ): { key: string; label: string }[] {
   // Primary path: labels populated by `SSTApiAdapter.resolveUuidsToLabels`.
   // The adapter guarantees the `labels` array is parallel-indexed with
@@ -39,7 +45,10 @@ function labelledChips(
     for (let i = 0; i < limit; i++) {
       const label = labels[i];
       if (label && label.length > 0) {
-        paired.push({ key: ids[i] ?? `idx-${i}`, label });
+        paired.push({
+          key: ids[i] ?? `idx-${i}`,
+          label: referenceName(kind, label),
+        });
       }
     }
     return paired;
@@ -47,8 +56,12 @@ function labelledChips(
   // Legacy path — ids holding enum keys from pre-M0 cached data.
   const result: { key: string; label: string }[] = [];
   for (const id of ids) {
-    const label = fallbackMap[id];
-    if (label) result.push({ key: id, label });
+    if (!fallbackMap[id]) continue;
+    const group = kind === "muscleGroup" ? "muscle" : "equipmentType";
+    result.push({
+      key: id,
+      label: t(`reference:${group}.${id}` as "reference:muscle.chest"),
+    });
   }
   return result;
 }
@@ -61,31 +74,25 @@ function labelledChips(
  * confident (not neon) on dark surfaces. Expert uses `$primary` cyan
  * since it's the rarest tier.
  */
-const DIFFICULTY_PILL: Record<
-  ExerciseDifficulty,
-  { bg: string; fg: string; label: string }
-> = {
-  beginner: {
-    bg: "rgba(34, 197, 94, 0.12)",
-    fg: "#4ADE80",
-    label: "Beginner",
-  },
-  intermediate: {
-    bg: "rgba(245, 158, 11, 0.12)",
-    fg: "#FBBF24",
-    label: "Intermediate",
-  },
-  advanced: {
-    bg: "rgba(239, 68, 68, 0.12)",
-    fg: "#F87171",
-    label: "Advanced",
-  },
-  expert: {
-    bg: "rgba(0, 212, 255, 0.12)",
-    fg: "#00D4FF",
-    label: "Expert",
-  },
-};
+const DIFFICULTY_PILL: Record<ExerciseDifficulty, { bg: string; fg: string }> =
+  {
+    beginner: {
+      bg: "rgba(34, 197, 94, 0.12)",
+      fg: "#4ADE80",
+    },
+    intermediate: {
+      bg: "rgba(245, 158, 11, 0.12)",
+      fg: "#FBBF24",
+    },
+    advanced: {
+      bg: "rgba(239, 68, 68, 0.12)",
+      fg: "#F87171",
+    },
+    expert: {
+      bg: "rgba(0, 212, 255, 0.12)",
+      fg: "#00D4FF",
+    },
+  };
 
 const CardFrame = styled(View, {
   backgroundColor: "$surface",
@@ -185,6 +192,7 @@ function buildChipList(
   equipmentChips: { key: string; label: string }[],
   muscleMax: number,
   equipmentMax: number,
+  t: Translate,
 ): CardChip[] {
   const out: CardChip[] = [];
   const muscleVisible = muscleChips.slice(0, muscleMax);
@@ -211,7 +219,9 @@ function buildChipList(
   if (equipmentOverflow > 0) {
     out.push({
       key: "e-overflow",
-      label: `+${equipmentOverflow} more`,
+      label: t("train:exercise.card.moreEquipment", {
+        number: equipmentOverflow,
+      }),
       kind: "equipment",
     });
   }
@@ -234,6 +244,7 @@ function ExerciseCardBase({
   onLongPress,
   testID,
 }: ExerciseCardProps) {
+  const t = useT();
   const difficulty = DIFFICULTY_PILL[exercise.difficulty];
 
   return (
@@ -241,7 +252,9 @@ function ExerciseCardBase({
       onPress={() => onPress(exercise.id)}
       onLongPress={onLongPress ? () => onLongPress(exercise.id) : undefined}
       accessibilityRole="button"
-      accessibilityLabel={`Open ${exercise.name}`}
+      accessibilityLabel={t("train:exercise.card.open", {
+        name: exercise.name,
+      })}
       testID={testID}
     >
       {exercise.isCustom && (
@@ -279,7 +292,7 @@ function ExerciseCardBase({
               letterSpacing={0.5}
               color={difficulty.fg}
             >
-              {difficulty.label}
+              {t(`reference:difficulty.${exercise.difficulty}`)}
             </TamaguiText>
           </View>
         </Row>
@@ -307,13 +320,17 @@ function ExerciseCardBase({
             exercise.primaryMuscleGroups,
             exercise.primaryMuscleGroupLabels,
             MUSCLE_GROUP_LABELS,
+            "muscleGroup",
+            t,
           );
           const equipmentChips = labelledChips(
             exercise.equipment,
             exercise.equipmentLabels,
             EQUIPMENT_LABELS,
+            "equipment",
+            t,
           );
-          const merged = buildChipList(muscleChips, equipmentChips, 2, 3);
+          const merged = buildChipList(muscleChips, equipmentChips, 2, 3, t);
           if (merged.length === 0) return null;
           return (
             <Row gap="xs" wrap testID={testID ? `${testID}-tags` : undefined}>

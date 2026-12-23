@@ -4,6 +4,7 @@ import {
   requireAuth,
   getUser,
 } from "@persistence/api-utils/auth/supabaseAuth";
+import { exerciseLanguage, langQuery } from "../../exercises/shared/langQuery";
 import { ClientDetailRepository } from "../../repositories/clientDetailRepository";
 import { resolveCoachScope } from "../../relationships/resolveCoachScope";
 import {
@@ -79,7 +80,12 @@ export const trainersClientDetailGetHandler = new Elysia()
       }).catch(() => {});
 
       const [detail, report] = await Promise.all([
-        new ClientDetailRepository().getClientDetail(trainerId, clientId),
+        new ClientDetailRepository().getClientDetail(
+          trainerId,
+          clientId,
+          undefined,
+          exerciseLanguage(ctx.query.lang),
+        ),
         clientAdherenceReport(verdict.scope, "7d"),
       ]);
       // PER-222 (C10m): check-in, forms, Next and the calories pill.
@@ -97,5 +103,6 @@ export const trainersClientDetailGetHandler = new Elysia()
     },
     {
       params: t.Object({ clientId: t.String({ minLength: 1 }) }),
+      query: t.Object({ lang: langQuery }),
     },
   );

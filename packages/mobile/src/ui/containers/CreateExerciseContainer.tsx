@@ -1,3 +1,4 @@
+import { t } from "@persistence/i18n";
 import { router } from "expo-router";
 import { useCallback } from "react";
 import { Alert } from "react-native";
@@ -47,7 +48,10 @@ export function CreateExerciseContainer() {
   const onSave = useCallback(
     async (input: NewExerciseInput) => {
       if (!userId) {
-        Alert.alert("Sign in required", "Sign in to create exercises.");
+        Alert.alert(
+          t("train:exercise.create.signInTitle"),
+          t("train:exercise.create.signInBody"),
+        );
         throw new Error("Not authenticated");
       }
       const result = createExerciseCommand(
@@ -56,8 +60,9 @@ export function CreateExerciseContainer() {
       );
       if (!result.ok) {
         const firstFieldMessage =
-          Object.values(result.error.fields)[0] ?? "Failed to save exercise";
-        Alert.alert("Invalid input", firstFieldMessage);
+          Object.values(result.error.fields)[0] ??
+          t("train:exercise.create.failed");
+        Alert.alert(t("train:exercise.create.invalid"), firstFieldMessage);
         throw new Error(firstFieldMessage);
       }
       markChanged();

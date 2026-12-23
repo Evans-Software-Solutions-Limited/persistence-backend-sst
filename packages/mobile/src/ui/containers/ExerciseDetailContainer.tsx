@@ -1,3 +1,4 @@
+import { t } from "@persistence/i18n";
 import { router, useLocalSearchParams } from "expo-router";
 import { useCallback, useEffect, useRef } from "react";
 import { Alert, Linking } from "react-native";
@@ -66,7 +67,10 @@ export function ExerciseDetailContainer() {
   const onOpenVideo = useCallback(() => {
     if (!videoUrl) return;
     void Linking.openURL(videoUrl).catch(() => {
-      Alert.alert("Couldn't open video", "Please try again later.");
+      Alert.alert(
+        t("train:exercise.detail.videoError"),
+        t("train:exercise.detail.videoErrorBody"),
+      );
     });
   }, [videoUrl]);
 

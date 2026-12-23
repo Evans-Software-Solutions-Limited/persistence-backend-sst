@@ -133,7 +133,7 @@ describe("dashboardHandler", () => {
     });
     // No nested `data` under the payload.
     expect(body.data.data).toBeUndefined();
-    expect(spy).toHaveBeenCalledWith("user-123");
+    expect(spy).toHaveBeenCalledWith("user-123", "en");
     spy.mockRestore();
   });
 

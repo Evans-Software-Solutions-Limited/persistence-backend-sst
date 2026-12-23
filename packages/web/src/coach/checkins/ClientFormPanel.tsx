@@ -1,4 +1,5 @@
 import { useEffect, useRef } from "react";
+import { useT } from "@/lib/useT";
 import type { ClientFormEntry } from "../api/types";
 import { RuleFields } from "../forms/RuleFields";
 import { clientTriggers, pausedForClient, statusPill } from "../lib/forms";
@@ -41,6 +42,7 @@ export function ClientFormPanel({
   onKeep: () => void;
   onStop: () => void;
 }) {
+  const t = useT();
   const ref = useRef<HTMLElement>(null);
   useEffect(() => {
     ref.current?.focus();
@@ -53,7 +55,10 @@ export function ClientFormPanel({
       className="side"
       role="dialog"
       aria-modal="false"
-      aria-label={`${entry.form.title}, for ${clientFirst} only`}
+      aria-label={t("webCoach:checkins.panelLabel", {
+        title: entry.form.title,
+        name: clientFirst,
+      })}
       tabIndex={-1}
       onKeyDown={(e) => {
         if (e.key === "Escape") onClose();
@@ -61,7 +66,9 @@ export function ClientFormPanel({
     >
       <div style={{ display: "flex", alignItems: "flex-start", gap: 8 }}>
         <div style={{ flex: 1 }}>
-          <span className="eb">For {clientFirst} only</span>
+          <span className="eb">
+            {t("webCoach:checkins.forOnly", { name: clientFirst })}
+          </span>
           <h2 className="h2" style={{ fontSize: 22, lineHeight: "28px" }}>
             {entry.form.title}
           </h2>
@@ -70,7 +77,7 @@ export function ClientFormPanel({
         <button
           type="button"
           className="ibtn"
-          aria-label="Close"
+          aria-label={t("common:close")}
           onClick={onClose}
         >
           <IconX size={16} />
@@ -84,16 +91,16 @@ export function ClientFormPanel({
           disabled={busy}
         />
       ) : (
-        <p className="sub">
-          This form has no live send rule, so there's nothing to set up.
-        </p>
+        <p className="sub">{t("webCoach:checkins.noRule")}</p>
       )}
       {error && <Notice tone="error">{error}</Notice>}
       {confirmStop ? (
         <div className="banner error" role="alert" style={{ flexWrap: "wrap" }}>
           <span style={{ flex: 1 }}>
-            Stop sending {entry.form.title} to {clientFirst}? Anything still
-            open is cancelled.
+            {t("webCoach:checkins.stopAsk", {
+              title: entry.form.title,
+              name: clientFirst,
+            })}
           </span>
           <button
             type="button"
@@ -101,7 +108,7 @@ export function ClientFormPanel({
             disabled={busy}
             onClick={onKeep}
           >
-            Keep it
+            {t("webCoach:checkins.keepIt")}
           </button>
           <button
             type="button"
@@ -109,7 +116,7 @@ export function ClientFormPanel({
             disabled={busy}
             onClick={onStop}
           >
-            Stop
+            {t("webCoach:checkins.stop")}
           </button>
         </div>
       ) : (
@@ -122,7 +129,7 @@ export function ClientFormPanel({
                 disabled={busy}
                 onClick={onResume}
               >
-                Resume
+                {t("webCoach:checkins.resume")}
               </button>
             ) : (
               <button
@@ -131,7 +138,7 @@ export function ClientFormPanel({
                 disabled={busy}
                 onClick={onPause}
               >
-                Pause
+                {t("webCoach:checkins.pause")}
               </button>
             )}
             <button
@@ -141,7 +148,7 @@ export function ClientFormPanel({
               disabled={busy}
               onClick={onAskStop}
             >
-              Stop
+              {t("webCoach:checkins.stop")}
             </button>
             <span style={{ flex: 1 }} />
             <button
@@ -150,7 +157,7 @@ export function ClientFormPanel({
               disabled={busy}
               onClick={onSave}
             >
-              Save
+              {t("webCoach:say.save")}
             </button>
           </div>
         )

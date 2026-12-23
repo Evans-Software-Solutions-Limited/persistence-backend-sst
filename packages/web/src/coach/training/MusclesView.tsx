@@ -1,4 +1,5 @@
 import { useId, useState } from "react";
+import { useT } from "@/lib/useT";
 import { FrameSection } from "../clients/frame";
 import { BodyMap } from "./BodyMap";
 import {
@@ -19,8 +20,9 @@ import {
   violet,
   workedFills,
   workedLabel,
+  workedName,
+  muscleLabel,
   MAP_COLORS,
-  MUSCLE_LABELS,
 } from "./review";
 import type { PrHit, TrainingReview, WorkedRow } from "./types";
 import "./training.css";
@@ -70,9 +72,11 @@ export function MusclesView({
   clientFirst: string;
   onRetry: () => void;
 }) {
+  const t = useT();
   const [tab, setTab] = useState<"worked" | "strength">("worked");
   const body = (() => {
-    if (state.kind === "loading") return <p className="hint">Loading…</p>;
+    if (state.kind === "loading")
+      return <p className="hint">{t("common:loadingEllipsis")}</p>;
     if (state.kind === "notShared") {
       return (
         <p className="hint" role="status">
@@ -83,7 +87,7 @@ export function MusclesView({
     if (state.kind === "denied") {
       return (
         <p className="hint" role="status">
-          {clientFirst}&apos;s training isn&apos;t shared with you any more.
+          {t("webCoach:training.denied", { name: clientFirst })}
         </p>
       );
     }
@@ -91,10 +95,10 @@ export function MusclesView({
       return (
         <p className="hint" role="status">
           {state.offline
-            ? `You're offline. ${clientFirst}'s training loads when you're back online.`
-            : `We couldn't load ${clientFirst}'s training.`}{" "}
+            ? t("webCoach:training.offline", { name: clientFirst })
+            : t("webCoach:training.loadFailed", { name: clientFirst })}{" "}
           <button type="button" className="lk" onClick={onRetry}>
-            Try again
+            {t("common:tryAgain")}
           </button>
         </p>
       );
@@ -105,8 +109,10 @@ export function MusclesView({
         <>
           {offlineAsOf && (
             <p className="hint" role="status">
-              Offline · showing {clientFirst}&apos;s training as of{" "}
-              {offlineAsOf}
+              {t("webCoach:training.offlineShowing", {
+                name: clientFirst,
+                time: offlineAsOf,
+              })}
             </p>
           )}
           <WorkedSmall review={review} />
@@ -118,7 +124,10 @@ export function MusclesView({
       <>
         {offlineAsOf && (
           <p className="hint" role="status">
-            Offline · showing {clientFirst}&apos;s training as of {offlineAsOf}
+            {t("webCoach:training.offlineShowing", {
+              name: clientFirst,
+              time: offlineAsOf,
+            })}
           </p>
         )}
         {place === "row" || tab === "worked" ? (
@@ -148,7 +157,7 @@ export function MusclesView({
     );
   }
   return (
-    <FrameSection id="muscles" title="Muscles">
+    <FrameSection id="muscles" title={t("webCoach:training.title")}>
       <div className="tr-muscles">
         <MapTabs tab={tab} onChange={setTab} />
         {body}
@@ -164,12 +173,17 @@ function MapTabs({
   tab: "worked" | "strength";
   onChange: (t: "worked" | "strength") => void;
 }) {
+  const t = useT();
   const tabs = [
-    ["worked", "Worked"],
-    ["strength", "Strength"],
+    ["worked", t("webCoach:training.tabWorked")],
+    ["strength", t("webCoach:training.tabStrength")],
   ] as const;
   return (
-    <div className="tabs tr-tabs" role="tablist" aria-label="Muscle map">
+    <div
+      className="tabs tr-tabs"
+      role="tablist"
+      aria-label={t("webCoach:training.mapLabel")}
+    >
       {tabs.map(([key, label]) => (
         <button
           key={key}
@@ -189,6 +203,7 @@ const swatch = (r: WorkedRow) =>
   r.pr ? MAP_COLORS.gold : violet(r.level || 1);
 
 function MuscleRow({ r }: { r: WorkedRow }) {
+  const t = useT();
   return (
     <div className="tr-row" data-muscle={r.muscle}>
       <span
@@ -197,8 +212,10 @@ function MuscleRow({ r }: { r: WorkedRow }) {
         aria-hidden="true"
       />
       <span className="tr-name">
-        {r.label}
-        {r.pr && <span className="sr-only"> (PR this week)</span>}
+        {workedName(r)}
+        {r.pr && (
+          <span className="sr-only"> {t("webCoach:training.prThisWeek")}</span>
+        )}
       </span>
       <span className="mono tr-sets">{setsText(r.hardSets)}</span>
       <span className="mono tr-lifted">{liftedText(r.volumeKg)}</span>
@@ -213,6 +230,7 @@ function Worked({
   review: TrainingReview;
   place: MusclesPlace;
 }) {
+  const t = useT();
   const { shown, more } = topRows(review.worked, TOP_ROWS[place]);
   return (
     <div className={`tr-body tr-place-${place}`}>
@@ -224,12 +242,14 @@ function Worked({
       />
       <div className="tr-list">
         <div className="tr-head">
-          <span className="eb tr-eb">Muscles hit · last 7 days</span>
-          <span className="eb tr-col">Sets</span>
-          <span className="eb tr-col tr-lifted">Lifted</span>
+          <span className="eb tr-eb">{t("webCoach:training.musclesHit")}</span>
+          <span className="eb tr-col">{t("webCoach:training.setsColumn")}</span>
+          <span className="eb tr-col tr-lifted">
+            {t("webCoach:training.liftedColumn")}
+          </span>
         </div>
         {shown.length === 0 ? (
-          <p className="hint">No training logged in the last 7 days.</p>
+          <p className="hint">{t("webCoach:training.noTraining")}</p>
         ) : (
           shown.map((r) => <MuscleRow key={r.muscle} r={r} />)
         )}
@@ -241,6 +261,7 @@ function Worked({
 
 /** K2a: the small Worked map beside the top three muscles and their sets. */
 function WorkedSmall({ review }: { review: TrainingReview }) {
+  const t = useT();
   const { shown } = topRows(review.worked, TOP_ROWS.overview);
   return (
     <div className="tr-body tr-place-overview">
@@ -250,9 +271,13 @@ function WorkedSmall({ review }: { review: TrainingReview }) {
         height={MAP_HEIGHT.overview}
         label={workedLabel(review)}
       />
-      <div className="tr-list" role="list" aria-label="Most worked muscles">
+      <div
+        className="tr-list"
+        role="list"
+        aria-label={t("webCoach:training.mostWorked")}
+      >
         {shown.length === 0 ? (
-          <p className="hint">No training logged in the last 7 days.</p>
+          <p className="hint">{t("webCoach:training.noTraining")}</p>
         ) : (
           shown.map((r) => (
             <div
@@ -262,8 +287,13 @@ function WorkedSmall({ review }: { review: TrainingReview }) {
               data-muscle={r.muscle}
             >
               <span>
-                {r.label}
-                {r.pr && <span className="sr-only"> (PR this week)</span>}
+                {workedName(r)}
+                {r.pr && (
+                  <span className="sr-only">
+                    {" "}
+                    {t("webCoach:training.prThisWeek")}
+                  </span>
+                )}
               </span>
               <span className="mono">{setsText(r.hardSets)}</span>
             </div>
@@ -276,6 +306,7 @@ function WorkedSmall({ review }: { review: TrainingReview }) {
 
 /** K2a: "3 PRs · Squat 142.5 kg × 3, Hip thrust, RDL" (gold count). */
 function PrLine({ prs }: { prs: PrHit[] }) {
+  const t = useT();
   const cards = prCards(prs);
   if (cards.length === 0) return null;
   const [top, ...rest] = cards;
@@ -286,7 +317,7 @@ function PrLine({ prs }: { prs: PrHit[] }) {
   return (
     <p className="tr-prline">
       <span className="gold">
-        {cards.length} {cards.length === 1 ? "PR" : "PRs"}
+        {t("webCoach:training.prCount", { count: cards.length })}
       </span>{" "}
       · {names}
     </p>
@@ -298,6 +329,7 @@ function PrLine({ prs }: { prs: PrHit[] }) {
  * web it shows the rest in a hover list; focus or a click shows it too.
  */
 function MoreList({ rows }: { rows: WorkedRow[] }) {
+  const t = useT();
   const [open, setOpen] = useState(false);
   const id = useId();
   return (
@@ -321,10 +353,15 @@ function MoreList({ rows }: { rows: WorkedRow[] }) {
           if (e.key === "Escape") setOpen(false);
         }}
       >
-        +{rows.length} more
+        {t("webCoach:training.more", { count: rows.length })}
       </button>
       {open && (
-        <div className="tr-pop" id={id} role="group" aria-label="More muscles">
+        <div
+          className="tr-pop"
+          id={id}
+          role="group"
+          aria-label={t("webCoach:training.moreMuscles")}
+        >
           {rows.map((r) => (
             <MuscleRow key={r.muscle} r={r} />
           ))}
@@ -341,6 +378,7 @@ function Strength({
   review: TrainingReview;
   height: number;
 }) {
+  const t = useT();
   return (
     <div className="tr-body">
       <BodyMap
@@ -351,11 +389,15 @@ function Strength({
       />
       <div className="tr-list">
         <div className="tr-head">
-          <span className="eb tr-eb">Strength · 4 weeks</span>
-          <span className="eb tr-col tr-lifted">Change</span>
+          <span className="eb tr-eb">
+            {t("webCoach:training.strengthHead")}
+          </span>
+          <span className="eb tr-col tr-lifted">
+            {t("webCoach:training.changeColumn")}
+          </span>
         </div>
         {review.strength.length === 0 ? (
-          <p className="hint">No lifts to compare over the last 4 weeks.</p>
+          <p className="hint">{t("webCoach:training.noLifts")}</p>
         ) : (
           review.strength.map((r) => {
             const tone = strengthTone(r);
@@ -372,10 +414,15 @@ function Strength({
                   aria-hidden="true"
                 />
                 <span className="tr-name">
-                  {MUSCLE_LABELS[r.muscle]}
+                  {muscleLabel(r.muscle)}
                   <span className="tr-lift">
                     {liftText(r)}
-                    {r.record && <span className="tr-record"> · record</span>}
+                    {r.record && (
+                      <span className="tr-record">
+                        {" "}
+                        {t("webCoach:training.record")}
+                      </span>
+                    )}
                   </span>
                 </span>
                 <span
@@ -396,20 +443,23 @@ function Strength({
 }
 
 function PrsCarousel({ prs, timeZone }: { prs: PrHit[]; timeZone: string }) {
+  const t = useT();
   const cards = prCards(prs);
   if (cards.length === 0) return null;
   return (
     <div className="tr-prs">
       <div className="tr-prs-head">
-        <span className="eb tr-eb tr-gold">PRs hit · {cards.length}</span>
-        <span className="tr-swipe">Swipe</span>
+        <span className="eb tr-eb tr-gold">
+          {t("webCoach:training.prsHit", { count: cards.length })}
+        </span>
+        <span className="tr-swipe">{t("webCoach:training.swipe")}</span>
       </div>
       <div
         className="tr-cards"
         role="list"
-        aria-label={`${cards.length} personal ${
-          cards.length === 1 ? "record" : "records"
-        } in the last 7 days`}
+        aria-label={t("webCoach:training.recordsLabel", {
+          count: cards.length,
+        })}
         tabIndex={0}
       >
         {cards.map((p) => (

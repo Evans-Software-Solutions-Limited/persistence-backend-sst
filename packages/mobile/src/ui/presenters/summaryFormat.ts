@@ -3,7 +3,9 @@
  * details (PER-60 canvas row 3c).
  */
 
+import { t } from "@persistence/i18n";
 import type { RecordType } from "@/domain/models/record";
+import { sessionDisplayName } from "@/domain/services/sessionService";
 import type {
   MuscleShare,
   SummaryPage,
@@ -11,31 +13,54 @@ import type {
   WorkoutSummaryModel,
 } from "@/domain/services/workoutSummary";
 import type { WeightUnit } from "@/shared/utils";
-import { volumeInUnit, weightInUnit } from "@/shared/utils";
+import {
+  displayLocale,
+  fixedNumber,
+  volumeInUnit,
+  weightInUnit,
+} from "@/shared/utils";
 import {
   activityDistanceFromMeters,
   activityDistanceUnit,
 } from "@/shared/utils/activityUnits";
 
 /** Canvas wording: "Max weight", "1 rep max", "Max reps". */
-export const RECORD_LABEL: Record<RecordType, string> = {
-  "1rm": "1 rep max",
-  "3rm": "3 rep max",
-  "5rm": "5 rep max",
-  "10rm": "10 rep max",
-  max_weight: "Max weight",
-  max_volume: "Max volume",
-  max_reps: "Max reps",
-  best_time: "Best time",
-  longest_distance: "Longest distance",
+export const RECORD_LABEL: Readonly<Record<RecordType, string>> = {
+  get "1rm"() {
+    return t("reference:record.1rm");
+  },
+  get "3rm"() {
+    return t("reference:record.3rm");
+  },
+  get "5rm"() {
+    return t("reference:record.5rm");
+  },
+  get "10rm"() {
+    return t("reference:record.10rm");
+  },
+  get max_weight() {
+    return t("reference:record.max_weight");
+  },
+  get max_volume() {
+    return t("reference:record.max_volume");
+  },
+  get max_reps() {
+    return t("reference:record.max_reps");
+  },
+  get best_time() {
+    return t("reference:record.best_time");
+  },
+  get longest_distance() {
+    return t("reference:record.longest_distance");
+  },
 };
 
 const number = (n: number) =>
-  n.toLocaleString("en-GB", { maximumFractionDigits: 1 });
+  n.toLocaleString(displayLocale("en-GB"), { maximumFractionDigits: 1 });
 
 /** "4,820" in the athlete's unit. */
 export const volumeText = (kg: number, unit: WeightUnit) =>
-  volumeInUnit(kg, unit).toLocaleString("en-GB");
+  volumeInUnit(kg, unit).toLocaleString(displayLocale("en-GB"));
 
 /** "62.5" in the athlete's unit. */
 export const weightText = (kg: number, unit: WeightUnit) =>
@@ -44,7 +69,7 @@ export const weightText = (kg: number, unit: WeightUnit) =>
 /** "2.0 km", or miles for an imperial athlete. */
 export function distanceText(meters: number, unit: WeightUnit): string {
   const units = unit === "lb" ? "imperial" : "metric";
-  return `${activityDistanceFromMeters(meters, units).toFixed(1)} ${activityDistanceUnit(units)}`;
+  return `${fixedNumber(activityDistanceFromMeters(meters, units), 1)} ${activityDistanceUnit(units)}`;
 }
 
 /** "1:05" or "1:02:08". */
@@ -58,11 +83,16 @@ export function clock(seconds: number): string {
 
 /** "52 min". */
 export const minutes = (seconds: number) =>
-  `${Math.max(0, Math.round(seconds / 60))} min`;
+  t("train:count.minutes", {
+    number: Math.max(0, Math.round(seconds / 60)),
+  });
 
 /** "23 Oct". */
 export const shortDate = (iso: string) =>
-  new Date(iso).toLocaleDateString("en-GB", { day: "numeric", month: "short" });
+  new Date(iso).toLocaleDateString(displayLocale("en-GB"), {
+    day: "numeric",
+    month: "short",
+  });
 
 /** A record's value as number and unit: `{ value: "65", unit: "kg" }`. */
 export function recordValue(
@@ -72,7 +102,10 @@ export function recordValue(
 ): { value: string; unit: string } {
   switch (type) {
     case "max_reps":
-      return { value: String(Math.round(value)), unit: "reps" };
+      return {
+        value: String(Math.round(value)),
+        unit: t("train:sessionSummary.unitReps"),
+      };
     case "best_time":
       return { value: clock(value), unit: "" };
     case "longest_distance":
@@ -96,8 +129,23 @@ export const recordText = (
 /** "Brad", "Brad and Tom", "Brad, Tom and Inés". */
 export function listNames(names: readonly string[]): string {
   if (names.length <= 1) return names[0] ?? "";
-  return `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}`;
+  return t("train:sessionSummary.names", {
+    first: names.slice(0, -1).join(", "),
+    last: names[names.length - 1],
+  });
 }
+
+export type SummaryConnection = "Nearby" | "Online" | "One phone";
+
+const CONNECTION_KEY = {
+  Nearby: "train:sessionSummary.connection.nearby",
+  Online: "train:sessionSummary.connection.online",
+  "One phone": "train:sessionSummary.connection.onePhone",
+} as const;
+
+/** How a Together session was connected, as shown. */
+export const connectionText = (connection: SummaryConnection) =>
+  t(CONNECTION_KEY[connection]);
 
 /**
  * What Share sends for one summary page, as text: the system share sheet
@@ -110,21 +158,29 @@ export function summaryShareText(
     muscles: MuscleShare;
     records: readonly SummaryRecord[];
     rating: number | null;
-    together?: { names: readonly string[]; connection: string } | null;
+    together?: {
+      names: readonly string[];
+      connection: SummaryConnection;
+    } | null;
     unit: WeightUnit;
   },
 ): string {
   const m = p.model;
-  const head = `${m.name} · ${shortDate(m.startedAt)} · ${minutes(m.durationSeconds)}`;
+  const head = `${sessionDisplayName(m.name)} · ${shortDate(m.startedAt)} · ${minutes(m.durationSeconds)}`;
   const kg = (v: number) => `${volumeText(v, p.unit)} ${p.unit}`;
+  const totals = [
+    kg(m.volumeKg),
+    t("train:sessionSummary.share.sets", { count: m.sets }),
+    t("train:sessionSummary.share.reps", { count: m.reps }),
+  ].join(" · ");
   const lines: string[] = [];
   switch (page) {
     case "totals":
-      lines.push(
-        `Workout complete: ${head}`,
-        `${kg(m.volumeKg)} · ${m.sets} sets · ${m.reps} reps`,
-      );
-      if (p.rating != null) lines.push(`Effort ${p.rating}/10`);
+      lines.push(t("train:sessionSummary.share.complete", { head }), totals);
+      if (p.rating != null)
+        lines.push(
+          t("train:sessionSummary.share.effort", { rating: p.rating }),
+        );
       break;
     case "muscles":
       lines.push(head, p.muscles.accessibilityLabel);
@@ -134,15 +190,15 @@ export function summaryShareText(
       break;
     case "volume":
       lines.push(
-        `Volume by exercise: ${head}`,
+        t("train:sessionSummary.share.volume", { head }),
         ...m.volume.map((v) => `${v.name} ${kg(v.volumeKg)}`),
       );
       break;
     case "records":
       lines.push(
         p.records.length === 1
-          ? "New personal record"
-          : `${p.records.length} new personal records`,
+          ? t("train:sessionSummary.newRecord")
+          : t("train:sessionSummary.newRecords", { count: p.records.length }),
         ...p.records.map(
           (r) =>
             `${r.exerciseName}: ${RECORD_LABEL[r.recordType]} ${recordText(r, r.newValue, p.unit)}`,
@@ -151,36 +207,46 @@ export function summaryShareText(
       break;
     case "together":
       lines.push(
-        `Trained together with ${listNames(p.together?.names ?? [])}`,
-        `${head} · ${p.together?.connection ?? ""}`.replace(/ · $/, ""),
+        t("train:sessionSummary.share.together", {
+          names: listNames(p.together?.names ?? []),
+        }),
+        p.together
+          ? `${head} · ${connectionText(p.together.connection)}`
+          : head,
       );
       break;
     case "details":
       lines.push(
         head,
-        `${kg(m.volumeKg)} · ${m.sets} sets · ${m.reps} reps`,
+        totals,
         ...m.exercises.map(
           (e) =>
             `${e.name}: ${e.sets
-              .map((s) =>
-                s.weightKg != null && s.reps != null
-                  ? `${weightText(s.weightKg, p.unit)}×${s.reps}`
-                  : s.reps != null
-                    ? `${s.reps}`
-                    : s.distanceMeters != null || s.durationSeconds != null
-                      ? [
-                          s.distanceMeters != null &&
-                            distanceText(s.distanceMeters, p.unit),
-                          s.durationSeconds != null && clock(s.durationSeconds),
-                        ]
-                          .filter(Boolean)
-                          .join(" in ")
-                      : `set ${s.n}`,
-              )
+              .map((s) => {
+                if (s.weightKg != null && s.reps != null)
+                  return `${weightText(s.weightKg, p.unit)}×${s.reps}`;
+                if (s.reps != null) return `${s.reps}`;
+                const distance =
+                  s.distanceMeters != null
+                    ? distanceText(s.distanceMeters, p.unit)
+                    : null;
+                const time =
+                  s.durationSeconds != null ? clock(s.durationSeconds) : null;
+                if (distance && time)
+                  return t("train:sessionSummary.share.distanceInTime", {
+                    distance,
+                    time,
+                  });
+                return (
+                  distance ??
+                  time ??
+                  t("train:sessionSummary.share.set", { number: s.n })
+                );
+              })
               .join(", ")}`,
         ),
       );
       break;
   }
-  return [...lines, "Logged with Persistence"].join("\n");
+  return [...lines, t("train:sessionSummary.share.footer")].join("\n");
 }

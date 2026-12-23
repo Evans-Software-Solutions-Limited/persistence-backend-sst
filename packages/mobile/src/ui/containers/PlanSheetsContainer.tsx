@@ -1,5 +1,8 @@
 import { useEffect, useMemo, useState } from "react";
 import { router, type Href } from "expo-router";
+import { t } from "@persistence/i18n";
+import { useLanguage } from "@/ui/hooks/useT";
+import { displayLocale, plainNumber } from "@/shared/utils";
 import { useAdapters } from "@/ui/hooks/useAdapters";
 import { useAuth } from "@/ui/hooks/useAuth";
 import { useNutritionPlans } from "@/ui/hooks/useNutritionPlans";
@@ -21,7 +24,6 @@ import {
   findOwnPlan,
   findPlan,
   macrosVsTarget,
-  mealSlotLabel,
   planItemAmount,
   userMealForPlanMeal,
   visibleCoachPlans,
@@ -37,9 +39,16 @@ import {
   PlanSwitchSheetPresenter,
   type SwitchGroupVM,
 } from "@/ui/presenters/fuel/PlanSheetsPresenter";
-import { firstName, mealLine, planMealTitle } from "./PlanTabContainer";
+import {
+  firstName,
+  mealLine,
+  planMealTitle,
+  slotLabel,
+} from "./PlanTabContainer";
 
-const kcal = (n: number) => `${Math.round(n).toLocaleString("en-GB")} kcal`;
+const kcalNumber = (n: number) =>
+  Math.round(n).toLocaleString(displayLocale("en-GB"));
+const kcal = (n: number) => `${kcalNumber(n)} kcal`;
 
 /** N7 groups: each coach's plans (violet), then mine (cyan). */
 export function switchGroups(
@@ -55,13 +64,19 @@ export function switchGroups(
     if (!byCoach.has(key)) {
       byCoach.set(key, {
         key,
-        title: `From ${firstName(c.coach.name)} · your coach`,
+        title: t("train:plans.switch.fromCoach", {
+          name: firstName(c.coach.name),
+        }),
         coach: true,
         rows: [],
       });
     }
     const tag =
-      c.status === "sent" ? " · New" : c.updatedSinceSeen ? " · Updated" : "";
+      c.status === "sent"
+        ? ` · ${t("train:plans.switch.new")}`
+        : c.updatedSinceSeen
+          ? ` · ${t("train:plans.switch.updated")}`
+          : "";
     byCoach.get(key)!.rows.push({
       id: c.plan.id,
       name: c.plan.name,
@@ -80,12 +95,20 @@ export function switchGroups(
   return [
     ...byCoach.values(),
     ...(mine.length > 0
-      ? [{ key: "mine", title: "Mine", coach: false, rows: mine }]
+      ? [
+          {
+            key: "mine",
+            title: t("train:plans.switch.mine"),
+            coach: false,
+            rows: mine,
+          },
+        ]
       : []),
   ];
 }
 
-const g = (n: number) => `${Math.round(n * 10) / 10}g`;
+const g = (n: number) =>
+  t("train:plans.grams", { number: plainNumber(Math.round(n * 10) / 10) });
 
 /** One plan item as the read-only meal detail lists it. */
 export function planMealItemVM(item: PlanItem): PlanMealItemVM {
@@ -94,7 +117,11 @@ export function planMealItemVM(item: PlanItem): PlanMealItemVM {
     id: item.id,
     name: item.name,
     kcal: Math.round(item.kcal),
-    macros: `${g(item.carbsG)} C · ${g(item.fatG)} F · ${g(item.proteinG)} P`,
+    macros: t("train:plans.itemMacros", {
+      carbs: g(item.carbsG),
+      fat: g(item.fatG),
+      protein: g(item.proteinG),
+    }),
     amount: planItemAmount(item),
     ingredients:
       ingredients.length > 0
@@ -143,6 +170,7 @@ export function PlanSheetsContainer() {
   const { storage } = useAdapters();
   const { session } = useAuth();
   const userId = session?.userId ?? null;
+  const language = useLanguage();
   const sheet = usePlanSheets((s) => s.sheet);
   const coachPlanId = usePlanSheets((s) => s.coachPlanId);
   const selectedPlanId = usePlanSheets((s) => s.selectedPlanId);
@@ -159,7 +187,9 @@ export function PlanSheetsContainer() {
 
   const groups = useMemo(
     () => switchGroups(plans.cache, selectedPlanId),
-    [plans.cache, selectedPlanId],
+    // The text is read in the language on screen.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [plans.cache, selectedPlanId, language],
   );
 
   const coach = coachPlanId
@@ -237,7 +267,7 @@ export function PlanSheetsContainer() {
             id: m.id,
             slot: m.name,
             name: mealLine(m.items.map((i) => i.name)),
-            kcal: Math.round(m.totals.kcal).toLocaleString("en-GB"),
+            kcal: kcalNumber(m.totals.kcal),
           }))}
           onClose={close}
           onView={() => {
@@ -254,7 +284,7 @@ export function PlanSheetsContainer() {
           <PlanMealDetailSheetPresenter
             visible={sheet === "planMeal"}
             onClose={close}
-            eyebrow={`${mealSlotLabel(planMeal.logSlot)} · ${mealRef.plan.name}`}
+            eyebrow={`${slotLabel(planMeal.logSlot)} · ${mealRef.plan.name}`}
             title={planMealTitle(planMeal)}
             kcal={planMeal.totals.kcal}
             carbsG={Math.round(planMeal.totals.carbsG)}

@@ -6,9 +6,14 @@ import { TextInput } from "@/ui/components/foundation/TextInput";
 import { toneTokens } from "@/ui/components/foundation";
 import { IconCamera, IconCheck } from "@/ui/components/icons";
 import { color } from "@/ui/theme/tokens";
+import { useT } from "@/ui/hooks/useT";
 
 import {
+  CATEGORY_TEXT_KEYS,
   EQUIPMENT_OPTIONS,
+  EQUIPMENT_TEXT_KEYS,
+  LEVEL_TEXT_KEYS,
+  MUSCLE_TEXT_KEYS,
   EXERCISE_CATEGORIES,
   LEVELS,
   MUSCLES,
@@ -66,6 +71,7 @@ export function ExerciseFormFields({
   autoFocus = true,
   testID,
 }: ExerciseFormFieldsProps) {
+  const t = useT();
   const setPrimary = (label: MuscleLabel) => {
     // Dropping the new primary from the secondary set keeps the two pickers
     // mutually exclusive (the prototype filters the primary out of the
@@ -93,11 +99,11 @@ export function ExerciseFormFields({
     <View gap={16} testID={testID}>
       {/* Name */}
       <View>
-        <FieldLabel required>NAME</FieldLabel>
+        <FieldLabel required>{t("train:exercise.form.name")}</FieldLabel>
         <TextInput
           value={value.name}
           onChangeText={(name) => onChange({ ...value, name })}
-          placeholder="e.g. Incline Dumbbell Press"
+          placeholder={t("train:exercise.form.namePlaceholder")}
           placeholderTextColor={color.$text3}
           autoFocus={autoFocus}
           style={{
@@ -136,13 +142,13 @@ export function ExerciseFormFields({
         >
           <IconCamera size={22} color={color.$text3} />
           <Text fontSize={11.5} fontWeight="500" color="$text3">
-            Photo &amp; video upload — coming soon
+            {t("train:exercise.form.photo")}
           </Text>
         </View>
       ) : null}
 
       <View>
-        <FieldLabel required>TYPE</FieldLabel>
+        <FieldLabel required>{t("train:exercise.form.type")}</FieldLabel>
         <View flexDirection="row" gap={6}>
           {EXERCISE_CATEGORIES.map((category) => {
             const active = value.categoryLabel === category;
@@ -173,7 +179,7 @@ export function ExerciseFormFields({
                     fontSize={12}
                     color={active ? "$primary" : "$text2"}
                   >
-                    {category}
+                    {t(CATEGORY_TEXT_KEYS[category])}
                   </Text>
                 </View>
               </Pressable>
@@ -185,7 +191,7 @@ export function ExerciseFormFields({
       {/* Primary muscle */}
       {value.categoryLabel !== "Cardio" ? (
         <View>
-          <FieldLabel>PRIMARY MUSCLE</FieldLabel>
+          <FieldLabel>{t("train:exercise.form.primaryMuscle")}</FieldLabel>
           <View flexDirection="row" flexWrap="wrap" gap={6}>
             {MUSCLES.map((m) => {
               const active = value.primaryMuscleLabel === m;
@@ -214,7 +220,7 @@ export function ExerciseFormFields({
                       fontSize={12.5}
                       color={active ? "$primaryInk" : "$text2"}
                     >
-                      {m}
+                      {t(MUSCLE_TEXT_KEYS[m])}
                     </Text>
                   </View>
                 </Pressable>
@@ -227,7 +233,9 @@ export function ExerciseFormFields({
       {/* Secondary muscles — all muscles except the primary */}
       {value.categoryLabel !== "Cardio" ? (
         <View>
-          <FieldLabel hint="· tap to add">SECONDARY</FieldLabel>
+          <FieldLabel hint={t("train:exercise.form.tapToAdd")}>
+            {t("train:exercise.form.secondary")}
+          </FieldLabel>
           <View flexDirection="row" flexWrap="wrap" gap={6}>
             {MUSCLES.filter((m) => m !== value.primaryMuscleLabel).map((m) => {
               const active = value.secondaryMuscleLabels.includes(m);
@@ -264,7 +272,7 @@ export function ExerciseFormFields({
                       fontSize={12}
                       color={active ? "$primary" : "$text3"}
                     >
-                      {m}
+                      {t(MUSCLE_TEXT_KEYS[m])}
                     </Text>
                   </View>
                 </Pressable>
@@ -276,7 +284,7 @@ export function ExerciseFormFields({
 
       {/* Equipment — radio, gold tone when selected */}
       <View>
-        <FieldLabel>EQUIPMENT</FieldLabel>
+        <FieldLabel>{t("train:exercise.form.equipment")}</FieldLabel>
         <View flexDirection="row" flexWrap="wrap" gap={6}>
           {EQUIPMENT_OPTIONS.map((e) => {
             const active = value.equipmentLabel === e;
@@ -305,7 +313,7 @@ export function ExerciseFormFields({
                     fontSize={12}
                     color={active ? "$gold" : "$text2"}
                   >
-                    {e}
+                    {t(EQUIPMENT_TEXT_KEYS[e])}
                   </Text>
                 </View>
               </Pressable>
@@ -316,7 +324,7 @@ export function ExerciseFormFields({
 
       {/* Level — 3-col radio grid, per-tier tone */}
       <View>
-        <FieldLabel>LEVEL</FieldLabel>
+        <FieldLabel>{t("train:exercise.form.level")}</FieldLabel>
         <View flexDirection="row" gap={6}>
           {LEVELS.map((l) => {
             const active = value.level === l.id;
@@ -346,7 +354,7 @@ export function ExerciseFormFields({
                     fontSize={12.5}
                     color={active ? tone.base : "$text2"}
                   >
-                    {l.id}
+                    {t(LEVEL_TEXT_KEYS[l.id])}
                   </Text>
                 </View>
               </Pressable>
@@ -357,11 +365,13 @@ export function ExerciseFormFields({
 
       {/* Instructions */}
       <View>
-        <FieldLabel hint="· optional">NOTES &amp; INSTRUCTIONS</FieldLabel>
+        <FieldLabel hint={t("optionalSuffix")}>
+          {t("train:exercise.form.notes")}
+        </FieldLabel>
         <TextInput
           value={value.instructions}
           onChangeText={(instructions) => onChange({ ...value, instructions })}
-          placeholder="Form cues, depth, tempo, common mistakes..."
+          placeholder={t("train:exercise.form.notesPlaceholder")}
           placeholderTextColor={color.$text3}
           multiline
           style={{
