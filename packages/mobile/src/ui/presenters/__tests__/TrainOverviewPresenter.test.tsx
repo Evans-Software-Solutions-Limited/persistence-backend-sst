@@ -175,6 +175,19 @@ describe("<TrainOverviewPresenter>", () => {
     expect(v.getByText("3 of 7 nights this week")).toBeTruthy();
   });
 
+  it("more sessions than the target fills the bar and says how many", () => {
+    const v = renderWithTheme(
+      <TrainOverviewPresenter
+        {...baseProps()}
+        habits={[ENABLED_HABITS[1]!]}
+        habitHits={() => 5}
+      />,
+    );
+    expect(v.getByText("5 of 4 sessions this week")).toBeTruthy();
+    expect(v.getAllByTestId("train-target-gym-hit")).toHaveLength(4);
+    expect(v.queryByTestId("train-target-gym-open")).toBeNull();
+  });
+
   it("habitTargetLabel: steps, sleep and calories", () => {
     const label = (category: HabitConfig["category"], targetValue: number) =>
       habitTargetLabel({ ...ENABLED_HABITS[0]!, category, targetValue });
