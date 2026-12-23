@@ -1,5 +1,249 @@
 # Project memory · persistence-backend-sst
 
+### 2026-12-23 — Fix act() warnings and fail on new ones ([PER-255](https://linear.app/evans-software-solutions/issue/PER-255)) ([#722](https://github.com/Evans-Software-Solutions-Limited/persistence-backend-sst/pull/722))
+
+**PER-255 (`act()` warnings), PR 2:** Mobile tests fail on any unexpected `console.error`, including React `act()` warnings (`packages/mobile/__tests__/setupAfterEnv.ts`, with `lateUpdates.ts` making late updates warn every time). About 2,370 existing warnings in 79 files were fixed in the tests, with no app changes. Use `settle()` from `__tests__/settle` when a test has nothing visible to wait for. A test that expects an error must spy on `console.error` and assert on it.
+
+### 2026-12-23 — Let R8 ignore the Firebase class messaging leaves out ([#717](https://github.com/Evans-Software-Solutions-Limited/persistence-backend-sst/pull/717))
+
+Mobile only, build config. No app code change.
+
+- **Symptom:** `:app:minifyReleaseWithR8` failed on EAS (`play-testing`) with `Missing class com.google.firebase.ktx.Firebase`.
+- **Cause:** `firebase-messaging` 25.0.1 (from `expo-notifications`) excludes `firebase-common-ktx`, but `firebase-installations` 18.0.0 still has a Kotlin helper that names its `Firebase` class. Our Firebase keep rule keeps that helper.
+- **Fix:** `-dontwarn` for that one class in `packages/mobile/proguard-rules.pro`. Don't widen it: a missing Firebase class that push needs should still fail the build. `releaseBuild.config.test.ts` checks this.
+- **Open:** a full R8 release build, and push arriving on an Android release build.
+
+### 2026-12-23 — Mealprint suggests breakfast dishes at breakfast ([PER-259](https://linear.app/evans-software-solutions/issue/PER-259)) ([#719](https://github.com/Evans-Software-Solutions-Limited/persistence-backend-sst/pull/719))
+
+Core only. No migration, API, mobile or web change.
+
+- `mealprint/ai/mealTiming.ts` adds rule 9 to every day plan, and to `plan-meal-swap` when `logSlot` is `breakfast`: a dish commonly eaten in the morning in the person's market (UK or Germany), no lunch or dinner proteins. Requests win; diet, allergen and exclusion handling is unchanged.
+- `matchBreakfast` decides which named meal is breakfast. A renamed meal keeps its slot and an added one is always `snack`, so an unclear name is left to the model, which skips the rule if unsure.
+- **Open:** swaps get only the slot, not the meal's name; the One meal screen (`meal-suggest`) sends no slot, so it has no breakfast rule; not checked on a live model.
+
+### 2026-12-23 — Say which coach set each of today's workouts ([PER-242](https://linear.app/evans-software-solutions/issue/PER-242)) ([#714](https://github.com/Evans-Software-Solutions-Limited/persistence-backend-sst/pull/714))
+
+**2026-12-22 · PER-242 follow-up: today's workouts carry who set them.** `getTodaysTraining` returns `assignedById` (`workout_assignments.trainer_id`; the athlete's own id for "Me"). `homeWorkFromCoach` uses it before the programme's Next and the coach's name, which remain the fallback for rows cached by, or sent from, an older version. This removes #709's offline limit for nameless and same-named coaches. Not run on a device.
+
+### 2026-12-23 — Show your own initials or photo on your Together seat ([PER-256](https://linear.app/evans-software-solutions/issue/PER-256)) ([#721](https://github.com/Evans-Software-Solutions-Limited/persistence-backend-sst/pull/721))
+
+Mobile only. The own seat took its letter from the placeholder "Me" or "You".
+
+- `useOwnPerson` / `ownPerson` give the account's name and photo; `name` is `""` when unknown, never a placeholder.
+- `TogetherAthleteAvatar` draws photo, then initials, then a person icon. Where the text says "You", callers pass the real name separately as `avatarName` (or `own` in the lobby).
+- Online partner photos already in the API responses are now drawn. Nearby carries names only.
+- One phone: `OnePhoneRatingContainer` says "You" in words when there is no name, and passes the real name as `avatarName`.
+- Partners stay as initials on the summary, whose copy says only names are shared.
+- Not run on a device.
+
+### 2026-12-23 — Say Train › Plan for the Coach tab, and count due forms on Train ([PER-242](https://linear.app/evans-software-solutions/issue/PER-242)) ([#716](https://github.com/Evans-Software-Solutions-Limited/persistence-backend-sst/pull/716))
+
+**PER-242: Train › Plan wording and forms on Train's badge.** "Coach tab" now reads "Train › Plan" in the app, coach web app and both privacy policy copies; consent stays `v2-2026-12` (place name only, LEGAL_GUIDANCE Decision 3). `useTrainCounts` adds forms to fill in from current coaches (cached, server count until first read) to Plan and Train, with spoken labels. Open: the invite's "You can leave any time from the Coach tab" is untrue, because `ProfileContainer`, which has the only Leave coach button, isn't mounted.
+
+**Settled later:** #723 added "Leave coach" to Train › Plan and corrected the invite line.
+
+### 2026-12-23 — Log for your partners on one phone ([PER-254](https://linear.app/evans-software-solutions/issue/PER-254)) ([#708](https://github.com/Evans-Software-Solutions-Limited/persistence-backend-sst/pull/708))
+
+Mobile only; no backend change, migration, native code or new dependency.
+
+- **`useOnePhoneSessionStore`** (`together.one-phone.v1:<userId>`) holds the open one-phone workout, the outbox and the partners last seen. A record that can't be read stays closed and is never written over.
+- **`sendOnePhoneWorkouts`**: one run per account, oldest first, same key and body on every retry. `NOT_PARTNER`, `EMPTY_WORKOUT` and `IDEMPOTENCY_MISMATCH` are final. Every other coded refusal keeps the half and rests it (`retryAt`): 15 minutes for `PAID_REQUIRED` and `WAITING_LIMIT`, an hour for the rest.
+- **Rule:** `NOT_FOUND` is not final. The server also answers it for every Together route while `TOGETHER_ENABLED` is off.
+- **Partner code:** `useAddPartner` and Training partners share `keptPartnerCode`. Never issue a code without reading it first: issuing cancels the last one.
+- **`finishingAt`** marks a workout as saving, so a launch after a kill either sends the halves or leaves them with the open workout.
+- **Rule:** the sync gives a workout a new id, so its partners' statuses are found by start time.
+- **Partner requests:** `OnePhoneHost` hides the sheet while `getActiveSession` returns a workout, or on any `session` route except `summary`. Hiding is never "Not now". It also hides while P's menu (`useQuickActions.panelOpen`) or a quick action, Home or Fuel sheet is open.
+- **Rule:** on iOS a screen opened over a `fullScreenModal` route (such as `session`) covers sheets mounted at the app's root, and Jest can't show it. So with the athlete's own QR open during a workout, that screen draws the request itself (`OwnQrRequestSheet`).
+- **Rule:** a link can start the app before the one-phone record has been read, so `TogetherJoinContainer` waits for `load` before it acts on one.
+- Device and staging checks pending: see PER-254.
+
+### 2026-12-23 — Your own training doesn't count in Need you ([PER-247](https://linear.app/evans-software-solutions/issue/PER-247)) ([#725](https://github.com/Evans-Software-Solutions-Limited/persistence-backend-sst/pull/725))
+
+**PER-247 (own training): a coach's own training isn't counted in "Need you".** `CoachTodayContainer` leaves `own_training` sessions out of the strip's "Need you" number. They stay in the list, and in the All and Sessions counts, which match the rows shown. Not yet checked on a phone.
+
+### 2026-12-23 — P button and quick actions, with P carrying the running workout ([PER-242](https://linear.app/evans-software-solutions/issue/PER-242)) ([#715](https://github.com/Evans-Software-Solutions-Limited/persistence-backend-sst/pull/715))
+
+**2026-12-22 · PER-242 step 2, PR 3: P button and quick actions.** `QuickActionsBar` is the tab bar with P in its dip, drawn by the tab layout and `CoachStackTabBar`. Rows come from `useAthleteQuickActions` and `useCoachQuickActions`; the coach pickers are root-mounted in `QuickActionSheetsContainer`. `useRunningWorkout` is the one read of the workout in progress, and P replaces the floating bar (`ActiveWorkoutOverlay`, deleted). Keep anything pinned above the bar 40pt clear of it. Talk to log, group messages, water and sleep are left out. Expected to resolve PER-257, pending a device check. Not run on a device.
+
+### 2026-12-23 — The gym habit counts sessions, not days ([PER-247](https://linear.app/evans-software-solutions/issue/PER-247)) ([#724](https://github.com/Evans-Software-Solutions-Limited/persistence-backend-sst/pull/724))
+
+**PER-247 (gym sessions PR): the gym habit counts sessions, not days.** Derived gym rows carry the day's completed sessions in `value` (sent as text, like every numeric column), using the same `gymSessionsIn` filter as the streak. Plan's bar sums them; Home shows the number for two or more in a day. With no counts (older server), Home shows ticks and Plan leaves the bar out. Deploy the server first. No migration. The coach's Habits tabs are unchanged. Not yet checked on a phone.
+
+### 2026-12-23 — Leave your coach from Train › Plan, and singular habit wording ([PER-247](https://linear.app/evans-software-solutions/issue/PER-247)) ([#723](https://github.com/Evans-Software-Solutions-Limited/persistence-backend-sst/pull/723))
+
+**PER-247 (Leave coach PR): leave a coach from Train › Plan (spec 25, AC-4.2).** `useLeaveCoach` confirms and calls the existing leave endpoint, online only. `forgetCoachCommand` then drops the phone's copies of what the server removes, along with queued writes to that coach. Habits, goals and logged data stay. `isGoneCoachWrite` settles 404s for queued resource, meal plan and shopping list writes. The chat outbox no longer brings back a message whose thread has gone. Brad approved the confirmation wording. Habit bars use the singular for a target of one. Not yet checked on a phone.
+
+### 2026-12-23 — Log water and sleep from This week on Home ([PER-247](https://linear.app/evans-software-solutions/issue/PER-247)) ([#713](https://github.com/Evans-Software-Solutions-Limited/persistence-backend-sst/pull/713))
+
+**PER-247: log water and sleep from Home.** Today's square in "This week" carries a plus for water (always) and sleep (until hit); the row opens the root-mounted sheets through `useHomeSheets`. `WaterLogSheetContainer` re-reads the cached day on open and when the date changes, since it stays mounted. `water_log` queue rows now hold the cups added (`waterLog.command.ts`): the drain reads the server's total, saves it on the row, then sends the new total, so a retry doesn't count twice (a 4xx refusal clears the saved total; a 5xx or no answer keeps it); one day's rows send in order. Two phones sending at the same moment can still lose one write (needs a backend change). New `ui/hooks/useToday.ts` gives the phone's local date and moves on at midnight and on return to the app. `useGetHabits` starts from the cached habit setup, so the grid works offline after a restart. Not yet checked on a phone.
+
+### 2026-12-23 — Train's Plan without tiles ([PER-247](https://linear.app/evans-software-solutions/issue/PER-247)) ([#718](https://github.com/Evans-Software-Solutions-Limited/persistence-backend-sst/pull/718))
+
+**PER-247 (Plan PR): Train › Plan without tiles.** Canvas rows T1 to T3. `CoachTabPresenter` lays the page out, and its sections are in `ui/presenters/plan/` (`CoachPlanHeader`, `PlanHabits`, `PlanGoal`, `PlanMealPlan`, `PlanNotes`). `TrainOverviewContainer` renders the training sections with or without a coach, and takes the coach's meal plan as a slot. Habit bars use Home's grid through `useGetHabits`, whose new `derivedKnown` says whether the server's Gym and Calories days have been read. `CoachMessageCard` is deleted. "Leave coach" follows in its own PR. Not yet checked on a phone.
+
+### 2026-12-23 — Run unit tests in parallel and reuse unchanged results ([PER-255](https://linear.app/evans-software-solutions/issue/PER-255)) ([#720](https://github.com/Evans-Software-Solutions-Limited/persistence-backend-sst/pull/720))
+
+**PER-255 (CI speed), PR 1:** Unit tests run as nine parallel jobs in `pr-checks.yml` on every PR: core in 3 shards with 3 files at a time, mobile in 4 shards, web, and others. `Unit Tests & Coverage` is the final job. It fails unless every part passed, and it checks core's and mobile's 90% thresholds on merged coverage. Results are cached under the exact turbo input hash plus runtime versions and UTC date. `.github/scripts/unit-test-inputs.mjs` removes undeclared files before tests run, so a test that reads outside its package must have that path in `turbo.json`. Pushes to `main` run the unit tests to save results for other PRs. If the shard count changes, update the matrix and the counts in the final job together.
+
+### 2026-12-23 — Today's booked sessions lead the coach queue ([PER-247](https://linear.app/evans-software-solutions/issue/PER-247)) ([#707](https://github.com/Evans-Software-Solutions-Limited/persistence-backend-sst/pull/707))
+
+**PER-247 (second PR): today's booked sessions lead the Coach Today queue.** Canvas C4 and C5; replaces C1's Next row. `domain/services/coachTodaySessions.service.ts` picks today's sessions from the cached coach calendar (phone's time zone), falling back to `/trainers/me/today`'s `schedule`, and `ui/hooks/useMinuteTick.ts` drops each one as it ends. The cached calendar row holds one list of sessions and two date spans, the browsed weeks and `today`, so neither tab's read can remove the other's days (`reconcileCoachCalendar`, `reconcileAroundToday`). Queued edits and cancels are replayed over the server's copies (`originals`), so a refusal puts back every session it changed. Sessions count in Need you and have a Sessions chip; Open passes the session id to Calendar through `CoachTodayTabsContainer`. No backend change. Row T (Train › Plan and Library) is still to do, after PER-242's Train tabs merge. Not yet checked on a phone.
+
+**Changed later:** #725 stops the coach's own training counting in "Need you".
+
+### 2026-12-23 — Train's Library without tiles, assigned work first ([PER-247](https://linear.app/evans-software-solutions/issue/PER-247)) ([#712](https://github.com/Evans-Software-Solutions-Limited/persistence-backend-sst/pull/712))
+
+**PER-247 (Library PR): Train › Library without tiles, and Home's coach section offline.** Canvas rows T4 to T7. `domain/services/workoutLibrary.service.ts` splits the athlete's own workouts from assigned ones and orders assigned work by programme; `ui/hooks/useCoachPlans.ts` holds the coach and programme read that Home and Library share. Without the relationship read, Home now applies Train › Plan's rule to each workout, so another coach's workout is never shown as Next. `WorkoutRow` and `workoutSplit` are deleted. Train › Plan (T1 to T3) follows in its own PR. Not yet checked on a phone.
+
+### 2026-12-22 — Wait for the library toast's timer before checking it ([#711](https://github.com/Evans-Software-Solutions-Limited/persistence-backend-sst/pull/711))
+
+- Fixed a flaky web test in `libraryWorkouts.test.tsx`: it now waits for the toast's timer to be set. Test only.
+
+### 2026-12-22 — Start a session after a failed join ([PER-249](https://linear.app/evans-software-solutions/issue/PER-249)) ([#710](https://github.com/Evans-Software-Solutions-Limited/persistence-backend-sst/pull/710))
+
+Mobile only. A failed search or join left `TogetherLobbyController` in `unavailable`, and `TogetherStartContainer` accepted only `idle` or `disabled`, so Start failed for Nearby and Online.
+
+- `TogetherJoinContainer` cancels a `browsing`, `unavailable` or `full` lobby when the screen loses focus.
+- `TogetherStartContainer` cancels an `unavailable`, `full` or `selected` lobby when the athlete presses Start. `cancel()` publishes `idle` synchronously, which `TogetherLobbyContainer` needs before it hosts. Every other phase is still `connection-busy`.
+- `togetherStartAfterJoin.test.tsx` covers 12 ways a Join can end, and a failed start followed by Join or Start, on the real lobby.
+- Not run on a device.
+
+### 2026-12-22 — Train as Plan, Library and Together, four tabs and Messages in the header ([PER-242](https://linear.app/evans-software-solutions/issue/PER-242)) ([#709](https://github.com/Evans-Software-Solutions-Limited/persistence-backend-sst/pull/709))
+
+**2026-12-22 · PER-242 step 2, PR 2: Train as Plan, Library and Together; Messages in the header.** Both modes have four tabs. `TrainHubContainer` owns header tabs over `useTrainSegment`; Plan embeds `CoachTabContainer` (`usePlanCoach` picks the coach) with `TrainOverviewContainer` inside it. The `(tabs)/coach` and `(tabs)/messages` routes only redirect; coach Messages is `/chat`. Link to Plan with `trainPlanRoute({ coachId?, sessionId? })`, which also opens Train on Plan. `useTrainCounts` feeds both the header tabs and Train's badge. My code and Together settings icons remain on Together only when access is locked or unavailable. Open: wording that still says "Coach tab". Not run on a device.
+
+**Settled later:** the "Coach tab" wording was changed in #716.
+
+### 2026-12-22 — Bring Nearby back with a reliable join ([PER-249](https://linear.app/evans-software-solutions/issue/PER-249)) ([#701](https://github.com/Evans-Software-Solutions-Limited/persistence-backend-sst/pull/701))
+
+Mobile only. `TOGETHER_NEARBY_ENABLED` is `true` (Brad, 22 Dec): this merges before the device runs, which use the staging build. Fallback: set it to `false`; the Online-only path keeps its tests.
+
+- **Join:** `dualTransport` falls back to the other transport for the same lobby on a failed connect, or after `FALLBACK_AFTER_MS` (15 s). `lobbyController` keeps retrying until the 30 s deadline. `lobbyDiscovery.handOver` gives the search's discovery and connection to the join; hosts keep the socket open after a summary, and older hosts that close it are reconnected.
+- **9 Dec `read_failed` (PERSISTENCE-MOBILE-G):** the host closed its socket and withdrew its advert together, consistent with a locked or backgrounded app (host side not observed). Host and guest now retry the rejoin every 5 s while in the foreground. A locked phone still drops the link; `expo-keep-awake` was not added.
+- **After a pick:** `lobbyDiscovery.next()` drops queued probes for any other session (`wanted()`), so a retry or late partner step can't close the held connection.
+- **Diagnostics:** `sdkErrors.ts` keeps an attempt's last six SDK errors for Sentry (`together.sdk_*`). Android modules emit `log` events.
+- **iPhone hosts** advertise on Google Nearby (`IPHONE_HOST_ADVERTISES_GOOGLE_NEARBY = true`). Set it to `false` if device runs show it hurting iPhone to iPhone.
+- **UI:** a Nearby host uses `TogetherOnlineSheetPresenter`; Join starts no radio until "Find an open lobby nearby", a scanned or linked Nearby invite is joined, or a typed code misses on the server (`not_found`, `network` or `timeout`) or gets no answer within `CODE_PREVIEW_WAIT_MS` (5 s). After that the server and Nearby race; the first to answer wins. `TogetherInvitePresenter` and `TogetherPreparingPresenter` are unused.
+- **Older builds:** the native modules' methods are unchanged since they were added. A missing module stops at `AppUpdateGate` in release builds; otherwise a missing module or method ends as `unavailable`.
+- **Defaults:** Start presets Nearby (`TOGETHER_DEFAULTS.connection = "local"`); no screen edits that default.
+- **Android prompt:** the dialog pauses the activity and RN reports `background`. `promptLifecycle.ts` holds that event from the lobby binding and the Join and lobby screens until the request settles, then delivers it if the app is still away. `nearbyPermissionPrompt().before` wraps `dualTransport`, so no radio runs during the prompt; a timeout would not work, because Android stops JS timers while paused. `googleOnly` wraps the Google module, so a refusal fails only that transport and LAN still starts. Every start passes `TogetherRadioStart` (`person` or `automatic`); only `person` may prompt or take the `background` hold, and `automatic` re-checks what is granted each time. `abandonStart` ends a start still waiting on the prompt when the lobby is cancelled or suspended, because `stop` is queued behind it. A join that may prompt starts its 30 s deadline after the prompt. `nearbyPermissionLife.test.ts` runs whole host and guest sessions through each permission state. `ACCESS_COARSE_LOCATION` is declared and requested with FINE up to SDK 32; a test keeps the JS list, `TogetherNearbyModule.kt` and the manifest the same. Simulated in tests, not run on a device.
+- **Open:** native compile and every radio path are unconfirmed; iPhone to Android with no network decides whether offline cross-platform ships; listing Nearby sessions through the server is written up on PER-249, not built.
+
+### 2026-12-22 — German food data and nutrition market ([PER-246](https://linear.app/evans-software-solutions/issue/PER-246)) ([#699](https://github.com/Evans-Software-Solutions-Limited/persistence-backend-sst/pull/699))
+
+**2026-12-22 — PER-246 phase 0: German food data (backend).** Migration `20261222150000_food_markets.sql` adds `foods.ingredients_analysis_tags` and `profiles.nutrition_market` (`en-GB`/`de-DE`, NULL = unset; resolves to the preferences locale, then `en-GB`). `loadOffMarkets.sh` and the manual "Load Foods (Open Food Facts)" workflow load UK and German products straight into Supabase; `off-uk.jsonl.gz` is removed. Food search is market-scoped with own foods first and a whole-catalogue fallback. German Mealprint rows need Open Food Facts tag verdicts and fail closed on missing, unread or partly recognised ingredients; a vegan verdict alone never clears an allergen category. **Open:** the workflow has not been run on staging or Production; UK rows with falsely empty allergen lists are not addressed; no text index on `foods.name`; the mobile Market setting is a later phase.
+
+### 2026-12-22 — New tab bar shape, mode pill and left-opening side menu ([PER-242](https://linear.app/evans-software-solutions/issue/PER-242)) ([#704](https://github.com/Evans-Software-Solutions-Limited/persistence-backend-sst/pull/704))
+
+**2026-12-22 · PER-242 step 2, PR 1: tab bar shape, mode pill, side menu.** `<TabBar>` draws a 66pt SVG outline with a dip when it has exactly four tabs (straight otherwise) and an ATHLETE/COACH pill (`tabbar-mode-pill`, replaces `tabbar-coach-dot`). New `<SideMenu>` foundation component; `ProfileDrawerPresenter` uses it in place of `<BottomSheet>`. Tab-bar measurements moved to `src/ui/navigation/tabBarGeometry.ts` and are no longer exported from the tabs layout or `coachTabs.ts`. Interim: the dip is empty until the P button (PR 3), and coaches and coached athletes keep five tabs on a straight bar until PR 2. Not run on a device.
+
+### 2026-12-22 — Review and save workouts a partner logged for you ([PER-254](https://linear.app/evans-software-solutions/issue/PER-254)) ([#705](https://github.com/Evans-Software-Solutions-Limited/persistence-backend-sst/pull/705))
+
+Mobile only; no backend change, no migration, no new dependency. Brief: `specs/milestones/TRAIN-TOGETHER/ONE-PHONE-FRONTEND-BRIEF.md`. The athlete's side (A1–A14) is PR 2; nothing can be sent from the app until then.
+
+- **API:** `OnePhoneApi` port and `adapters/onePhone`; every response is validated. A waiting workout must have content, a settled one must not.
+- **`OnePhoneHost`** (signed-in root) refreshes the waiting list on launch, foreground and a `sent_workout` push, and owns the partner request sheet. `PARTNER_REQUEST_SCREENS` decides where that sheet may open: Together screens for now.
+- **`useOnePhoneWaitingStore`** holds one account's list. A settled id is never brought back by a read already in flight. `useOnePhoneWaitingCount` is ready for the Together and Train tab counts (PER-242).
+- **Review:** the server decides the state. `PAID_REQUIRED` keeps the workout and offers Subscribe; `WORKOUT_EXPIRED` and `NOT_FOUND` show it as removed; `NOT_WAITING` re-reads it.
+- **Rule:** saved workouts end on a result page, not `history-workout`, which can render blank for an id only the server has.
+- The notification listener now receives the push type.
+- Device and staging checks pending: see PER-254.
+
+**Changed later:** #708 lets partner requests appear on any screen, but not during a workout unless your own QR is open.
+
+### 2026-12-22 — Home, Gyms, Together and coach content without tiles ([PER-247](https://linear.app/evans-software-solutions/issue/PER-247)) ([#706](https://github.com/Evans-Software-Solutions-Limited/persistence-backend-sst/pull/706))
+
+**PER-247 (first PR): Home, Recent PRs, Gyms, Together and coach content without tiles.** Canvas rows H, Y1, GY, G and C. Shared flat layout kit in `packages/mobile/src/ui/components/composite/Flat.tsx`. Gym create/edit moved from a sheet to `/gyms/new` and `/gyms/[id]` on `react-hook-form`. Partner invites can be shared as a link (`domain/services/partnerLink.ts`); the backend cancels the old code whenever a new one is issued, so the phone keeps and reuses its code until it expires (`state/partner-code.ts`, cleared on sign-out). Home's "Most used" counts come from `GET /sessions?status=completed` (`ui/hooks/useWorkoutUse.ts`), not a request per workout. Removed from Home: Log strip, weekly volume, active programme. Row T (Train › Plan and Library) is still to do, after PER-242's Train structure merges. Coach Today's sessions (C4, C5) follow in their own PR. Not yet checked on a phone.
+
+### 2026-12-22 — Shared page layout and header on every screen ([PER-242](https://linear.app/evans-software-solutions/issue/PER-242)) ([#702](https://github.com/Evans-Software-Solutions-Limited/persistence-backend-sst/pull/702))
+
+Mobile only; no backend change, no migration, no new dependency. Tab set, tab bar, Train segments, side menu and floating bar unchanged (step 2).
+
+- **`ScreenShell`** (`ui/components/ScreenShell.tsx`): `tab`, `pushed` and `sheet` templates; owns the top inset and the header. `card` marks a `modal` route (no top inset on iOS); leave it off for `fullScreenModal`. Insets come from `useSafeAreaInsets`, not `SafeAreaView`.
+- **`HeaderBar`**: one 52pt row, `tab` and `pushed` variants; `large` stays for onboarding only. Hand-rolled headers, `TopBar`s and `TogetherBackButton` are deleted.
+- **`TabChromeProvider`** (`ui/navigation/TabChrome.tsx`, in the tabs layout) owns the avatar, the menu it opens, the bell and the unread count. Coach Today refetches the feed into the cache; the bell re-reads it through the storage change bus.
+- **`StackHeader`** draws the same header for routes that used the native one. The parent `exercises/filters` route has its header off; the nested stack draws it.
+- **Rule:** `app/__tests__/tab-screen-shell.test.tsx` reads the `(tabs)` folder and fails if a tab doesn't open in `ScreenShell`, in either mode.
+- **Set targets (FA10):** Save is at the bottom, shown after an edit on the screen (targets, details or a weigh-in logged there) or when the server confirms there is no target. A mismatch with the saved target never shows it: a coach or another device may have set it. `onSave` has the same guard.
+- **Not built:** the canvas chart icon on Fuel (no "This week's nutrition" feature); chat icons (Messages is still a tab until step 2).
+- Device checks pending: modal insets on iOS and Android, a single header on exercise filters, long titles and large text, the Save bar over the keyboard, the active session header.
+
+### 2026-12-22 — Save workouts started empty for Free users at the workout limit ([PER-69](https://linear.app/evans-software-solutions/issue/PER-69)) ([#703](https://github.com/Evans-Software-Solutions-Limited/persistence-backend-sst/pull/703))
+
+Core only. No migration.
+
+- **Problem:** `POST /sessions/record` ran the `create_workout` check for sessions with no `workoutId`, so a Free user at 3 of 3 could finish an empty or past workout but not save it (402, blocked sync).
+- **Change:** no `workoutId` skips that check, because nothing is added to the user's workouts. The over-limit lock and the check on workouts the user doesn't own are unchanged. AC 9.4 updated.
+- **Not verified:** whether sessions refused before this deploy clear without a manual retry.
+
+### 2026-12-22 — Claude API provider switch, 5.5 models and real AI cost logging ([PER-104](https://linear.app/evans-software-solutions/issue/PER-104)) ([#695](https://github.com/Evans-Software-Solutions-Limited/persistence-backend-sst/pull/695))
+
+Core, db, infra, `@persistence/subscription-catalog` and scripts. One migration. No mobile or web change.
+
+**Deploy order:** apply `supabase/migrations/20261222120000_ai_usage_log_model_cost.sql` (rollback in `supabase/rollbacks/`), then core. Set `ANTHROPIC_API_KEY` on the staging GitHub environment; without it staging stays on Bedrock.
+
+- `AI_PROVIDER` picks the provider in `nutrition/services/aiBedrockClient.ts`; `ai/provider/aiProvider.ts` maps model ids and words requests per model. Staging `anthropic`, production `bedrock`. Rollback is that one value.
+- Staging runs Haiku 5.5 for coach summaries, Loadout re-maps and meals. Photo, text, recipe and scan routes keep Haiku 4.5 and Opus 4.6 until `scripts/ai-eval` has been run.
+- `ai_usage_log` records provider, model, tokens and cost for calls that reached a model. `spentInWindowUsd` sums the cost and falls back to the estimate.
+- Prices live in `packages/subscription-catalog/src/aiModelPrices.ts`. A new model needs a row there, or its cost is recorded as null.
+- **Open:** evals for four routes; the production switch (after the DPIA is signed and Anthropic answers on zero data retention); `aiJobWorker` needs the same provider env before its first job kind ships.
+
+### 2026-12-22 — Sent workouts for one-phone partner logging ([PER-253](https://linear.app/evans-software-solutions/issue/PER-253)) ([#694](https://github.com/Evans-Software-Solutions-Limited/persistence-backend-sst/pull/694))
+
+Core, db, infra. Two migrations, applied before core: `20261222092000_sent_workout_notification_type.sql`, `20261222092100_together_sent_workouts.sql`. No mobile or web change; PER-254 builds the app.
+
+- **Routes:** `/together/sent-workouts` (send, sender status, list, read, accept, decline) and `/together/one-phone` (settings, mute, previous-numbers permission and values), in `sentWorkoutRoutes.ts`. Shapes are in the PER-253 handoff comment.
+- **Accept** calls `TogetherCompletionRepository.saveSentWorkout`, the same reviewed result as Together, with the sent workout's id as its identity. There is no second copy of the record or streak logic.
+- **Refusals:** logging off or muted stores a `declined`, `delivered = false` row with no content. The sender reads `not_saved`; the recipient never sees it.
+- **Content** is cleared once a workout stops waiting. Reads treat a workout past 48 hours as expired even before the sweep.
+- **Sweep:** `SentWorkoutSweep`, every 15 minutes: reminder at 24 hours, last reminder within 4 hours of removal, then expiry.
+- **Block and remove partner** both delete waiting workouts and clear previous-numbers permission; a mute stays. Behind a block, status reads return `null` for the person and the muted list leaves them out.
+- **Notifications:** none to the sender on save (Brad, overriding the ticket). A block deletes both people's `sent_workout` notifications for every workout between them; removing a partner deletes only those of waiting workouts.
+- **Partner requests:** the `friend_request` notification and push now carry `data.requestId`.
+- **Decision (Brad):** no always-on connection for partner requests. PER-254 uses the push, and checks `GET /social/requests` while the person's QR code is showing and on foreground.
+- **Open:** staging acceptance is not done. Brad is deciding whether the sender's decline and expiry notifications stay, and their wording.
+
+**Settled later:** the sender is not told when a workout is declined or expires (Brad, 23 Dec).
+
+### 2026-12-22 — `startEmptyWorkout` action, and untouched discards queue nothing ([PER-69](https://linear.app/evans-software-solutions/issue/PER-69)) ([#700](https://github.com/Evans-Software-Solutions-Limited/persistence-backend-sst/pull/700))
+
+Mobile only; no backend change, no migration, no new UI.
+
+- **Start:** `useStartEmptyWorkout()` (`ui/hooks/useStartEmptyWorkout.ts`) returns `startEmptyWorkout`, for Library › Workouts (PER-242 step 2) and the P quick action (PER-247). It pushes `/(app)/session` with no `workoutId`, behind `useWorkoutTotalCapGate`. An open workout is reopened, never replaced. No caller until wave 3.
+- **Discard:** `finalizeSessionCommand` skips the record when a cancelled session has no `workoutId`, isn't coach-run and has nothing entered in any set (`hasEnteredSetData`). Template and coach-run discards still record.
+- **Already covered:** adding exercises, resume, offline finish and sync, and the "Add a set first" gate on Finish were in place; the first exercise, resume, offline sync, Finish and End paths now have tests for a workout started empty.
+- **Open:** a Free user at exactly 3 of 3 workouts gets a 402 when a finished workout not from their own template syncs (`create_workout` gate in `sessionsRecordHandler`); affects "Log past workout" today. "Save as a reusable workout" not built: no shipped control exists.
+- Device check pending.
+
+**Settled later:** the limit problem was fixed in #703. "Save as a reusable workout" moved to after 1.4.0 (Brad, 23 Dec).
+
+### 2026-12-22 — Upgrade to Expo SDK 58 ([#696](https://github.com/Evans-Software-Solutions-Limited/persistence-backend-sst/pull/696))
+
+Mobile only. No backend change, no migration. Not yet built natively or run on a device.
+
+- **Versions:** Expo 55 → 58, React Native 0.88.2, React 19.3.0, TypeScript 6.0, Jest 30. Majors: Sentry 8, gesture-handler 3, view-shot 6, datetimepicker 9, netinfo 12. New direct dependency: `react-native-nitro-modules`.
+- **iOS:** EAS image `macos-tahoe-26.6-xcode-27.1`; minimum iOS 16.4; UIKit scene life cycle from the template.
+- **Android:** R8 and resource shrinking on in release builds. Keep rules live in `packages/mobile/proguard-rules.pro`; a new native library reached by name needs a rule there. compileSdk 37, targetSdk 36.
+- **SDK defaults turned off:** `metro.config.js` sets `EXPO_PUBLIC_USE_RN_FETCH=1` (Expo's fetch rejects `{ uri }` uploads); `enableLegacyHeaderAppearance()` keeps opaque headers; the tab bar navigates itself because `navigateToTab` re-sends old params.
+- **Tests:** don't add `@jest-environment node` to mobile suites; the default is already Node and the plain one breaks on Expo's globals. Router tests use React Native Testing Library 14 through the `testing-library-react-native-14` alias; the rest are on 12.
+- **Open:** native builds and device regression; Sentry's Android mapping upload; `fingerprint` runtimeVersion; moving all suites to React Native Testing Library 14.
+
+### 2026-12-18 — Set the app version to 1.4.0 before 1.4.0 work merges ([#693](https://github.com/Evans-Software-Solutions-Limited/persistence-backend-sst/pull/693))
+
+Mobile only. The app version is 1.4.0, so staging builds from here on are 1.4.0 builds.
+
+### 2026-12-18 — Cancel toast timers when the page closes ([#692](https://github.com/Evans-Software-Solutions-Limited/persistence-backend-sst/pull/692))
+
+- **Coach web toast timers (fix PR):** five coach containers now clear their 2.5 s toast timer when the toast changes or the page closes. This fixes the `window is not defined` unhandled error that failed #688's unit run. Covered by a test in `libraryWorkouts.test.tsx`.
+
+### 2026-12-17 — Online Together start never sent after a failed, cancelled or ended attempt ([PER-248](https://linear.app/evans-software-solutions/issue/PER-248), [PER-250](https://linear.app/evans-software-solutions/issue/PER-250)) ([#691](https://github.com/Evans-Software-Solutions-Limited/persistence-backend-sst/pull/691))
+
+**2026-12-17 — PER-248 / PER-250: Online Start after a dead attempt or an ended session.** Mobile, plus one server change: `POST /together/sessions` takes optional `replacesSessionId`; `free()` settles that own ended `active` leftover as `finished_empty` without recording, but only when every completed set it holds is in the new execution by set id (otherwise it records as before), so a same-workout restart records its sets once. Every other case keeps PER-248. The app must not ship to production before this server change. `TogetherCloudController.hasLiveAttempt()` decides retry vs host. Dead: discarded/detached/finished records, terminal joins, records with `sessionEnded` (set when a snapshot reports `sharingActive: false`) or a passed `endsAt`. `checkLiveAttempt()` reads the hosted session (2.5 s cap) before retrying; ended/404/not-an-active-member marks it dead, and a failure keeps retry. `TogetherCloudContainer.startHosting` and the detail-page intent use it; the lobby passes an Online intent for a cloud-marked workout to the Online sheet. `host()`/`hostWorkout()` replace a dead host attempt only with the same in-progress workout; a dead join is never hosted, and `cloud-join-unavailable` shows "This session is no longer available." with no Try again. Tests: `cloudSession.test.ts` (PER-248 and PER-250 describes), `TogetherCloudContainer.test.tsx`, `TogetherLobbyContainer.test.tsx`. Once a session is known ended, its queued actions are drained, and any it refuses with a definitive 4xx are dropped (own edits kept locally), so nothing queued can hold Start. Tests also in `production.integration.test.ts` (PER-250 describe). Open: PERSISTENCE-MOBILE-K device state was inferred (most likely discarded+retired); staging run End → Start again (one history entry) still to do.
+
+### 2026-12-17 — Manual OTA update workflow for the staging channel ([#690](https://github.com/Evans-Software-Solutions-Limited/persistence-backend-sst/pull/690))
+
+**2026-12-17 · CI: staging OTA workflow.** Added `.github/workflows/mobile-update-staging.yml`, a manual OTA update to the `staging` channel with guards against production config. It was used to ship #689's app changes to staging installs.
+
 ### 2026-12-16 — Workout save 500: personal record overflow (Sentry PERSISTENCE-BACKEND-C; branch `fix/personal-record-overflow`)
 
 Core only. No migration, no mobile change.
