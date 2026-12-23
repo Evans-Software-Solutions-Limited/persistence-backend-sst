@@ -15,6 +15,7 @@ import {
   waitingMarketChange,
 } from "@/application/foodMarket";
 import type { SupportedLocale } from "@/domain/models/mealprint";
+import { isAutoResolvableSyncEntry } from "@/domain/ports/sync.types";
 import { useAdapters } from "@/ui/hooks/useAdapters";
 import { useAuth } from "@/ui/hooks/useAuth";
 import { useOnlineStatus } from "@/ui/hooks/useOnlineStatus";
@@ -51,7 +52,11 @@ export function FoodMarketContainer() {
     const next = announce.current;
     if (!next) return;
     const entry = storage.getMutationById(next.change);
-    if (entry && entry.status !== "completed") return;
+    if (entry && entry.status !== "completed") {
+      // Given up on: if it is then discarded, that must not read as saved.
+      if (!isAutoResolvableSyncEntry(entry)) announce.current = null;
+      return;
+    }
     announce.current = null;
     showToast(next.text);
   }, [showToast, storage]);
@@ -82,21 +87,22 @@ export function FoodMarketContainer() {
     // region must not replace it later. So is picking one the app gave up on.
     if (!userId || marketsOffered().length < 2) return;
     if (next === saved && !givenUp) return;
+    // The last choice no longer stands, so nothing may say it is saved. A new
+    // choice can reuse or remove its place in the queue, even offline.
+    announce.current = null;
     chooseMarket(storage, userId, next);
     reread();
     const change = waitingMarketChange(storage, userId);
     if (!online || change === null) return;
-    announce.current =
-      next === selected && !givenUp
-        ? null
-        : {
-            change,
-            text: t(
-              next === "de-DE"
-                ? "account:foodMarket.switchedGermany"
-                : "account:foodMarket.switchedUk",
-            ),
-          };
+    if (next !== selected || givenUp)
+      announce.current = {
+        change,
+        text: t(
+          next === "de-DE"
+            ? "account:foodMarket.switchedGermany"
+            : "account:foodMarket.switchedUk",
+        ),
+      };
     send();
   };
 

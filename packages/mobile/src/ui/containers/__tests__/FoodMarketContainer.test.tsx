@@ -179,6 +179,55 @@ it("drops the note once the phone shows the account's own market", async () => {
   expect(view.queryByText(NOT_SAVED)).toBeNull();
 });
 
+/** Goes offline, picks the UK, comes back once a retry is due, and sends it. */
+async function pickUkOffline(view: ReturnType<typeof renderWithTheme>) {
+  (useOnlineStatus as jest.Mock).mockReturnValue(false);
+  view.rerender(<FoodMarketContainer />);
+  fireEvent.press(view.getByTestId("food-market-en-GB"));
+  act(() => storage.emitChange("sync_queue"));
+  expect(view.queryByText(IN_GERMANY)).toBeNull();
+  const waiting = storage.getPendingMutations().map((entry) => entry.id);
+
+  jest.setSystemTime(Date.now() + 600_000);
+  send.mockImplementation(async () => answer(200));
+  (useOnlineStatus as jest.Mock).mockReturnValue(true);
+  view.rerender(<FoodMarketContainer />);
+  await settle();
+  act(() => storage.emitChange("sync_queue"));
+  expect(sent().at(-1)?.[2]).toEqual({ nutritionMarket: "en-GB" });
+  expect(storage.getQueuedEntriesForEntity("profile", USER)).toEqual([]);
+  return waiting;
+}
+
+it("never announces a failed choice once another replaces it offline", async () => {
+  send.mockRejectedValue(new TypeError("Network request failed"));
+  const view = renderWithTheme(<FoodMarketContainer />);
+  fireEvent.press(view.getByTestId("food-market-de-DE"));
+  await settle();
+  const [failed] = storage.getPendingMutations();
+
+  // The new choice takes over the failed one's place in the queue.
+  expect(await pickUkOffline(view)).toEqual([failed!.id]);
+  expect(view.queryByText(IN_GERMANY)).toBeNull();
+  expect(checked(view.getByTestId("food-market-en-GB"))).toBe(true);
+});
+
+it("never announces a refused choice once another replaces it offline", async () => {
+  const view = await refused();
+  await pickUkOffline(view);
+  expect(view.queryByText(IN_GERMANY)).toBeNull();
+  expect(checked(view.getByTestId("food-market-en-GB"))).toBe(true);
+});
+
+it("never announces a refused choice that is then discarded", async () => {
+  const view = await refused();
+  storage.discardEntries(
+    storage.getFailedExhaustedEntries().map((entry) => entry.id),
+  );
+  act(() => storage.emitChange("sync_queue"));
+  expect(view.queryByText(IN_GERMANY)).toBeNull();
+});
+
 it("keeps an offline choice, says it waits, and sends it once online", async () => {
   (useOnlineStatus as jest.Mock).mockReturnValue(false);
   const view = renderWithTheme(<FoodMarketContainer />);
