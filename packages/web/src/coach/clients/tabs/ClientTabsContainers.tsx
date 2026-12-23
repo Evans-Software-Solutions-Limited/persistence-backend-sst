@@ -4,6 +4,7 @@ import {
   useQueryClient,
   type UseQueryResult,
 } from "@tanstack/react-query";
+import { useLanguage } from "@/lib/useT";
 import { isCoachApiError } from "../../api/coachApi";
 import type { RosterClient } from "../../api/types";
 import {
@@ -69,6 +70,8 @@ export function BodyTabContainer({ client }: { client: RosterClient }) {
   const online = useOnline();
   const profile = useCoachProfile();
   const [dialog, setDialog] = useState<MeasureDialog>(null);
+  // The table's row labels are built here, so they follow the language.
+  useLanguage();
   const clientFirst = firstName(client.name);
 
   const measurements = useQuery({

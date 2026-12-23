@@ -1,5 +1,7 @@
 import { useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
+import { t as translate } from "@persistence/i18n";
+import { useT } from "@/lib/useT";
 import { isCoachApiError } from "../api/coachApi";
 import { useRoster } from "../hooks/coachQueries";
 import { LoadError, Loading } from "../ui/parts";
@@ -35,6 +37,7 @@ export function TodayContainer({
 }: {
   now?: () => Date;
 }) {
+  const t = useT();
   const api = useNotificationsApi();
   const queryClient = useQueryClient();
   const today = useToday();
@@ -63,10 +66,10 @@ export function TodayContainer({
     } catch (e) {
       setError(
         isCoachApiError(e) && e.offline
-          ? "You're offline. Try again when you're back online."
+          ? translate("webCoach:say.offlineRetry")
           : isCoachApiError(e) && e.status === 404
-            ? "That item is no longer in your queue."
-            : "We couldn't mark that done.",
+            ? translate("webCoach:today.gone")
+            : translate("webCoach:today.doneFailed"),
       );
       if (isCoachApiError(e) && e.status === 404) dropLocally(eventId);
       return false;
@@ -79,8 +82,8 @@ export function TodayContainer({
       <LoadError
         message={
           isCoachApiError(today.error) && today.error.offline
-            ? "You're offline. Connect to load Today."
-            : "We couldn't load Today."
+            ? t("webCoach:today.offlineAction")
+            : t("webCoach:today.loadFailed")
         }
         onRetry={() => void today.refetch()}
       />

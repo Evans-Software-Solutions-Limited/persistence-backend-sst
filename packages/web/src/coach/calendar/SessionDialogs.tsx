@@ -1,14 +1,15 @@
 import { Link } from "react-router";
+import { useT } from "@/lib/useT";
 import { Dialog, Notice } from "../ui/parts";
 import {
-  KIND_LABEL,
-  STATUS_LABEL,
   clientsLabel,
   clock,
+  kindLabel,
   lengthLabel,
   longDay,
   reminderLabel,
   sessionTitle,
+  statusLabel,
   type FormsDueGroup,
 } from "./lib";
 import type { CoachSession, SessionScope } from "./types";
@@ -41,6 +42,7 @@ export function SessionDialog({
   onCancel: (scope: SessionScope) => void;
   onClose: () => void;
 }) {
+  const t = useT();
   const start = new Date(session.startsAt);
   const end = new Date(session.endsAt);
   const cancelled = !!session.cancelledAt;
@@ -48,15 +50,20 @@ export function SessionDialog({
   return (
     <Dialog title={sessionTitle(session)} onClose={onClose}>
       <dl className="cal-facts">
-        <Fact label="Kind" value={KIND_LABEL[session.kind]} />
         <Fact
-          label="When"
+          label={t("webCoach:calendar.kind")}
+          value={kindLabel(session.kind)}
+        />
+        <Fact
+          label={t("webCoach:calendar.when")}
           value={`${longDay(start)} · ${clock(start)}–${clock(end)} (${lengthLabel(session.durationMin)})`}
         />
-        {session.location && <Fact label="Where" value={session.location} />}
+        {session.location && (
+          <Fact label={t("webCoach:calendar.where")} value={session.location} />
+        )}
         {session.videoUrl && (
           <div>
-            <dt>Video link</dt>
+            <dt>{t("webCoach:calendar.videoLink")}</dt>
             <dd>
               <a href={session.videoUrl} target="_blank" rel="noreferrer">
                 {session.videoUrl}
@@ -65,53 +72,71 @@ export function SessionDialog({
           </div>
         )}
         {session.workout && (
-          <Fact label="Workout" value={session.workout.name} />
+          <Fact
+            label={t("webCoach:say.workout")}
+            value={session.workout.name}
+          />
         )}
-        {session.seriesId && <Fact label="Repeats" value="Weekly" />}
+        {session.seriesId && (
+          <Fact
+            label={t("webCoach:calendar.repeats")}
+            value={t("webCoach:calendar.weekly")}
+          />
+        )}
         {session.kind !== "own_training" && (
           <Fact
-            label="Reminder"
+            label={t("webCoach:calendar.reminder")}
             value={
               session.reminderMinutes
-                ? `${reminderLabel(session.reminderMinutes)} before`
-                : "None"
+                ? t("webCoach:calendar.before", {
+                    time: reminderLabel(session.reminderMinutes),
+                  })
+                : t("webCoach:calendar.none")
             }
           />
         )}
-        {session.notes && <Fact label="Notes" value={session.notes} />}
+        {session.notes && (
+          <Fact label={t("webCoach:say.notes")} value={session.notes} />
+        )}
       </dl>
       {session.attendees.length > 0 && (
-        <ul className="cal-people" aria-label="Booked">
+        <ul className="cal-people" aria-label={t("webCoach:calendar.booked")}>
           {session.attendees.map((a) => (
             <li key={a.relationshipId}>
               <Link to={`/coach/clients/${a.clientId}/check-ins`}>
                 {a.name}
               </Link>
               <span className={`cal-status ${a.status}`}>
-                {STATUS_LABEL[a.status]}
+                {statusLabel(a.status)}
               </span>
             </li>
           ))}
         </ul>
       )}
-      {cancelled && <Notice tone="info">This session was cancelled.</Notice>}
+      {cancelled && (
+        <Notice tone="info">{t("webCoach:calendar.wasCancelled")}</Notice>
+      )}
       {error && <Notice tone="error">{error}</Notice>}
       {!cancelled && !started && !confirmCancel && (
         <div className="cal-actions">
           <button type="button" className="btn v sm" onClick={onEdit}>
-            Edit
+            {t("webCoach:calendar.edit")}
           </button>
           <button type="button" className="btn ghost sm" onClick={onAskCancel}>
-            Cancel session
+            {t("webCoach:calendar.cancelSession")}
           </button>
         </div>
       )}
       {!cancelled && !started && confirmCancel && (
-        <div className="cal-confirm" role="group" aria-label="Cancel session">
+        <div
+          className="cal-confirm"
+          role="group"
+          aria-label={t("webCoach:calendar.cancelSession")}
+        >
           <p className="sub">
             {session.attendees.length > 0
-              ? "Booked clients are told it's cancelled."
-              : "It comes off your calendar."}
+              ? t("webCoach:calendar.clientsTold")
+              : t("webCoach:calendar.comesOff")}
           </p>
           <div className="cal-actions">
             <button
@@ -120,7 +145,9 @@ export function SessionDialog({
               disabled={busy}
               onClick={() => onCancel("this")}
             >
-              {session.seriesId ? "Cancel this one" : "Cancel session"}
+              {session.seriesId
+                ? t("webCoach:calendar.cancelThisOne")
+                : t("webCoach:calendar.cancelSession")}
             </button>
             {session.seriesId && (
               <button
@@ -129,7 +156,7 @@ export function SessionDialog({
                 disabled={busy}
                 onClick={() => onCancel("series")}
               >
-                Cancel this and later
+                {t("webCoach:calendar.cancelLater")}
               </button>
             )}
             <button
@@ -138,7 +165,7 @@ export function SessionDialog({
               disabled={busy}
               onClick={onKeep}
             >
-              Keep it
+              {t("webCoach:calendar.keep")}
             </button>
           </div>
         </div>
@@ -164,20 +191,30 @@ export function FormsDueDialog({
   group: FormsDueGroup;
   onClose: () => void;
 }) {
+  const t = useT();
   return (
-    <Dialog title={`${group.formTitle} due`} onClose={onClose}>
+    <Dialog
+      title={t("webCoach:calendar.formDue", { name: group.formTitle })}
+      onClose={onClose}
+    >
       <p className="sub">
         {longDay(group.dueAt)} · {clientsLabel(group.items.length)}
-        {group.late > 0 ? ` · ${group.late} late` : ""}
+        {group.late > 0
+          ? ` · ${t("webCoach:calendar.late", { count: group.late })}`
+          : ""}
       </p>
-      <ul className="cal-people" aria-label="Due from">
+      <ul className="cal-people" aria-label={t("webCoach:calendar.dueFrom")}>
         {group.items.map((f) => (
           <li key={f.requestId}>
             <Link to={`/coach/clients/${f.client.id}/check-ins`}>
               {f.client.name}
             </Link>
             <span className={`cal-status ${f.late ? "declined" : "invited"}`}>
-              {f.late ? "Late" : `Due ${clock(new Date(f.dueAt))}`}
+              {f.late
+                ? t("webCoach:calendar.isLate")
+                : t("webCoach:calendar.dueAt", {
+                    time: clock(new Date(f.dueAt)),
+                  })}
             </span>
           </li>
         ))}

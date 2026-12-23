@@ -13,7 +13,8 @@ import { ClientsListContainer } from "../clients/ClientsListContainer";
 import { ClientsListView } from "../clients/ClientsList";
 import { ClientOverviewView } from "../clients/ClientOverview";
 import { ClientTrainingView } from "../clients/ClientTraining";
-import { NOT_YET } from "../clients/frame";
+import { t } from "@persistence/i18n";
+import { NOT_YET_KEY } from "../clients/frame";
 import {
   CLIENT_ID,
   ROSTER,
@@ -87,7 +88,7 @@ describe("Client Overview (C3)", () => {
     ]);
     // Nothing waits: PER-128 fills the AI summary, PER-142 Muscles, PER-127
     // This week, PER-159 the rest, PER-203 Programmes, PER-219 Nutrition.
-    expect(within(frame).queryAllByText(NOT_YET)).toHaveLength(0);
+    expect(within(frame).queryAllByText(t(NOT_YET_KEY))).toHaveLength(0);
     expect(
       await within(frame).findByText(/First week, too early to say\./),
     ).toBeTruthy();
@@ -189,7 +190,7 @@ describe("Client Training (C3.1)", () => {
     // PER-140 fills Programmes (no programmes in the default fake).
     expect(await within(frame).findByText("No programme yet.")).toBeTruthy();
     // PER-142 fills Muscles and PER-159 the rest: nothing waits.
-    expect(within(frame).queryAllByText(NOT_YET)).toHaveLength(0);
+    expect(within(frame).queryAllByText(t(NOT_YET_KEY))).toHaveLength(0);
   });
 
   it("filled slots replace their sections, Programmes included", () => {
@@ -208,7 +209,7 @@ describe("Client Training (C3.1)", () => {
     expect(screen.getByText("map from PER-142")).toBeTruthy();
     expect(screen.queryByRole("heading", { name: "Programmes" })).toBeNull();
     expect(screen.queryByRole("heading", { name: "Muscles" })).toBeNull();
-    expect(screen.getAllByText(NOT_YET)).toHaveLength(3);
+    expect(screen.getAllByText(t(NOT_YET_KEY))).toHaveLength(3);
   });
 
   it("no programme yet", () => {
@@ -253,7 +254,7 @@ describe("Clients list expandable rows (C8a)", () => {
     expect(await within(area).findByLabelText("Mon: rest")).toBeTruthy();
     // PER-128 fills the AI summary (a first week here) and PER-142 the
     // muscles slot (no training this week here): nothing waits.
-    expect(within(area).queryAllByText(NOT_YET)).toHaveLength(0);
+    expect(within(area).queryAllByText(t(NOT_YET_KEY))).toHaveLength(0);
     expect(
       await within(area).findByText(/First week, too early to say\./),
     ).toBeTruthy();
@@ -334,7 +335,7 @@ describe("Clients list expandable rows (C8a)", () => {
     expect(screen.getByText("map for c2")).toBeTruthy();
     expect(screen.queryByText(`summary for ${CLIENT_ID}`)).toBeNull();
     expect(rowSlots).toHaveBeenCalledWith("c2");
-    expect(screen.queryByText(NOT_YET)).toBeNull();
+    expect(screen.queryByText(t(NOT_YET_KEY))).toBeNull();
     expect(screen.getByRole("link", { name: "Open Priya" })).toBeTruthy();
     // Without handlers the controls are inert rather than throwing.
     fireEvent.click(

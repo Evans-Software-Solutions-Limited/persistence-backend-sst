@@ -1,3 +1,4 @@
+import { currentLanguage, t } from "@persistence/i18n";
 import { dayTime, shortDate } from "../../lib/forms";
 import type { ExpectedForm, ExpectedWorkout } from "../sections/types";
 
@@ -27,18 +28,23 @@ export function ordinal(n: number): string {
   return `${n}${suffix}`;
 }
 
-const sessions = (n: number) => (n === 1 ? "session" : "sessions");
+/** "4th" in English, "4." in German. */
+const position = (n: number) =>
+  currentLanguage() === "en" ? ordinal(n) : `${n}.`;
 
 /** "4th of 4 sessions"; a met week "4 of 4 sessions". */
 export function workoutLine(w: ExpectedWorkout): string {
   if (w.target !== null && w.done !== null) {
     return w.status === "done"
-      ? `${w.done} of ${w.target} ${sessions(w.target)}`
-      : `${ordinal(w.done + 1)} of ${w.target} ${sessions(w.target)}`;
+      ? t("webCoach:expected.doneOf", { done: w.done, count: w.target })
+      : t("webCoach:expected.nthOf", {
+          nth: position(w.done + 1),
+          count: w.target,
+        });
   }
   const parts = [w.programmeName];
   if (w.done !== null) {
-    parts.push(`${w.done} ${sessions(w.done)} in the last 7 days`);
+    parts.push(t("webCoach:expected.lastSeven", { count: w.done }));
   }
   return parts.filter(Boolean).join(" · ");
 }
@@ -47,12 +53,12 @@ export function workoutRow(w: ExpectedWorkout): ExpectedRow {
   return {
     key: "workout",
     kind: "workout",
-    title: w.name ?? "Training",
+    title: w.name ?? t("webCoach:say.training"),
     line: workoutLine(w),
     status:
       w.status === "done"
-        ? { label: "Done", tone: "ok" }
-        : { label: "Not yet", tone: "idle" },
+        ? { label: t("webCoach:say.done"), tone: "ok" }
+        : { label: t("webCoach:expected.notYet"), tone: "idle" },
   };
 }
 
@@ -61,38 +67,43 @@ export function formLine(f: ExpectedForm): string {
   switch (f.status) {
     case "outstanding":
     case "overdue": {
-      const sent = f.sentAt ? `Sent ${shortDate(f.sentAt)}` : "";
+      const sent = f.sentAt
+        ? t("webCoach:expected.sent", { date: shortDate(f.sentAt) })
+        : "";
       const then = f.reminderAt
-        ? `reminder ${dayTime(f.reminderAt)}`
+        ? t("webCoach:expected.reminder", { time: dayTime(f.reminderAt) })
         : f.dueAt
-          ? `due ${dayTime(f.dueAt)}`
+          ? t("webCoach:expected.due", { time: dayTime(f.dueAt) })
           : "";
       return [sent, then].filter(Boolean).join(" · ");
     }
     case "notSent":
-      return f.nextSendAt ? `Next ${dayTime(f.nextSendAt)}` : "";
+      return f.nextSendAt
+        ? t("webCoach:expected.next", { time: dayTime(f.nextSendAt) })
+        : "";
     case "done":
       return f.doneAt ? dayTime(f.doneAt) : "";
   }
 }
 
-const FORM_STATUS: Record<
+const FORM_STATUS = {
+  outstanding: { labelKey: "webCoach:expected.outstanding", tone: "warn" },
+  overdue: { labelKey: "webCoach:expected.overdue", tone: "warn" },
+  notSent: { labelKey: "webCoach:expected.notSent", tone: "idle" },
+  done: { labelKey: "webCoach:say.done", tone: "ok" },
+} as const satisfies Record<
   ExpectedForm["status"],
-  { label: string; tone: ExpectedTone }
-> = {
-  outstanding: { label: "Outstanding", tone: "warn" },
-  overdue: { label: "Overdue", tone: "warn" },
-  notSent: { label: "Not sent yet", tone: "idle" },
-  done: { label: "Done", tone: "ok" },
-};
+  { labelKey: string; tone: ExpectedTone }
+>;
 
 export function formRow(f: ExpectedForm): ExpectedRow {
+  const { labelKey, tone } = FORM_STATUS[f.status];
   return {
     key: `form-${f.formId}`,
     kind: "form",
     title: f.title,
     line: formLine(f),
-    status: FORM_STATUS[f.status],
+    status: { label: t(labelKey), tone },
   };
 }
 

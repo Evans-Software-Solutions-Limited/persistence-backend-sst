@@ -1,6 +1,8 @@
 import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { useQueryClient } from "@tanstack/react-query";
+import { t as translate } from "@persistence/i18n";
+import { useT } from "@/lib/useT";
 import { isCoachApiError, newIdempotencyKey } from "../api/coachApi";
 import { writeError } from "./writeError";
 import { Dialog, Loading } from "../ui/parts";
@@ -48,6 +50,7 @@ export function ScheduleContainer({
   onClose: () => void;
   onSaved: (message: string, first: CoachSession) => void;
 }) {
+  const t = useT();
   const api = useCalendarApi();
   const queryClient = useQueryClient();
   const workouts = useWorkoutOptions();
@@ -99,8 +102,10 @@ export function ScheduleContainer({
         await refreshSchedule(queryClient);
         onSaved(
           scope === "series" && res.series.length > 1
-            ? `${res.series.length} sessions updated`
-            : "Session updated",
+            ? translate("webCoach:schedule.updatedMany", {
+                count: res.series.length,
+              })
+            : translate("webCoach:schedule.updated"),
           res.data,
         );
       } else {
@@ -108,8 +113,10 @@ export function ScheduleContainer({
         await refreshSchedule(queryClient);
         onSaved(
           res.series.length > 1
-            ? `${res.series.length} sessions scheduled`
-            : "Session scheduled",
+            ? translate("webCoach:schedule.scheduledMany", {
+                count: res.series.length,
+              })
+            : translate("webCoach:schedule.scheduled"),
           res.data,
         );
       }
@@ -127,7 +134,7 @@ export function ScheduleContainer({
   // options, or it shows "None" and the linked workout is lost.
   if (editing && workouts.isPending) {
     return (
-      <Dialog title="Edit session" onClose={onClose}>
+      <Dialog title={t("webCoach:schedule.editSession")} onClose={onClose}>
         <Loading />
       </Dialog>
     );

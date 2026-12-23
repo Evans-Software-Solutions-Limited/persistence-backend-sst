@@ -1,3 +1,5 @@
+import { t } from "@persistence/i18n";
+import { displayLocale } from "@/lib/locale";
 import type {
   ClientProfileDetail,
   CoachForm,
@@ -10,7 +12,12 @@ import type {
   SetupSection,
 } from "../api/types";
 import { firstName } from "./people";
-import { effectiveRule, ruleDetail, ruleSummary } from "./schedule";
+import {
+  effectiveRule,
+  ruleDetail,
+  ruleSummary,
+  type WEEKDAYS,
+} from "./schedule";
 
 /**
  * The C11 set-up checklist: which sections the web shows, their labels and
@@ -35,15 +42,24 @@ export const WEB_SECTIONS: readonly SetupSection[] = [
   "welcome_message",
 ];
 
-export const SECTION_TITLE: Record<SetupSection, string> = {
-  starter_form: "Starter forms",
-  repeating_form: "Repeating check-ins",
-  programme: "Programme",
-  nutrition_target: "Calorie and macro targets",
-  meal_plan: "Meal plan",
-  resource: "Resources",
-  welcome_message: "Welcome message",
-};
+const SECTION_TITLE_KEY = {
+  starter_form: "webCoach:setup.sectionTitle.starterForm",
+  repeating_form: "webCoach:setup.sectionTitle.repeatingForm",
+  programme: "webCoach:say.programme",
+  nutrition_target: "webCoach:setup.sectionTitle.nutritionTarget",
+  meal_plan: "webCoach:say.mealPlan",
+  resource: "webCoach:say.resources",
+  welcome_message: "webCoach:setup.sectionTitle.welcomeMessage",
+} as const satisfies Record<SetupSection, string>;
+
+export function sectionTitle(section: SetupSection): string {
+  return t(SECTION_TITLE_KEY[section]);
+}
+
+// The Resources editor's states (PER-209).
+export const libraryLoading = () => t("webCoach:setup.libraryLoading");
+export const libraryFailedText = () => t("webCoach:setup.libraryFailed");
+export const resourceStale = () => t("webCoach:setup.resourceStale");
 
 /** The coach's library, looked up by id. */
 export interface Library {
@@ -89,7 +105,7 @@ export function buildLibrary(
 
 /** A set-up resource's title; "Resource" once it has left the library. */
 export function resourceTitle(lib: Library, id: string | null): string {
-  return (id && lib.resources?.get(id)?.title) || "Resource";
+  return (id && lib.resources?.get(id)?.title) || t("webCoach:setup.resource");
 }
 
 /**
@@ -142,14 +158,21 @@ export function setItems(
 }
 
 export function programmeTitle(lib: Library, id: string | null): string {
-  return (id && lib.programmes?.get(id)?.name) || "Programme";
+  return (id && lib.programmes?.get(id)?.name) || t("webCoach:say.programme");
 }
 
 /** "12 wk · 4 a week · 4 workouts" / "Ongoing · 3 a week · 3 workouts". */
 export function programmeMeta(p: SetupProgramme | undefined): string {
   if (!p) return "";
-  const length = p.durationWeeks === null ? "Ongoing" : `${p.durationWeeks} wk`;
-  return `${length} · ${p.daysPerWeek} a week · ${plural(p.workoutCount, "workout", "workouts")}`;
+  const length =
+    p.durationWeeks === null
+      ? t("webCoach:say.ongoing")
+      : t("webCoach:setup.weeksShort", { weeks: p.durationWeeks });
+  return [
+    length,
+    t("webCoach:setup.aWeek", { days: p.daysPerWeek }),
+    t("webCoach:setup.workoutCount", { count: p.workoutCount }),
+  ].join(" · ");
 }
 
 export function itemsOf(
@@ -161,25 +184,29 @@ export function itemsOf(
   );
 }
 
-const kcalFmt = new Intl.NumberFormat("en-GB", { maximumFractionDigits: 0 });
-export const formatKcal = (n: number) => kcalFmt.format(n);
+export const formatKcal = (n: number) =>
+  new Intl.NumberFormat(displayLocale("en-GB"), {
+    maximumFractionDigits: 0,
+  }).format(n);
 
 function truncate(text: string, max: number): string {
-  const t = text.trim().replace(/\s+/g, " ");
-  return t.length <= max ? t : `${t.slice(0, max).trimEnd()}…`;
+  const flat = text.trim().replace(/\s+/g, " ");
+  return flat.length <= max ? flat : `${flat.slice(0, max).trimEnd()}…`;
 }
 
-function plural(n: number, one: string, many: string): string {
-  return `${n} ${n === 1 ? one : many}`;
+/** The welcome message, cut short, in quotes. */
+function quotedWelcome(item: SetupItem, max: number): string {
+  const text = String((item.config.text as string | undefined) ?? "");
+  return t("webCoach:setup.quoted", { text: truncate(text, max) });
 }
 
 export function formTitle(lib: Library, formId: string | null): string {
-  return (formId && lib.forms.get(formId)?.title) || "Form";
+  return (formId && lib.forms.get(formId)?.title) || t("webCoach:setup.form");
 }
 
 export function scheduleTitle(lib: Library, scheduleId: string | null): string {
   const schedule = scheduleId ? lib.schedules.get(scheduleId) : undefined;
-  return schedule ? formTitle(lib, schedule.formId) : "Check-in";
+  return schedule ? formTitle(lib, schedule.formId) : t("webCoach:say.checkIn");
 }
 
 export function targetNumbers(item: SetupItem | undefined) {
@@ -203,14 +230,14 @@ export function checklistSummary(
   lib: Library,
   clientName: string,
 ): string {
-  if (items.length === 0) return "Not added";
+  if (items.length === 0) return t("webCoach:setup.notAdded");
   const name = firstName(clientName);
   switch (section) {
     case "starter_form":
-      return `${plural(items.length, "form", "forms")} · sent when ${name} joins`;
+      return t("webCoach:setup.formsOnJoin", { count: items.length, name });
     case "repeating_form": {
       if (items.length > 1)
-        return plural(items.length, "check-in", "check-ins");
+        return t("webCoach:setup.checkinCount", { count: items.length });
       const schedule = items[0].refId
         ? lib.schedules.get(items[0].refId)
         : undefined;
@@ -221,25 +248,31 @@ export function checklistSummary(
         : scheduleTitle(lib, items[0].refId);
     }
     case "nutrition_target": {
-      const t = targetNumbers(items[0]);
-      return t
-        ? `${formatKcal(t.dailyKcal)} kcal · ${formatKcal(t.proteinG)} g protein`
-        : "Added";
+      const target = targetNumbers(items[0]);
+      return target
+        ? t("webCoach:setup.targetsShort", {
+            kcal: formatKcal(target.dailyKcal),
+            protein: formatKcal(target.proteinG),
+          })
+        : t("webCoach:setup.targetsAdded");
     }
     case "meal_plan":
       return items.length === 1
-        ? (lib.plans.get(items[0].refId ?? "")?.name ?? "1 plan")
-        : plural(items.length, "plan", "plans");
+        ? (lib.plans.get(items[0].refId ?? "")?.name ??
+            t("webCoach:setup.planCount", { count: 1 }))
+        : t("webCoach:setup.planCount", { count: items.length });
     case "programme":
       return items.length === 1
         ? programmeTitle(lib, items[0].refId)
-        : plural(items.length, "programme", "programmes");
+        : t("webCoach:setup.programmeCount", { count: items.length });
     case "resource": {
       const live = sendableResources(items, lib).length;
-      return live > 0 ? plural(live, "resource", "resources") : "Not added";
+      return live > 0
+        ? t("webCoach:setup.resourceCount", { count: live })
+        : t("webCoach:setup.notAdded");
     }
     case "welcome_message":
-      return `“${truncate(String((items[0].config.text as string | undefined) ?? ""), 25)}”`;
+      return quotedWelcome(items[0], 25);
   }
 }
 
@@ -249,7 +282,7 @@ export function overviewSummary(
   items: SetupItem[],
   lib: Library,
 ): string {
-  if (items.length === 0) return "Not added";
+  if (items.length === 0) return t("webCoach:setup.notAdded");
   switch (section) {
     case "starter_form":
       return items.map((i) => formTitle(lib, i.refId)).join(" · ");
@@ -263,14 +296,22 @@ export function overviewSummary(
         })
         .join(" · ");
     case "nutrition_target": {
-      const t = targetNumbers(items[0]);
-      return t
-        ? `${formatKcal(t.dailyKcal)} kcal · ${formatKcal(t.proteinG)} g protein · ${formatKcal(t.carbsG)} g carbs · ${formatKcal(t.fatG)} g fat`
-        : "Added";
+      const target = targetNumbers(items[0]);
+      return target
+        ? t("webCoach:setup.targetsFull", {
+            kcal: formatKcal(target.dailyKcal),
+            protein: formatKcal(target.proteinG),
+            carbs: formatKcal(target.carbsG),
+            fat: formatKcal(target.fatG),
+          })
+        : t("webCoach:setup.targetsAdded");
     }
     case "meal_plan":
       return items
-        .map((i) => lib.plans.get(i.refId ?? "")?.name ?? "Meal plan")
+        .map(
+          (i) =>
+            lib.plans.get(i.refId ?? "")?.name ?? t("webCoach:say.mealPlan"),
+        )
         .join(" · ");
     case "programme":
       return items.map((i) => programmeTitle(lib, i.refId)).join(" · ");
@@ -279,10 +320,10 @@ export function overviewSummary(
       return lib.resources
         ? sendableResources(items, lib)
             .map((i) => resourceTitle(lib, i.refId))
-            .join(" · ") || "Not added"
-        : plural(items.length, "resource", "resources");
+            .join(" · ") || t("webCoach:setup.notAdded")
+        : t("webCoach:setup.resourceCount", { count: items.length });
     case "welcome_message":
-      return `“${truncate(String((items[0].config.text as string | undefined) ?? ""), 48)}”`;
+      return quotedWelcome(items[0], 48);
   }
 }
 
@@ -295,7 +336,7 @@ export function overviewTitle(
   if (section === "repeating_form" && items.length === 1) {
     return scheduleTitle(lib, items[0].refId);
   }
-  return SECTION_TITLE[section];
+  return sectionTitle(section);
 }
 
 export function checklistCount(
@@ -338,19 +379,21 @@ export function summaryInviteState(
 
 // ─── Forms ───────────────────────────────────────────────────────────────────
 
-const QUESTION_TYPE_LABEL: Record<string, string> = {
-  short_text: "Short text",
-  long_text: "Long text",
-  number: "Number",
-  scale: "Scale 1–5",
-  single_choice: "Single choice",
-  multiple_choice: "Multiple choice",
-  photo: "Photo",
-  yes_no: "Yes / no",
-};
+const QUESTION_TYPE_KEY = {
+  short_text: "webCoach:setup.questionType.shortText",
+  long_text: "webCoach:setup.questionType.longText",
+  number: "webCoach:setup.questionType.number",
+  scale: "webCoach:setup.questionType.scale",
+  single_choice: "webCoach:setup.questionType.singleChoice",
+  multiple_choice: "webCoach:setup.questionType.multipleChoice",
+  photo: "webCoach:setup.questionType.photo",
+  yes_no: "webCoach:setup.questionType.yesNo",
+} as const;
 
 export function questionTypeLabel(type: string): string {
-  return QUESTION_TYPE_LABEL[type] ?? type;
+  return Object.hasOwn(QUESTION_TYPE_KEY, type)
+    ? t(QUESTION_TYPE_KEY[type as keyof typeof QUESTION_TYPE_KEY])
+    : type;
 }
 
 export function questionCount(form: CoachForm | undefined): number {
@@ -361,12 +404,18 @@ export function questionCount(form: CoachForm | undefined): number {
 export function formMeta(form: CoachForm | undefined): string {
   const n = questionCount(form);
   const mins = Math.max(1, Math.round(n / 2));
-  return `${plural(n, "question", "questions")} · about ${mins} min`;
+  return [
+    t("webCoach:setup.questionCount", { count: n }),
+    t("webCoach:setup.aboutMinutes", { minutes: mins }),
+  ].join(" · ");
 }
 
 export function planMeta(plan: MealPlan | undefined): string {
   if (!plan) return "";
-  return `${plural(plan.meals.length, "meal", "meals")} · about ${formatKcal(plan.totals.kcal)} kcal`;
+  return [
+    t("webCoach:setup.mealCount", { count: plan.meals.length }),
+    t("webCoach:setup.aboutKcal", { kcal: formatKcal(plan.totals.kcal) }),
+  ].join(" · ");
 }
 
 // ─── Invite step (C11c) ──────────────────────────────────────────────────────
@@ -378,22 +427,27 @@ export function readyLines(
 ): string[] {
   const lines: string[] = [];
   if (itemsOf(detail, "welcome_message").length > 0) {
-    lines.push("Your welcome message");
+    lines.push(t("webCoach:setup.ready.welcome"));
   }
   const forms = itemsOf(detail, "starter_form").length;
-  if (forms > 0)
-    lines.push(`${plural(forms, "form", "forms")} to fill in first`);
-  const t = targetNumbers(itemsOf(detail, "nutrition_target")[0]);
-  if (t) {
+  if (forms > 0) lines.push(t("webCoach:setup.ready.forms", { count: forms }));
+  const target = targetNumbers(itemsOf(detail, "nutrition_target")[0]);
+  if (target) {
     lines.push(
-      `Targets: ${formatKcal(t.dailyKcal)} kcal · ${formatKcal(t.proteinG)} g protein`,
+      t("webCoach:setup.ready.targets", {
+        kcal: formatKcal(target.dailyKcal),
+        protein: formatKcal(target.proteinG),
+      }),
     );
   }
   for (const item of itemsOf(detail, "programme")) {
     lines.push(programmeTitle(lib, item.refId));
   }
   for (const item of itemsOf(detail, "meal_plan")) {
-    lines.push(lib.plans.get(item.refId ?? "")?.name ?? "A meal plan");
+    lines.push(
+      lib.plans.get(item.refId ?? "")?.name ??
+        t("webCoach:setup.ready.mealPlan"),
+    );
   }
   for (const item of itemsOf(detail, "repeating_form")) {
     const s = item.refId ? lib.schedules.get(item.refId) : undefined;
@@ -405,16 +459,16 @@ export function readyLines(
     const r = effectiveRule(s, item.config.override as RuleOverride);
     const when =
       r.trigger === "weekly" && r.weekday && r.timeLocal
-        ? `${["Mondays", "Tuesdays", "Wednesdays", "Thursdays", "Fridays", "Saturdays", "Sundays"][r.weekday - 1]} ${r.timeLocal}`
+        ? `${t(`webCoach:weekday.every.${r.weekday as (typeof WEEKDAYS)[number]}`)} ${r.timeLocal}`
         : r.trigger === "daily" && r.timeLocal
-          ? `daily ${r.timeLocal}`
-          : "once";
+          ? t("webCoach:setup.ready.daily", { time: r.timeLocal })
+          : t("webCoach:setup.ready.once");
     lines.push(`${title}, ${when}`);
   }
   // C11c ends the list with "2 resources".
   const resources = sendableResources(itemsOf(detail, "resource"), lib).length;
   if (resources > 0) {
-    lines.push(plural(resources, "resource", "resources"));
+    lines.push(t("webCoach:setup.resourceCount", { count: resources }));
   }
   return lines;
 }
@@ -435,17 +489,17 @@ export function inviteMailto(opts: {
   link: string;
   days: number;
 }): string {
-  const subject = `Your coaching invite from ${opts.coachName}`;
+  const subject = t("webCoach:setup.email.subject", { name: opts.coachName });
   const body = [
-    `Hi ${opts.clientFirst},`,
+    t("webCoach:setup.email.greeting", { name: opts.clientFirst }),
     "",
-    "I've set up your coaching on Persistence. To join, open the Persistence app and enter this code:",
+    t("webCoach:setup.email.join"),
     "",
     opts.code,
     "",
-    `Or open this link on your phone: ${opts.link}`,
+    t("webCoach:setup.email.link", { link: opts.link }),
     "",
-    `The code works for ${opts.days === 1 ? "1 more day" : `${opts.days} days`}.`,
+    t("webCoach:setup.email.works", { count: opts.days }),
     "",
     opts.coachName,
   ].join("\n");

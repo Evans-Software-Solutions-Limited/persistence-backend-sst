@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { useNavigate } from "react-router";
+import { useT } from "@/lib/useT";
 import { useRoster, useOnline } from "../hooks/coachQueries";
 import { useInviteActions } from "../invite/useInviteActions";
 import { clockTime, initials, lastActive } from "../lib/people";
@@ -20,6 +21,7 @@ import { MusclesContainer } from "../training/MusclesContainer";
 import { AiSummaryContainer } from "./aiSummary/AiSummaryContainer";
 
 export function ClientsListContainer() {
+  const t = useT();
   const roster = useRoster();
   const [now] = useState(() => Date.now());
   const online = useOnline();
@@ -41,8 +43,8 @@ export function ClientsListContainer() {
       <LoadError
         message={
           online
-            ? "We couldn't load your clients."
-            : "You're offline. Your clients load when you're back online."
+            ? t("webCoach:clients.loadFailed")
+            : t("webCoach:clients.loadOffline")
         }
         onRetry={() => roster.refetch()}
       />
