@@ -1,6 +1,7 @@
 import Elysia, { t } from "elysia";
 import { ExerciseService } from "../../repositories/exerciseService";
 import { toStringArray } from "../../../shared/queryParams";
+import { exerciseLanguage, langQuery } from "../shared/langQuery";
 import { getAuthUser } from "@persistence/api-utils/auth/supabaseAuth";
 
 /**
@@ -106,8 +107,16 @@ export const exercisesListHandler = new Elysia()
       // exact same WHERE predicate via `buildListFilterConditions`, so
       // `hasMore` can be derived on the client without a second round-trip.
       const [exercises, total] = await Promise.all([
-        ctx.ExerciseRepository.list(repoFilters, userId),
-        ctx.ExerciseRepository.count(repoFilters, userId),
+        ctx.ExerciseRepository.list(
+          repoFilters,
+          userId,
+          exerciseLanguage(ctx.query.lang),
+        ),
+        ctx.ExerciseRepository.count(
+          repoFilters,
+          userId,
+          exerciseLanguage(ctx.query.lang),
+        ),
       ]);
 
       // Double-envelope wire shape: the outer `data` is the generic
@@ -150,6 +159,7 @@ export const exercisesListHandler = new Elysia()
         created_by: t.Optional(t.Union([t.String(), t.Array(t.String())])),
         limit: t.Optional(t.Numeric()),
         offset: t.Optional(t.Numeric()),
+        lang: langQuery,
       }),
     },
   );
