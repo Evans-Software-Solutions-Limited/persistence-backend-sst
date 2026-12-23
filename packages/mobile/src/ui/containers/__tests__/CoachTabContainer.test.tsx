@@ -1537,9 +1537,14 @@ describe("CoachTabContainer — what the coach can see (PER-212)", () => {
     await foodOff(utils);
     holdNextRead(utils);
     await pressSave(utils);
-    fireEvent.press(utils.getByTestId("coach-tab-chip-rel-marcus"));
+    // Each coach's form resets once it's shown, so let that land too.
+    const show = (coach: string) =>
+      act(async () => {
+        fireEvent.press(utils.getByTestId(`coach-tab-chip-rel-${coach}`));
+      });
+    await show("marcus");
     expect(utils.getByText("Workouts, habits, photos")).toBeTruthy();
-    fireEvent.press(utils.getByTestId("coach-tab-chip-rel-ellie"));
+    await show("ellie");
     expect(utils.getByText("Workouts, habits")).toBeTruthy();
   });
 
