@@ -17,10 +17,7 @@ import {
 import { LibraryEditGatePresenter } from "@/ui/presenters/fuel/LibraryEditGatePresenter";
 import { displayLocale, plainNumber } from "@/shared/utils";
 import { useT } from "@/ui/hooks/useT";
-import {
-  displayDefaultName,
-  nameToStore,
-} from "@/domain/services/userMeals.service";
+import { displayDefaultName } from "@/domain/services/userMeals.service";
 import { parseTypedNumber } from "@/shared/utils/typed-number";
 
 /**
