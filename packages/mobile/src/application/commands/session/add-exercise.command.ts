@@ -8,6 +8,7 @@
  *       specs/milestones/M3-active-session/EXECUTION_PLAN.md § 2 Commit 4
  */
 
+import { t } from "@persistence/i18n";
 import {
   addExerciseToSession,
   type IdFactory,
@@ -43,7 +44,7 @@ export function addExerciseCommand(
     return fail({
       kind: "session_not_found",
       code: "SESSION_NOT_FOUND",
-      message: "No active session — cannot add an exercise.",
+      message: t("train:sessionErrors.addExercise"),
     });
   }
 

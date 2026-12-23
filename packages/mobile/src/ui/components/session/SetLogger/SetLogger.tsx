@@ -19,6 +19,7 @@ import {
 } from "react-native";
 import { TextInput } from "@/ui/components/foundation/TextInput";
 import { focusNextInput } from "@/ui/components/foundation/KeyboardToolbar";
+import { useLanguage, useT } from "@/ui/hooks/useT";
 import { styles } from "./styles";
 import { IconX } from "@/ui/components/icons";
 import { color } from "@/ui/theme/tokens";
@@ -28,6 +29,7 @@ import {
   weightInputToKg,
   exceedsSetWeightMax,
   weightToInputText,
+  plainNumber,
   type WeightUnit,
 } from "@/shared/utils";
 import {
@@ -46,12 +48,12 @@ import {
 /** Delivery of a set logged for someone else (PER-60 partner view). */
 export type SetSyncState = "saved" | "sending" | "notsent" | "none";
 
-const SYNC_DOT: Record<SetSyncState, { color: string; label: string }> = {
-  saved: { color: color.$success, label: "Saved" },
-  sending: { color: color.$primary, label: "Sending" },
-  notsent: { color: color.$ember, label: "Not sent" },
-  none: { color: color.$surface3, label: "Not logged" },
-};
+const SYNC_DOT = {
+  saved: { color: color.$success, labelKey: "train:session.set.saved" },
+  sending: { color: color.$primary, labelKey: "train:session.set.sending" },
+  notsent: { color: color.$ember, labelKey: "train:session.set.notSent" },
+  none: { color: color.$surface3, labelKey: "train:session.set.notLogged" },
+} as const;
 
 export type SetLoggerProps = {
   readOnly?: boolean;
@@ -97,9 +99,11 @@ export type SetLoggerProps = {
 };
 
 const toInputString = (n: number | null): string =>
-  n == null ? "" : n.toString();
+  n == null ? "" : plainNumber(n);
 
 export function SetLogger(props: SetLoggerProps) {
+  const t = useT();
+  const language = useLanguage();
   const weightUnit = props.weightUnit ?? "kg";
   const preferredUnits = props.preferredUnits ?? "metric";
   const trackingMode = props.trackingMode ?? "strength";
@@ -116,22 +120,28 @@ export function SetLogger(props: SetLoggerProps) {
       trackingMode === "plyometric"
         ? jumpDistanceFromMeters(props.set.distanceMeters, preferredUnits)
         : activityDistanceFromMeters(props.set.distanceMeters, preferredUnits);
-    return Number(value.toFixed(2)).toString();
+    return plainNumber(Number(value.toFixed(2)));
   });
   const weightInputRef = useRef<TextInputInstance | null>(null);
+  const writtenIn = useRef(language);
   const durationInputFocusedRef = useRef(false);
   const distanceInputFocusedRef = useRef(false);
 
   useEffect(() => {
     setReps(toInputString(props.set.reps));
+    // Text written in the other language is never kept: "1.125" reads as 1125
+    // in German.
+    const sameLanguage = writtenIn.current === language;
+    writtenIn.current = language;
     // Keep what the user is typing ("100.") when it already means the
     // stored kg; otherwise show the stored weight in the display unit.
     setWeightText((current) =>
+      sameLanguage &&
       weightInputToKg(current, weightUnit) === props.set.weightKg
         ? current
         : weightToInputText(props.set.weightKg, weightUnit),
     );
-  }, [props.set.reps, props.set.weightKg, weightUnit]);
+  }, [props.set.reps, props.set.weightKg, weightUnit, language]);
 
   useEffect(() => {
     // Commands echo each valid keystroke back through SQLite. Do not replace
@@ -151,9 +161,10 @@ export function SetLogger(props: SetLoggerProps) {
               props.set.distanceMeters,
               preferredUnits,
             );
-      setDistance(Number(value.toFixed(2)).toString());
+      setDistance(plainNumber(Number(value.toFixed(2))));
     }
   }, [
+    language,
     preferredUnits,
     props.set.distanceMeters,
     props.set.durationSeconds,
@@ -208,7 +219,7 @@ export function SetLogger(props: SetLoggerProps) {
               { backgroundColor: SYNC_DOT[props.syncState].color },
             ]}
             accessibilityRole="image"
-            accessibilityLabel={SYNC_DOT[props.syncState].label}
+            accessibilityLabel={t(SYNC_DOT[props.syncState].labelKey)}
             testID={`set-logger-sync-${props.syncState}`}
           />
           <Text style={styles.setNumberText}>{props.setNumber}</Text>
@@ -229,7 +240,13 @@ export function SetLogger(props: SetLoggerProps) {
             numberOfLines={1}
             ellipsizeMode="tail"
           >
-            {`${props.previous.reps} reps • ${weightInUnit(props.previous.weightKg, weightUnit)} ${weightUnit}`}
+            {t("train:session.set.previous", {
+              reps: props.previous.reps,
+              weight: plainNumber(
+                weightInUnit(props.previous.weightKg, weightUnit),
+              ),
+              unit: weightUnit,
+            })}
           </Text>
         </TouchableOpacity>
       ) : (
@@ -250,7 +267,11 @@ export function SetLogger(props: SetLoggerProps) {
         keyboardType={
           trackingMode === "cardio" ? "numbers-and-punctuation" : "number-pad"
         }
-        placeholder={trackingMode === "cardio" ? "mm:ss" : props.targetReps}
+        placeholder={
+          trackingMode === "cardio"
+            ? t("train:session.set.duration")
+            : props.targetReps
+        }
         placeholderTextColor={color.$text4}
         // Typing over a pre-filled number replaces it instead of appending.
         selectTextOnFocus
@@ -311,7 +332,7 @@ export function SetLogger(props: SetLoggerProps) {
                   props.set.distanceMeters,
                   preferredUnits,
                 );
-          setDistance(Number(value.toFixed(2)).toString());
+          setDistance(plainNumber(Number(value.toFixed(2))));
         }}
         // Next carries on to the next set's reps (then the next exercise),
         // which lives in another SetLogger, so focus moves through the
@@ -334,7 +355,7 @@ export function SetLogger(props: SetLoggerProps) {
           <TouchableOpacity
             onPress={props.onRemove}
             testID="set-logger-remove"
-            accessibilityLabel="Remove set"
+            accessibilityLabel={t("train:session.set.remove")}
           >
             <IconX size={12} color={color.$error} />
           </TouchableOpacity>

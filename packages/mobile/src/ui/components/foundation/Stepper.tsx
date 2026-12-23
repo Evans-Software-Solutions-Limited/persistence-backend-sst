@@ -1,6 +1,8 @@
 import { Text, View } from "@tamagui/core";
 import { useEffect, useState, useRef } from "react";
 import { TextInput } from "@/ui/components/foundation/TextInput";
+import { useLanguage, useT } from "@/ui/hooks/useT";
+import { plainNumber } from "@/shared/utils/locale";
 
 import { IconMinus, IconPlus } from "@/ui/components/icons";
 
@@ -50,7 +52,11 @@ export function Stepper({
   onBlur,
   testID,
 }: StepperProps) {
-  const [buffer, setBuffer] = useState(String(value));
+  const t = useT();
+  const language = useLanguage();
+  // German nouns keep their capital.
+  const spoken = language === "en" ? label.toLowerCase() : label;
+  const [buffer, setBuffer] = useState(plainNumber(value));
 
   /**
    * Commit on unmount as well as on blur.
@@ -70,9 +76,11 @@ export function Stepper({
     },
     [],
   );
+  // Rewritten on a language change too: "1.125" left in the field would be
+  // saved as 1125 in German.
   useEffect(() => {
-    setBuffer(String(value));
-  }, [value]);
+    setBuffer(plainNumber(value));
+  }, [value, language]);
 
   return (
     <View flex={1} opacity={disabled ? 0.55 : 1}>
@@ -105,7 +113,9 @@ export function Stepper({
           size={24}
           disabled={disabled}
           onPress={onDec}
-          accessibilityLabel={`Decrease ${label.toLowerCase()}`}
+          accessibilityLabel={t("train:session.stepper.decrease", {
+            label: spoken,
+          })}
           testID={testID ? `${testID}-dec` : undefined}
         />
         <View flexDirection="row" alignItems="baseline" gap={1}>
@@ -145,7 +155,9 @@ export function Stepper({
           size={24}
           disabled={disabled}
           onPress={onInc}
-          accessibilityLabel={`Increase ${label.toLowerCase()}`}
+          accessibilityLabel={t("train:session.stepper.increase", {
+            label: spoken,
+          })}
           testID={testID ? `${testID}-inc` : undefined}
         />
       </View>

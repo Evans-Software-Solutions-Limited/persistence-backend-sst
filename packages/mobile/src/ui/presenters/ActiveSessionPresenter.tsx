@@ -63,6 +63,7 @@ import type { WeightUnit } from "@/shared/utils";
 import { localDayISO } from "@/shared/utils/date";
 import { DatePickerField } from "@/ui/components/DatePickerField";
 import { format, isValid, parseISO } from "date-fns";
+import { useT } from "@/ui/hooks/useT";
 import { parseTypedInteger } from "@/shared/utils/typed-number";
 
 /**
@@ -278,6 +279,7 @@ function buildDisplayItems(exercises: SessionExercise[]): DisplayItem[] {
 }
 
 export function ActiveSessionPresenter(props: ActiveSessionPresenterProps) {
+  const t = useT();
   const insets = useSafeAreaInsets();
   const weightUnit = props.weightUnit ?? "kg";
   const orderedExercises = useMemo(
@@ -348,10 +350,16 @@ export function ActiveSessionPresenter(props: ActiveSessionPresenterProps) {
     props.onReorderExercise?.(lead.id, toIndex);
     const label =
       moved.exercises.length > 1
-        ? `Superset starting with ${lead.exerciseName}`
+        ? t("train:session.list.supersetStarting", {
+            name: lead.exerciseName,
+          })
         : lead.exerciseName;
     void AccessibilityInfo.announceForAccessibility(
-      `${label} moved to position ${toIndex + 1} of ${rows.length}`,
+      t("train:session.list.moved", {
+        label,
+        position: toIndex + 1,
+        total: rows.length,
+      }),
     );
   };
 
@@ -557,7 +565,7 @@ export function ActiveSessionPresenter(props: ActiveSessionPresenterProps) {
                   props.onRetrospectiveDateChange ? (
                     <>
                       <DatePickerField
-                        label="Workout date"
+                        label={t("train:session.list.date")}
                         value={retrospectiveDayValue(
                           props.retrospectiveCompletedAt,
                         )}
@@ -567,7 +575,9 @@ export function ActiveSessionPresenter(props: ActiveSessionPresenterProps) {
                         testID="retrospective-workout-date"
                       />
                       <View style={styles.metaField}>
-                        <Text style={styles.metaLabel}>DURATION (MIN)</Text>
+                        <Text style={styles.metaLabel}>
+                          {t("train:session.list.duration")}
+                        </Text>
                         <TextInput
                           style={styles.metaInput}
                           value={String(
@@ -599,7 +609,9 @@ export function ActiveSessionPresenter(props: ActiveSessionPresenterProps) {
                   ) : null}
                   {hasCardio ? (
                     <>
-                      <Text style={styles.metaLabel}>ENVIRONMENT</Text>
+                      <Text style={styles.metaLabel}>
+                        {t("train:session.list.environment")}
+                      </Text>
                       <View style={styles.environmentRow}>
                         {(["indoor", "outdoor"] as const).map((value) => (
                           <TouchableOpacity
@@ -615,20 +627,24 @@ export function ActiveSessionPresenter(props: ActiveSessionPresenterProps) {
                             testID={`session-environment-${value}`}
                           >
                             <Text style={styles.environmentText}>
-                              {value.toUpperCase()}
+                              {value === "indoor"
+                                ? t("train:session.list.indoor")
+                                : t("train:session.list.outdoor")}
                             </Text>
                           </TouchableOpacity>
                         ))}
                       </View>
                       <View style={styles.metaField}>
                         <Text style={styles.metaLabel}>
-                          LOCATION (OPTIONAL)
+                          {t("train:session.list.location")}
                         </Text>
                         <TextInput
                           style={styles.metaInput}
                           value={props.locationName ?? ""}
                           onChangeText={props.onLocationNameChange}
-                          placeholder="Park, route or gym"
+                          placeholder={t(
+                            "train:session.list.locationPlaceholder",
+                          )}
                           placeholderTextColor={color.$text4}
                           maxLength={120}
                           testID="session-location"
@@ -663,30 +679,36 @@ export function ActiveSessionPresenter(props: ActiveSessionPresenterProps) {
                   onPress={props.onAddExercise}
                   style={styles.addExerciseLink}
                   testID="active-session-add-exercise"
-                  accessibilityLabel="Add exercise"
+                  accessibilityLabel={t("train:session.list.addExerciseSpoken")}
                 >
                   <Ionicons
                     name="add-circle-outline"
                     size={20}
                     color={color.$primary}
                   />
-                  <Text style={styles.addExerciseText}>Add Exercise</Text>
+                  <Text style={styles.addExerciseText}>
+                    {t("train:session.list.addExercise")}
+                  </Text>
                 </TouchableOpacity>
               </View>
             ) : (
               <View style={styles.emptyWrap} testID="active-session-empty">
-                <Text style={styles.emptyTitle}>No exercises yet</Text>
+                <Text style={styles.emptyTitle}>
+                  {t("train:session.list.emptyTitle")}
+                </Text>
                 <Text style={styles.emptyBody}>
-                  Add exercises from the library to start logging sets.
+                  {t("train:session.list.emptyBody")}
                 </Text>
                 <TouchableOpacity
                   onPress={props.onAddExercise}
                   style={styles.emptyAddButton}
                   testID="active-session-empty-add"
-                  accessibilityLabel="Add exercise"
+                  accessibilityLabel={t("train:session.list.addExerciseSpoken")}
                 >
                   <Ionicons name="add" size={18} color={color.$text} />
-                  <Text style={styles.emptyAddLabel}>Add exercise</Text>
+                  <Text style={styles.emptyAddLabel}>
+                    {t("train:session.list.addExerciseEmpty")}
+                  </Text>
                 </TouchableOpacity>
               </View>
             )}
@@ -715,9 +737,9 @@ export function ActiveSessionPresenter(props: ActiveSessionPresenterProps) {
             icon={<IconCheck size={16} color={color.$primaryInk} />}
             onPress={props.onFinish}
             testID="active-session-finish"
-            accessibilityLabel="Finish workout"
+            accessibilityLabel={t("train:session.list.finishSpoken")}
           >
-            Finish Workout
+            {t("train:session.list.finish")}
           </Btn>
         </View>
       )}
