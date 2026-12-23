@@ -15,7 +15,6 @@
   "packages/mobile/src/application/commands/session/start-session.command.ts",
   "packages/mobile/src/application/commands/session/substitute-exercise.command.ts",
   "packages/mobile/src/application/commands/session/superset-sets.command.ts",
-  "packages/mobile/src/application/queries/exercises.query.ts",
   "packages/mobile/src/domain/models/habit-config.ts",
   "packages/mobile/src/domain/models/sharingAreas.ts",
   "packages/mobile/src/domain/services/athleteFormHistory.service.ts",
