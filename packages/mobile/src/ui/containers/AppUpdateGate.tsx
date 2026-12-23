@@ -15,6 +15,7 @@ import {
 import { ThemeProvider } from "@/ui/theme";
 import { RequiredUpdatePresenter } from "@/ui/presenters/RequiredUpdatePresenter";
 import { PLogoDrawLoader } from "@/ui/components/PLogoDrawLoader";
+import { t } from "@persistence/i18n";
 
 /** Gate precedes AppProviders: unsupported binaries never initialize Together. */
 export function AppUpdateGate({ children }: { children: ReactNode }) {
@@ -131,11 +132,7 @@ export function AppUpdateGate({ children }: { children: ReactNode }) {
           setOpening(true);
           setError("");
           void Linking.openURL(url)
-            .catch(() =>
-              setError(
-                "Could not open the store. Try again, or update Persistence in your app store.",
-              ),
-            )
+            .catch(() => setError(t("account:update.storeFailed")))
             .finally(() => setOpening(false));
         }}
       />

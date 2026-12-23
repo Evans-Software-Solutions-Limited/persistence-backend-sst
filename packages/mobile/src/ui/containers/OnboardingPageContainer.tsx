@@ -27,6 +27,8 @@ import {
 import { PLogoDrawLoader } from "@/ui/components/PLogoDrawLoader";
 import { View } from "@tamagui/core";
 import { useOnboarding } from "@/ui/state/OnboardingProvider";
+import { t } from "@persistence/i18n";
+import { useLanguage } from "@/ui/hooks/useT";
 
 export const ONBOARDING_ROUTES: Record<OnboardingPage, string> = {
   welcome: "/(onboarding)/welcome",
@@ -180,12 +182,12 @@ export function OnboardingPageContainer({ page }: { page: OnboardingPage }) {
 
   const confirmDismissJourney = () => {
     Alert.alert(
-      "Skip setup?",
-      "Are you sure? This dismisses the setup journey and takes you straight to Home. You can update your profile, habits and preferences later.",
+      t("account:onboarding.skipTitle"),
+      t("account:onboarding.skipBody"),
       [
-        { text: "Keep setting up", style: "cancel" },
+        { text: t("account:onboarding.keepGoing"), style: "cancel" },
         {
-          text: "Skip setup",
+          text: t("account:onboarding.skipSetup"),
           style: "destructive",
           onPress: () => {
             void onboarding
@@ -197,6 +199,8 @@ export function OnboardingPageContainer({ page }: { page: OnboardingPage }) {
     );
   };
 
+  // The reasons are text, so they follow the language too.
+  const language = useLanguage();
   const recommendation = useMemo(() => {
     if (!state) return null;
     return recommendOnboardingPlan({
@@ -206,7 +210,7 @@ export function OnboardingPageContainer({ page }: { page: OnboardingPage }) {
       intentKeys: state.intentKeys,
       currentTier: subscription.data?.tierName ?? "free",
     });
-  }, [state, subscription.data?.tierName]);
+  }, [state, subscription.data?.tierName, language]);
 
   // A coach has no use for the athlete question pages. One restored onto them
   // (a journey saved before the coach path left them out, or a switch to Coach

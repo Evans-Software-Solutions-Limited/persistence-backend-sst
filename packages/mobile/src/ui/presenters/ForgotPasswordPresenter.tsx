@@ -5,6 +5,7 @@ import { View } from "@tamagui/core";
 import Animated, { FadeIn } from "react-native-reanimated";
 import { Text, Input, Button, Column, Row } from "@/ui/components";
 import { useStaggeredEntry } from "@/ui/hooks/useStaggeredEntry";
+import { useT } from "@/ui/hooks/useT";
 
 type ForgotPasswordPresenterProps = {
   email: string;
@@ -25,6 +26,7 @@ export function ForgotPasswordPresenter({
   error,
   isSuccess,
 }: ForgotPasswordPresenterProps) {
+  const t = useT();
   const insets = useSafeAreaInsets();
   const headerStyle = useStaggeredEntry(0);
   const formStyle = useStaggeredEntry(1);
@@ -47,12 +49,12 @@ export function ForgotPasswordPresenter({
           <Animated.View style={headerStyle}>
             <View alignItems="center" marginBottom={40}>
               <Text variant="h2" align="center" testID="screen-title">
-                Reset Password
+                {t("account:auth.reset")}
               </Text>
               <Text variant="bodySmall" muted align="center" marginTop="$sm">
                 {isSuccess
-                  ? "Check your email for a reset link"
-                  : "Enter your email and we\u2019ll send you a reset link"}
+                  ? t("account:auth.resetCheck")
+                  : t("account:auth.resetIntro")}
               </Text>
             </View>
           </Animated.View>
@@ -81,11 +83,11 @@ export function ForgotPasswordPresenter({
                   align="center"
                   testID="success-message"
                 >
-                  We&apos;ve sent a password reset link to your email address.
+                  {t("account:auth.resetSent")}ress.
                 </Text>
                 <View width="100%" marginTop="$base">
                   <Button
-                    label="Back to Sign In"
+                    label={t("account:auth.backToSignIn")}
                     onPress={onBackToSignIn}
                     variant="outline"
                     fullWidth
@@ -124,8 +126,8 @@ export function ForgotPasswordPresenter({
 
               <Animated.View style={formStyle}>
                 <Input
-                  label="Email"
-                  placeholder="your@email.com"
+                  label={t("account:auth.email")}
+                  placeholder={t("account:auth.emailExample")}
                   value={email}
                   onChangeText={onEmailChange}
                   autoCapitalize="none"
@@ -139,7 +141,11 @@ export function ForgotPasswordPresenter({
 
               <Animated.View style={ctaStyle}>
                 <Button
-                  label={isLoading ? "Sending..." : "Send Reset Link"}
+                  label={
+                    isLoading
+                      ? t("account:auth.sending")
+                      : t("account:auth.sendReset")
+                  }
                   onPress={onSubmit}
                   isLoading={isLoading}
                   isDisabled={isLoading}
@@ -163,7 +169,7 @@ export function ForgotPasswordPresenter({
                         color="$primary"
                         fontWeight="500"
                       >
-                        ← Back to Sign In
+                        {t("account:auth.backArrow")}
                       </Text>
                     </Row>
                   </Pressable>

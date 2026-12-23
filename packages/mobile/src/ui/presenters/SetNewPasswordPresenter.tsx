@@ -5,6 +5,7 @@ import { View } from "@tamagui/core";
 import Animated, { FadeIn } from "react-native-reanimated";
 import { Text, Input, Button, Column } from "@/ui/components";
 import { useStaggeredEntry } from "@/ui/hooks/useStaggeredEntry";
+import { useT } from "@/ui/hooks/useT";
 
 type SetNewPasswordPresenterProps = {
   password: string;
@@ -33,6 +34,7 @@ export function SetNewPasswordPresenter({
   error,
   isSuccess,
 }: SetNewPasswordPresenterProps) {
+  const t = useT();
   const insets = useSafeAreaInsets();
   const headerStyle = useStaggeredEntry(0);
   const formStyle = useStaggeredEntry(1);
@@ -54,12 +56,12 @@ export function SetNewPasswordPresenter({
           <Animated.View style={headerStyle}>
             <View alignItems="center" marginBottom={40}>
               <Text variant="h2" align="center" testID="screen-title">
-                Set a New Password
+                {t("account:auth.setNew")}
               </Text>
               <Text variant="bodySmall" muted align="center" marginTop="$sm">
                 {isSuccess
-                  ? "Password updated — signing you in"
-                  : "Choose a new password for your account"}
+                  ? t("account:auth.updated")
+                  : t("account:auth.chooseNew")}
               </Text>
             </View>
           </Animated.View>
@@ -91,8 +93,8 @@ export function SetNewPasswordPresenter({
           <Animated.View style={formStyle}>
             <Column gap="base">
               <Input
-                label="New password"
-                placeholder="Enter a new password"
+                label={t("account:auth.newPassword")}
+                placeholder={t("account:auth.enterNew")}
                 value={password}
                 onChangeText={onPasswordChange}
                 secureTextEntry
@@ -103,8 +105,8 @@ export function SetNewPasswordPresenter({
                 testID="password"
               />
               <Input
-                label="Confirm password"
-                placeholder="Re-enter your new password"
+                label={t("account:auth.confirmPassword")}
+                placeholder={t("account:auth.reenterNew")}
                 value={confirmPassword}
                 onChangeText={onConfirmPasswordChange}
                 secureTextEntry
@@ -114,12 +116,12 @@ export function SetNewPasswordPresenter({
                 autoComplete="password-new"
                 error={
                   confirmPassword.length > 0 && password !== confirmPassword
-                    ? "Passwords do not match"
+                    ? t("account:auth.passwordsDiffer")
                     : undefined
                 }
                 helperText={
                   confirmPassword.length > 0 && password === confirmPassword
-                    ? "Passwords match"
+                    ? t("account:auth.passwordsMatch")
                     : undefined
                 }
                 testID="confirm-password"
@@ -131,7 +133,11 @@ export function SetNewPasswordPresenter({
 
           <Animated.View style={ctaStyle}>
             <Button
-              label={isLoading ? "Saving..." : "Save Password"}
+              label={
+                isLoading
+                  ? t("account:auth.saving")
+                  : t("account:auth.savePassword")
+              }
               onPress={onSubmit}
               isLoading={isLoading}
               isDisabled={isLoading}

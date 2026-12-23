@@ -30,6 +30,7 @@ import { isAutoResolvableSyncEntry } from "@/domain/ports/sync.types";
 import { fail, ok, type Result, type ValidationError } from "@/shared/errors";
 import { isIsoDateString } from "@/shared/utils/date";
 import { stripSupersededTemplatePreferences } from "./template-preference-queue";
+import { t } from "@persistence/i18n";
 
 /** The subset of profile fields the Edit Profile screen can patch. */
 export type UpdateProfileInput = Partial<
@@ -71,7 +72,7 @@ export function updateProfileCommand(
       return fail({
         kind: "validation",
         fields: {
-          dateOfBirth: "Enter a valid date in YYYY-MM-DD format.",
+          dateOfBirth: t("account:profile.error.date"),
         },
       });
     }
@@ -81,7 +82,7 @@ export function updateProfileCommand(
     if (input.fullName.trim().length === 0) {
       return fail({
         kind: "validation",
-        fields: { fullName: "Name cannot be empty." },
+        fields: { fullName: t("account:profile.error.name") },
       });
     }
   }
@@ -96,7 +97,7 @@ export function updateProfileCommand(
     ) {
       return fail({
         kind: "validation",
-        fields: { heightCm: "Enter a height between 50cm and 272cm." },
+        fields: { heightCm: t("account:profile.error.height") },
       });
     }
   }
