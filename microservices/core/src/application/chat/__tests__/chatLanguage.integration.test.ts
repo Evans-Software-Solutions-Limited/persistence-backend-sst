@@ -239,8 +239,9 @@ function render(template: string, context: unknown): string {
     text = text.replace(innermost, (_all, path: string, yes, no) =>
       at(path) ? yes : no,
     );
-  return text.replace(/\{\{\s*(?:truncate )?([\w.]+)[^}]*\}\}/g, (_all, path) =>
-    String(at(path) ?? ""),
+  return text.replace(
+    /\{\{\s*(?:truncate )?([\w.]+)[^}]*\}\}/g,
+    (_all, path) => (at(path) as string | undefined) ?? "",
   );
 }
 const alertOf = (type: "apn" | "firebase") => {
