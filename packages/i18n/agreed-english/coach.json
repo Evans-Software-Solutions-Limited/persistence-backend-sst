@@ -228,5 +228,7 @@
   "Front photo, {}": "PER-246: the same words on screen, joined from other pieces before or now.",
   "Side photo, {}": "PER-246: the same words on screen, joined from other pieces before or now.",
   "Back photo, {}": "PER-246: the same words on screen, joined from other pieces before or now.",
-  "Replacing {} with:": "PER-246: the same words on screen, joined from other pieces before or now."
+  "Replacing {} with:": "PER-246: the same words on screen, joined from other pieces before or now.",
+  "Weight · {}": "PER-246: the same words on screen, joined from other pieces before or now.",
+  "A workout": "PER-246: the same words on screen, from coachClientSections.service.ts, which was never on the unconverted list."
 }
