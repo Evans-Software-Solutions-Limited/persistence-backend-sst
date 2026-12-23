@@ -255,7 +255,7 @@
     "key": "Dumbbell Side Bend",
     "name": "Seitbeugen mit Kurzhantel",
     "description": "Das Seitbeugen mit Kurzhantel ist eine Übung für die schrägen Bauchmuskeln. Du stehst mit einer Kurzhantel in einer Hand, beugst den Oberkörper seitlich zum Gewicht hin und richtest dich wieder auf. Meist wird die Übung mit mittleren bis hohen Wiederholungszahlen gemacht, entweder erst eine Seite und dann die andere oder im Wechsel.",
-    "instructions": "Stell dich schulterbreit hin und halte eine Kurzhantel in einer Hand. Beug den Oberkörper seitlich zum Gewicht hin, die Arme bleiben gestreckt und der Rumpf angespannt. Geh so weit nach unten, bis du eine Dehnung in den schrägen Bauchmuskeln spürst, und richte dich dann wieder auf. Nimm die Kurzhantel in die andere Hand und wiederhole die Übung auf der anderen Seite.",
+    "instructions": "Stell dich schulterbreit hin und halte eine Kurzhantel in einer Hand. Beug den Oberkörper seitlich zum Gewicht hin, die Arme bleiben gestreckt und der Rumpf angespannt. Geh so weit nach unten, dass du eine Dehnung in den schrägen Bauchmuskeln spürst, und richte dich dann wieder auf. Nimm die Kurzhantel in die andere Hand und wiederhole die Übung auf der anderen Seite.",
     "accessibility_modifications": null,
     "source_hash": "174d637e322dabfc9e6bacadd29cb6bd11f4c68eda766054325df448d3b32a05",
     "status": "machine"
@@ -3252,7 +3252,7 @@
     "key": "Holman Straight Plank with Alternating Diagonal Sit-Back",
     "name": "Holman Hoher Plank mit diagonalem Sit-Back im Wechsel",
     "description": "Beginn im hohen Plank mit gestreckten Armen, die Hände unter den Schultern und die Füße hüftbreit. Der Körper bildet vom Kopf bis zu den Fersen eine gerade Linie. Spann die Bauchmuskeln an und halte die Hüfte waagerecht. Schieb die Hüfte diagonal nach hinten zur rechten Ferse und beug dabei leicht die Knie, während Rumpf und Schultern unter Spannung bleiben. Geh dann zurück in den Plank. Schieb die Hüfte nun diagonal zur linken Ferse und geh wieder in den Plank. Wechsle weiter die Seiten und beweg dich kontrolliert, ohne dass der untere Rücken durchhängt oder sich die Hüfte zu stark dreht.",
-    "instructions": "Beginn im hohen Plank mit gestreckten Armen, die Hände unter den Schultern und die Füße hüftbreit. Spann die Bauchmuskeln an und halte die Hüfte waagerecht. Schieb die Hüfte diagonal nach hinten zu einer Seite und beug dabei leicht die Knie. Geh dann zurück in den Plank und wiederhole die Bewegung zur anderen Seite. Wechsle die Seiten kontrolliert ab und halte Rumpf und Schultern unter Spannung.",
+    "instructions": "Beginn im hohen Plank mit gestreckten Armen, die Hände unter den Schultern und die Füße hüftbreit. Spann die Bauchmuskeln an und halte die Hüfte waagerecht. Schieb die Hüfte diagonal nach hinten zu einer Seite und beug dabei leicht die Knie. Geh dann zurück in den Plank und wiederhole die Bewegung zur anderen Seite. Wechsle die Seiten kontrolliert und halte Rumpf und Schultern unter Spannung.",
     "accessibility_modifications": null,
     "source_hash": "9882399a8f993c2ec2a2725d51dfa334c15dbfcdf7ab9cfdd571cb8a481361e6",
     "status": "machine"
@@ -5115,7 +5115,7 @@
     "key": "Drag Curl",
     "name": "Drag Curl",
     "description": "Der Drag Curl ist eine Curl-Variante mit der Langhantel für den Bizeps. Du ziehst die Stange dabei dicht am Oberkörper entlang nach oben. So arbeitet die vordere Schulter möglichst wenig mit und die Beugung im Ellbogen steht im Vordergrund. Im Oberkörper- oder Armtraining macht man meist 8–15 Wiederholungen pro Satz.",
-    "instructions": "Stell dich schulterbreit hin und halte eine Langhantel so, dass die Handflächen nach vorn zeigen. Lass die Stange nah am Körper und die Ellbogen an den Seiten. Zieh die Stange dicht am Oberkörper entlang nach oben und beug die Arme, bis du eine angenehme Höhe erreichst. Senk die Stange zurück in die Ausgangsposition und kontrollier dabei die ganze Bewegung.",
+    "instructions": "Stell dich schulterbreit hin und halte eine Langhantel so, dass die Handflächen nach vorn zeigen. Lass die Stange nah am Körper und die Ellbogen seitlich am Rumpf. Zieh die Stange dicht am Oberkörper entlang nach oben und beug die Arme, bis du eine angenehme Höhe erreichst. Senk die Stange zurück in die Ausgangsposition und kontrollier dabei die ganze Bewegung.",
     "accessibility_modifications": null,
     "source_hash": "c60e15834203fc41c37ecc20c1ff2a46263338b3e553d656fce820f2e3062950",
     "status": "machine"
@@ -7824,7 +7824,7 @@
     "key": "Incline Dumbbell Flyes",
     "name": "Kurzhantel-Fliegende auf der Schrägbank",
     "description": "Eine Isolationsübung für die Brust auf der Schrägbank. Du führst die Kurzhanteln kontrolliert in einem weiten Bogen und betonst so die obere Brust. Für Hypertrophie arbeitest du mit leichteren Gewichten und höheren Wiederholungszahlen.",
-    "instructions": "Setz dich auf eine Schrägbank, die Füße stehen flach auf dem Boden. Halte in jeder Hand eine Kurzhantel, die Arme sind gestreckt und die Handflächen zeigen zueinander. Heb die Kurzhanteln in einem weiten Bogen zur Seite, bis die Arme auf Schulterhöhe sind, und senk sie dann zurück in die Ausgangsposition. Halte den Rumpf angespannt und kontrollier die Bewegung während der ganzen Übung.",
+    "instructions": "Setz dich auf eine Schrägbank, die Füße stehen flach auf dem Boden. Halte in jeder Hand eine Kurzhantel, die Arme sind gestreckt und die Handflächen zeigen zueinander. Heb die Kurzhanteln in einem weiten Bogen zur Seite, bis die Arme auf Schulterhöhe sind, und senk die Kurzhanteln dann zurück in die Ausgangsposition. Halte den Rumpf angespannt und kontrollier die Bewegung während der ganzen Übung.",
     "accessibility_modifications": null,
     "source_hash": "9c632eacc4ce65d6261f7bbcc594106a664f238458f5a795d2b32bd128ec3c19",
     "status": "machine"
@@ -8948,7 +8948,7 @@
   {
     "key": "HM Kick-Back",
     "name": "HM Kickback",
-    "description": "Streck im Vierfüßlerstand ein Bein gerade nach hinten und leicht nach oben, indem du das Gesäß anspannst, und führ es dann kontrolliert zurück. Wechsle die Seiten ab, um das Gesäß zu trainieren. Der Rumpf bleibt dabei angespannt und der untere Rücken stabil.",
+    "description": "Streck im Vierfüßlerstand ein Bein gerade nach hinten und leicht nach oben, indem du das Gesäß anspannst, und führ es dann kontrolliert zurück. Wechsle die Seiten, um das Gesäß zu trainieren. Der Rumpf bleibt dabei angespannt und der untere Rücken stabil.",
     "instructions": "Beginn im Vierfüßlerstand, der Rumpf ist angespannt und der untere Rücken stabil. Heb ein Bein gerade nach hinten und leicht nach oben, indem du das Gesäß anspannst. Senk das Bein kontrolliert wieder ab und wechsle dann zur anderen Seite. Beweg dich langsam und bewusst, um das Gesäß wirksam zu trainieren.",
     "accessibility_modifications": null,
     "source_hash": "f04c46c1de8b5ea73f5abec2c7b0f28a3081b2cc23f5c414c6d8f339d4332815",
@@ -9065,8 +9065,8 @@
   {
     "key": "Holman Butt Tap to Jump-Forward-Jump-Back",
     "name": "Holman Gesäßtippen zum Sprung vor und zurück",
-    "description": "Beug dich aus dem Stand in der Hüfte vor und tipp mit den Händen ans Gesäß, während du in eine halbe Kniebeuge gehst. Spring dann explosiv nach vorn, lande weich und spring sofort zurück zum Ausgangspunkt. Halte durchgehend den Rumpf angespannt und lande kontrolliert. So trainierst du Gesäß und Beine und verbesserst Explosivkraft und Koordination.",
-    "instructions": "Stell dich schulterbreit hin. Beug dich aus der Hüfte vor, geh in eine halbe Kniebeuge und tipp dabei mit den Händen ans Gesäß. Spring explosiv nach vorn und lande weich auf den Fußballen. Spring sofort zurück zum Ausgangspunkt, halte durchgehend den Rumpf angespannt und lande kontrolliert.",
+    "description": "Beug dich aus dem Stand in der Hüfte vor und tipp mit den Händen ans Gesäß, während du in eine Teilkniebeuge gehst. Spring dann explosiv nach vorn, lande weich und spring sofort zurück zum Ausgangspunkt. Halte durchgehend den Rumpf angespannt und lande kontrolliert. So trainierst du Gesäß und Beine und verbesserst Explosivkraft und Koordination.",
+    "instructions": "Stell dich schulterbreit hin. Beug dich aus der Hüfte vor, geh in eine Teilkniebeuge und tipp dabei mit den Händen ans Gesäß. Spring explosiv nach vorn und lande weich auf den Fußballen. Spring sofort zurück zum Ausgangspunkt, halte durchgehend den Rumpf angespannt und lande kontrolliert.",
     "accessibility_modifications": null,
     "source_hash": "0ead12e38b02a2e16886bd6aad86d5ef95b13cad8a3d5ad3ed7af94511511a30",
     "status": "machine"
@@ -9597,7 +9597,7 @@
     "key": "30 Legs Dumbbell Stiff-Legged Deadlift",
     "name": "30 Legs Kreuzheben mit gestreckten Beinen und Kurzhanteln",
     "description": "Stell dich hüftbreit hin und halte in jeder Hand eine Kurzhantel vor den Oberschenkeln. Beug die Knie nur leicht, beug dich aus der Hüfte vor und senk die Kurzhanteln in Richtung Schienbeine. Der Rücken bleibt flach und der Rumpf angespannt. Senk die Gewichte, bis du eine starke Dehnung in den Beinbeugern spürst, ohne den Rücken rund zu machen. Schieb dann die Hüfte nach vorn, richte dich wieder auf und spann oben das Gesäß an.",
-    "instructions": "Stell dich hüftbreit hin und halte in jeder Hand eine Kurzhantel. Beug dich mit leicht gebeugten Knien aus der Hüfte vor und senk die Kurzhanteln in Richtung Schienbeine. Halte den Rücken flach und den Rumpf angespannt und geh so weit nach unten, bis du eine Dehnung in den Beinbeugern spürst. Schieb die Hüfte nach vorn, richte dich wieder auf und spann oben das Gesäß an.",
+    "instructions": "Stell dich hüftbreit hin und halte in jeder Hand eine Kurzhantel. Beug dich mit leicht gebeugten Knien aus der Hüfte vor und senk die Kurzhanteln in Richtung Schienbeine. Halte den Rücken flach und den Rumpf angespannt und geh so weit nach unten, dass du eine Dehnung in den Beinbeugern spürst. Schieb die Hüfte nach vorn, richte dich wieder auf und spann oben das Gesäß an.",
     "accessibility_modifications": null,
     "source_hash": "3ff9ac76e41d464423165f2c1538d133d0568faa1c12c7ecfa728338da468223",
     "status": "machine"
@@ -10380,7 +10380,7 @@
     "key": "MetaBurn Bent-Over Row to Rear-Delt Raise",
     "name": "MetaBurn Rudern vorgebeugt zum Seitheben (hintere Schulter)",
     "description": "Eine Mehrgelenksübung mit Kurzhanteln in vorgebeugter Position. Sie verbindet Rudern für Latissimus und oberen Rücken mit Seitheben, das die hintere Schulter und die stabilisierenden Muskeln im oberen Rücken betont.",
-    "instructions": "Halte die Kurzhanteln, die Handflächen zeigen zum Körper. Beug die Knie leicht und beug dich mit geradem Rücken aus der Hüfte vor. Heb die Kurzhanteln an den Seiten, bis die Ellbogen 90 Grad gebeugt sind, und spann Latissimus und oberen Rücken an. Heb die Kurzhanteln dann zur Seite, bis sie auf Schulterhöhe sind, um die hintere Schulter zu trainieren. Senk die Kurzhanteln in die Ausgangsposition und kontrollier dabei durchgehend die Bewegung.",
+    "instructions": "Halte die Kurzhanteln, die Handflächen zeigen zum Körper. Beug die Knie leicht und beug dich mit geradem Rücken aus der Hüfte vor. Heb die Kurzhanteln seitlich am Körper an, bis die Ellbogen 90 Grad gebeugt sind, und spann Latissimus und oberen Rücken an. Heb die Kurzhanteln dann zur Seite, bis sie auf Schulterhöhe sind, um die hintere Schulter zu trainieren. Senk die Kurzhanteln in die Ausgangsposition und kontrollier dabei durchgehend die Bewegung.",
     "accessibility_modifications": null,
     "source_hash": "9f2aa3df02e42245e408621ce3e909808b8644f0a3ed1b5dddab1a75622871a1",
     "status": "machine"
@@ -11937,7 +11937,7 @@
     "key": "Bent-Over Dumbbell Row",
     "name": "Rudern vorgebeugt mit Kurzhanteln",
     "description": "Eine Kraftübung, bei der du dich aus der Hüfte vorbeugst und Kurzhanteln zum Oberkörper ziehst. Sie trainiert die Rückenmuskeln, besonders den mittleren Rücken und den Latissimus.",
-    "instructions": "Halte Kurzhanteln so, dass die Handflächen zum Körper zeigen. Beug dich mit geradem Rücken aus der Hüfte vor und beug die Knie leicht. Zieh die Kurzhanteln an den Seiten zum Oberkörper, die Ellbogen bleiben nah am Körper. Senk die Kurzhanteln zurück in die Ausgangsposition und kontrollier dabei die ganze Bewegung.",
+    "instructions": "Halte Kurzhanteln so, dass die Handflächen zum Körper zeigen. Beug dich mit geradem Rücken aus der Hüfte vor und beug die Knie leicht. Zieh die Kurzhanteln seitlich zum Oberkörper hoch, die Ellbogen bleiben nah am Körper. Senk die Kurzhanteln zurück in die Ausgangsposition und kontrollier dabei die ganze Bewegung.",
     "accessibility_modifications": null,
     "source_hash": "afab61bafb1eb43b8361014a84ca3428bd48f4d3906a3a3e755b9868b6ce81c4",
     "status": "machine"
@@ -13160,8 +13160,8 @@
   {
     "key": "Power Snatch from Blocks",
     "name": "Power Snatch von Blöcken",
-    "description": "Die Blöcke stehen knapp über oder unter Kniehöhe. Zieh die Stange explosiv nach oben, indem du dich aus den Beinen abdrückst und Hüfte, Knie und Sprunggelenke streckst. Wenn die Stange steigt, zieh die Schultern hoch und zieh dich unter die Stange. Fang sie mit gestreckten Armen über Kopf in einer halben Kniebeuge ab und steh dann ganz auf. Diese Variante verkürzt den Zugweg und betont Schnelligkeit und Kraft aus der mittleren Position.",
-    "instructions": "Stell dich hinter die Langhantel, die auf Kniehöhe auf Blöcken liegt. Drück dich aus den Beinen ab und zieh die Stange explosiv nach oben, streck dabei Hüfte, Knie und Sprunggelenke. Wenn die Stange steigt, zieh die Schultern hoch, zieh dich unter die Stange und fang sie mit gestreckten Armen in einer halben Kniebeuge ab. Steh ganz auf und bring die Stange in eine sichere Position über Kopf.",
+    "description": "Die Blöcke stehen knapp über oder unter Kniehöhe. Zieh die Stange explosiv nach oben, indem du dich aus den Beinen abdrückst und Hüfte, Knie und Sprunggelenke streckst. Wenn die Stange steigt, zieh die Schultern hoch und zieh dich unter die Stange. Fang sie mit gestreckten Armen über Kopf in einer Teilkniebeuge ab und steh dann ganz auf. Diese Variante verkürzt den Zugweg und betont Schnelligkeit und Kraft aus der mittleren Position.",
+    "instructions": "Stell dich hinter die Langhantel, die auf Kniehöhe auf Blöcken liegt. Drück dich aus den Beinen ab und zieh die Stange explosiv nach oben, streck dabei Hüfte, Knie und Sprunggelenke. Wenn die Stange steigt, zieh die Schultern hoch, zieh dich unter die Stange und fang sie mit gestreckten Armen in einer Teilkniebeuge ab. Steh ganz auf und bring die Stange in eine sichere Position über Kopf.",
     "accessibility_modifications": null,
     "source_hash": "ccedcac5fc0776912cf57ccfb86a41f7d654bc44881dc58b5ff2f6dc11fceb73",
     "status": "machine"
@@ -13439,8 +13439,8 @@
   {
     "key": "Single-Leg Romanian Deadlift",
     "name": "Rumänisches Kreuzheben einbeinig",
-    "description": "Stell dich aufrecht hin, halte eine Kettlebell in einer Hand und balancier auf dem gegenüberliegenden Bein. Das Knie des Standbeins ist leicht gebeugt. Beug dich aus der Hüfte vor und senk die Kettlebell Richtung Boden, während sich das freie Bein gerade nach hinten streckt. Halte den Rücken gerade und den Rumpf angespannt. Geh so tief, bis du eine deutliche Dehnung in den Beinbeugern spürst. Drück dich dann über die Ferse zurück in den Stand und halte die ganze Zeit die Balance.",
-    "instructions": "Stell dich aufrecht auf ein Bein und halte eine Kettlebell in der gegenüberliegenden Hand. Beug dich aus der Hüfte vor, der Rücken bleibt gerade und der Rumpf angespannt. Senk die Kettlebell Richtung Boden, während sich das freie Bein gerade nach hinten streckt. Geh so tief, bis du eine Dehnung in den Beinbeugern spürst, und drück dich dann über die Ferse zurück in den Stand. Halte während der ganzen Bewegung die Balance.",
+    "description": "Stell dich aufrecht hin, halte eine Kettlebell in einer Hand und balancier auf dem gegenüberliegenden Bein. Das Knie des Standbeins ist leicht gebeugt. Beug dich aus der Hüfte vor und senk die Kettlebell Richtung Boden, während sich das freie Bein gerade nach hinten streckt. Halte den Rücken gerade und den Rumpf angespannt. Geh so tief, dass du eine deutliche Dehnung in den Beinbeugern spürst. Drück dich dann über die Ferse zurück in den Stand und halte die ganze Zeit die Balance.",
+    "instructions": "Stell dich aufrecht auf ein Bein und halte eine Kettlebell in der gegenüberliegenden Hand. Beug dich aus der Hüfte vor, der Rücken bleibt gerade und der Rumpf angespannt. Senk die Kettlebell Richtung Boden, während sich das freie Bein gerade nach hinten streckt. Geh so tief, dass du eine Dehnung in den Beinbeugern spürst, und drück dich dann über die Ferse zurück in den Stand. Halte während der ganzen Bewegung die Balance.",
     "accessibility_modifications": null,
     "source_hash": "550b45bfa1e7bd717cb32099ff6a61dc026b0c93f44232b8e28151fd7d1da201",
     "status": "machine"
@@ -14123,8 +14123,8 @@
   {
     "key": "Dumbbell Jump Squat with Rotation",
     "name": "Sprungkniebeuge mit Kurzhanteln und Rotation",
-    "description": "Eine explosive Übung für den Unterkörper. Du hältst Kurzhanteln an den Seiten, machst eine Sprungkniebeuge und drehst dich in der Luft um 90 Grad. Dann landest du weich und gehst sofort in die nächste Kniebeuge. Üblich sind leichte Gewichte und höhere Wiederholungszahlen, um Schnellkraft, Kondition und Kontrolle bei Drehungen aufzubauen.",
-    "instructions": "Halte Kurzhanteln an den Seiten und stell dich schulterbreit hin. Geh in die Kniebeuge, spring dann explosiv nach oben und dreh dich in der Luft um 90 Grad. Lande weich auf den Fußballen, federe den Aufprall ab und geh sofort in die nächste Kniebeuge. Wiederhole die Bewegung und wechsle bei jeder Wiederholung die Drehrichtung.",
+    "description": "Eine explosive Übung für den Unterkörper. Du hältst Kurzhanteln seitlich am Körper, machst eine Sprungkniebeuge und drehst dich in der Luft um 90 Grad. Dann landest du weich und gehst sofort in die nächste Kniebeuge. Üblich sind leichte Gewichte und höhere Wiederholungszahlen, um Schnellkraft, Kondition und Kontrolle bei Drehungen aufzubauen.",
+    "instructions": "Halte Kurzhanteln seitlich am Körper und stell dich schulterbreit hin. Geh in die Kniebeuge, spring dann explosiv nach oben und dreh dich in der Luft um 90 Grad. Lande weich auf den Fußballen, federe den Aufprall ab und geh sofort in die nächste Kniebeuge. Wiederhole die Bewegung und wechsle bei jeder Wiederholung die Drehrichtung.",
     "accessibility_modifications": null,
     "source_hash": "c63e5ca5bf81e9aae530206cd85928c32906c2060fa95b90664bd8041356a72a",
     "status": "machine"
@@ -15401,8 +15401,8 @@
   {
     "key": "Star Jump",
     "name": "Sternsprung",
-    "description": "Du stehst mit geschlossenen Füßen, die Arme sind neben dem Körper. Geh in eine halbe Kniebeuge und spring dann explosiv nach oben. Spreiz dabei die Beine weit und streck die Arme nach außen, sodass dein Körper einen Stern bildet. Lande weich mit leicht gebeugten Knien und geh zurück in die Ausgangsposition, bevor du die Übung wiederholst.",
-    "instructions": "Stell dich mit geschlossenen Füßen hin, die Arme sind neben dem Körper. Geh in eine halbe Kniebeuge und spring dann explosiv nach oben. Spreiz dabei die Beine und streck die Arme, sodass dein Körper einen Stern bildet. Lande weich mit leicht gebeugten Knien, um den Aufprall abzufedern. Geh zurück in die Ausgangsposition, bevor du die Übung wiederholst.",
+    "description": "Du stehst mit geschlossenen Füßen, die Arme sind neben dem Körper. Geh in eine Teilkniebeuge und spring dann explosiv nach oben. Spreiz dabei die Beine weit und streck die Arme nach außen, sodass dein Körper einen Stern bildet. Lande weich mit leicht gebeugten Knien und geh zurück in die Ausgangsposition, bevor du die Übung wiederholst.",
+    "instructions": "Stell dich mit geschlossenen Füßen hin, die Arme sind neben dem Körper. Geh in eine Teilkniebeuge und spring dann explosiv nach oben. Spreiz dabei die Beine und streck die Arme, sodass dein Körper einen Stern bildet. Lande weich mit leicht gebeugten Knien, um den Aufprall abzufedern. Geh zurück in die Ausgangsposition, bevor du die Übung wiederholst.",
     "accessibility_modifications": null,
     "source_hash": "9c735589193ab024e62d16f9e4b7c8a012ec38479682ad22372d9811ae39c71b",
     "status": "machine"
@@ -16139,8 +16139,8 @@
   {
     "key": "Holman Quick Feet to Quad Touch Jump",
     "name": "Holman Schnelle Füße zum Sprung mit Oberschenkelberührung",
-    "description": "Lauf aus einer sportlichen Grundstellung mit schnellen Füßen eine festgelegte Anzahl Schritte auf der Stelle. Geh dann in eine halbe Kniebeuge und berühr mit beiden Händen die Oberschenkel, bevor du explosiv gerade nach oben springst. Lande weich, geh zurück zu den schnellen Füßen und wiederhole den Ablauf für die gewünschte Zeit oder Wiederholungszahl.",
-    "instructions": "Beginn in einer sportlichen Grundstellung, die Füße schulterbreit auseinander. Lauf mit schnellen Füßen eine festgelegte Anzahl Schritte auf der Stelle, die Knie bleiben leicht gebeugt. Geh in eine halbe Kniebeuge, berühr mit beiden Händen die Oberschenkel, spring dann explosiv gerade nach oben und lande weich auf den Fußballen. Wiederhole den Ablauf mit schnellen Füßen und Sprungkniebeuge im Wechsel.",
+    "description": "Lauf aus einer sportlichen Grundstellung mit schnellen Füßen eine festgelegte Anzahl Schritte auf der Stelle. Geh dann in eine Teilkniebeuge und berühr mit beiden Händen die Oberschenkel, bevor du explosiv gerade nach oben springst. Lande weich, geh zurück zu den schnellen Füßen und wiederhole den Ablauf für die gewünschte Zeit oder Wiederholungszahl.",
+    "instructions": "Beginn in einer sportlichen Grundstellung, die Füße schulterbreit auseinander. Lauf mit schnellen Füßen eine festgelegte Anzahl Schritte auf der Stelle, die Knie bleiben leicht gebeugt. Geh in eine Teilkniebeuge, berühr mit beiden Händen die Oberschenkel, spring dann explosiv gerade nach oben und lande weich auf den Fußballen. Wiederhole den Ablauf mit schnellen Füßen und Sprungkniebeuge im Wechsel.",
     "accessibility_modifications": null,
     "source_hash": "a3de7290626ec52bf8b8fd23155e961fba146700175b02881f0b8c7b37078916",
     "status": "machine"
@@ -16787,8 +16787,8 @@
   {
     "key": "Vertical Jump",
     "name": "Vertikalsprung",
-    "description": "Der Vertikalsprung ist eine explosive Übung für den Unterkörper, mit der du die Schnellkraft von Hüfte und Beinen entwickeln und messen kannst. Aus dem Stand gehst du schnell in eine halbe Kniebeuge, drückst dich dann aus Hüfte, Knien und Sprunggelenken ab und springst so hoch wie möglich. Du landest weich und kontrolliert.",
-    "instructions": "Stell dich schulterbreit hin. Geh schnell in eine halbe Kniebeuge, das Gewicht bleibt auf den Fersen. Drück dich explosiv aus Hüfte, Knien und Sprunggelenken ab und spring so hoch wie möglich. Lande weich auf den Fußballen und feder den Aufprall mit gebeugten Knien ab.",
+    "description": "Der Vertikalsprung ist eine explosive Übung für den Unterkörper, mit der du die Schnellkraft von Hüfte und Beinen entwickeln und messen kannst. Aus dem Stand gehst du schnell in eine Teilkniebeuge, drückst dich dann aus Hüfte, Knien und Sprunggelenken ab und springst so hoch wie möglich. Du landest weich und kontrolliert.",
+    "instructions": "Stell dich schulterbreit hin. Geh schnell in eine Teilkniebeuge, das Gewicht bleibt auf den Fersen. Drück dich explosiv aus Hüfte, Knien und Sprunggelenken ab und spring so hoch wie möglich. Lande weich auf den Fußballen und feder den Aufprall mit gebeugten Knien ab.",
     "accessibility_modifications": null,
     "source_hash": "2150284ea02cec25e9a275364d92c9f913262112ee435a44c598dcdf6ba5977f",
     "status": "machine"
@@ -17949,7 +17949,7 @@
     "key": "Dumbbell External Shoulder Rotation",
     "name": "Außenrotation der Schulter mit Kurzhanteln",
     "description": "Eine Übung mit leichten Kurzhanteln für die Rotatorenmanschette und die Schulterstabilisatoren. Vor dem Schulter- oder Brusttraining mit Drückübungen dient die Übung häufig zum Aufwärmen oder zur Vorbeugung von Verletzungen.",
-    "instructions": "Halte in jeder Hand eine leichte Kurzhantel, die Arme sind an den Seiten und die Handflächen zeigen zu den Oberschenkeln. Beug die Ellbogen auf 90 Grad, die Oberarme bleiben ruhig und nur die Unterarme drehen sich. Dreh die Kurzhanteln kontrolliert nach außen, bis die Handflächen nach vorn zeigen. Geh langsam zurück in die Ausgangsposition und zieh dabei die Schulterblätter zusammen.",
+    "instructions": "Halte in jeder Hand eine leichte Kurzhantel, die Arme sind seitlich am Körper und die Handflächen zeigen zu den Oberschenkeln. Beug die Ellbogen auf 90 Grad, die Oberarme bleiben ruhig und nur die Unterarme drehen sich. Dreh die Kurzhanteln kontrolliert nach außen, bis die Handflächen nach vorn zeigen. Geh langsam zurück in die Ausgangsposition und zieh dabei die Schulterblätter zusammen.",
     "accessibility_modifications": null,
     "source_hash": "e8cea6d66e00c86290a044b0b9ddda678c215c42a5b96b01a3fd48f027e6dc3b",
     "status": "machine"

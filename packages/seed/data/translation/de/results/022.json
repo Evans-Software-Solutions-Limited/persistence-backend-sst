@@ -54,8 +54,8 @@
     {
       "key": "Vertical Jump",
       "name": "Vertikalsprung",
-      "description": "Der Vertikalsprung ist eine explosive Übung für den Unterkörper, mit der du die Schnellkraft von Hüfte und Beinen entwickeln und messen kannst. Aus dem Stand gehst du schnell in eine halbe Kniebeuge, drückst dich dann aus Hüfte, Knien und Sprunggelenken ab und springst so hoch wie möglich. Du landest weich und kontrolliert.",
-      "instructions": "Stell dich schulterbreit hin. Geh schnell in eine halbe Kniebeuge, das Gewicht bleibt auf den Fersen. Drück dich explosiv aus Hüfte, Knien und Sprunggelenken ab und spring so hoch wie möglich. Lande weich auf den Fußballen und feder den Aufprall mit gebeugten Knien ab.",
+      "description": "Der Vertikalsprung ist eine explosive Übung für den Unterkörper, mit der du die Schnellkraft von Hüfte und Beinen entwickeln und messen kannst. Aus dem Stand gehst du schnell in eine Teilkniebeuge, drückst dich dann aus Hüfte, Knien und Sprunggelenken ab und springst so hoch wie möglich. Du landest weich und kontrolliert.",
+      "instructions": "Stell dich schulterbreit hin. Geh schnell in eine Teilkniebeuge, das Gewicht bleibt auf den Fersen. Drück dich explosiv aus Hüfte, Knien und Sprunggelenken ab und spring so hoch wie möglich. Lande weich auf den Fußballen und feder den Aufprall mit gebeugten Knien ab.",
       "accessibility_modifications": null,
       "source_hash": "2150284ea02cec25e9a275364d92c9f913262112ee435a44c598dcdf6ba5977f",
       "second_pass": true

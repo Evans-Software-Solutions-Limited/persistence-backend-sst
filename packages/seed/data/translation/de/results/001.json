@@ -232,8 +232,8 @@
     {
       "key": "Holman Butt Tap to Jump-Forward-Jump-Back",
       "name": "Holman Gesäßtippen zum Sprung vor und zurück",
-      "description": "Beug dich aus dem Stand in der Hüfte vor und tipp mit den Händen ans Gesäß, während du in eine halbe Kniebeuge gehst. Spring dann explosiv nach vorn, lande weich und spring sofort zurück zum Ausgangspunkt. Halte durchgehend den Rumpf angespannt und lande kontrolliert. So trainierst du Gesäß und Beine und verbesserst Explosivkraft und Koordination.",
-      "instructions": "Stell dich schulterbreit hin. Beug dich aus der Hüfte vor, geh in eine halbe Kniebeuge und tipp dabei mit den Händen ans Gesäß. Spring explosiv nach vorn und lande weich auf den Fußballen. Spring sofort zurück zum Ausgangspunkt, halte durchgehend den Rumpf angespannt und lande kontrolliert.",
+      "description": "Beug dich aus dem Stand in der Hüfte vor und tipp mit den Händen ans Gesäß, während du in eine Teilkniebeuge gehst. Spring dann explosiv nach vorn, lande weich und spring sofort zurück zum Ausgangspunkt. Halte durchgehend den Rumpf angespannt und lande kontrolliert. So trainierst du Gesäß und Beine und verbesserst Explosivkraft und Koordination.",
+      "instructions": "Stell dich schulterbreit hin. Beug dich aus der Hüfte vor, geh in eine Teilkniebeuge und tipp dabei mit den Händen ans Gesäß. Spring explosiv nach vorn und lande weich auf den Fußballen. Spring sofort zurück zum Ausgangspunkt, halte durchgehend den Rumpf angespannt und lande kontrolliert.",
       "accessibility_modifications": null,
       "source_hash": "0ead12e38b02a2e16886bd6aad86d5ef95b13cad8a3d5ad3ed7af94511511a30",
       "second_pass": true
@@ -268,7 +268,7 @@
     {
       "key": "HM Kick-Back",
       "name": "HM Kickback",
-      "description": "Streck im Vierfüßlerstand ein Bein gerade nach hinten und leicht nach oben, indem du das Gesäß anspannst, und führ es dann kontrolliert zurück. Wechsle die Seiten ab, um das Gesäß zu trainieren. Der Rumpf bleibt dabei angespannt und der untere Rücken stabil.",
+      "description": "Streck im Vierfüßlerstand ein Bein gerade nach hinten und leicht nach oben, indem du das Gesäß anspannst, und führ es dann kontrolliert zurück. Wechsle die Seiten, um das Gesäß zu trainieren. Der Rumpf bleibt dabei angespannt und der untere Rücken stabil.",
       "instructions": "Beginn im Vierfüßlerstand, der Rumpf ist angespannt und der untere Rücken stabil. Heb ein Bein gerade nach hinten und leicht nach oben, indem du das Gesäß anspannst. Senk das Bein kontrolliert wieder ab und wechsle dann zur anderen Seite. Beweg dich langsam und bewusst, um das Gesäß wirksam zu trainieren.",
       "accessibility_modifications": null,
       "source_hash": "f04c46c1de8b5ea73f5abec2c7b0f28a3081b2cc23f5c414c6d8f339d4332815",
@@ -323,7 +323,7 @@
       "key": "Holman Straight Plank with Alternating Diagonal Sit-Back",
       "name": "Holman Hoher Plank mit diagonalem Sit-Back im Wechsel",
       "description": "Beginn im hohen Plank mit gestreckten Armen, die Hände unter den Schultern und die Füße hüftbreit. Der Körper bildet vom Kopf bis zu den Fersen eine gerade Linie. Spann die Bauchmuskeln an und halte die Hüfte waagerecht. Schieb die Hüfte diagonal nach hinten zur rechten Ferse und beug dabei leicht die Knie, während Rumpf und Schultern unter Spannung bleiben. Geh dann zurück in den Plank. Schieb die Hüfte nun diagonal zur linken Ferse und geh wieder in den Plank. Wechsle weiter die Seiten und beweg dich kontrolliert, ohne dass der untere Rücken durchhängt oder sich die Hüfte zu stark dreht.",
-      "instructions": "Beginn im hohen Plank mit gestreckten Armen, die Hände unter den Schultern und die Füße hüftbreit. Spann die Bauchmuskeln an und halte die Hüfte waagerecht. Schieb die Hüfte diagonal nach hinten zu einer Seite und beug dabei leicht die Knie. Geh dann zurück in den Plank und wiederhole die Bewegung zur anderen Seite. Wechsle die Seiten kontrolliert ab und halte Rumpf und Schultern unter Spannung.",
+      "instructions": "Beginn im hohen Plank mit gestreckten Armen, die Hände unter den Schultern und die Füße hüftbreit. Spann die Bauchmuskeln an und halte die Hüfte waagerecht. Schieb die Hüfte diagonal nach hinten zu einer Seite und beug dabei leicht die Knie. Geh dann zurück in den Plank und wiederhole die Bewegung zur anderen Seite. Wechsle die Seiten kontrolliert und halte Rumpf und Schultern unter Spannung.",
       "accessibility_modifications": null,
       "source_hash": "9882399a8f993c2ec2a2725d51dfa334c15dbfcdf7ab9cfdd571cb8a481361e6",
       "second_pass": true

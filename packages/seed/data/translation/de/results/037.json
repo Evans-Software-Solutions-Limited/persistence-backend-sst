@@ -335,7 +335,7 @@
       "key": "Dumbbell External Shoulder Rotation",
       "name": "Außenrotation der Schulter mit Kurzhanteln",
       "description": "Eine Übung mit leichten Kurzhanteln für die Rotatorenmanschette und die Schulterstabilisatoren. Vor dem Schulter- oder Brusttraining mit Drückübungen dient die Übung häufig zum Aufwärmen oder zur Vorbeugung von Verletzungen.",
-      "instructions": "Halte in jeder Hand eine leichte Kurzhantel, die Arme sind an den Seiten und die Handflächen zeigen zu den Oberschenkeln. Beug die Ellbogen auf 90 Grad, die Oberarme bleiben ruhig und nur die Unterarme drehen sich. Dreh die Kurzhanteln kontrolliert nach außen, bis die Handflächen nach vorn zeigen. Geh langsam zurück in die Ausgangsposition und zieh dabei die Schulterblätter zusammen.",
+      "instructions": "Halte in jeder Hand eine leichte Kurzhantel, die Arme sind seitlich am Körper und die Handflächen zeigen zu den Oberschenkeln. Beug die Ellbogen auf 90 Grad, die Oberarme bleiben ruhig und nur die Unterarme drehen sich. Dreh die Kurzhanteln kontrolliert nach außen, bis die Handflächen nach vorn zeigen. Geh langsam zurück in die Ausgangsposition und zieh dabei die Schulterblätter zusammen.",
       "accessibility_modifications": null,
       "source_hash": "e8cea6d66e00c86290a044b0b9ddda678c215c42a5b96b01a3fd48f027e6dc3b",
       "second_pass": true
@@ -388,8 +388,8 @@
     {
       "key": "Dumbbell Jump Squat with Rotation",
       "name": "Sprungkniebeuge mit Kurzhanteln und Rotation",
-      "description": "Eine explosive Übung für den Unterkörper. Du hältst Kurzhanteln an den Seiten, machst eine Sprungkniebeuge und drehst dich in der Luft um 90 Grad. Dann landest du weich und gehst sofort in die nächste Kniebeuge. Üblich sind leichte Gewichte und höhere Wiederholungszahlen, um Schnellkraft, Kondition und Kontrolle bei Drehungen aufzubauen.",
-      "instructions": "Halte Kurzhanteln an den Seiten und stell dich schulterbreit hin. Geh in die Kniebeuge, spring dann explosiv nach oben und dreh dich in der Luft um 90 Grad. Lande weich auf den Fußballen, federe den Aufprall ab und geh sofort in die nächste Kniebeuge. Wiederhole die Bewegung und wechsle bei jeder Wiederholung die Drehrichtung.",
+      "description": "Eine explosive Übung für den Unterkörper. Du hältst Kurzhanteln seitlich am Körper, machst eine Sprungkniebeuge und drehst dich in der Luft um 90 Grad. Dann landest du weich und gehst sofort in die nächste Kniebeuge. Üblich sind leichte Gewichte und höhere Wiederholungszahlen, um Schnellkraft, Kondition und Kontrolle bei Drehungen aufzubauen.",
+      "instructions": "Halte Kurzhanteln seitlich am Körper und stell dich schulterbreit hin. Geh in die Kniebeuge, spring dann explosiv nach oben und dreh dich in der Luft um 90 Grad. Lande weich auf den Fußballen, federe den Aufprall ab und geh sofort in die nächste Kniebeuge. Wiederhole die Bewegung und wechsle bei jeder Wiederholung die Drehrichtung.",
       "accessibility_modifications": null,
       "source_hash": "c63e5ca5bf81e9aae530206cd85928c32906c2060fa95b90664bd8041356a72a",
       "second_pass": true

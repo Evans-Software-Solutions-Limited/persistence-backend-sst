@@ -86,7 +86,7 @@
       "key": "Dumbbell Side Bend",
       "name": "Seitbeugen mit Kurzhantel",
       "description": "Das Seitbeugen mit Kurzhantel ist eine Übung für die schrägen Bauchmuskeln. Du stehst mit einer Kurzhantel in einer Hand, beugst den Oberkörper seitlich zum Gewicht hin und richtest dich wieder auf. Meist wird die Übung mit mittleren bis hohen Wiederholungszahlen gemacht, entweder erst eine Seite und dann die andere oder im Wechsel.",
-      "instructions": "Stell dich schulterbreit hin und halte eine Kurzhantel in einer Hand. Beug den Oberkörper seitlich zum Gewicht hin, die Arme bleiben gestreckt und der Rumpf angespannt. Geh so weit nach unten, bis du eine Dehnung in den schrägen Bauchmuskeln spürst, und richte dich dann wieder auf. Nimm die Kurzhantel in die andere Hand und wiederhole die Übung auf der anderen Seite.",
+      "instructions": "Stell dich schulterbreit hin und halte eine Kurzhantel in einer Hand. Beug den Oberkörper seitlich zum Gewicht hin, die Arme bleiben gestreckt und der Rumpf angespannt. Geh so weit nach unten, dass du eine Dehnung in den schrägen Bauchmuskeln spürst, und richte dich dann wieder auf. Nimm die Kurzhantel in die andere Hand und wiederhole die Übung auf der anderen Seite.",
       "accessibility_modifications": null,
       "source_hash": "174d637e322dabfc9e6bacadd29cb6bd11f4c68eda766054325df448d3b32a05",
       "second_pass": true
@@ -184,8 +184,8 @@
     {
       "key": "Power Snatch from Blocks",
       "name": "Power Snatch von Blöcken",
-      "description": "Die Blöcke stehen knapp über oder unter Kniehöhe. Zieh die Stange explosiv nach oben, indem du dich aus den Beinen abdrückst und Hüfte, Knie und Sprunggelenke streckst. Wenn die Stange steigt, zieh die Schultern hoch und zieh dich unter die Stange. Fang sie mit gestreckten Armen über Kopf in einer halben Kniebeuge ab und steh dann ganz auf. Diese Variante verkürzt den Zugweg und betont Schnelligkeit und Kraft aus der mittleren Position.",
-      "instructions": "Stell dich hinter die Langhantel, die auf Kniehöhe auf Blöcken liegt. Drück dich aus den Beinen ab und zieh die Stange explosiv nach oben, streck dabei Hüfte, Knie und Sprunggelenke. Wenn die Stange steigt, zieh die Schultern hoch, zieh dich unter die Stange und fang sie mit gestreckten Armen in einer halben Kniebeuge ab. Steh ganz auf und bring die Stange in eine sichere Position über Kopf.",
+      "description": "Die Blöcke stehen knapp über oder unter Kniehöhe. Zieh die Stange explosiv nach oben, indem du dich aus den Beinen abdrückst und Hüfte, Knie und Sprunggelenke streckst. Wenn die Stange steigt, zieh die Schultern hoch und zieh dich unter die Stange. Fang sie mit gestreckten Armen über Kopf in einer Teilkniebeuge ab und steh dann ganz auf. Diese Variante verkürzt den Zugweg und betont Schnelligkeit und Kraft aus der mittleren Position.",
+      "instructions": "Stell dich hinter die Langhantel, die auf Kniehöhe auf Blöcken liegt. Drück dich aus den Beinen ab und zieh die Stange explosiv nach oben, streck dabei Hüfte, Knie und Sprunggelenke. Wenn die Stange steigt, zieh die Schultern hoch, zieh dich unter die Stange und fang sie mit gestreckten Armen in einer Teilkniebeuge ab. Steh ganz auf und bring die Stange in eine sichere Position über Kopf.",
       "accessibility_modifications": null,
       "source_hash": "ccedcac5fc0776912cf57ccfb86a41f7d654bc44881dc58b5ff2f6dc11fceb73",
       "second_pass": true

@@ -284,8 +284,8 @@
     {
       "key": "Star Jump",
       "name": "Sternsprung",
-      "description": "Du stehst mit geschlossenen Füßen, die Arme sind neben dem Körper. Geh in eine halbe Kniebeuge und spring dann explosiv nach oben. Spreiz dabei die Beine weit und streck die Arme nach außen, sodass dein Körper einen Stern bildet. Lande weich mit leicht gebeugten Knien und geh zurück in die Ausgangsposition, bevor du die Übung wiederholst.",
-      "instructions": "Stell dich mit geschlossenen Füßen hin, die Arme sind neben dem Körper. Geh in eine halbe Kniebeuge und spring dann explosiv nach oben. Spreiz dabei die Beine und streck die Arme, sodass dein Körper einen Stern bildet. Lande weich mit leicht gebeugten Knien, um den Aufprall abzufedern. Geh zurück in die Ausgangsposition, bevor du die Übung wiederholst.",
+      "description": "Du stehst mit geschlossenen Füßen, die Arme sind neben dem Körper. Geh in eine Teilkniebeuge und spring dann explosiv nach oben. Spreiz dabei die Beine weit und streck die Arme nach außen, sodass dein Körper einen Stern bildet. Lande weich mit leicht gebeugten Knien und geh zurück in die Ausgangsposition, bevor du die Übung wiederholst.",
+      "instructions": "Stell dich mit geschlossenen Füßen hin, die Arme sind neben dem Körper. Geh in eine Teilkniebeuge und spring dann explosiv nach oben. Spreiz dabei die Beine und streck die Arme, sodass dein Körper einen Stern bildet. Lande weich mit leicht gebeugten Knien, um den Aufprall abzufedern. Geh zurück in die Ausgangsposition, bevor du die Übung wiederholst.",
       "accessibility_modifications": null,
       "source_hash": "9c735589193ab024e62d16f9e4b7c8a012ec38479682ad22372d9811ae39c71b",
       "second_pass": true
@@ -347,8 +347,8 @@
     {
       "key": "Holman Quick Feet to Quad Touch Jump",
       "name": "Holman Schnelle Füße zum Sprung mit Oberschenkelberührung",
-      "description": "Lauf aus einer sportlichen Grundstellung mit schnellen Füßen eine festgelegte Anzahl Schritte auf der Stelle. Geh dann in eine halbe Kniebeuge und berühr mit beiden Händen die Oberschenkel, bevor du explosiv gerade nach oben springst. Lande weich, geh zurück zu den schnellen Füßen und wiederhole den Ablauf für die gewünschte Zeit oder Wiederholungszahl.",
-      "instructions": "Beginn in einer sportlichen Grundstellung, die Füße schulterbreit auseinander. Lauf mit schnellen Füßen eine festgelegte Anzahl Schritte auf der Stelle, die Knie bleiben leicht gebeugt. Geh in eine halbe Kniebeuge, berühr mit beiden Händen die Oberschenkel, spring dann explosiv gerade nach oben und lande weich auf den Fußballen. Wiederhole den Ablauf mit schnellen Füßen und Sprungkniebeuge im Wechsel.",
+      "description": "Lauf aus einer sportlichen Grundstellung mit schnellen Füßen eine festgelegte Anzahl Schritte auf der Stelle. Geh dann in eine Teilkniebeuge und berühr mit beiden Händen die Oberschenkel, bevor du explosiv gerade nach oben springst. Lande weich, geh zurück zu den schnellen Füßen und wiederhole den Ablauf für die gewünschte Zeit oder Wiederholungszahl.",
+      "instructions": "Beginn in einer sportlichen Grundstellung, die Füße schulterbreit auseinander. Lauf mit schnellen Füßen eine festgelegte Anzahl Schritte auf der Stelle, die Knie bleiben leicht gebeugt. Geh in eine Teilkniebeuge, berühr mit beiden Händen die Oberschenkel, spring dann explosiv gerade nach oben und lande weich auf den Fußballen. Wiederhole den Ablauf mit schnellen Füßen und Sprungkniebeuge im Wechsel.",
       "accessibility_modifications": null,
       "source_hash": "a3de7290626ec52bf8b8fd23155e961fba146700175b02881f0b8c7b37078916",
       "second_pass": true
