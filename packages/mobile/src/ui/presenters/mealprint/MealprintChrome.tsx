@@ -6,15 +6,14 @@ import {
 import { KeyboardAvoider } from "@/ui/components/foundation/KeyboardAvoider";
 import { Text, View } from "@tamagui/core";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import {
-  GENERIC_PARTIAL_ENFORCEMENT_COPY,
-  LABEL_CHECK_COPY,
-  partialEnforcementCopy,
-} from "@/domain/models/mealprint";
+import { t } from "@persistence/i18n";
+import { partialEnforcementCopy } from "@/domain/models/mealprint";
+import { displayLocale } from "@/shared/utils";
 import { toneHex } from "@/ui/components/foundation/tones";
 import { IconWarning } from "@/ui/components/icons";
 import { color } from "@/ui/theme/tokens";
 import { ScreenShell } from "@/ui/components/ScreenShell";
+import { useT } from "@/ui/hooks/useT";
 
 /**
  * Shared pieces of the Mealprint screens (PER-134, canvas N4 · N15–N27):
@@ -31,7 +30,8 @@ export const MACRO_COLOURS = {
 /** Safety copy is amber (with an icon, never colour alone). */
 export const AMBER = color.$warning;
 
-export const fmtKcal = (n: number) => Math.round(n).toLocaleString("en-GB");
+export const fmtKcal = (n: number) =>
+  Math.round(n).toLocaleString(displayLocale("en-GB"));
 
 /** The page: top bar, a scrolling body and a pinned footer. */
 export function MealprintPage({
@@ -272,18 +272,18 @@ export function macroCells(m: {
 }): StripCell[] {
   return [
     {
-      value: `${Math.round(m.proteinG)}g`,
-      label: "Protein",
+      value: t("fuel:unit.grams", { number: Math.round(m.proteinG) }),
+      label: t("fuel:macro.protein"),
       colour: MACRO_COLOURS.protein,
     },
     {
-      value: `${Math.round(m.carbsG)}g`,
-      label: "Carbs",
+      value: t("fuel:unit.grams", { number: Math.round(m.carbsG) }),
+      label: t("fuel:macro.carbs"),
       colour: MACRO_COLOURS.carbs,
     },
     {
-      value: `${Math.round(m.fatG)}g`,
-      label: "Fat",
+      value: t("fuel:unit.grams", { number: Math.round(m.fatG) }),
+      label: t("fuel:macro.fat"),
       colour: MACRO_COLOURS.fat,
     },
   ];
@@ -299,6 +299,7 @@ export function MacroChips({
   carbsG: number;
   fatG: number;
 }) {
+  const t = useT();
   const chip = (label: string, colour: string, dim: string) => (
     <View
       height={22}
@@ -315,16 +316,20 @@ export function MacroChips({
   return (
     <View flexDirection="row" gap={6}>
       {chip(
-        `${Math.round(proteinG)}P`,
+        t("fuel:mealprint.chip.protein", { number: Math.round(proteinG) }),
         MACRO_COLOURS.protein,
         "rgba(52,211,153,0.12)",
       )}
       {chip(
-        `${Math.round(carbsG)}C`,
+        t("fuel:mealprint.chip.carbs", { number: Math.round(carbsG) }),
         MACRO_COLOURS.carbs,
         "rgba(34,211,238,0.12)",
       )}
-      {chip(`${Math.round(fatG)}F`, MACRO_COLOURS.fat, "rgba(251,146,60,0.12)")}
+      {chip(
+        t("fuel:mealprint.chip.fat", { number: Math.round(fatG) }),
+        MACRO_COLOURS.fat,
+        "rgba(251,146,60,0.12)",
+      )}
     </View>
   );
 }
@@ -383,7 +388,7 @@ export function CaveatText({
 }
 
 /**
- * The legal copy on every AI screen: `LABEL_CHECK_COPY` word for word, plus
+ * The legal copy on every AI screen: `fuel:safety.labelCheck` word for word, plus
  * the halal/kosher caveat built from the person's diet (or, when this phone
  * doesn't know it, the server's flag).
  */
@@ -396,9 +401,10 @@ export function AiCaveats({
   serverPartialEnforcementOnly?: boolean;
   testID: string;
 }) {
+  const t = useT();
   const partial =
     partialEnforcementCopy(dietaryPatterns) ??
-    (serverPartialEnforcementOnly ? GENERIC_PARTIAL_ENFORCEMENT_COPY : null);
+    (serverPartialEnforcementOnly ? t("fuel:safety.partialGeneric") : null);
   return (
     <>
       {partial ? (
@@ -407,7 +413,7 @@ export function AiCaveats({
         </Caveat>
       ) : null}
       <Caveat testID={`${testID}-label-check`}>
-        <CaveatText>{LABEL_CHECK_COPY}</CaveatText>
+        <CaveatText>{t("fuel:safety.labelCheck")}</CaveatText>
       </Caveat>
     </>
   );
@@ -482,13 +488,14 @@ export function SectionTitle({
   children: string;
   optional?: boolean;
 }) {
+  const t = useT();
   return (
     <Text fontFamily="$body" fontSize={17} fontWeight="700" color="$text">
       {children}
       {optional ? (
         <Text fontWeight="400" color="$text3">
           {" "}
-          (optional)
+          {t("fuel:mealprint.optional")}
         </Text>
       ) : null}
     </Text>
