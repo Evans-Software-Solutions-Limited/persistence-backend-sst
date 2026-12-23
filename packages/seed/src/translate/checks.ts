@@ -13,6 +13,10 @@ export interface Term {
   accept: string[];
   /** English phrases in which the word means something else. */
   not?: string[];
+  /** Counts only if the English also has one of these: a grip on a curl. */
+  onlyWith?: string[];
+  /** Doesn't count if the English also has one of these. */
+  notWith?: string[];
   confirm?: boolean;
   nameCheck?: boolean;
   note?: string;
@@ -25,6 +29,8 @@ export interface Glossary {
   muscles: Term[];
   phrases: Term[];
   englishOnly: string[];
+  /** Two right spellings, of which the library uses one throughout. */
+  spellings: { not: string; use: string }[];
 }
 
 export type Check =
@@ -39,6 +45,7 @@ export type Check =
   | "english"
   | "formal"
   | "length"
+  | "spelling"
   | "name-clash";
 export interface Problem {
   check: Check;
@@ -194,9 +201,19 @@ function checkSides(en: string, de: string, field: Field): Problem[] {
 const flat = (value: string) =>
   value.replace(/[-–]/g, " ").replace(/’/g, "'").replace(/\s+/g, " ");
 
+const mentions = (english: string, phrases: string[]) =>
+  phrases.some((en) =>
+    whole(`${escape(flat(en))}(?:s|es)?`).test(flat(english)),
+  );
+
 /** The terms used, longest phrase first, so "split squat" isn't also "squat". */
 function termsIn(english: string, terms: Term[]): { term: Term; en: string }[] {
   const phrases = terms
+    .filter(
+      ({ onlyWith, notWith }) =>
+        (!onlyWith || mentions(english, onlyWith)) &&
+        !(notWith && mentions(english, notWith)),
+    )
     .flatMap((term) => [
       ...term.en.map((en) => ({ term, en, counts: true })),
       ...(term.not ?? []).map((en) => ({ term, en, counts: false })),
@@ -332,6 +349,20 @@ function checkLanguage(
   return problems;
 }
 
+function checkSpelling(
+  de: string,
+  field: Field,
+  glossary: Glossary,
+): Problem[] {
+  return glossary.spellings
+    .filter(({ not }) => de.toLowerCase().includes(not.toLowerCase()))
+    .map(({ not, use }) => ({
+      check: "spelling",
+      field,
+      message: `write "${use}", not "${not}"`,
+    }));
+}
+
 function checkLength(en: string, de: string, field: Field): Problem[] {
   const [least, most] =
     field === "name"
@@ -368,6 +399,7 @@ export function checkRow(
       ...checkTerms(en, de, field, glossary),
       ...(field === "name" ? checkKeptNames(en, de, glossary) : []),
       ...checkLanguage(en, de, field, glossary),
+      ...checkSpelling(de, field, glossary),
       ...checkLength(en, de, field),
     ];
   });
