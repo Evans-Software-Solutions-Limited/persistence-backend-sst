@@ -13,9 +13,11 @@ export function aroundPlaceholder(
   sentence: (mark: string) => string,
   part: string,
 ): { before: string; after: string } {
-  const [before = "", after = ""] = sentence(MARK).split(MARK);
+  const text = sentence(MARK);
+  const at = text.indexOf(MARK);
+  const after = text.slice(at + 1);
   return {
-    before,
+    before: text.slice(0, at),
     after: after === "." && part.endsWith(".") ? "" : after,
   };
 }

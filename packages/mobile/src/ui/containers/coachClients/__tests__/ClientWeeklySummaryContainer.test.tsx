@@ -399,7 +399,7 @@ describe("ClientWeeklySummaryContainer in German (PER-246)", () => {
     const { adapters, api } = makeAdapters();
     api.weeklySummaryFailures.push(NETWORK, NETWORK, NETWORK);
     const r = renderIn(adapters, overview());
-    await r.findByTestId("section-ai-summary-error", {}, LOAD);
+    await r.findByTestId("section-ai-summary-error", {}, { timeout: 8000 });
     expect(leftAfterGerman(r)).toEqual([]);
   });
 });

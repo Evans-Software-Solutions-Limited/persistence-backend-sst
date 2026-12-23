@@ -9,7 +9,7 @@ import { useSwapWorkoutSheet } from "@/state/swap-workout-sheet";
 import { useAdapters } from "@/ui/hooks/useAdapters";
 import { useCloseAfterSave } from "@/ui/hooks/useCloseAfterSave";
 import { useT } from "@/ui/hooks/useT";
-import { aroundPlaceholder } from "@/shared/utils/aroundPlaceholder";
+import { aroundPlaceholder } from "./aroundPlaceholder";
 
 /**
  * <SwapWorkoutSheet> — coach replaces the workout on an open assignment (M18).

@@ -16,7 +16,7 @@ import type { WeeklySummaryStatus } from "@/domain/models/coachWeeklySummary";
 import { SectionShell } from "@/ui/presenters/coach/ClientSectionsPresenters";
 import { ActPill } from "@/ui/presenters/coach/ClientOverviewRowsPresenter";
 import { useT } from "@/ui/hooks/useT";
-import { aroundPlaceholder } from "@/shared/utils/aroundPlaceholder";
+import { aroundPlaceholder } from "./aroundPlaceholder";
 
 /**
  * PER-128: the coach's AI weekly summary on iPhone. Pure.

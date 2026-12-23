@@ -1,3 +1,4 @@
+import { setCurrentLanguage } from "@persistence/i18n";
 import { act, fireEvent, waitFor, within } from "@testing-library/react-native";
 import { useState } from "react";
 import { Alert, Pressable, Share } from "react-native";
@@ -981,5 +982,31 @@ describe("Invites and client settings in German (PER-246)", () => {
     await settle();
     expect(leftAfterGerman(view)).toEqual([]);
     expect(view.getByText("Funktionen für Sam")).toBeTruthy();
+  });
+
+  it("a declaration that didn't save says so when the server gives no reason", async () => {
+    const h = open();
+    h.api.declaration = {
+      currentVersion: "2026-11-v1",
+      acceptedVersion: null,
+      acceptedAt: null,
+    };
+    const view = h.render(<InviteStepContainer />);
+    await view.findByTestId("declaration-tick");
+    act(() => setCurrentLanguage("de"));
+    h.api.coachClientFailures.declaration = {
+      kind: "api",
+      code: "server",
+      message: "",
+    };
+    fireEvent.press(view.getByTestId("declaration-tick"));
+    await act(async () => {
+      fireEvent.press(view.getByTestId("declaration-confirm"));
+    });
+    expect(
+      await view.findByText(
+        "Die Erklärung konnte nicht gespeichert werden. Versuche es noch einmal.",
+      ),
+    ).toBeTruthy();
   });
 });
