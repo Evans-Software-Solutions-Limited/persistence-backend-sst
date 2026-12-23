@@ -14,6 +14,8 @@ export interface SocialRelationship {
   status: "pending" | "accepted";
   createdAt: string;
   updatedAt: string;
+  /** Accepted partners: can they take a one-phone workout from me? Never why not (PER-253). */
+  canReceiveOnePhoneWorkout?: boolean;
 }
 export interface TemplateOffer {
   id: string;

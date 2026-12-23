@@ -17,6 +17,7 @@ import {
   MY_SESSION_ANSWER_ENTITY,
   answerEndpoint,
   applyCoachSessionRefusal,
+  calendarReadMark,
   applyCoachSessionSyncSuccess,
   dismissCalendarConflict,
   hasQueuedWrites,
@@ -423,7 +424,7 @@ describe("reads keep queued intent", () => {
       { kind: "video", startsAt: at(29, 7), durationMin: 30 },
       { idempotencyKey: "k", names: {}, workoutName: null },
     );
-    queueCreateSessionCommand(
+    const [outside] = queueCreateSessionCommand(
       deps(),
       {
         kind: "video",
@@ -447,10 +448,12 @@ describe("reads keep queued intent", () => {
     ]);
     const out = reconcileCoachCalendar(storage, U, server);
     expect(out.sessions.map((s) => `${s.id}:${s.notes}`)).toEqual([
-      "x:server",
       "s1:mine",
+      "x:server",
       `${inside!.id}:null`,
       "y:server",
+      // Not in the weeks read, but not sent yet: kept for when it is shown.
+      `${outside!.id}:null`,
     ]);
     expect(liveEntries(storage, COACH_SESSION_ENTITY, U)).toHaveLength(4);
   });
@@ -526,6 +529,197 @@ describe("the drain", () => {
     expect(cache.sessions.map((s) => s.id)).toEqual(["s1", "srv"]);
     expect(cache.sessions[0]!.notes).toBe("theirs");
     expect(cache.conflict).toBe(true);
+  });
+
+  it("a cancel it sent stands, though its answer brings no copies", async () => {
+    await storage.initialize();
+    storage.cacheCoachCalendar(U, calendar([session()]));
+    (globalThis as Record<string, unknown>).fetch = jest.fn(async () => ({
+      ok: true,
+      status: 204,
+      text: async () => "",
+      json: async () => ({}),
+    }));
+    queueCancelSessionCommand(deps(), session(), "this");
+    const mark = calendarReadMark();
+    await processSyncQueue(
+      storage,
+      new InMemoryAuthAdapter(),
+      "https://api.test",
+    );
+    expect(storage.getUncompletedMutations()).toHaveLength(0);
+    // A read sent before the server answered, then one sent after.
+    const older = reconcileCoachCalendar(
+      storage,
+      U,
+      calendar([session()]),
+      mark,
+    );
+    expect(older.sessions[0]!.cancelledAt).toBeTruthy();
+    storage.cacheCoachCalendar(U, older);
+    expect(reconcileCoachCalendar(storage, U, calendar([])).sessions).toEqual(
+      [],
+    );
+  });
+
+  /**
+   * Drains with every write answered `status`, and the sent rows cleaned up
+   * after it (the fake's `pruneCompletedMutations` keeps none).
+   */
+  const drain = async (status: number, body: () => unknown) => {
+    await storage.initialize();
+    (globalThis as Record<string, unknown>).fetch = jest.fn(
+      async (_url: string, init: { method: string }) => {
+        // S1's edit fails for good; the rest get this answer.
+        const bad = init.method === "PATCH" && status === 204;
+        const code = bad ? 422 : status;
+        return {
+          ok: code < 300,
+          status: code,
+          text: async () => "{}",
+          json: async () => body(),
+        };
+      },
+    );
+    const warn = jest.spyOn(console, "warn").mockImplementation(() => {});
+    await processSyncQueue(
+      storage,
+      new InMemoryAuthAdapter(),
+      "https://api.test",
+    );
+    warn.mockRestore();
+  };
+  const weeks = () =>
+    [21, 28, 30].map((d, i) =>
+      session({ id: `S${i + 1}`, seriesId: "S", startsAt: at(d, 7) }),
+    );
+  /** The first thing to open the row afterwards is a write, not a read. */
+  const openWithWrite = () => {
+    rememberSessions(deps(), [session({ id: "other", startsAt: at(29, 9) })]);
+    return storage
+      .getCachedCoachCalendar(U)!
+      .sessions.filter((s) => s.id !== "other");
+  };
+
+  it.each([
+    [204, "this"],
+    [204, "series"],
+    [404, "this"],
+    [404, "series"],
+  ] as const)(
+    "a cancel answered %s (%s) stays cancelled once its row is cleaned up",
+    async (status, scope) => {
+      const all = weeks();
+      storage.cacheCoachCalendar(U, calendar(all));
+      if (status === 204) {
+        // Fails for good, and still reaches the cancelled session.
+        queueEditSessionCommand(
+          deps(),
+          all[0]!,
+          { notes: "x" },
+          "series",
+          null,
+        );
+        storage.markMutationDispatched(entries()[0]!.id);
+      }
+      const target = scope === "this" ? all[2]! : all[1]!;
+      queueCancelSessionCommand(deps(), target, scope);
+      const [cancel] = entries().filter((e) => e.method === "DELETE");
+      await drain(status, () => ({}));
+      expect(storage.getMutationById(cancel!.id)).toBeNull();
+      expect(entries()).toHaveLength(status === 204 ? 1 : 0);
+      const gone = openWithWrite().filter((s) => s.cancelledAt);
+      expect(gone.map((s) => s.id)).toEqual(
+        scope === "this" ? ["S3"] : ["S2", "S3"],
+      );
+    },
+  );
+
+  it.each(["this", "series"] as const)(
+    "an edit (%s) stays once its row is cleaned up, its answer read or not",
+    async (scope) => {
+      for (const readable of [true, false]) {
+        storage.clearAll();
+        const all = weeks();
+        storage.cacheCoachCalendar(U, calendar(all));
+        queueEditSessionCommand(deps(), all[1]!, { notes: "x" }, scope, null);
+        // Folded into the same row.
+        queueEditSessionCommand(
+          deps(),
+          all[1]!,
+          { location: "Gym" },
+          scope,
+          null,
+        );
+        expect(entries()).toHaveLength(1);
+        const series = (scope === "this" ? [all[1]!] : all.slice(1)).map(
+          (s) => ({ ...s, notes: "x", location: "Gym", revision: 2 }),
+        );
+        await drain(200, () => {
+          if (!readable) throw new Error("bad json");
+          return { data: series[0], series };
+        });
+        expect(entries()).toHaveLength(0);
+        const cached = storage.getCachedCoachCalendar(U)!;
+        expect(cached.queued).toBeUndefined();
+        expect(cached.originals).toBeUndefined();
+        expect(openWithWrite().map((s) => `${s.notes}:${s.location}`)).toEqual([
+          "null:Studio A",
+          "x:Gym",
+          scope === "this" ? "null:Studio A" : "x:Gym",
+        ]);
+      }
+    },
+  );
+
+  it("a booking stays once its row is cleaned up", async () => {
+    storage.cacheCoachCalendar(U, calendar());
+    queueCreateSessionCommand(
+      deps(),
+      { kind: "video", startsAt: at(29, 7), durationMin: 30 },
+      { idempotencyKey: "k", names: {}, workoutName: null },
+    );
+    const server = session({ id: "srv", startsAt: at(29, 7) });
+    await drain(201, () => ({ data: server, series: [server] }));
+    expect(openWithWrite().map((s) => s.id)).toContain("srv");
+    expect(openWithWrite().some((s) => s.id.startsWith("local-"))).toBe(false);
+  });
+
+  it("a cancel that replaced an edit leaves nothing of it behind", async () => {
+    const all = weeks();
+    storage.cacheCoachCalendar(U, calendar(all));
+    queueEditSessionCommand(deps(), all[1]!, { notes: "x" }, "this", null);
+    queueCancelSessionCommand(deps(), all[1]!, "this");
+    expect(entries().map((e) => e.method)).toEqual(["DELETE"]);
+    await drain(204, () => ({}));
+    const [, s2] = openWithWrite();
+    expect(s2).toMatchObject({ id: "S2", notes: all[1]!.notes });
+    expect(s2!.cancelledAt).toBeTruthy();
+  });
+
+  it("the app closed before the answer: sent again, a cancel ends the same", async () => {
+    const all = weeks();
+    storage.cacheCoachCalendar(U, calendar(all));
+    queueCancelSessionCommand(deps(), all[1]!, "series");
+    // The server took it; the row goes back to pending on the next start.
+    storage.markMutationDispatched(entries()[0]!.id);
+    await drain(404, () => ({}));
+    expect(entries()).toHaveLength(0);
+    expect(openWithWrite().map((s) => !!s.cancelledAt)).toEqual([
+      false,
+      true,
+      true,
+    ]);
+  });
+
+  it("with no cached row, an answer is dropped and the next read stands", async () => {
+    const all = weeks();
+    queueCancelSessionCommand(deps(), all[2]!, "this");
+    await drain(204, () => ({}));
+    expect(entries()).toHaveLength(0);
+    expect(storage.getCachedCoachCalendar(U)).toBeNull();
+    const read = calendar(all.slice(0, 2));
+    expect(reconcileCoachCalendar(storage, U, read)).toEqual(read);
   });
 
   it("keeps going when the create's answer can't be read", async () => {

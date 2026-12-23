@@ -77,8 +77,8 @@ export function isFromCoach(
 }
 
 /**
- * What the Home payload holds from this coach, for Train › Plan without the
- * relationship read. Home mixes everyone's work, the athlete's own included,
+ * What the Home payload holds from this coach, for Home and Train › Plan
+ * without the relationship read. Home mixes everyone's work, the athlete's own included,
  * so only what is known to be this coach's comes back. A name proves nothing
  * when another of the athlete's coaches (`others`) shares it.
  */

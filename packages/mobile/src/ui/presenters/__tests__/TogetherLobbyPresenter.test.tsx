@@ -479,3 +479,25 @@ it("shows the raw diagnostic code and shares the Together log only when diagnost
   expect(idle.queryByText("Share Together log")).toBeNull();
   expect(idle.queryByTestId("together-diagnostic-code")).toBeNull();
 });
+
+it("your own seat reads You beside your initials, photo or a person icon, never Y (PER-256)", () => {
+  const p = props("joined");
+  p.accountId = "me";
+  p.snapshot = {
+    ...p.snapshot,
+    members: [
+      { userId: "h", host: true },
+      { userId: "me", host: false },
+    ],
+  };
+  p.athleteNames = { h: "Kai Anand", me: "You" };
+  const r = renderWithTheme(<TogetherLobbyPresenter {...p} />);
+  expect(r.getByText("You")).toBeTruthy();
+  expect(r.getByText("KA")).toBeTruthy();
+  expect(r.getByTestId("together-avatar-icon")).toBeTruthy();
+  expect(r.queryByText("Y")).toBeNull();
+  const own = { name: "Mia Osei", avatarUrl: "https://x.test/m.jpg" };
+  r.rerender(<TogetherLobbyPresenter {...p} own={own} />);
+  fireEvent(r.getByTestId("image"), "error");
+  expect(r.getByText("MO")).toBeTruthy();
+});

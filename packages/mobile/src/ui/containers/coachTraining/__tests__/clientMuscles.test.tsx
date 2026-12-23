@@ -456,7 +456,7 @@ describe("ClientMusclesPresenter", () => {
     expect(view.getByTestId("muscles-training-not-shared")).toBeTruthy();
     expect(
       view.getByText(
-        "Not shared. Only Sam can change this, from their Coach tab.",
+        "Not shared. Only Sam can change this, from Train › Plan.",
       ),
     ).toBeTruthy();
     expect(view.queryByTestId("muscles-training-more")).toBeNull();

@@ -30,6 +30,13 @@ describe("WaterLogSheetPresenter", () => {
     expect(props.onSetCups).toHaveBeenCalledWith(5);
   });
 
+  it("offers nothing to tap until today's amount is known", () => {
+    const { getByTestId, queryByTestId } = render({ loading: true, cups: 0 });
+    expect(getByTestId("water-log-loading")).toBeTruthy();
+    expect(queryByTestId("water-log-tracker")).toBeNull();
+    expect(getByTestId("water-log-done")).toBeTruthy();
+  });
+
   it("closes on Done", () => {
     const { getByTestId, props } = render();
     fireEvent.press(getByTestId("water-log-done"));

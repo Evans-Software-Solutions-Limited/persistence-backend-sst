@@ -22,9 +22,9 @@ export const COACH_SHARE_ROWS: readonly {
 /** What a coach screen shows for an area the client hasn't shared. */
 export const NOT_SHARED = "Not shared";
 
-/** "Not shared. Only Sam can change this, from their Coach tab." */
+/** "Not shared. Only Sam can change this, from Train › Plan." */
 export function notSharedLine(clientFirst: string): string {
-  return `${NOT_SHARED}. Only ${clientFirst} can change this, from their Coach tab.`;
+  return `${NOT_SHARED}. Only ${clientFirst} can change this, from Train › Plan.`;
 }
 
 /** How many of the coach's five rows are shared ("4 of 5 shared"). */

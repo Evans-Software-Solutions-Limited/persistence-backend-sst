@@ -1,4 +1,5 @@
 import type {
+  CalendarSpan,
   CoachCalendarCache,
   CoachCalendarRange,
   CoachSession,
@@ -6,6 +7,7 @@ import type {
   MyCoachSession,
   MyCoachSessions,
   NewCoachSession,
+  QueuedSessionWrite,
   SessionAnswer,
   SessionScope,
 } from "@/domain/models/coachCalendar";
@@ -121,17 +123,230 @@ export function sessionEndpoint(id: string, scope: SessionScope): string {
   return `${SESSIONS_ENDPOINT}/${encodeURIComponent(id)}?scope=${scope}`;
 }
 
+// ── The server's copies, with queued writes replayed ───────────────────────
+
+/** The sessions as the server last gave them (or the phone booked them). */
+function serverCopies(cached: CoachCalendarCache): CoachSession[] {
+  return cached.sessions.map((s) => cached.originals?.[s.id] ?? s);
+}
+
+const scopeOf = (endpoint: string): SessionScope =>
+  endpoint.endsWith("scope=series") ? "series" : "this";
+
+/**
+ * One queued write over `sessions`. A "this and later" edit that has been
+ * sent may be on the server already: it reaches only the occurrences still at
+ * the revisions noted when it was queued (`seriesBases`), so a copy that
+ * already has it isn't moved twice.
+ */
+function replay(
+  sessions: CoachSession[],
+  entry: SyncQueueEntry,
+  write: QueuedSessionWrite,
+  bases: Record<string, number> | undefined,
+): CoachSession[] {
+  const { sessionId, scope, at, workoutName } = write;
+  if (write.cancel) return applyCancel(sessions, sessionId, scope, at);
+  const { expectedRevision: _sent, ...fields } =
+    parseObject(entry.payload) ?? {};
+  const patched = applyPatch(sessions, sessionId, fields, scope, {
+    workoutName,
+    nowIso: at,
+  });
+  if (!bases || entry.dispatchCount === 0) return patched;
+  return patched.map((s, i) => {
+    const before = sessions[i]!;
+    return s.id === sessionId || bases[s.id] === before.revision ? s : before;
+  });
+}
+
+/**
+ * The cached row for these server copies: every queued write replayed in the
+ * order it will be sent, and the server's copy kept of each session one
+ * changes. So a refused write is undone by leaving it out, and the others
+ * stand.
+ */
+function withQueued(
+  cached: CoachCalendarCache,
+  copies: CoachSession[],
+  live: readonly SyncQueueEntry[],
+): CoachCalendarCache {
+  let shown = copies;
+  for (const e of live) {
+    const write = cached.queued?.[String(e.id)];
+    if (write)
+      shown = replay(shown, e, write, cached.seriesBases?.[String(e.id)]);
+  }
+  const originals = Object.fromEntries(
+    copies.flatMap((s, i) => (shown[i] === s ? [] : [[s.id, s]])),
+  );
+  const { originals: _old, queued, ...rest } = cached;
+  return {
+    ...rest,
+    sessions: mergeSessions(shown, []),
+    ...(Object.keys(originals).length ? { originals } : {}),
+    ...(queued && Object.keys(queued).length ? { queued } : {}),
+  };
+}
+
+/** `cached` without its notes of these queue rows. */
+function forgetRows(
+  cached: CoachCalendarCache,
+  rows: readonly number[],
+): CoachCalendarCache {
+  const without = <T>(notes: Record<string, T> | undefined) =>
+    notes &&
+    Object.fromEntries(
+      Object.entries(notes).filter(([row]) => !rows.includes(Number(row))),
+    );
+  const { queued, seriesBases, ...rest } = cached;
+  return {
+    ...rest,
+    ...(queued ? { queued: without(queued) } : {}),
+    ...(seriesBases ? { seriesBases: without(seriesBases) } : {}),
+  };
+}
+
+/** The server took this write: its change is in the server's copies now. */
+function foldIn(
+  storage: StoragePort,
+  userId: string,
+  copies: CoachSession[],
+  entry: SyncQueueEntry,
+  write: QueuedSessionWrite,
+): CoachSession[] {
+  const target = copies.find((s) => s.id === write.sessionId);
+  if (!target) return copies;
+  const ids = scopeIds(copies, target, write.scope);
+  const next = replay(copies, entry, write, undefined);
+  if (write.cancel) {
+    noteCancelled(storage, userId, target, write.scope, write.at);
+  }
+  noteAnswered(
+    storage,
+    userId,
+    next.filter((s) => ids.has(s.id)),
+  );
+  return next;
+}
+
+/**
+ * The cached row and its server copies, without the notes of writes that have
+ * left the queue. A write the server took is folded in as it is answered
+ * (`applyCoachSessionSyncSuccess`), so a missing row was discarded: the
+ * server's copies stand. A completed one still noted is one whose answer the
+ * phone failed to save.
+ */
+function openCache(
+  storage: StoragePort,
+  userId: string,
+): { cached: CoachCalendarCache; copies: CoachSession[] } | null {
+  const cached = storage.getCachedCoachCalendar(userId);
+  if (!cached) return null;
+  let copies = serverCopies(cached);
+  const gone: number[] = [];
+  for (const [row, write] of Object.entries(cached.queued ?? {})) {
+    const entry = storage.getMutationById(Number(row));
+    if (entry && entry.status !== "completed") continue;
+    gone.push(Number(row));
+    if (entry) copies = foldIn(storage, userId, copies, entry, write);
+  }
+  return { cached: gone.length ? forgetRows(cached, gone) : cached, copies };
+}
+
+/**
+ * The cached calendar for the screens. A write the coach discarded on the
+ * sync screen is undone here at once, before anything rewrites the row.
+ */
+export function readCoachCalendar(
+  storage: StoragePort,
+  userId: string,
+): CoachCalendarCache | null {
+  const stored = storage.getCachedCoachCalendar(userId);
+  const discarded = Object.keys(stored?.queued ?? {}).some(
+    (row) => !storage.getMutationById(Number(row)),
+  );
+  const open = discarded ? openCache(storage, userId) : null;
+  if (!open) return stored;
+  const live = liveEntries(storage, COACH_SESSION_ENTITY, userId);
+  return withQueued(open.cached, open.copies, live);
+}
+
+/** Changes the server's copies, then replays what is queued over them. */
 function writeSessions(
-  deps: CoachCalendarDeps,
-  change: (sessions: CoachSession[]) => CoachSession[],
+  deps: Pick<CoachCalendarDeps, "storage" | "userId">,
+  change: (copies: CoachSession[]) => CoachSession[],
+  opts: {
+    notes?: (cached: CoachCalendarCache) => CoachCalendarCache;
+    /** A row that has just been answered, still marked in flight. */
+    settled?: number;
+  } = {},
 ): void {
   const { storage, userId } = deps;
-  const cached = storage.getCachedCoachCalendar(userId);
-  if (!cached) return;
-  storage.cacheCoachCalendar(userId, {
-    ...cached,
-    sessions: change(cached.sessions),
-  });
+  const open = openCache(storage, userId);
+  if (!open) return;
+  const live = liveEntries(storage, COACH_SESSION_ENTITY, userId).filter(
+    (e) => e.id !== opts.settled,
+  );
+  const cached = opts.notes?.(open.cached) ?? open.cached;
+  storage.cacheCoachCalendar(
+    userId,
+    withQueued(cached, change(open.copies), live),
+  );
+}
+
+// ── Writes answered while a read is on its way ─────────────────────────────
+
+/**
+ * The writes the server has answered since the app opened, in order. A read
+ * notes the count when it is sent (`calendarReadMark`), so one that lands
+ * later knows which sessions changed behind it. Kept in memory: no read
+ * outlives the app.
+ */
+let answers = 0;
+const answered = new WeakMap<
+  StoragePort,
+  Map<string, { order: number; revision: number }>
+>();
+
+export const calendarReadMark = (): number => answers;
+
+function noteAnswered(
+  storage: StoragePort,
+  userId: string,
+  sessions: readonly CoachSession[],
+): void {
+  const seen = answered.get(storage) ?? new Map();
+  answered.set(storage, seen);
+  answers += 1;
+  for (const s of sessions) {
+    seen.set(`${userId}:${s.id}`, { order: answers, revision: s.revision });
+  }
+}
+
+/** Series the server cancelled from a date on, with when it answered. */
+const cancelledSeries = new WeakMap<
+  StoragePort,
+  { key: string; from: string; at: string; order: number }[]
+>();
+
+/**
+ * A "this and later" cancel reaches occurrences the phone doesn't hold, and
+ * its answer doesn't list them: a read already on its way may bring them.
+ */
+function noteCancelled(
+  storage: StoragePort,
+  userId: string,
+  target: CoachSession,
+  scope: SessionScope,
+  at: string,
+): void {
+  if (scope !== "series" || !target.seriesId) return;
+  const seen = cancelledSeries.get(storage) ?? [];
+  cancelledSeries.set(storage, seen);
+  answers += 1;
+  const key = `${userId}:${target.seriesId}`;
+  seen.push({ key, from: target.startsAt, at, order: answers });
 }
 
 // ── What the screens show and allow ─────────────────────────────────────────
@@ -215,7 +430,8 @@ export function rememberSessions(
   deps: CoachCalendarDeps,
   series: readonly CoachSession[],
 ): void {
-  writeSessions(deps, (sessions) => mergeSessions(sessions, series));
+  noteAnswered(deps.storage, deps.userId, series);
+  writeSessions(deps, (copies) => mergeSessions(copies, series));
 }
 
 /** A cancel the server accepted online. */
@@ -224,9 +440,16 @@ export function rememberCancelled(
   session: CoachSession,
   scope: SessionScope,
 ): void {
-  writeSessions(deps, (sessions) =>
-    applyCancel(sessions, session.id, scope, nowIso(deps)),
-  );
+  noteCancelled(deps.storage, deps.userId, session, scope, nowIso(deps));
+  writeSessions(deps, (copies) => {
+    const ids = scopeIds(copies, session, scope);
+    noteAnswered(
+      deps.storage,
+      deps.userId,
+      copies.filter((s) => ids.has(s.id)),
+    );
+    return applyCancel(copies, session.id, scope, nowIso(deps));
+  });
 }
 
 /** A 409 answered online: the server's copy replaces the phone's. */
@@ -234,7 +457,8 @@ export function rememberServerCopy(
   deps: CoachCalendarDeps,
   current: CoachSession,
 ): void {
-  writeSessions(deps, (sessions) => mergeSessions(sessions, [current]));
+  noteAnswered(deps.storage, deps.userId, [current]);
+  writeSessions(deps, (copies) => mergeSessions(copies, [current]));
 }
 
 /** The calendar said "changed on another device"; don't say it again. */
@@ -305,12 +529,7 @@ export function queueEditSessionCommand(
   const { storage, userId } = deps;
   const before = storage.getCachedCoachCalendar(userId)?.sessions ?? [];
   const bases = scope === "series" ? laterRevisions(before, session) : null;
-  writeSessions(deps, (sessions) =>
-    applyPatch(sessions, session.id, patch, scope, {
-      workoutName,
-      nowIso: nowIso(deps),
-    }),
-  );
+  const at = nowIso(deps);
   const endpoint = sessionEndpoint(session.id, scope);
   const { expectedRevision: _ignored, ...fields } = patch;
   const entityId = `${userId}:${session.id}`;
@@ -325,6 +544,25 @@ export function queueEditSessionCommand(
   if (waiting) {
     const body = parseObject(waiting.payload) ?? {};
     storage.updateMutationPayload(waiting.id, { ...body, ...fields });
+    const row = String(waiting.id);
+    const note = storage.getCachedCoachCalendar(userId)?.queued?.[row];
+    if (!note) {
+      // Queued by a version that kept no notes: show it as that one did.
+      writeSessions(deps, (copies) =>
+        applyPatch(copies, session.id, patch, scope, {
+          workoutName,
+          nowIso: at,
+        }),
+      );
+      return;
+    }
+    const name = patch.workoutId === undefined ? note.workoutName : workoutName;
+    writeSessions(deps, (copies) => copies, {
+      notes: (cached) => ({
+        ...cached,
+        queued: { ...cached.queued, [row]: { ...note, at, workoutName: name } },
+      }),
+    });
     return;
   }
   storage.enqueueMutation({
@@ -340,13 +578,33 @@ export function queueEditSessionCommand(
     .at(-1);
   if (!row) return;
   if (opts.maybeSent) storage.markMutationDispatched(row.id);
-  const cached = storage.getCachedCoachCalendar(userId);
-  if (bases && cached) {
-    storage.cacheCoachCalendar(userId, {
+  noteQueued(deps, row.id, before, bases, {
+    sessionId: session.id,
+    scope,
+    cancel: false,
+    at,
+    workoutName,
+  });
+}
+
+/** Notes a write just queued, and shows it, if the phone has its session. */
+function noteQueued(
+  deps: CoachCalendarDeps,
+  row: number,
+  held: readonly CoachSession[],
+  bases: Record<string, number> | null,
+  write: QueuedSessionWrite,
+): void {
+  const known = held.some((s) => s.id === write.sessionId);
+  writeSessions(deps, (copies) => copies, {
+    notes: (cached) => ({
       ...cached,
-      seriesBases: { ...cached.seriesBases, [String(row.id)]: bases },
-    });
-  }
+      ...(known ? { queued: { ...cached.queued, [String(row)]: write } } : {}),
+      ...(bases
+        ? { seriesBases: { ...cached.seriesBases, [String(row)]: bases } }
+        : {}),
+    }),
+  });
 }
 
 /**
@@ -362,19 +620,6 @@ function laterRevisions(
       .filter((s) => s.id !== target.id && !s.cancelledAt)
       .map((s) => [s.id, s.revision]),
   );
-}
-
-/** A queued row settled: its note of what the phone held goes. */
-function forgetSeriesBase(
-  storage: StoragePort,
-  userId: string,
-  entryId: number,
-): void {
-  const cached = storage.getCachedCoachCalendar(userId);
-  const key = String(entryId);
-  if (!cached?.seriesBases || !(key in cached.seriesBases)) return;
-  const { [key]: _gone, ...rest } = cached.seriesBases;
-  storage.cacheCoachCalendar(userId, { ...cached, seriesBases: rest });
 }
 
 export type CancelOutcome = "dropped" | "queued" | "busy";
@@ -416,10 +661,12 @@ export function queueCancelSessionCommand(
         (scope === "series" || e.endpoint.endsWith("scope=this")),
     )
     .map((e) => e.id);
-  if (stale.length > 0) storage.discardEntries(stale);
-  writeSessions(deps, (sessions) =>
-    applyCancel(sessions, session.id, scope, nowIso(deps)),
-  );
+  if (stale.length > 0) {
+    writeSessions(deps, (copies) => copies, {
+      notes: (row) => forgetRows(row, stale),
+    });
+    storage.discardEntries(stale);
+  }
   storage.enqueueMutation({
     entityType: COACH_SESSION_ENTITY,
     entityId: `${userId}:${session.id}`,
@@ -428,6 +675,18 @@ export function queueCancelSessionCommand(
     endpoint: sessionEndpoint(session.id, scope),
     method: "DELETE",
   });
+  const row = storage
+    .getQueuedEntriesForEntity(COACH_SESSION_ENTITY, `${userId}:${session.id}`)
+    .at(-1);
+  if (row) {
+    noteQueued(deps, row.id, cached?.sessions ?? [], null, {
+      sessionId: session.id,
+      scope,
+      cancel: true,
+      at: nowIso(deps),
+      workoutName: null,
+    });
+  }
   return "queued";
 }
 
@@ -504,31 +763,61 @@ function sentRevision(entry: SyncQueueEntry): number | null {
  * A queued session write synced. A create's server copies replace its
  * `local-…` sessions; an edit's replace the phone's unless another edit of
  * them is still queued (then only the revision moves). Later queued edits
- * based on the revision just used move to the new one. Non-fatal by
- * contract: the request already succeeded.
+ * based on the revision just used move to the new one. A cancel, or an
+ * answer that couldn't be read, brings no copies: the write itself is folded
+ * into the phone's. Either way its note goes now, before the queue row does.
+ * Non-fatal by contract: the request already succeeded.
  */
 export function applyCoachSessionSyncSuccess(
   storage: StoragePort,
   entry: SyncQueueEntry,
   data: unknown,
 ): void {
-  if (entry.entityType !== COACH_SESSION_ENTITY || entry.method === "DELETE") {
-    return;
-  }
+  if (entry.entityType !== COACH_SESSION_ENTITY) return;
   const userId = userOf(entry);
   const id = sessionOf(entry);
   const body = data as { data?: CoachSession; series?: CoachSession[] } | null;
   const series = body?.series ?? (body?.data ? [body.data] : []);
-  if (!userId || !id || series.length === 0) return;
+  if (!userId || !id) return;
   const deps = { storage, userId };
-  forgetSeriesBase(storage, userId, entry.id);
+  const settled = {
+    settled: entry.id,
+    notes: (cached: CoachCalendarCache) => forgetRows(cached, [entry.id]),
+  };
+  if (entry.method === "DELETE" || series.length === 0) {
+    const noted =
+      storage.getCachedCoachCalendar(userId)?.queued?.[String(entry.id)];
+    // An older version's cancel has no note; its row says what it was.
+    const write: QueuedSessionWrite | undefined =
+      noted ??
+      (entry.method === "DELETE"
+        ? {
+            sessionId: id,
+            scope: scopeOf(entry.endpoint),
+            cancel: true,
+            at: new Date().toISOString(),
+            workoutName: null,
+          }
+        : undefined);
+    if (!write) return;
+    writeSessions(
+      deps,
+      (copies) => foldIn(storage, userId, copies, entry, write),
+      settled,
+    );
+    return;
+  }
+  noteAnswered(storage, userId, series);
 
   if (entry.method === "POST") {
-    writeSessions(deps, (sessions) =>
-      mergeSessions(
-        sessions.filter((s) => localBase(s.id) !== id),
-        series,
-      ),
+    writeSessions(
+      deps,
+      (copies) =>
+        mergeSessions(
+          copies.filter((s) => localBase(s.id) !== id),
+          series,
+        ),
+      settled,
     );
     return;
   }
@@ -537,11 +826,14 @@ export function applyCoachSessionSyncSuccess(
     (e) => e.id !== entry.id,
   );
   const from = sentRevision(entry);
-  const busy = new Set<string>();
+  const noted = storage.getCachedCoachCalendar(userId)?.queued ?? {};
+  // Sessions an edit queued by an older version still covers: the phone has
+  // only its own copy of them, so just their revision moves.
+  const unnoted = new Set<string>();
   for (const server of series) {
     for (const e of live) {
       if (sessionOf(e) !== server.id) continue;
-      busy.add(server.id);
+      if (!noted[String(e.id)]) unnoted.add(server.id);
       if (e.method !== "PATCH") continue;
       const b = parseObject(e.payload);
       const was = b?.expectedRevision;
@@ -557,33 +849,43 @@ export function applyCoachSessionSyncSuccess(
       }
     }
   }
-  writeSessions(deps, (sessions) => {
-    const keep = sessions.map((s) => {
-      if (!busy.has(s.id)) return s;
-      const server = series.find((x) => x.id === s.id)!;
-      return { ...s, revision: server.revision };
-    });
-    return mergeSessions(
-      keep,
-      series.filter((s) => !busy.has(s.id)),
-    );
-  });
-  // Later series edits' notes move on by the same rule as their revisions.
-  const cached = storage.getCachedCoachCalendar(userId);
-  if (!cached?.seriesBases) return;
-  const seriesBases = Object.fromEntries(
-    Object.entries(cached.seriesBases).map(([row, bases]) => {
-      const moved = { ...bases };
-      for (const server of series) {
-        const was = bases[server.id];
-        const ours =
-          server.id === id ? was === from : was === server.revision - 1;
-        if (was !== undefined && ours) moved[server.id] = server.revision;
-      }
-      return [row, moved];
-    }),
+  writeSessions(
+    deps,
+    (copies) =>
+      mergeSessions(
+        copies,
+        series.map((server) => {
+          const mine = copies.find((s) => s.id === server.id);
+          return mine && unnoted.has(server.id)
+            ? { ...mine, revision: server.revision }
+            : server;
+        }),
+      ),
+    {
+      settled: entry.id,
+      notes: (row) => {
+        const cached = forgetRows(row, [entry.id]);
+        if (!cached.seriesBases) return cached;
+        // Later series edits' notes move on by the same rule as their
+        // revisions.
+        const seriesBases = Object.fromEntries(
+          Object.entries(cached.seriesBases).map(([key, bases]) => {
+            const moved = { ...bases };
+            for (const server of series) {
+              const was = bases[server.id];
+              const ours =
+                server.id === id ? was === from : was === server.revision - 1;
+              if (was !== undefined && ours) {
+                moved[server.id] = server.revision;
+              }
+            }
+            return [key, moved];
+          }),
+        );
+        return { ...cached, seriesBases };
+      },
+    },
   );
-  storage.cacheCoachCalendar(userId, { ...cached, seriesBases });
 }
 
 /**
@@ -607,8 +909,16 @@ export function applyCoachSessionRefusal(
   const id = sessionOf(entry);
   if (!userId || !id) return false;
   if (status === 404) {
+    // Gone: a cancel has got its way, and an edit is undone.
+    if (entry.method === "DELETE") {
+      applyCoachSessionSyncSuccess(storage, entry, null);
+    } else {
+      writeSessions({ storage, userId }, (copies) => copies, {
+        settled: entry.id,
+        notes: (cached) => forgetRows(cached, [entry.id]),
+      });
+    }
     storage.discardEntries([entry.id]);
-    forgetSeriesBase(storage, userId, entry.id);
     return true;
   }
   if (status !== 409) return false;
@@ -625,7 +935,6 @@ export function applyCoachSessionRefusal(
     storage.markMutationCompleted(entry.id);
     return true;
   }
-  forgetSeriesBase(storage, userId, entry.id);
   const stale = storage
     .getQueuedEntriesForEntity(COACH_SESSION_ENTITY, `${userId}:${id}`)
     .filter(
@@ -633,15 +942,18 @@ export function applyCoachSessionRefusal(
         e.id !== entry.id && e.status !== "in_flight" && e.method === "PATCH",
     )
     .map((e) => e.id);
-  storage.discardEntries([entry.id, ...stale]);
-  const cached = storage.getCachedCoachCalendar(userId);
-  if (cached) {
-    storage.cacheCoachCalendar(userId, {
-      ...cached,
-      sessions: mergeSessions(cached.sessions, [current]),
-      conflict: true,
-    });
-  }
+  const dropped = [entry.id, ...stale];
+  noteAnswered(storage, userId, [current]);
+  // Every session these writes changed goes back; other queued writes stand.
+  writeSessions(
+    { storage, userId },
+    (copies) => mergeSessions(copies, [current]),
+    {
+      settled: entry.id,
+      notes: (cached) => ({ ...forgetRows(cached, dropped), conflict: true }),
+    },
+  );
+  storage.discardEntries(dropped);
   return true;
 }
 
@@ -707,50 +1019,100 @@ function movedWith(
   const cached = storage.getCachedCoachCalendar(userId);
   const bases = cached?.seriesBases?.[String(entry.id)];
   if (!cached || !bases) return [];
-  return cached.sessions
+  const write = cached.queued?.[String(entry.id)];
+  const copies = serverCopies(cached);
+  // With this edit alone, not later ones still queued.
+  const edited = write ? replay(copies, entry, write, bases) : cached.sessions;
+  return edited
     .filter((s) => bases[s.id] === s.revision && !s.cancelledAt)
     .map((s) => ({ ...s, revision: s.revision + 1 }));
 }
 
 // ── Reads keep queued intent ───────────────────────────────────────────────
 
+const within = (span: CalendarSpan, iso: string) =>
+  Date.parse(span.from) <= Date.parse(iso) &&
+  Date.parse(iso) < Date.parse(span.to);
+
 /**
- * A calendar read keeps the phone's copy of every session with a write still
- * queued (it's newer), including the later occurrences a queued "this and
- * later" edit or cancel reaches, and sessions booked offline that the server
- * hasn't seen, when they fall in the range read.
+ * A read of some dates, laid into the cached row. Within those dates it has
+ * the last word, except on:
+ *   - sessions booked offline that the server hasn't seen;
+ *   - sessions a write was answered for after the read was sent (`mark`),
+ *     unless the read has a newer revision.
+ * Queued writes are then replayed over the server's copies, so a read never
+ * undoes one, wherever it moved the session. What neither span covers any
+ * more goes, unless a queued write needs it.
  */
-export function reconcileCoachCalendar(
+function layIn(
   storage: StoragePort,
   userId: string,
   server: CoachCalendarRange,
+  spans: { browsed: CalendarSpan; today?: CalendarSpan },
+  mark: number,
 ): CoachCalendarCache {
-  const cached = storage.getCachedCoachCalendar(userId);
+  const { cached, copies } = openCache(storage, userId)!;
   const live = liveEntries(storage, COACH_SESSION_ENTITY, userId);
-  const conflict = {
-    ...(cached?.conflict ? { conflict: true } : {}),
-    ...(cached?.seriesBases ? { seriesBases: cached.seriesBases } : {}),
+  const notes = cached.queued ?? {};
+  const theirs = new Map(server.sessions.map((s) => [s.id, s]));
+  const covered = (iso: string) =>
+    within(spans.browsed, iso) ||
+    (spans.today !== undefined && within(spans.today, iso));
+  const behind = (id: string) => {
+    const a = answered.get(storage)?.get(`${userId}:${id}`);
+    return a && a.order > mark ? a : null;
   };
-  if (!cached || live.length === 0) return { ...server, ...conflict };
-  const pending = queuedSessionIds(live, cached.sessions);
-  const touched = (s: CoachSession) =>
-    pending.has(s.id) ||
-    (isLocalSessionId(s.id) && pending.has(localBase(s.id)));
-  const mine = cached.sessions.filter(touched);
-  const mineIds = new Set(mine.map((s) => s.id));
-  const inRange = mine.filter(
-    (s) => s.startsAt >= server.from && s.startsAt < server.to,
+
+  const queued = queuedSessionIds(live, cached.sessions);
+  // Changed by an older version's queued write: the phone has only its copy.
+  const unnoted = queuedSessionIds(
+    live.filter((e) => e.method !== "POST" && !notes[String(e.id)]),
+    cached.sessions,
   );
-  // A queued session the phone doesn't hold keeps the server's copy.
-  const fresh = server.sessions.filter((s) => !mineIds.has(s.id));
-  const sessions = mergeSessions(fresh, inRange);
+  const mineOnly = (s: CoachSession) =>
+    isLocalSessionId(s.id) ? queued.has(localBase(s.id)) : unnoted.has(s.id);
+
+  const held = new Set(copies.map((s) => s.id));
+  const fresh: CoachSession[] = [];
+  const next = copies.flatMap((mine) => {
+    const read = theirs.get(mine.id);
+    if (mineOnly(mine)) return [mine];
+    const late = behind(mine.id);
+    if (late && !(read && read.revision > late.revision)) return [mine];
+    if (read) {
+      fresh.push(read);
+      return [read];
+    }
+    if (queued.has(mine.id) || cached.originals?.[mine.id]) return [mine];
+    const stays = !within(server, mine.startsAt) && covered(mine.startsAt);
+    return stays ? [mine] : [];
+  });
+  for (const read of server.sessions) {
+    if (held.has(read.id)) continue;
+    const late = behind(read.id);
+    // Moved or cancelled out of the row since: this copy is the old one.
+    if (late && read.revision <= late.revision) continue;
+    const cancel = cancelledSeries
+      .get(storage)
+      ?.find(
+        (c) =>
+          c.order > mark &&
+          c.key === `${userId}:${read.seriesId}` &&
+          c.from <= read.startsAt,
+      );
+    const copy =
+      cancel && !read.cancelledAt ? { ...read, cancelledAt: cancel.at } : read;
+    fresh.push(copy);
+    next.push(copy);
+  }
+
   // A series edit not sent yet can't be on the server, so the occurrences
   // this read brings in are noted at the revisions it read.
   const seriesBases = { ...cached.seriesBases };
   for (const e of live) {
     if (e.method !== "PATCH" || e.dispatchCount > 0) continue;
-    if (!e.endpoint.endsWith("scope=series")) continue;
-    const target = cached.sessions.find((s) => s.id === sessionOf(e));
+    if (scopeOf(e.endpoint) !== "series") continue;
+    const target = next.find((s) => s.id === sessionOf(e));
     if (!target) continue;
     const key = String(e.id);
     seriesBases[key] = {
@@ -758,7 +1120,77 @@ export function reconcileCoachCalendar(
       ...laterRevisions(fresh, target),
     };
   }
-  return { ...server, sessions, ...conflict, seriesBases };
+
+  const requests = new Set(server.formsDue.map((f) => f.requestId));
+  const formsDue = [
+    ...cached.formsDue.filter(
+      (f) =>
+        !requests.has(f.requestId) &&
+        !within(server, f.dueAt) &&
+        covered(f.dueAt),
+    ),
+    ...server.formsDue,
+  ].sort((a, b) => a.dueAt.localeCompare(b.dueAt));
+
+  return withQueued(
+    {
+      from: spans.browsed.from,
+      to: spans.browsed.to,
+      asOf: server.asOf,
+      sessions: [],
+      formsDue,
+      ...(spans.today
+        ? { today: { from: spans.today.from, to: spans.today.to } }
+        : {}),
+      ...(cached.conflict ? { conflict: true } : {}),
+      ...(cached.seriesBases || Object.keys(seriesBases).length
+        ? { seriesBases }
+        : {}),
+      queued: cached.queued,
+    },
+    next,
+    live,
+  );
+}
+
+/**
+ * The calendar read the weeks it shows. The weeks around today stay; the
+ * first time the calendar leaves them, the weeks it showed become them.
+ * `mark` is `calendarReadMark()` from when the read was sent.
+ */
+export function reconcileCoachCalendar(
+  storage: StoragePort,
+  userId: string,
+  server: CoachCalendarRange,
+  mark = calendarReadMark(),
+): CoachCalendarCache {
+  const cached = storage.getCachedCoachCalendar(userId);
+  if (!cached) return { ...server };
+  // Weeks that have passed are no longer the ones around today.
+  const today = [cached.today, cached].find(
+    (span) => span && within(span, server.asOf),
+  );
+  return layIn(storage, userId, server, { browsed: server, today }, mark);
+}
+
+/** Coach Today read the weeks around today. The browsed weeks stay. */
+export function reconcileAroundToday(
+  storage: StoragePort,
+  userId: string,
+  server: CoachCalendarRange,
+  mark = calendarReadMark(),
+): CoachCalendarCache {
+  const cached = storage.getCachedCoachCalendar(userId);
+  if (!cached) {
+    return { ...server, today: { from: server.from, to: server.to } };
+  }
+  return layIn(
+    storage,
+    userId,
+    server,
+    { browsed: cached, today: server },
+    mark,
+  );
 }
 
 /** The athlete's read keeps answers still waiting to be sent. */

@@ -30,6 +30,10 @@ const capturedNavigatorConfigs: {
   tabBar: unknown;
 }[] = [];
 
+// PER-242: P reads the phone's running workout; `QuickActionsBar` tests that.
+jest.mock("@/ui/hooks/useRunningWorkout", () => ({
+  useRunningWorkout: () => null,
+}));
 jest.mock("expo-router", () => {
   // eslint-disable-next-line @typescript-eslint/no-require-imports
   const React = require("react");
@@ -88,7 +92,7 @@ jest.mock("expo-router", () => {
     return null;
   }
   Tabs.Screen = TabsScreen;
-  return { Tabs };
+  return { Tabs, useSegments: () => ["(app)", "(tabs)"] };
 });
 
 // Drive the mode by hand.
@@ -134,6 +138,18 @@ jest.mock("../../src/ui/hooks/useChat", () => ({
   useChatThreads: () => ({ threads: mockChat.threads }),
 }));
 
+// PER-130: the forms a coach has sent (counted on Train).
+const mockForms: { requests: { id: string; coach: { id: string } }[] | null } =
+  { requests: null };
+const mockUseAthleteForms = jest.fn((_opts?: { enabled?: boolean }) => ({
+  data: mockForms.requests ? {} : null,
+  requests: mockForms.requests ?? [],
+  locals: [],
+}));
+jest.mock("../../src/ui/hooks/useAthleteForms", () => ({
+  useAthleteForms: (opts?: { enabled?: boolean }) => mockUseAthleteForms(opts),
+}));
+
 // PER-254: workouts a partner logged, waiting to be saved.
 const mockWaiting = { count: 0 };
 jest.mock("../../src/ui/hooks/useOnePhoneWaiting", () => ({
@@ -142,6 +158,8 @@ jest.mock("../../src/ui/hooks/useOnePhoneWaiting", () => ({
 
 // eslint-disable-next-line import/first
 import { fireEvent, render, within } from "@testing-library/react-native";
+// eslint-disable-next-line import/first
+import { StyleSheet } from "react-native";
 // eslint-disable-next-line import/first
 import { SafeAreaProvider } from "react-native-safe-area-context";
 // eslint-disable-next-line import/first
@@ -296,6 +314,7 @@ describe("TabsLayout — a coached athlete (PER-242, D1–D8)", () => {
   });
   afterEach(() => {
     mockChat.threads = [];
+    mockForms.requests = null;
     mockWaiting.count = 0;
   });
 
@@ -340,6 +359,30 @@ describe("TabsLayout — a coached athlete (PER-242, D1–D8)", () => {
     expect(
       within(getByTestId("tabbar-tab-train-badge")).getByText("1"),
     ).toBeTruthy();
+  });
+
+  it("Train adds forms to fill in, and says what the number is made of", () => {
+    mockCoaches.list = [coach("ellie")];
+    mockChat.threads = [thread("ellie", 2)];
+    mockForms.requests = [{ id: "a", coach: { id: "ellie" } }];
+    mockWaiting.count = 3;
+    const { getByTestId, getByLabelText } = renderLayout();
+    expect(
+      within(getByTestId("tabbar-tab-train-badge")).getByText("6"),
+    ).toBeTruthy();
+    expect(
+      getByLabelText("Train, 2 unread, 1 form to fill in, 3 workouts waiting"),
+    ).toBeTruthy();
+    expect(mockUseAthleteForms).toHaveBeenLastCalledWith({ enabled: true });
+  });
+
+  it("no coach: no forms are read or counted, and Train is just Train", () => {
+    mockCoaches.list = [];
+    mockForms.requests = [{ id: "a", coach: { id: "ellie" } }];
+    const { queryByTestId, getByLabelText } = renderLayout();
+    expect(queryByTestId("tabbar-tab-train-badge")).toBeNull();
+    expect(getByLabelText("Train")).toBeTruthy();
+    expect(mockUseAthleteForms).toHaveBeenLastCalledWith({ enabled: false });
   });
 
   it("no badge at zero, capped at 99+", () => {
@@ -442,9 +485,10 @@ describe("tab-bar safe-area contract (Phase 14.8)", () => {
     ["an iPad's home indicator", 20, 32],
   ])("floats the bar clear of the edge with %s", (_name, inset, gap) => {
     const { getByTestId } = renderNavTabBar(inset);
-    expect(getByTestId("nav-tab-bar-safe-area").props.style.paddingBottom).toBe(
-      gap,
-    );
+    expect(
+      StyleSheet.flatten(getByTestId("nav-tab-bar-safe-area").props.style)
+        .paddingBottom,
+    ).toBe(gap);
     expect(getByTestId("nav-tab-bar")).toBeTruthy();
   });
 });

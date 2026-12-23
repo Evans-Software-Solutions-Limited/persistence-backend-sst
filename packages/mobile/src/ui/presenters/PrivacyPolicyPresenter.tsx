@@ -331,11 +331,11 @@ export function PrivacyPolicyPresenter({
             consent, and only with the coaches you choose.
           </Text>
           <Text style={styles.bodyText}>
-            You can change what a coach sees at any time from your Coach tab,
-            and the change applies straight away. You can withdraw all consent
-            by ending coaching with that coach, which immediately stops all
-            further sharing. If you later start coaching with them again, you
-            choose again.
+            You can change what a coach sees at any time from Train › Plan, and
+            the change applies straight away. You can withdraw all consent by
+            ending coaching with that coach, which immediately stops all further
+            sharing. If you later start coaching with them again, you choose
+            again.
           </Text>
           <Text style={styles.bodyText}>
             We keep a record of what you agreed to share, and when you changed

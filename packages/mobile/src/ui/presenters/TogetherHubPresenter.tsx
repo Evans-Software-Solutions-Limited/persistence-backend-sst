@@ -21,6 +21,7 @@ import { TogetherAthleteAvatar } from "./TogetherAthleteAvatar";
 export interface TogetherHubPartner {
   userId: string;
   name: string;
+  avatarUrl?: string | null;
   /** "July" — shown as "Partners since July". */
   since?: string;
   /** Set while the partner hosts an Online session. */
@@ -105,11 +106,7 @@ export function TogetherHubPresenter(p: {
                 first
                 leading={<RowIcon icon={IconDumbbell} />}
                 title="Start a session"
-                detail={
-                  p.nearby
-                    ? "Pick a workout, then Nearby or Online"
-                    : "Pick a workout, then share your code"
-                }
+                detail="Pick a workout, then how you train together"
                 onPress={p.onStart}
                 accessibilityLabel="Start a session"
               />
@@ -142,6 +139,7 @@ export function TogetherHubPresenter(p: {
                   leading={
                     <TogetherAthleteAvatar
                       name={partner.name}
+                      avatarUrl={partner.avatarUrl}
                       size={36}
                       tone={partner.live ? "info" : "neutral"}
                     />

@@ -332,7 +332,7 @@ export function Privacy() {
           consent, and only with the coaches you choose.
         </p>
         <p>
-          You can change what a coach sees at any time from your Coach tab, and
+          You can change what a coach sees at any time from Train › Plan, and
           the change applies straight away. You can withdraw all consent by
           ending coaching with that coach, which immediately stops all further
           sharing. If you later start coaching with them again, you choose

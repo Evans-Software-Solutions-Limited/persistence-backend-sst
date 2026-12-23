@@ -5,6 +5,7 @@ import { TogetherPill } from "./TogetherPill";
 /** Canvas row 1b: a non-partner's request as a Let in / No bar under the strip. */
 export function TogetherJoinRequestBar(p: {
   name: string;
+  avatarUrl?: string | null;
   busy?: boolean;
   onAdmit(): void;
   onDeny(): void;
@@ -25,7 +26,12 @@ export function TogetherJoinRequestBar(p: {
         accessibilityRole="alert"
         testID="together-join-request"
       >
-        <TogetherAthleteAvatar name={p.name} size={28} tone="info" />
+        <TogetherAthleteAvatar
+          name={p.name}
+          avatarUrl={p.avatarUrl}
+          size={28}
+          tone="info"
+        />
         <View flex={1} gap={2}>
           <Text
             fontFamily="$display"

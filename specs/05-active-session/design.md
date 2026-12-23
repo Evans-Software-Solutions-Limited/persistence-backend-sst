@@ -159,7 +159,18 @@ useEffect(() => {
 
 ---
 
-## `<ActiveWorkoutOverlay>` — root-mounted switcher
+## The running workout on P
+
+> **Revised 2026-12-22 (PER-242, canvas FA6–FA8 / FC5–FC7).** The floating bar is gone. The P in the tab bar carries the workout in progress, and this section replaces the two below it (`<ActiveWorkoutOverlay>` and `<ActiveWorkoutBarPresenter>`), which are kept as history.
+
+- `useRunningWorkout()` (`src/ui/hooks`) is the one read: the SQLite session, read again on every route change, start and end. A Loadout session stays hidden until the plan allows it. The clock is wall time and ticks only while a tab bar shows.
+- While a workout runs, P has an accent ring and the clock under it. The quick actions panel opens with a centred block: the workout, its clock, "2 of 4 exercises" and **Open workout**; or, for a session a coach is logging, "Sam Patel · Lower Body B" and **Open session**. Open pushes `/(app)/session?sessionId=…`.
+- Only the start actions are disabled: Empty workout, From a saved workout and Train together for an athlete; Train a client now for a coach.
+- Pages pushed over the tabs show no sign of the workout (the client screen has its own tab bar, so it does). Ending from the bar by long-press is gone: End is on the session page.
+
+---
+
+## `<ActiveWorkoutOverlay>` — root-mounted switcher (replaced, PER-242)
 
 > **Revised 2026-06-07 (Hybrid navigation model — Option A, Brad-confirmed).** The "switcher" sample below (overlay renders `<ActiveSessionContainer>` when expanded) is superseded. The EXPANDED session stays the existing `/(app)/session` **modal route** — port-faithful (legacy used a modal) and it keeps Stream A's start contract (`router.push('/(app)/session?workoutId=')`, `04.7`) **untouched**. The overlay therefore renders the **minimised bar ONLY**; it never mounts `<ActiveSessionContainer>` (the route does — no double-render). Concretely:
 >
@@ -472,7 +483,7 @@ function TrainerBannerPresenter({ withClient, retroactive }) {
 
 ---
 
-## `<ActiveWorkoutBarPresenter>` — minimised bar
+## `<ActiveWorkoutBarPresenter>` — minimised bar (replaced, PER-242)
 
 Per `active-workout.jsx:142–181`.
 

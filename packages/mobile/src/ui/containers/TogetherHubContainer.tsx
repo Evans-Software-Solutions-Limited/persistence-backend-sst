@@ -89,6 +89,7 @@ export async function loadPartners(
       partners.push({
         userId: r.userId === userId ? r.friendId : r.userId,
         name: r.person?.displayName?.trim() || "Training partner",
+        ...(r.person?.avatarUrl ? { avatarUrl: r.person.avatarUrl } : {}),
         since: partnersSince(r.updatedAt),
       });
     }

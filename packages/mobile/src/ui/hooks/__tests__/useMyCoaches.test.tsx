@@ -7,7 +7,12 @@ import type { MyCoach } from "@/domain/models/myCoaching";
 import { ok } from "@/shared/errors";
 import type { Adapters } from "@/shared/types";
 import { AdapterProvider } from "@/ui/hooks/useAdapters";
-import { notifyMyCoachesChanged, useMyCoaches } from "@/ui/hooks/useMyCoaches";
+import {
+  notifyMyCoachesChanged,
+  rememberCoachSharing,
+  useMyCoaches,
+} from "@/ui/hooks/useMyCoaches";
+import { NOTHING_SHARED } from "@/domain/models/sharingAreas";
 
 const USER = "athlete-1";
 
@@ -111,5 +116,56 @@ describe("useMyCoaches — every instance sees a write at once (Inspector Brad, 
     hook.unmount();
     storage.cacheMyCoaches(USER, { coaches: [ELLIE], asOf: "x" });
     expect(() => notifyMyCoachesChanged()).not.toThrow();
+  });
+});
+
+describe("useMyCoaches — a sharing save (#718)", () => {
+  const shows = (food: boolean): MyCoach => ({
+    ...ELLIE,
+    sharing: { ...NOTHING_SHARED, food },
+  });
+
+  it("an older read that lands last doesn't replace a newer one's answer", async () => {
+    const { api, storage, wrapper } = setup();
+    storage.cacheMyCoaches(USER, { coaches: [shows(true)], asOf: "0" });
+    const answers: ((food: boolean) => void)[] = [];
+    jest.spyOn(api, "getMyCoaching").mockImplementation(
+      () =>
+        new Promise((resolve) => {
+          answers.push((food) =>
+            resolve(ok({ coaches: [shows(food)], asOf: "x" })),
+          );
+        }),
+    );
+    const mount = () =>
+      renderHook(() => useMyCoaches({ enabled: false }), { wrapper });
+    const a = mount();
+    const b = mount();
+    await act(async () => {});
+    const food = () => a.result.current.coaches[0]!.sharing!.food;
+
+    // Sent before the save, and slow.
+    act(() => void a.result.current.refresh());
+    await act(async () => {});
+    act(() =>
+      rememberCoachSharing(storage, USER, "rel-ellie", shows(false).sharing!),
+    );
+    expect(food()).toBe(false);
+    expect(b.result.current.coaches[0]!.sharing!.food).toBe(false);
+
+    // Sent after it: turned back on from another device.
+    act(() => void b.result.current.refresh());
+    await act(async () => {});
+    await act(async () => answers[1]!(true));
+    expect(food()).toBe(true);
+
+    await act(async () => answers[0]!(false));
+    expect(food()).toBe(true);
+  });
+
+  it("with no coach list on the phone there's nothing to update", () => {
+    const { storage } = setup();
+    rememberCoachSharing(storage, USER, "rel-none", NOTHING_SHARED);
+    expect(storage.getCachedMyCoaches(USER)).toBeNull();
   });
 });

@@ -73,6 +73,23 @@ const sentWorkout = (v: unknown) =>
 const settled = (status: string) => (v: unknown) =>
   record(v) && uuid(v.id) && v.status === status;
 
+const senderStatus = (v: unknown) =>
+  record(v) &&
+  uuid(v.id) &&
+  ["waiting", "saved", "not_saved", "expired"].includes(String(v.status)) &&
+  // Waiting always has its removal time; anything else has when it settled.
+  (v.status === "waiting"
+    ? when(v.expiresAt) && v.resolvedAt === null
+    : v.expiresAt === null && when(v.resolvedAt));
+const previousRow = (v: unknown) =>
+  record(v) &&
+  uuid(v.exerciseId) &&
+  integer(v.setNumber) &&
+  integer(v.reps) &&
+  typeof v.weightKg === "number" &&
+  Number.isFinite(v.weightKg) &&
+  when(v.recordedAt);
+
 const segment = encodeURIComponent;
 
 /** One-phone partner workouts over the app's own request pipeline (PER-254). */
@@ -93,6 +110,25 @@ export function createOnePhoneApi(request: Request): OnePhoneApi {
     });
   const sent = (id: string) => `/together/sent-workouts/${segment(id)}`;
   return {
+    send: (key, body) =>
+      call("POST", "/together/sent-workouts", senderStatus, key, body),
+    sentStatus: (clientWorkoutId) =>
+      call(
+        "GET",
+        `/together/sent-workouts/sent/${segment(clientWorkoutId)}`,
+        list(senderStatus, 3),
+      ),
+    previousValues: (userId, exerciseIds) =>
+      call(
+        "POST",
+        `/together/one-phone/previous-numbers/${segment(userId)}/values`,
+        (v) =>
+          record(v) &&
+          v.ownerId === userId &&
+          list(previousRow, 10_000)(v.values),
+        undefined,
+        { exerciseIds },
+      ),
     waiting: () => call("GET", "/together/sent-workouts", list(waiting, 100)),
     read: (id) => call("GET", sent(id), sentWorkout),
     accept: (id, key, body) =>

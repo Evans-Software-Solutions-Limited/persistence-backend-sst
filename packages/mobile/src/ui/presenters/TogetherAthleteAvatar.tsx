@@ -1,6 +1,8 @@
+import { useState } from "react";
 import { Pressable } from "react-native";
 import { Text, View } from "@tamagui/core";
 import { Image } from "expo-image";
+import { IconUser } from "@/ui/components/icons";
 import { color } from "@/ui/theme/tokens";
 
 /** Me is primary; partners take the info, success and gold rings in seat order (PER-60). `neutral` is the canvas `.av` (list rows). */
@@ -39,6 +41,7 @@ export function togetherInitials(name: string): string {
   return name
     .trim()
     .split(/\s+/)
+    .filter(Boolean)
     .map((part) => part[0])
     .slice(0, 2)
     .join("")
@@ -47,6 +50,7 @@ export function togetherInitials(name: string): string {
 
 /** Reviewed Together initials: the selection ring sits outside the face. */
 export function TogetherAthleteAvatar(p: {
+  /** Their real name; "" draws a person icon. Never "Me" or "You" (PER-256). */
   name: string;
   size?: number;
   selected?: boolean;
@@ -54,13 +58,17 @@ export function TogetherAthleteAvatar(p: {
   onPress?(): void;
   accessibilityLabel?: string;
   accessibilityRole?: "button" | "tab";
-  /** Their photo, when the server sent one; initials otherwise. */
+  /** Their photo, when there is one; initials otherwise, or if it can’t load. */
   avatarUrl?: string | null;
 }) {
   const size = p.size ?? 26;
   const tone = p.tone ?? "primary";
   const neutral = tone === "neutral";
   const ring = RING[tone];
+  // Kept as the address that failed, so a new photo gets its own try.
+  const [failed, setFailed] = useState<string | null>(null);
+  const photo = p.avatarUrl && p.avatarUrl !== failed ? p.avatarUrl : null;
+  const initials = togetherInitials(p.name);
   const face = (
     <View
       width={size}
@@ -73,14 +81,22 @@ export function TogetherAthleteAvatar(p: {
       alignItems="center"
       justifyContent="center"
       testID="together-athlete-avatar"
-      overflow={p.avatarUrl ? "hidden" : undefined}
+      overflow={photo ? "hidden" : undefined}
     >
-      {p.avatarUrl ? (
+      {photo ? (
         <Image
-          source={{ uri: p.avatarUrl }}
+          source={{ uri: photo }}
           style={{ width: size, height: size }}
           contentFit="cover"
           cachePolicy="memory-disk"
+          onError={() => setFailed(photo)}
+        />
+      ) : !initials ? (
+        <IconUser
+          size={Math.round(size * 0.55)}
+          color={color.$text3}
+          strokeWidth={1.75}
+          testID="together-avatar-icon"
         />
       ) : (
         <Text
@@ -89,7 +105,7 @@ export function TogetherAthleteAvatar(p: {
           fontSize={togetherInitialsSize(size)}
           style={{ color: neutral ? color.$text : ring }}
         >
-          {togetherInitials(p.name)}
+          {initials}
         </Text>
       )}
     </View>

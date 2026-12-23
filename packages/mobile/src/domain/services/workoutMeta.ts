@@ -6,8 +6,7 @@ import type { Workout } from "@/domain/models/workout";
  *
  * The V2 `Workout` wire shape carries no muscle/equipment data (the trimmed
  * `WorkoutExerciseRef` has none), so both are DERIVED client-side from the
- * cached exercise library — the same join the Train > Workouts list uses for
- * `classifyWorkoutSplit` (`WorkoutsListContainer`). The caller injects the
+ * cached exercise library. The caller injects the
  * per-exercise lookups; these functions stay pure + deterministic (no I/O).
  *
  * Equipment: if no exercise resolves an equipment label (library not cached
