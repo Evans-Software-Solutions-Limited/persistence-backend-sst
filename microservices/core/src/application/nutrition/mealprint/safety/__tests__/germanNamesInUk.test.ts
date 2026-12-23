@@ -5,6 +5,7 @@
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { assessAvoidance } from "../avoidanceFilter";
+import { GERMAN_NAME_AXES, SHARED_WORDS } from "../germanMarket";
 import {
   AVOID_ALLERGENS,
   DIETARY_PATTERNS,
@@ -125,38 +126,109 @@ describe("where German is on", () => {
   });
 });
 
-describe("free-from claims", () => {
+describe("a claim clears only the food it describes", () => {
   it.each<[string, DietaryPattern]>([
     ["Gluten Free Toast", "gluten_free"],
     ["Gluten-Free Toast", "gluten_free"],
     ["Free From Toast", "gluten_free"],
+    ["Cheese and onion gluten free toastie", "gluten_free"],
     ["Dairy Free Butter", "dairy_free"],
     ["Dairy free feta", "dairy_free"],
+    ["Non-dairy butter", "dairy_free"],
+    ["Plant-based feta", "vegan"],
     ["Egg free mayo", "vegan"],
+    ["Vegan Mayo", "vegan"],
     ["Meat free bolognese", "vegetarian"],
     ["Vegetarian bolognese", "vegetarian"],
-    ["Vegan spaghetti bolognese", "vegan"],
-    ["Plant-based feta", "vegan"],
-    // The same in German.
+    // The same in German, by the German rules.
     ["Glutenfreies Toastbrot", "gluten_free"],
     ["Vegetarische Bolognese", "vegetarian"],
     ["Vegane Mayo", "vegan"],
-  ])("%s stays allowed for %s", (name, pattern) => {
+    ["Vegane Bratwurst", "vegetarian"],
+  ])("%s is allowed for %s", (name, pattern) => {
     expect(judge(name, pattern).allowed).toBe(true);
   });
 
   it.each<[string, DietaryPattern]>([
+    // The claim is about another food in the name.
+    ["Hähnchen mit Vegan-Mayo", "vegetarian"],
+    ["Hähnchenbrust mit Vegankäse", "vegetarian"],
+    ["Hähnchen, Soße vegan", "vegetarian"],
+    ["Hähnchen mit veganer Soße", "vegetarian"],
+    ["Rindergulasch mit Veganz Brot", "vegetarian"],
+    ["Vegan mayo with Hähnchen", "vegetarian"],
+    ["Vegan mayo with Hähnchen", "vegan"],
+    ["Rührei Vegan-Speck", "vegan"],
+    ["Vollmilch Vegankäse", "dairy_free"],
+    ["Käsebrot mit Vegan-Butter", "dairy_free"],
+    ["Schweinebraten Halal-Soße", "halal"],
+    ["Dairy free feta with Butter", "dairy_free"],
+    ["Gluten free toast, Weizenbrot", "gluten_free"],
+    ["Gluten free, Toast", "gluten_free"],
+    // About another diet.
     ["Gluten free cheese toast", "dairy_free"],
     ["Gluten free Käsetoast", "dairy_free"],
     ["Dairy free Toast", "gluten_free"],
     ["Dairy free mayo", "vegan"],
-    ["Egg free Hähnchenbrust", "vegan"],
-    ["Meat free Garnelenpfanne", "vegetarian"],
-    // A German claim covers only the word beside it, also in the UK market.
-    ["Hähnchen mit veganer Soße", "vegetarian"],
+    // An English claim never excuses a word that is only German.
+    ["Vegetarian Hähnchenbrust", "vegetarian"],
+    ["Dairy free Vollmilch", "dairy_free"],
+    ["Egg free Rührei", "vegan"],
+    ["Meat free Schwein", "vegetarian"],
+    // No claim at all.
+    ["Non-vegan feta", "vegan"],
+    ["Not vegan mayo", "vegan"],
+    ["Nicht vegan Mayo", "vegan"],
     ["Käsepizza, nicht vegan", "vegan"],
-  ])("%s is still blocked for %s", (name, pattern) => {
+    ["Not gluten free toast", "gluten_free"],
+    ["Not dairy-free butter", "dairy_free"],
+  ])("%s is blocked for %s", (name, pattern) => {
     expect(judge(name, pattern).allowed).toBe(false);
+  });
+
+  it("blocks every only-German word the German market blocks, whatever is claimed beside it", () => {
+    const shapes = [
+      (w: string) => w,
+      (w: string) => `Vegan mayo mit ${w}`,
+      ...[
+        "Vegan",
+        "Vegetarian",
+        "Plant-based",
+        "Halal",
+        "Dairy free",
+        "Egg-free",
+        "Meat free",
+        "Gluten Free",
+        "Free from",
+        "Alcohol free",
+        "Non-vegan",
+      ].flatMap((claim) => [
+        (w: string) => `${claim} ${w}`,
+        (w: string) => `${w} ${claim}`,
+        (w: string) => `${w}, Soße ${claim}`,
+        (w: string) => `${w} mit ${claim}-Mayo`,
+        (w: string) => `${claim} toast mit ${w}`,
+      ]),
+    ];
+    let checked = 0;
+    for (const [axis, { anywhere, wordStart, wholeWord }] of Object.entries(
+      GERMAN_NAME_AXES,
+    ))
+      for (const word of [...anywhere, ...wordStart, ...wholeWord]) {
+        if (SHARED_WORDS[axis]?.includes(word)) continue;
+        for (const shape of shapes)
+          for (const pattern of DIETARY_PATTERNS) {
+            const name = shape(word);
+            const market = judge(name, pattern, { locale: "de-DE" });
+            // Blocked for this word, not for the "toast" or "mayo" beside it.
+            if (market.allowed || market.evidence !== word) continue;
+            checked += 1;
+            expect(judge(name, pattern).allowed, `${name} / ${pattern}`).toBe(
+              false,
+            );
+          }
+      }
+    expect(checked).toBeGreaterThan(5000);
   });
 });
 

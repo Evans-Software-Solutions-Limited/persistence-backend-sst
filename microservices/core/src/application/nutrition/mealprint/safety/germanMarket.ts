@@ -539,7 +539,7 @@ export const GERMAN_NAME_AXES: Readonly<Record<string, GermanNameAxis>> = {
  * for English-market names, where the English rules have already judged the
  * word. Whole words only, so "Brothefe" and "Peanut Butterkeks" still count.
  */
-export interface EnglishLookalike {
+interface EnglishLookalike {
   word: string;
   /** Exempt only when one of these is the word directly before it. */
   after?: readonly string[];
@@ -570,7 +570,7 @@ const NUTS_AND_SEEDS = [
   "walnut",
 ] as const;
 
-export const ENGLISH_LOOKALIKES: Readonly<
+const ENGLISH_LOOKALIKES: Readonly<
   Record<string, readonly EnglishLookalike[]>
 > = {
   dairy: [
@@ -579,6 +579,32 @@ export const ENGLISH_LOOKALIKES: Readonly<
     { word: "butterbeans" },
   ],
   gluten: [{ word: "broth" }, { word: "broths" }, { word: "toasting" }],
+};
+
+/**
+ * Words both languages use. In the English market an English claim directly
+ * before one excuses it: "Gluten Free Toast", "Vegetarian bolognese". A word
+ * that is only German is never excused that way, because the claim is then about
+ * something else: "Hähnchen mit Vegan-Mayo". When in doubt, leave a word out.
+ */
+export const SHARED_WORDS: Readonly<Record<string, readonly string[]>> = {
+  meat: ["bolognese", "gelatine", "mortadella", "prosciutto", "salami"],
+  pork: ["gelatine", "mortadella", "prosciutto", "salami"],
+  seafood: ["sardines", "scampi", "surimi"],
+  shellfish: ["scampi"],
+  dairy: [
+    "butter",
+    "camembert",
+    "feta",
+    "gouda",
+    "kefir",
+    "mozzarella",
+    "parmesan",
+    "quark",
+    "skyr",
+  ],
+  egg: ["mayo", "mayonnaise", "omelette"],
+  gluten: ["strudel", "toast", "toasted", "toastie", "toasties"],
 };
 
 /** "ohne Gelatine", "kein Käse": the word right before negates this one. */
@@ -710,16 +736,15 @@ function nameWords(name: string): NameWord[] {
 export function matchGermanAxisNames(
   name: string,
   axes: readonly NameAxis[],
-  lookalikes: Readonly<Record<string, readonly EnglishLookalike[]>> = {},
+  { isEnglishMarket = false }: { isEnglishMarket?: boolean } = {},
 ): string | null {
   const words = nameWords(name);
-  for (const { key } of axes) {
-    const axis = GERMAN_NAME_AXES[key];
-    const english = lookalikes[key] ?? [];
+  for (const nameAxis of axes) {
+    const axis = GERMAN_NAME_AXES[nameAxis.key];
     const hit = words.find(
       (word, index) =>
         matchingReadings(word, axis).length > 0 &&
-        !english.some((entry) => isLookalike(words, index, entry)) &&
+        !(isEnglishMarket && isEnglishAndFine(words, index, nameAxis)) &&
         !isFreeFrom(words, index, axis) &&
         !isNegated(words, index) &&
         !isCleared(words, index, axis),
@@ -727,6 +752,42 @@ export function matchGermanAxisNames(
     if (hit !== undefined) return hit.text;
   }
   return null;
+}
+
+/** An English word that isn't what the German stem means, or is claimed not to be. */
+function isEnglishAndFine(
+  words: readonly NameWord[],
+  index: number,
+  axis: NameAxis,
+): boolean {
+  return (
+    (ENGLISH_LOOKALIKES[axis.key]?.some((entry) =>
+      isLookalike(words, index, entry),
+    ) ??
+      false) ||
+    ((SHARED_WORDS[axis.key]?.includes(words[index].text) ?? false) &&
+      hasEnglishClaimBefore(words, index, axis))
+  );
+}
+
+/** Is this word directly after "vegan", "gluten free", "free from" and so on? */
+function hasEnglishClaimBefore(
+  words: readonly NameWord[],
+  index: number,
+  { clearedBy, negators }: NameAxis,
+): boolean {
+  const claims = [...clearedBy, ...negators.map((word) => `${word}free`)];
+  // A claim is one word or two: "vegan", "gluten free".
+  return [1, 2].some((length) => {
+    const start = index - length;
+    if (start < 0) return false;
+    const claim = words.slice(start, index);
+    return (
+      claims.includes(claim.map((word) => word.text).join("")) &&
+      words.slice(start + 1, index + 1).every((word) => word.isCompound) &&
+      !(start > 0 && DENYING_WORDS.has(words[start - 1].text))
+    );
+  });
 }
 
 function isLookalike(
