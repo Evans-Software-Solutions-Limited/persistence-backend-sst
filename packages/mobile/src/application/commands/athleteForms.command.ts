@@ -499,6 +499,8 @@ export async function sendFormNowCommand(
     photos.map(keyFor),
     deps.newKey,
   );
+  // Compared before the uploads: the language can change while they run.
+  const kept = prefilledIds(request.version.questions, filled, draft);
   let values = { ...draft };
   const failed = (reason: "photo" | "network") => ({
     outcome: { kind: "failed" as const, reason },
@@ -539,7 +541,7 @@ export async function sendFormNowCommand(
     request.id,
     toApiAnswers(values, language),
     keys.submitKey!,
-    prefilledIds(request.version.questions, filled, values),
+    kept,
   );
   if (!sent.ok) return failed("network");
   const { status, json } = sent.value;

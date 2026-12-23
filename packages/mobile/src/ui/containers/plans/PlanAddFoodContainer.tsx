@@ -129,6 +129,10 @@ export function PlanAddFoodContainer() {
     resolver: quickLogResolver,
     defaultValues: EMPTY_QUICK,
   });
+  useRewriteNumbers((again) => {
+    for (const field of ["kcal", "protein", "carbs", "fat"] as const)
+      quickForm.setValue(field, again(quickForm.getValues(field)));
+  });
   const quick = quickForm.watch();
 
   const search = useSearchFoods(query);

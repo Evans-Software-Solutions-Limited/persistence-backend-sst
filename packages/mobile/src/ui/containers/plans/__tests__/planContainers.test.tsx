@@ -1049,6 +1049,32 @@ describe("PlanAddFoodContainer (N30)", () => {
     },
   );
 
+  it.each([
+    ["en", "de", "1,500"],
+    ["de", "en", "1.500"],
+  ] as const)(
+    "keeps a quick item's calories when %s changes to %s (PER-246)",
+    async (from, to, typed) => {
+      setCurrentLanguage(from);
+      try {
+        start();
+        render(<PlanAddFoodContainer />);
+        act(() => probe.add!.onQuickLog());
+        act(() => probe.quick!.onChange("kcal", typed));
+        act(() => probe.quick!.onChange("name", "1.500"));
+        act(() => setCurrentLanguage(to));
+        act(() => probe.quick!.onChange("protein", "40"));
+        await act(async () => probe.quick!.onAdd());
+        expect(draft().meals[0].items[1]).toMatchObject({
+          name: "1.500",
+          kcal: 1500,
+        });
+      } finally {
+        act(() => setCurrentLanguage("en"));
+      }
+    },
+  );
+
   it("Quick log adds a one-off item, never logs", async () => {
     start();
     render(<PlanAddFoodContainer />);
