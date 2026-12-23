@@ -1,3 +1,4 @@
+import { t } from "@persistence/i18n";
 import type { CoachCalendarRange } from "@/domain/models/coachCalendar";
 import type { CoachScheduleSession } from "@/domain/models/coachNotifications";
 import {
@@ -69,9 +70,10 @@ export type TodaySessionView = {
 
 function timeUntil(start: Date, now: Date): string {
   const minutes = Math.ceil((start.getTime() - now.getTime()) / MINUTE);
-  if (minutes <= 0) return "now";
-  if (minutes < 60) return `in ${minutes} min`;
-  if (minutes < RELATIVE_MINUTES) return `in ${Math.round(minutes / 60)} h`;
+  if (minutes <= 0) return t("coach:days.now");
+  if (minutes < 60) return t("coach:days.inMinutes", { number: minutes });
+  if (minutes < RELATIVE_MINUTES)
+    return t("coach:days.inHours", { number: Math.round(minutes / 60) });
   return clock(start);
 }
 
@@ -90,29 +92,40 @@ export function describeTodaySession(
   let title = sessionKindLabel(s.kind);
   if (own) title = s.workout?.name ?? title;
   else if (people.length === 1) title = personName(people[0]!.name);
-  else if (people.length > 1) title = `Group · ${people.length} booked`;
+  else if (people.length > 1)
+    title = t("coach:today.groupBooked", { number: people.length });
 
   let about = s.workout?.name ?? lengthLabel(s.durationMin);
   if (own) about = lengthLabel(s.durationMin);
   if (only) {
-    about = `${firstNameOf(only.name)} ${
-      only.status === "declined" ? "declined" : "hasn’t accepted yet"
-    }`;
+    about = t(
+      only.status === "declined"
+        ? "coach:today.declined"
+        : "coach:today.notAccepted",
+      { name: firstNameOf(only.name) },
+    );
   } else if (waiting.length > 1) {
-    about = `${waiting.length} haven’t accepted yet`;
+    about = t("coach:today.someNotAccepted", { number: waiting.length });
   }
 
   const start = new Date(s.startsAt);
   return {
     id: s.id,
-    state: waiting.length > 0 ? "Not confirmed" : "Session today",
+    state:
+      waiting.length > 0
+        ? t("coach:today.notConfirmed")
+        : t("coach:today.sessionToday"),
     at: clock(start),
     title,
     detail: `${sessionKindLabel(s.kind)} · ${about}`,
     time: timeUntil(start, now),
     confirmed: waiting.length === 0,
     action: only
-      ? { kind: "message", label: "Message", clientId: only.clientId }
-      : { kind: "open", label: "Open" },
+      ? {
+          kind: "message",
+          label: t("coach:today.message"),
+          clientId: only.clientId,
+        }
+      : { kind: "open", label: t("coach:today.open") },
   };
 }

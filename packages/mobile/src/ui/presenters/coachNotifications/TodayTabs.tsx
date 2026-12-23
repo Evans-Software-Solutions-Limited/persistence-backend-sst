@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { Text } from "@tamagui/core";
 import { ScreenShell } from "@/ui/components/ScreenShell";
+import { useT } from "@/ui/hooks/useT";
 
 /**
  * The coach Today tab's two pages share one layout: the app header with
@@ -10,9 +11,9 @@ import { ScreenShell } from "@/ui/components/ScreenShell";
 
 export type TodayView = "queue" | "calendar";
 
-const TABS: readonly { id: TodayView; label: string; testID: string }[] = [
-  { id: "queue", label: "Queue", testID: "today-tabs-queue" },
-  { id: "calendar", label: "Calendar", testID: "today-tabs-calendar" },
+const TABS: readonly { id: TodayView; testID: string }[] = [
+  { id: "queue", testID: "today-tabs-queue" },
+  { id: "calendar", testID: "today-tabs-calendar" },
 ];
 
 /** The tab route clears the status bar: its sync banners sit above this. */
@@ -23,16 +24,20 @@ export function TodayShell(p: {
   children: ReactNode;
   testID?: string;
 }) {
+  const t = useT();
   return (
     <ScreenShell
       template="tab"
       topInset={false}
       testID={p.testID}
       tabs={{
-        tabs: TABS,
+        tabs: TABS.map((tab) => ({
+          ...tab,
+          label: t(`coach:today.${tab.id}`),
+        })),
         value: p.active,
         onChange: (id) => p.onSelect(id === "calendar" ? "calendar" : "queue"),
-        accessibilityLabel: "Today sections",
+        accessibilityLabel: t("coach:today.sections"),
         testID: "today-tabs",
       }}
     >

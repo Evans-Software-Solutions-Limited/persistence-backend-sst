@@ -1,6 +1,7 @@
 import { Pressable } from "react-native";
 import { Text, View } from "@tamagui/core";
 import { IconPlay } from "@/ui/components/icons";
+import { useT } from "@/ui/hooks/useT";
 
 /**
  * K3b (PER-214): the Next session hero at the top of the client's Training
@@ -22,6 +23,7 @@ export function ClientNextSessionPresenter({
   onStartSession,
   onQuickEdit,
 }: ClientNextSessionPresenterProps) {
+  const t = useT();
   return (
     <View
       borderTopWidth={1}
@@ -38,7 +40,7 @@ export function ClientNextSessionPresenter({
         color="$accentTrainerBright"
         testID="client-next-session-eyebrow"
       >
-        Next
+        {t("coach:nextSession.next")}
       </Text>
       <Text
         fontFamily="$display"
@@ -64,7 +66,7 @@ export function ClientNextSessionPresenter({
         <Pressable
           onPress={onStartSession}
           accessibilityRole="button"
-          accessibilityLabel={`Start session, ${name}`}
+          accessibilityLabel={t("coach:nextSession.startNamed", { name })}
           style={{ flex: 3 }}
           testID="client-next-session-start"
         >
@@ -85,14 +87,14 @@ export function ClientNextSessionPresenter({
               fontSize={14}
               color="$accentTrainerInk"
             >
-              Start session
+              {t("coach:nextSession.start")}
             </Text>
           </View>
         </Pressable>
         <Pressable
           onPress={onQuickEdit}
           accessibilityRole="button"
-          accessibilityLabel={`Quick edit, ${name}`}
+          accessibilityLabel={t("coach:nextSession.editNamed", { name })}
           style={{ flex: 2 }}
           testID="client-next-session-quick-edit"
         >
@@ -111,7 +113,7 @@ export function ClientNextSessionPresenter({
               fontSize={14}
               color="$text"
             >
-              Quick edit
+              {t("coach:nextSession.edit")}
             </Text>
           </View>
         </Pressable>

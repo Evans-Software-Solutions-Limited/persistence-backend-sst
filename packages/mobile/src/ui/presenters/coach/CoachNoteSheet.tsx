@@ -6,6 +6,7 @@ import { Btn } from "@/ui/components/foundation/Btn";
 import { useCoachNoteSheet } from "@/state/coach-note-sheet";
 import { useAdapters } from "@/ui/hooks/useAdapters";
 import { useCloseAfterSave } from "@/ui/hooks/useCloseAfterSave";
+import { useT } from "@/ui/hooks/useT";
 
 /**
  * <CoachNoteSheet> — add / edit / delete a private coach note for a client
@@ -20,6 +21,7 @@ import { useCloseAfterSave } from "@/ui/hooks/useCloseAfterSave";
  * the container refreshes the aggregate on `onSaved` so the card re-reads.
  */
 export function CoachNoteSheet() {
+  const t = useT();
   const open = useCoachNoteSheet((s) => s.open);
   const clientId = useCoachNoteSheet((s) => s.clientId);
   const editNote = useCoachNoteSheet((s) => s.editNote);
@@ -32,7 +34,7 @@ export function CoachNoteSheet() {
   const isEdit = editNote !== null;
 
   const [content, setContent] = useState("");
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<"save" | "delete" | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [deleting, setDeleting] = useState(false);
 
@@ -71,7 +73,7 @@ export function CoachNoteSheet() {
       save.close();
       return;
     }
-    setError("Couldn’t save the note. Please try again.");
+    setError("save");
   }, [api, canSave, clientId, isEdit, editNote, trimmed, onSaved, startSave]);
 
   const handleDelete = useCallback(async () => {
@@ -86,14 +88,14 @@ export function CoachNoteSheet() {
       save.close();
       return;
     }
-    setError("Couldn’t delete the note. Please try again.");
+    setError("delete");
   }, [api, clientId, editNote, busy, onSaved, startSave]);
 
   return (
     <BottomSheet
       visible={open}
       onClose={closeSheet}
-      title={isEdit ? "Edit note" : "Add a note"}
+      title={isEdit ? t("coach:noteSheet.edit") : t("coach:noteSheet.add")}
       accent="trainer"
       height="default"
     >
@@ -107,12 +109,12 @@ export function CoachNoteSheet() {
             textTransform="uppercase"
             color="$text3"
           >
-            Note
+            {t("coach:plans.note")}
           </Text>
           <TextInput
             value={content}
             onChangeText={setContent}
-            placeholder="Private note about this client…"
+            placeholder={t("coach:noteSheet.placeholder")}
             placeholderTextColor="#8A8A98"
             multiline
             autoCorrect
@@ -140,7 +142,9 @@ export function CoachNoteSheet() {
             color="$error"
             testID="coach-note-error"
           >
-            {error}
+            {error === "save"
+              ? t("coach:noteSheet.saveFailed")
+              : t("coach:noteSheet.deleteFailed")}
           </Text>
         ) : null}
 
@@ -151,7 +155,11 @@ export function CoachNoteSheet() {
           onPress={handleSave}
           testID="coach-note-submit"
         >
-          {submitting ? "Saving…" : isEdit ? "Save note" : "Add note"}
+          {submitting
+            ? t("coach:quickEdit.saving")
+            : isEdit
+              ? t("coach:plans.saveNote")
+              : t("coach:noteSheet.addButton")}
         </Btn>
 
         {isEdit ? (
@@ -162,7 +170,9 @@ export function CoachNoteSheet() {
             onPress={handleDelete}
             testID="coach-note-delete"
           >
-            {deleting ? "Deleting…" : "Delete note"}
+            {deleting
+              ? t("coach:noteSheet.deleting")
+              : t("coach:noteSheet.delete")}
           </Btn>
         ) : null}
       </View>

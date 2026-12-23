@@ -1,3 +1,4 @@
+import { t } from "@persistence/i18n";
 import { useState } from "react";
 import { Pressable } from "react-native";
 import { Text, View } from "@tamagui/core";
@@ -14,6 +15,7 @@ import type { SettingsFormValues } from "@/ui/forms/clientProfileForms";
 import { ListRow, SegRow, ToggleRow } from "@/ui/presenters/coachForms/kit";
 import { Eyebrow } from "@/ui/presenters/coaching/coachingKit";
 import { UpdatedElsewhere } from "./kit";
+import { useT } from "@/ui/hooks/useT";
 
 /**
  * C3.9b (iPhone) — client settings, as the board: the feature switches,
@@ -22,25 +24,81 @@ import { UpdatedElsewhere } from "./kit";
  * on its own (offline too).
  */
 export const FEATURES: readonly { key: FeatureKey; title: string }[] = [
-  { key: "messages", title: "Messages" },
-  { key: "checkIns", title: "Check-ins" },
-  { key: "photos", title: "Progress photos" },
-  { key: "habits", title: "Habits" },
-  { key: "trainingPlan", title: "Training plan" },
-  { key: "workoutLogging", title: "Workout logging" },
-  { key: "mealPlans", title: "Meal plans" },
+  {
+    key: "messages",
+    get title() {
+      return t("coach:today.messages");
+    },
+  },
+  {
+    key: "checkIns",
+    get title() {
+      return t("coach:events.checkIns");
+    },
+  },
+  {
+    key: "photos",
+    get title() {
+      return t("coach:share.photos");
+    },
+  },
+  {
+    key: "habits",
+    get title() {
+      return t("coach:clientSettings.habits");
+    },
+  },
+  {
+    key: "trainingPlan",
+    get title() {
+      return t("coach:clientSettings.trainingPlan");
+    },
+  },
+  {
+    key: "workoutLogging",
+    get title() {
+      return t("coach:clientSettings.workoutLogging");
+    },
+  },
+  {
+    key: "mealPlans",
+    get title() {
+      return t("coach:plans.title");
+    },
+  },
 ];
 
 export const ALERT_OPTIONS: readonly { value: AlertMode; label: string }[] = [
-  { value: "default", label: "Use my defaults" },
-  { value: "mute", label: "Mute all" },
-  { value: "everything", label: "Boost: every event" },
+  {
+    value: "default",
+    get label() {
+      return t("coach:clientSettings.useDefaults");
+    },
+  },
+  {
+    value: "mute",
+    get label() {
+      return t("coach:clientSettings.muteAll");
+    },
+  },
+  {
+    value: "everything",
+    get label() {
+      return t("coach:clientSettings.boost");
+    },
+  },
 ];
 
 const ALERT_SHORT: Record<AlertMode, string> = {
-  default: "Your defaults",
-  mute: "Muted",
-  everything: "Every event",
+  get default() {
+    return t("coach:clientSettings.defaults");
+  },
+  get mute() {
+    return t("coach:clientSettings.muted");
+  },
+  get everything() {
+    return t("coach:clientSettings.every");
+  },
 };
 
 export type ClientSettingsPresenterProps = {
@@ -74,6 +132,7 @@ function Section(p: {
 }
 
 export function ClientSettingsPresenter(p: ClientSettingsPresenterProps) {
+  const t = useT();
   const [alertsOpen, setAlertsOpen] = useState(false);
   const [sharesOpen, setSharesOpen] = useState(false);
   if (!p.values) {
@@ -85,8 +144,8 @@ export function ClientSettingsPresenter(p: ClientSettingsPresenterProps) {
       >
         <Text fontFamily="$body" fontSize={13} color="$text3">
           {p.loadFailed
-            ? "Couldn't load the settings. Pull down to try again."
-            : "Loading settings…"}
+            ? t("coach:clientSettings.failed")
+            : t("coach:clientSettings.loading")}
         </Text>
       </View>
     );
@@ -101,7 +160,7 @@ export function ClientSettingsPresenter(p: ClientSettingsPresenterProps) {
         />
       ) : null}
       <Section
-        title={`Features for ${p.clientFirst}`}
+        title={t("coach:clientSettings.features", { name: p.clientFirst })}
         testID="settings-features"
       >
         {FEATURES.map((f) => (
@@ -118,8 +177,12 @@ export function ClientSettingsPresenter(p: ClientSettingsPresenterProps) {
         {p.sharing ? (
           <>
             <ListRow
-              title={`What ${p.clientFirst} shares with you`}
-              subtitle={`${sharedCount(p.sharing)} of ${COACH_SHARE_ROWS.length} shared · set by ${p.clientFirst}`}
+              title={t("coach:clientSettings.shares", { name: p.clientFirst })}
+              subtitle={t("coach:clientSettings.shared", {
+                done: sharedCount(p.sharing),
+                total: COACH_SHARE_ROWS.length,
+                name: p.clientFirst,
+              })}
               leading={<IconUser size={18} color="#22D3EE" />}
               onPress={() => setSharesOpen(!sharesOpen)}
               testID="settings-shares"
@@ -130,7 +193,7 @@ export function ClientSettingsPresenter(p: ClientSettingsPresenterProps) {
           </>
         ) : null}
         <ListRow
-          title={`Alerts for ${p.clientFirst}`}
+          title={t("coach:clientSettings.alerts", { name: p.clientFirst })}
           subtitle={ALERT_SHORT[v.alertMode]}
           leading={<IconBell size={18} color="#A78BFA" />}
           onPress={() => setAlertsOpen(!alertsOpen)}
@@ -139,7 +202,7 @@ export function ClientSettingsPresenter(p: ClientSettingsPresenterProps) {
         {alertsOpen ? (
           <View marginTop={10}>
             <SegRow
-              label={`Alerts for ${p.clientFirst}`}
+              label={t("coach:clientSettings.alerts", { name: p.clientFirst })}
               value={v.alertMode}
               onChange={p.onAlertMode}
               options={ALERT_OPTIONS}
@@ -156,7 +219,9 @@ export function ClientSettingsPresenter(p: ClientSettingsPresenterProps) {
         style={{ minHeight: 44, justifyContent: "center", marginTop: 12 }}
       >
         <Text fontFamily="$body" fontWeight="600" fontSize={14} color="#FCA5A5">
-          {p.ending ? "Ending…" : `End coaching with ${p.clientFirst}`}
+          {p.ending
+            ? t("coach:clientSettings.ending")
+            : t("coach:clientSettings.end", { name: p.clientFirst })}
         </Text>
       </Pressable>
     </View>
@@ -165,6 +230,7 @@ export function ClientSettingsPresenter(p: ClientSettingsPresenterProps) {
 
 /** The five areas, Shared or Not shared, as C3.9a lists them. Read only. */
 function SharesList(p: { clientFirst: string; sharing: SharingAreas }) {
+  const t = useT();
   return (
     <View paddingVertical={6} testID="settings-shares-list">
       {COACH_SHARE_ROWS.map((row) => {
@@ -189,7 +255,9 @@ function SharesList(p: { clientFirst: string; sharing: SharingAreas }) {
               fontSize={13}
               color={on ? "#34D399" : "$text3"}
             >
-              {on ? "Shared" : "Not shared"}
+              {on
+                ? t("coach:clientSettings.isShared")
+                : t("coach:words.notShared")}
             </Text>
           </View>
         );
@@ -201,7 +269,7 @@ function SharesList(p: { clientFirst: string; sharing: SharingAreas }) {
         color="$text3"
         marginTop={6}
       >
-        {`Only ${p.clientFirst} can change this, from Train › Plan.`}
+        {t("coach:clientSettings.onlyThey", { name: p.clientFirst })}
       </Text>
     </View>
   );

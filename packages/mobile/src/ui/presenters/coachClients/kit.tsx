@@ -12,15 +12,13 @@ import { Btn } from "@/ui/components/foundation";
 import type { Question } from "@/domain/models/coachForms";
 import { QUESTION_TYPE_LABELS } from "@/domain/services/coachForms.service";
 import { Note } from "@/ui/presenters/coachForms/kit";
+import { useT } from "@/ui/hooks/useT";
 
 /**
  * PER-125 shared pieces for the iPhone add-client boards (C11f–s, C11i).
  * Values come from the boards' `.ph` header (back label left, action
  * right), steps row, `.row`, `.lk`, `.btn.v` and `.ghost` styles.
  */
-
-export const UPDATED_ELSEWHERE =
-  "Updated on another device. You're seeing the latest version.";
 
 /** A section page's grey line under the title. */
 export function PageSub(p: { children: string }) {
@@ -45,13 +43,18 @@ export function Steps(p: {
   states: readonly [StepState, StepState, StepState];
   compact?: boolean;
 }) {
+  const t = useT();
   const size = p.compact ? 24 : 28;
-  const labels = ["Who", "Set up", "Invite"];
+  const labels = [
+    t("coach:schedule.who"),
+    t("coach:setup.title"),
+    t("coach:setup.inviteStep"),
+  ];
   return (
     <View
       flexDirection="row"
       gap={p.compact ? 10 : 14}
-      accessibilityLabel="Steps"
+      accessibilityLabel={t("coach:setup.steps")}
       testID="add-client-steps"
     >
       {labels.map((label, i) => {
@@ -110,6 +113,7 @@ export function Steps(p: {
 
 /** The green tick / dashed circle at the start of a checklist row. */
 function AddedMark(p: { added: boolean }) {
+  const t = useT();
   return p.added ? (
     <View
       width={24}
@@ -118,7 +122,7 @@ function AddedMark(p: { added: boolean }) {
       backgroundColor="rgba(52,211,153,0.14)"
       alignItems="center"
       justifyContent="center"
-      accessibilityLabel="Added"
+      accessibilityLabel={t("coach:setup.added")}
     >
       <IconCheck size={14} color="#34D399" />
     </View>
@@ -130,7 +134,7 @@ function AddedMark(p: { added: boolean }) {
       borderWidth={1.5}
       borderStyle="dashed"
       borderColor="$text4"
-      accessibilityLabel="Not added"
+      accessibilityLabel={t("coach:setup.notAdded")}
     />
   );
 }
@@ -143,11 +147,12 @@ export function ChecklistRow(p: {
   onPress: () => void;
   testID?: string;
 }) {
+  const t = useT();
   return (
     <Pressable
       onPress={p.onPress}
       accessibilityRole="button"
-      accessibilityLabel={`Open ${p.title}`}
+      accessibilityLabel={t("coach:plans.open", { name: p.title })}
       testID={p.testID}
     >
       <View
@@ -186,7 +191,7 @@ export function ChecklistRow(p: {
             fontSize={13}
             color="$accentTrainer"
           >
-            + Add
+            {t("coach:setup.plusAdd")}
           </Text>
         ) : null}
         <IconChevronR size={16} color="#5C5C68" />
@@ -263,6 +268,7 @@ export function PrimaryButton(p: {
 
 /** "Back saves. Cancel drops changes." under every section page. */
 export function SavesHint() {
+  const t = useT();
   return (
     <Text
       textAlign="center"
@@ -271,7 +277,7 @@ export function SavesHint() {
       color="$text3"
       testID="saves-hint"
     >
-      Back saves. Cancel drops changes.
+      {t("coach:setup.savesHint")}
     </Text>
   );
 }
@@ -280,9 +286,10 @@ export function UpdatedElsewhere(p: {
   onDismiss: () => void;
   testID?: string;
 }) {
+  const t = useT();
   return (
     <Note onDismiss={p.onDismiss} testID={p.testID ?? "updated-elsewhere"}>
-      {UPDATED_ELSEWHERE}
+      {t("coach:setup.conflict")}
     </Note>
   );
 }
@@ -308,6 +315,7 @@ export function QuestionsToggle(p: {
   questions: readonly Question[];
   testID?: string;
 }) {
+  const t = useT();
   const [open, setOpen] = useState(false);
   if (p.questions.length === 0) return null;
   const shown = p.questions.slice(0, 5);
@@ -327,7 +335,9 @@ export function QuestionsToggle(p: {
             fontSize={13}
             color="$text2"
           >
-            {open ? "Hide questions" : "Show questions"}
+            {open
+              ? t("coach:setup.hideQuestions")
+              : t("coach:setup.showQuestions")}
           </Text>
           <View style={{ transform: [{ rotate: open ? "180deg" : "0deg" }] }}>
             <IconChevronD size={14} color="#C2C2CE" />
@@ -352,7 +362,9 @@ export function QuestionsToggle(p: {
                 {q.prompt}
               </Text>
               <Text fontFamily="$body" fontSize={13} color="$text3">
-                {q.prefill ? "Filled for them" : QUESTION_TYPE_LABELS[q.type]}
+                {q.prefill
+                  ? t("coach:setup.filled")
+                  : QUESTION_TYPE_LABELS[q.type]}
               </Text>
             </View>
           ))}
@@ -363,7 +375,9 @@ export function QuestionsToggle(p: {
               color="$text3"
               marginTop={6}
             >
-              +{p.questions.length - shown.length} more questions
+              {t("coach:setup.moreQuestions", {
+                count: p.questions.length - shown.length,
+              })}
             </Text>
           ) : null}
         </>
@@ -386,6 +400,7 @@ export function LibraryPicker(p: {
   onAdd: (id: string) => void;
   testID: string;
 }) {
+  const t = useT();
   const [open, setOpen] = useState(false);
   return (
     <View marginTop={4}>
@@ -414,9 +429,9 @@ export function LibraryPicker(p: {
             testID={`${p.testID}-empty`}
           >
             {p.loading
-              ? "Loading your Library…"
+              ? t("coach:setup.libraryLoading")
               : p.offline
-                ? "Your Library needs a connection. Try again when you're back online."
+                ? t("coach:setup.libraryOffline")
                 : p.empty}
           </Text>
         ) : (
@@ -450,10 +465,12 @@ export function LibraryPicker(p: {
                 tone="trainer"
                 size="sm"
                 onPress={() => p.onAdd(r.id)}
-                accessibilityLabel={`Add ${r.title}`}
+                accessibilityLabel={t("coach:setup.addNamed", {
+                  title: r.title,
+                })}
                 testID={`${p.testID}-add-${r.id}`}
               >
-                Add
+                {t("coach:overview.add")}
               </Btn>
             </View>
           ))

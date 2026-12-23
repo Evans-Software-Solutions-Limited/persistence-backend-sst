@@ -1,3 +1,4 @@
+import { t } from "@persistence/i18n";
 import { ScreenShell } from "@/ui/components/ScreenShell";
 import { RefreshControl, ScrollView } from "react-native";
 import { Text, View } from "@tamagui/core";
@@ -8,6 +9,7 @@ import { initialsOf } from "@/shared/utils";
 import type { ApiError } from "@/shared/errors";
 import type { ClientTrainerRelationship } from "@/domain/models/clientRelationship";
 import { DataSharingConsentSheet } from "@/ui/presenters/DataSharingConsentSheet";
+import { useT } from "@/ui/hooks/useT";
 
 /**
  * <RequestsPresenter> — incoming coach requests the client can accept or
@@ -38,13 +40,13 @@ export type RequestsPresenterProps = {
 export function roleLabel(role: string | null): string {
   switch (role) {
     case "physiotherapist":
-      return "Physiotherapist";
+      return t("coach:trainer.physio");
     case "personal_trainer":
-      return "Personal Trainer";
+      return t("coach:trainer.personal");
     case "admin":
-      return "Coach";
+      return t("coach:trainer.coach");
     default:
-      return "Trainer";
+      return t("coach:trainer.trainer");
   }
 }
 
@@ -59,6 +61,7 @@ function RequestCard({
   onAccept: () => void;
   onDecline: () => void;
 }) {
+  const t = useT();
   return (
     <Card testID={`request-card-${request.relationshipId}`}>
       <View flexDirection="row" alignItems="center" gap={12}>
@@ -94,7 +97,7 @@ function RequestCard({
             onPress={onAccept}
             testID={`request-accept-${request.relationshipId}`}
           >
-            Accept
+            {t("coach:requests.accept")}
           </Btn>
         </View>
         <View flex={1}>
@@ -106,7 +109,7 @@ function RequestCard({
             onPress={onDecline}
             testID={`request-decline-${request.relationshipId}`}
           >
-            Decline
+            {t("coach:answers.decline")}
           </Btn>
         </View>
       </View>
@@ -115,6 +118,7 @@ function RequestCard({
 }
 
 export function RequestsPresenter(props: RequestsPresenterProps) {
+  const t = useT();
   const {
     requests,
     pendingIds,
@@ -136,7 +140,7 @@ export function RequestsPresenter(props: RequestsPresenterProps) {
     return (
       <ScreenShell
         template="pushed"
-        title="Requests"
+        title={t("coach:requests.title")}
         onBack={onBack}
         testID="requests-loader"
       >
@@ -150,20 +154,21 @@ export function RequestsPresenter(props: RequestsPresenterProps) {
     return (
       <ScreenShell
         template="pushed"
-        title="Requests"
+        title={t("coach:requests.title")}
         onBack={onBack}
         testID="requests-error-state"
       >
-        <ErrorState
-          message="Couldn't load your requests."
-          onRetry={onRefresh}
-        />
+        <ErrorState message={t("coach:requests.failed")} onRetry={onRefresh} />
       </ScreenShell>
     );
   }
 
   return (
-    <ScreenShell template="pushed" title="Requests" onBack={onBack}>
+    <ScreenShell
+      template="pushed"
+      title={t("coach:requests.title")}
+      onBack={onBack}
+    >
       <ScrollView
         testID="requests-scroll"
         contentContainerStyle={{ padding: 20, paddingBottom: 140, gap: 12 }}
@@ -186,10 +191,10 @@ export function RequestsPresenter(props: RequestsPresenterProps) {
               fontSize={17}
               color="$text"
             >
-              No pending requests
+              {t("coach:requests.none")}
             </Text>
             <Text fontSize={13} color="$text3" textAlign="center">
-              When a coach invites you to connect, it will show up here.
+              {t("coach:requests.noneBody")}
             </Text>
           </View>
         ) : (
@@ -209,7 +214,7 @@ export function RequestsPresenter(props: RequestsPresenterProps) {
         onClose={onConsentClose}
         onConfirm={onConsentConfirm}
         isSubmitting={isConsentSubmitting}
-        confirmLabel="Accept"
+        confirmLabel={t("coach:requests.accept")}
         testIDPrefix="requests"
       />
     </ScreenShell>

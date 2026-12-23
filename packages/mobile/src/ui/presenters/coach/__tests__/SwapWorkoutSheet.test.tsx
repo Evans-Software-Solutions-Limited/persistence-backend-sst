@@ -23,6 +23,10 @@ import {
   SwapWorkoutSheet,
   swapWorkoutErrorCopy,
 } from "@/ui/presenters/coach/SwapWorkoutSheet";
+import {
+  backToEnglish,
+  leftAfterGerman,
+} from "../../../../../__tests__/coachLeftInEnglish";
 
 jest.mock("@/adapters/api", () => ({
   ...jest.requireActual("@/adapters/api"),
@@ -180,5 +184,30 @@ describe("SwapWorkoutSheet", () => {
       expect(screen.getByTestId("swap-workout-error")).toBeTruthy(),
     );
     expect(useSwapWorkoutSheet.getState().open).toBe(true);
+  });
+});
+
+describe("SwapWorkoutSheet in German (PER-246)", () => {
+  afterEach(backToEnglish);
+
+  it("puts the workout's name where German wants it, and changes the error", async () => {
+    const { adapters, api } = makeAdapters();
+    api.nextProgramError = { code: "not_swappable", message: "x" };
+    const view = render(
+      <Wrapper adapters={adapters}>
+        <SwapWorkoutSheet />
+      </Wrapper>,
+    );
+    act(() => {
+      useSwapWorkoutSheet.getState().openSheet("client-9", "wa-7", "Old Push");
+    });
+    fireEvent.press(await view.findByTestId("swap-workout-w-a"));
+    await act(async () => {
+      fireEvent.press(view.getByTestId("swap-workout-submit"));
+    });
+    await view.findByTestId("swap-workout-error");
+    expect(view.getByText("Replacing Old Push with:")).toBeTruthy();
+    expect(leftAfterGerman(view)).toEqual([]);
+    expect(view.getByText("Old Push wird ersetzt durch:")).toBeTruthy();
   });
 });

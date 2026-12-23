@@ -16,6 +16,7 @@ import { useAuth } from "@/ui/hooks/useAuth";
 import { useCacheRevision } from "@/ui/hooks/useCacheRevision";
 import { useClientRelationships } from "@/ui/hooks/useClientRelationships";
 import { useNutritionPlans } from "@/ui/hooks/useNutritionPlans";
+import { useLanguage } from "@/ui/hooks/useT";
 
 export type CoachTabPlan = {
   vm: CoachTabPlanVM;
@@ -50,6 +51,7 @@ export function useCoachTabPlan(input: {
   const plans = useNutritionPlans();
   const homeRevision = useCacheRevision(HOME_TABLES);
 
+  const language = useLanguage();
   const programme = useMemo((): Known<string> => {
     void homeRevision;
     if (!coach) return { state: "unknown" };
@@ -93,24 +95,22 @@ export function useCoachTabPlan(input: {
   );
   const plansRead = plans.cache.asOf !== null;
   const plansFailed = online && plans.hasError;
-  const mealPlan = useMemo(
-    (): Known<CoachPlanRow> =>
-      plansRead
-        ? { state: "known", value: fromCoach ? mealPlanRow(fromCoach) : null }
-        : { state: "unknown", failed: plansFailed },
-    [plansRead, fromCoach, plansFailed],
-  );
+  const mealPlan = useMemo((): Known<CoachPlanRow> => {
+    void language; // The text is in the language on screen.
+    return plansRead
+      ? { state: "known", value: fromCoach ? mealPlanRow(fromCoach) : null }
+      : { state: "unknown", failed: plansFailed };
+  }, [plansRead, fromCoach, plansFailed, language]);
 
-  const vm = useMemo(
-    () =>
-      coachTabPlanVM({
-        coachFirstName: coach?.firstName ?? "",
-        programme,
-        mealPlan,
-        online,
-      }),
-    [coach?.firstName, programme, mealPlan, online],
-  );
+  const vm = useMemo(() => {
+    void language;
+    return coachTabPlanVM({
+      coachFirstName: coach?.firstName ?? "",
+      programme,
+      mealPlan,
+      online,
+    });
+  }, [coach?.firstName, programme, mealPlan, online, language]);
 
   const refreshPlans = plans.refresh;
   const refresh = useCallback(

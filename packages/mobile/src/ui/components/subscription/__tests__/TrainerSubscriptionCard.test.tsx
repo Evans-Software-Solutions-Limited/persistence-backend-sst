@@ -1,6 +1,10 @@
 import { fireEvent, render, screen } from "@testing-library/react-native";
 import type { SubscriptionTier } from "@/domain/models/subscription";
 import { TrainerSubscriptionCard } from "@/ui/components/subscription/TrainerSubscriptionCard";
+import {
+  backToEnglish,
+  leftAfterGerman,
+} from "../../../../../__tests__/coachLeftInEnglish";
 
 const STD: SubscriptionTier = {
   tierName: "coach",
@@ -345,5 +349,30 @@ describe("TrainerSubscriptionCard", () => {
     expect(screen.getByText("£1188/year")).toBeTruthy(); // 99 * 12
     expect(screen.getByText("£490/year")).toBeTruthy();
     expect(screen.getByText("£990/year")).toBeTruthy();
+  });
+});
+
+describe("TrainerSubscriptionCard in German (PER-246)", () => {
+  afterEach(backToEnglish);
+  const card = (billingCycle: "monthly" | "yearly") => (
+    <TrainerSubscriptionCard
+      standardTier={{ ...STD, priceMonthly: 49.5 }}
+      proTier={PRO}
+      billingCycle={billingCycle}
+      isStandardCurrent={false}
+      isProCurrent={false}
+      showProTrialBanner
+      onStandardPress={jest.fn()}
+      onProPress={jest.fn()}
+    />
+  );
+
+  it("prices and client places", () => {
+    const view = render(card("monthly"));
+    expect(leftAfterGerman(view)).toEqual([]);
+    expect(view.getByText("49,5 £/Monat")).toBeTruthy();
+    expect(view.getByText("25 Kundenplätze")).toBeTruthy();
+    view.rerender(card("yearly"));
+    expect(view.getByText("990 £/Jahr")).toBeTruthy();
   });
 });

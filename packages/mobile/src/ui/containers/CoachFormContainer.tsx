@@ -1,3 +1,4 @@
+import { t } from "@persistence/i18n";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useForm } from "react-hook-form";
 import {
@@ -44,6 +45,7 @@ import {
   SendFormSheetPresenter,
   type SendClient,
 } from "@/ui/presenters/coachForms/SendFormSheetPresenter";
+import { useLanguage } from "@/ui/hooks/useT";
 
 /** "Reminder sent 18:00" / "Not done" (BRIEF: "Opened, not sent" isn't tracked). */
 export function outstandingRow(
@@ -56,27 +58,29 @@ export function outstandingRow(
       d.getMinutes(),
     ).padStart(2, "0")}`;
   };
-  const name = c.name?.trim() || "Client";
+  const name = c.name?.trim() || t("coach:calendar.client");
   if (c.status === "done") {
     return {
       key: c.requestId,
       name,
       detail: c.completedAt
-        ? `Done ${shortDate(c.completedAt, now)}${c.late ? " · late" : ""}`
-        : "Done",
-      pill: { tone: "done", text: "Done" },
+        ? c.late
+          ? t("coach:checkIns.doneLate", { day: shortDate(c.completedAt, now) })
+          : t("coach:checkIns.doneOn", { day: shortDate(c.completedAt, now) })
+        : t("coach:adherence.done"),
+      pill: { tone: "done", text: t("coach:adherence.done") },
     };
   }
   return {
     key: c.requestId,
     name,
     detail: c.lastReminderAt
-      ? `Reminder sent ${time(c.lastReminderAt)}`
-      : "Not done",
+      ? t("coach:checkIns.reminderSent", { time: time(c.lastReminderAt) })
+      : t("coach:events.notDone"),
     pill:
       c.status === "missed"
-        ? { tone: "waiting", text: "Missed" }
-        : { tone: "waiting", text: "Not done" },
+        ? { tone: "waiting", text: t("coach:adherence.missed") }
+        : { tone: "waiting", text: t("coach:events.notDone") },
   };
 }
 
@@ -146,6 +150,7 @@ function isTrigger(v: unknown): v is FormTrigger {
  * section's "+ Add").
  */
 export function CoachFormContainer() {
+  useLanguage(); // The services below give text in it.
   const router = useRouter();
   const params = useLocalSearchParams<{
     id: string;

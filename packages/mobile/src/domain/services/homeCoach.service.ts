@@ -1,13 +1,10 @@
+import { t } from "@persistence/i18n";
 import type {
   AthleteFormRequest,
   LocalFormState,
 } from "@/domain/models/athleteForms";
 import type { MyCoachSession } from "@/domain/models/coachCalendar";
-import {
-  coachLabel,
-  firstName,
-  type MyCoach,
-} from "@/domain/models/myCoaching";
+import { firstName, type MyCoach } from "@/domain/models/myCoaching";
 import type {
   ActiveProgramme,
   HomePayload,
@@ -22,7 +19,6 @@ import {
   sameDay,
   upcomingSessions,
 } from "./coachCalendar.service";
-import { plural } from "./coachForms.service";
 import type { HomePlan } from "./homeWorkoutCarousel";
 
 /**
@@ -125,10 +121,7 @@ function formRow(
     kind: "form",
     id: request.id,
     title: request.title,
-    detail: `${today ? "Due today" : due.text} · ${plural(
-      request.version.questions.length,
-      "question",
-    )}`,
+    detail: `${today ? t("coach:homeCoach.dueToday") : due.text} · ${t("coach:words.questions", { count: request.version.questions.length })}`,
     late: due.tone === "late",
   };
 }
@@ -137,7 +130,9 @@ function sessionRow(s: MyCoachSession, now: Date): HomeCoachSession {
   return {
     kind: "session",
     id: s.id,
-    title: `Session today · ${clock(new Date(s.startsAt))}`,
+    title: t("coach:homeCoach.sessionAt", {
+      time: clock(new Date(s.startsAt)),
+    }),
     detail: homeSessionDetail(s),
     answer: s.status === "cancelled" ? "invited" : s.status,
     cancelled: s.cancelledAt !== null,
@@ -184,11 +179,11 @@ export function homeCoachSections(input: {
       relationshipId: coach.relationshipId,
       coachName: coach.name,
       title: coach.name.trim()
-        ? `From ${firstName(coach.name)}`
-        : `From ${coachLabel("").toLowerCase()}`,
-      due: today > 0 ? `${today} due today` : null,
+        ? t("coach:homeCoach.from", { name: firstName(coach.name) })
+        : t("coach:homeCoach.fromCoach"),
+      due: today > 0 ? t("coach:homeCoach.countDue", { number: today }) : null,
       items: [...forms, ...sessions],
-      next: next?.name ? `Next in your plan: ${next.name}` : null,
+      next: next?.name ? t("coach:homeCoach.next", { name: next.name }) : null,
     };
   });
 }

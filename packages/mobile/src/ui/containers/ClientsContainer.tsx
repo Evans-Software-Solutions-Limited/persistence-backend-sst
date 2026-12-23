@@ -39,6 +39,7 @@ import { ClientsListPresenter } from "@/ui/presenters/coach/ClientsListPresenter
 import type { ClientFilter } from "@/domain/services/clientRoster.service";
 import { ClientMusclesContainer } from "@/ui/containers/coachTraining/ClientMusclesContainer";
 import { ClientWeeklySummaryContainer } from "@/ui/containers/coachClients/ClientWeeklySummaryContainer";
+import { useT } from "@/ui/hooks/useT";
 
 /**
  * Trainer "Clients" tab container — the client roster (M8 / 10-trainer-features
@@ -75,6 +76,7 @@ import { ClientWeeklySummaryContainer } from "@/ui/containers/coachClients/Clien
  *       specs/milestones/M8-coach/PHASE_8_INVITE_QR_BRIEF.md (Phase 8).
  */
 export function ClientsContainer() {
+  const t = useT();
   const { storage } = useAdapters();
   const { session } = useAuth();
   const subQuery = useMySubscription();
@@ -191,12 +193,18 @@ export function ClientsContainer() {
 
   // PER-151 (C8c): the expanded row's Message opens the same thread route as
   // the client page header (PER-136), with Clients as the way back.
-  const onMessageClient = useCallback((id: string) => {
-    router.push({
-      pathname: "/(app)/chat/[channelId]",
-      params: { channelId: `${CLIENT_THREAD_PREFIX}${id}`, back: "Clients" },
-    } as never);
-  }, []);
+  const onMessageClient = useCallback(
+    (id: string) => {
+      router.push({
+        pathname: "/(app)/chat/[channelId]",
+        params: {
+          channelId: `${CLIENT_THREAD_PREFIX}${id}`,
+          back: t("coach:words.clientsLabel"),
+        },
+      } as never);
+    },
+    [t],
+  );
 
   const onSwitchToAthlete = useCallback(() => {
     void switchMode("athlete", "clients");
@@ -225,19 +233,15 @@ export function ClientsContainer() {
       // the actor here (accepting a client-initiated pending), so a 402
       // entitlement denial is the expected shape (mirrors #195/#196).
       if (result.error.code === "entitlement_denied") {
-        Alert.alert(
-          "No client seats available",
-          "Remove a client or change your subscription to invite more.",
-        );
+        Alert.alert(t("coach:clients.noSeats"), t("coach:clients.noSeatsBody"));
         return;
       }
       Alert.alert(
-        "Error",
-        result.error.message ||
-          "Failed to update the request. Please try again.",
+        t("coach:clients.error"),
+        result.error.message || t("coach:clients.updateFailed"),
       );
     },
-    [respondMutate, invalidateAndRefresh],
+    [respondMutate, invalidateAndRefresh, t],
   );
   const onAcceptClient = useCallback(
     (relationshipId: string) => {
@@ -262,11 +266,11 @@ export function ClientsContainer() {
   // never wait on the coach entitlement.
   if (subQuery.isPending) {
     return (
-      <ScreenShell template="tab" title="Clients">
+      <ScreenShell template="tab" title={t("coach:words.clientsLabel")}>
         <View style={styles.loading} testID="clients-loading">
           <LoadingSpinner size="lg" color={color.$primary} />
           <Button
-            label="Switch to athlete mode"
+            label={t("coach:clients.athleteMode")}
             onPress={onSwitchToAthlete}
             variant="ghost"
             testID="clients-loading-switch-athlete"
@@ -284,12 +288,12 @@ export function ClientsContainer() {
   // withheld (no roster renders without a verdict).
   if (subQuery.data === undefined) {
     return (
-      <ScreenShell template="tab" title="Clients">
+      <ScreenShell template="tab" title={t("coach:words.clientsLabel")}>
         <View style={styles.errorWrapper} testID="clients-subscription-error">
           <ErrorState
-            message="Couldn't load your subscription. Check your connection and try again."
+            message={t("coach:clients.planFailed")}
             onRetry={() => void subQuery.refetch()}
-            secondaryLabel="Switch to athlete mode"
+            secondaryLabel={t("coach:clients.athleteMode")}
             onSecondary={onSwitchToAthlete}
             testID="clients-subscription-error-state"
           />
@@ -300,7 +304,7 @@ export function ClientsContainer() {
 
   if (!gate.allowed) {
     return (
-      <ScreenShell template="tab" title="Clients">
+      <ScreenShell template="tab" title={t("coach:words.clientsLabel")}>
         <View style={styles.gateWrapper} testID="clients-gate">
           <FeatureGatePrompt {...gate.gateProps} />
         </View>

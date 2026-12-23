@@ -15,6 +15,8 @@ import {
 import type { WeeklySummaryStatus } from "@/domain/models/coachWeeklySummary";
 import { SectionShell } from "@/ui/presenters/coach/ClientSectionsPresenters";
 import { ActPill } from "@/ui/presenters/coach/ClientOverviewRowsPresenter";
+import { useT } from "@/ui/hooks/useT";
+import { aroundPlaceholder } from "./aroundPlaceholder";
 
 /**
  * PER-128: the coach's AI weekly summary on iPhone. Pure.
@@ -47,6 +49,7 @@ export function ClientWeeklySummaryPresenter(p: {
   /** PER-190: "Ask Sam" on the Overview opens the message thread. */
   onAsk?: () => void;
 }) {
+  const t = useT();
   const id = p.place === "row" ? "row-ai-summary" : "ai-summary";
   const body = <Body {...p} id={id} />;
   if (p.place === "row") {
@@ -58,7 +61,7 @@ export function ClientWeeklySummaryPresenter(p: {
         paddingHorizontal={12}
         paddingBottom={12}
         gap={6}
-        accessibilityLabel="AI weekly summary"
+        accessibilityLabel={t("coach:summary.title")}
         testID={`section-${id}`}
       >
         {body}
@@ -69,7 +72,7 @@ export function ClientWeeklySummaryPresenter(p: {
   // C10n: the first week keeps the plain section title.
   if (v.kind === "firstWeek")
     return (
-      <SectionShell id={id} title="AI weekly summary">
+      <SectionShell id={id} title={t("coach:summary.title")}>
         {body}
       </SectionShell>
     );
@@ -90,7 +93,9 @@ export function ClientWeeklySummaryPresenter(p: {
           accessibilityRole="header"
           testID={`section-${id}-title`}
         >
-          {range ? `AI weekly summary · ${range}` : "AI weekly summary"}
+          {range
+            ? t("coach:summary.titleRange", { range })
+            : t("coach:summary.title")}
         </Text>
         {v.kind === "ready" && v.updated ? (
           <Text
@@ -130,16 +135,17 @@ function Body(p: {
   onRetry: () => void;
   onAsk?: () => void;
 }) {
+  const t = useT();
   const v = p.view;
-  const t = (s: string) => `section-${p.id}-${s}`;
+  const at = (s: string) => `section-${p.id}-${s}`;
   switch (v.kind) {
     case "loading":
       return (
         <View
           gap={8}
           accessibilityState={{ busy: true }}
-          accessibilityLabel="Loading the AI weekly summary"
-          testID={t("loading")}
+          accessibilityLabel={t("coach:summary.loading")}
+          testID={at("loading")}
         >
           <Bars />
         </View>
@@ -149,7 +155,7 @@ function Body(p: {
         <View
           gap={8}
           accessibilityState={{ busy: true }}
-          testID={t("generating")}
+          testID={at("generating")}
         >
           <Text
             fontFamily="$body"
@@ -158,14 +164,24 @@ function Body(p: {
             lineHeight={p.place === "row" ? 18 : 22}
             color="$text2"
           >
-            {"Generating today's summary…"}
+            {t("coach:summary.generating")}
           </Text>
           <Bars />
         </View>
       );
-    case "firstWeek":
+    case "firstWeek": {
+      const { firstOn } = v;
+      const around = firstOn
+        ? aroundPlaceholder(
+            (date) =>
+              p.place === "overview"
+                ? t("coach:summary.firstWeekOn", { name: p.clientFirst, date })
+                : t("coach:summary.tooEarlyOn", { date }),
+            firstOn,
+          )
+        : null;
       return (
-        <View flexDirection="row" gap={10} testID={t("first-week")}>
+        <View flexDirection="row" gap={10} testID={at("first-week")}>
           <IconClock {...iconDefaults({ size: 18 })} color="#A78BFA" />
           <Text
             flex={1}
@@ -174,53 +190,49 @@ function Body(p: {
             lineHeight={19}
             color="$text2"
           >
-            {p.place === "overview"
-              ? `No summary in ${p.clientFirst}'s first week. The first one comes after a full week`
-              : "First week, too early to say."}
-            {p.place === "overview" && !v.firstOn ? "." : null}
-            {v.firstOn ? (
+            {around ? (
               <>
-                {p.place === "overview" ? ", on " : " The first one comes on "}
+                {around.before}
                 <Text fontWeight="600" color="$text">
-                  {v.firstOn}
+                  {firstOn}
                 </Text>
-                {"."}
+                {around.after}
               </>
-            ) : null}
+            ) : p.place === "overview" ? (
+              t("coach:summary.firstWeek", { name: p.clientFirst })
+            ) : (
+              t("coach:summary.tooEarly")
+            )}
           </Text>
         </View>
       );
+    }
     case "empty":
-      return (
-        <Line testID={t("empty")}>
-          No summary yet — one will be generated from this client’s recent
-          training and nutrition.
-        </Line>
-      );
+      return <Line testID={at("empty")}>{t("coach:summary.empty")}</Line>;
     case "unavailable":
       return (
         <View gap={6}>
-          <Line testID={t("unavailable")}>
-            {"The AI summary isn't available right now."}
+          <Line testID={at("unavailable")}>
+            {t("coach:summary.unavailable")}
           </Line>
-          <Retry onPress={p.onRetry} testID={t("retry")} />
+          <Retry onPress={p.onRetry} testID={at("retry")} />
         </View>
       );
     case "refused":
       return (
-        <Line testID={t("refused")}>
-          {`You no longer have access to ${p.clientFirst}'s AI summary.`}
+        <Line testID={at("refused")}>
+          {t("coach:summary.denied", { name: p.clientFirst })}
         </Line>
       );
     case "error":
       return (
         <View gap={6}>
-          <Line testID={t("error")}>
+          <Line testID={at("error")}>
             {v.offline
-              ? `You're offline. ${p.clientFirst}'s AI summary will show when you're back online.`
-              : `We couldn't load ${p.clientFirst}'s AI summary.`}
+              ? t("coach:summary.offline", { name: p.clientFirst })
+              : t("coach:summary.failed", { name: p.clientFirst })}
           </Line>
-          <Retry onPress={p.onRetry} testID={t("retry")} />
+          <Retry onPress={p.onRetry} testID={at("retry")} />
         </View>
       );
     case "ready":
@@ -240,9 +252,12 @@ function Body(p: {
 type Ready = Extract<WeeklySummaryView, { kind: "ready" }>;
 
 function OfflineLine(p: { at: string | null; id: string }) {
+  const t = useT();
   if (!p.at) return null;
   return (
-    <Line testID={`section-${p.id}-offline`}>{`Offline · as of ${p.at}`}</Line>
+    <Line testID={`section-${p.id}-offline`}>
+      {t("coach:clientPage.offlineAsOf", { time: p.at })}
+    </Line>
   );
 }
 
@@ -253,6 +268,7 @@ function OverviewSummary(p: {
   id: string;
   onAsk?: () => void;
 }) {
+  const t = useT();
   const v = p.view;
   return (
     <View gap={10} testID={`section-${p.id}-ready`}>
@@ -271,7 +287,9 @@ function OverviewSummary(p: {
       {v.lines.length > 0 ? (
         <View
           accessibilityRole="list"
-          accessibilityLabel={`How ${p.clientFirst} did, by area`}
+          accessibilityLabel={t("coach:summary.byArea", {
+            name: p.clientFirst,
+          })}
         >
           {v.lines.map((line) => (
             <AreaRow key={line.area} line={line} id={p.id} />
@@ -296,19 +314,22 @@ function OverviewSummary(p: {
             lineHeight={18}
             color="$text"
           >
-            <Text color="$accentTrainer">Worth a check-in:</Text> {v.ask}
+            <Text color="$accentTrainer">{t("coach:summary.worth")}</Text>{" "}
+            {v.ask}
           </Text>
         </View>
       ) : null}
       {v.ask && p.onAsk ? (
         <View flexDirection="row">
           <ActPill
-            label={`Ask ${p.clientFirst}`}
+            label={t("coach:summary.ask", { name: p.clientFirst })}
             icon={
               <IconMessage {...iconDefaults({ size: 14 })} color="#C4B5FD" />
             }
             onPress={p.onAsk}
-            accessibilityLabel={`Ask ${p.clientFirst}: open your messages`}
+            accessibilityLabel={t("coach:summary.askLabel", {
+              name: p.clientFirst,
+            })}
             testID={`section-${p.id}-ask-button`}
           />
         </View>
@@ -440,6 +461,7 @@ function Bars() {
 }
 
 function Retry(p: { onPress: () => void; testID: string }) {
+  const t = useT();
   return (
     <Pressable
       onPress={p.onPress}
@@ -454,7 +476,7 @@ function Retry(p: { onPress: () => void; testID: string }) {
         fontSize={13}
         color="$accentTrainer"
       >
-        Try again
+        {t("tryAgain")}
       </Text>
     </Pressable>
   );

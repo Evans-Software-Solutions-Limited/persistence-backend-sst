@@ -1,7 +1,9 @@
+import { t } from "@persistence/i18n";
 import type { ReactNode } from "react";
 import { Text, View } from "@tamagui/core";
 import type { ActiveProgramme } from "@/domain/models/progress";
 import { FrameSlot } from "@/ui/presenters/coach/FrameSlot";
+import { useT } from "@/ui/hooks/useT";
 
 /**
  * PER-151: what other tickets put on the client's Training tab (C3.1, K3b,
@@ -23,11 +25,11 @@ export type ClientTrainingSlots = {
 
 /** "Lean bulk · week 6 of 12" (or "week 6" with no end), else "No programme". */
 export function programmeLine(p: ActiveProgramme | null): string {
-  if (!p) return "No programme";
+  if (!p) return t("coach:clients.noProgramme");
   const week =
     p.totalWeeks != null
-      ? `week ${p.week} of ${p.totalWeeks}`
-      : `week ${p.week}`;
+      ? t("coach:words.weekOf", { week: p.week, total: p.totalWeeks })
+      : t("coach:words.week", { week: p.week });
   return `${p.name} · ${week}`;
 }
 
@@ -43,6 +45,7 @@ export function ClientTrainingPresenter({
   activeProgramme: ActiveProgramme | null;
   slots?: ClientTrainingSlots;
 }) {
+  const t = useT();
   return (
     <View
       paddingHorizontal={16}
@@ -59,7 +62,7 @@ export function ClientTrainingPresenter({
             color="$text"
             accessibilityRole="header"
           >
-            Programmes
+            {t("coach:clientPage.programmes")}
           </Text>
           <Text fontFamily="$body" fontSize={13} color="$text2">
             {programmeLine(activeProgramme)}
@@ -68,23 +71,23 @@ export function ClientTrainingPresenter({
       )}
       <FrameSlot
         id="training-last-7-days"
-        title="Last 7 days"
+        title={t("coach:you.last7")}
         content={slots.lastSevenDays}
       />
       <FrameSlot
         id="training-muscles"
-        title="Muscles"
+        title={t("coach:muscles.short")}
         ticket="PER-142"
         content={slots.muscles}
       />
       <FrameSlot
         id="training-records"
-        title="Records"
+        title={t("coach:you.records")}
         content={slots.records}
       />
       <FrameSlot
         id="training-coach-changes"
-        title="Coach changes"
+        title={t("coach:week.changes")}
         content={slots.coachChanges}
       />
     </View>

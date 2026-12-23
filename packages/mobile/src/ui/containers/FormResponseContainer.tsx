@@ -14,6 +14,7 @@ import {
 } from "@/ui/hooks/useCoachForms";
 import { useOnlineStatus } from "@/ui/hooks/useOnlineStatus";
 import { FormResponsePresenter } from "@/ui/presenters/coachForms/FormResponsePresenter";
+import { useT } from "@/ui/hooks/useT";
 
 /**
  * Review one check-in: compare it with any earlier response to the same form
@@ -21,6 +22,7 @@ import { FormResponsePresenter } from "@/ui/presenters/coachForms/FormResponsePr
  * (idempotent on the server), so they work offline.
  */
 export function FormResponseContainer() {
+  const t = useT();
   const router = useRouter();
   const { id: clientId, responseId } = useLocalSearchParams<{
     id: string;
@@ -74,7 +76,9 @@ export function FormResponseContainer() {
       late={response?.late === true}
       reviewedLabel={
         response?.reviewedAt
-          ? `Reviewed ${shortDate(response.reviewedAt)}`
+          ? t("coach:checkIns.reviewedOn", {
+              day: shortDate(response.reviewedAt),
+            })
           : null
       }
       rows={response ? compareRows(response, compare) : []}

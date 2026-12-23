@@ -1,7 +1,9 @@
+import { t } from "@persistence/i18n";
 import type {
   CoachClientHabit,
   CoachClientHabits,
 } from "@/domain/models/coachClientHabits";
+import { displayLocale } from "@/shared/utils/locale";
 
 /**
  * PER-189: the coach's iPhone client Habits tab (C3.5d). Each habit with
@@ -36,20 +38,14 @@ export type HabitsTabView = {
   bestStreak: number;
 };
 
-const UNIT: Record<string, string> = {
-  l: " L",
-  h: " h",
-  kg: " kg",
-  min: " min",
-  g: " g",
-  x: "×",
-};
+const UNITS = ["l", "h", "kg", "min", "g", "x"] as const;
 
 /** A habit's target as the canvas words it: "Steps 8,000", "Water 3 L". */
 export function habitTitle(h: CoachClientHabit): string {
   if (h.targetValue == null) return h.label;
-  const unit = UNIT[h.unit.toLowerCase()] ?? "";
-  return `${h.label} ${h.targetValue.toLocaleString("en-GB")}${unit}`;
+  const unit = UNITS.find((u) => u === h.unit.toLowerCase());
+  const number = h.targetValue.toLocaleString(displayLocale("en-GB"));
+  return `${h.label} ${unit ? t(`coach:habits.amount.${unit}`, { number }) : number}`;
 }
 
 /**
@@ -140,7 +136,11 @@ export function habitsTabView(data: CoachClientHabits): HabitsTabView {
       title,
       squares,
       count: `${doneCount}/${squares.length}`,
-      label: `${title}: done ${doneCount} of the last ${squares.length} days`,
+      label: t("coach:habits.rowLabel", {
+        title,
+        done: doneCount,
+        number: squares.length,
+      }),
     };
   });
   return { rows, ...habitStats(data.habits) };

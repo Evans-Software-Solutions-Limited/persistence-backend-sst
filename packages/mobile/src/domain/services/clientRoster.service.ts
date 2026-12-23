@@ -1,7 +1,9 @@
+import { t } from "@persistence/i18n";
 import type {
   RosterCheckIn,
   TrainerClient,
 } from "@/domain/models/trainerClient";
+import { dayAndMonth, weekdayName } from "./coachCalendar.service";
 
 /**
  * PER-188 (C8c): the coach iPhone Clients list — the seats eyebrow, the
@@ -15,40 +17,44 @@ import type {
 export type ClientFilter = "all" | "attention" | "toReview" | "ending";
 
 export const CLIENT_FILTERS: readonly { id: ClientFilter; label: string }[] = [
-  { id: "all", label: "All" },
-  { id: "attention", label: "Need attention" },
-  { id: "toReview", label: "To review" },
-  { id: "ending", label: "Ending" },
+  {
+    id: "all",
+    get label() {
+      return t("coach:today.all");
+    },
+  },
+  {
+    id: "attention",
+    get label() {
+      return t("coach:roster.attention");
+    },
+  },
+  {
+    id: "toReview",
+    get label() {
+      return t("coach:roster.toReview");
+    },
+  },
+  {
+    id: "ending",
+    get label() {
+      return t("coach:roster.ending");
+    },
+  },
 ];
 
 /** A programme counts as ending within this many days (as Coach Home). */
 export const ENDING_WITHIN_DAYS = 14;
 
 const DAY_MS = 24 * 60 * 60 * 1000;
-const WEEKDAY = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
-const MONTH = [
-  "Jan",
-  "Feb",
-  "Mar",
-  "Apr",
-  "May",
-  "Jun",
-  "Jul",
-  "Aug",
-  "Sep",
-  "Oct",
-  "Nov",
-  "Dec",
-];
-
 /** "14 OF 20 SEATS" for a finite cap; "14 ACTIVE" when uncapped or unknown. */
 export function seatsEyebrow(
   activeCount: number,
   limit: number | null | undefined,
 ): string {
   return typeof limit === "number"
-    ? `${activeCount} OF ${limit} SEATS`
-    : `${activeCount} ACTIVE`;
+    ? t("coach:roster.seats", { active: activeCount, count: limit })
+    : t("coach:roster.active", { number: activeCount });
 }
 
 /** An active client whose training is behind, or whose check-in is overdue. */
@@ -136,12 +142,12 @@ export function filterRoster(
 
 /** "Today", a weekday within the last 6 days, else "12 Nov". */
 function dayLabel(iso: string, now: number): string {
-  const t = new Date(iso).getTime();
-  const ago = Math.round((startOfDay(now) - startOfDay(t)) / DAY_MS);
-  const d = new Date(t);
-  if (ago <= 0) return "Today";
-  if (ago < 7) return WEEKDAY[d.getDay()]!;
-  return `${d.getDate()} ${MONTH[d.getMonth()]}`;
+  const at = new Date(iso).getTime();
+  const ago = Math.round((startOfDay(now) - startOfDay(at)) / DAY_MS);
+  const d = new Date(at);
+  if (ago <= 0) return t("coach:days.today");
+  if (ago < 7) return weekdayName(d);
+  return dayAndMonth(d);
 }
 
 export type CheckInTone = "review" | "overdue" | "reviewed";
@@ -155,12 +161,21 @@ export function checkInLine(
   if (checkIn.state === "overdue") {
     const days = Math.floor((now - new Date(checkIn.at).getTime()) / DAY_MS);
     return {
-      text: days >= 1 ? `Overdue ${days} d` : "Overdue",
+      text:
+        days >= 1
+          ? t("coach:roster.overdueDays", { number: days })
+          : t("coach:adherence.overdue"),
       tone: "overdue",
     };
   }
   if (checkIn.state === "toReview") {
-    return { text: `${dayLabel(checkIn.at, now)} · to review`, tone: "review" };
+    return {
+      text: t("coach:roster.dayToReview", { day: dayLabel(checkIn.at, now) }),
+      tone: "review",
+    };
   }
-  return { text: `${dayLabel(checkIn.at, now)} · reviewed`, tone: "reviewed" };
+  return {
+    text: t("coach:roster.dayReviewed", { day: dayLabel(checkIn.at, now) }),
+    tone: "reviewed",
+  };
 }

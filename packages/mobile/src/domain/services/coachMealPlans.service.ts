@@ -1,3 +1,9 @@
+import {
+  currentLanguage,
+  formatNumber,
+  t,
+  translator,
+} from "@persistence/i18n";
 import type {
   CoachCalorieAdherence,
   CoachClientTarget,
@@ -11,22 +17,28 @@ import type { NutritionTarget } from "@/domain/models/nutrition";
  * the coach's library, editor and the client's Nutrition tab.
  */
 
-const plural = (n: number, one: string, many: string) =>
-  `${n} ${n === 1 ? one : many}`;
+/** "5 meals". */
+export function mealCount(count: number): string {
+  return t("coach:words.meals", { count });
+}
 
 /** "2,476" */
 export function kcalText(n: number): string {
-  return Math.round(n).toLocaleString("en-GB");
+  return formatNumber(Math.round(n), currentLanguage());
 }
 
 /** "186P 294C 63F" */
 export function macroLine(m: Omit<PlanMacros, "kcal">): string {
-  return `${Math.round(m.proteinG)}P ${Math.round(m.carbsG)}C ${Math.round(m.fatG)}F`;
+  return t("coach:plans.macros", {
+    protein: Math.round(m.proteinG),
+    carbs: Math.round(m.carbsG),
+    fat: Math.round(m.fatG),
+  });
 }
 
 /** C2 row: "5 meals · 186P 294C 63F". */
 export function librarySubline(plan: NutritionPlan): string {
-  return `${plural(plan.meals.length, "meal", "meals")} · ${macroLine(plan.totals)}`;
+  return `${mealCount(plan.meals.length)} · ${macroLine(plan.totals)}`;
 }
 
 /**
@@ -38,20 +50,25 @@ export function clientsPill(count: number | undefined): {
   sent: boolean;
 } {
   const n = count ?? 0;
-  if (n <= 0) return { text: "Not sent yet", sent: false };
-  return { text: `With ${plural(n, "client", "clients")}`, sent: true };
+  if (n <= 0) return { text: t("coach:plans.notSentYet"), sent: false };
+  return { text: t("coach:plans.withClients", { count: n }), sent: true };
 }
 
 /** C3.2b row: "5 meals · 2,476 planned". */
 export function plannedLine(plan: NutritionPlan): string {
-  return `${plural(plan.meals.length, "meal", "meals")} · ${kcalText(plan.totals.kcal)} planned`;
+  return `${mealCount(plan.meals.length)} · ${t("coach:plans.planned", { kcal: kcalText(plan.totals.kcal) })}`;
 }
 
 /**
  * PER-155: the plan editor's "Assigned" line (C1b). The client's Nutrition
  * tab now says when it was sent and whether it was opened (PER-191).
  */
-export const ASSIGNED = "Assigned";
+export const ASSIGNED = translator("en")("coach:plans.assigned");
+
+/** "Assigned", in the language on screen. */
+export function assignedLabel(): string {
+  return t("coach:plans.assigned");
+}
 
 /**
  * PER-191 (C3.2b, the canvas over PER-155's "Assigned"): "Sent today",
@@ -59,13 +76,13 @@ export const ASSIGNED = "Assigned";
  */
 export function sentAgo(sentAt: string, now: Date = new Date()): string {
   const sent = new Date(sentAt);
-  if (Number.isNaN(sent.getTime())) return "Sent";
+  if (Number.isNaN(sent.getTime())) return t("coach:plans.sent");
   const day = (d: Date) =>
     new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
   const days = Math.max(0, Math.round((day(now) - day(sent)) / 86_400_000));
-  if (days === 0) return "Sent today";
-  if (days === 1) return "Sent yesterday";
-  return `Sent ${days} days ago`;
+  if (days === 0) return t("coach:plans.sentToday");
+  if (days === 1) return t("coach:plans.sentYesterday");
+  return t("coach:plans.sentDaysAgo", { count: days });
 }
 
 /** What the client has done with a plan; `tone` picks the pill. */
@@ -79,20 +96,28 @@ export function assignmentStatus(
     return {
       text:
         a.usedDays > 0
-          ? `In ${clientFirst}’s plans · used ${plural(a.usedDays, "day", "days")}`
-          : `In ${clientFirst}’s plans`,
+          ? t("coach:plans.inPlansUsed", {
+              name: clientFirst,
+              count: a.usedDays,
+            })
+          : t("coach:plans.inPlans", { name: clientFirst }),
       tone: "done",
     };
   }
   if (a.status === "dismissed") {
-    return { text: `${clientFirst} chose Not now`, tone: "paused" };
+    return {
+      text: t("coach:plans.choseNotNow", { name: clientFirst }),
+      tone: "paused",
+    };
   }
   // Sent, not yet added or dismissed: "Sent 2 days ago · not opened". An
   // older server sends no `openedAt`, so the row says only when.
-  const sent = a.sentAt ? sentAgo(a.sentAt, now) : "Sent";
+  const sent = a.sentAt ? sentAgo(a.sentAt, now) : t("coach:plans.sent");
   if (a.openedAt === undefined) return { text: sent, tone: "waiting" };
   return {
-    text: `${sent} · ${a.openedAt ? "opened" : "not opened"}`,
+    text: a.openedAt
+      ? t("coach:plans.opened", { sent })
+      : t("coach:plans.notOpened", { sent }),
     tone: "waiting",
   };
 }
@@ -122,8 +147,13 @@ export function loggedThisWeek(list: readonly CoachPlanAssignment[]): number {
 /** "5 of 7 days on target · 1 not logged" (PER-114). */
 export function calorieLine(c: CoachCalorieAdherence | null): string | null {
   if (!c || c.daysCounted === 0) return null;
-  const base = `${c.daysOnTarget} of ${plural(c.daysCounted, "day", "days")} on target`;
-  return c.daysNotLogged > 0 ? `${base} · ${c.daysNotLogged} not logged` : base;
+  const base = t("coach:plans.daysOnTarget", {
+    done: c.daysOnTarget,
+    count: c.daysCounted,
+  });
+  return c.daysNotLogged > 0
+    ? t("coach:plans.daysNotLogged", { days: base, number: c.daysNotLogged })
+    : base;
 }
 
 /** Who set the target: this coach, the client, or another of their coaches. */
@@ -133,11 +163,11 @@ export function targetSetBy(
   clientId: string,
   clientFirst: string,
 ): string {
-  if (setByUserId && setByUserId === coachId) return "Set by you";
+  if (setByUserId && setByUserId === coachId) return t("coach:plans.setByYou");
   if (!setByUserId || setByUserId === clientId) {
-    return `${clientFirst}’s own target`;
+    return t("coach:plans.ownTarget", { name: clientFirst });
   }
-  return "Set by another coach";
+  return t("coach:plans.otherCoach");
 }
 
 /** The client's target in the shape the plan ring compares with. */
@@ -162,5 +192,5 @@ export function asNutritionTarget(
 
 /** "Sam" from "Sam Patel". */
 export function firstName(name: string | null | undefined): string {
-  return (name ?? "").trim().split(/\s+/)[0] || "your client";
+  return (name ?? "").trim().split(/\s+/)[0] || t("coach:words.yourClient");
 }

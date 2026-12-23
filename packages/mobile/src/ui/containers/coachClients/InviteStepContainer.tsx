@@ -25,6 +25,7 @@ import {
 } from "@/ui/presenters/coachClients/InviteStepPresenter";
 import { DeclarationSheetContainer } from "./DeclarationSheetContainer";
 import { coachClientRoutes } from "./routes";
+import { useT } from "@/ui/hooks/useT";
 
 /**
  * C11h — Add client · 3 Invite. Issues the client's personal code on
@@ -35,6 +36,7 @@ import { coachClientRoutes } from "./routes";
  * for Clients.
  */
 export function InviteStepContainer() {
+  const t = useT();
   const router = useRouter();
   const params = useLocalSearchParams<{ profileId: string }>();
   const rawId = params.profileId ?? "";
@@ -78,7 +80,9 @@ export function InviteStepContainer() {
     return <Redirect href={`/(app)/clients/${detail.clientId}`} />;
   }
 
-  const clientFirst = detail ? firstName(detail.displayName) : "your client";
+  const clientFirst = detail
+    ? firstName(detail.displayName)
+    : t("coach:words.yourClient");
   const live = state === "active" && detail?.invite ? detail.invite : null;
   const invite: InviteView = live
     ? {
