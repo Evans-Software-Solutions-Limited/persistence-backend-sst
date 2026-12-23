@@ -1,5 +1,6 @@
 import { useMemo, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useT } from "@/lib/useT";
 import { newIdempotencyKey } from "../api/coachApi";
 import type { ClientResource, CoachResource, RosterClient } from "../api/types";
 import {
@@ -22,6 +23,7 @@ import { useNewResource } from "./useNewResource";
  * Assigning while Resources is off answers 403 `resources_off`, shown as such.
  */
 export function ClientResourcesContainer({ client }: { client: RosterClient }) {
+  const t = useT();
   const api = useCoachApi();
   const queryClient = useQueryClient();
   const online = useOnline();
@@ -73,7 +75,9 @@ export function ClientResourcesContainer({ client }: { client: RosterClient }) {
       });
       return true;
     } catch (e) {
-      setError(resourceError(e, clientFirst, "We couldn't share that."));
+      setError(
+        resourceError(e, clientFirst, t("webCoachTools:resources.shareFailed")),
+      );
       return false;
     }
   }
@@ -86,7 +90,10 @@ export function ClientResourcesContainer({ client }: { client: RosterClient }) {
       if (await assign(ids)) {
         setSelected([]);
         setNotice(
-          `Shared ${ids.length === 1 ? "1 resource" : `${ids.length} resources`} with ${clientFirst}.`,
+          t("webCoachTools:clientResources.shared", {
+            count: ids.length,
+            name: clientFirst,
+          }),
         );
       }
     } finally {
@@ -100,7 +107,12 @@ export function ClientResourcesContainer({ client }: { client: RosterClient }) {
     setBusy(true);
     try {
       if (await assign([resource.id])) {
-        setNotice(`Added ${resource.title} for ${clientFirst}.`);
+        setNotice(
+          t("webCoachTools:clientResources.added", {
+            title: resource.title,
+            name: clientFirst,
+          }),
+        );
       }
     } finally {
       setBusy(false);
@@ -121,9 +133,20 @@ export function ClientResourcesContainer({ client }: { client: RosterClient }) {
       void queryClient.invalidateQueries({
         queryKey: coachKeys.resourceShares,
       });
-      setNotice(`Removed ${cr.resource.title} from ${clientFirst}.`);
+      setNotice(
+        t("webCoachTools:clientResources.removed", {
+          title: cr.resource.title,
+          name: clientFirst,
+        }),
+      );
     } catch (e) {
-      setError(resourceError(e, clientFirst, "We couldn't remove that."));
+      setError(
+        resourceError(
+          e,
+          clientFirst,
+          t("webCoachTools:clientResources.removeFailed"),
+        ),
+      );
     } finally {
       setConfirmRemove(null);
       setBusy(false);
@@ -136,8 +159,12 @@ export function ClientResourcesContainer({ client }: { client: RosterClient }) {
       <LoadError
         message={
           online
-            ? `We couldn't load ${clientFirst}'s resources.`
-            : `You're offline. ${clientFirst}'s resources load when you're back online.`
+            ? t("webCoachTools:clientResources.loadFailed", {
+                name: clientFirst,
+              })
+            : t("webCoachTools:clientResources.loadOffline", {
+                name: clientFirst,
+              })
         }
         onRetry={() => assignedQ.refetch()}
       />
@@ -175,7 +202,9 @@ export function ClientResourcesContainer({ client }: { client: RosterClient }) {
       />
       {dialog === "link" && (
         <LinkDialog
-          hint={`Adds to your Library and shares with ${clientFirst}.`}
+          hint={t("webCoachTools:clientResources.hint", {
+            name: clientFirst,
+          })}
           onClose={() => setDialog(null)}
           onSave={async (values, keys) =>
             void (await created(await addLink(values, keys)))
@@ -185,7 +214,9 @@ export function ClientResourcesContainer({ client }: { client: RosterClient }) {
       {dialog === "upload" && (
         <UploadDialog
           offline={!online}
-          hint={`Adds to your Library and shares with ${clientFirst}.`}
+          hint={t("webCoachTools:clientResources.hint", {
+            name: clientFirst,
+          })}
           onClose={() => setDialog(null)}
           onSave={async (values, keys) =>
             void (await created(await upload(values, keys)))

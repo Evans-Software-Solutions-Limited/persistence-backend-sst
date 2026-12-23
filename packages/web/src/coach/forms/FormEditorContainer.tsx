@@ -11,8 +11,8 @@ import {
   useOnline,
 } from "../hooks/coachQueries";
 import {
-  EDITED_ELSEWHERE,
   cleanQuestions,
+  editedElsewhere,
   groupLibrary,
   newQuestion,
   newQuestionId,
@@ -21,9 +21,10 @@ import {
   withType,
 } from "../lib/forms";
 import { applyServerErrors } from "@/lib/form";
+import { useLanguage, useT } from "@/lib/useT";
 import {
-  FORM_SERVER_FIELDS,
   formEditorResolver,
+  formServerFields,
   problemsFrom,
   type FormEditorValues,
 } from "../lib/formEditorForm";
@@ -37,6 +38,8 @@ import { FormPreview } from "./FormsLibrary";
  * version with `expectedRevision` (409 → "Edited on another device").
  */
 export function FormEditorContainer() {
+  const t = useT();
+  const language = useLanguage();
   const api = useCoachApi();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
@@ -82,10 +85,11 @@ export function FormEditorContainer() {
   });
   const title = form.watch("title");
   const questions = form.watch("questions");
-  // Check on load and after every reset, not only after a change.
+  // Check on load and after every reset, not only after a change, and again
+  // when the language changes, so the problems follow it.
   useEffect(() => {
     void form.trigger();
-  }, [base, form]);
+  }, [base, form, language]);
   const [selected, setSelected] = useState(0);
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
@@ -114,10 +118,10 @@ export function FormEditorContainer() {
         <LoadError
           message={
             forms.data
-              ? "This form isn't in your library."
+              ? t("webCoachTools:formEditor.notInLibrary")
               : online
-                ? "We couldn't load this form."
-                : "You're offline. This form loads when you're back online."
+                ? t("webCoachTools:formEditor.loadFailed")
+                : t("webCoachTools:formEditor.loadOffline")
           }
           onRetry={() => void forms.refetch()}
         />
@@ -136,10 +140,23 @@ export function FormEditorContainer() {
   const subtitle = isNew
     ? null
     : [
-        `${questions.length} ${questions.length === 1 ? "question" : "questions"}`,
-        base?.version ? `version ${base.version.version}` : null,
+        t("webCoachTools:formEditor.questionCount", {
+          count: questions.length,
+        }),
+        base?.version
+          ? t("webCoachTools:formEditor.version", {
+              number: base.version.version,
+            })
+          : null,
         main && reached
-          ? `sent ${main.trigger === "weekly" || main.trigger === "daily" ? `${main.trigger} ` : ""}to ${reached} ${reached === 1 ? "client" : "clients"}`
+          ? t(
+              main.trigger === "weekly"
+                ? "webCoachTools:formEditor.sentWeeklyTo"
+                : main.trigger === "daily"
+                  ? "webCoachTools:formEditor.sentDailyTo"
+                  : "webCoachTools:formEditor.sentTo",
+              { count: reached },
+            )
           : null,
       ]
         .filter(Boolean)
@@ -203,20 +220,20 @@ export function FormEditorContainer() {
           setBase(null);
           void forms.refetch();
         }
-        setNotice(EDITED_ELSEWHERE);
+        setNotice(editedElsewhere());
       } else if (isCoachApiError(e) && e.code === "invalid_questions") {
         // Each refused question also shows under itself in the list.
-        applyServerErrors(e, form.setError, FORM_SERVER_FIELDS, {
+        applyServerErrors(e, form.setError, formServerFields(), {
           errorsAt: "questions",
         });
-        setError("Some questions aren't valid. Check each one and try again.");
+        setError(t("webCoachTools:formEditor.someInvalid"));
       } else {
         setError(
           isCoachApiError(e) && e.offline
-            ? "You're offline. Your changes are still here; save when you're back online."
+            ? t("webCoachTools:formEditor.saveOffline")
             : isCoachApiError(e)
               ? e.message
-              : "We couldn't save this form. Try again.",
+              : t("webCoachTools:formEditor.saveFailed"),
         );
       }
     } finally {
@@ -240,8 +257,11 @@ export function FormEditorContainer() {
         offline={!online}
         notice={notice}
         error={error}
-        onTitle={(t) =>
-          form.setValue("title", t, { shouldDirty: true, shouldValidate: true })
+        onTitle={(next) =>
+          form.setValue("title", next, {
+            shouldDirty: true,
+            shouldValidate: true,
+          })
         }
         onSelect={setSelected}
         onAdd={() =>
@@ -251,8 +271,8 @@ export function FormEditorContainer() {
           )
         }
         onChange={(i, q) => update(questions.map((x, j) => (j === i ? q : x)))}
-        onType={(i, t) =>
-          update(questions.map((x, j) => (j === i ? withType(x, t) : x)))
+        onType={(i, type) =>
+          update(questions.map((x, j) => (j === i ? withType(x, type) : x)))
         }
         onDuplicate={(i) => {
           const copy = {
@@ -283,7 +303,7 @@ export function FormEditorContainer() {
       {preview && (
         <FormPreview
           form={{
-            title: title || "New form",
+            title: title || t("webCoachTools:forms.newForm"),
             version: { id: "draft", version: 0, questions },
           }}
           onClose={() => setPreview(false)}

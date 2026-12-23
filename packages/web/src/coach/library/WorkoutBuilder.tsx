@@ -5,6 +5,7 @@ import {
   type KeyboardEvent,
   type ReactNode,
 } from "react";
+import { useT } from "@/lib/useT";
 import {
   IconChevronDown,
   IconGrip,
@@ -26,6 +27,7 @@ import {
   sameRepsForAll,
   setRepsBound,
   setsLine,
+  shownName,
   stepRepsBound,
   stepRest,
   supersetLetters,
@@ -67,25 +69,34 @@ export interface WorkoutBuilderProps {
   children?: ReactNode;
 }
 
-const VISIBILITY: [WorkoutVisibility, string, string][] = [
-  ["private", "Private", "Only you"],
-  ["friends", "Friends", "Your circle"],
-];
+const VISIBILITY = [
+  [
+    "private",
+    "webCoachTools:workoutBuilder.private",
+    "webCoachTools:workoutBuilder.onlyYou",
+  ],
+  [
+    "friends",
+    "webCoachTools:workoutBuilder.friends",
+    "webCoachTools:workoutBuilder.yourCircle",
+  ],
+] as const;
+const PUBLIC = [
+  "public",
+  "webCoachTools:workoutBuilder.public",
+  "webCoachTools:workoutBuilder.anyone",
+] as const;
 
 /** C12f Workout builder with the C5 set editor, S7 and S9. */
 export function WorkoutBuilder(p: WorkoutBuilderProps) {
+  const t = useT();
   const v = p.values;
   const letters = supersetLetters(v.exercises);
   const [reorder, setReorder] = useState(false);
   const [dragging, setDragging] = useState<number | null>(null);
   const [over, setOver] = useState<number | null>(null);
   const options =
-    v.visibility === "public"
-      ? [
-          ...VISIBILITY,
-          ["public", "Public", "Anyone"] as [WorkoutVisibility, string, string],
-        ]
-      : VISIBILITY;
+    v.visibility === "public" ? [...VISIBILITY, PUBLIC] : VISIBILITY;
   const drag = { dragging, over, setDragging, setOver };
   const card = (i: number) => {
     const ex = v.exercises[i]!;
@@ -123,10 +134,14 @@ export function WorkoutBuilder(p: WorkoutBuilderProps) {
       )}
       <header className="lib-head">
         <div>
-          <h1 className="h1">{p.isNew ? "Create workout" : "Edit workout"}</h1>
+          <h1 className="h1">
+            {p.isNew
+              ? t("webCoachTools:workoutBuilder.createTitle")
+              : t("webCoachTools:workoutBuilder.editTitle")}
+          </h1>
         </div>
         <button type="button" className="btn ghost sm" onClick={p.onCancel}>
-          Cancel
+          {t("common:cancel")}
         </button>
         <button
           type="button"
@@ -134,12 +149,14 @@ export function WorkoutBuilder(p: WorkoutBuilderProps) {
           onClick={p.onSave}
           disabled={p.busy || p.offline}
         >
-          {p.busy ? "Saving…" : "Save workout"}
+          {p.busy
+            ? t("webCoachTools:say.saving")
+            : t("webCoachTools:workoutBuilder.save")}
         </button>
       </header>
       {p.offline && (
         <Notice tone="info">
-          You’re offline. Your changes stay here; save when you’re back online.
+          {t("webCoachTools:programmeBuilder.offlineStays")}
         </Notice>
       )}
       {p.notice && <Notice tone="info">{p.notice}</Notice>}
@@ -148,7 +165,9 @@ export function WorkoutBuilder(p: WorkoutBuilderProps) {
         <section aria-labelledby="ex-h" className="lib-list">
           <div className="lib-list-head">
             <h2 className="eb" id="ex-h">
-              Exercises · {v.exercises.length}
+              {t("webCoachTools:workoutBuilder.exercisesCount", {
+                number: v.exercises.length,
+              })}
             </h2>
             {v.exercises.length > 1 && (
               <button
@@ -158,12 +177,16 @@ export function WorkoutBuilder(p: WorkoutBuilderProps) {
                 aria-pressed={reorder}
                 onClick={() => setReorder(!reorder)}
               >
-                {reorder ? "Done" : "Reorder"}
+                {reorder
+                  ? t("common:done")
+                  : t("webCoachTools:workoutBuilder.reorder")}
               </button>
             )}
           </div>
           {v.exercises.length === 0 && (
-            <p className="hint">No exercises added</p>
+            <p className="hint">
+              {t("webCoachTools:workoutBuilder.noExercises")}
+            </p>
           )}
           {supersetRuns(v.exercises).map((run) =>
             run.grouped ? (
@@ -171,7 +194,10 @@ export function WorkoutBuilder(p: WorkoutBuilderProps) {
                 key={v.exercises[run.start]!.key}
                 className="lib-ssgroup"
                 role="group"
-                aria-label={`Superset ${letters.get(v.exercises[run.start]!.supersetGroup!) ?? ""}`}
+                aria-label={t("webCoachTools:workoutBuilder.superset", {
+                  letter:
+                    letters.get(v.exercises[run.start]!.supersetGroup!) ?? "",
+                })}
               >
                 {run.indexes.map(card)}
               </div>
@@ -186,18 +212,18 @@ export function WorkoutBuilder(p: WorkoutBuilderProps) {
           )}
           <button type="button" className="lib-dash" onClick={p.onAddExercise}>
             <IconPlus size={16} />
-            Add exercise
+            {t("webCoachTools:workoutBuilder.addExercise")}
           </button>
         </section>
         <aside className="lib-side">
           <div>
             <label className="fl" htmlFor="w-name">
-              Workout name *
+              {t("webCoachTools:workoutBuilder.nameLabel")}
             </label>
             <input
               id="w-name"
               className="fld"
-              placeholder="e.g. Upper Body"
+              placeholder={t("webCoachTools:workoutBuilder.namePlaceholder")}
               value={v.name}
               aria-invalid={!!p.errors.name}
               onChange={(e) => p.onName(e.target.value)}
@@ -206,20 +232,25 @@ export function WorkoutBuilder(p: WorkoutBuilderProps) {
           </div>
           <div>
             <label className="fl" htmlFor="w-desc">
-              Description <span className="sub">optional</span>
+              {t("webCoachTools:workoutBuilder.description")}
+              <span className="sub">
+                {t("webCoachTools:workoutBuilder.optional")}
+              </span>
             </label>
             <textarea
               id="w-desc"
               className="fld"
               rows={3}
-              placeholder="Optional notes — tempo, focus, coaching cues…"
+              placeholder={t(
+                "webCoachTools:workoutBuilder.descriptionPlaceholder",
+              )}
               value={v.description}
               onChange={(e) => p.onDescription(e.target.value)}
             />
           </div>
           <div>
             <span className="fl" id="vis-l">
-              Visibility
+              {t("webCoachTools:workoutBuilder.visibility")}
             </span>
             <div className="seg" role="radiogroup" aria-labelledby="vis-l">
               {options.map(([value, title, sub]) => (
@@ -230,40 +261,41 @@ export function WorkoutBuilder(p: WorkoutBuilderProps) {
                   aria-checked={v.visibility === value}
                   onClick={() => p.onVisibility(value)}
                 >
-                  {title} · {sub}
+                  {t(title)} · {t(sub)}
                 </button>
               ))}
             </div>
           </div>
           <div className="row">
             <span className="tx">
-              <span className="n">Show in my workouts</span>
+              <span className="n">
+                {t("webCoachTools:workoutBuilder.showInMine")}
+              </span>
               <span className="s" style={{ whiteSpace: "normal" }}>
-                Keep this workout in your own library. Off by default — it stays
-                assignable to clients either way.
+                {t("webCoachTools:workoutBuilder.showInMineHint")}
               </span>
             </span>
             <Toggle
               checked={v.showInOwnerLibrary}
-              label="Show in my workouts"
+              label={t("webCoachTools:workoutBuilder.showInMine")}
               onChange={p.onShowInOwnerLibrary}
             />
           </div>
           <div>
             <h3 className="st" style={{ margin: 0 }}>
-              How sets work
+              {t("webCoachTools:workoutBuilder.howSetsWork")}
             </h3>
             <p className="hint" style={{ margin: "4px 0 0" }}>
-              Each set has its own reps, or a range like 8–10. Weight is never
-              prescribed: clients log it, and see last time’s weights as a hint.
-              1–{MAX_SETS} sets, 1–
-              {MAX_REPS} reps.
+              {t("webCoachTools:workoutBuilder.howSetsWorkHint", {
+                sets: MAX_SETS,
+                reps: MAX_REPS,
+              })}
             </p>
           </div>
           {p.uses.length > 0 && (
             <div>
               <h3 className="st" style={{ margin: 0 }}>
-                In programmes
+                {t("webCoachTools:workouts.inProgrammes")}
               </h3>
               {p.uses.map((u) => (
                 <div
@@ -283,9 +315,12 @@ export function WorkoutBuilder(p: WorkoutBuilderProps) {
       </div>
       {p.children}
       {p.discardAsk && (
-        <Dialog title="Discard your changes?" onClose={p.onKeepEditing}>
+        <Dialog
+          title={t("webCoachTools:programmeBuilder.discardTitle")}
+          onClose={p.onKeepEditing}
+        >
           <p className="sub" style={{ margin: 0 }}>
-            Your edits to this workout won’t be saved.
+            {t("webCoachTools:workoutBuilder.discardBody")}
           </p>
           <div className="footer-bar">
             <button
@@ -293,10 +328,10 @@ export function WorkoutBuilder(p: WorkoutBuilderProps) {
               className="btn ghost sm"
               onClick={p.onKeepEditing}
             >
-              Keep editing
+              {t("webCoachTools:programmeBuilder.keepEditing")}
             </button>
             <button type="button" className="btn dang sm" onClick={p.onDiscard}>
-              Discard
+              {t("webCoachTools:programmeBuilder.discard")}
             </button>
           </div>
         </Dialog>
@@ -324,10 +359,12 @@ function ExerciseCard(
     drag: DragState;
   },
 ) {
+  const t = useT();
   const { ex, index, drag } = p;
   const change = (next: BuilderExercise) => p.onExercise(index, next);
   const reps = repsOf(ex);
-  const closedLine = `${setsLine(ex)} · Rest ${restLabel(ex.restSeconds)}`;
+  const closedLine = `${setsLine(ex)} · ${t("webCoachTools:workoutBuilder.restLine", { time: restLabel(ex.restSeconds) })}`;
+  const name = shownName(ex);
 
   function onGripKey(e: KeyboardEvent) {
     if (e.key === "ArrowUp" && index > 0) {
@@ -382,7 +419,11 @@ function ExerciseCard(
         <button
           type="button"
           className="lib-grip"
-          aria-label={`Move ${ex.name}, exercise ${index + 1} of ${p.count}. Drag, or use the arrow keys.`}
+          aria-label={t("webCoachTools:workoutBuilder.moveGrip", {
+            name,
+            number: index + 1,
+            total: p.count,
+          })}
           onKeyDown={onGripKey}
           onPointerDown={() => {
             setHeld(true);
@@ -403,8 +444,14 @@ function ExerciseCard(
           onClick={() => p.onToggle(ex.key)}
         >
           <span style={{ display: "flex", alignItems: "center", gap: 8 }}>
-            <b>{ex.name}</b>
-            {p.letter && <span className="lib-sspl">SUPERSET {p.letter}</span>}
+            <b>{name}</b>
+            {p.letter && (
+              <span className="lib-sspl">
+                {t("webCoachTools:workoutBuilder.supersetBadge", {
+                  letter: p.letter,
+                })}
+              </span>
+            )}
           </span>
           <span className={p.open ? "hint" : "hint mono"}>
             {p.open ? ex.detail || closedLine : closedLine}
@@ -415,7 +462,7 @@ function ExerciseCard(
             <button
               type="button"
               className="lib-round"
-              aria-label={`Move ${ex.name} up`}
+              aria-label={t("webCoachTools:programmeBuilder.moveUp", { name })}
               disabled={index === 0}
               onClick={() => p.onMoveExercise(index, index - 1)}
             >
@@ -424,7 +471,9 @@ function ExerciseCard(
             <button
               type="button"
               className="lib-round"
-              aria-label={`Move ${ex.name} down`}
+              aria-label={t("webCoachTools:programmeBuilder.moveDown", {
+                name,
+              })}
               disabled={index === p.count - 1}
               onClick={() => p.onMoveExercise(index, index + 1)}
             >
@@ -442,7 +491,7 @@ function ExerciseCard(
         <button
           type="button"
           className="lib-round"
-          aria-label={`Remove ${ex.name}`}
+          aria-label={t("webCoachTools:programmeBuilder.removeNamed", { name })}
           onClick={() => p.onRemoveExercise(index)}
         >
           <IconX size={16} />
@@ -451,14 +500,18 @@ function ExerciseCard(
       {p.open && (
         <div
           role="group"
-          aria-label={`Sets for ${ex.name}`}
+          aria-label={t("webCoachTools:workoutBuilder.setsFor", { name })}
           style={{ marginTop: 8 }}
         >
           {reps.map((r, si) => (
             <div key={si} className="lib-setrow">
-              <span className="mono">Set {si + 1}</span>
+              <span className="mono">
+                {t("webCoachTools:workoutBuilder.setNumber", {
+                  number: si + 1,
+                })}
+              </span>
               <span className="hint" aria-hidden="true">
-                Reps
+                {t("webCoachTools:workoutBuilder.reps")}
               </span>
               {(["min", "max"] as const).map((bound) => {
                 const value = r[bound];
@@ -471,8 +524,12 @@ function ExerciseCard(
                     max={MAX_REPS}
                     aria-label={
                       bound === "min"
-                        ? `Reps from, set ${si + 1}`
-                        : `Reps up to, set ${si + 1}`
+                        ? t("webCoachTools:workoutBuilder.repsFrom", {
+                            number: si + 1,
+                          })
+                        : t("webCoachTools:workoutBuilder.repsTo", {
+                            number: si + 1,
+                          })
                     }
                     aria-invalid={
                       value < 1 ||
@@ -522,7 +579,9 @@ function ExerciseCard(
                 <button
                   type="button"
                   className="lib-sbtn bare"
-                  aria-label={`Remove set ${si + 1}`}
+                  aria-label={t("webCoachTools:workoutBuilder.removeSet", {
+                    number: si + 1,
+                  })}
                   onClick={() => change(removeSet(ex, si))}
                 >
                   <IconX size={14} />
@@ -545,14 +604,14 @@ function ExerciseCard(
               onClick={() => change(addSet(ex))}
             >
               <IconPlus size={14} />
-              Add set
+              {t("webCoachTools:workoutBuilder.addSet")}
             </button>
             <button
               type="button"
               className="chip"
               onClick={() => change(sameRepsForAll(ex))}
             >
-              Same reps for all
+              {t("webCoachTools:workoutBuilder.sameReps")}
             </button>
             <span style={{ flex: 1 }} />
             <span
@@ -560,7 +619,7 @@ function ExerciseCard(
               style={{ marginRight: 4 }}
               id={`rest-${ex.key}`}
             >
-              Rest
+              {t("webCoachTools:workoutBuilder.rest")}
             </span>
             <span
               role="group"
@@ -570,7 +629,7 @@ function ExerciseCard(
               <button
                 type="button"
                 className="lib-sbtn"
-                aria-label="Less rest"
+                aria-label={t("webCoachTools:workoutBuilder.lessRest")}
                 disabled={ex.restSeconds !== null && ex.restSeconds <= 0}
                 onClick={() => change(stepRest(ex, -REST_STEP))}
               >
@@ -580,7 +639,7 @@ function ExerciseCard(
               <button
                 type="button"
                 className="lib-sbtn"
-                aria-label="More rest"
+                aria-label={t("webCoachTools:workoutBuilder.moreRest")}
                 onClick={() => change(stepRest(ex, REST_STEP))}
               >
                 +

@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useT } from "@/lib/useT";
 import { isCoachApiError } from "../api/coachApi";
 import type { LibraryPlan, RosterClient } from "../api/types";
 import {
@@ -12,7 +13,7 @@ import {
 } from "../hooks/coachQueries";
 import { calorieLine, kcalText, loggedThisWeek } from "../lib/mealPlans";
 import { clockTime, firstName } from "../lib/people";
-import { NOT_SHARED, onlyTheyCanChange } from "../lib/sharing";
+import { notShared, onlyTheyCanChange } from "../lib/sharing";
 import { Dialog, Toast } from "../ui/parts";
 import { NutritionTab } from "./NutritionTab";
 import { SendPlanContainer } from "./SendPlanContainer";
@@ -24,6 +25,7 @@ import { ShareRecipeContainer } from "./ShareRecipeContainer";
  * opens Send for that plan (a plan just built for this client).
  */
 export function NutritionTabContainer({ client }: { client: RosterClient }) {
+  const t = useT();
   const api = useCoachApi();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
@@ -64,8 +66,8 @@ export function NutritionTabContainer({ client }: { client: RosterClient }) {
   // the page unmounts, so it never sets state on an unmounted page.
   useEffect(() => {
     if (!toast) return;
-    const t = window.setTimeout(() => setToast(null), 2500);
-    return () => window.clearTimeout(t);
+    const timer = window.setTimeout(() => setToast(null), 2500);
+    return () => window.clearTimeout(timer);
   }, [toast]);
   // PER-205: Edit targets for a plan (its assignment id), or "own".
   const [targetsFor, setTargetsFor] = useState<string | null>(null);
@@ -84,7 +86,7 @@ export function NutritionTabContainer({ client }: { client: RosterClient }) {
   const foodNotShared =
     adherence.data?.sharing?.food === false || plans.data?.foodShared === false;
   const calories = foodNotShared
-    ? `${NOT_SHARED}. ${onlyTheyCanChange(first)}`
+    ? `${notShared()}. ${onlyTheyCanChange(first)}`
     : adherence.data?.calories
       ? calorieLine(adherence.data.calories)
       : null;
@@ -108,8 +110,8 @@ export function NutritionTabContainer({ client }: { client: RosterClient }) {
   const loadError =
     plans.isError && !plans.data
       ? online
-        ? `We couldn’t load ${first}’s meal plans.`
-        : `You’re offline. ${first}’s meal plans load when you’re back online.`
+        ? t("webCoachTools:nutritionTab.loadFailed", { name: first })
+        : t("webCoachTools:nutritionTab.loadOffline", { name: first })
       : null;
 
   return (
@@ -169,8 +171,8 @@ export function NutritionTabContainer({ client }: { client: RosterClient }) {
             setRemoveId(null);
             setError(
               isCoachApiError(e) && e.offline
-                ? "You’re offline. Removing a plan needs a connection."
-                : "We couldn’t remove that plan. Try again.",
+                ? t("webCoachTools:nutritionTab.removeOffline")
+                : t("webCoachTools:nutritionTab.removeFailed"),
             );
           } finally {
             setRemoving(false);
@@ -264,13 +266,19 @@ export function PickPlanDialog({
   onBuild: () => void;
   onClose: () => void;
 }) {
+  const t = useT();
   return (
-    <Dialog title={`Add a meal plan for ${clientFirst}`} onClose={onClose}>
+    <Dialog
+      title={t("webCoachTools:nutritionTab.addPlanTitle", {
+        name: clientFirst,
+      })}
+      onClose={onClose}
+    >
       <div style={{ display: "grid", gap: 6 }}>
         {plans === null ? (
-          <p className="sub">Loading…</p>
+          <p className="sub">{t("common:loadingEllipsis")}</p>
         ) : plans.length === 0 ? (
-          <p className="hint">Your library has no plans yet.</p>
+          <p className="hint">{t("webCoachTools:nutritionTab.emptyLibrary")}</p>
         ) : (
           plans.map((p) => {
             const sent = sentPlanIds.has(p.id);
@@ -286,8 +294,12 @@ export function PickPlanDialog({
                   <span className="n">{p.name}</span>
                   <span className="s">
                     {sent
-                      ? `Already with ${clientFirst}`
-                      : `${p.meals.length} ${p.meals.length === 1 ? "meal" : "meals"}`}
+                      ? t("webCoachTools:nutritionTab.alreadyWith", {
+                          name: clientFirst,
+                        })
+                      : t("webCoachTools:mealPlans.meals", {
+                          count: p.meals.length,
+                        })}
                   </span>
                 </span>
                 <span className="mono">{kcalText(p.totals.kcal)}</span>
@@ -296,7 +308,7 @@ export function PickPlanDialog({
           })
         )}
         <button type="button" className="btn ghost sm" onClick={onBuild}>
-          Build a new plan for {clientFirst}
+          {t("webCoachTools:nutritionTab.buildNew", { name: clientFirst })}
         </button>
       </div>
     </Dialog>
