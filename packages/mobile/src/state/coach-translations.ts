@@ -3,13 +3,13 @@ import { create } from "zustand";
 import type { CoachTextLine } from "@/domain/services/coachText.service";
 import { lineKey } from "@/domain/services/coachText.service";
 
-/** The translated coach text whose options are open (PER-246, M3). */
+/** The translated coaching text whose options are open (PER-246, M3). */
 export type CoachTranslationOptions = {
   line: CoachTextLine;
   /** The text on screen, for Copy. */
   shown: string;
-  /** The coach's name, if they have one. */
-  coachName: string | null;
+  /** Who wrote it, if they have a name. */
+  authorName: string | null;
 };
 
 export interface CoachTranslationsState {

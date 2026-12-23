@@ -2,10 +2,14 @@ import type { ReactElement } from "react";
 
 import type { CoachTextTranslation } from "@/domain/models/coachText";
 import type { FormHistoryItem } from "@/domain/models/athleteForms";
-import type { Question } from "@/domain/models/coachForms";
+import type { FormResponse, Question } from "@/domain/models/coachForms";
 import type { AthleteProgramDetail } from "@/domain/models/program";
 import type { Workout } from "@/domain/models/workout";
 import { pastResponseView } from "@/domain/services/athleteFormHistory.service";
+import { compareRows } from "@/domain/services/coachForms.service";
+import { describeEvent } from "@/domain/services/coachNotifications.service";
+import { FormResponsePresenter } from "@/ui/presenters/coachForms/FormResponsePresenter";
+import { CoachNotificationsPresenter } from "@/ui/presenters/coachNotifications/CoachNotificationsPresenter";
 import { AthleteProgramPresenter } from "@/ui/presenters/AthleteProgramPresenter";
 import { FormFillPresenter } from "@/ui/presenters/athleteForms/FormFillPresenter";
 import { PastFormResponsePresenter } from "@/ui/presenters/athleteForms/PastFormResponsePresenter";
@@ -14,8 +18,8 @@ import { PlanNotes } from "@/ui/presenters/plan/PlanNotes";
 import { WorkoutDetailPresenter } from "@/ui/presenters/WorkoutDetailPresenter";
 
 /**
- * Every client screen that shows a coach's translated text (PER-246), with
- * the same coaching in it. `on: false` is what the server sends while
+ * Every client screen that shows a coach's translated text, and every coach
+ * screen that shows a client's (PER-246), with the same coaching in it. `on: false` is what the server sends while
  * translation is off: no `translations` anywhere.
  */
 const noop = () => {};
@@ -65,11 +69,49 @@ const historyItem = (question: Question): FormHistoryItem => ({
   },
 });
 
+const checkIn = (
+  id: string,
+  [sleep, pain]: [string, string],
+  answers: Record<string, CoachTextTranslation>,
+): FormResponse => ({
+  id,
+  requestId: `req-${id}`,
+  formId: "f1",
+  title: "Weekly check-in",
+  trigger: "weekly",
+  periodKey: id,
+  sentAt: "2026-11-29T09:00:00Z",
+  submittedAt: "2026-11-29T10:00:00Z",
+  late: false,
+  answers: { sleep, pain: { value: true, details: pain }, mood: "Gut", kg: 61 },
+  reviewedAt: null,
+  replyText: null,
+  version: {
+    id: "v",
+    version: 1,
+    questions: [
+      { id: "sleep", type: "short_text", prompt: "Sleep?", required: true },
+      {
+        id: "pain",
+        type: "yes_no",
+        prompt: "Any pain?",
+        required: true,
+        detailsIfYes: true,
+      },
+      QUESTION,
+      { id: "kg", type: "number", prompt: "Weight", required: true },
+    ],
+  },
+  translations: { answers },
+});
+
 export type CoachTextScreen = {
   name: string;
   /** The part that holds the coach's text. */
   part: string;
   original: string;
+  /** With the phone in German, when our own words around it change. */
+  originalInGerman?: string;
   translated: string;
   /** The translations its first line stands for. */
   ids: string[];
@@ -280,5 +322,129 @@ export const SCREENS: CoachTextScreen[] = [
         onClose={noop}
       />
     ),
+  },
+  {
+    name: "Check-in answer, read by the coach",
+    part: "form-response",
+    original: "“Schlecht geschlafen”",
+    translated: "“Slept badly”",
+    ids: ["a-sleep", "a-sleep-before"],
+    ui: (on) => {
+      const latest = checkIn("r2", ["Schlecht geschlafen", "Linkes Knie"], {
+        sleep: tr("a-sleep", "Slept badly"),
+      });
+      const before = checkIn("r1", ["Gut geschlafen", "Rücken"], {
+        sleep: tr("a-sleep-before", "Slept well"),
+      });
+      const strip = (r: FormResponse) => {
+        const { translations: _, ...rest } = r;
+        return rest;
+      };
+      return (
+        <FormResponsePresenter
+          found
+          title="Weekly check-in"
+          dateLabel="29 Nov"
+          late={false}
+          reviewedLabel={null}
+          rows={
+            on
+              ? compareRows(latest, before)
+              : compareRows(strip(latest), strip(before))
+          }
+          compareOptions={[{ id: "r1", label: "22 Nov" }]}
+          compareId="r1"
+          onCompare={noop}
+          compareLabel="22 Nov"
+          reply=""
+          onReply={noop}
+          existingReply={null}
+          canMarkReviewed
+          onMarkReviewed={noop}
+          onSendReply={noop}
+          offline={false}
+          onBack={noop}
+        />
+      );
+    },
+  },
+  {
+    name: "Workout note, read by the coach",
+    part: "coach-note-row-e1",
+    original: "Today 10:00 · rated 4/5 · “Rücken gezwickt”",
+    originalInGerman: "Heute 10:00 · bewertet mit 4/5 · „Rücken gezwickt“",
+    translated: "Today 10:00 · rated 4/5 · “Tweaked my back”",
+    ids: ["note"],
+    ui: (on) => {
+      const { title, detail, detailTranslation, tone, pill } = describeEvent(
+        {
+          id: "e1",
+          kind: "workout_completed",
+          client: { id: "c1", name: "Lena Ortiz", avatarUrl: null },
+          relationshipId: "r1",
+          entityType: "workout_session",
+          entityId: "s1",
+          payload: {
+            workoutName: "Upper B",
+            rating: 4,
+            note: "Rücken gezwickt",
+          },
+          occurredAt: new Date(2026, 10, 25, 10).toISOString(),
+          readAt: null,
+          actionedAt: null,
+          actionable: false,
+          ...(on
+            ? { translations: { note: tr("note", "Tweaked my back") } }
+            : {}),
+        },
+        new Date(2026, 10, 25, 12),
+      );
+      return (
+        <CoachNotificationsPresenter
+          types={[]}
+          type="all"
+          clientLabel="All clients"
+          groups={[
+            {
+              key: "c1",
+              name: "Lena Ortiz",
+              initials: "LO",
+              summary: "1 new",
+              unread: 1,
+              canOpen: true,
+              rows: [
+                {
+                  id: "e1",
+                  title,
+                  detail,
+                  detailTranslation,
+                  clientName: "Lena Ortiz",
+                  tone,
+                  pill,
+                  unread: true,
+                  actionLabel: null,
+                },
+              ],
+            },
+          ]}
+          quiet={[]}
+          showQuiet={false}
+          unreadTotal={1}
+          notice={null}
+          isLoading={false}
+          loadError={null}
+          isRefreshing={false}
+          onBack={noop}
+          onOpenFilter={noop}
+          onType={noop}
+          onOpenGroup={noop}
+          onMarkGroup={noop}
+          onMarkAll={noop}
+          onAction={noop}
+          onShowQuiet={noop}
+          onRefresh={noop}
+        />
+      );
+    },
   },
 ];

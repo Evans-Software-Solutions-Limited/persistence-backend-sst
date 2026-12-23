@@ -388,7 +388,7 @@ function HeroCard({
       </View>
 
       {workout.description ? (
-        <CoachText shown={description} coachName={null}>
+        <CoachText shown={description} authorName={null}>
           <Text style={styles.heroDescription}>{description.texts[0]}</Text>
         </CoachText>
       ) : null}

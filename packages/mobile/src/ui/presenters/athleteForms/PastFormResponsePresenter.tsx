@@ -105,7 +105,7 @@ function Answer(p: {
       gap={6}
       testID={p.testID}
     >
-      <CoachText shown={shown} coachName={p.coachName}>
+      <CoachText shown={shown} authorName={p.coachName}>
         <Text fontFamily="$body" fontSize={12.5} lineHeight={17} color="$text3">
           {prompt}
         </Text>

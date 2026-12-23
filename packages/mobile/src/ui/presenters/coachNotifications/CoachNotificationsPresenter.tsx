@@ -1,5 +1,7 @@
 import { ScreenShell } from "@/ui/components/ScreenShell";
 import { HeaderIconButton } from "@/ui/components/foundation/HeaderBar";
+import type { CoachTextTranslation } from "@/domain/models/coachText";
+import { CoachText, useCoachText } from "@/ui/components/translation/CoachText";
 import type { ReactNode } from "react";
 import { Modal, Pressable, RefreshControl, ScrollView } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -36,6 +38,10 @@ export type NoteRowVM = {
   id: string;
   title: string;
   detail: string;
+  /** `detail` with the client's note translated (PER-246). */
+  detailTranslation?: CoachTextTranslation;
+  /** Who wrote the note, when they have a name. */
+  clientName: string | null;
   tone: FeedTone;
   pill: string | null;
   unread: boolean;
@@ -88,6 +94,11 @@ const PILL: Record<FeedTone, { color: string; bg: string }> = {
 function EventRow(p: { row: NoteRowVM; onAction(): void }) {
   const t = useT();
   const { row } = p;
+  const text = useCoachText();
+  const detail = text({
+    original: row.detail,
+    translation: row.detailTranslation,
+  });
   const pill = PILL[row.tone];
   return (
     <View
@@ -114,14 +125,16 @@ function EventRow(p: { row: NoteRowVM; onAction(): void }) {
           {row.title}
         </Text>
         {row.detail ? (
-          <Text
-            fontFamily="$body"
-            fontSize={12}
-            color="$text3"
-            numberOfLines={2}
-          >
-            {row.detail}
-          </Text>
+          <CoachText shown={detail} authorName={row.clientName}>
+            <Text
+              fontFamily="$body"
+              fontSize={12}
+              color="$text3"
+              numberOfLines={2}
+            >
+              {detail.texts[0]}
+            </Text>
+          </CoachText>
         ) : null}
       </View>
       {row.actionLabel ? (
