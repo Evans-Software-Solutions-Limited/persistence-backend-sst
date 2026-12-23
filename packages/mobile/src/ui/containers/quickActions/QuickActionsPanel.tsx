@@ -1,8 +1,11 @@
+import { sessionDisplayName } from "@/domain/services/sessionService";
+import { t } from "@persistence/i18n";
 import { router, useSegments } from "expo-router";
 import { firstNameOf } from "@/domain/services/chat.service";
 import { useUserMode } from "@/state/user-mode";
 import type { TabBarMode } from "@/ui/components/foundation/TabBar";
 import { useModeSwitch } from "@/ui/hooks/useModeSwitch";
+import { useLanguage } from "@/ui/hooks/useT";
 import type { RunningWorkout } from "@/ui/hooks/useRunningWorkout";
 import { COACH_TAB_HREFS, showsCoachTabBar } from "@/ui/navigation/coachTabs";
 import {
@@ -27,25 +30,31 @@ export function runningBlock(
   running: RunningWorkout,
   onOpen: () => void,
 ): QuickActionsRunning {
-  const { client, name, elapsed, exercisesDone, exercisesTotal } = running;
+  const { client, elapsed, exercisesDone, exercisesTotal } = running;
+  const name = sessionDisplayName(running.name);
   if (client) {
     const clientName = client.name.trim();
     return {
-      eyebrow: "In session",
+      eyebrow: t("train:quickActions.inSession"),
       title: clientName ? `${clientName} · ${name}` : name,
       elapsed,
-      detail: `logging for ${clientName ? firstNameOf(clientName) : "your client"}`,
-      button: "Open session",
+      detail: clientName
+        ? t("train:quickActions.loggingFor", { name: firstNameOf(clientName) })
+        : t("train:quickActions.loggingForClient"),
+      button: t("train:quickActions.openSession"),
       onOpen,
     };
   }
   return {
-    eyebrow: "In progress",
+    eyebrow: t("train:quickActions.inProgress"),
     title: name,
     elapsed,
-    detail: `${exercisesDone} of ${exercisesTotal} exercise${exercisesTotal === 1 ? "" : "s"}`,
-    button: "Open workout",
-    note: "Finish or discard it to start another.",
+    detail: t("train:quickActions.progress", {
+      done: exercisesDone,
+      count: exercisesTotal,
+    }),
+    button: t("train:quickActions.openWorkout"),
+    note: t("train:quickActions.finishNote"),
     onOpen,
   };
 }
@@ -63,6 +72,8 @@ function Panel({
     p.onClose();
     action();
   };
+  // `runningBlock` reads the language on screen.
+  useLanguage();
   const { running } = p;
   return (
     <QuickActionsPanelPresenter

@@ -2,6 +2,7 @@ import { Text, View } from "@tamagui/core";
 import { Card } from "@/ui/components/foundation";
 import { IconInfo } from "@/ui/components/icons";
 import { color } from "@/ui/theme/tokens";
+import { useT } from "@/ui/hooks/useT";
 
 /**
  * <CoachAttribution> — the single, consistent "coach-originated" badge shown
@@ -36,9 +37,11 @@ export type CoachAttributionProps = {
 export function CoachAttribution({
   name,
   variant = "text",
-  label = "Set by Coach",
+  label: given,
   testID,
 }: CoachAttributionProps) {
+  const t = useT();
+  const label = given ?? t("train:home.coach.setBy");
   if (variant === "banner") {
     return (
       <Card pad={12} radius={12} accent="trainer" testID={testID}>

@@ -1,3 +1,4 @@
+import { t } from "@persistence/i18n";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { AppState, type AppStateStatus } from "react-native";
 import type { SyncStats } from "@/domain/ports/storage.port";
@@ -83,16 +84,16 @@ export function useSync(pollIntervalMs = 5000): SyncState {
 export function syncStatusLabel(status: SyncStatus): string {
   switch (status) {
     case "pending":
-      return "Waiting to sync";
+      return t("train:home.sync.pending");
     case "in_flight":
-      return "Syncing...";
+      return t("train:home.sync.inFlight");
     case "failed":
-      return "Sync failed";
+      return t("train:home.sync.failed");
     case "permanently_failed":
-      return "Sync failed";
+      return t("train:home.sync.failed");
     case "completed":
-      return "Synced";
+      return t("train:home.sync.completed");
     case "blocked_entitlement":
-      return "Blocked by your plan";
+      return t("train:home.sync.blocked");
   }
 }

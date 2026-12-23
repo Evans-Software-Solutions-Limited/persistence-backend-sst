@@ -1,6 +1,9 @@
 import { Text, View } from "@tamagui/core";
 import { useEffect, useRef, useState } from "react";
 import { type TextStyle, type TextInputInstance } from "react-native";
+import { useRewriteNumbers } from "@/ui/hooks/useRewriteNumbers";
+import { useT } from "@/ui/hooks/useT";
+import { plainNumber } from "@/shared/utils/locale";
 import { TextInput } from "@/ui/components/foundation/TextInput";
 import { focusNextInput } from "@/ui/components/foundation/KeyboardToolbar";
 
@@ -45,13 +48,18 @@ export function RepRange({
   onMaxBlur,
   minTestID,
   maxTestID,
-  label = "Rep range",
-  minAccessibilityLabel = "Min reps",
-  maxAccessibilityLabel = "Max reps",
+  label: labelProp,
+  minAccessibilityLabel: minLabelProp,
+  maxAccessibilityLabel: maxLabelProp,
 }: RepRangeProps) {
+  const t = useT();
+  const label =
+    labelProp === undefined ? t("train:session.repRange.label") : labelProp;
+  const minAccessibilityLabel = minLabelProp ?? t("train:session.repRange.min");
+  const maxAccessibilityLabel = maxLabelProp ?? t("train:session.repRange.max");
   const maxInputRef = useRef<TextInputInstance | null>(null);
-  const [minBuffer, setMinBuffer] = useState(String(min));
-  const [maxBuffer, setMaxBuffer] = useState(String(max));
+  const [minBuffer, setMinBuffer] = useState(plainNumber(min));
+  const [maxBuffer, setMaxBuffer] = useState(plainNumber(max));
 
   /**
    * Commit both buffers on unmount as well as on blur — `onBlur` only arrives
@@ -69,8 +77,12 @@ export function RepRange({
     },
     [],
   );
-  useEffect(() => setMinBuffer(String(min)), [min]);
-  useEffect(() => setMaxBuffer(String(max)), [max]);
+  useEffect(() => setMinBuffer(plainNumber(min)), [min]);
+  useEffect(() => setMaxBuffer(plainNumber(max)), [max]);
+  useRewriteNumbers((again) => {
+    setMinBuffer(again);
+    setMaxBuffer(again);
+  });
 
   return (
     <View flex={1.4}>

@@ -26,6 +26,7 @@ import {
 import { useRewriteNumbers } from "@/ui/hooks/useRewriteNumbers";
 import { TextInput } from "@/ui/components/foundation/TextInput";
 import { focusNextInput } from "@/ui/components/foundation/KeyboardToolbar";
+import { useT } from "@/ui/hooks/useT";
 import { IconSwap, IconTrash } from "@/ui/components/icons";
 import { GEIST_MONO_FAMILY } from "@/ui/theme/fonts";
 import { color } from "@/ui/theme/tokens";
@@ -35,6 +36,7 @@ import {
   weightInputToKg,
   exceedsSetWeightMax,
   weightToInputText,
+  plainNumber,
   type WeightUnit,
 } from "@/shared/utils";
 import { parseTypedInteger } from "@/shared/utils/typed-number";
@@ -76,9 +78,10 @@ export function ActiveSupersetExerciseRow({
   onRemove,
   lastField = false,
 }: ActiveSupersetExerciseRowProps) {
+  const t = useT();
   const weightInputRef = useRef<TextInputInstance | null>(null);
   const [repsValue, setRepsValue] = useState(
-    currentSet?.reps != null ? String(currentSet.reps) : "",
+    currentSet?.reps != null ? plainNumber(currentSet.reps) : "",
   );
   // Shown and typed in the display unit, stored in kg (PER-98).
   const [weightValue, setWeightValue] = useState(() =>
@@ -90,7 +93,7 @@ export function ActiveSupersetExerciseRow({
   // tapping the previous-set chip to fill values, or after a paired
   // remove renumbers the surviving sets).
   useEffect(() => {
-    setRepsValue(currentSet?.reps != null ? String(currentSet.reps) : "");
+    setRepsValue(currentSet?.reps != null ? plainNumber(currentSet.reps) : "");
     const storedKg = currentSet?.weightKg ?? null;
     setWeightValue((current) =>
       weightInputToKg(current, weightUnit) === storedKg
@@ -137,7 +140,9 @@ export function ActiveSupersetExerciseRow({
         {showSwap && onSwap && (
           <TouchableOpacity
             accessibilityRole="button"
-            accessibilityLabel={`Swap ${exerciseName}`}
+            accessibilityLabel={t("train:session.superset.swap", {
+              name: exerciseName,
+            })}
             onPress={onSwap}
             style={styles.swapButton}
             testID={`superset-row-${sessionExerciseId}-swap`}
@@ -148,7 +153,9 @@ export function ActiveSupersetExerciseRow({
         {showRemove && onRemove && (
           <TouchableOpacity
             accessibilityRole="button"
-            accessibilityLabel={`Remove ${exerciseName}`}
+            accessibilityLabel={t("train:session.superset.removeExercise", {
+              name: exerciseName,
+            })}
             onPress={onRemove}
             style={styles.removeButton}
             testID={`superset-row-${sessionExerciseId}-remove-exercise`}
@@ -169,7 +176,13 @@ export function ActiveSupersetExerciseRow({
               numberOfLines={1}
               ellipsizeMode="tail"
             >
-              {`${previousSet.reps} reps • ${weightInUnit(previousSet.weightKg, weightUnit)} ${weightUnit}`}
+              {t("train:session.set.previous", {
+                reps: previousSet.reps,
+                weight: plainNumber(
+                  weightInUnit(previousSet.weightKg, weightUnit),
+                ),
+                unit: weightUnit,
+              })}
             </Text>
           </TouchableOpacity>
         ) : (

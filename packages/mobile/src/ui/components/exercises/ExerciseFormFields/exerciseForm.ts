@@ -81,6 +81,38 @@ export const LEVELS: { id: LevelLabel; tone: "success" | "gold" | "error" }[] =
     { id: "Advanced", tone: "error" },
   ];
 
+/** The `reference` text key for each picker value. The values stay English. */
+export const MUSCLE_TEXT_KEYS = {
+  Chest: "reference:muscle.chest",
+  Back: "reference:muscle.back",
+  Legs: "reference:muscle.legs",
+  Shoulders: "reference:muscle.shoulders",
+  Arms: "reference:muscle.arms",
+  Core: "reference:muscle.core",
+} as const satisfies Record<MuscleLabel, string>;
+
+export const EQUIPMENT_TEXT_KEYS = {
+  Barbell: "reference:equipmentType.barbell",
+  Dumbbell: "reference:equipmentType.dumbbell",
+  Machine: "reference:equipmentType.machine",
+  Cable: "reference:equipmentType.cable",
+  Bodyweight: "reference:equipmentType.bodyweight",
+  Kettlebell: "reference:equipmentType.kettlebell",
+  Band: "reference:equipmentType.band",
+} as const satisfies Record<EquipmentLabel, string>;
+
+export const CATEGORY_TEXT_KEYS = {
+  Strength: "reference:category.strength",
+  Cardio: "reference:category.cardio",
+  Plyometric: "reference:category.plyometric",
+} as const satisfies Record<ExerciseCategoryLabel, string>;
+
+export const LEVEL_TEXT_KEYS = {
+  Beginner: "reference:difficulty.beginner",
+  Intermediate: "reference:difficulty.intermediate",
+  Advanced: "reference:difficulty.advanced",
+} as const satisfies Record<LevelLabel, string>;
+
 /**
  * UI form value. Mirrors the prototype's local state; the container converts
  * it to a `CreateExerciseInput` at the submit boundary via
@@ -98,13 +130,19 @@ export type NewExerciseInput = {
   photoUrl?: string;
 };
 
+// The form's own names for its choices, which it matches on. The fields show
+// them from the catalogue (`reference:*`).
+const STRENGTH = "Strength";
+const CHEST = "Chest";
+const BARBELL = "Barbell";
+
 /** Sheet/editor open defaults — matches `create-exercise.jsx:20-25`. */
 export const EMPTY_NEW_EXERCISE: NewExerciseInput = {
   name: "",
-  categoryLabel: "Strength",
-  primaryMuscleLabel: "Chest",
+  categoryLabel: STRENGTH,
+  primaryMuscleLabel: CHEST,
   secondaryMuscleLabels: [],
-  equipmentLabel: "Barbell",
+  equipmentLabel: BARBELL,
   level: "Intermediate",
   instructions: "",
 };
@@ -300,7 +338,7 @@ export function toFormInput(exercise: Exercise): NewExerciseInput {
     name: exercise.name,
     categoryLabel:
       CATEGORY_TO_LABEL[exercise.category as keyof typeof CATEGORY_TO_LABEL] ??
-      "Strength",
+      STRENGTH,
     primaryMuscleLabel,
     secondaryMuscleLabels,
     equipmentLabel,

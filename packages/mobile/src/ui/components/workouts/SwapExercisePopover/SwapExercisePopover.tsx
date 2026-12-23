@@ -71,6 +71,7 @@ import { useExerciseLibrary } from "@/ui/hooks/useExerciseLibrary";
 import { useCloseAfterSave } from "@/ui/hooks/useCloseAfterSave";
 import { EquipmentAwareSwapSheet } from "../EquipmentAwareSwapSheet";
 import { toPickerExerciseRow } from "../AddExercisePopover/picker-row";
+import { useT } from "@/ui/hooks/useT";
 
 /**
  * The prefix `createExerciseCommand` puts on a locally-generated id. An exercise
@@ -122,8 +123,9 @@ export function SwapExercisePopover({
   onSwap,
   existingExerciseIds = [],
   forExerciseId = null,
-  exerciseName = "Swap exercise",
+  exerciseName,
 }: SwapExercisePopoverProps) {
+  const t = useT();
   const router = useRouter();
   const { api, storage } = useAdapters();
   const [resolveFailed, setResolveFailed] = useState(false);
@@ -263,16 +265,16 @@ export function SwapExercisePopover({
       visible={visible}
       onClose={onClose}
       forExerciseId={forExerciseId}
-      exerciseName={exerciseName}
+      exerciseName={exerciseName ?? t("train:workout.swap.title")}
       existingExerciseIds={existingExerciseIds}
       localOnlyCandidates={localOnlyCandidates}
       onSelect={(candidate) => void onSelect(candidate)}
       onCreateExercise={onCreateExercise}
       unavailableMessage={
         isResolving
-          ? "Fetching that exercise…"
+          ? t("train:workout.swap.fetching")
           : resolveFailed
-            ? "That exercise isn't available on this device yet. Pull to refresh your library and try again."
+            ? t("train:workout.swap.unavailable")
             : null
       }
       testID="swap-picker-sheet"

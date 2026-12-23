@@ -1,3 +1,4 @@
+import { t } from "@persistence/i18n";
 import { useRouter } from "expo-router";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Alert } from "react-native";
@@ -19,6 +20,7 @@ import { useDebouncedValue } from "@/ui/hooks/useDebouncedValue";
 import { useExerciseFilters } from "@/ui/hooks/useExerciseFilters";
 import { useExerciseLibrary } from "@/ui/hooks/useExerciseLibrary";
 import { useReferenceLists } from "@/ui/hooks/useReferenceLists";
+import { useLanguage } from "@/ui/hooks/useT";
 
 const SEARCH_DEBOUNCE_MS = 300;
 
@@ -44,7 +46,13 @@ export function ExerciseListContainer() {
   const debouncedSearch = useDebouncedValue(search, SEARCH_DEBOUNCE_MS);
 
   const [isRefreshing, setIsRefreshing] = useState(false);
-  const [refreshError, setRefreshError] = useState<string | null>(null);
+  // `message` is absent when the failure has none of its own, so the default
+  // is read in the language on screen.
+  const [refreshError, setRefreshError] = useState<{
+    message?: string;
+  } | null>(null);
+  // Re-renders the default above when the language changes.
+  useLanguage();
   const [cacheVersion, setCacheVersion] = useState(0);
   // Bumped by the Create-Exercise sheet (a sibling container) on a successful
   // create so this list re-reads the local cache and the new custom exercise
@@ -167,10 +175,10 @@ export function ExerciseListContainer() {
     try {
       const result = await refreshExerciseCache(api, storage);
       if (!result.ok) {
-        setRefreshError(result.error.message);
+        setRefreshError({ message: result.error.message });
       }
     } catch (err) {
-      setRefreshError(err instanceof Error ? err.message : "Refresh failed");
+      setRefreshError(err instanceof Error ? { message: err.message } : {});
     } finally {
       setCacheVersion((v) => v + 1);
       setIsRefreshing(false);
@@ -233,18 +241,18 @@ export function ExerciseListContainer() {
       if (!exercise || !exercise.isCustom) return;
       isDeletePendingRef.current = true;
       Alert.alert(
-        `Delete ${exercise.name}?`,
-        "This action cannot be undone.",
+        t("train:exercise.list.deleteTitle", { name: exercise.name }),
+        t("train:exercise.list.deleteBody"),
         [
           {
-            text: "Cancel",
+            text: t("cancel"),
             style: "cancel",
             onPress: () => {
               isDeletePendingRef.current = false;
             },
           },
           {
-            text: "Delete",
+            text: t("delete"),
             style: "destructive",
             onPress: async () => {
               try {
@@ -253,9 +261,11 @@ export function ExerciseListContainer() {
                   id,
                 );
                 if (!result.ok) {
-                  Alert.alert("Couldn't delete", result.error.message, [
-                    { text: "OK" },
-                  ]);
+                  Alert.alert(
+                    t("train:exercise.list.deleteFailed"),
+                    result.error.message,
+                    [{ text: t("train:exercise.list.ok") }],
+                  );
                 } else {
                   // Bump cacheVersion so the list re-renders from
                   // the freshly-invalidated cache. Matches the
@@ -302,7 +312,7 @@ export function ExerciseListContainer() {
     !hasCachedExercises && isRefreshing && queryResult.lastSyncedAt === null;
   const loadError =
     !hasCachedExercises && !isRefreshing && refreshError !== null
-      ? refreshError
+      ? (refreshError.message ?? t("train:exercise.list.refreshFailed"))
       : null;
 
   return (

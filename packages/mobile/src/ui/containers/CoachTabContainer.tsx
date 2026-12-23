@@ -10,6 +10,7 @@ import {
 import { useAthleteForms } from "@/ui/hooks/useAthleteForms";
 import { useAthleteFormHistory } from "@/ui/hooks/useAthleteFormHistory";
 import { useOnlineStatus } from "@/ui/hooks/useOnlineStatus";
+import { useLanguage } from "@/ui/hooks/useT";
 import { useAdapters } from "@/ui/hooks/useAdapters";
 import { useAuth } from "@/ui/hooks/useAuth";
 import { rememberCoachSharing } from "@/ui/hooks/useMyCoaches";
@@ -156,18 +157,18 @@ export function CoachTabContainer({ planCoach }: { planCoach: PlanCoach }) {
     [resources.data, selected],
   );
 
-  const view = useMemo(
-    () =>
-      selected
-        ? coachFormsView({
-            requests: forms.requests,
-            locals: forms.locals,
-            coachId: selected.trainerId,
-            history: history.data,
-          })
-        : null,
-    [selected, forms.requests, forms.locals, history.data],
-  );
+  const language = useLanguage();
+  const view = useMemo(() => {
+    void language; // Its due dates and counts follow the language.
+    return selected
+      ? coachFormsView({
+          requests: forms.requests,
+          locals: forms.locals,
+          coachId: selected.trainerId,
+          history: history.data,
+        })
+      : null;
+  }, [selected, forms.requests, forms.locals, history.data, language]);
 
   // C10q: open the joining forms page once per coach, while none of them
   // has been seen there or started ("Later" marks them seen).

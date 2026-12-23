@@ -6,6 +6,8 @@ import { MuscleMap } from "@/ui/components/summary/MuscleMap";
 import type { BodyMapShading, CalendarCell } from "@/domain/services/youPage";
 import { color } from "@/ui/theme/tokens";
 import { Eyebrow, IconButton, KeyValueRow } from "./you/youKit";
+import { useT } from "@/ui/hooks/useT";
+import { displayLocale } from "@/shared/utils";
 
 /**
  * <HistoryPresenter> — Y2 History (PER-141, note `yn1`): a month calendar
@@ -57,14 +59,24 @@ export type HistoryPresenterProps = {
   onOpenWorkout(id: string): void;
 };
 
-const WEEKDAYS = ["M", "T", "W", "T", "F", "S", "S"];
+/** "M" … "S", Monday first: 1 January 2024 was a Monday. */
+const weekdayLetters = () =>
+  Array.from({ length: 7 }, (_, i) =>
+    new Date(2024, 0, 1 + i).toLocaleDateString(displayLocale("en-GB"), {
+      weekday: "narrow",
+    }),
+  );
+
+/** The row's testID stays English whatever language its label is in. */
+const VALUE_IDS = ["calories", "steps", "weight", "water", "sleep"] as const;
 
 export function HistoryPresenter(p: HistoryPresenterProps) {
+  const t = useT();
   const d = p.day;
   return (
     <ScreenShell
       template="pushed"
-      title="History"
+      title={t("train:history.title")}
       onBack={p.onBack}
       backTestID="history-back"
       testID="history-screen"
@@ -91,7 +103,7 @@ export function HistoryPresenter(p: HistoryPresenterProps) {
           </Text>
           <View flexDirection="row" gap={6}>
             <IconButton
-              label="Previous month"
+              label={t("date.previousMonth")}
               onPress={p.onPrevMonth}
               size={36}
               testID="history-prev"
@@ -100,7 +112,7 @@ export function HistoryPresenter(p: HistoryPresenterProps) {
             </IconButton>
             <View opacity={p.canGoNext ? 1 : 0.35}>
               <IconButton
-                label="Next month"
+                label={t("date.nextMonth")}
                 onPress={() => p.canGoNext && p.onNextMonth()}
                 size={36}
                 testID="history-next"
@@ -115,10 +127,10 @@ export function HistoryPresenter(p: HistoryPresenterProps) {
           flexDirection="row"
           flexWrap="wrap"
           marginTop={6}
-          accessibilityLabel="Days with something logged"
+          accessibilityLabel={t("train:history.daysWithEntries")}
           testID="history-calendar"
         >
-          {WEEKDAYS.map((w, i) => (
+          {weekdayLetters().map((w, i) => (
             <Text
               key={`h${i}`}
               width="14.2857%"
@@ -196,7 +208,7 @@ export function HistoryPresenter(p: HistoryPresenterProps) {
                 textTransform="uppercase"
                 color="$text3"
               >
-                Muscles worked
+                {t("train:history.musclesWorked")}
               </Text>
               <Text
                 fontFamily="$display"
@@ -279,7 +291,11 @@ export function HistoryPresenter(p: HistoryPresenterProps) {
                 label={v.label}
                 value={v.value}
                 good={v.good}
-                testID={`history-value-${v.label.toLowerCase()}`}
+                testID={`history-value-${
+                  VALUE_IDS.find(
+                    (id) => t(`train:history.day.${id}`) === v.label,
+                  ) ?? v.label.toLowerCase()
+                }`}
               />
             ))}
           </View>
@@ -295,6 +311,7 @@ function DayCell(p: {
   monthTitle: string;
   onPress(key: string): void;
 }) {
+  const t = useT();
   const c = p.cell;
   if (c.day == null) return <View width="14.2857%" height={44} />;
   const textColor = c.logged
@@ -314,7 +331,10 @@ function DayCell(p: {
       disabled={c.future}
       accessibilityRole="button"
       accessibilityState={{ selected: p.selected, disabled: c.future }}
-      accessibilityLabel={`${c.day} ${p.monthTitle.split(" ")[0]}, ${c.logged ? "logged" : "nothing logged"}`}
+      accessibilityLabel={t(
+        c.logged ? "train:history.cellLogged" : "train:history.cellEmpty",
+        { day: c.day, month: p.monthTitle.split(" ")[0] },
+      )}
       testID={`history-cell-${c.key}`}
     >
       {/* Canvas Y2 selected day: `box-shadow: 0 0 0 2px #0a0b12, 0 0 0

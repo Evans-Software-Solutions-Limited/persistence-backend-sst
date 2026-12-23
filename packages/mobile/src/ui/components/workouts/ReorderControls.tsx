@@ -3,6 +3,7 @@ import { StyleSheet, Text, View } from "react-native";
 import { Btn } from "@/ui/components/foundation/Btn";
 import { IconCheck, IconGrip } from "@/ui/components/icons";
 import { color } from "@/ui/theme/tokens";
+import { useT } from "@/ui/hooks/useT";
 
 /**
  * The way into and out of reorder mode (PER-67, Brad 10 Nov 2026): a Reorder
@@ -16,6 +17,7 @@ export function ReorderButton({
   onPress: () => void;
   testID?: string;
 }) {
+  const t = useT();
   return (
     <Btn
       variant="ghost"
@@ -23,10 +25,10 @@ export function ReorderButton({
       size="sm"
       icon={<IconGrip size={15} color={color.$primary} />}
       onPress={onPress}
-      accessibilityLabel="Reorder exercises"
+      accessibilityLabel={t("train:workout.reorder.exercisesLabel")}
       testID={testID}
     >
-      Reorder
+      {t("train:workout.reorder.button")}
     </Btn>
   );
 }
@@ -38,13 +40,14 @@ export function ReorderModeBar({
   onDone: () => void;
   testID?: string;
 }) {
+  const t = useT();
   return (
     <View style={styles.bar} testID={testID}>
       <View style={styles.text}>
         <Text style={styles.title} accessibilityRole="header">
-          Reorder exercises
+          {t("train:workout.reorder.exercisesLabel")}
         </Text>
-        <Text style={styles.hint}>Hold a handle and drag</Text>
+        <Text style={styles.hint}>{t("train:workout.reorder.hint")}</Text>
       </View>
       <Btn
         variant="filled"
@@ -52,10 +55,10 @@ export function ReorderModeBar({
         size="sm"
         icon={<IconCheck size={14} color={color.$primaryInk} />}
         onPress={onDone}
-        accessibilityLabel="Done reordering"
+        accessibilityLabel={t("train:workout.reorder.done")}
         testID={`${testID}-done`}
       >
-        Done
+        {t("done")}
       </Btn>
     </View>
   );

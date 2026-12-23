@@ -14,6 +14,8 @@ import {
   type MilestoneTier,
 } from "./MilestonesRowPresenter";
 import { PRHistoryPresenter } from "./PRHistoryPresenter";
+import { useT } from "@/ui/hooks/useT";
+import { currentLanguage, t as translate } from "@persistence/i18n";
 
 /**
  * <AchievementsPresenter> — the go-live "Achievements" screen (drawer
@@ -45,7 +47,23 @@ export type AchievementsPresenterProps = {
 };
 
 function categoryLabel(category: Achievement["category"]): string {
-  return category.replace(/_/g, " ");
+  return translate(`train:achievements.category.${category}`, {
+    defaultValue: category.replace(/_/g, " "),
+  });
+}
+
+/** The server sends English; a catalogue achievement has its German by key. */
+function achievementText(
+  kind: "achievement" | "achievementDescription",
+  a: Achievement,
+  english: string,
+): string {
+  if (currentLanguage() === "en") return english;
+  const { streak_type: type, threshold } = a.requirements ?? {};
+  return translate(
+    `reference:${kind}.${String(type)}_${String(threshold)}` as "reference:achievement.workout_streak_1",
+    { defaultValue: english },
+  );
 }
 
 export function AchievementsPresenter({
@@ -59,6 +77,7 @@ export function AchievementsPresenter({
   error,
   onRefresh,
 }: AchievementsPresenterProps) {
+  const t = useT();
   const hasAny =
     milestones.some((m) => m.earned) ||
     achievements.length > 0 ||
@@ -81,7 +100,7 @@ export function AchievementsPresenter({
     return (
       <View flex={1} testID="achievements-error-state">
         <ErrorState
-          message="Couldn't load your achievements."
+          message={t("train:achievements.loadError")}
           onRetry={onRefresh}
         />
       </View>
@@ -100,11 +119,14 @@ export function AchievementsPresenter({
         <View paddingHorizontal={16} paddingTop={16} gap={16}>
           {milestones.length > 0 && (
             <Section
-              eyebrow="MILESTONES"
-              title="Streak milestones"
+              eyebrow={t("train:achievements.milestonesEyebrow")}
+              title={t("train:achievements.milestonesTitle")}
               action={
                 <Text fontSize={12} color="$text3">
-                  {earnedCount} of {milestones.length}
+                  {t("train:achievements.count", {
+                    earned: earnedCount,
+                    total: milestones.length,
+                  })}
                 </Text>
               }
               testID="achievements-milestones"
@@ -114,14 +136,14 @@ export function AchievementsPresenter({
           )}
 
           <Section
-            eyebrow="ACHIEVEMENTS"
-            title="Trophies"
+            eyebrow={t("train:achievements.eyebrow")}
+            title={t("train:achievements.trophies")}
             testID="achievements-trophies"
           >
             {achievements.length === 0 ? (
               <EmptyState
-                title="No achievements yet"
-                description="Keep training to unlock achievements."
+                title={t("train:achievements.emptyTitle")}
+                description={t("train:achievements.emptyBody")}
                 testID="achievements-empty"
               />
             ) : (
@@ -152,7 +174,7 @@ export function AchievementsPresenter({
                           flexWrap="wrap"
                         >
                           <Text fontSize={14} fontWeight="600" color="$text">
-                            {a.name}
+                            {achievementText("achievement", a, a.name)}
                           </Text>
                           <Pill size="xs" tone="gold">
                             {categoryLabel(a.category)}
@@ -160,7 +182,11 @@ export function AchievementsPresenter({
                         </View>
                         {a.description ? (
                           <Text fontSize={12} color="$text3">
-                            {a.description}
+                            {achievementText(
+                              "achievementDescription",
+                              a,
+                              a.description,
+                            )}
                           </Text>
                         ) : null}
                       </View>
@@ -172,14 +198,14 @@ export function AchievementsPresenter({
           </Section>
 
           <Section
-            eyebrow="PERSONAL RECORDS"
-            title="Personal records"
+            eyebrow={t("train:achievements.prEyebrow")}
+            title={t("train:achievements.prTitle")}
             testID="achievements-prs"
           >
             {prHistory.length === 0 ? (
               <EmptyState
-                title="No personal records yet"
-                description="Log a workout to set your first PR."
+                title={t("train:achievements.noPrTitle")}
+                description={t("train:achievements.noPrBody")}
                 testID="prs-empty"
               />
             ) : (

@@ -5,6 +5,7 @@ import type {
   HealthWeight,
 } from "@/domain/ports/health.port";
 import { color } from "@/ui/theme/tokens";
+import { useT } from "@/ui/hooks/useT";
 import { BodyFatTile } from "./BodyFatTile";
 import { BodyWeightTile } from "./BodyWeightTile";
 import { EnergyTile } from "./EnergyTile";
@@ -55,15 +56,20 @@ export function MyProgressSection({
   onConnectHealthPress,
   onViewAllPress,
 }: MyProgressSectionProps) {
+  const t = useT();
   return (
     <View style={styles.container} testID="my-progress-section">
       <View style={styles.header}>
-        <Text style={styles.sectionTitle}>My Progress</Text>
+        <Text style={styles.sectionTitle}>
+          {t("train:home.progress.title")}
+        </Text>
         <TouchableOpacity
           onPress={onViewAllPress}
           testID="my-progress-view-all"
         >
-          <Text style={styles.viewAllText}>View All</Text>
+          <Text style={styles.viewAllText}>
+            {t("train:home.progress.viewAll")}
+          </Text>
         </TouchableOpacity>
       </View>
       <View style={styles.grid}>

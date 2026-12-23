@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { router, type Href } from "expo-router";
 import * as Haptics from "expo-haptics";
+import { t } from "@persistence/i18n";
+import { useLanguage } from "@/ui/hooks/useT";
 import { useAdapters } from "@/ui/hooks/useAdapters";
 import { useAuth } from "@/ui/hooks/useAuth";
 import {
@@ -17,8 +19,8 @@ import {
 import { useManualMealPlansGate } from "@/ui/hooks/useManualMealPlansGate";
 import { useFuelSheets } from "@/state/fuel-sheets";
 import { usePlanSheets } from "@/state/plan-sheets";
-import { localDayISO, loggedAtNoonUtc } from "@/shared/utils";
-import type { NutritionTarget } from "@/domain/models/nutrition";
+import { displayLocale, localDayISO, loggedAtNoonUtc } from "@/shared/utils";
+import type { MealSlot, NutritionTarget } from "@/domain/models/nutrition";
 import type {
   NutritionPlan,
   NutritionPlansCache,
@@ -42,26 +44,48 @@ import {
   type PlanViewVM,
 } from "@/ui/presenters/fuel/PlanTabPresenter";
 
-const SHORT_DATE = new Intl.DateTimeFormat("en-GB", {
-  day: "numeric",
-  month: "short",
-});
+const shortDate = (d: Date) =>
+  new Intl.DateTimeFormat(displayLocale("en-GB"), {
+    day: "numeric",
+    month: "short",
+  }).format(d);
+
+const SLOT_KEYS = {
+  breakfast: "train:plans.slot.breakfast",
+  lunch: "train:plans.slot.lunch",
+  dinner: "train:plans.slot.dinner",
+  snack: "train:plans.slot.snack",
+} as const satisfies Record<MealSlot, string>;
+
+/** A built-in meal slot's name, as shown. */
+export function slotLabel(slot: MealSlot): string {
+  return t(SLOT_KEYS[slot]);
+}
+
+const MACRO_LETTER_KEYS = {
+  P: "train:plans.macroLetter.protein",
+  C: "train:plans.macroLetter.carbs",
+  F: "train:plans.macroLetter.fat",
+} as const;
 
 /** "2 Oct" — the coach's last edit (a past date, so allowed). */
 export function updatedLabel(iso: string): string {
   const d = new Date(iso);
-  return Number.isNaN(d.getTime()) ? "" : SHORT_DATE.format(d);
+  return Number.isNaN(d.getTime()) ? "" : shortDate(d);
 }
 
 export function firstName(name: string): string {
-  return name.trim().split(/\s+/)[0] || "Your coach";
+  return name.trim().split(/\s+/)[0] || t("train:plans.yourCoach");
 }
 
 /** What's in a plan meal, as one line: "Oats, banana and nut butter". */
 export function mealLine(names: readonly string[]): string {
-  if (names.length === 0) return "Nothing yet";
+  if (names.length === 0) return t("train:plans.mealLine.nothing");
   if (names.length === 1) return names[0]!;
-  return `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}`;
+  return t("train:plans.mealLine.and", {
+    start: names.slice(0, -1).join(", "),
+    last: names[names.length - 1],
+  });
 }
 
 /**
@@ -76,7 +100,7 @@ export function planMealTitle(meal: PlanMeal): string {
     return name;
   return meal.items.length > 0
     ? mealLine(meal.items.map((i) => i.name))
-    : name || mealSlotLabel(meal.logSlot);
+    : name || slotLabel(meal.logSlot);
 }
 
 /** The Plan tab's view of one plan, compared with the person's own target. */
@@ -100,23 +124,35 @@ export function planViewModel(
     ownerInitial: coach
       ? (coachFirst[0] ?? "C").toUpperCase()
       : (plan.name.trim()[0] ?? "P").toUpperCase(),
-    ownerText: coach
-      ? `Set by ${coachFirst}, your coach${updated ? ` · updated ${updated}` : ""}. You can log from it, not change it.`
-      : "Your plan. Tap a meal to swap it or change the portion.",
+    ownerText: !coach
+      ? t("train:plans.owner.mine")
+      : updated
+        ? t("train:plans.owner.coachUpdated", {
+            name: coachFirst,
+            date: updated,
+          })
+        : t("train:plans.owner.coach", { name: coachFirst }),
     comparison,
     macroChips: macrosVsTarget(plan.totals, target).map((m) => ({
       letter: m.letter,
       text:
         m.targetG === null
-          ? `${m.plannedG}g ${m.letter}`
-          : `${m.plannedG} / ${m.targetG}g ${m.letter}`,
+          ? t("train:plans.macroChip.planned", {
+              grams: m.plannedG,
+              letter: t(MACRO_LETTER_KEYS[m.letter]),
+            })
+          : t("train:plans.macroChip.vsTarget", {
+              grams: m.plannedG,
+              target: m.targetG,
+              letter: t(MACRO_LETTER_KEYS[m.letter]),
+            }),
     })),
     meals: plan.meals
       .filter((m) => m.items.length > 0)
       .map((m) => ({
         id: m.id,
-        slot: mealSlotLabel(m.logSlot),
-        kcal: Math.round(m.totals.kcal).toLocaleString("en-GB"),
+        slot: slotLabel(m.logSlot),
+        kcal: Math.round(m.totals.kcal).toLocaleString(displayLocale("en-GB")),
         name: planMealTitle(m),
         carbsG: Math.round(m.totals.carbsG),
         fatG: Math.round(m.totals.fatG),
@@ -152,6 +188,7 @@ export function PlanTabContainer({
   const { storage } = useAdapters();
   const { session } = useAuth();
   const userId = session?.userId ?? null;
+  const language = useLanguage();
   const plans = useNutritionPlans(active);
   const shopping = usePlansShoppingList(active);
   const userMeals = useUserMeals(active);
@@ -172,7 +209,8 @@ export function PlanTabContainer({
   // followed through a synced local id (Inspector Brad, #554).
   const [notice, setNoticeFor] = useState<{
     planId: string;
-    text: string;
+    /** Read when shown, so it follows the language. */
+    say: () => string;
   } | null>(null);
 
   const cache = plans.cache;
@@ -232,7 +270,9 @@ export function PlanTabContainer({
             shownUpdated.current.has(ref.plan.id),
           )
         : null,
-    [ref, target, cache, shopping.value.list],
+    // The text is read in the language on screen.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [ref, target, cache, shopping.value.list, language],
   );
 
   const addToToday = useCallback(
@@ -259,9 +299,10 @@ export function PlanTabContainer({
       const meal = mealId ? plan.meals.find((m) => m.id === mealId) : null;
       setNoticeFor({
         planId: plan.id,
-        text: meal
-          ? `Added ${planMealTitle(meal)} to today's log.`
-          : `Added ${plan.name} to today's log.`,
+        say: () =>
+          t("train:plans.addedToLog", {
+            name: meal ? planMealTitle(meal) : plan.name,
+          }),
       });
     },
     [plans, userMeals.meals, notifyMutated, showFuelSection],
@@ -306,7 +347,7 @@ export function PlanTabContainer({
       plan={vm}
       notice={
         notice && ref && resolvePlanId(cache, notice.planId) === ref.plan.id
-          ? notice.text
+          ? notice.say()
           : null
       }
       onOpenSwitch={openSwitch}
@@ -323,7 +364,7 @@ export function PlanTabContainer({
           select(copy.id);
           setNoticeFor({
             planId: copy.id,
-            text: `Duplicated into your plans as ${copy.name}.`,
+            say: () => t("train:plans.duplicated", { name: copy.name }),
           });
         });
       }}
