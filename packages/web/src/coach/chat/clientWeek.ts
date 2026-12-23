@@ -1,3 +1,4 @@
+import { t } from "@persistence/i18n";
 import type { FormResponse, RosterClient } from "../api/types";
 import { clock, weekdayName } from "../calendar/lib";
 import type { CoachSession, SessionKind } from "../calendar/types";
@@ -125,7 +126,7 @@ export function weekRows(
   });
   const ci = checkInLine(client.checkIn, now);
   if (ci) {
-    const day = ci.day === "Today" ? "today" : ci.day;
+    const day = ci.day === t("webCoach:say.today") ? "today" : ci.day;
     rows.push({
       key: "check-in",
       label: "Check-in",

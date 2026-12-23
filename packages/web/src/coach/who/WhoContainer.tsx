@@ -11,7 +11,7 @@ import {
   useOnline,
 } from "../hooks/coachQueries";
 import { applyServerErrors, applyValues, fieldMessages } from "@/lib/form";
-import { CONFLICT_NOTICE, stillEditable } from "../lib/draft";
+import { conflictNotice, stillEditable } from "../lib/draft";
 import {
   EMPTY,
   WHO_SERVER_FIELDS,
@@ -21,17 +21,19 @@ import {
   whoResolver,
 } from "../lib/whoForm";
 import { LoadError, Loading } from "../ui/parts";
+import { useT } from "@/lib/useT";
 import { WhoStepView, type WhoValues } from "./WhoStep";
 
 /** Add client · 1 Who: makes the profile, or edits it when going Back. */
 export function WhoContainer() {
+  const t = useT();
   const { profileId } = useParams();
   const detailQ = useClientProfile(profileId);
   if (profileId && detailQ.isPending) return <Loading />;
   if (profileId && !detailQ.data) {
     return (
       <LoadError
-        message="We couldn't load this client."
+        message={t("webCoach:say.clientLoadFailed")}
         onRetry={() => detailQ.refetch()}
       />
     );
@@ -42,6 +44,7 @@ export function WhoContainer() {
 }
 
 function WhoForm({ existing: loaded }: { existing: ClientProfile | null }) {
+  const t = useT();
   const api = useCoachApi();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
@@ -133,14 +136,14 @@ function WhoForm({ existing: loaded }: { existing: ClientProfile | null }) {
           setExisting(latest);
           form.reset(valuesFrom(latest));
         }
-        setNotice(CONFLICT_NOTICE);
+        setNotice(conflictNotice());
       } else if (!applyServerErrors(e, form.setError, WHO_SERVER_FIELDS)) {
         setError(
           isCoachApiError(e) && e.offline
-            ? "You're offline. Adding a client needs a connection."
+            ? t("webCoach:who.offlineAdd")
             : isCoachApiError(e)
               ? e.message
-              : "We couldn't save that. Try again.",
+              : t("webCoach:say.saveThatFailed"),
         );
       }
     } finally {

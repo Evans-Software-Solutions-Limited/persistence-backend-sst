@@ -15,6 +15,7 @@ import {
   type Db,
 } from "@persistence/db";
 import { getDb } from "@persistence/db/client";
+import { DEFAULT_LANGUAGE, type Language } from "@persistence/i18n";
 import { PersonalRecordsRepository } from "./personalRecordsRepository";
 import {
   DISTANCE_METERS_MAX,
@@ -377,6 +378,7 @@ export class SessionRepository {
   async getRecordedSummary(
     id: string,
     userId: string,
+    language: Language = DEFAULT_LANGUAGE,
   ): Promise<RecordedSession | null> {
     return getDb().transaction(async (tx) => {
       const [owned] = await tx
@@ -427,6 +429,7 @@ export class SessionRepository {
           userId,
           id,
           tx,
+          language,
         );
       return this.buildRecordedSession(tx, userId, id, personalRecords, true);
     });

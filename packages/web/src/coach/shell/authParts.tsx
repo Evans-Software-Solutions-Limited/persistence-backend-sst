@@ -1,4 +1,5 @@
 import type { FormEvent, ReactNode } from "react";
+import { useT } from "@/lib/useT";
 import "../coach.css";
 
 /**
@@ -34,14 +35,15 @@ export function AuthPage({
 }
 
 export function AuthBrand() {
+  const t = useT();
   return (
     <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-      <b style={{ fontSize: 17, letterSpacing: -0.4 }}>Persistence</b>
+      <b style={{ fontSize: 17, letterSpacing: -0.4 }}>{t("common:brand")}</b>
       <span
         className="pl plV"
         style={{ height: 20, fontSize: 10, letterSpacing: 1.2 }}
       >
-        COACH
+        {t("webCoach:auth.coachBadge")}
       </span>
     </div>
   );
@@ -49,6 +51,7 @@ export function AuthBrand() {
 
 /** "or" between two ways in, as on the app's sign-in screen. */
 export function Divider() {
+  const t = useT();
   const line = { flex: 1, height: 1, background: "var(--line-2)" };
   return (
     <div
@@ -64,7 +67,7 @@ export function Divider() {
           letterSpacing: 3,
         }}
       >
-        or
+        {t("webCoach:auth.or")}
       </span>
       <span style={line} />
     </div>

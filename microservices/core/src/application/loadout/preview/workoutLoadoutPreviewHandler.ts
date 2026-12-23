@@ -11,6 +11,7 @@ import {
   requireAuth,
   getUser,
 } from "@persistence/api-utils/auth/supabaseAuth";
+import { exerciseLanguage, langQuery } from "../../exercises/shared/langQuery";
 import {
   assertEntitlement,
   EntitlementError,
@@ -38,6 +39,7 @@ import {
 } from "../engine/remapModel";
 import type { RemapSelection } from "../engine/remapModel";
 import type { AdaptedPlan } from "../engine/types";
+import { builtInText } from "../../workouts/shared/builtInWorkouts";
 
 const ENDPOINT = "/workouts/:id/loadout/preview";
 
@@ -234,14 +236,23 @@ export const workoutLoadoutPreviewHandler = new Elysia()
         const needsSwap = plan.filter((row) => row.needsSwap);
         swapRowCount = needsSwap.length;
 
+        // For the answer only: the ranker and the model keep the English.
+        const language = exerciseLanguage(ctx.query.lang);
+        const shown = <T extends string | null>(text: T) =>
+          builtInText(text, parent.createdBy, language);
+        const planIds = plan.map((row) => row.source.id);
+
         const respond = (adapted: AdaptedPlan) => {
           const body = {
             data: {
               workoutId,
-              parentName: parent.name,
+              parentName: shown(parent.name),
               savedGymId: savedGymId ?? null,
               equipmentTypeIds: context,
-              rows: adapted.rows,
+              rows: adapted.rows.map((row) => ({
+                ...row,
+                notes: shown(row.notes),
+              })),
               meta: adapted.meta,
             },
           };
@@ -264,6 +275,10 @@ export const workoutLoadoutPreviewHandler = new Elysia()
               candidateCount: 0,
               candidatePoolTruncated: false,
               modelId: null,
+              names: await ctx.ExerciseRepository.translatedNames(
+                planIds,
+                language,
+              ),
             }),
           );
         }
@@ -295,7 +310,7 @@ export const workoutLoadoutPreviewHandler = new Elysia()
             muscleIds,
             equipmentTypeIds: context,
             // Never offer an exercise the plan already contains.
-            excludeExerciseIds: plan.map((row) => row.source.id),
+            excludeExerciseIds: planIds,
           });
 
         if (truncated) {
@@ -323,6 +338,7 @@ export const workoutLoadoutPreviewHandler = new Elysia()
           loadableIds,
           muscleGroups,
           equipmentTypes,
+          names,
           answerLanguage,
         ] = await Promise.all([
           ctx.ExerciseRepository.listPreviouslyLoggedExerciseIds(
@@ -334,6 +350,11 @@ export const workoutLoadoutPreviewHandler = new Elysia()
           ]),
           ctx.ExerciseRepository.getMuscleGroups(),
           ctx.ExerciseRepository.getEquipmentTypes(),
+          // Before the model call, so a failure here can't lose a paid answer.
+          ctx.ExerciseRepository.translatedNames(
+            [...planIds, ...candidates.map((candidate) => candidate.id)],
+            language,
+          ),
           answerLanguageFor(userId),
         ]);
 
@@ -466,6 +487,7 @@ export const workoutLoadoutPreviewHandler = new Elysia()
             candidateCount: candidates.length,
             candidatePoolTruncated: truncated,
             modelId,
+            names,
           }),
         );
       } catch (error) {
@@ -523,6 +545,7 @@ export const workoutLoadoutPreviewHandler = new Elysia()
     },
     {
       params: t.Object({ id: t.String({ format: "uuid" }) }),
+      query: t.Object({ lang: langQuery }),
       body: t.Object({
         savedGymId: t.Optional(
           t.Union([t.String({ format: "uuid" }), t.Null()]),

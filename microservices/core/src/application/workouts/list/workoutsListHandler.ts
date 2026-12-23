@@ -5,6 +5,7 @@ import {
   requireAuth,
   getUser,
 } from "@persistence/api-utils/auth/supabaseAuth";
+import { exerciseLanguage, langQuery } from "../../exercises/shared/langQuery";
 import { assertEntitlement } from "../../entitlement/assertEntitlement";
 
 export const workoutsListHandler = new Elysia()
@@ -31,6 +32,7 @@ export const workoutsListHandler = new Elysia()
         // meaningful with type="mine". Absent => unchanged behaviour.
         ownerLibraryOnly: ownerLibraryOnly ?? false,
         includeLoadoutVariations: loadoutVerdict.allowed,
+        language: exerciseLanguage(ctx.query.lang),
       });
 
       const meta: {
@@ -52,6 +54,7 @@ export const workoutsListHandler = new Elysia()
     },
     {
       query: t.Object({
+        lang: langQuery,
         type: t.Optional(
           t.Union([
             t.Literal("mine"),

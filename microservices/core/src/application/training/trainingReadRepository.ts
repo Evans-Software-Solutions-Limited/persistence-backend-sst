@@ -18,6 +18,11 @@ import {
   workoutSessions,
 } from "@persistence/db";
 import { getDb } from "@persistence/db/client";
+import { DEFAULT_LANGUAGE, type Language } from "@persistence/i18n";
+import {
+  exerciseName,
+  withTranslations,
+} from "../repositories/exerciseRepository";
 import {
   muscleKeyFromCatalogueName,
   type TrainingSession,
@@ -96,6 +101,7 @@ export class TrainingReadRepository {
     tz: string,
     from: string,
     to: string,
+    language: Language = DEFAULT_LANGUAGE,
   ): Promise<(TrainingSession & { workoutId: string | null })[]> {
     const db = getDb();
     const localDay = sql`(${workoutSessions.startedAt} AT TIME ZONE ${tz})::date`;
@@ -121,18 +127,21 @@ export class TrainingReadRepository {
       .orderBy(asc(workoutSessions.startedAt));
     if (rows.length === 0) return [];
 
-    const exerciseRows = await db
-      .select({
-        id: sessionExercises.id,
-        sessionId: sessionExercises.sessionId,
-        exerciseId: sessionExercises.exerciseId,
-        isSubstituted: sessionExercises.isSubstituted,
-        name: exercises.name,
-        primary: exercises.primaryMuscles,
-        secondary: exercises.secondaryMuscles,
-      })
-      .from(sessionExercises)
-      .innerJoin(exercises, eq(sessionExercises.exerciseId, exercises.id))
+    const exerciseRows = await withTranslations(
+      db
+        .select({
+          id: sessionExercises.id,
+          sessionId: sessionExercises.sessionId,
+          exerciseId: sessionExercises.exerciseId,
+          isSubstituted: sessionExercises.isSubstituted,
+          name: exerciseName(language),
+          primary: exercises.primaryMuscles,
+          secondary: exercises.secondaryMuscles,
+        })
+        .from(sessionExercises)
+        .innerJoin(exercises, eq(sessionExercises.exerciseId, exercises.id)),
+      language,
+    )
       .where(
         inArray(
           sessionExercises.sessionId,
@@ -241,20 +250,24 @@ export class TrainingReadRepository {
     tz: string,
     from: string,
     to: string,
+    language: Language = DEFAULT_LANGUAGE,
   ): Promise<WindowRecord[]> {
     const localDay = sql`(${personalRecords.achievedAt} AT TIME ZONE ${tz})::date`;
-    const rows = await getDb()
-      .select({
-        exerciseId: personalRecords.exerciseId,
-        exerciseName: exercises.name,
-        recordType: personalRecords.recordType,
-        value: personalRecords.value,
-        achievedAt: personalRecords.achievedAt,
-        sessionId: sessionExercises.sessionId,
-        setId: personalRecords.setId,
-      })
-      .from(personalRecords)
-      .innerJoin(exercises, eq(personalRecords.exerciseId, exercises.id))
+    const rows = await withTranslations(
+      getDb()
+        .select({
+          exerciseId: personalRecords.exerciseId,
+          exerciseName: exerciseName(language),
+          recordType: personalRecords.recordType,
+          value: personalRecords.value,
+          achievedAt: personalRecords.achievedAt,
+          sessionId: sessionExercises.sessionId,
+          setId: personalRecords.setId,
+        })
+        .from(personalRecords)
+        .innerJoin(exercises, eq(personalRecords.exerciseId, exercises.id)),
+      language,
+    )
       .leftJoin(exerciseSets, eq(personalRecords.setId, exerciseSets.id))
       .leftJoin(
         sessionExercises,
