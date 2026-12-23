@@ -231,3 +231,6 @@ export function iconDefaults(opts?: { size?: IconSize; active?: boolean }) {
     color: ICON_COLOR_DEFAULT,
   } as const;
 }
+
+// PER-242 (canvas FA7): the quick actions' Weigh in row.
+export { Scale as IconScales } from "lucide-react-native";

@@ -6,8 +6,8 @@
  * derived from `startedAt` (survives backgrounding) — the 1s interval only
  * drives re-render.
  *
- * The minimise button collapses the session to the floating
- * `<ActiveWorkoutBar>` (STORY-002 AC 2.4); the End pill opens the end-confirm
+ * The minimise button leaves the session running, carried
+ * by the P in the tab bar (STORY-002 AC 2.4); the End pill opens the end-confirm
  * flow (STORY-002 AC 2.5 → STORY-005).
  *
  * Spec: specs/05-active-session/requirements.md STORY-002
@@ -30,7 +30,7 @@ export type SessionHeaderProps = {
   startedAt: string;
   /** Display name shown centred. */
   sessionName: string;
-  /** Collapse the session to the floating bar. */
+  /** Leave the session running and go back to the app. */
   onMinimize: () => void;
   /** Open the end-confirm flow. */
   onEnd: () => void;
