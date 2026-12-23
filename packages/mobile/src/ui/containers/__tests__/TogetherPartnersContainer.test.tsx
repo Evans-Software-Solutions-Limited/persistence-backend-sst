@@ -1,3 +1,4 @@
+import { setCurrentLanguage } from "@persistence/i18n";
 import { router } from "expo-router";
 import React from "react";
 import { AppState, Share } from "react-native";
@@ -1032,4 +1033,25 @@ describe("one phone (PER-254)", () => {
       expect(props(r).onePhone!.muted).toBeNull();
     });
   });
+});
+it("clears the sent notice once it's answered, even after the language changed", async () => {
+  const api = setup();
+  (api.requests as jest.Mock).mockResolvedValue(
+    page([{ ...friend, id: "out", initiatedBy: "u", status: "pending" }]),
+  );
+  (api.friends as jest.Mock).mockResolvedValue(page([]));
+  const r = renderWithTheme(<TogetherPartnersContainer />);
+  await waitFor(() => expect(props(r).loading).toBe(false));
+  await act(async () => props(r).onRequest("f"));
+  expect(props(r).notice).toBe("Training partner invitation sent.");
+  try {
+    act(() => setCurrentLanguage("de"));
+    expect(props(r).notice).not.toBe("Training partner invitation sent.");
+    expect(props(r).notice).toBeTruthy();
+    (api.requests as jest.Mock).mockResolvedValue(page([]));
+    await act(async () => props(r).onRefresh());
+    expect(props(r).notice).toBe("");
+  } finally {
+    act(() => setCurrentLanguage("en"));
+  }
 });

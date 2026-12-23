@@ -482,7 +482,8 @@
     "unconfirmed": "Dein Ergebnis konnte nicht bestätigt werden. Dein Workout bleibt auf diesem Gerät; verbinde dich wieder und aktualisiere die Prüfung, bevor du es noch einmal versuchst.",
     "notClosed": "Dein Ergebnis ist gespeichert, aber das Workout auf diesem Gerät konnte nicht geschlossen werden. Tippe noch einmal auf „Weiter“.",
     "pending_one": "{{count}} Änderung wartet noch auf die Synchronisierung. Vor dem Beenden muss die Prüfung deine Einträge auf diesem Gerät berücksichtigen.",
-    "pending_other": "{{count}} Änderungen warten noch auf die Synchronisierung. Vor dem Beenden muss die Prüfung deine Einträge auf diesem Gerät berücksichtigen."
+    "pending_other": "{{count}} Änderungen warten noch auf die Synchronisierung. Vor dem Beenden muss die Prüfung deine Einträge auf diesem Gerät berücksichtigen.",
+    "workout": "Gemeinsames Workout"
   },
   "discard": "Ohne Speichern verwerfen",
   "audience": {
@@ -738,7 +739,7 @@
     "joinOwn": "✓ Alle tragen ihre eigenen Gewichte und Wiederholungen ein.",
     "joinSafe": "✓ Dein eigenes Workout bleibt verfügbar, wenn die Verbindung abbricht.",
     "joinPrivate": "✓ Mit dem Beitritt teilst du weder Verlauf noch Gewicht, Ernährung oder Coaching.",
-    "joinNoLogging": "✓ Niemand kann ohne eigene Erlaubnis Sätze für dich eintragen.",
+    "joinNoLogging": "✓ Niemand kann ohne gesonderte Erlaubnis Sätze für dich eintragen.",
     "join": "Der Lobby beitreten",
     "connected": "Mit der Lobby verbunden. Alle tragen ihr eigenes Workout ein.",
     "shareLog": "Protokoll zu Gemeinsam teilen",

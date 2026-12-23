@@ -12,7 +12,7 @@ import {
   HubNoneWaiting,
   HubWaitingWorkouts,
 } from "@/ui/presenters/onePhone/WaitingWorkouts";
-import { t } from "@persistence/i18n";
+import { useT } from "@/ui/hooks/useT";
 
 /**
  * The one-phone sections that sit inside other screens, and the two pages
@@ -21,7 +21,6 @@ import { t } from "@persistence/i18n";
  */
 const openReview = (id: string) =>
   router.push(`/(app)/together/sent-workouts/${id}` as never);
-const couldNotLoad = () => t("together:error.load");
 
 /** Top of the Together page; nothing when none wait. */
 export function HubWaitingSection() {
@@ -50,6 +49,7 @@ export function HomeWaitingSection() {
 
 /** "On one phone" in Together settings. */
 export function OnePhoneSettings() {
+  const t = useT();
   const sharing = useOnePhoneSharing();
   if (!sharing.available) return null;
   const { settings, permissions } = sharing;
@@ -61,7 +61,8 @@ export function OnePhoneSettings() {
       mutedCount={settings?.muted.length ?? 0}
       busy={sharing.busy}
       notice={
-        sharing.notice || (sharing.failed && !settings ? couldNotLoad() : "")
+        sharing.notice ||
+        (sharing.failed && !settings ? t("together:error.load") : "")
       }
       onPartnersCanLog={sharing.setPartnersCanLog}
       onPreviousNumbers={() =>
@@ -72,6 +73,7 @@ export function OnePhoneSettings() {
   );
 }
 export function PreviousNumbersContainer() {
+  const t = useT();
   const sharing = useOnePhoneSharing();
   return (
     <PreviousNumbersPresenter
@@ -79,7 +81,7 @@ export function PreviousNumbersContainer() {
       busy={sharing.busy}
       notice={
         sharing.notice ||
-        (sharing.failed && !sharing.permissions ? couldNotLoad() : "")
+        (sharing.failed && !sharing.permissions ? t("together:error.load") : "")
       }
       onChange={sharing.setPreviousNumbers}
       onBack={() => router.back()}
@@ -87,6 +89,7 @@ export function PreviousNumbersContainer() {
   );
 }
 export function MutedPartnersContainer() {
+  const t = useT();
   const sharing = useOnePhoneSharing();
   return (
     <MutedPartnersPresenter
@@ -94,7 +97,7 @@ export function MutedPartnersContainer() {
       busy={sharing.busy}
       notice={
         sharing.notice ||
-        (sharing.failed && !sharing.settings ? couldNotLoad() : "")
+        (sharing.failed && !sharing.settings ? t("together:error.load") : "")
       }
       onUnmute={(person) => sharing.setMuted(person, false)}
       onBack={() => router.back()}

@@ -13,7 +13,7 @@
 import type { TogetherSharingConsent } from "@/domain/ports/togetherShared.port";
 import type { TogetherAvatarTone } from "./TogetherAthleteAvatar";
 import { TOGETHER_PARTNER_TONES } from "./TogetherAthleteAvatar";
-import { listNames } from "./summaryFormat";
+import { andNames } from "./onePhone/onePhoneCopy";
 import { t } from "@persistence/i18n";
 
 export type SharingKey = "numbers" | "previous" | "logging";
@@ -155,7 +155,7 @@ export function previousSummary(state: TogetherSharingState) {
   if (picked.length === state.recipients.length)
     return t("together:sharing.everyone");
   return t("together:sharing.to", {
-    names: listNames(picked.map((r) => r.name)),
+    names: andNames(picked.map((r) => r.name)),
   });
 }
 

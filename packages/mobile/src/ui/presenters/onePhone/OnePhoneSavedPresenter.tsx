@@ -11,19 +11,24 @@ import type {
   SummaryExerciseRow,
   WorkoutSummaryModel,
 } from "@/domain/services/workoutSummary";
-import type { WeightUnit } from "@/shared/utils";
+import { volumeInUnit, weightInUnit, type WeightUnit } from "@/shared/utils";
+import { displayLocale } from "@/shared/utils/locale";
 import { color } from "@/ui/theme/tokens";
 import {
   TOGETHER_PARTNER_TONES,
   TogetherAthleteAvatar,
 } from "../TogetherAthleteAvatar";
 import { TogetherEyebrow } from "../TogetherEyebrow";
-import { clock, volumeText, weightText } from "../summaryFormat";
+import { clock } from "../summaryFormat";
 import { FlatRow, HAIRLINE, Small } from "./onePhoneKit";
 import { andNames, dayAndTime, personNames, startedWhen } from "./onePhoneCopy";
 import { StatusChip } from "./PickPartnersPresenter";
 import { useT } from "@/ui/hooks/useT";
 import { t } from "@persistence/i18n";
+
+/** "4,820", "82.5"; German "4.820", "82,5". */
+const numberText = (value: number) =>
+  value.toLocaleString(displayLocale("en-GB"), { maximumFractionDigits: 1 });
 
 /** "4 sets · best 100 kg × 6": the heaviest set, then the most reps at it. */
 export function bestSetText(row: SummaryExerciseRow, unit: WeightUnit): string {
@@ -34,7 +39,7 @@ export function bestSetText(row: SummaryExerciseRow, unit: WeightUnit): string {
   return best
     ? t("together:onePhone.best", {
         sets,
-        weight: weightText(best.weightKg!, unit),
+        weight: numberText(weightInUnit(best.weightKg!, unit)),
         unit,
         reps: best.reps,
       })
@@ -135,7 +140,10 @@ export function OnePhoneSavedPresenter(p: {
   const note = footnote(p.partners, p.now, offline);
   const stats: [string, string][] = [
     [clock(m.durationSeconds), t("together:onePhone.time")],
-    [volumeText(m.volumeKg, unit), t("together:onePhone.volume", { unit })],
+    [
+      numberText(volumeInUnit(m.volumeKg, unit)),
+      t("together:onePhone.volume", { unit }),
+    ],
     [p.rating === null ? "—" : String(p.rating), t("together:onePhone.effort")],
   ];
   return (

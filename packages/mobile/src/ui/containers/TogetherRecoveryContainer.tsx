@@ -11,9 +11,10 @@ import {
   togetherRecoveryTitle,
   TogetherRecoveryPresenter,
 } from "@/ui/presenters/TogetherRecoveryPresenter";
-import { t } from "@persistence/i18n";
+import { useT } from "@/ui/hooks/useT";
 
 export function TogetherRecoveryContainer() {
+  const t = useT();
   const params = useLocalSearchParams<{ localSessionId?: string | string[] }>();
   const localSessionId =
     typeof params.localSessionId === "string"
@@ -167,7 +168,7 @@ export function TogetherRecoveryContainer() {
       <ScrollView contentContainerStyle={{ padding: 20 }}>
         <TogetherRecoveryPresenter
           weightUnit={weightUnit}
-          name={draft?.name ?? "Together workout"}
+          name={draft?.name ?? t("together:recovery.workout")}
           review={review}
           busy={busy}
           available={available}

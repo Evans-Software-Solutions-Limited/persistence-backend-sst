@@ -24,6 +24,7 @@ import { personNames } from "@/ui/presenters/onePhone/onePhoneCopy";
 import { OnePhoneRow } from "@/ui/presenters/onePhone/OnePhoneRow";
 import { TOGETHER_PARTNER_TONES } from "@/ui/presenters/TogetherAthleteAvatar";
 import { TogetherPartnerPresenter } from "@/ui/presenters/TogetherPartnerPresenter";
+import { useT } from "@/ui/hooks/useT";
 import { t } from "@persistence/i18n";
 
 type Target = {
@@ -59,6 +60,7 @@ export function OnePhoneLoggingContainer(p: {
   weightUnit?: WeightUnit;
   children(row: ReactNode, partnerView?: ReactNode): ReactNode;
 }) {
+  const t = useT();
   const { api } = useAdapters();
   const onePhone = api.onePhone;
   const online = useOnlineStatus();

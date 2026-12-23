@@ -31,12 +31,14 @@ import {
 } from "@/ui/presenters/onePhone/PickPartnersPresenter";
 import { TogetherScannerPresenter } from "@/ui/presenters/TogetherScannerPresenter";
 import { OwnQrRequestSheet } from "./OwnQrRequestSheet";
+import { useT } from "@/ui/hooks/useT";
 import { t } from "@persistence/i18n";
 
 const startFailed = () => t("together:error.start");
 
 /** Canvas A2–A7: pick up to three partners, then start. Also reached from "Partners" while logging. */
 export function OnePhonePartnersContainer() {
+  const t = useT();
   const userId = useAuth().session?.userId ?? null;
   return userId ? <PickPartners key={userId} userId={userId} /> : null;
 }

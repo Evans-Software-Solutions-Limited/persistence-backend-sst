@@ -43,6 +43,9 @@ const linkTo = (code: string) =>
   Linking.createURL(PARTNER_LINK_PATH, { queryParams: { code } });
 
 /** A keyed account boundary removes rendered personal data immediately on account changes. */
+/** Kept in place of its text, so it can be told apart in any language. */
+const REQUEST_SENT = "request-sent";
+
 export function TogetherPartnersContainer() {
   const { api } = useAdapters();
   const { session } = useAuth();
@@ -190,8 +193,7 @@ function PartnersAccount({
       setFriends(partners);
       setRequests(pending);
       setNotice((value) =>
-        value === t("together:partners.done.sent") &&
-        !pending.some((request) => request.outgoing)
+        value === REQUEST_SENT && !pending.some((request) => request.outgoing)
           ? ""
           : value,
       );
@@ -543,7 +545,9 @@ function PartnersAccount({
             ? t("together:partners.error.version")
             : error
       }
-      notice={notice}
+      notice={
+        notice === REQUEST_SENT ? t("together:partners.done.sent") : notice
+      }
       friends={friends}
       requests={requests}
       results={results}
@@ -607,7 +611,7 @@ function PartnersAccount({
               id,
               results.find((p) => p.userId === id)?.personCode,
             ),
-          t("together:partners.done.sent"),
+          REQUEST_SENT,
         )
       }
       onDecide={(id, decision) =>

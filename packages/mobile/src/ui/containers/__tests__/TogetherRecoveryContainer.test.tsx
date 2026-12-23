@@ -1,3 +1,4 @@
+import { setCurrentLanguage } from "@persistence/i18n";
 import React from "react";
 import { act, fireEvent, waitFor } from "@testing-library/react-native";
 import { renderWithTheme } from "../../../../__tests__/test-utils";
@@ -365,4 +366,19 @@ it("returns to retained local changes without clearing the active workout", asyn
     "/(app)/session",
   );
   expect(mockAdapters.storage.getLatestSession("u")?.id).toBe("local");
+});
+it("follows a language change while open, with no workout to name", () => {
+  setup();
+  mockParams = { localSessionId: "someone-elses" };
+  const r = renderWithTheme(<TogetherRecoveryContainer />);
+  expect(props(r).name).toBe("Together workout");
+  try {
+    act(() => setCurrentLanguage("de"));
+    expect(props(r).name).toBe("Gemeinsames Workout");
+    expect(props(r).error).toBe(
+      "Dieses Workout ist für dieses Konto nicht verfügbar.",
+    );
+  } finally {
+    act(() => setCurrentLanguage("en"));
+  }
 });

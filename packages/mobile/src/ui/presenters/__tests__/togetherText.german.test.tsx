@@ -148,7 +148,7 @@ it("counts sets and people in the leave sheet", () => {
   );
   expect(r.getByText("Session des Hosts verlassen?")).toBeTruthy();
   expect(
-    r.getByText(/^Dein Workout läuft hier weiter\. Brad .* Tom/),
+    r.getByText(/^Dein Workout läuft hier weiter\. Brad und Tom/),
   ).toBeTruthy();
 });
 

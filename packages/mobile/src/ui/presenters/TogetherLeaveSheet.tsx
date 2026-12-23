@@ -1,7 +1,7 @@
 import { Text, View } from "@tamagui/core";
 import { BottomSheet } from "@/ui/components/foundation";
 import { IconX, iconDefaults } from "@/ui/components/icons";
-import { listNames } from "./summaryFormat";
+import { andNames } from "./onePhone/onePhoneCopy";
 import { TogetherBtn } from "./TogetherBtn";
 import { TogetherPill } from "./TogetherPill";
 import type { WorkoutSession } from "@/domain/models/session";
@@ -84,7 +84,7 @@ export function TogetherLeaveSheet(p: {
         p.others.length
           ? t("together:leave.others", {
               count: p.others.length,
-              names: listNames(p.others),
+              names: andNames(p.others),
             })
           : "",
       ]
@@ -160,7 +160,7 @@ export function TogetherLeaveSheet(p: {
                 host
                   ? "together:leave.unsentEnd"
                   : "together:leave.unsentLeave",
-                { count: unsent.count, names: listNames(unsent.names) },
+                { count: unsent.count, names: andNames(unsent.names) },
               )}
             </Text>
           </View>

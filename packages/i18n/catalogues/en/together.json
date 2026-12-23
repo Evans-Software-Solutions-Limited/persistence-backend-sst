@@ -482,7 +482,8 @@
     "unconfirmed": "Could not confirm your result. Your workout remains on this device; reconnect and refresh the review to check before trying again.",
     "notClosed": "Your result is saved, but the local workout could not be closed. Try Continue again.",
     "pending_one": "{{count}} change is still waiting to sync. Review must account for your local work before finishing.",
-    "pending_other": "{{count}} changes are still waiting to sync. Review must account for your local work before finishing."
+    "pending_other": "{{count}} changes are still waiting to sync. Review must account for your local work before finishing.",
+    "workout": "Together workout"
   },
   "discard": "Discard without saving",
   "audience": {
