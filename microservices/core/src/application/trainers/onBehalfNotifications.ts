@@ -2,14 +2,11 @@ import { eq } from "drizzle-orm";
 import { profiles } from "@persistence/db";
 import { getDb } from "@persistence/db/client";
 import { NotificationDispatcher } from "../notifications/push/notificationDispatcher";
+import {
+  notice,
+  type OnBehalfAction,
+} from "../notifications/text/notificationText";
 import type { NotificationType } from "../repositories/notificationRepository";
-
-/**
- * Fallback coach name used in the notification message when the trainer's
- * profile row has no `full_name` (or the lookup fails). Keeps the copy
- * sensible without leaking a raw id.
- */
-const FALLBACK_COACH_NAME = "your coach";
 
 export interface TrainerOnBehalfNotificationArgs {
   /** The client the notification is delivered TO (`notifications.user_id`). */
@@ -17,9 +14,8 @@ export interface TrainerOnBehalfNotificationArgs {
   /** The acting trainer — used to resolve the coach's display name. */
   trainerId: string;
   type: NotificationType;
-  title: string;
-  /** Builds the notification body from the resolved coach display name. */
-  buildMessage: (coachName: string) => string;
+  /** What the coach did: picks the title and message. */
+  action: OnBehalfAction;
   /** Deep-link route per cross-cuts § 5 (stored under `data.deepLink`). */
   deepLink: string;
   relatedEntityType: string;
@@ -44,20 +40,18 @@ export async function emitTrainerOnBehalfNotification(
   args: TrainerOnBehalfNotificationArgs,
 ): Promise<void> {
   try {
-    let coachName = FALLBACK_COACH_NAME;
     const rows = await getDb()
       .select({ fullName: profiles.fullName })
       .from(profiles)
       .where(eq(profiles.id, args.trainerId))
       .limit(1);
-    if (rows[0]?.fullName) {
-      coachName = rows[0].fullName;
-    }
 
     await new NotificationDispatcher().createAndDispatch(args.clientId, {
       type: args.type,
-      title: args.title,
-      message: args.buildMessage(coachName),
+      ...notice("onBehalf", {
+        action: args.action,
+        coach: rows[0]?.fullName || null,
+      }),
       relatedEntityType: args.relatedEntityType,
       relatedEntityId: args.relatedEntityId,
       data: { deepLink: args.deepLink },

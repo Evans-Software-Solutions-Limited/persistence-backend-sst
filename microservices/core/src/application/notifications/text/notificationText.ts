@@ -1,6 +1,21 @@
 import { formatDate, formatTime } from "@persistence/i18n";
 import { pushText } from "../../coaching/events/kinds";
+import {
+  type CoachSessionPushAction,
+  sessionPushText,
+} from "../../coaching/sessions/sessionText";
 import { type Language, type Translate, translator } from "./serverText";
+
+/** What a coach did for a client: `notifications:onBehalf.<action>`. */
+export type OnBehalfAction =
+  | "workoutAssigned"
+  | "programmeChanged"
+  | "workoutSwapped"
+  | "goalAssigned"
+  | "workoutLogged"
+  | "programmeAssigned"
+  | "nutritionTarget"
+  | "measurementLogged";
 
 /**
  * Every notification the server writes, by template (PER-246). A handler names
@@ -45,7 +60,37 @@ export interface NotificationParams {
   };
   sentWorkoutNotSaved: { recipient: string | null };
   sentWorkoutExpired: { recipient: string | null };
+  onBehalf: { action: OnBehalfAction; coach: string | null };
+  coachSession: {
+    action: CoachSessionPushAction;
+    coach: string | null;
+    kind: string;
+    startsAt: string;
+    timeZone: string;
+    location: string | null;
+    occurrences: number | null;
+  };
+  formRequest: { coach: string | null; form: string };
+  formReminder: { coach: string | null; form: string };
+  streakProtected: { periods: number };
+  streakMilestone: { count: number; unit: "day" | "week" };
+  streakAtRisk: Record<string, never>;
+  coachEndedCoaching: { coach: string | null };
+  clientLeft: { client: string | null };
+  clientLimitReached: Record<string, never>;
+  subscriptionMoved: Record<string, never>;
+  inviteCodeRequest: { client: string | null; physio: boolean };
+  inviteCodeAccepted: { client: string | null };
+  // Written by the database (create_pt_relationship_notifications), so these
+  // names and values must match 20261223200000_notification_templates.sql.
+  aiTrainerReady: Record<string, never>;
+  coachRequest: { coach: string | null; role: string | null };
+  clientAcceptedRequest: { client: string | null };
 }
+/** Templates the database fills in. It can only write the English. */
+export const DATABASE_TEMPLATES: ReadonlySet<string> = new Set<
+  keyof NotificationParams
+>(["aiTrainerReady", "coachRequest", "clientAcceptedRequest"]);
 export type NotificationTemplate = keyof NotificationParams;
 
 /** No `message` means the message is someone's own words, kept as written. */
@@ -197,6 +242,113 @@ const TEMPLATES: Templates = {
     title: t("notifications:sentWorkout.expired", {
       name: recipient ?? t("notifications:names.partner"),
     }),
+  }),
+  onBehalf: ({ action, coach }, t) => ({
+    title: t(`notifications:onBehalf.${action}.title`),
+    message: t(`notifications:onBehalf.${action}.message`, {
+      name: coach || t("notifications:names.yourCoachInline"),
+    }),
+  }),
+  coachSession: ({ action, coach, startsAt, ...session }, _t, language) => {
+    const { title, body } = sessionPushText(
+      action,
+      { ...session, coachName: coach, startsAt: new Date(startsAt) },
+      language,
+    );
+    return { title, message: body };
+  },
+  formRequest: ({ coach, form }, t) => ({
+    title: t("notifications:form.request", {
+      name: coach || t("notifications:names.yourCoach"),
+      form,
+    }),
+    message: t("notifications:form.requestBody"),
+  }),
+  formReminder: ({ coach, form }, t) => ({
+    title: t("notifications:form.reminder", { form }),
+    message: t("notifications:form.reminderBody", {
+      name: coach || t("notifications:names.yourCoach"),
+    }),
+  }),
+  streakProtected: ({ periods }, t) => ({
+    title: t("notifications:streak.protected"),
+    message:
+      periods === 1
+        ? t("notifications:streak.protectedOne")
+        : t("notifications:streak.protectedMany", { count: periods }),
+  }),
+  streakMilestone: ({ count, unit }, t) => ({
+    title: t("notifications:streak.milestone"),
+    message:
+      unit === "day"
+        ? t("notifications:streak.milestoneDays", { count })
+        : count === 1
+          ? t("notifications:streak.milestoneWeek", { count })
+          : t("notifications:streak.milestoneWeeks", { count }),
+  }),
+  streakAtRisk: (_params, t) => ({
+    title: t("notifications:streak.atRisk"),
+    message: t("notifications:streak.atRiskBody"),
+  }),
+  coachEndedCoaching: ({ coach }, t) => ({
+    title: t("notifications:ended.byCoach"),
+    message: t("notifications:ended.byCoachBody", {
+      name: coach ?? t("notifications:names.yourCoach"),
+    }),
+  }),
+  clientLeft: ({ client }, t) => ({
+    title: t("notifications:ended.byClient"),
+    message: t("notifications:ended.byClientBody", {
+      name: client ?? t("notifications:names.aClient"),
+    }),
+  }),
+  clientLimitReached: (_params, t) => ({
+    title: t("notifications:seats.title"),
+    message: t("notifications:seats.body"),
+  }),
+  subscriptionMoved: (_params, t) => ({
+    title: t("notifications:subscriptionMoved.title"),
+    message: t("notifications:subscriptionMoved.body"),
+  }),
+  inviteCodeRequest: ({ client, physio }, t) => ({
+    title: physio
+      ? t("notifications:inviteCode.requestPhysio")
+      : t("notifications:inviteCode.requestTraining"),
+    message: t("notifications:inviteCode.requestBody", {
+      name: client ?? t("notifications:names.aNewClient"),
+    }),
+  }),
+  inviteCodeAccepted: ({ client }, t) => ({
+    title: t("notifications:inviteCode.accepted"),
+    message: t("notifications:inviteCode.acceptedBody", {
+      name: client ?? t("notifications:names.aNewClient"),
+    }),
+  }),
+  aiTrainerReady: (_params, t) => ({
+    title: t("notifications:relationship.aiTitle"),
+    message: t("notifications:relationship.aiBody"),
+  }),
+  // Without a name the database stores no message, so neither do these.
+  coachRequest: ({ coach, role }, t) => ({
+    title:
+      role === "physiotherapist"
+        ? t("notifications:relationship.requestPhysio")
+        : t("notifications:relationship.requestTraining"),
+    message:
+      coach === null
+        ? undefined
+        : role === "physiotherapist"
+          ? t("notifications:relationship.physiotherapist", { name: coach })
+          : role === "personal_trainer"
+            ? t("notifications:relationship.personal_trainer", { name: coach })
+            : t("notifications:relationship.trainer", { name: coach }),
+  }),
+  clientAcceptedRequest: ({ client }, t) => ({
+    title: t("notifications:relationship.accepted"),
+    message:
+      client === null
+        ? undefined
+        : t("notifications:relationship.acceptedBody", { name: client }),
   }),
 };
 

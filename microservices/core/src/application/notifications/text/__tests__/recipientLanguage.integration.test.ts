@@ -69,14 +69,13 @@ const ddl = (table: PgTable, without: string[] = []) => {
     })
     .join(",")});`;
 };
-const sql = (dir: "migrations" | "rollbacks") =>
+const file = (path: string) =>
   readFileSync(
-    new URL(
-      `../../../../../../../supabase/${dir}/20261223200000_notification_templates.sql`,
-      import.meta.url,
-    ),
+    new URL(`../../../../../../../supabase/${path}`, import.meta.url),
     "utf8",
   );
+const sql = (dir: "migrations" | "rollbacks") =>
+  file(`${dir}/20261223200000_notification_templates.sql`);
 
 const greta = randomUUID();
 const emma = randomUUID();
@@ -111,6 +110,15 @@ beforeAll(async () => {
     schema.trainerInviteCodes,
   ])
     await pg.exec(ddl(table));
+  // The trigger as it was, so the migration replaces a real one.
+  await pg.exec(
+    `create type notification_type as enum ('pt_request', 'physio_request', 'pt_accepted', 'physio_accepted');
+     create type user_role as enum ('user', 'personal_trainer', 'physiotherapist', 'admin');
+     ${ddl(schema.ptClientRelationships)}
+     ${file("migrations/20260711140300_pt_relationship_notify_by_initiator.sql")}
+     create trigger pt_relationship_notifications after insert or update or delete on pt_client_relationships
+       for each row execute function create_pt_relationship_notifications();`,
+  );
   await pg.exec(sql("migrations"));
   db = drizzle(pg, { schema });
   holder.db = db;
@@ -124,7 +132,7 @@ beforeEach(async () => {
   emails.list = [];
   resetEmailPacing();
   await pg.exec(
-    "truncate profiles, notifications, coach_events, coach_client_profiles, trainer_invite_codes",
+    "truncate pt_client_relationships, profiles, notifications, coach_events, coach_client_profiles, trainer_invite_codes",
   );
   await db.insert(schema.profiles).values([
     {
@@ -261,6 +269,197 @@ describe("writing a notification", () => {
       coach: "Jonas",
       count: 2,
     });
+  });
+});
+
+describe("the notifications the database writes itself", () => {
+  type Relationship = typeof schema.ptClientRelationships.$inferInsert;
+  const relate = async (over: Partial<Relationship>) =>
+    (
+      await db
+        .insert(schema.ptClientRelationships)
+        .values({
+          trainerId: englishCoach,
+          clientId: greta,
+          status: "pending",
+          isAiTrainer: false,
+          initiatedBy: "trainer",
+          ...over,
+        } as Relationship)
+        .returning()
+    )[0];
+  const role = (value: "user" | "personal_trainer" | "physiotherapist") =>
+    db
+      .update(schema.profiles)
+      .set({ role: value })
+      .where(eq(schema.profiles.id, englishCoach));
+  const shown = async (userId: string) =>
+    (await repo.list(userId, { limit: 10, unreadOnly: false })).rows.map(
+      ({ title, message }) => ({ title, message }),
+    );
+
+  it.each([
+    [
+      "personal_trainer",
+      "pt_request",
+      "Training Request",
+      "Ellie Hart wants to be your personal trainer",
+      "Trainingsanfrage",
+      "Ellie Hart möchte dich im Personal Training betreuen",
+    ],
+    [
+      "physiotherapist",
+      "physio_request",
+      "Physiotherapist Request",
+      "Ellie Hart wants to be your physiotherapist",
+      "Physiotherapie-Anfrage",
+      "Ellie Hart möchte dich physiotherapeutisch betreuen",
+    ],
+    [
+      "user",
+      "pt_request",
+      "Training Request",
+      "Ellie Hart wants to be your trainer",
+      "Trainingsanfrage",
+      "Ellie Hart möchte dich trainieren",
+    ],
+  ] as const)(
+    "a request from a %s: the same row as before, shown in German",
+    async (coachRole, type, title, message, german, germanMessage) => {
+      await role(coachRole);
+      const { id } = await relate({});
+      const rows = await rowsOf(greta);
+      expect(rows).toHaveLength(1);
+      expect(rows[0]).toMatchObject({
+        type,
+        title,
+        message,
+        relatedEntityType: "pt_relationship",
+        relatedEntityId: id,
+        templateKey: "coachRequest",
+        templateParams: { coach: "Ellie Hart", role: coachRole },
+        data: {
+          is_ai_trainer: false,
+          trainer_role: coachRole,
+          deeplink: `persistencemobile://requests?relationshipId=${id}`,
+          trainer_id: englishCoach,
+          relationship_id: id,
+        },
+      });
+      // The template writes exactly the English the database did.
+      expect(
+        renderNotification(
+          "coachRequest",
+          rows[0].templateParams as never,
+          "en",
+        ),
+      ).toEqual({ title, message });
+      expect(await shown(greta)).toEqual([
+        { title: german, message: germanMessage },
+      ]);
+      expect(await rowsOf(englishCoach)).toHaveLength(0);
+    },
+  );
+
+  it("the AI trainer's welcome", async () => {
+    await relate({ trainerId: greta, isAiTrainer: true });
+    const [row, ...more] = await rowsOf(greta);
+    expect(more).toEqual([]);
+    expect(row).toMatchObject({
+      type: "pt_request",
+      title: "AI Personal Trainer",
+      message: "Your AI Personal Trainer is ready to help you reach your goals",
+      templateKey: "aiTrainerReady",
+      templateParams: {},
+    });
+    expect((await shown(greta))[0].title).toBe("KI-Personal-Trainer");
+  });
+
+  it.each([
+    ["personal_trainer", "pt_accepted"],
+    ["physiotherapist", "physio_accepted"],
+  ] as const)("a %s's client accepting", async (coachRole, type) => {
+    await role(coachRole);
+    const { id } = await relate({ clientId: emma });
+    await db
+      .update(schema.profiles)
+      .set({ language: "de" })
+      .where(eq(schema.profiles.id, englishCoach));
+    await db
+      .update(schema.ptClientRelationships)
+      .set({ status: "active" })
+      .where(eq(schema.ptClientRelationships.id, id));
+    // A later change to the same relationship writes nothing more.
+    await db
+      .update(schema.ptClientRelationships)
+      .set({ relationshipReason: "Marathon" })
+      .where(eq(schema.ptClientRelationships.id, id));
+    const rows = await rowsOf(englishCoach);
+    expect(rows).toHaveLength(1);
+    expect(rows[0]).toMatchObject({
+      type,
+      title: "Client Accepted",
+      message: "Emma accepted your request",
+      templateKey: "clientAcceptedRequest",
+      templateParams: { client: "Emma" },
+    });
+    expect(await shown(englishCoach)).toEqual([
+      {
+        title: "Anfrage angenommen",
+        message: "Emma hat deine Anfrage angenommen",
+      },
+    ]);
+    // Marking it read answers with the same words.
+    expect((await repo.markRead(englishCoach, rows[0].id))?.title).toBe(
+      "Anfrage angenommen",
+    );
+    expect(await rowsOf(emma)).toHaveLength(1);
+  });
+
+  it("nothing for a client who joined with a code, or a deletion", async () => {
+    const { id } = await relate({ initiatedBy: "client" });
+    await db
+      .update(schema.ptClientRelationships)
+      .set({ status: "active" })
+      .where(eq(schema.ptClientRelationships.id, id));
+    await db
+      .delete(schema.ptClientRelationships)
+      .where(eq(schema.ptClientRelationships.id, id));
+    expect(await rowsOf(greta)).toEqual([]);
+    expect(await rowsOf(englishCoach)).toEqual([]);
+  });
+
+  it("no message for a coach without a name, as before", async () => {
+    await db
+      .update(schema.profiles)
+      .set({ fullName: null })
+      .where(eq(schema.profiles.id, englishCoach));
+    await relate({});
+    expect((await rowsOf(greta))[0].message).toBeNull();
+    expect(await shown(greta)).toEqual([
+      { title: "Trainingsanfrage", message: null },
+    ]);
+  });
+
+  it("stay English for English readers, and while German is hidden", async () => {
+    await role("personal_trainer");
+    await relate({ clientId: emma });
+    await relate({});
+    expect((await shown(emma))[0].title).toBe("Training Request");
+    vi.stubEnv("SHOW_UNRELEASED_LANGUAGES", "");
+    expect((await shown(greta))[0].title).toBe("Training Request");
+  });
+
+  it("still work after a rollback, and after applying it twice more", async () => {
+    await pg.exec(sql("rollbacks"));
+    await relate({});
+    const { rows } = await pg.query("select title from notifications");
+    expect(rows).toEqual([{ title: "Training Request" }]);
+    await pg.exec(sql("migrations"));
+    await pg.exec(sql("migrations"));
+    await relate({ clientId: emma });
+    expect(await rowsOf(emma)).toHaveLength(1);
+    expect((await rowsOf(emma))[0].templateKey).toBe("coachRequest");
   });
 });
 
@@ -413,6 +612,10 @@ describe("a coach's invite", () => {
       "Ellie Hart hat für dich ein Coaching bei Persistence eingerichtet",
     );
     expect(mail.text).toContain("Gültig bis: 9. März 2030");
+    expect(mail.text).toContain("Datenschutz: https://");
+    expect(mail.text).not.toContain("Registered");
+    expect(mail.html).toContain('<html lang="de">');
+    expect(mail.html).toContain(">Nutzungsbedingungen</a>");
     expect(mail.text).not.toMatch(/\b(the|your|with)\b/i);
     expect(mail.html).toContain("So nimmst du an");
     expect((await rowsOf(greta))[0].title).toBe(

@@ -3,6 +3,7 @@ import {
   pushProviderNameForStage,
   safeErrorSummary,
 } from "./chatDevices";
+import { languagesOffered } from "../notifications/text/recipientLanguage";
 import { type Language, translator } from "../notifications/text/serverText";
 import type { ChatPushProvider, StreamChatClient } from "./streamClient";
 
@@ -29,18 +30,36 @@ export const MESSAGE_PREVIEW_MAX = 150;
 /** The Android channel the app creates (`ensureDefaultNotificationChannel`). */
 export const ANDROID_CHANNEL_ID = "default";
 
+/**
+ * Our words in the template. Once German is offered on this stage they follow
+ * the reader's Stream user; before that the template is only the English.
+ */
+function words(
+  key: "newMessage" | "photo" | "message",
+  bothLanguages: boolean,
+): string {
+  const english = translator("en")(`notifications:chatPush.${key}`);
+  if (!bothLanguages) return english;
+  const german = translator("de")(`notifications:chatPush.${key}`);
+  return `{{#if receiver.reads_german}}${german}{{else}}${english}{{/if}}`;
+}
+
 /** Stream template: the sender's name (Stream users carry our full name). */
-export const PUSH_TITLE =
-  "{{#if sender.name}}{{ sender.name }}{{else}}New message{{/if}}";
+const pushTitle = (both: boolean) =>
+  `{{#if sender.name}}{{ sender.name }}{{else}}${words("newMessage", both)}{{/if}}`;
 
 /**
  * Stream template: the text, else "Sent a photo" for a photo (the app puts
  * the image attachment first), else a generic line (a shared workout card).
  */
-export const PUSH_BODY =
+const pushBody = (both: boolean) =>
   `{{#if message.text}}{{ truncate message.text ${MESSAGE_PREVIEW_MAX} }}` +
-  "{{else}}{{#if message.attachments.[0].image_url}}Sent a photo" +
-  "{{else}}Sent you a message{{/if}}{{/if}}";
+  `{{else}}{{#if message.attachments.[0].image_url}}${words("photo", both)}` +
+  `{{else}}${words("message", both)}{{/if}}{{/if}}`;
+
+/** The English-only template, which production sends. */
+export const PUSH_TITLE = pushTitle(false);
+export const PUSH_BODY = pushBody(false);
 
 /**
  * What the phone reads to open the thread (`chatRouteFromPush`): Stream's
@@ -59,10 +78,12 @@ const STREAM_DATA = {
 
 /** The `message.new` template for one provider type, as Stream takes it. */
 export function messageNewTemplate(type: ChatPushProvider): string {
+  const both = languagesOffered();
+  const alert = { title: pushTitle(both), body: pushBody(both) };
   if (type === "apn") {
     return JSON.stringify({
       aps: {
-        alert: { title: PUSH_TITLE, body: PUSH_BODY },
+        alert,
         sound: "default",
         "mutable-content": 1,
         category: "stream.chat",
@@ -73,7 +94,7 @@ export function messageNewTemplate(type: ChatPushProvider): string {
   // A `notification` block, so Android shows the title and text itself
   // (the default template is data-only), on the app's own channel.
   return JSON.stringify({
-    notification: { title: PUSH_TITLE, body: PUSH_BODY },
+    notification: alert,
     data: STREAM_DATA,
     android: {
       priority: "high",

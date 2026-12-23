@@ -1,8 +1,13 @@
-import { readFile } from "node:fs/promises";
+import { readdir, readFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 import { format } from "prettier";
 import { describe, expect, it } from "vitest";
-import { authEmailDefinitions, buildAuthEmail } from "../email-auth-templates";
+import {
+  authEmailDefinitions,
+  authTemplateFiles,
+  buildAuthEmail,
+  eitherLanguage,
+} from "../email-auth-templates";
 
 describe("Auth email distribution artifacts", () => {
   it.each(authEmailDefinitions)(
@@ -59,5 +64,40 @@ describe("Auth email distribution artifacts", () => {
     expect(
       buildAuthEmail(authEmailDefinitions[0], Number(expiry)).text,
     ).toContain(`expires in ${label}.`);
+  });
+
+  it("matches every file in supabase/templates", async () => {
+    const directory = fileURLToPath(
+      new URL("../../supabase/templates/", import.meta.url),
+    );
+    const files = await authTemplateFiles(3600);
+    expect((await readdir(directory)).sort()).toEqual(
+      Object.keys(files).sort(),
+    );
+    for (const [name, content] of Object.entries(files))
+      expect(await readFile(directory + name, "utf8")).toBe(content);
+  });
+
+  it.each(authEmailDefinitions)(
+    "keeps the action, the code and the company in the German $key",
+    (definition) => {
+      const english = buildAuthEmail(definition, 3600);
+      const german = buildAuthEmail(definition, 3600, "de");
+      const actions = (text: string) => text.match(/\{\{[^}]*\}\}/g);
+      expect(actions(german.html)).toEqual(actions(english.html));
+      expect(actions(german.text)).toEqual(actions(english.text));
+      expect(german.html).toContain('<html lang="de">');
+      expect(german.text).toContain("ist 1 Stunde gültig.");
+      expect(german.text).toContain("16938357");
+      expect(german.text).not.toMatch(/\b(the|your|this|if)\b/i);
+      expect(german.subject).not.toBe(english.subject);
+    },
+  );
+
+  it("sends German only to an account whose language is German", () => {
+    const template = eitherLanguage("DE", "EN");
+    expect(template).toBe(
+      '{{ if eq (printf "%v" .Data.language) "de" }}DE{{ else }}EN{{ end }}',
+    );
   });
 });

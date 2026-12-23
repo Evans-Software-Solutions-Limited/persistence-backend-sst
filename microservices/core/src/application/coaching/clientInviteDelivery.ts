@@ -124,12 +124,13 @@ export function buildClientInviteEmail(
     `${t("notifications:inviteEmail.openOnPhone")}: ${input.link}`,
     `${how}\n${steps.map((s, i) => `${i + 1}. ${s}`).join("\n")}`,
     ignore,
-    emailFooterText(),
+    emailFooterText(undefined, language),
   ].join("\n\n");
   // The accept link is the app's own scheme, which `emailUrl` (http/https
   // only) refuses; it is built from a code of A-Z and 2-9, and escaped.
   const appLink = `<a href="${escapeHtml(input.link)}" style="color:#002c62;">${escapeHtml(t("notifications:inviteEmail.open"))}</a>`;
   const html = renderEmailShell({
+    language,
     title: subject,
     bodyHtml: [
       `<h1 style="margin:0 0 20px;font-size:24px;line-height:32px;">${escapeHtml(title)}</h1>`,

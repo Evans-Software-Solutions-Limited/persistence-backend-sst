@@ -2,6 +2,7 @@ import { and, desc, eq, lt, or, sql } from "drizzle-orm";
 import { notifications } from "@persistence/db";
 import { getDb } from "@persistence/db/client";
 import {
+  DATABASE_TEMPLATES,
   type NotificationParams,
   renderNotification,
   type TemplateRef,
@@ -326,6 +327,36 @@ async function wordsFor(
   };
 }
 
+/**
+ * The database writes a few notifications itself, and only in English
+ * (`create_pt_relationship_notifications`). It saves their template, so they
+ * are put into the reader's language here, when they are read.
+ */
+async function inReadersLanguage<
+  Row extends {
+    title: string;
+    message: string | null;
+    templateKey: string | null;
+    templateParams: unknown;
+  },
+>(userId: string, rows: Row[]): Promise<Row[]> {
+  const fromDatabase = (row: Row) =>
+    row.templateKey !== null && DATABASE_TEMPLATES.has(row.templateKey);
+  if (!rows.some(fromDatabase)) return rows;
+  const language = await recipientLanguage(userId);
+  if (language === "en") return rows;
+  return rows.map((row) => {
+    if (!fromDatabase(row)) return row;
+    const key = row.templateKey as TemplateRef["key"];
+    const { title, message } = renderNotification(
+      key,
+      (row.templateParams ?? {}) as NotificationParams[typeof key],
+      language,
+    );
+    return { ...row, title, message: message ?? row.message };
+  });
+}
+
 export class NotificationRepository {
   static readonly key = "NotificationRepository";
 
@@ -425,6 +456,8 @@ export class NotificationRepository {
         readAt: notifications.readAt,
         relatedEntityType: notifications.relatedEntityType,
         relatedEntityId: notifications.relatedEntityId,
+        templateKey: notifications.templateKey,
+        templateParams: notifications.templateParams,
         createdAt: notifications.createdAt,
         // Full-precision (microsecond) cursor key. `timestamptz::text`
         // round-trips losslessly through `::timestamptz`, unlike a JS
@@ -440,7 +473,7 @@ export class NotificationRepository {
     const hasMore = rows.length > limit;
     const pageRows = hasMore ? rows.slice(0, limit) : rows;
 
-    const mapped = pageRows.map((row) =>
+    const mapped = (await inReadersLanguage(userId, pageRows)).map((row) =>
       toAppNotification({
         ...row,
         type: row.type as NotificationType,
@@ -512,7 +545,7 @@ export class NotificationRepository {
       )
       .returning();
 
-    const row = result[0];
+    const [row] = await inReadersLanguage(userId, result);
     if (!row) return null;
 
     return toAppNotification({

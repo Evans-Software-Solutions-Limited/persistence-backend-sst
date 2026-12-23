@@ -4,6 +4,10 @@ import { getDb } from "@persistence/db/client";
 import { NotificationDispatcher } from "../../notifications/push/notificationDispatcher";
 import { recordCoachEvent } from "../events/coachEvents";
 import { safeTimeZone } from "../scheduler/zonedTime";
+import {
+  type NotificationParams,
+  notice,
+} from "../../notifications/text/notificationText";
 import type { SessionChange } from "./sessionRepository";
 
 /**
@@ -14,86 +18,12 @@ import type { SessionChange } from "./sessionRepository";
  * the write commits and never throws: the booking is already saved.
  */
 
-export type CoachSessionPushAction =
-  | "booked"
-  | "moved"
-  | "cancelled"
-  | "reminder";
-
-const KIND_LABELS: Record<string, string> = {
-  in_person: "In person",
-  video: "Video call",
-  check_in_call: "Check-in call",
-  own_training: "Training",
-};
-
-export function kindLabel(kind: string): string {
-  return KIND_LABELS[kind] ?? "Session";
-}
-
-const whenFormatters = new Map<string, Intl.DateTimeFormat>();
-
-/** "Tue 1 Dec, 09:00" in the athlete's zone. */
-export function formatWhen(instant: Date, tz: string): string {
-  const zone = safeTimeZone(tz);
-  let f = whenFormatters.get(zone);
-  if (!f) {
-    f = new Intl.DateTimeFormat("en-GB", {
-      timeZone: zone,
-      weekday: "short",
-      day: "numeric",
-      month: "short",
-      hour: "2-digit",
-      minute: "2-digit",
-      hourCycle: "h23",
-    });
-    whenFormatters.set(zone, f);
-  }
-  return f.format(instant);
-}
-
-/** One athlete push's title and body. */
-export function sessionPushText(
-  action: CoachSessionPushAction,
-  input: {
-    coachName: string;
-    kind: string;
-    startsAt: Date;
-    timeZone: string;
-    location?: string | null;
-    occurrences?: number;
-  },
-): { title: string; body: string } {
-  const when = formatWhen(input.startsAt, input.timeZone);
-  const label = kindLabel(input.kind);
-  switch (action) {
-    case "booked":
-      return {
-        title: `${input.coachName} booked a session with you`,
-        body:
-          input.occurrences && input.occurrences > 1
-            ? `${label} · ${when} · weekly, ${input.occurrences} sessions`
-            : `${label} · ${when}`,
-      };
-    case "moved":
-      return {
-        title: `${input.coachName} moved your session`,
-        body: `${label} · now ${when}`,
-      };
-    case "cancelled":
-      return {
-        title: `${input.coachName} cancelled your session`,
-        body: `${label} · ${when}`,
-      };
-    case "reminder":
-      return {
-        title: `Session with ${input.coachName} soon`,
-        body: [label, when, input.location?.trim() || null]
-          .filter(Boolean)
-          .join(" · "),
-      };
-  }
-}
+export {
+  type CoachSessionPushAction,
+  formatWhen,
+  kindLabel,
+  sessionPushText,
+} from "./sessionText";
 
 export interface PersonInfo {
   name: string;
@@ -125,17 +55,15 @@ export async function peopleInfo(
 export async function pushToAthlete(
   dispatcher: NotificationDispatcher,
   clientId: string,
-  action: CoachSessionPushAction,
-  text: { title: string; body: string },
+  params: NotificationParams["coachSession"],
   session: { id: string; startsAt: string; seriesId: string | null },
 ): Promise<boolean> {
   try {
     await dispatcher.createAndDispatch(clientId, {
       type: "coach_session",
-      title: text.title,
-      message: text.body,
+      ...notice("coachSession", params),
       data: {
-        action,
+        action: params.action,
         sessionId: session.id,
         startsAt: session.startsAt,
         seriesId: session.seriesId,
@@ -171,7 +99,7 @@ export async function announceSessionChanges(
       trainerId,
       ...changes.flatMap((c) => c.attendees.map((a) => a.clientId)),
     ]);
-    const coachName = people.get(trainerId)?.name || "Your coach";
+    const coachName = people.get(trainerId)?.name || null;
     for (const change of changes) {
       const s = change.session;
       for (const a of change.attendees) {
@@ -193,14 +121,20 @@ export async function announceSessionChanges(
           dedupeKey: dedupeKey(change, a.relationshipId),
           noPush: true,
         });
-        const text = sessionPushText(change.action, {
-          coachName,
-          kind: s.kind,
-          startsAt: new Date(s.startsAt),
-          timeZone: people.get(a.clientId)?.timeZone ?? safeTimeZone(null),
-          occurrences: change.occurrences,
-        });
-        await pushToAthlete(dispatcher, a.clientId, change.action, text, s);
+        await pushToAthlete(
+          dispatcher,
+          a.clientId,
+          {
+            action: change.action,
+            coach: coachName,
+            kind: s.kind,
+            startsAt: s.startsAt,
+            timeZone: people.get(a.clientId)?.timeZone ?? safeTimeZone(null),
+            location: null,
+            occurrences: change.occurrences ?? null,
+          },
+          s,
+        );
       }
     }
   } catch (err) {

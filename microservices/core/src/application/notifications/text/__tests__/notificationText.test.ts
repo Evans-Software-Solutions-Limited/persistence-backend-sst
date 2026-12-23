@@ -430,6 +430,408 @@ const EXAMPLES: { [K in NotificationTemplate]: Example<K>[] } = {
       ["Dein Trainingspartner hat dein Workout nicht rechtzeitig gespeichert"],
     ],
   ],
+  onBehalf: [
+    [
+      { action: "workoutAssigned", coach: "Ellie" },
+      ["New workout from your coach", "Ellie assigned you a workout"],
+      [
+        "Neues Workout von deinem Coach",
+        "Ellie hat dir ein Workout zugewiesen",
+      ],
+    ],
+    [
+      { action: "workoutSwapped", coach: "Ellie" },
+      ["Your coach swapped a workout", "Ellie swapped one of your workouts"],
+      [
+        "Dein Coach hat ein Workout getauscht",
+        "Ellie hat eins deiner Workouts getauscht",
+      ],
+    ],
+    [
+      { action: "programmeChanged", coach: "Ellie" },
+      [
+        "Your coach updated your programme",
+        "Ellie changed a workout in your programme",
+      ],
+      [
+        "Dein Coach hat dein Programm angepasst",
+        "Ellie hat ein Workout in deinem Programm geändert",
+      ],
+    ],
+    [
+      { action: "goalAssigned", coach: "Ellie" },
+      ["New goal from your coach", "Ellie set a new goal for you"],
+      [
+        "Neues Ziel von deinem Coach",
+        "Ellie hat ein neues Ziel für dich gesetzt",
+      ],
+    ],
+    [
+      { action: "workoutLogged", coach: "Ellie" },
+      ["Workout logged by your coach", "Ellie logged a workout for you"],
+      [
+        "Workout von deinem Coach eingetragen",
+        "Ellie hat ein Workout für dich eingetragen",
+      ],
+    ],
+    [
+      { action: "programmeAssigned", coach: "Ellie" },
+      ["New programme from your coach", "Ellie assigned you a programme"],
+      [
+        "Neues Programm von deinem Coach",
+        "Ellie hat dir ein Programm zugewiesen",
+      ],
+    ],
+    [
+      { action: "nutritionTarget", coach: "Ellie" },
+      ["Nutrition target set by your coach", "Ellie set your nutrition target"],
+      [
+        "Ernährungsziel von deinem Coach gesetzt",
+        "Ellie hat dein Ernährungsziel gesetzt",
+      ],
+    ],
+    [
+      { action: "measurementLogged", coach: "Ellie" },
+      [
+        "Measurement logged by your coach",
+        "Ellie logged a measurement for you",
+      ],
+      [
+        "Messwert von deinem Coach eingetragen",
+        "Ellie hat einen Messwert für dich eingetragen",
+      ],
+    ],
+    [
+      { action: "goalAssigned", coach: null },
+      ["New goal from your coach", "your coach set a new goal for you"],
+      [
+        "Neues Ziel von deinem Coach",
+        "Dein Coach hat ein neues Ziel für dich gesetzt",
+      ],
+    ],
+  ],
+  coachSession: [
+    [
+      {
+        action: "booked",
+        coach: "Ellie",
+        kind: "in_person",
+        startsAt: STARTED,
+        timeZone: london,
+        location: null,
+        occurrences: 1,
+      },
+      ["Ellie booked a session with you", "In person · Sat 19 Dec, 18:30"],
+      [
+        "Ellie hat einen Termin mit dir gebucht",
+        "Vor Ort · Sa., 19. Dez., 18:30",
+      ],
+    ],
+    [
+      {
+        action: "booked",
+        coach: "Ellie",
+        kind: "video",
+        startsAt: STARTED,
+        timeZone: "Europe/Berlin",
+        location: null,
+        occurrences: 6,
+      },
+      [
+        "Ellie booked a session with you",
+        "Video call · Sat 19 Dec, 19:30 · weekly, 6 sessions",
+      ],
+      [
+        "Ellie hat einen Termin mit dir gebucht",
+        "Videoanruf · Sa., 19. Dez., 19:30 · wöchentlich, 6 Termine",
+      ],
+    ],
+    [
+      {
+        action: "moved",
+        coach: null,
+        kind: "check_in_call",
+        startsAt: STARTED,
+        timeZone: london,
+        location: null,
+        occurrences: null,
+      },
+      [
+        "Your coach moved your session",
+        "Check-in call · now Sat 19 Dec, 18:30",
+      ],
+      [
+        "Dein Coach hat deinen Termin verschoben",
+        "Check-in-Anruf · jetzt Sa., 19. Dez., 18:30",
+      ],
+    ],
+    [
+      {
+        action: "cancelled",
+        coach: "Ellie",
+        kind: "something_new",
+        startsAt: STARTED,
+        timeZone: london,
+        location: null,
+        occurrences: null,
+      },
+      ["Ellie cancelled your session", "Session · Sat 19 Dec, 18:30"],
+      ["Ellie hat deinen Termin abgesagt", "Termin · Sa., 19. Dez., 18:30"],
+    ],
+    [
+      {
+        action: "reminder",
+        coach: "Ellie",
+        kind: "in_person",
+        startsAt: STARTED,
+        timeZone: london,
+        location: "The Old Gym",
+        occurrences: null,
+      },
+      [
+        "Session with Ellie soon",
+        "In person · Sat 19 Dec, 18:30 · The Old Gym",
+      ],
+      [
+        "Bald: Termin mit Ellie",
+        "Vor Ort · Sa., 19. Dez., 18:30 · The Old Gym",
+      ],
+    ],
+    [
+      {
+        action: "reminder",
+        coach: null,
+        kind: "video",
+        startsAt: STARTED,
+        timeZone: london,
+        location: null,
+        occurrences: null,
+      },
+      ["Session with your coach soon", "Video call · Sat 19 Dec, 18:30"],
+      ["Bald: Termin mit deinem Coach", "Videoanruf · Sa., 19. Dez., 18:30"],
+    ],
+  ],
+  formRequest: [
+    [
+      { coach: "Ellie", form: "Weekly check-in" },
+      ["Ellie sent you Weekly check-in", "Open the app to fill it in."],
+      [
+        "Ellie hat dir Weekly check-in geschickt",
+        "Zum Ausfüllen die App öffnen.",
+      ],
+    ],
+    [
+      { coach: null, form: "Weekly check-in" },
+      ["Your coach sent you Weekly check-in", "Open the app to fill it in."],
+      [
+        "Dein Coach hat dir Weekly check-in geschickt",
+        "Zum Ausfüllen die App öffnen.",
+      ],
+    ],
+  ],
+  formReminder: [
+    [
+      { coach: "Ellie", form: "Weekly check-in" },
+      ["Reminder: Weekly check-in", "Ellie is waiting for your answers."],
+      ["Erinnerung: Weekly check-in", "Ellie wartet auf deine Antworten."],
+    ],
+    [
+      { coach: null, form: "Weekly check-in" },
+      ["Reminder: Weekly check-in", "Your coach is waiting for your answers."],
+      ["Erinnerung: Weekly check-in", "Dein Coach wartet auf deine Antworten."],
+    ],
+  ],
+  streakProtected: [
+    [
+      { periods: 1 },
+      [
+        "Streak protected",
+        "You missed a period, so a freeze token kept your streak alive.",
+      ],
+      [
+        "Serie gerettet",
+        "Du hast einen Zeitraum verpasst. Ein Freeze-Token hat deine Serie gerettet.",
+      ],
+    ],
+    [
+      { periods: 2 },
+      [
+        "Streak protected",
+        "You missed 2 periods, so 2 freeze tokens kept your streak alive.",
+      ],
+      [
+        "Serie gerettet",
+        "Du hast 2 Zeiträume verpasst. 2 Freeze-Tokens haben deine Serie gerettet.",
+      ],
+    ],
+  ],
+  streakMilestone: [
+    [
+      { count: 7, unit: "day" },
+      ["Streak milestone!", "You hit a 7-days streak. Keep it going!"],
+      ["Meilenstein erreicht!", "Deine Serie: 7 Tage. Weiter so!"],
+    ],
+    [
+      { count: 1, unit: "week" },
+      ["Streak milestone!", "You hit a 1-week streak. Keep it going!"],
+      ["Meilenstein erreicht!", "Deine Serie: 1 Woche. Weiter so!"],
+    ],
+    [
+      { count: 4, unit: "week" },
+      ["Streak milestone!", "You hit a 4-weeks streak. Keep it going!"],
+      ["Meilenstein erreicht!", "Deine Serie: 4 Wochen. Weiter so!"],
+    ],
+  ],
+  streakAtRisk: [
+    [
+      {},
+      [
+        "Your streak is at risk",
+        "You can't hit every habit's target this week with the days left. Spend a freeze token to skip the week.",
+      ],
+      [
+        "Deine Serie ist in Gefahr",
+        "In den restlichen Tagen dieser Woche schaffst du nicht mehr alle Gewohnheitsziele. Mit einem Freeze-Token kannst du die Woche überspringen.",
+      ],
+    ],
+  ],
+  coachEndedCoaching: [
+    [
+      { coach: "Ellie" },
+      [
+        "Coaching ended",
+        "Ellie has ended your coaching relationship. Any workouts and programmes they assigned have been removed — your habits and goals stay with you.",
+      ],
+      [
+        "Coaching beendet",
+        "Ellie hat das Coaching beendet. Die zugewiesenen Workouts und Programme wurden entfernt. Deine Gewohnheiten und Ziele bleiben dir erhalten.",
+      ],
+    ],
+    [
+      { coach: null },
+      [
+        "Coaching ended",
+        "Your coach has ended your coaching relationship. Any workouts and programmes they assigned have been removed — your habits and goals stay with you.",
+      ],
+      [
+        "Coaching beendet",
+        "Dein Coach hat das Coaching beendet. Die zugewiesenen Workouts und Programme wurden entfernt. Deine Gewohnheiten und Ziele bleiben dir erhalten.",
+      ],
+    ],
+  ],
+  clientLeft: [
+    [
+      { client: "Sam" },
+      ["A client left", "Sam has left your coaching."],
+      ["Ein Kunde ist gegangen", "Sam hat dein Coaching verlassen."],
+    ],
+    [
+      { client: null },
+      ["A client left", "A client has left your coaching."],
+      ["Ein Kunde ist gegangen", "Ein Kunde hat dein Coaching verlassen."],
+    ],
+  ],
+  clientLimitReached: [
+    [
+      {},
+      [
+        "A client couldn't join",
+        "Someone tried to join your client list, but your plan is full. Upgrade to add more clients.",
+      ],
+      [
+        "Ein Kunde konnte nicht beitreten",
+        "Jemand wollte deiner Kundenliste beitreten, aber dein Abo hat keinen freien Platz mehr. Mit einem Upgrade kannst du mehr Kunden hinzufügen.",
+      ],
+    ],
+  ],
+  subscriptionMoved: [
+    [
+      {},
+      [
+        "Your subscription moved",
+        "Your subscription is now active on a different Persistence account. If that wasn't you, tap Restore Purchases on this account to bring it back.",
+      ],
+      [
+        "Dein Abo wurde übertragen",
+        "Dein Abo ist jetzt auf einem anderen Persistence-Konto aktiv. Warst du das nicht? Dann tippe in diesem Konto auf „Käufe wiederherstellen“, um es zurückzuholen.",
+      ],
+    ],
+  ],
+  inviteCodeRequest: [
+    [
+      { client: "Sam", physio: false },
+      ["New training request", "Sam joined via your invite code"],
+      [
+        "Neue Trainingsanfrage",
+        "Sam ist über deinen Einladungscode beigetreten",
+      ],
+    ],
+    [
+      { client: null, physio: true },
+      ["New physio request", "A new client joined via your invite code"],
+      [
+        "Neue Physio-Anfrage",
+        "Ein neuer Kunde ist über deinen Einladungscode beigetreten",
+      ],
+    ],
+  ],
+  inviteCodeAccepted: [
+    [
+      { client: "Sam" },
+      ["Client accepted", "Sam accepted your invite"],
+      ["Einladung angenommen", "Sam hat deine Einladung angenommen"],
+    ],
+    [
+      { client: null },
+      ["Client accepted", "A new client accepted your invite"],
+      [
+        "Einladung angenommen",
+        "Ein neuer Kunde hat deine Einladung angenommen",
+      ],
+    ],
+  ],
+  aiTrainerReady: [
+    [
+      {},
+      [
+        "AI Personal Trainer",
+        "Your AI Personal Trainer is ready to help you reach your goals",
+      ],
+      [
+        "KI-Personal-Trainer",
+        "Dein KI-Personal-Trainer ist bereit und hilft dir, deine Ziele zu erreichen",
+      ],
+    ],
+  ],
+  coachRequest: [
+    [
+      { coach: "Ellie", role: "physiotherapist" },
+      ["Physiotherapist Request", "Ellie wants to be your physiotherapist"],
+      [
+        "Physiotherapie-Anfrage",
+        "Ellie möchte dich physiotherapeutisch betreuen",
+      ],
+    ],
+    [
+      { coach: "Ellie", role: "personal_trainer" },
+      ["Training Request", "Ellie wants to be your personal trainer"],
+      ["Trainingsanfrage", "Ellie möchte dich im Personal Training betreuen"],
+    ],
+    [
+      { coach: "Ellie", role: "user" },
+      ["Training Request", "Ellie wants to be your trainer"],
+      ["Trainingsanfrage", "Ellie möchte dich trainieren"],
+    ],
+    [{ coach: null, role: null }, ["Training Request"], ["Trainingsanfrage"]],
+  ],
+  clientAcceptedRequest: [
+    [
+      { client: "Sam" },
+      ["Client Accepted", "Sam accepted your request"],
+      ["Anfrage angenommen", "Sam hat deine Anfrage angenommen"],
+    ],
+    [{ client: null }, ["Client Accepted"], ["Anfrage angenommen"]],
+  ],
 };
 
 const cases = Object.entries(EXAMPLES).flatMap(([template, examples]) =>

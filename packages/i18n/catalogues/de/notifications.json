@@ -1,11 +1,12 @@
 {
   "names": {
     "yourCoach": "Dein Coach",
-    "yourCoachInline": "dein Coach",
+    "yourCoachInline": "Dein Coach",
     "yourClient": "Ein Kunde",
     "aClient": "Ein Kunde",
     "partner": "Dein Trainingspartner",
-    "coach": "Coach {{name}}"
+    "coach": "Coach {{name}}",
+    "aNewClient": "Ein neuer Kunde"
   },
   "coachMessage": {
     "title": "{{name}} hat dir eine Nachricht geschickt",
@@ -152,5 +153,119 @@
     "open": "Hast du die App schon? Einladung öffnen",
     "how": "So nimmst du an",
     "ignore": "Hast du das nicht erwartet? Dann kannst du diese E-Mail ignorieren. Es passiert nichts, solange du den Code nicht eingibst."
+  },
+  "session": {
+    "booked": "{{name}} hat einen Termin mit dir gebucht",
+    "moved": "{{name}} hat deinen Termin verschoben",
+    "cancelled": "{{name}} hat deinen Termin abgesagt",
+    "reminder": "Bald: Termin mit {{name}}",
+    "reminderNoName": "Bald: Termin mit deinem Coach",
+    "weekly": "wöchentlich, {{count}} Termine",
+    "now": "jetzt {{when}}",
+    "kind": {
+      "in_person": "Vor Ort",
+      "video": "Videoanruf",
+      "check_in_call": "Check-in-Anruf",
+      "own_training": "Training",
+      "other": "Termin"
+    }
+  },
+  "form": {
+    "request": "{{name}} hat dir {{form}} geschickt",
+    "requestBody": "Zum Ausfüllen die App öffnen.",
+    "reminder": "Erinnerung: {{form}}",
+    "reminderBody": "{{name}} wartet auf deine Antworten."
+  },
+  "streak": {
+    "protected": "Serie gerettet",
+    "protectedOne": "Du hast einen Zeitraum verpasst. Ein Freeze-Token hat deine Serie gerettet.",
+    "protectedMany": "Du hast {{count}} Zeiträume verpasst. {{count}} Freeze-Tokens haben deine Serie gerettet.",
+    "milestone": "Meilenstein erreicht!",
+    "milestoneDays": "Deine Serie: {{count}} Tage. Weiter so!",
+    "milestoneWeek": "Deine Serie: {{count}} Woche. Weiter so!",
+    "milestoneWeeks": "Deine Serie: {{count}} Wochen. Weiter so!",
+    "atRisk": "Deine Serie ist in Gefahr",
+    "atRiskBody": "In den restlichen Tagen dieser Woche schaffst du nicht mehr alle Gewohnheitsziele. Mit einem Freeze-Token kannst du die Woche überspringen."
+  },
+  "ended": {
+    "byCoach": "Coaching beendet",
+    "byCoachBody": "{{name}} hat das Coaching beendet. Die zugewiesenen Workouts und Programme wurden entfernt. Deine Gewohnheiten und Ziele bleiben dir erhalten.",
+    "byClient": "Ein Kunde ist gegangen",
+    "byClientBody": "{{name}} hat dein Coaching verlassen."
+  },
+  "seats": {
+    "title": "Ein Kunde konnte nicht beitreten",
+    "body": "Jemand wollte deiner Kundenliste beitreten, aber dein Abo hat keinen freien Platz mehr. Mit einem Upgrade kannst du mehr Kunden hinzufügen."
+  },
+  "subscriptionMoved": {
+    "title": "Dein Abo wurde übertragen",
+    "body": "Dein Abo ist jetzt auf einem anderen Persistence-Konto aktiv. Warst du das nicht? Dann tippe in diesem Konto auf „Käufe wiederherstellen“, um es zurückzuholen."
+  },
+  "inviteCode": {
+    "requestTraining": "Neue Trainingsanfrage",
+    "requestPhysio": "Neue Physio-Anfrage",
+    "requestBody": "{{name}} ist über deinen Einladungscode beigetreten",
+    "accepted": "Einladung angenommen",
+    "acceptedBody": "{{name}} hat deine Einladung angenommen"
+  },
+  "relationship": {
+    "aiTitle": "KI-Personal-Trainer",
+    "aiBody": "Dein KI-Personal-Trainer ist bereit und hilft dir, deine Ziele zu erreichen",
+    "requestPhysio": "Physiotherapie-Anfrage",
+    "requestTraining": "Trainingsanfrage",
+    "physiotherapist": "{{name}} möchte dich physiotherapeutisch betreuen",
+    "personal_trainer": "{{name}} möchte dich im Personal Training betreuen",
+    "trainer": "{{name}} möchte dich trainieren",
+    "accepted": "Anfrage angenommen",
+    "acceptedBody": "{{name}} hat deine Anfrage angenommen"
+  },
+  "emailFooter": {
+    "company": "Evans Software Solutions Limited · Unternehmensnummer 16938357 · Eingetragen in England und Wales",
+    "office": "Eingetragener Sitz: 320 Loughborough Road, West Bridgford, Nottingham, England, NG2 7FB",
+    "terms": "Nutzungsbedingungen",
+    "privacy": "Datenschutz",
+    "logo": "Persistence-Logo"
+  },
+  "authEmail": {
+    "confirmation": {
+      "subject": "Bestätige deine E-Mail-Adresse",
+      "action": "E-Mail bestätigen",
+      "message": "Bestätige deine E-Mail-Adresse, um dein Persistence-Konto fertig einzurichten."
+    },
+    "invite": {
+      "subject": "Deine Einladung zu Persistence",
+      "action": "Einladung annehmen",
+      "message": "Du wurdest eingeladen, ein Persistence-Konto zu erstellen. Nimm die Einladung an, um fortzufahren."
+    },
+    "magic_link": {
+      "subject": "Dein Anmeldelink für Persistence",
+      "action": "Anmelden",
+      "message": "Mit diesem Link meldest du dich bei deinem Persistence-Konto an."
+    },
+    "recovery": {
+      "subject": "Setze dein Persistence-Passwort zurück",
+      "action": "Passwort zurücksetzen",
+      "message": "Mit diesem Link wählst du ein neues Passwort für dein Persistence-Konto."
+    },
+    "email_change": {
+      "subject": "Bestätige deine neue E-Mail-Adresse",
+      "action": "Änderung bestätigen",
+      "message": "Bestätige die angeforderte Änderung der E-Mail-Adresse deines Persistence-Kontos."
+    },
+    "reauthentication": {
+      "subject": "Dein Bestätigungscode für Persistence",
+      "message": "Mit diesem Code bestätigst du in Persistence deine Identität."
+    },
+    "copyLink": "Oder kopiere diesen Link in deinen Browser:",
+    "code": "Bestätigungscode: {{code}}",
+    "linkExpires": "Dieser Link ist {{time}} gültig.",
+    "codeExpires": "Dieser Code ist {{time}} gültig.",
+    "hours_one": "{{count}} Stunde",
+    "hours_other": "{{count}} Stunden",
+    "minutes_one": "{{count}} Minute",
+    "minutes_other": "{{count}} Minuten",
+    "seconds": "{{count}} Sekunden",
+    "ignore": "Hast du das nicht angefordert? Dann kannst du diese E-Mail ignorieren.",
+    "help": "Brauchst du Hilfe? {{email}}"
   }
 }

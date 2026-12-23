@@ -67,11 +67,12 @@ export function coachEmail(
     body,
     t("notifications:coachEmail.open", { url: COACH_NOTIFICATIONS_URL }),
     why,
-    emailFooterText(),
+    emailFooterText(undefined, language),
   ]
     .filter(Boolean)
     .join("\n\n");
   const html = renderEmailShell({
+    language,
     title,
     bodyHtml: [
       `<h1 style="margin:0 0 20px;font-size:24px;line-height:32px;">${escapeHtml(title)}</h1>`,
