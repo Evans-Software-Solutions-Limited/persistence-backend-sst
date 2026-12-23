@@ -97,6 +97,8 @@ export type ActiveSessionPresenterProps = {
    * stay where they are, so your own avatar is the way back.
    */
   partnerView?: ReactNode;
+  /** One phone (PER-254, canvas A8): Finish stays under a partner's sets too. */
+  finishWithPartner?: boolean;
   sessionName: string;
   startedAt: string;
   exercises: SessionExercise[];
@@ -470,7 +472,15 @@ export function ActiveSessionPresenter(props: ActiveSessionPresenterProps) {
           <KeyboardAwareScroll
             testID="active-session-partner-list"
             style={styles.scroll}
-            contentContainerStyle={styles.partnerContent}
+            contentContainerStyle={[
+              styles.partnerContent,
+              props.finishWithPartner && {
+                paddingBottom:
+                  styles.scrollContent.paddingBottom +
+                  clearHomeIndicator(FINISH_BOTTOM, insets.bottom) -
+                  FINISH_BOTTOM,
+              },
+            ]}
             keyboardDismissMode="on-drag"
             keyboardShouldPersistTaps="handled"
             bottomOffset={keyboardToolbarBottomOffset()}
@@ -686,7 +696,7 @@ export function ActiveSessionPresenter(props: ActiveSessionPresenterProps) {
       {/* Sticky Finish CTA — floats above the content per the prototype
           (`active-workout.jsx:110–112`). Discard moved to the header "End"
           pill (STORY-002). */}
-      {!props.partnerView && (
+      {(!props.partnerView || props.finishWithPartner) && (
         <View
           style={[
             styles.finishContainer,

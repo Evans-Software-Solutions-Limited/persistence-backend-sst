@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { Text, View } from "@tamagui/core";
 import { IconCheck } from "@/ui/components/icons";
 import { color } from "@/ui/theme/tokens";
@@ -7,7 +8,16 @@ import { color } from "@/ui/theme/tokens";
  * leaving or ending, above the Finish footer. Read out once; never blocks
  * a tap.
  */
-export function TogetherToast({ message }: { message: string | null }) {
+export function TogetherToast({
+  message,
+  icon,
+  borderHex,
+}: {
+  message: string | null;
+  /** Instead of the green check (PER-254, canvas A4). */
+  icon?: ReactNode;
+  borderHex?: string;
+}) {
   if (!message) return null;
   return (
     <View
@@ -30,13 +40,16 @@ export function TogetherToast({ message }: { message: string | null }) {
       accessibilityLiveRegion="polite"
       testID="together-toast"
       style={{
+        ...(borderHex ? { borderColor: borderHex } : {}),
         shadowColor: color.$bg,
         shadowOpacity: 0.4,
         shadowRadius: 24,
         shadowOffset: { width: 0, height: 8 },
       }}
     >
-      <IconCheck size={16} color={color.$success} strokeWidth={1.75} />
+      {icon ?? (
+        <IconCheck size={16} color={color.$success} strokeWidth={1.75} />
+      )}
       <Text
         flex={1}
         fontFamily="$body"

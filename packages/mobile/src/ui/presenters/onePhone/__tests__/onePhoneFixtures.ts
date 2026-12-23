@@ -1,3 +1,4 @@
+import type { SessionExercise, WorkoutSession } from "@/domain/models/session";
 import type {
   OnePhoneApi,
   SentWorkout,
@@ -120,6 +121,18 @@ const mock = <K extends keyof OnePhoneApi>(answer: OnePhoneApi[K]) =>
   jest.fn(answer as never) as unknown as jest.MockedFunction<OnePhoneApi[K]>;
 export function fakeApi(): jest.Mocked<OnePhoneApi> {
   return {
+    send: mock<"send">(async () =>
+      ok({
+        id: WORKOUT,
+        status: "waiting" as const,
+        expiresAt: at(19, 19, 2),
+        resolvedAt: null,
+      }),
+    ),
+    sentStatus: mock<"sentStatus">(async () => ok([])),
+    previousValues: mock<"previousValues">(async (ownerId) =>
+      ok({ ownerId, values: [] }),
+    ),
     waiting: mock<"waiting">(async () => ok([waitingRow()])),
     read: mock<"read">(async () => ok<SentWorkout>(waitingDetail())),
     accept: mock<"accept">(async () =>
@@ -161,3 +174,72 @@ export function fakeApi(): jest.Mocked<OnePhoneApi> {
     ),
   };
 }
+
+/** PER-254, the athlete's side. */
+export const contact = (
+  n: number,
+  displayName: string,
+  sharesPrevious = false,
+) => ({
+  userId: `${String(n).repeat(8)}-6666-4666-8666-666666666666`,
+  displayName,
+  avatarUrl: null,
+  sharesPrevious,
+});
+export const jo = contact(1, "Jo Hart", true);
+export const sam = contact(2, "Sam Patel");
+export const kemi = contact(3, "Kemi Obi", true);
+export const alex = contact(4, "Alex Morgan");
+let minted = 0;
+export const mintUuid = () =>
+  `00000000-0000-4000-8000-${String(++minted).padStart(12, "0")}`;
+const ownExercise = (
+  id: string,
+  exerciseId: string,
+  exerciseName: string,
+  sortOrder: number,
+  sets: [number | null, number | null][],
+): SessionExercise => ({
+  id,
+  sessionId: "local-1",
+  exerciseId,
+  exerciseName,
+  sortOrder,
+  supersetGroup: null,
+  isSubstituted: false,
+  originalExerciseId: null,
+  notes: null,
+  sets: sets.map(([weightKg, reps], i) => ({
+    id: `${id}-${i}`,
+    sessionExerciseId: id,
+    setNumber: i + 1,
+    weightKg,
+    reps,
+    rpe: null,
+    durationSeconds: null,
+    distanceMeters: null,
+    isCompleted: weightKg !== null,
+    completedAt: weightKg === null ? null : at(17, 18, 20),
+  })),
+});
+/** The athlete's own open workout: two lifts, two and one sets. */
+export const ownSession = (
+  over: Partial<WorkoutSession> = {},
+): WorkoutSession => ({
+  id: "local-1",
+  userId: ME,
+  workoutId: "w1",
+  name: "Lower Body B",
+  status: "in_progress",
+  startedAt: at(17, 18, 5),
+  completedAt: null,
+  notes: null,
+  exercises: [
+    ownExercise("e1", SQUAT, "Back Squat", 0, [
+      [100, 6],
+      [100, 5],
+    ]),
+    ownExercise("e2", HINGE, "Romanian Deadlift", 1, [[80, 10]]),
+  ],
+  ...over,
+});

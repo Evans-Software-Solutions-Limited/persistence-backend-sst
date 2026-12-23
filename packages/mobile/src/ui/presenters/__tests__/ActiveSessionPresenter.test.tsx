@@ -114,6 +114,19 @@ describe("ActiveSessionPresenter (vertical scroll, legacy parity)", () => {
     expect(getByTestId("active-session-finish")).toBeTruthy();
   });
 
+  it("keeps Finish under a partner's sets logged on this phone (PER-254)", () => {
+    const { getByTestId } = renderWithTheme(
+      <ActiveSessionPresenter
+        {...baseProps}
+        partnerView={<></>}
+        finishWithPartner
+      />,
+    );
+    expect(getByTestId("active-session-partner-list")).toBeTruthy();
+    fireEvent.press(getByTestId("active-session-finish"));
+    expect(baseProps.onFinish).toHaveBeenCalledTimes(1);
+  });
+
   it("stacks every exercise vertically (no pager / tab-strip)", () => {
     const props = {
       ...baseProps,

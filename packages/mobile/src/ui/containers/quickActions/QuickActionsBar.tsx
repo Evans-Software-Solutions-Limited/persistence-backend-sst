@@ -16,6 +16,7 @@ import {
   type TabBarMode,
   type TabSpec,
 } from "@/ui/components/foundation/TabBar";
+import { useQuickActions } from "@/state/quick-actions";
 import { useRunningWorkout } from "@/ui/hooks/useRunningWorkout";
 import { tabBarBottomGap, tabBarHeight } from "@/ui/navigation/tabBarGeometry";
 import { P_OVERHANG, PButton } from "@/ui/presenters/quickActions/PButton";
@@ -64,6 +65,12 @@ export function QuickActionsBar({
   useEffect(() => {
     close();
   }, [segmentsKey, mode, close]);
+
+  useEffect(() => {
+    if (!open) return;
+    useQuickActions.getState().setPanelOpen(true);
+    return () => useQuickActions.getState().setPanelOpen(false);
+  }, [open]);
 
   useEffect(() => {
     if (!open) return;
