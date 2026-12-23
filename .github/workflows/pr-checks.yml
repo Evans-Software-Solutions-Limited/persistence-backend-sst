@@ -28,6 +28,7 @@ jobs:
   changes:
     name: Detect Changes
     runs-on: ubuntu-latest
+    if: github.event_name == 'pull_request'
     outputs:
       has-changes: ${{ steps.set-any.outputs.has-changes }}
       web: ${{ steps.filter.outputs.web }}
@@ -40,7 +41,6 @@ jobs:
     steps:
       - uses: dorny/paths-filter@v3
         id: filter
-        if: github.event_name == 'pull_request'
         with:
           filters: |
             web:
@@ -69,8 +69,7 @@ jobs:
       - name: Set has-changes
         id: set-any
         run: |
-          if [ "${{ github.event_name }}" == "push" ] || \
-             [ "${{ steps.filter.outputs.web }}" == "true" ] || \
+          if [ "${{ steps.filter.outputs.web }}" == "true" ] || \
              [ "${{ steps.filter.outputs.core }}" == "true" ] || \
              [ "${{ steps.filter.outputs.db }}" == "true" ] || \
              [ "${{ steps.filter.outputs.api-utils }}" == "true" ] || \
@@ -86,7 +85,7 @@ jobs:
     name: Typecheck, Lint & Prettier
     runs-on: ubuntu-latest
     needs: [install, changes]
-    if: github.event_name == 'pull_request' && needs.changes.outputs.has-changes == 'true'
+    if: needs.changes.outputs.has-changes == 'true'
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -107,7 +106,7 @@ jobs:
     name: Build
     runs-on: ubuntu-latest
     needs: [install, changes, typecheck-lint-prettier]
-    if: github.event_name == 'pull_request' && needs.changes.outputs.has-changes == 'true'
+    if: needs.changes.outputs.has-changes == 'true'
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -120,12 +119,12 @@ jobs:
 
   # Every package's unit tests, in parallel. Core and mobile are split across
   # runners; their coverage thresholds are checked on the merged total in
-  # `unit-tests` below, never on a shard.
+  # `unit-tests` below, never on a shard. They run on every PR, whatever it
+  # touches: the cache key decides what can be reused, not a list of paths.
   unit-test-shards:
     name: Unit (${{ matrix.name }})
     runs-on: ubuntu-latest
-    needs: [install, changes]
-    if: needs.changes.outputs.has-changes == 'true'
+    needs: install
     timeout-minutes: 30
     strategy:
       # Let the others finish, so one run shows every failure.
@@ -231,7 +230,7 @@ jobs:
   unit-tests:
     name: Unit Tests & Coverage
     runs-on: ubuntu-latest
-    needs: [install, changes, unit-test-shards]
+    needs: [install, unit-test-shards]
     if: always()
     timeout-minutes: 15
     env:
@@ -240,32 +239,23 @@ jobs:
       - name: Every part passed
         env:
           INSTALL: ${{ needs.install.result }}
-          CHANGES: ${{ needs.changes.result }}
-          HAS_CHANGES: ${{ needs.changes.outputs.has-changes }}
           SHARDS: ${{ needs.unit-test-shards.result }}
         run: |
-          echo "install=$INSTALL changes=$CHANGES has-changes=$HAS_CHANGES shards=$SHARDS"
-          [ "$INSTALL" = success ] && [ "$CHANGES" = success ] || exit 1
-          # Nothing testable changed: the only time the shards may be skipped.
-          if [ "$HAS_CHANGES" = false ]; then [ "$SHARDS" = skipped ]; exit; fi
-          [ "$HAS_CHANGES" = true ] && [ "$SHARDS" = success ]
+          echo "install=$INSTALL shards=$SHARDS"
+          [ "$INSTALL" = success ] && [ "$SHARDS" = success ]
 
       - name: Checkout
-        if: needs.changes.outputs.has-changes == 'true'
         uses: actions/checkout@v4
 
       - name: Setup test Node
-        if: needs.changes.outputs.has-changes == 'true'
         uses: actions/setup-node@v4
         with:
           node-version: "24"
 
       - name: Setup
-        if: needs.changes.outputs.has-changes == 'true'
         uses: ./.github/actions/setup
 
       - name: Collect core reports
-        if: needs.changes.outputs.has-changes == 'true'
         uses: actions/download-artifact@v4
         with:
           pattern: unit-core-*
@@ -273,14 +263,12 @@ jobs:
           merge-multiple: true
 
       - name: Collect mobile reports
-        if: needs.changes.outputs.has-changes == 'true'
         uses: actions/download-artifact@v4
         with:
           pattern: unit-mobile-*
           path: ${{ runner.temp }}/mobile-coverage
 
       - name: Core coverage thresholds
-        if: needs.changes.outputs.has-changes == 'true'
         working-directory: microservices/core
         run: |
           count=$(ls .vitest/blob/blob-*.json | wc -l)
@@ -289,5 +277,5 @@ jobs:
 
       - name: Mobile coverage thresholds
         # Report mobile too when core's threshold fails.
-        if: ${{ !cancelled() && needs.changes.outputs.has-changes == 'true' && needs.unit-test-shards.result == 'success' }}
+        if: ${{ !cancelled() && needs.unit-test-shards.result == 'success' }}
         run: node .github/scripts/merge-jest-coverage.mjs packages/mobile "$RUNNER_TEMP/mobile-coverage" 4
