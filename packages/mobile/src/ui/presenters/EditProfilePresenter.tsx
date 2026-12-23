@@ -232,7 +232,7 @@ export function EditProfilePresenter({
     const feet = trimmedFeet === "" ? 0 : parseTypedNumber(trimmedFeet);
     const inches = trimmedInches === "" ? 0 : parseTypedNumber(trimmedInches);
     if (feet === null || inches === null) return;
-    onHeightCmChange(feetInchesToCm(feet, inches).toFixed(1));
+    onHeightCmChange(fixedNumber(feetInchesToCm(feet, inches), 1));
   };
   const onFeetChange = (text: string) => {
     setFeetText(text);

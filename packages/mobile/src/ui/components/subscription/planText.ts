@@ -1,8 +1,5 @@
 import { currentLanguage, t } from "@persistence/i18n";
-import {
-  catalogTier,
-  type CatalogTierId,
-} from "@persistence/subscription-catalog";
+import { SUBSCRIPTION_CATALOG } from "@persistence/subscription-catalog";
 import type { EntitlementFeature } from "@/domain/models/entitlement";
 import type { SubscriptionTierName } from "@/domain/models/subscription";
 import { displayLocale, plainNumber } from "@/shared/utils/locale";
@@ -10,11 +7,26 @@ import type { SyncQueueEntry } from "@/domain/ports/storage.port";
 
 type TextKey = Parameters<typeof t>[0];
 
-/** A plan's name. The paid plans are brand names and stay the same. */
+/** "team_coach" as "Team Coach", for a value this version doesn't know. */
+export function titleCase(value: string): string {
+  return value
+    .split("_")
+    .filter(Boolean)
+    .map((part) => part.charAt(0).toUpperCase() + part.slice(1))
+    .join(" ");
+}
+
+/**
+ * A plan's name. The paid plans are brand names and stay the same. The server
+ * can send a plan this version of the app doesn't have: a retired one, or one
+ * added later. That gets a readable name and never throws.
+ */
 export function planName(tier: SubscriptionTierName): string {
-  return tier === "free"
-    ? t("account:onboarding.freePlan")
-    : catalogTier(tier satisfies CatalogTierId).name;
+  if (tier === "free") return t("account:onboarding.freePlan");
+  return (
+    SUBSCRIPTION_CATALOG.find((plan) => plan.id === tier)?.name ??
+    titleCase(tier)
+  );
 }
 
 /** "£12.99/month", "12,99 £/Monat". */
@@ -36,9 +48,11 @@ const FEATURE_NAMES = {
   trainer_clients: "account:plan.featureName.clients",
 } as const satisfies Record<EntitlementFeature, TextKey>;
 
-/** The name of something a plan can lock. */
+/** The name of something a plan can lock. The server can add to these too. */
 export function featureName(feature: EntitlementFeature): string {
-  return t(FEATURE_NAMES[feature]);
+  return Object.hasOwn(FEATURE_NAMES, feature)
+    ? t(FEATURE_NAMES[feature])
+    : titleCase(feature);
 }
 
 /** What the sync queue can hold, by the `entityType` it is stored under. */

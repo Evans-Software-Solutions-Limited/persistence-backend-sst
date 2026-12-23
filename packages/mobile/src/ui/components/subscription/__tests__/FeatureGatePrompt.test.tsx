@@ -1,4 +1,5 @@
 import { fireEvent, render, screen } from "@testing-library/react-native";
+import type { SubscriptionTierName } from "@/domain/models/subscription";
 import { FeatureGatePrompt } from "@/ui/components/subscription/FeatureGatePrompt";
 
 describe("FeatureGatePrompt", () => {
@@ -19,6 +20,22 @@ describe("FeatureGatePrompt", () => {
     expect(screen.getByText("Premium")).toBeTruthy();
     expect(screen.getByText("£14.99/month")).toBeTruthy();
     expect(screen.getByText("Upgrade to Premium")).toBeTruthy();
+  });
+
+  it("names plans this version of the app doesn't know", () => {
+    render(
+      <FeatureGatePrompt
+        feature="ai_workout"
+        featureDisplayName="AI Workouts"
+        currentTier={"basic" as SubscriptionTierName}
+        upgradeTo={"team_coach" as SubscriptionTierName}
+        upgradePriceMonthly={null}
+        onUpgrade={jest.fn()}
+      />,
+    );
+    expect(screen.getByText("Basic")).toBeTruthy();
+    expect(screen.getByText("Team Coach")).toBeTruthy();
+    expect(screen.getByText("Upgrade to Team Coach")).toBeTruthy();
   });
 
   it("fires onUpgrade when the upgrade CTA is tapped", () => {
