@@ -7,6 +7,7 @@ import { NEUTRAL_HEX } from "@/ui/components/foundation/tones";
 import { color } from "@/ui/theme/tokens";
 import type { FoodMacros } from "@/domain/services/foodView.service";
 import { MacroRing } from "./fuel/FoodViewPresenter";
+import { parseTypedNumber } from "@/shared/utils/typed-number";
 
 /**
  * <AiAmountEditorPresenter> — Brad, 15 Dec: what a Snap review row's
@@ -143,9 +144,9 @@ export function AiAmountEditorPresenter({
           <TextInput
             value={text}
             onChangeText={(t) => {
-              // Comma locales type "," for the point; a second point is a typo.
-              const clean = t.replace(/,/g, ".").replace(/[^0-9.]/g, "");
-              if ((clean.match(/\./g) ?? []).length > 1) return;
+              // A second decimal mark is a typo: ignore the keystroke.
+              const clean = t.replace(/[^0-9.,]/g, "");
+              if (/\d/.test(clean) && parseTypedNumber(clean) === null) return;
               onChangeText(clean);
             }}
             keyboardType="decimal-pad"

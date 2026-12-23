@@ -23,6 +23,7 @@ import {
 } from "@/domain/services/nutritionPlans.service";
 import type { PlanItemRowVM } from "@/ui/presenters/fuel/plans/PlanBuilderPresenter";
 import type { MacroShareVM } from "@/ui/presenters/fuel/plans/PlanItemAmountSheetPresenter";
+import { parseTypedNumber } from "@/shared/utils/typed-number";
 
 export const fmt = (n: number) => Math.round(n).toLocaleString("en-GB");
 
@@ -100,10 +101,8 @@ export function macrosAt(item: PlanItem, servings: number): PlanMacros {
 
 /** "1.5" / "1,5" / "" → a positive amount, or null. */
 export function parseAmount(text: string): number | null {
-  const t = text.trim().replace(",", ".");
-  if (t === "") return null;
-  const n = Number(t);
-  return Number.isFinite(n) && n > 0 ? n : null;
+  const n = parseTypedNumber(text);
+  return n !== null && n > 0 ? n : null;
 }
 
 export type ItemLookups = {

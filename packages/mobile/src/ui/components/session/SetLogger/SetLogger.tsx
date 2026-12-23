@@ -38,6 +38,10 @@ import {
   jumpDistanceToMeters,
   parseDurationInput,
 } from "@/shared/utils/activityUnits";
+import {
+  parseTypedInteger,
+  parseTypedNumber,
+} from "@/shared/utils/typed-number";
 
 /** Delivery of a set logged for someone else (PER-60 partner view). */
 export type SetSyncState = "saved" | "sending" | "notsent" | "none";
@@ -159,8 +163,8 @@ export function SetLogger(props: SetLoggerProps) {
   const handleRepsChange = (text: string) => {
     setReps(text);
     if (text === "") return props.onChange({ reps: null });
-    const n = Number.parseInt(text, 10);
-    if (!Number.isNaN(n)) props.onChange({ reps: n });
+    const n = parseTypedInteger(text);
+    if (n !== null) props.onChange({ reps: n });
   };
 
   const handleWeightChange = (text: string) => {
@@ -183,11 +187,8 @@ export function SetLogger(props: SetLoggerProps) {
   const handleDistanceChange = (text: string) => {
     setDistance(text);
     if (text === "") return props.onChange({ distanceMeters: null });
-    if (!/^(?:\d+(?:\.\d*)?|\.\d+)$/.test(text)) {
-      return props.onChange({ distanceMeters: null });
-    }
-    const value = Number(text);
-    if (!Number.isFinite(value))
+    const value = parseTypedNumber(text);
+    if (value === null || value < 0)
       return props.onChange({ distanceMeters: null });
     props.onChange({
       distanceMeters:

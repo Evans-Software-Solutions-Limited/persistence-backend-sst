@@ -9,6 +9,8 @@
  * the imperial (`lb` / `ftin`) branch converts + relabels.
  */
 
+import { parseTypedNumber } from "./typed-number";
+
 export type WeightUnit = "kg" | "lb";
 export type HeightUnit = "cm" | "ftin";
 
@@ -59,9 +61,8 @@ export function exceedsSetWeightMax(kg: number): boolean {
 }
 
 export function weightInputToKg(text: string, unit: WeightUnit): number | null {
-  if (text.trim() === "") return null;
-  const n = Number.parseFloat(text);
-  if (Number.isNaN(n)) return null;
+  const n = parseTypedNumber(text);
+  if (n === null) return null;
   return unit === "lb" ? Math.round(lbToKg(n) * 1000) / 1000 : n;
 }
 

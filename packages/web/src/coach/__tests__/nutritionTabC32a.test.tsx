@@ -259,7 +259,7 @@ describe("the targets form", () => {
     );
     expect(
       toTargetNumbers({
-        dailyKcal: " 2500 ",
+        dailyKcal: " 2,500 ",
         proteinG: "180",
         carbsG: "300",
         fatG: "70",

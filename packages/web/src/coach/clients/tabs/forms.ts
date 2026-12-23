@@ -2,6 +2,7 @@ import { Type } from "@sinclair/typebox";
 import { schemaResolver, trimmed, type ServerFieldMap } from "@/lib/form";
 import { HABIT_CHOICES } from "./lib";
 import type { MeasurementInput } from "./types";
+import { parseTypedNumber } from "@/lib/typedNumber";
 
 /**
  * PER-218: the Body, Habits and Notes forms (react-hook-form + TypeBox, like
@@ -32,7 +33,9 @@ export const EMPTY_MEASUREMENT: MeasurementFormValues = Object.fromEntries(
   MEASUREMENT_FIELDS.map((f) => [f.name, ""]),
 ) as MeasurementFormValues;
 
-const parse = (v: string) => (v.trim() === "" ? null : Number(v.trim()));
+/** Blank → null; text that isn't a number → NaN, which the checks refuse. */
+const parse = (v: string) =>
+  v.trim() === "" ? null : (parseTypedNumber(v) ?? Number.NaN);
 
 function checkMeasurement(
   values: MeasurementFormValues,

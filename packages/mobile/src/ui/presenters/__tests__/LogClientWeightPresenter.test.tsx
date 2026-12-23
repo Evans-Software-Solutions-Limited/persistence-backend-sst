@@ -46,6 +46,20 @@ describe("LogClientWeightPresenter", () => {
     });
   });
 
+  it("saves a comma decimal for weight and body fat (PER-246)", () => {
+    const { props, getByTestId } = render();
+    fireEvent.changeText(getByTestId("log-client-weight-input"), "82,5");
+    fireEvent.changeText(getByTestId("log-client-bodyfat-input"), "18,");
+    expect(getByTestId("log-client-bodyfat-input").props.value).toBe("18,");
+    fireEvent.changeText(getByTestId("log-client-bodyfat-input"), "18,5");
+    expect(getByTestId("log-client-bodyfat-input").props.value).toBe("18,5");
+    fireEvent.press(getByTestId("log-client-weight-save"));
+    expect(props.onSave).toHaveBeenCalledWith({
+      weightKg: 82.5,
+      bodyFatPercentage: 18.5,
+    });
+  });
+
   it("steps the weight up and down", () => {
     const { props, getByTestId, getByLabelText } = render();
     fireEvent.press(getByLabelText("Increase weight"));

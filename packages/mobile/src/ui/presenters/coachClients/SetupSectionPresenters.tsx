@@ -60,6 +60,7 @@ import {
   SavesHint,
   UpdatedElsewhere,
 } from "./kit";
+import { useNumberText } from "@/ui/hooks/useNumberText";
 
 /**
  * C11l–r — one page per set-up section. "Set up" (back) saves, Cancel drops
@@ -599,10 +600,26 @@ const MACROS = [
   ["fatG", "Fat"],
 ] as const;
 
-function numOrNull(raw: string): number | null {
-  if (raw.trim() === "") return null;
-  const n = Number(raw);
-  return Number.isFinite(n) ? n : null;
+/** One target: keeps what's typed, so a decimal mark survives the keystroke. */
+function TargetInput(p: {
+  value: unknown;
+  onChange: (value: number | null) => void;
+  accessibilityLabel: string;
+  testID: string;
+}) {
+  const field = useNumberText(
+    typeof p.value === "number" ? p.value : null,
+    p.onChange,
+  );
+  return (
+    <FieldInput
+      value={field.text}
+      onChangeText={field.onChangeText}
+      accessibilityLabel={p.accessibilityLabel}
+      keyboardType="numeric"
+      testID={p.testID}
+    />
+  );
 }
 
 export function TargetsBody(p: BodyBase) {
@@ -610,16 +627,14 @@ export function TargetsBody(p: BodyBase) {
   const numbers = targetNumbers(p.items[0]);
   const [editing, setEditing] = useState(!numbers);
   const config = p.items[0]?.config ?? {};
-  const set = (key: string, raw: string) =>
+  const set = (key: string, value: number | null) =>
     p.onChange([
       {
         refId: null,
         sortOrder: 0,
-        config: { ...config, [key]: numOrNull(raw) },
+        config: { ...config, [key]: value },
       },
     ]);
-  const value = (key: string) =>
-    typeof config[key] === "number" ? String(config[key]) : "";
   return (
     <View testID="targets">
       <SegRow
@@ -643,22 +658,20 @@ export function TargetsBody(p: BodyBase) {
           <View flexDirection="row" flexWrap="wrap" gap={12} marginTop={6}>
             <View width="47%">
               <FieldLabel>kcal a day</FieldLabel>
-              <FieldInput
-                value={value("dailyKcal")}
-                onChangeText={(v) => set("dailyKcal", v)}
+              <TargetInput
+                value={config.dailyKcal}
+                onChange={(v) => set("dailyKcal", v)}
                 accessibilityLabel="Calories a day"
-                keyboardType="numeric"
                 testID="targets-kcal"
               />
             </View>
             {MACROS.map(([key, label]) => (
               <View key={key} width="47%">
                 <FieldLabel>{`${label}, g`}</FieldLabel>
-                <FieldInput
-                  value={value(key)}
-                  onChangeText={(v) => set(key, v)}
+                <TargetInput
+                  value={config[key]}
+                  onChange={(v) => set(key, v)}
                   accessibilityLabel={`${label} in grams`}
-                  keyboardType="numeric"
                   testID={`targets-${key}`}
                 />
               </View>

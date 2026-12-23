@@ -501,7 +501,7 @@ describe("C11l–r section pages", () => {
     await waitFor(() => expect(view.getByTestId("section-error")).toBeTruthy());
     expect(mockRouter.back).not.toHaveBeenCalled();
     fireEvent.changeText(view.getByTestId("targets-proteinG"), "160");
-    fireEvent.changeText(view.getByTestId("targets-kcal"), "2200");
+    fireEvent.changeText(view.getByTestId("targets-kcal"), "2,200");
     fireEvent.press(view.getByTestId("section-back"));
     await waitFor(() => expect(mockRouter.back).toHaveBeenCalled());
     expect(sent(h)[0]!.items[0]!.config).toEqual({

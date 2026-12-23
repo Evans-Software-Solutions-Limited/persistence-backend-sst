@@ -50,6 +50,18 @@ describe("WeighInSheetPresenter", () => {
     });
   });
 
+  it("saves a comma decimal for weight and body fat (PER-246)", () => {
+    const { getByTestId, getByText, onSave } = render();
+    fireEvent.changeText(getByTestId("weigh-in-input"), "82,5");
+    fireEvent.changeText(getByTestId("weigh-in-bodyfat-input"), "18,");
+    fireEvent.changeText(getByTestId("weigh-in-bodyfat-input"), "18,5");
+    expect(getByTestId("weigh-in-bodyfat-input").props.value).toBe("18,5");
+    fireEvent.press(getByText(/^Log 82.5 kg/));
+    expect(onSave).toHaveBeenCalledWith(
+      expect.objectContaining({ weightKg: 82.5, bodyFatPercentage: 18.5 }),
+    );
+  });
+
   it("logs body fat without fabricating a weight from the hidden default", () => {
     const { getByTestId, queryByTestId, onSave } = render({
       context: "bodyFat",

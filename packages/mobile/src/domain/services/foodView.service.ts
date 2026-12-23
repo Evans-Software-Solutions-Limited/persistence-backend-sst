@@ -1,5 +1,6 @@
 import type { Food, NutritionEntry } from "@/domain/models/nutrition";
 import { foodOwnServing, isPer100Unit } from "./nutrition.service";
+import { parseTypedNumber } from "@/shared/utils/typed-number";
 
 /**
  * The N3 food view (PER-173): one view for every food (Brad, 26 Oct), opened
@@ -215,10 +216,8 @@ export function initialPortion(
 
 /** The typed amount as a number: "1,25" → 1.25; empty or not a number → null. */
 export function parseAmount(text: string): number | null {
-  const t = text.trim().replace(",", ".");
-  if (t === "" || !/^\d*\.?\d*$/.test(t) || t === ".") return null;
-  const n = Number(t);
-  return Number.isFinite(n) ? n : null;
+  const n = parseTypedNumber(text);
+  return n !== null && n >= 0 ? n : null;
 }
 
 /** An amount as the field shows it: 1 → "1", 1.25 → "1.25". */

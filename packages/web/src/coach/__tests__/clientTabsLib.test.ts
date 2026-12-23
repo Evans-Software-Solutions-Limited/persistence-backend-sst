@@ -288,8 +288,9 @@ describe("forms", () => {
         ...EMPTY_MEASUREMENT,
         weightKg: "82.5",
         hipsCm: " 98 ",
+        waistCm: "80,5",
       }),
-    ).toEqual({ weightKg: 82.5, hipsCm: 98 });
+    ).toEqual({ weightKg: 82.5, hipsCm: 98, waistCm: 80.5 });
   });
 
   it("a measurement out of range or not a number is refused", async () => {

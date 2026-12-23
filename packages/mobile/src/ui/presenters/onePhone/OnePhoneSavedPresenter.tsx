@@ -44,7 +44,9 @@ function statusOf(
   switch (shownStatus(partner, now)) {
     case "unsent":
       return {
-        line: offline ? "Will send when you’re back online" : undefined,
+        line: offline
+          ? "Will send when you’re back online"
+          : "We’ll keep trying. It’s saved on this phone until then.",
         chip: "Not sent",
         tone: "amber",
       };

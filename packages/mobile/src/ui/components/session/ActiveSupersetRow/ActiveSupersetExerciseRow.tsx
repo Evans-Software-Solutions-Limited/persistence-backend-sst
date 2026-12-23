@@ -36,6 +36,7 @@ import {
   weightToInputText,
   type WeightUnit,
 } from "@/shared/utils";
+import { parseTypedInteger } from "@/shared/utils/typed-number";
 
 export type ActiveSupersetExerciseRowProps = {
   exerciseName: string;
@@ -102,8 +103,8 @@ export function ActiveSupersetExerciseRow({
       onUpdateSet({ reps: null });
       return;
     }
-    const parsed = Number.parseInt(text, 10);
-    if (!Number.isNaN(parsed)) onUpdateSet({ reps: parsed });
+    const parsed = parseTypedInteger(text);
+    if (parsed !== null) onUpdateSet({ reps: parsed });
   };
 
   const handleWeightChange = (text: string) => {

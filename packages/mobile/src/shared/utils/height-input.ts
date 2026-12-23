@@ -1,11 +1,11 @@
+import { parseTypedNumber } from "./typed-number";
+
 /** Entry formats only; profiles continue to store centimetres. */
 export type HeightInputFormat = "cm" | "mcm" | "in" | "ftin";
 export type HeightInputParts = { value: string; inches: string };
 const number = (text: string): number | null => {
-  const trimmed = text.trim().replace(",", ".");
-  if (!/^\d+(?:\.\d*)?$/.test(trimmed)) return null;
-  const value = Number(trimmed);
-  return Number.isFinite(value) ? value : null;
+  const value = parseTypedNumber(text);
+  return value !== null && value >= 0 ? value : null;
 };
 export function parseHeightInput(
   parts: HeightInputParts,

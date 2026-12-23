@@ -13,6 +13,7 @@ import {
 import { isIsoDateString } from "@/shared/utils/date";
 import { useAdapters } from "./useAdapters";
 import { useAuth } from "./useAuth";
+import { parseTypedNumber } from "@/shared/utils/typed-number";
 
 export type FuelProfileField = "age" | "gender" | "height" | "weight";
 type Profile = Pick<
@@ -136,8 +137,8 @@ export function useFuelProfileEditor(
       const heightUnit = format === "in" || format === "ftin" ? "ftin" : "cm";
       if (heightUnit !== current.heightUnit) patch.heightUnit = heightUnit;
     } else {
-      const number = Number(value);
-      if (!value || !Number.isFinite(number) || number <= 0)
+      const number = parseTypedNumber(value);
+      if (number === null || number <= 0)
         return reject("Enter a valid positive number.");
       nextWeight = current.weightUnit === "lb" ? number * KG_PER_LB : number;
     }

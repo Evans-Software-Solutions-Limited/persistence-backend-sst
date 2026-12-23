@@ -337,10 +337,14 @@ describe("FormEditor edges", () => {
       target: { value: "" },
     });
     expect(onChange.mock.calls[0]![1].min).toBeUndefined();
+    fireEvent.change(screen.getByLabelText("Highest, optional"), {
+      target: { value: "82,5" },
+    });
+    expect(onChange.mock.calls[1]![1].max).toBe(82.5);
     fireEvent.change(screen.getByLabelText("Filled for them"), {
       target: { value: "" },
     });
-    expect(onChange.mock.calls[1]![1].prefill).toBeUndefined();
+    expect(onChange.mock.calls[2]![1].prefill).toBeUndefined();
     cleanup();
     editor({
       questions: [
@@ -349,7 +353,7 @@ describe("FormEditor edges", () => {
       onChange,
     });
     fireEvent.click(screen.getByRole("button", { name: "+ Add option" }));
-    expect(onChange.mock.calls[2]![1].options).toEqual(["Option 1"]);
+    expect(onChange.mock.calls[3]![1].options).toEqual(["Option 1"]);
   });
 
   it("the list shows a problem in place of the type line", () => {

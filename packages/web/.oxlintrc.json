@@ -4,6 +4,12 @@
     "typeAware": true
   },
   "plugins": ["typescript", "react"],
+  "jsPlugins": [
+    {
+      "name": "copy",
+      "specifier": "../i18n/lint/no-hard-coded-copy.js"
+    }
+  ],
   "categories": {
     "correctness": "off"
   },
@@ -48,6 +54,13 @@
     ]
   },
   "overrides": [
+    {
+      "files": ["src/**/*.{ts,tsx}"],
+      "excludeFiles": ["**/__tests__/**", "src/test-utils.tsx"],
+      "rules": {
+        "copy/no-hard-coded-copy": "error"
+      }
+    },
     {
       "files": ["**/*.{ts,tsx}"],
       "rules": {

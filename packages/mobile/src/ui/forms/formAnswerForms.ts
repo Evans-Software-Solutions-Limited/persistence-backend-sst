@@ -13,6 +13,7 @@ import {
   PROGRESS_PHOTO_POSES,
   type PendingProgressPhoto,
 } from "@/domain/models/progressPhotos";
+import { parseTypedNumber } from "@/shared/utils/typed-number";
 
 /**
  * PER-130 (C4f): an athlete filling in a coach's form, as a react-hook-form
@@ -116,11 +117,10 @@ export function prepareAnswer(
       return text === "" ? undefined : text;
     }
     case "number": {
-      const text = typeof raw === "string" ? raw.trim().replace(",", ".") : "";
       if (typeof raw === "number") return raw;
+      const text = typeof raw === "string" ? raw.trim() : "";
       if (text === "") return undefined;
-      const n = Number(text);
-      return Number.isFinite(n) ? n : text;
+      return parseTypedNumber(text) ?? text;
     }
     case "scale":
       return typeof raw === "number" ? raw : undefined;

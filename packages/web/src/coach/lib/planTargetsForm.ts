@@ -2,6 +2,7 @@ import { CLIENT_SETUP_LIMITS } from "@persistence/form-limits";
 import { Type } from "@sinclair/typebox";
 import { schemaResolver, type ServerFieldMap } from "@/lib/form";
 import type { TargetNumbers } from "./mealPlans";
+import { parseTypedNumber } from "@/lib/typedNumber";
 
 /**
  * PER-205 (C3.2a): "Edit targets" for a plan and the "Days without a plan"
@@ -40,8 +41,7 @@ export const targetFormSchema = Type.Object({
 
 /** Text → number; blank or not a number reads as NaN, which the schema refuses. */
 function num(text: string): number {
-  const t = text.trim();
-  return t === "" ? Number.NaN : Number(t);
+  return parseTypedNumber(text) ?? Number.NaN;
 }
 
 export function toTargetNumbers(v: TargetFormValues): TargetNumbers {

@@ -30,6 +30,7 @@ import {
   StatusPill,
   ToggleRow,
 } from "./kit";
+import { useNumberText } from "@/ui/hooks/useNumberText";
 
 /**
  * C10b on iPhone: the same fields as the web editor, one column. The
@@ -363,21 +364,19 @@ function QuestionItem({
             <View flexDirection="row" gap={8}>
               <View flex={1}>
                 <FieldLabel>Lowest</FieldLabel>
-                <FieldInput
-                  value={q.min === undefined ? "" : String(q.min)}
-                  onChangeText={(v) => set({ min: numberOrUndefined(v) })}
+                <LimitInput
+                  value={q.min}
+                  onChange={(min) => set({ min })}
                   accessibilityLabel="Lowest"
-                  keyboardType="numbers-and-punctuation"
                   testID={`${id}-min`}
                 />
               </View>
               <View flex={1}>
                 <FieldLabel>Highest</FieldLabel>
-                <FieldInput
-                  value={q.max === undefined ? "" : String(q.max)}
-                  onChangeText={(v) => set({ max: numberOrUndefined(v) })}
+                <LimitInput
+                  value={q.max}
+                  onChange={(max) => set({ max })}
                   accessibilityLabel="Highest"
-                  keyboardType="numbers-and-punctuation"
                   testID={`${id}-max`}
                 />
               </View>
@@ -487,9 +486,23 @@ function QuestionItem({
   );
 }
 
-function numberOrUndefined(v: string): number | undefined {
-  const t = v.trim();
-  if (t === "" || t === "-") return undefined;
-  const n = Number(t);
-  return Number.isFinite(n) ? n : undefined;
+/** A number question's lowest or highest answer; blank is no limit. */
+function LimitInput(p: {
+  value: number | undefined;
+  onChange: (value: number | undefined) => void;
+  accessibilityLabel: string;
+  testID: string;
+}) {
+  const field = useNumberText(p.value ?? null, (v) =>
+    p.onChange(v ?? undefined),
+  );
+  return (
+    <FieldInput
+      value={field.text}
+      onChangeText={field.onChangeText}
+      accessibilityLabel={p.accessibilityLabel}
+      keyboardType="numbers-and-punctuation"
+      testID={p.testID}
+    />
+  );
 }

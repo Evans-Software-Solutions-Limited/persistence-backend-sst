@@ -95,6 +95,14 @@ describe("RecipeCreatePresenter", () => {
     expect(getByTestId("recipe-create-instructions")).toBeTruthy();
   });
 
+  it("reads 1,000 servings as a thousand, not one (PER-246)", () => {
+    const { getByTestId, props } = render();
+    fireEvent.changeText(getByTestId("recipe-create-servings"), "2,5");
+    expect(props.onServingsChange).toHaveBeenLastCalledWith(2.5);
+    fireEvent.changeText(getByTestId("recipe-create-servings"), "1,000");
+    expect(props.onServingsChange).toHaveBeenLastCalledWith(1000);
+  });
+
   it("fires onNameChange when typing the name", () => {
     const { getByTestId, props } = render();
     fireEvent.changeText(getByTestId("recipe-create-name"), "Sunday roast");

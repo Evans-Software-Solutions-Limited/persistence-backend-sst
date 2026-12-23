@@ -1,4 +1,5 @@
 import Elysia, { t } from "elysia";
+import { SUPPORTED_LANGUAGES } from "@persistence/i18n";
 import { ProfileService } from "../../repositories/profileService";
 import { SUPPORTED_LOCALES } from "../../nutrition/mealprint/preferences/vocabulary";
 import {
@@ -79,6 +80,7 @@ export const profilesUpdateHandler = new Elysia()
       // PER-246: the food market for search and Mealprint, not the language.
       if (body.nutritionMarket !== undefined)
         updateData.nutritionMarket = body.nutritionMarket;
+      if (body.language !== undefined) updateData.language = body.language;
       if (body.isProfilePublic !== undefined)
         updateData.isProfilePublic = body.isProfilePublic;
       if (body.showTemplateWorkouts !== undefined)
@@ -133,6 +135,9 @@ export const profilesUpdateHandler = new Elysia()
         heightUnit: t.Optional(t.Union([t.Literal("cm"), t.Literal("ftin")])),
         nutritionMarket: t.Optional(
           t.Union(SUPPORTED_LOCALES.map((l) => t.Literal(l))),
+        ),
+        language: t.Optional(
+          t.Union(SUPPORTED_LANGUAGES.map((l) => t.Literal(l))),
         ),
         isProfilePublic: t.Optional(t.Boolean()),
         showTemplateWorkouts: t.Optional(t.Boolean()),

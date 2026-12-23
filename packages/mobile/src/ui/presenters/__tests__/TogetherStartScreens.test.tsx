@@ -54,12 +54,17 @@ it("Pick a workout lists today's programme first, then your workouts, and select
   expect(p.onBack).toHaveBeenCalled();
   r.rerender(<TogetherPickWorkoutPresenter {...p} today={[]} others={[]} />);
   expect(r.queryByText("Today in your programme")).toBeNull();
+  expect(r.queryByRole("progressbar")).toBeNull();
   fireEvent.press(r.getByText("Create a workout"));
   expect(p.onCreate).toHaveBeenCalled();
   r.rerender(
     <TogetherPickWorkoutPresenter {...p} today={[]} others={[]} loading />,
   );
-  expect(r.getByText("Loading your workouts…")).toBeTruthy();
+  // The P loader, named for screen readers, with no text of its own.
+  expect(
+    r.getByRole("progressbar", { name: "Loading your workouts" }),
+  ).toBeTruthy();
+  expect(r.queryByText(/Loading|No workouts available/)).toBeNull();
   expect(r.queryByText("Create a workout")).toBeNull();
 });
 it("Start a shared session asks mode and audience once and starts the chosen workout", () => {
