@@ -1,3 +1,4 @@
+import { setCurrentLanguage } from "@persistence/i18n";
 import { act, renderHook } from "@testing-library/react-native";
 import { InMemoryStorageAdapter } from "@/adapters/storage/__tests__/in-memory-storage.adapter";
 import { useFuelProfileEditor } from "../useFuelProfileEditor";
@@ -260,4 +261,18 @@ it("keeps an invalid draft editable rather than switching to an old height", () 
   });
   expect(result.current.editor?.error).toMatch(/valid height/);
   expect(mockStorage.getUncompletedMutations()).toHaveLength(0);
+});
+
+it("in German, saving an untouched weight keeps its decimals (PER-246)", async () => {
+  setCurrentLanguage("de");
+  try {
+    const { result } = renderHook(() => useFuelProfileEditor(profile, 81.125));
+    act(() => result.current.open("weight"));
+    expect(result.current.editor?.value).toBe("81,125");
+    await act(async () => result.current.save());
+    expect(result.current.editor).toBeNull();
+    expect(result.current.weightKg).toBe(81.125);
+  } finally {
+    setCurrentLanguage("en");
+  }
 });

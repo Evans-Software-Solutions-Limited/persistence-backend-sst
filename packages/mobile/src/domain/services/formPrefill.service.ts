@@ -199,14 +199,15 @@ export function filledInValues(
 }
 
 /**
- * True while a field still holds the number that was filled in. It compares
- * numbers: a draft saved in English has "82.4" where German fills in "82,4".
+ * True while a field still holds the text that was filled in, or that number
+ * as the language on screen writes it: English fills in "82.4", and the field
+ * has "82,4" once the app is in German. A retyped "82.40" is a new answer.
  */
 function isKept(current: unknown, filled: string): boolean {
   if (current === filled) return true;
   if (typeof current !== "string") return false;
-  const n = parseTypedNumber(current);
-  return n !== null && n === parseTypedNumber(filled);
+  const n = parseTypedNumber(filled);
+  return n !== null && current === plainNumber(n);
 }
 
 /**

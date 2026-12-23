@@ -210,6 +210,20 @@ describe("Filled for you, when the language changes", () => {
     });
   });
 
+  it("a retyped weight is a new answer, as before", async () => {
+    const storage = phone();
+    const view = await open(storage);
+    fireEvent.changeText(
+      view.getByTestId("form-fill-answer-1-number"),
+      "82.40",
+    );
+    await act(async () => {});
+    expect(view.queryByTestId("form-fill-prefill-note-1")).toBeNull();
+    fireEvent.press(view.getByTestId("form-fill-send"));
+    await act(async () => {});
+    expect((await sent(storage)).prefilled).toEqual(["sessions"]);
+  });
+
   it("fills in with a comma in German, and sends the same number", async () => {
     setCurrentLanguage("de");
     const storage = phone();

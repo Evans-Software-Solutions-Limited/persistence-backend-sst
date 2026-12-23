@@ -13,6 +13,7 @@ import {
   type MealEditRowVM,
 } from "@/ui/presenters/fuel/MealEditPresenter";
 import { LibraryEditGatePresenter } from "@/ui/presenters/fuel/LibraryEditGatePresenter";
+import { plainNumber } from "@/shared/utils";
 import { parseTypedNumber } from "@/shared/utils/typed-number";
 
 /**
@@ -94,7 +95,7 @@ export function MealEditForm({ meal }: { meal: Meal }) {
       .slice()
       .sort((a, b) => a.sortOrder - b.sortOrder)
       .flatMap((item): Row[] => {
-        const servingsText = String(item.servings);
+        const servingsText = plainNumber(item.servings);
         if (item.foodId) {
           return [
             {
