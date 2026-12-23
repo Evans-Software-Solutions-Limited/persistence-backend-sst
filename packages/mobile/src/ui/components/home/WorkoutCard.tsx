@@ -2,6 +2,8 @@ import React from "react";
 import { Pressable, Text, TouchableOpacity, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { color } from "@/ui/theme/tokens";
+import { referenceName } from "@/shared/utils";
+import { useT } from "@/ui/hooks/useT";
 
 /**
  * Workout-carousel card. Ported verbatim from
@@ -49,13 +51,18 @@ export function WorkoutCard({
   currentUserId,
   isDisabled = false,
 }: WorkoutCardProps) {
+  const t = useT();
   const formatDuration = (minutes: number) => {
-    if (minutes < 60) return `${minutes}m`;
+    if (minutes < 60)
+      return t("train:home.workoutCard.minutes", { number: minutes });
     const hours = Math.floor(minutes / 60);
     const remainingMinutes = minutes % 60;
     return remainingMinutes > 0
-      ? `${hours}h ${remainingMinutes}m`
-      : `${hours}h`;
+      ? t("train:home.workoutCard.hoursMinutes", {
+          hours,
+          minutes: remainingMinutes,
+        })
+      : t("train:home.workoutCard.hours", { number: hours });
   };
 
   const canManage =
@@ -93,7 +100,7 @@ export function WorkoutCard({
             style={[styles.cardTitle, isDisabled && styles.cardTitleDisabled]}
             numberOfLines={1}
           >
-            {workout.name ?? "Untitled workout"}
+            {workout.name ?? t("train:home.workoutCard.untitled")}
           </Text>
         </View>
         <TouchableOpacity
@@ -102,7 +109,7 @@ export function WorkoutCard({
           disabled={isDisabled}
           testID={`workout-card-${workout.id}-start`}
           accessibilityRole="button"
-          accessibilityLabel="Start workout"
+          accessibilityLabel={t("train:home.workoutCard.start")}
           hitSlop={8}
         >
           <Ionicons
@@ -132,11 +139,10 @@ export function WorkoutCard({
               ]}
             >
               <Text style={styles.assignedTagText}>
-                Assigned by:{" "}
                 {workout.assigned_by_type === "physio" ||
                 workout.assigned_by_type === "physiotherapist"
-                  ? "Physio"
-                  : "PT"}
+                  ? t("train:home.workoutCard.assignedPhysio")
+                  : t("train:home.workoutCard.assignedPt")}
               </Text>
             </View>
           ) : null}
@@ -152,7 +158,9 @@ export function WorkoutCard({
             <View style={styles.exerciseCountContainer}>
               <Ionicons name="list" size={16} color={color.$text2} />
               <Text style={styles.exerciseCountText}>
-                {workout.exercises.length} exercises
+                {t("train:home.workoutCard.exercises", {
+                  count: workout.exercises.length,
+                })}
               </Text>
             </View>
           ) : null}
@@ -165,7 +173,12 @@ export function WorkoutCard({
             {workout.targeted_muscles.slice(0, 3).map((muscle, index) => (
               <View key={muscle.id || index} style={styles.muscleBadge}>
                 <Text style={styles.muscleBadgeText}>
-                  {muscle.display_name || muscle.name || "Unknown"}
+                  {referenceName(
+                    "muscleGroup",
+                    muscle.display_name ||
+                      muscle.name ||
+                      t("train:home.workoutCard.unknown"),
+                  )}
                 </Text>
               </View>
             ))}
@@ -200,7 +213,7 @@ export function WorkoutCard({
                   isDisabled && styles.actionButtonTextDisabled,
                 ]}
               >
-                Edit
+                {t("train:home.workoutCard.edit")}
               </Text>
             </TouchableOpacity>
           ) : null}
@@ -224,7 +237,7 @@ export function WorkoutCard({
                   },
                 ]}
               >
-                Delete
+                {t("delete")}
               </Text>
             </TouchableOpacity>
           ) : null}

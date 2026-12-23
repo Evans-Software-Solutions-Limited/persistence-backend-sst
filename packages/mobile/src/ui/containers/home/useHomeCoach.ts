@@ -13,6 +13,7 @@ import {
 } from "@/ui/hooks/useCoachCalendar";
 import { useMyCoaches } from "@/ui/hooks/useMyCoaches";
 import { useCoachPlans } from "@/ui/hooks/useCoachPlans";
+import { useLanguage } from "@/ui/hooks/useT";
 
 export type HomeCoach = {
   sections: HomeCoachSection[];
@@ -49,20 +50,29 @@ export function useHomeCoach(input: {
   const answer = useAnswerCoachSession({ onLocalWrite: sessions.reload });
 
   const minute = Math.floor(Date.now() / 60_000);
-  const sections = useMemo(
-    () =>
-      coached
-        ? homeCoachSections({
-            coaches: list,
-            requests: forms.requests,
-            locals: forms.locals,
-            sessions: sessions.data?.sessions ?? [],
-            plans,
-            now: new Date(minute * 60_000),
-          })
-        : [],
-    [coached, list, forms.requests, forms.locals, sessions.data, plans, minute],
-  );
+  const language = useLanguage();
+  const sections = useMemo(() => {
+    void language; // The forms' due dates follow the language.
+    return coached
+      ? homeCoachSections({
+          coaches: list,
+          requests: forms.requests,
+          locals: forms.locals,
+          sessions: sessions.data?.sessions ?? [],
+          plans,
+          now: new Date(minute * 60_000),
+        })
+      : [];
+  }, [
+    coached,
+    list,
+    forms.requests,
+    forms.locals,
+    sessions.data,
+    plans,
+    minute,
+    language,
+  ]);
 
   const refreshForms = forms.refresh;
   const refreshSessions = sessions.refresh;

@@ -6,7 +6,9 @@ import {
   type PersonalRecord,
   unitForRecordType,
 } from "@/domain/models/record";
-import { weightInUnit, type WeightUnit } from "@/shared/utils";
+import { plainNumber, weightInUnit, type WeightUnit } from "@/shared/utils";
+import { t } from "@persistence/i18n";
+import { useLanguage } from "@/ui/hooks/useT";
 
 /**
  * <PRCarouselPresenter> — Home recent-PRs carousel (06-progress-goals,
@@ -26,11 +28,13 @@ export function relativeDate(iso: string, now: number = Date.now()): string {
   const then = new Date(iso).getTime();
   if (Number.isNaN(then)) return "";
   const days = Math.floor((now - then) / 86400000);
-  if (days <= 0) return "today";
-  if (days === 1) return "yesterday";
-  if (days < 7) return `${days} days ago`;
+  if (days <= 0) return t("train:records.today");
+  if (days === 1) return t("train:records.yesterday");
+  if (days < 7) return t("train:records.daysAgo", { number: days });
   const weeks = Math.floor(days / 7);
-  return weeks === 1 ? "1 week ago" : `${weeks} weeks ago`;
+  return weeks === 1
+    ? t("train:records.weekAgo")
+    : t("train:records.weeksAgo", { number: weeks });
 }
 
 export function PRCarouselPresenter({
@@ -38,6 +42,7 @@ export function PRCarouselPresenter({
   weightUnit = "kg",
   testID = "pr-carousel",
 }: PRCarouselProps) {
+  useLanguage(); // The cards' dates and numbers follow the language.
   return (
     <ScrollView
       horizontal
@@ -49,12 +54,16 @@ export function PRCarouselPresenter({
         <View key={pr.id}>
           <PRCard
             exerciseName={pr.exerciseName}
-            value={
+            value={plainNumber(
               isWeightRecordType(pr.recordType)
                 ? weightInUnit(pr.value, weightUnit)
-                : pr.value
+                : pr.value,
+            )}
+            unit={
+              pr.recordType === "max_reps"
+                ? t("train:records.reps")
+                : unitForRecordType(pr.recordType, weightUnit)
             }
-            unit={unitForRecordType(pr.recordType, weightUnit)}
             date={relativeDate(pr.achievedAt)}
           />
         </View>

@@ -23,6 +23,7 @@ import {
 import type { HabitCompletion } from "@/domain/models/habit-completion";
 import { deriveCollectionStreak } from "@/domain/services";
 import { preferredVolumeUnit } from "@/shared/utils";
+import { useT } from "@/ui/hooks/useT";
 
 /**
  * <HabitSetupContainer> — wires the habit-setup screen (18-habit-setup, Phase
@@ -71,6 +72,7 @@ export function HabitSetupContainer({
   onBack?: () => void;
   onSkip?: () => void;
 } = {}) {
+  const t = useT();
   const router = useRouter();
   const { storage } = useAdapters();
   const { session } = useAuth();
@@ -526,23 +528,21 @@ export function HabitSetupContainer({
       deferredChangesPending={hasDeferredChanges}
       title={
         onboarding
-          ? "Build your daily habits"
+          ? t("train:habits.setup.build")
           : isCoachView
             ? clientName
-              ? `${clientName}'s habits`
-              : "Client's habits"
+              ? t("train:habits.setup.clientNamed", { name: clientName })
+              : t("train:habits.setup.client")
             : undefined
       }
       intro={
         onboarding
-          ? "Set each target and how often you'll hit it. Your streak counts them all."
+          ? t("train:habits.setup.intro")
           : isCoachView
-            ? "Set each target and how often they'll hit it. Changes start next Monday."
+            ? t("train:habits.setup.coachIntro")
             : undefined
       }
-      coachSubtitle={
-        isCoachView ? "You're editing this client's habits" : undefined
-      }
+      coachSubtitle={isCoachView ? t("train:habits.setup.editing") : undefined}
       onBack={onBack}
       onToggle={onToggle}
       onTargetChange={onTargetChange}

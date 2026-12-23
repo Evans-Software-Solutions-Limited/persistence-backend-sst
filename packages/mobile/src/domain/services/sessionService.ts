@@ -10,6 +10,7 @@
  *       specs/milestones/M3-active-session/FRONTEND_BRIEF.md § Pure domain services
  */
 
+import { currentLanguage, t } from "@persistence/i18n";
 import {
   EXERCISE_CATEGORIES,
   type Exercise,
@@ -31,6 +32,16 @@ function exerciseCategory(
   value: string | undefined,
 ): ExerciseCategory | undefined {
   return EXERCISE_CATEGORIES.find((category) => category === value);
+}
+
+/** The saved name of a workout started empty: stored and sent in English. */
+export const QUICK_WORKOUT_NAME = "Quick Workout";
+
+/** A session's name as shown: the default above reads in the language. */
+export function sessionDisplayName(name: string): string {
+  return name === QUICK_WORKOUT_NAME && currentLanguage() !== "en"
+    ? t("train:session.quickWorkout")
+    : name;
 }
 
 /** Inputs the session-service can't derive (caller-supplied for testability). */
@@ -147,7 +158,7 @@ export function createEmptySession(
     userId: ctx.userId,
     workoutId: null,
     templateVariationKind: null,
-    name: "Quick Workout",
+    name: QUICK_WORKOUT_NAME,
     status: "in_progress",
     startedAt: ctx.now,
     completedAt: null,

@@ -20,6 +20,7 @@ import {
   type BodyHistoryMetric,
   type HistoryScreenView,
 } from "./history/historyViews";
+import { useT } from "@/ui/hooks/useT";
 
 export { prepareMetricHistory } from "./history/historyViews";
 
@@ -53,8 +54,16 @@ export function BodyHistoryPresenter({
   onRefresh,
   onLog = () => {},
 }: BodyHistoryPresenterProps) {
+  const t = useT();
   const insets = useSafeAreaInsets();
-  const title = metric === "weight" ? "Weight" : "Body Fat";
+  const title =
+    metric === "weight"
+      ? t("train:history.weightTitle")
+      : t("train:history.bodyFatTitle");
+  const metricName =
+    metric === "weight"
+      ? t("train:history.weightLower")
+      : t("train:history.bodyFatLower");
 
   return (
     <View flex={1} testID={`${metric}-history-screen`}>
@@ -71,7 +80,7 @@ export function BodyHistoryPresenter({
         ) : error && !hasEntries ? (
           <View flex={1} testID="body-history-error">
             <ErrorState
-              message={`Couldn't load your ${title.toLowerCase()} history.`}
+              message={t("train:history.loadError", { metric: metricName })}
               onRetry={onRefresh}
             />
           </View>
@@ -92,8 +101,10 @@ export function BodyHistoryPresenter({
 
             {!hasEntries ? (
               <EmptyState
-                title={`No ${title.toLowerCase()} measurements yet`}
-                description={`Log ${title.toLowerCase()} to start your trend.`}
+                title={t("train:history.emptyTitle", { metric: metricName })}
+                description={t("train:history.emptyBody", {
+                  metric: metricName,
+                })}
                 testID="body-history-empty"
               />
             ) : (
@@ -123,8 +134,9 @@ export function BodyHistoryPresenter({
                           pointerEvents="none"
                         >
                           <Text color="$text3" fontSize={12}>
-                            Nothing logged in the last{" "}
-                            {HISTORY_RANGE_LAST[range]}
+                            {t("train:history.nothingInRange", {
+                              span: HISTORY_RANGE_LAST[range],
+                            })}
                           </Text>
                         </View>
                       ) : null}
@@ -159,7 +171,9 @@ export function BodyHistoryPresenter({
               onPress={onLog}
               testID={`log-${metric}-button`}
             >
-              {metric === "weight" ? "Log weight" : "Log body fat"}
+              {metric === "weight"
+                ? t("train:history.logWeight")
+                : t("train:history.logBodyFat")}
             </Btn>
           </View>
         ) : null}

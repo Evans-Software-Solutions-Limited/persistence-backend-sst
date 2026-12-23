@@ -5,6 +5,7 @@
  * `request_closed` when the request is cancelled or missed for over 7 days,
  * 422 `invalid_answers` with `errors[].at` = question id.
  */
+import { setCurrentLanguage } from "@persistence/i18n";
 import { processSyncQueue } from "../sync.command";
 import {
   FORM_RESPONSE_ENTITY,
@@ -801,6 +802,27 @@ describe("sendFormNowCommand (photos need a connection)", () => {
     expect(api.submitFormResponseCalls[0]!.prefilled).toEqual(["note"]);
     // A failed send still keeps the record for the retry.
     expect(local("req-p")?.prefilled).toEqual({ q1: "" });
+  });
+
+  it("still knows a kept answer when the language changes during the upload (PER-246)", async () => {
+    setCurrentLanguage("de");
+    try {
+      const switching = sendDeps(async () => {
+        setCurrentLanguage("en");
+        return blob;
+      });
+      await sendFormNowCommand(
+        switching,
+        photoRequest,
+        { ...draft, q1: "82,4" },
+        photos,
+        toApi,
+        { q1: "82.4" },
+      );
+      expect(api.submitFormResponseCalls[0]!.prefilled).toEqual(["note"]);
+    } finally {
+      setCurrentLanguage("en");
+    }
   });
 
   it("a ready upload (replay) isn't put again", async () => {

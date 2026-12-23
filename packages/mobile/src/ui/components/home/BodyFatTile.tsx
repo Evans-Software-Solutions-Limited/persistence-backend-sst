@@ -2,6 +2,8 @@ import React from "react";
 import { StyleSheet, Text, View } from "react-native";
 import { color } from "@/ui/theme/tokens";
 import { SimpleLineGraph } from "./SimpleLineGraph";
+import { useT } from "@/ui/hooks/useT";
+import { fixedNumber } from "@/shared/utils";
 
 /**
  * Body-fat MyProgress tile. Ported verbatim from
@@ -14,12 +16,13 @@ interface BodyFatTileProps {
 }
 
 export function BodyFatTile({ currentValue, history }: BodyFatTileProps) {
+  const t = useT();
   const displayValue =
-    currentValue === null ? "—" : `${currentValue.toFixed(1)}%`;
+    currentValue === null ? "—" : `${fixedNumber(currentValue, 1)}%`;
 
   return (
     <View style={styles.container} testID="tile-body-fat">
-      <Text style={styles.title}>Body Fat</Text>
+      <Text style={styles.title}>{t("train:body.title")}</Text>
       <Text style={styles.value}>{displayValue}</Text>
       {history.length > 0 ? (
         <View style={styles.graphContainer}>

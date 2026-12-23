@@ -1,6 +1,8 @@
 import { Text, View } from "@tamagui/core";
 import { MultiRing } from "@/ui/components/foundation";
 import { toneHex } from "@/ui/components/foundation/tones";
+import { useT } from "@/ui/hooks/useT";
+import { displayLocale } from "@/shared/utils";
 
 /**
  * <TodayHeroPresenter> — Home's three rings (06-progress-goals STORY-001;
@@ -27,7 +29,7 @@ export type TodayHeroProps = {
 };
 
 const RING_SIZE = 112;
-const fmt = (n: number) => n.toLocaleString("en-US");
+const fmt = (n: number) => n.toLocaleString(displayLocale("en-US"));
 const percent = (pct: number) =>
   Math.round(Math.min(1, Math.max(0, pct)) * 100);
 
@@ -36,8 +38,12 @@ function LegendRow(p: {
   color: string;
   ring: RingDatumVM | null;
 }) {
+  const t = useT();
   const value = p.ring ? fmt(p.ring.current) : "--";
-  const goal = p.ring ? `/ ${fmt(p.ring.target)} ${p.ring.unit}` : "kcal";
+  // The server sends the unit in English; only "steps" differs in German.
+  const unit =
+    p.ring?.unit === "steps" ? t("train:goals.ring.steps") : p.ring?.unit;
+  const goal = p.ring ? `/ ${fmt(p.ring.target)} ${unit}` : "kcal";
   const pct = `${percent(p.ring?.pct ?? 0)}%`;
   return (
     <View
@@ -97,6 +103,7 @@ export function TodayHeroPresenter({
   rings,
   testID = "today-hero",
 }: TodayHeroProps) {
+  const t = useT();
   const fuel = rings.fuel === "gated" ? null : rings.fuel;
   // Worked out here rather than read from the server's `rings.todayPct`, so
   // the centre follows the HealthKit overlay. Fuel counts only once it's on.
@@ -109,7 +116,7 @@ export function TodayHeroPresenter({
         size={RING_SIZE}
         stroke={8}
         glow={false}
-        accessibilityLabel={`${today}% of goals`}
+        accessibilityLabel={t("train:goals.ring.label", { percent: today })}
         rings={[
           { pct: rings.move.pct, color: toneHex("primary").base },
           { pct: rings.train.pct, color: toneHex("ember").base },
@@ -138,22 +145,26 @@ export function TodayHeroPresenter({
             letterSpacing={0.2}
             color="$text3"
           >
-            OF GOALS
+            {t("train:goals.ring.ofGoals")}
           </Text>
         </View>
       </MultiRing>
       <View flex={1} gap={9}>
         <LegendRow
-          label="MOVE"
+          label={t("train:goals.ring.move")}
           color={toneHex("primary").base}
           ring={rings.move}
         />
         <LegendRow
-          label="TRAIN"
+          label={t("train:goals.ring.train")}
           color={toneHex("ember").base}
           ring={rings.train}
         />
-        <LegendRow label="FUEL" color={toneHex("gold").base} ring={fuel} />
+        <LegendRow
+          label={t("train:goals.ring.fuel")}
+          color={toneHex("gold").base}
+          ring={fuel}
+        />
       </View>
     </View>
   );

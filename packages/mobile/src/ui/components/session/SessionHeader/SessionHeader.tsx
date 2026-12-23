@@ -23,6 +23,8 @@ import {
 } from "@/ui/components/foundation/HeaderBar";
 import { styles } from "./styles";
 import { IconTimer } from "@/ui/components/icons";
+import { useT } from "@/ui/hooks/useT";
+import { sessionDisplayName } from "@/domain/services/sessionService";
 import { color } from "@/ui/theme/tokens";
 
 export type SessionHeaderProps = {
@@ -49,6 +51,7 @@ const formatDuration = (seconds: number): string => {
 };
 
 export function SessionHeader(props: SessionHeaderProps) {
+  const t = useT();
   const clock = props.clock ?? (() => Date.now());
   const startedAtMs = Date.parse(props.startedAt);
   const computeElapsed = () =>
@@ -71,7 +74,7 @@ export function SessionHeader(props: SessionHeaderProps) {
         <HeaderBackButton
           kind="minimise"
           onPress={props.onMinimize}
-          label="Minimise workout"
+          label={t("train:session.header.minimise")}
           testID="session-minimize"
         />
       }
@@ -82,7 +85,7 @@ export function SessionHeader(props: SessionHeaderProps) {
             numberOfLines={1}
             maxFontSizeMultiplier={HEADER_MAX_FONT_SCALE}
           >
-            {props.sessionName}
+            {sessionDisplayName(props.sessionName)}
           </Text>
           <View style={styles.timerSection}>
             <IconTimer size={11} color={color.$primary} />
@@ -98,10 +101,10 @@ export function SessionHeader(props: SessionHeaderProps) {
       }
       trailing={
         <HeaderTextButton
-          label="End"
+          label={t("train:session.header.end")}
           tone="quiet"
           onPress={props.onEnd}
-          accessibilityLabel="End workout"
+          accessibilityLabel={t("train:session.header.endWorkout")}
           testID="session-end"
         />
       }

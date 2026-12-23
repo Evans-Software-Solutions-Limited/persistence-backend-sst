@@ -54,6 +54,7 @@ import {
   Strip,
   type LiftRowData,
 } from "./you/youKit";
+import { useT } from "@/ui/hooks/useT";
 
 /**
  * <YouPresenter> — the athlete You page, canvas Y1 → Y1b → Y1c as one
@@ -163,14 +164,15 @@ export type YouPresenterProps = {
 };
 
 export function YouPresenter(p: YouPresenterProps) {
+  const t = useT();
   const shell = (children: ReactNode) => (
     <ScreenShell
       template="tab"
-      title="You"
+      title={t("tabs.you")}
       actions={
         <HeaderIconButton
           icon={IconSettings}
-          label="Settings"
+          label={t("train:you.settings")}
           onPress={p.onOpenSettings}
           testID="you-settings"
         />
@@ -196,10 +198,7 @@ export function YouPresenter(p: YouPresenterProps) {
   if (p.error && !p.hasData) {
     return shell(
       <View flex={1} testID="you-error-state">
-        <ErrorState
-          message="Couldn't load your progress."
-          onRetry={p.onRefresh}
-        />
+        <ErrorState message={t("train:you.loadError")} onRetry={p.onRefresh} />
       </View>,
     );
   }
@@ -227,9 +226,12 @@ export function YouPresenter(p: YouPresenterProps) {
       )}
 
       <SectionHead
-        title="Badges"
+        title={t("train:you.badgesTitle")}
         link={{
-          label: `${earned} of ${p.badges.length} · See all`,
+          label: t("train:you.badgesLink", {
+            earned,
+            total: p.badges.length,
+          }),
           onPress: p.onOpenBadges,
           testID: "you-badges-all",
         }}
@@ -244,34 +246,37 @@ export function YouPresenter(p: YouPresenterProps) {
         <RecentPRsSection
           prs={p.recentPRs}
           weightUnit={p.weightUnit}
-          linkLabel="PR history"
+          linkLabel={t("train:you.prHistory")}
           onOpenAll={p.onOpenPRHistory}
           testID="you-prs"
         />
       </View>
 
-      <SectionHead title="Muscles · last 7 days" />
+      <SectionHead title={t("train:you.musclesTitle")} />
       <Muscles muscles={p.muscles} />
 
-      <SectionHead title="Last 7 days" />
+      <SectionHead title={t("train:you.last7")} />
       <Strip
         testID="you-last7"
         items={[
-          { value: p.lastSevenDays.workouts, label: "Workouts" },
-          { value: p.lastSevenDays.volume, label: "Volume" },
-          { value: p.lastSevenDays.time, label: "Time" },
+          {
+            value: p.lastSevenDays.workouts,
+            label: t("train:you.strip.workouts"),
+          },
+          { value: p.lastSevenDays.volume, label: t("train:you.strip.volume") },
+          { value: p.lastSevenDays.time, label: t("train:you.strip.time") },
         ]}
       />
 
       <View flexDirection="row" gap={8} marginTop={12}>
         <LineTile
-          label="Weight"
+          label={t("train:you.tileWeight")}
           tile={p.weight}
           onPress={p.onOpenWeight}
           testID="you-weight"
         />
         <LineTile
-          label="Body fat"
+          label={t("train:you.tileBodyFat")}
           tile={p.bodyFat}
           onPress={p.onOpenBodyFat}
           testID="you-bodyfat"
@@ -283,8 +288,8 @@ export function YouPresenter(p: YouPresenterProps) {
         <NavRow
           borderTop
           leading={<IconCalendar size={20} color={color.$primary} />}
-          title="History"
-          subtitle="Every day you logged: workouts, food, steps, weight, habits"
+          title={t("train:you.historyTitle")}
+          subtitle={t("train:you.historySubtitle")}
           onPress={p.onOpenHistory}
           testID="you-history"
         />
@@ -293,7 +298,7 @@ export function YouPresenter(p: YouPresenterProps) {
       {/* The canvas draws no empty state: no lifts, no section (PER-183). */}
       {p.topLifts.length > 0 && (
         <>
-          <SectionHead title="Top lifts · last 7 days" />
+          <SectionHead title={t("train:you.topLifts")} />
           <View marginTop={4} testID="you-top-lifts">
             {p.topLifts.map((l) => (
               <LiftRow key={l.key} lift={l} testID={`you-lift-${l.rank}`} />
@@ -325,7 +330,7 @@ export function YouPresenter(p: YouPresenterProps) {
             lineHeight={18}
             color="$primaryInk"
           >
-            See a recap
+            {t("train:you.seeRecap")}
           </Text>
         </View>
       </Pressable>
@@ -336,16 +341,17 @@ export function YouPresenter(p: YouPresenterProps) {
         marginTop={8}
         textAlign="center"
       >
-        This week, this month or 3 months · shareable
+        {t("train:you.recapSubtitle")}
       </Text>
     </ScrollView>,
   );
 }
 
 function Coaching(p: YouPresenterProps) {
+  const t = useT();
   return (
     <View testID="you-coaches">
-      <Eyebrow>COACHES</Eyebrow>
+      <Eyebrow>{t("train:you.coaches")}</Eyebrow>
       <View marginTop={4}>
         {p.coaches.map((c) => (
           <NavRow
@@ -376,11 +382,11 @@ function Coaching(p: YouPresenterProps) {
           />
         ))}
         <NavRow
-          title="Have a coach's code?"
-          subtitle="Enter the code from their email or message"
+          title={t("train:you.haveCode")}
+          subtitle={t("train:you.haveCodeSubtitle")}
           trailing={
             <Chip
-              label="Enter code"
+              label={t("train:you.enterCode")}
               onPress={p.onOpenAcceptInvite}
               testID="you-accept-invite-button"
             />
@@ -430,11 +436,12 @@ function GalleryRow(p: {
   onOpenPhoto?: (setId: string, pose: PhotoPoseLabel) => void;
   onAddPhotos?: () => void;
 }) {
+  const t = useT();
   const { setId, dateLabel, photos } = p.gallery;
   if (!setId || !dateLabel || photos.length === 0) {
     return (
       <View testID="you-gallery">
-        <SectionHead title="Gallery" />
+        <SectionHead title={t("train:you.gallery")} />
         <EmptyPhotoRow testID="you-gallery-empty" />
         {p.onAddPhotos && (
           <AddPhotosButton
@@ -449,11 +456,11 @@ function GalleryRow(p: {
   return (
     <View testID="you-gallery">
       <SectionHead
-        title={`Gallery · ${dateLabel}`}
+        title={t("train:you.galleryDated", { date: dateLabel })}
         link={
           p.onOpenGallery
             ? {
-                label: "See all",
+                label: t("train:you.seeAll"),
                 onPress: p.onOpenGallery,
                 testID: "you-gallery-all",
               }
@@ -479,6 +486,7 @@ const BADGE_ICON: Record<YouBadge["icon"], typeof IconFlame> = {
 };
 
 function Badge({ badge }: { badge: YouBadge }) {
+  const t = useT();
   const Icon = BADGE_ICON[badge.icon];
   const tint = badge.earned ? color.$ember : color.$surface5;
   return (
@@ -493,7 +501,10 @@ function Badge({ badge }: { badge: YouBadge }) {
       borderWidth={1}
       borderColor={badge.earned ? "rgba(251,146,60,0.35)" : "$border"}
       accessible
-      accessibilityLabel={`${badge.label} streak badge, ${badge.earned ? "earned" : "not yet"}`}
+      accessibilityLabel={t(
+        badge.earned ? "train:you.badgeEarned" : "train:you.badgeNotYet",
+        { label: badge.label },
+      )}
       testID={`you-badge-${badge.label}${badge.earned ? "-earned" : ""}`}
     >
       <Icon size={20} color={tint} />
@@ -522,6 +533,7 @@ function Badge({ badge }: { badge: YouBadge }) {
 }
 
 function Muscles({ muscles }: { muscles: YouMuscles }) {
+  const t = useT();
   return (
     <View
       flexDirection="row"
@@ -540,7 +552,7 @@ function Muscles({ muscles }: { muscles: YouMuscles }) {
       <View flex={1} gap={10}>
         {muscles.trainNext && (
           <MuscleGroup
-            label="Train next"
+            label={t("train:you.trainNext")}
             labelColor="$text2"
             group={muscles.trainNext}
             testID="you-train-next"
@@ -548,7 +560,7 @@ function Muscles({ muscles }: { muscles: YouMuscles }) {
         )}
         {muscles.rest && (
           <MuscleGroup
-            label="Rest"
+            label={t("train:you.rest")}
             labelColor="$primary"
             group={muscles.rest}
             testID="you-rest"
@@ -567,7 +579,7 @@ function Muscles({ muscles }: { muscles: YouMuscles }) {
             fontSize={10.5}
             color="$text3"
           >
-            Train
+            {t("train:you.legendTrain")}
           </Text>
           {SHADE_SWATCHES.map((c) => (
             <View
@@ -584,7 +596,7 @@ function Muscles({ muscles }: { muscles: YouMuscles }) {
             fontSize={10.5}
             color="$text3"
           >
-            Rest
+            {t("train:you.legendRest")}
           </Text>
         </View>
       </View>
@@ -701,7 +713,8 @@ function LineTile(p: {
   onPress(): void;
   testID: string;
 }) {
-  const t = p.tile;
+  const t = useT();
+  const { tile } = p;
   return (
     <TileShell
       onPress={p.onPress}
@@ -709,9 +722,11 @@ function LineTile(p: {
       testID={p.testID}
       label={[
         p.label,
-        t.value ? `${t.value} ${t.unit}` : null,
-        t.detail,
-        t.change?.text.replace("▲", "up").replace("▼", "down"),
+        tile.value ? `${tile.value} ${tile.unit}` : null,
+        tile.detail,
+        tile.change?.text
+          .replace("▲", t("train:you.up"))
+          .replace("▼", t("train:you.down")),
       ]
         .filter(Boolean)
         .join(", ")}
@@ -729,23 +744,24 @@ function LineTile(p: {
         >
           {p.label}
         </Text>
-        {!!t.detail && (
+        {!!tile.detail && (
           <Text fontFamily="$body" fontSize={11.5} color="$text3">
-            {t.detail}
+            {tile.detail}
           </Text>
         )}
       </View>
-      <TileValue value={t.value} unit={t.unit} />
+      <TileValue value={tile.value} unit={tile.unit} />
       <Text
         fontFamily="$mono"
         fontSize={11.5}
         lineHeight={16}
-        color={t.change ? TILE_TONE[t.change.tone] : "$text3"}
+        color={tile.change ? TILE_TONE[tile.change.tone] : "$text3"}
         testID={`${p.testID}-change`}
       >
-        {t.change?.text ?? (t.value ? "Nothing to compare · 30 days" : " ")}
+        {tile.change?.text ??
+          (tile.value ? t("train:you.nothingToCompare") : " ")}
       </Text>
-      <MiniChart series={t.series} />
+      <MiniChart series={tile.series} />
     </TileShell>
   );
 }
@@ -799,6 +815,7 @@ function MiniChart({ series }: { series: readonly TimedValue[] }) {
 }
 
 function StepsTile({ steps, onPress }: { steps: YouSteps; onPress(): void }) {
+  const t = useT();
   const max = Math.max(1, ...steps.days.map((d) => d ?? 0));
   return (
     <View marginTop={8}>
@@ -806,7 +823,7 @@ function StepsTile({ steps, onPress }: { steps: YouSteps; onPress(): void }) {
         onPress={onPress}
         minHeight={104}
         testID="you-steps"
-        label="Steps history"
+        label={t("train:you.stepsHistory")}
       >
         <View
           flexDirection="row"
@@ -819,7 +836,7 @@ function StepsTile({ steps, onPress }: { steps: YouSteps; onPress(): void }) {
             fontSize={13}
             color="$text2"
           >
-            Steps
+            {t("train:you.steps")}
           </Text>
           {!!steps.detail && (
             <Text fontFamily="$body" fontSize={11.5} color="$text3">
@@ -827,7 +844,7 @@ function StepsTile({ steps, onPress }: { steps: YouSteps; onPress(): void }) {
             </Text>
           )}
         </View>
-        <TileValue value={steps.today} unit="today" />
+        <TileValue value={steps.today} unit={t("train:you.todayUnit")} />
         <View
           flexDirection="row"
           gap={6}

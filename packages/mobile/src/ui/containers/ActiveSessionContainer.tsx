@@ -89,6 +89,7 @@ import { buildTemplateMap } from "@/ui/containers/active-session-template";
 import { useLoadoutGate } from "@/ui/hooks/useLoadoutGate";
 import { AdaptiveSuiteRouteGuard } from "@/ui/components/subscription/AdaptiveSuiteRouteGuard";
 import { isIsoDateString } from "@/shared/utils";
+import { useT } from "@/ui/hooks/useT";
 import { format, isAfter, isValid, parse, set } from "date-fns";
 
 // Default rest seconds when the workout template doesn't carry one.
@@ -115,6 +116,7 @@ export function retrospectiveCompletedAtForDay(
 }
 
 export function ActiveSessionContainer() {
+  const t = useT();
   const togetherGate = useTogetherGate();
   const { storage, api, auth, netInfo, togetherLobby, togetherCloud } =
     useAdapters();
@@ -329,13 +331,13 @@ export function ActiveSessionContainer() {
         rereadCache();
       } catch {
         Alert.alert(
-          "Change not saved",
-          "Your workout is unchanged. Reopen it and try again.",
+          t("train:session.alert.changeTitle"),
+          t("train:session.alert.changeBody"),
         );
         rereadCache();
       }
     },
-    [rereadCache, session, storage, userId],
+    [rereadCache, session, storage, userId, t],
   );
 
   const onRetrospectiveDateChange = useCallback(
@@ -422,15 +424,15 @@ export function ActiveSessionContainer() {
           rereadCache();
         } catch {
           Alert.alert(
-            "Rest not saved",
-            "Your workout is unchanged. Try again.",
+            t("train:session.alert.restTitle"),
+            t("train:session.alert.restBody"),
           );
           return;
         }
       }
       restTimer.start(restSeconds, exercise.exerciseName);
     },
-    [session, templateByExercise, restTimer, userId, storage, rereadCache],
+    [session, templateByExercise, restTimer, userId, storage, rereadCache, t],
   );
 
   // -- Mutation wiring --------------------------------------------------
@@ -614,12 +616,12 @@ export function ActiveSessionContainer() {
     (sessionExerciseId: string) => {
       if (!userId) return;
       Alert.alert(
-        "Remove exercise",
-        "Are you sure? Logged sets on this exercise will be lost.",
+        t("train:session.alert.removeTitle"),
+        t("train:session.alert.removeBody"),
         [
-          { text: "Cancel", style: "cancel" },
+          { text: t("cancel"), style: "cancel" },
           {
-            text: "Remove",
+            text: t("train:session.alert.remove"),
             style: "destructive",
             onPress: () => {
               removeExerciseCommand({ storage, userId }, { sessionExerciseId });
@@ -629,7 +631,7 @@ export function ActiveSessionContainer() {
         ],
       );
     },
-    [userId, storage, rereadCache],
+    [userId, storage, rereadCache, t],
   );
 
   const onMoveExercise = useCallback(
@@ -784,8 +786,8 @@ export function ActiveSessionContainer() {
         return;
       if (mode === "finish_all" && !canFinishForAll()) {
         Alert.alert(
-          "Session changed",
-          "Sharing has ended. Finish your own workout instead.",
+          t("train:session.alert.changedTitle"),
+          t("train:session.alert.changedBody"),
         );
         return;
       }
@@ -794,7 +796,7 @@ export function ActiveSessionContainer() {
         params: { localSessionId: choice.localSessionId, mode },
       } as never);
     },
-    [finishChoice, userId, storage, canFinishForAll],
+    [finishChoice, userId, storage, canFinishForAll, t],
   );
 
   const onFinish = useCallback(() => {
@@ -824,9 +826,9 @@ export function ActiveSessionContainer() {
     });
     if (!hasLoggedSet) {
       Alert.alert(
-        "Add a set first",
-        "Log at least one complete set before completing the workout.",
-        [{ text: "OK", style: "default" }],
+        t("train:session.alert.noSetTitle"),
+        t("train:session.alert.noSetBody"),
+        [{ text: t("train:session.alert.ok"), style: "default" }],
       );
       return;
     }
@@ -841,7 +843,7 @@ export function ActiveSessionContainer() {
       return;
     }
     router.push("/(app)/session/rate" as never);
-  }, [session, templateByExercise, userId, canFinishForAll]);
+  }, [session, templateByExercise, userId, canFinishForAll, t]);
 
   // 05.4: the header "End" pill opens the styled <EndConfirmDialogPresenter>
   // (replacing the legacy Alert.alert). Confirming fires cancelSessionCommand
@@ -875,8 +877,8 @@ export function ActiveSessionContainer() {
         void togetherLobby?.cancel().catch(() => {});
       } catch {
         Alert.alert(
-          "Could not close the workout",
-          "Your workout is still on this device. Please try End again.",
+          t("train:session.alert.closeTitle"),
+          t("train:session.alert.closeBody"),
         );
         return;
       }
@@ -891,7 +893,7 @@ export function ActiveSessionContainer() {
     if (session)
       void useOnePhoneSessionStore.getState().drop(userId, session.id);
     router.dismissAll();
-  }, [userId, storage, session, togetherLobby, togetherCloud]);
+  }, [userId, storage, session, togetherLobby, togetherCloud, t]);
 
   // Existing-exercise ids gate every picker (Add, Add-to-Superset,
   // Swap) — Brad's rule after the in-place swap fix landed: no
@@ -946,8 +948,8 @@ export function ActiveSessionContainer() {
         rereadCache();
       } catch {
         Alert.alert(
-          "Rest not saved",
-          "Try again to stop the shared rest timer.",
+          t("train:session.alert.restTitle"),
+          t("train:session.alert.restStopBody"),
         );
         return false;
       }
@@ -1175,7 +1177,9 @@ export function ActiveSessionContainer() {
               ? (session.exercises.find(
                   (ex) => ex.id === notesTarget.sessionExerciseId,
                 )?.exerciseName ?? "")
-              : `Superset Set ${notesTarget.setNumber}`
+              : t("train:session.superset.notesTitle", {
+                  number: notesTarget.setNumber,
+                })
         }
         initialNotes={
           notesTarget == null
