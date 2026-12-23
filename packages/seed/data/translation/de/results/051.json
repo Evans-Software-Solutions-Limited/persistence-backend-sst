@@ -1,0 +1,415 @@
+{
+  "batch": "051",
+  "notes": [
+    {
+      "en": "twist",
+      "note": "Heißt die Übung selbst „Twist“, bleibt das Wort („Landmine-Twist“, „Twist mit Hantelscheibe“); ist die Drehung nur ein Zusatz, heißt es „mit Drehung“ („Ausfallschritt im Gehen mit Drehung“)."
+    },
+    {
+      "en": "chin-up",
+      "note": "„Chin-up“ statt „Klimmzug im Untergriff“, damit der Name nicht mit „Reverse-Grip Pull-Up“ zusammenfällt; mixed grip = „Kreuzgriff“."
+    },
+    {
+      "en": "Double Under",
+      "note": "Bleibt Englisch, so sagt man es auch im deutschen CrossFit."
+    },
+    {
+      "en": "Curl-Up",
+      "note": "„Curl-up“ bleibt Englisch als Name der McGill-Übung, zur Abgrenzung von Crunch und Sit-up."
+    },
+    {
+      "en": "Standing Cable High-to-Low Twist",
+      "note": "Englisch sagt „Hold handle at shoulder height“ und „anti-rotation“ bei einer Drehbewegung; so übernommen."
+    },
+    {
+      "en": "Walking Lunge with Twist",
+      "note": "Englisch sagt „Push back to the starting position“, obwohl die Übung im Gehen ist; so übernommen."
+    },
+    {
+      "en": "Stick Twist",
+      "note": "Englisch sagt „keeping your arms straight“, obwohl der Stab auf den Schultern liegt; so übernommen."
+    },
+    {
+      "en": "Hip Stretch With Twist",
+      "note": "Englisch heißt Hüftdehnung, der Text dehnt den Beinbeuger; Name wie im Englischen."
+    },
+    {
+      "en": "L-Sit Chin-Up",
+      "note": "Englisch nennt bei diesem Chin-up in der Anleitung den Obergriff (overhand); so übernommen."
+    },
+    {
+      "en": "Assisted Chin-Up",
+      "note": "Englisch sagt, das Band werde beim Absenken gedehnt und nur um Füße oder Knie gelegt, nicht an der Stange befestigt; so übernommen."
+    },
+    {
+      "en": "Dumbbell Fix Turkish Get-Up",
+      "note": "Englisch lässt die Kurzhantel erst über Kopf, dann zur Brust und beim Aufstehen wieder über Kopf halten; so übernommen."
+    },
+    {
+      "en": "Holman Renegade Punch-Under",
+      "note": "Englisch lässt den Arm unter dem Oberkörper nach oben schlagen (punching upwards); so übernommen."
+    }
+  ],
+  "rows": [
+    {
+      "key": "HM Low Lunge With External Twist",
+      "name": "HM Tiefer Ausfallschritt mit Drehung nach außen",
+      "description": "Senk aus dem tiefen Ausfallschritt das hintere Knie in Richtung Boden, das vordere Knie bleibt über dem Knöchel. Dreh den Oberkörper nach außen, weg vom vorderen Bein, und streck den Arm nach oben, um Brust und Hüfte zu öffnen. Bleib dabei im Gleichgewicht und beweg dich kontrolliert.",
+      "instructions": "Beginn im tiefen Ausfallschritt, das vordere Knie ist über dem Knöchel. Senk das hintere Knie in Richtung Boden, das vordere Knie bleibt 90 Grad gebeugt. Dreh den Oberkörper nach außen und streck den Arm nach oben, um Brust und Hüfte zu öffnen. Bleib dabei im Gleichgewicht und beweg dich kontrolliert. Halte den Rumpf angespannt und geh langsam zurück in die Ausgangsposition.",
+      "accessibility_modifications": null,
+      "source_hash": "4fcd9edd19a5a80bc674062b6042edf64feae722dad5b1ac1a1541d3efd7c870",
+      "second_pass": true
+    },
+    {
+      "key": "Standing Cable Low-to-High Twist",
+      "name": "Twist stehend von unten nach oben am Kabelzug",
+      "description": "Der Twist von unten nach oben am Kabelzug ist eine Rotationsübung für den Rumpf, die im Stehen die oberen und die schrägen Bauchmuskeln trainiert. Das Kabel ist unten eingestellt, und du drehst den Oberkörper kontrolliert diagonal nach oben. Plötzliche oder heftige Drehungen vermeidest du, um den unteren Rücken zu schützen. Üblich sind 8–15 kontrollierte Wiederholungen pro Seite als Teil eines Rumpftrainings.",
+      "instructions": "Stell dich schulterbreit mit dem Gesicht zum Kabelzug. Halte den Kabelgriff mit beiden Händen in einer tiefen Position. Dreh den Oberkörper kontrolliert und flüssig diagonal nach oben und vermeide ruckartige Bewegungen. Geh zurück in die Ausgangsposition und wiederhole die Übung auf der anderen Seite.",
+      "accessibility_modifications": null,
+      "source_hash": "feec025921e9284e0233fccbeeec72e96578e7718efeeffc35acc80b5fbe31e4",
+      "second_pass": true
+    },
+    {
+      "key": "Landmine Twist",
+      "name": "Landmine-Twist",
+      "description": "Der Landmine-Twist ist eine Rotationsübung für den Rumpf, bei der ein Ende einer Langhantel am Boden fixiert ist. Du hältst das freie Ende der Stange mit beiden Händen auf Brusthöhe und drehst den Oberkörper von Seite zu Seite. Die Hüfte dreht dabei mit, damit die schrägen Bauchmuskeln und die tiefe Rumpfmuskulatur arbeiten. Du kannst die Übung mit kontrollierten Wiederholungen oder auf Zeit machen und das Tempo anpassen, je nachdem, ob Kraft oder Kondition im Vordergrund steht.",
+      "instructions": "Stell dich schulterbreit neben die am Boden fixierte Langhantel. Halte das freie Ende der Stange mit beiden Händen auf Brusthöhe. Dreh den Oberkörper von Seite zu Seite und lass die Hüfte mitdrehen, um die Stange zu bewegen. Halte während der ganzen Bewegung die Arme gestreckt und den Rumpf angespannt.",
+      "accessibility_modifications": null,
+      "source_hash": "d05932ca0c469b3b5dd768fe382fefd654bdf3710ebde93987a0c403b7a9bd3f",
+      "second_pass": true
+    },
+    {
+      "key": "Standing Cable High-to-Low Twist",
+      "name": "Twist stehend von oben nach unten am Kabelzug",
+      "description": "Der Twist von oben nach unten am Kabelzug ist eine Rotationsübung für den Rumpf, die die schrägen und die unteren Bauchmuskeln trainiert. Du machst die Übung kontrolliert im Stehen. Sie trainiert die Antirotationskraft und die Rumpfstabilität, während du einer zu starken Drehung der Wirbelsäule widerstehst. Üblich sind mittlere bis hohe Wiederholungszahlen pro Seite (8–15+) im Rumpfteil eines Workouts.",
+      "instructions": "Stell dich schulterbreit mit dem Gesicht zum Kabelzug. Halte den Griff mit gestreckten Armen auf Schulterhöhe und dreh den Oberkörper, um den Griff nach unten zum gegenüberliegenden Knie zu ziehen. Halte den Rumpf angespannt, vermeide eine zu starke Drehung der Wirbelsäule und konzentrier dich auf die Rotationsbewegung. Geh zurück in die Ausgangsposition und wiederhole die Übung auf der anderen Seite.",
+      "accessibility_modifications": null,
+      "source_hash": "503497230f57aac52450277f6ea59b62a074a460d786267eec100ca8a6c78986",
+      "second_pass": true
+    },
+    {
+      "key": "Medicine Ball Partner Twist",
+      "name": "Partner-Twist mit Medizinball",
+      "description": "Eine Rotationsübung für den Rumpf, bei der du Rücken an Rücken mit einem Partner stehst. Ihr gebt euch einen Medizinball von Seite zu Seite weiter und trainiert so die schrägen und die übrigen Bauchmuskeln.",
+      "instructions": "Stell dich Rücken an Rücken mit deinem Partner hin, die Füße schulterbreit auseinander. Halte den Medizinball mit beiden Händen, dreh den Oberkörper zu einer Seite und gib den Ball an deinen Partner weiter. Dein Partner gibt dir den Ball dann auf der anderen Seite zurück, und du drehst dich in diese Richtung. Wiederholt diese Bewegung. Halte während der ganzen Übung den Rumpf angespannt und das Tempo gleichmäßig.",
+      "accessibility_modifications": null,
+      "source_hash": "3bbb95697d4f2eac4eab032bbbd97bbd3559e71c52dc734533ab02f2e2918799",
+      "second_pass": true
+    },
+    {
+      "key": "Plate Twist",
+      "name": "Twist mit Hantelscheibe",
+      "description": "Setz dich auf den Boden und halte eine Hantelscheibe mit ausgestreckten Armen vor der Brust. Lehn dich leicht zurück, um den Rumpf anzuspannen, und dreh dann den Oberkörper, um die Scheibe kontrolliert von Seite zu Seite zu bewegen.",
+      "instructions": "Setz dich mit gebeugten Knien und flach aufgestellten Füßen auf den Boden. Halte eine Hantelscheibe mit ausgestreckten Armen vor der Brust. Lehn dich leicht zurück, um den Rumpf anzuspannen, und dreh den Oberkörper, um die Scheibe kontrolliert von Seite zu Seite zu bewegen. Halte die Arme während der ganzen Übung gestreckt.",
+      "accessibility_modifications": null,
+      "source_hash": "49523dc9df92a741be3a87d864a4e2c844f257a19a7d4854242c10037c79f588",
+      "second_pass": true
+    },
+    {
+      "key": "Russian Twist",
+      "name": "Russian Twist",
+      "description": "Der Russian Twist ist eine Bauchübung, bei der du dich wie auf halber Höhe eines Sit-ups zurücklehnst und den Oberkörper von Seite zu Seite drehst. Das trainiert die geraden und die schrägen Bauchmuskeln. Du kannst die Übung mit dem eigenen Körpergewicht machen oder für mehr Widerstand ein Gewicht halten. Meist macht man die Übung auf Wiederholungen oder auf Zeit.",
+      "instructions": "Setz dich mit gebeugten Knien und flach aufgestellten Füßen auf den Boden und lehn dich leicht zurück. Halte für mehr Widerstand ein Gewicht oder einen Medizinball, wenn du möchtest. Dreh den Oberkörper nach links und rechts und tipp mit dem Gewicht jedes Mal neben dir auf den Boden, die Arme bleiben gestreckt. Mach so viele Wiederholungen wie gewünscht und halte die Rumpfmuskeln während der ganzen Übung angespannt.",
+      "accessibility_modifications": null,
+      "source_hash": "bc16023abbee6d79ecf065fc241a71f20c6768650c5531d51cda6b5559919b56",
+      "second_pass": true
+    },
+    {
+      "key": "Medicine Ball Russian Twist",
+      "name": "Russian Twist mit Medizinball",
+      "description": "Eine Rotationsübung für den Rumpf im Sitzen: Du hältst einen Medizinball vor der Brust, lehnst dich leicht zurück und hebst die Fersen an oder lässt sie auf dem Boden. Dann drehst du den Oberkörper, um den Ball von Seite zu Seite zu bewegen. Das trainiert vor allem die schrägen Bauchmuskeln und die Rumpfstabilität insgesamt.",
+      "instructions": "Setz dich mit gebeugten Knien auf den Boden, die Füße sind angehoben oder die Fersen auf dem Boden. Halte einen Medizinball vor der Brust und lehn dich leicht zurück. Dreh den Oberkörper nach links und rechts und beweg den Ball von Seite zu Seite, die Arme bleiben gestreckt und der Rumpf angespannt. Beweg dich langsam und kontrolliert, damit die schrägen Bauchmuskeln und der Rumpf gezielt arbeiten.",
+      "accessibility_modifications": null,
+      "source_hash": "2fbd85a8537a1c7be9f41c23c413851492acce2cd0856404fdbedc361222ebef",
+      "second_pass": true
+    },
+    {
+      "key": "Dumbbell Russian Twist",
+      "name": "Russian Twist mit Kurzhantel",
+      "description": "Setz dich auf den Boden und halte eine Kurzhantel mit beiden Händen. Lehn dich leicht zurück, um den Rumpf anzuspannen, und heb die Füße an, wenn du kannst. Dreh den Oberkörper, um die Kurzhantel kontrolliert von Seite zu Seite zu bewegen.",
+      "instructions": "Setz dich mit angehobenen Füßen auf den Boden und lehn den Rücken leicht zurück. Halte eine Kurzhantel mit beiden Händen vor der Brust. Dreh den Oberkörper, um die Kurzhantel kontrolliert von Seite zu Seite zu bewegen. Halte den Rumpf angespannt und beweg dich langsam und bewusst.",
+      "accessibility_modifications": null,
+      "source_hash": "608d1d1d199f5fae5b3e4f6b0cbbeaf6e967fa9c48fd5ddf81668f8988cf99d1",
+      "second_pass": true
+    },
+    {
+      "key": "MetaBurn Dumbbell Russian Twist",
+      "name": "MetaBurn Russian Twist mit Kurzhantel",
+      "description": "Setz dich auf den Boden und halte eine Kurzhantel mit beiden Händen. Lehn dich leicht zurück, um den Rumpf anzuspannen, und heb die Füße an, wenn du kannst. Dreh den Oberkörper, um die Kurzhantel kontrolliert von Seite zu Seite zu bewegen.",
+      "instructions": null,
+      "accessibility_modifications": null,
+      "source_hash": "5c1cdea3cb4cb9c497b500c1d182bdb0d25166956b8eaf729d8bb2addb8fa06a",
+      "second_pass": true
+    },
+    {
+      "key": "Holman Standing Russian Twist",
+      "name": "Holman Russian Twist stehend",
+      "description": "Stell dich schulterbreit hin, die Knie leicht gebeugt. Spann den Rumpf an und verschränk die Hände vor der Brust. Dreh den Oberkörper kontrolliert von Seite zu Seite. Die Hüfte zeigt dabei weitgehend nach vorn und der Bauch bleibt durchgehend angespannt. So trainierst du die Bauchmuskeln, ohne auf dem Boden zu liegen.",
+      "instructions": "Stell dich schulterbreit hin, die Knie leicht gebeugt. Spann den Rumpf an und verschränk die Hände vor der Brust. Dreh den Oberkörper kontrolliert von Seite zu Seite, die Hüfte zeigt dabei weitgehend nach vorn und der Bauch bleibt angespannt. Beweg dich langsam und kontrolliert, um die Bauchmuskeln wirksam zu trainieren.",
+      "accessibility_modifications": null,
+      "source_hash": "f2c70e832d3e0282071da42c4a02f4f1deb1373bb8d3191c1475d4934ab707ee",
+      "second_pass": true
+    },
+    {
+      "key": "Holman Weighted Seated Killer Abs to Russian Twist",
+      "name": "Holman Killer-Bauchtraining sitzend zum Russian Twist mit Gewicht",
+      "description": "Setz dich auf den Boden und halte eine Kurzhantel mit beiden Händen. Lehn dich leicht zurück, um die Bauchmuskeln anzuspannen, und mach dann einen kontrollierten Crunch. Die Füße bleiben auf dem Boden oder sind leicht angehoben. Dreh am höchsten Punkt des Crunchs den Oberkörper zu einer Seite und führ die Kurzhantel neben der Hüfte in Richtung Boden, dann dreh dich zur anderen Seite. Halte den Rumpf durchgehend fest angespannt und die Wirbelsäule neutral und beweg dich flüssig und kontrolliert, um die geraden und schrägen Bauchmuskeln zu trainieren.",
+      "instructions": "Setz dich auf den Boden, die Füße stehen auf dem Boden, und halte eine Kurzhantel mit beiden Händen. Lehn dich leicht zurück, um die Bauchmuskeln anzuspannen, und mach dann einen kontrollierten Crunch. Dreh am höchsten Punkt den Oberkörper zu einer Seite und führ die Kurzhantel neben der Hüfte in Richtung Boden, dann dreh dich zur anderen Seite. Halte während der ganzen Bewegung den Rumpf fest angespannt und die Wirbelsäule neutral.",
+      "accessibility_modifications": null,
+      "source_hash": "60bfa3d3de9b5046f4d599511a13163cace76f2d97e526e050734dfa1e3c3cbb",
+      "second_pass": true
+    },
+    {
+      "key": "Holman Side-to-Side Twist",
+      "name": "Holman Twist von Seite zu Seite",
+      "description": "Setz dich mit gebeugten Knien auf den Boden, die Fersen berühren ihn nur leicht. Lehn dich leicht zurück, um den Rumpf anzuspannen, und halte den Rücken gerade. Verschränk die Hände vor der Brust und halte die Hüfte stabil. Dreh den Oberkörper zu einer Seite und führ die Hände neben der Hüfte in Richtung Boden. Halte kurz und dreh dich dann kontrolliert über die Mitte zur anderen Seite. Die Bauchmuskeln bleiben die ganze Zeit unter Spannung.",
+      "instructions": "Setz dich mit gebeugten Knien auf den Boden, die Fersen berühren ihn nur leicht, und lehn dich leicht zurück. Verschränk die Hände vor der Brust und halte die Hüfte stabil. Dreh den Oberkörper zu einer Seite, führ die Hände neben der Hüfte in Richtung Boden und halte kurz. Dreh dich kontrolliert über die Mitte zur anderen Seite und halte den Rumpf dabei durchgehend unter Spannung.",
+      "accessibility_modifications": null,
+      "source_hash": "25ce4470ea42ab8e49e5f53212828c152e95f7d121a2408b031d274fc5e5c66b",
+      "second_pass": true
+    },
+    {
+      "key": "HM Spine Twist",
+      "name": "HM Wirbelsäulendrehung",
+      "description": "Setz dich aufrecht hin, spann den Rumpf an und dreh den Oberkörper kontrolliert von Seite zu Seite. Das kräftigt den unteren Rücken und die umliegende Rumpfmuskulatur und verbessert die Kontrolle bei Drehbewegungen.",
+      "instructions": "Setz dich aufrecht hin, die Füße auf dem Boden und der Rumpf angespannt. Dreh den Oberkörper zu einer Seite, Füße und Hüfte zeigen weiter nach vorn. Dreh dich kontrolliert, vermeide ruckartige Bewegungen und halte kurz, bevor du dich zur anderen Seite drehst. Geh zurück in die Ausgangsposition und wiederhole die Übung in langsamem, kontrolliertem Tempo.",
+      "accessibility_modifications": null,
+      "source_hash": "2114e710231c4a684ca9f1ef7aadf2e714cbb7c4f3448f206b9fde4af10e09c4",
+      "second_pass": true
+    },
+    {
+      "key": "Partner Resistance Standing Twist",
+      "name": "Twist stehend mit Partnerwiderstand",
+      "description": "Eine Rumpfübung zu zweit im Stehen: Eine Person dreht den Oberkörper kontrolliert gegen den Widerstand, den der Partner mit den Händen gibt. Das trainiert vor allem die schrägen Bauchmuskeln und die Rumpfstabilität insgesamt.",
+      "instructions": "Stell dich schulterbreit hin, dein Partner steht hinter dir. Dein Partner legt die Hände auf deine Schultern oder Oberarme und gibt leichten Widerstand. Dreh den Oberkörper zu einer Seite, Füße und Hüfte zeigen weiter nach vorn. Geh dann zurück in die Ausgangsposition und wiederhole die Übung auf der anderen Seite. Halte die Rumpfmuskeln angespannt und kontrollier die ganze Bewegung.",
+      "accessibility_modifications": null,
+      "source_hash": "1835704a95f6884d585793ba72a0aa39a87717c238be6774272dd348a628753c",
+      "second_pass": true
+    },
+    {
+      "key": "Stick Twist",
+      "name": "Twist mit Stab",
+      "description": "Eine Rotationsübung für den Rumpf, bei der ein Stab oder eine Stange quer auf deinen Schultern liegt. Du drehst den Oberkörper von Seite zu Seite und trainierst so die geraden und die schrägen Bauchmuskeln.",
+      "instructions": "Halte einen Stab oder eine Stange quer auf den Schultern, die Hände schulterbreit auseinander. Stell dich schulterbreit hin und spann den Rumpf an. Dreh den Oberkörper mit gestreckten Armen zu einer Seite und dann zur anderen und wiederhole die Bewegung. Beweg dich kontrolliert und achte darauf, wirklich den Oberkörper zu drehen und nicht nur den Stab zu schwingen.",
+      "accessibility_modifications": null,
+      "source_hash": "5518a8d6ddc6e36ffdb2e72a4e65f12fc548b78b9f84b4449af764be7f941d3e",
+      "second_pass": true
+    },
+    {
+      "key": "Tyler Holt Cable Torso Twist",
+      "name": "Tyler Holt Oberkörper-Twist am Kabelzug",
+      "description": "Stell dich seitlich zum Kabelzug und halte den Griff mit beiden Händen auf Brusthöhe. Dreh den Oberkörper mit gestreckten oder leicht gebeugten Armen vom Gerät weg. Die Kraft kommt aus dem angespannten Rumpf, die Hüfte bleibt stabil. Geh kontrolliert in die Ausgangsposition zurück und wiederhole die Bewegung, bevor du die Seite wechselst.",
+      "instructions": "Stell dich seitlich zum Kabelzug und halte den Griff mit beiden Händen auf Brusthöhe. Dreh den Oberkörper vom Gerät weg, die Arme bleiben gestreckt oder leicht gebeugt, und hol die Kraft aus dem angespannten Rumpf. Halte die Hüfte während der ganzen Drehung stabil. Geh zurück in die Ausgangsposition und wiederhole die Bewegung, bevor du die Seite wechselst.",
+      "accessibility_modifications": null,
+      "source_hash": "073afae79409ff0e01f21647c8a17b4e122713a5c4efb7d73f18c57939838fbb",
+      "second_pass": true
+    },
+    {
+      "key": "Decline Sit-Up Twist",
+      "name": "Sit-up mit Drehung auf der Negativbank",
+      "description": "Der Sit-up mit Drehung auf der Negativbank ist eine Rumpfübung mit dem eigenen Körpergewicht, die die schrägen Bauchmuskeln und den geraden Bauchmuskel betont. Du machst auf der Negativbank einen Sit-up und drehst am höchsten Punkt den Oberkörper, damit die schrägen Bauchmuskeln arbeiten. Üblich sind mittlere bis hohe Wiederholungszahlen als Teil eines Rumpftrainings.",
+      "instructions": "Leg dich auf eine Negativbank, die Hände hinter dem Kopf. Heb den Oberkörper an, roll ihn in Richtung Knie ein und dreh ihn zu einer Seite. Dreh dich bei der nächsten Wiederholung zur anderen Seite und wechsle so bei jedem Sit-up die Seite. Senk dich kontrolliert zurück in die Ausgangsposition.",
+      "accessibility_modifications": null,
+      "source_hash": "9b02b259e46aa98ef87275cc5d942cab9825d09798e9150a044f98d91af88dff",
+      "second_pass": true
+    },
+    {
+      "key": "Decline Plate Sit-Up Twist",
+      "name": "Sit-up mit Drehung und Hantelscheibe auf der Negativbank",
+      "description": "Der Sit-up mit Drehung und Hantelscheibe auf der Negativbank ist eine Rumpfübung mit Gewicht, die den geraden Bauchmuskel und die schrägen Bauchmuskeln trainiert. Du hältst eine Hantelscheibe an der Brust oder mit gestreckten Armen, machst einen Sit-up und drehst am höchsten Punkt den Oberkörper. So arbeiten die schrägen Bauchmuskeln und die tiefe Rumpfmuskulatur. Üblich sind mittlere bis hohe Wiederholungszahlen als Teil eines Rumpftrainings.",
+      "instructions": "Setz dich auf eine Negativbank und fixier die Füße unter den Fußpolstern. Halte eine Hantelscheibe an der Brust oder mit gestreckten Armen. Mach einen Sit-up, heb den Oberkörper von der Bank ab, dreh dich dann zu einer Seite und tipp mit der Scheibe neben dir auf den Boden. Wechsle bei jeder Wiederholung die Seite, um die schrägen Bauchmuskeln und die Rumpfmuskulatur zu trainieren.",
+      "accessibility_modifications": null,
+      "source_hash": "0010d9ebf42c023f7b1709c43aee17d80b668379784fcc35cdc94df34120a1ab",
+      "second_pass": true
+    },
+    {
+      "key": "Decline Leg Lift with Twist",
+      "name": "Beinheben mit Drehung auf der Negativbank",
+      "description": "Eine Rumpfübung mit dem eigenen Körpergewicht auf einer abfallenden Unterlage. Du hebst die Beine und drehst sie zusätzlich zur Seite. Das betont die schrägen Bauchmuskeln und den unteren Teil des geraden Bauchmuskels.",
+      "instructions": "Leg dich auf eine Negativbank und halte dich mit den Händen an der Kante fest. Heb die Beine gestreckt gerade nach oben in Richtung Decke. Dreh die Beine beim Anheben zu einer Seite, um die schrägen Bauchmuskeln zu trainieren, geh dann zurück in die Ausgangsposition und wiederhole die Übung auf der anderen Seite. Senk die Beine langsam in die Ausgangsposition und kontrollier die Bewegung während der ganzen Übung.",
+      "accessibility_modifications": null,
+      "source_hash": "b6f8afe7eaed0df4b3c489f9311d6e20b1a5def0fd0d1f152569f8c155b71625",
+      "second_pass": true
+    },
+    {
+      "key": "Walking Lunge with Twist",
+      "name": "Ausfallschritt im Gehen mit Drehung",
+      "description": "Der Ausfallschritt im Gehen mit Drehung ist eine dynamische Übung für den Unterkörper. Die Übung trainiert Quadrizeps und Gesäß, durch die Drehung arbeiten auch die schrägen Bauchmuskeln mit. Außerdem hilft sie, die Brustwirbelsäule zu öffnen. Deshalb eignet sich die Übung für das dynamische Aufwärmen oder als rumpfbetonte Unterkörperübung auf Zeit oder auf Wiederholungen.",
+      "instructions": "Stell dich mit geschlossenen Füßen hin. Mach mit einem Fuß einen großen Schritt nach vorn und senk dich in den Ausfallschritt, bis das hintere Knie fast den Boden berührt. Dreh dabei den Oberkörper zur Seite des vorderen Beins, die Arme bleiben ausgestreckt. Drück dich zurück in die Ausgangsposition und wiederhole die Übung mit dem anderen Bein.",
+      "accessibility_modifications": null,
+      "source_hash": "6806193fd6f50a7934073328b301776241310ff790d216e80ff4a4926eb5d3a1",
+      "second_pass": true
+    },
+    {
+      "key": "Hip Stretch With Twist",
+      "name": "Hüftdehnung mit Drehung",
+      "description": "Beginn im halben Kniestand in der Ausfallschritt-Position. Schieb die Hüfte nach hinten, sodass sich das vordere Bein streckt, und beug dich aus der Hüfte vor, um den Beinbeuger zu dehnen. Dreh dann zusätzlich den Oberkörper zum vorderen Bein. Halte die Dehnung, atme gleichmäßig weiter und wechsle dann die Seite.",
+      "instructions": "Beginn im halben Kniestand in der Ausfallschritt-Position. Schieb die Hüfte nach hinten, sodass sich das vordere Bein streckt, und beug dich aus der Hüfte vor, um den Beinbeuger zu dehnen. Dreh den Oberkörper zum vorderen Bein, halte die Dehnung und atme gleichmäßig weiter. Wechsle die Seite und wiederhole die Dehnung mit dem anderen Bein.",
+      "accessibility_modifications": null,
+      "source_hash": "365eff51e68d80bba271507434093aed7661dcb196f835a18a81c43da6c6e6cf",
+      "second_pass": true
+    },
+    {
+      "key": "Cable Russian Twists",
+      "name": "Russian Twists am Kabelzug",
+      "description": "Knie oder setz dich seitlich zum Kabelzug, halte den Kabelgriff mit beiden Händen auf Brusthöhe und dreh den Oberkörper in einem kontrollierten Bogen vom Gerät weg. Spann dabei den Rumpf an und halte die Hüfte stabil, um die geraden und die schrägen Bauchmuskeln zu trainieren.",
+      "instructions": "Knie oder setz dich seitlich zum Kabelzug, der Kabelgriff ist auf Brusthöhe. Halte den Griff mit beiden Händen und spann den Rumpf an. Dreh den Oberkörper in einem kontrollierten Bogen vom Gerät weg und halte die Hüfte stabil. Geh zurück in die Ausgangsposition und wiederhole die Bewegung langsam und kontrolliert.",
+      "accessibility_modifications": null,
+      "source_hash": "30c864a1cd663c90de0085563230e6cc8300edab8eb1b8b1e6ae5025bd774bd2",
+      "second_pass": true
+    },
+    {
+      "key": "Double Under",
+      "name": "Double Under",
+      "description": "Eine Übung mit dem Springseil, bei der das Seil bei jedem Sprung zweimal unter den Füßen durchgeht. Das hohe Tempo steigert den Puls und verbessert die Kondition.",
+      "instructions": "Beginn mit dem Seil hinter den Füßen und halte in jeder Hand einen Griff. Fang an zu springen, die Knie sind leicht gebeugt und die Zehen zeigen nach unten. Schwing das Seil beim Springen im Kreis und versuch, es bei jedem Sprung zweimal unter den Füßen durchzuziehen. Achte auf schnelle, leichte Schritte, um das hohe Tempo und den Rhythmus zu halten.",
+      "accessibility_modifications": null,
+      "source_hash": "1f51ead943f5087b6f9025132ed82ef938968c9f28d73f78e8828cf76bc216ee",
+      "second_pass": true
+    },
+    {
+      "key": "Holman Straight Plank with Alternating Leg Kick-Under",
+      "name": "Holman Hoher Plank mit Kick unter dem Körper im Wechsel",
+      "description": "Beginn im hohen Plank mit gestreckten Armen, die Hände unter den Schultern, der Körper bildet vom Kopf bis zu den Fersen eine gerade Linie. Spann die Bauchmuskeln an und halte die Hüfte waagerecht. Heb jeweils einen Fuß leicht an und führ ihn unter dem Körper zur gegenüberliegenden Seite, als würdest du unter dem Oberkörper durchkicken. Die Hüfte sinkt dabei nicht ab und dreht sich nicht zu stark. Setz den Fuß zurück in die Ausgangsposition und wiederhole das mit dem anderen Bein. Halte dabei durchgehend den Rumpf angespannt und die Schultern ruhig.",
+      "instructions": "Beginn im hohen Plank mit gestreckten Armen, die Hände unter den Schultern, der Körper bildet eine gerade Linie. Spann die Bauchmuskeln an und halte die Hüfte waagerecht. Heb einen Fuß leicht an und führ ihn unter dem Körper zur gegenüberliegenden Seite, der Rumpf bleibt angespannt und die Schultern ruhig. Wechsle die Beine und setz jeden Fuß zurück in die Ausgangsposition, ohne die Hüfte absinken zu lassen oder zu stark zu drehen.",
+      "accessibility_modifications": null,
+      "source_hash": "930168d21fb903cfa9b4611a260b2015d8b82b25054a699588be0c3203fdcf06",
+      "second_pass": true
+    },
+    {
+      "key": "Holman Renegade Punch-Under",
+      "name": "Holman Renegade-Boxschlag unter dem Körper",
+      "description": "Eine rumpfbetonte Übung im Stil des Renegade Row. Aus dem Plank schlägst du mit einem Arm unter dem Oberkörper durch und forderst damit Latissimus, Schultern und Rumpfstabilität.",
+      "instructions": "Beginn in der Plank-Position, die Hände unter den Schultern und die Zehen auf dem Boden. Greif mit jeder Hand eine Kurzhantel, die Arme bleiben gestreckt. Führ einen Arm kraftvoll unter den Oberkörper und schlag nach oben, der andere Arm bleibt stabil. Wechsle die Arme und halte während der ganzen Bewegung den Rumpf stabil und den Körper in einer geraden Linie.",
+      "accessibility_modifications": null,
+      "source_hash": "856df62ef7065207d06ebba2d6736e1d1bf1204897ceea7bb759a3781c258bfc",
+      "second_pass": true
+    },
+    {
+      "key": "Holman Straight Plank Dumbbell Reach-Under",
+      "name": "Holman Hoher Plank mit Griff unter dem Körper zur Kurzhantel",
+      "description": "Geh in den hohen Plank, die Hände unter den Schultern und die Füße hüftbreit auseinander. Eine Kurzhantel liegt direkt außen neben einer Hand. Halte den Körper vom Kopf bis zu den Fersen in einer geraden Linie und lass die Hüfte nicht mitdrehen. Greif mit der gegenüberliegenden Hand unter dem Oberkörper durch und zieh die Kurzhantel auf die andere Seite oder heb sie leicht hinüber. Setz die Hand wieder ab, stabilisier dich und wiederhole das mit dem anderen Arm. Wechsle die Seiten, bis der Satz zu Ende ist.",
+      "instructions": "Geh in den hohen Plank, die Hände unter den Schultern und die Füße hüftbreit auseinander. Eine Kurzhantel liegt direkt außen neben einer Hand. Greif mit der gegenüberliegenden Hand unter dem Oberkörper durch und zieh die Kurzhantel auf die andere Seite, der Körper bleibt vom Kopf bis zu den Fersen in einer geraden Linie. Setz die Hand wieder ab, stabilisier dich und wiederhole das mit dem anderen Arm. Wechsle die Seiten, bis der Satz zu Ende ist, bleib dabei kontrolliert und lass die Hüfte nicht mitdrehen.",
+      "accessibility_modifications": null,
+      "source_hash": "5219954aa09db06e674c420fd8f35b6a236231f525a15d634695c24616623bc5",
+      "second_pass": true
+    },
+    {
+      "key": "Total Fitness Spider Crawl (Unweighted)",
+      "name": "Total Fitness Spider Crawl (ohne Gewicht)",
+      "description": "Eine Krabbelübung mit dem eigenen Körpergewicht auf Händen und Füßen, bei der die Hüfte angehoben ist und die Knie außen an den Ellenbogen vorbeigehen. Die Übung fordert Rumpf, Schultern und Hüfte, trainiert die Kondition des ganzen Körpers und eignet sich zum Aufwärmen, für Zirkel oder für längere Sätze mit Schwerpunkt auf der Ausdauer.",
+      "instructions": "Beginn in der Plank-Position, die Hände unter den Schultern und die Füße hüftbreit auseinander. Heb die Hüfte an und spann den Rumpf an, die Knie bleiben nah an den Ellenbogen. Krabble vorwärts, indem du ein Knie in Richtung Brust ziehst, während der andere Fuß auf dem Boden bleibt, und wechsle dann schnell zum anderen Knie. Wechsle die Knie weiter, sodass eine Krabbelbewegung entsteht, halte den Rumpf angespannt und beweg dich während der ganzen Übung kontrolliert.",
+      "accessibility_modifications": null,
+      "source_hash": "76be5fb7ba8d1a7b6c99e44b09917bd0d59a63fd5f7abd085459ae8dd51cefd3",
+      "second_pass": true
+    },
+    {
+      "key": "Bottoms Up",
+      "name": "Bottoms Up",
+      "description": "Bottoms Up ist eine Variante des Beinhebens und eine Rumpfübung mit dem eigenen Körpergewicht. Du liegst auf dem Rücken, hebst die Beine und rollst die Hüfte hoch, um den geraden Bauchmuskel, also das Sixpack, zu trainieren. Im Rumpfteil eines Workouts kannst du die Übung auf Zeit oder auf Wiederholungen machen.",
+      "instructions": "Leg dich auf den Rücken, die Arme sind über dem Kopf ausgestreckt. Heb die Beine gestreckt nach oben in Richtung Decke und roll dann Hüfte und unteren Rücken vom Boden hoch. Heb das Gesäß langsam nach oben und spann dabei die Rumpfmuskeln an. Senk den Körper zurück in die Ausgangsposition und mach so viele Wiederholungen wie gewünscht.",
+      "accessibility_modifications": null,
+      "source_hash": "6d73af2cf2f15c2ab85620bf51844d61390c680f61904afb8ccb61256db0f321",
+      "second_pass": true
+    },
+    {
+      "key": "Chin-Up",
+      "name": "Chin-up",
+      "description": "Der Chin-up ist ein Klimmzug mit dem eigenen Körpergewicht im Untergriff, bei dem die Hände enger als schulterbreit greifen. Er trainiert vor allem den oberen Rücken und den Bizeps, der Rumpf stabilisiert dabei. Diese Variante betont oft stärker den Bizeps und kann sich für die Schultern angenehmer anfühlen als ein Klimmzug im Obergriff.",
+      "instructions": "Häng dich im Untergriff an eine Stange, die Hände enger als schulterbreit. Spann den Rumpf an und zieh dich hoch, bis das Kinn über der Stange ist. Spann am höchsten Punkt den oberen Rücken und den Bizeps an. Senk dich zurück in die Ausgangsposition und kontrollier dabei die ganze Bewegung.",
+      "accessibility_modifications": null,
+      "source_hash": "6cac5dd266d756b3d12165d1e0f3761603c1f68b8f87f43e9281171c38bbf6c7",
+      "second_pass": true
+    },
+    {
+      "key": "One Arm Chin-Up",
+      "name": "Chin-up einarmig",
+      "description": "Eine Zugübung mit dem eigenen Körpergewicht für Fortgeschrittene, bei der du einen Chin-up hauptsächlich mit einem Arm machst. Sie fordert Rücken, Bizeps und Griffkraft stark.",
+      "instructions": "Such dir eine stabile Stange, an die du dich schulterbreit hängen kannst. Greif mit einer Hand nach oben an die Stange und heb dann die andere Hand, um leichter das Gleichgewicht zu finden. Zieh dich langsam mit einem Arm hoch, bis das Kinn über der Stange ist, der Rumpf bleibt dabei angespannt. Senk dich langsam zurück in die Ausgangsposition und wiederhole die Übung mit dem anderen Arm.",
+      "accessibility_modifications": null,
+      "source_hash": "6fb071f1e8c7c52c5410b2b40d21e243a49ee6a342f8281c59aef89dfa9eee0d",
+      "second_pass": true
+    },
+    {
+      "key": "Assisted Single-Arm Chin-Up",
+      "name": "Chin-up einarmig mit Unterstützung",
+      "description": "Eine Chin-up-Variante für Fortgeschrittene, bei der du hauptsächlich mit einem Arm ziehst. Die andere Hand, ein Band oder eine Stütze hilft nur minimal, damit du die Bewegung schaffst. Das trainiert den Latissimus und den oberen Rücken und fordert auch Griffkraft und Rumpfstabilität.",
+      "instructions": "Greif die Klimmzugstange mit einer Hand und nutz nur minimale Unterstützung durch die andere Hand oder ein Widerstandsband. Zieh dich hoch, indem du den Ellenbogen beugst und den Latissimus anspannst, der Rumpf bleibt angespannt. Achte darauf, dass der Zielarm die meiste Arbeit macht und der unterstützende Arm nur minimal hilft. Senk dich langsam zurück in die Ausgangsposition und kontrollier dabei die ganze Bewegung.",
+      "accessibility_modifications": null,
+      "source_hash": "18bf4587a3e4a03dbb9b151ec34f6bddc3f96b67ca48881ee80495a113d428eb",
+      "second_pass": true
+    },
+    {
+      "key": "Assisted Chin-Up",
+      "name": "Chin-up mit Unterstützung",
+      "description": "Ein Chin-up im Untergriff mit Bandunterstützung: Die Handflächen zeigen zum Körper, und ein Widerstandsband liegt um die Füße oder Knie. Das Band verringert unten in der Bewegung das wirksame Körpergewicht und hilft nach oben hin weniger. So können Einsteiger den Bewegungsablauf des Chin-ups üben und mit weniger Last Kraft in oberem Rücken, Latissimus und Bizeps aufbauen.",
+      "instructions": "Leg ein Widerstandsband um deine Füße oder Knie und greif die Klimmzugstange im Untergriff, die Handflächen zeigen zum Körper. Häng dich mit ganz gestreckten Armen an die Stange und zieh den Körper dann hoch, bis das Kinn über der Stange ist. Konzentrier dich darauf, den Latissimus anzuspannen und mit den Rückenmuskeln zu ziehen. Senk dich langsam ab, sodass sich das Band dehnt, bis du wieder in der Ausgangsposition bist.",
+      "accessibility_modifications": null,
+      "source_hash": "bbd5e4d415a5ed604a3fc532688ed8070bc1ceb401beb0c02178ac0ecd25f8e1",
+      "second_pass": true
+    },
+    {
+      "key": "Band-Assisted Chin-Up",
+      "name": "Chin-up mit Bandunterstützung",
+      "description": "Der Chin-up mit Bandunterstützung ist eine Chin-up-Variante im Untergriff. Ein Widerstandsband um die Füße oder Knie verringert das wirksame Körpergewicht. Die Übung trainiert oberen Rücken, Latissimus und Bizeps, der Rumpf stabilisiert dabei. Sie ist ein sinnvoller Zwischenschritt auf dem Weg zum Chin-up ohne Unterstützung.",
+      "instructions": "Leg ein Widerstandsband um die Stange und um deine Füße oder Knie, um dein Körpergewicht zu verringern. Greif die Stange schulterbreit im Untergriff. Zieh dich hoch, bis das Kinn über der Stange ist, und spann dabei Latissimus und Rumpf an. Senk dich ab, bis du wieder mit gestreckten Armen hängst, und kontrollier dabei die ganze Bewegung.",
+      "accessibility_modifications": null,
+      "source_hash": "68a08f1a0836a116585329aac475492f30473ccc2aea2dfe7c324f72cda35a55",
+      "second_pass": true
+    },
+    {
+      "key": "Mixed Grip Chin-Up",
+      "name": "Chin-up im Kreuzgriff",
+      "description": "Häng dich im Kreuzgriff (eine Hand im Untergriff, eine im Obergriff) an eine Klimmzugstange, die Arme sind ganz gestreckt und der Rumpf ist angespannt. Zieh die Brust in Richtung Stange, indem du die Ellenbogen nach unten und hinten führst, und spann am höchsten Punkt Rücken und Bizeps an. Senk dich kontrolliert in den vollen Hang ab und wiederhole die Übung. Wechsle zwischen den Sätzen die Hand im Untergriff, damit beide Seiten gleich belastet werden.",
+      "instructions": "Häng dich im Kreuzgriff an eine Klimmzugstange, eine Handfläche zeigt nach vorn und eine nach hinten. Zieh die Brust in Richtung Stange, indem du die Ellenbogen nach unten und hinten führst. Spann am höchsten Punkt der Bewegung Rücken und Bizeps an. Senk dich kontrolliert in den vollen Hang ab und wiederhole die Übung. Wechsle zwischen den Sätzen den Griff der Hände.",
+      "accessibility_modifications": null,
+      "source_hash": "53dcd53f0089dcf88579920efcee8e5e6e7ccc8ff4bfe99d87fe9c8fb5983c95",
+      "second_pass": true
+    },
+    {
+      "key": "L-Sit Chin-Up",
+      "name": "L-Sit-Chin-up",
+      "description": "Der L-Sit-Chin-up ist eine Chin-up-Variante für Fortgeschrittene, die eine saubere Zugbewegung des Oberkörpers mit einem statisch gehaltenen L-Sit verbindet. Die Beine sind auf Hüfthöhe gerade nach vorn gestreckt. Das fordert Latissimus und Bizeps mehr, und Bauchmuskeln und Hüftbeuger arbeiten stark mit, um die Position zu halten. Üblich sind niedrige Wiederholungszahlen mit Schwerpunkt auf Kontrolle, vollem Bewegungsumfang und durchgehender Rumpfspannung.",
+      "instructions": "Häng dich im Obergriff an eine Klimmzugstange. Heb die Beine gestreckt vor dir auf Hüfthöhe und spann dabei Rumpf und Hüftbeuger an. Zieh dich hoch, bis das Kinn über der Stange ist, und spann dabei Latissimus und Bizeps an. Senk dich langsam ab, bleib dabei kontrolliert und halte den Rumpf während der ganzen Bewegung unter Spannung.",
+      "accessibility_modifications": null,
+      "source_hash": "d7725932c5d4d6f56751a58e56b156c3dc008dbe603299ed4aff11d5a98f9352",
+      "second_pass": true
+    },
+    {
+      "key": "Single-Leg Curl Up",
+      "name": "Curl-up einbeinig",
+      "description": "Der einbeinige Curl-up ist eine Rumpfübung mit dem eigenen Körpergewicht, bei der es um Bauchspannung und eine stabile Wirbelsäule geht. Ein Bein bleibt gestreckt, das andere ist gebeugt, und du rollst den Oberkörper sanft hoch, ohne den unteren Rücken zu beugen. So festigst du die richtige Rumpfspannung für das Krafttraining und zur Vorbeugung von Verletzungen.",
+      "instructions": "Leg dich auf den Rücken, ein Bein ist gestreckt, das andere im 90-Grad-Winkel gebeugt. Spann die Rumpfmuskeln an, indem du den Bauchnabel in Richtung Wirbelsäule ziehst. Roll den Oberkörper langsam hoch, drück dabei den unteren Rücken in den Boden und halte kurz. Senk dich zurück in die Ausgangsposition, wechsle die Beine und wiederhole die Übung auf der anderen Seite.",
+      "accessibility_modifications": null,
+      "source_hash": "0110e31a079cea487c1cacef9d34a72b6525139dd1c3e4decd47440a867869a2",
+      "second_pass": true
+    },
+    {
+      "key": "McGill Modified Curl-Up",
+      "name": "Modifizierter Curl-up nach McGill",
+      "description": "Leg dich auf den Rücken, ein Knie ist gebeugt, das andere Bein gestreckt. Leg die Hände unter die natürliche Wölbung des unteren Rückens, damit die Wirbelsäule neutral bleibt. Spann den Rumpf an und heb dann Kopf, Schultern und oberen Rücken sanft und nur ganz leicht vom Boden ab, ohne den unteren Rücken zu runden. Halte kurz und halte die Spannung im Bauch, senk dich dann kontrolliert ab und wiederhole die Übung.",
+      "instructions": "Leg dich auf den Rücken, ein Knie ist gebeugt, das andere Bein gestreckt. Leg die Hände unter den unteren Rücken, damit die Wirbelsäule neutral bleibt. Spann den Rumpf an und heb dann Kopf, Schultern und oberen Rücken leicht vom Boden ab, ohne den unteren Rücken zu runden. Halte kurz, senk dich dann kontrolliert ab und wiederhole die Übung.",
+      "accessibility_modifications": null,
+      "source_hash": "3cc0ef7d0a46afb9b019425806a6ce3800db019e7484e7a98591252f2b2537e5",
+      "second_pass": true
+    },
+    {
+      "key": "Dumbbell Fix Turkish Get-Up",
+      "name": "Dumbbell Fix Turkish Get-Up",
+      "description": "Der Turkish Get-Up mit Kurzhantel ist eine Kraft- und Stabilitätsübung für den ganzen Körper. Du stehst aus dem Liegen auf, hältst dabei eine Kurzhantel über dem Kopf und kehrst die Bewegung dann um, bis du wieder auf dem Boden liegst. In einer kontrollierten Abfolge Schritt für Schritt fordert die Übung Schulterstabilität, Rumpfkraft, Hüftbeweglichkeit und die Kraft aus den Beinen.",
+      "instructions": "Leg dich auf die Seite und halte die Kurzhantel mit einer Hand über dem Kopf. Roll auf den Rücken und führ die Kurzhantel zur Brust. Heb dann mit der Kraft aus Beinen und Rumpf den Oberkörper an, bis du sitzt. Stütz dich aus dem Sitz mit der freien Hand für das Gleichgewicht ab, stell ein Bein unter den Körper und steh auf, die Kurzhantel bleibt über dem Kopf. Kehr die Schritte um, bis du wieder in der Ausgangsposition bist, und beweg dich während der ganzen Übung kontrolliert.",
+      "accessibility_modifications": null,
+      "source_hash": "7161184c005a4f8df84604e1f723d2b284a4a88a5b1e539e2eafd1d95a87657c",
+      "second_pass": true
+    },
+    {
+      "key": "Half Turkish Get-Up",
+      "name": "Halber Turkish Get-Up",
+      "description": "Der halbe Turkish Get-Up ist eine Rumpfübung im Stil des Kettlebell-Trainings, mit dem eigenen Körpergewicht oder mit Last. Die Übung trainiert mit der ersten Hälfte des klassischen Turkish Get-Up Schulterstabilität, Rumpfkraft und Hüftkontrolle. Aus dem Liegen drückst du dich über den aufgestellten Fuß und den Ellenbogen hoch, bis du abgestützt sitzt oder dich auf dem gestreckten Arm hoch abstützt, und kehrst die Bewegung dann kontrolliert um. Die Übung eignet sich mit wenigen Wiederholungen für Kraft oder mit mehr Wiederholungen für Technik und Kondition.",
+      "instructions": "Leg dich zu Beginn auf die Seite, der untere Arm ist gebeugt und stützt den Körper. Drück dich über den aufgestellten Fuß und den Ellenbogen ab und heb Hüfte und Oberkörper, bis du abgestützt sitzt. Halte den oberen Arm gestreckt und den Blick auf die Hand gerichtet. Kehr die Bewegung langsam um, bis du kontrolliert wieder in der Ausgangsposition bist.",
+      "accessibility_modifications": null,
+      "source_hash": "94878d7d5b411177903fc7fe6321192876641036f18f44a155564169e8da6164",
+      "second_pass": true
+    }
+  ]
+}

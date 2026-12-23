@@ -1,0 +1,419 @@
+{
+  "batch": "052",
+  "notes": [
+    {
+      "en": "Half-Kneeling Turkish Get-Up",
+      "note": "„bis zum halben Kniestand“, weil die Bewegung dort endet und nicht dort beginnt."
+    },
+    {
+      "en": "kick-up",
+      "note": "Beim Holman-Plank „Kick nach oben“; bei „Knee-Tuck Kick-Up“ bleibt „Kick-up“ Englisch, weil der englische Text die Beine nach hinten streckt und nicht nach oben kickt."
+    },
+    {
+      "en": "HM Right Knee-Up",
+      "note": "Englisch nennt die Hamstrings als Ziel, beim Kniehub arbeiten eher die Hüftbeuger; so übernommen."
+    },
+    {
+      "en": "Holman Diagonal Right Leg Step-Out to Right Knee-Up",
+      "note": "Name nennt nur rechts, die Anleitung wechselt danach auf links; so übernommen."
+    },
+    {
+      "en": "Otis-Up",
+      "note": "Bleibt Englisch als „Otis-up“, es gibt keinen deutschen Namen."
+    },
+    {
+      "en": "reverse-grip pull-up",
+      "note": "„Klimmzug im Untergriff“; der Chin-Up (051) heißt „Chin-up“, damit sich die Namen nicht überschneiden."
+    },
+    {
+      "en": "Wide-Grip Rear Pull-Up",
+      "note": "„in den Nacken“, so heißt der Klimmzug hinter den Kopf im Deutschen. Der Text sagt „pull your chest up and behind the bar“ und wurde wörtlich übernommen."
+    },
+    {
+      "en": "Scapular Pull-Up",
+      "note": "„Schulterblatt-Klimmzug“, wie „Schulterblatt-Rudern“; „Scapula Pull-up“ ist auch üblich."
+    },
+    {
+      "en": "Machine-Assisted Pull-Up",
+      "note": "Englisch sagt „Sit at the machine with your knees on the pad“; so übernommen."
+    },
+    {
+      "en": "Weighted Pull-Up",
+      "note": "Englisch lässt erst hängen und dann das Gewicht befestigen; Reihenfolge so übernommen."
+    },
+    {
+      "en": "Taylor Band-Assisted One-Arm Push-Up",
+      "note": "Englisch lässt die freie Hand das Band halten und es zugleich um den arbeitenden Arm legen; so übernommen."
+    },
+    {
+      "en": "One-Arm Push-Up / Single-Arm Push-Up",
+      "note": "Im Englischen dieselbe Übung unter zwei Namen; nur durch die Wortstellung unterschieden („Einarmiger Liegestütz“ / „Liegestütz einarmig“)."
+    },
+    {
+      "en": "Tiger-bend, Around-the-world, Kipping",
+      "note": "Bleiben Englisch, so sagt man es auch im deutschen Calisthenics-Training."
+    }
+  ],
+  "rows": [
+    {
+      "key": "Half-Kneeling Turkish Get-Up",
+      "name": "Turkish Get-Up bis zum halben Kniestand",
+      "description": "Eine Kraftübung für den ganzen Körper, bei der du aus der Rückenlage in den halben Kniestand kommst, dabei eine Kettlebell über dem Kopf hältst und dann in die Ausgangsposition zurückkehrst. Diese Variante betont Rumpfstabilität, Schulterkontrolle und die Kraft aus den Beinen, ohne dass du ganz aufstehst.",
+      "instructions": "Leg dich auf den Rücken, halte eine Kettlebell in einer Hand und streck den Arm über den Kopf. Bring das Knie auf der Seite der Kettlebell in den halben Kniestand, der Rumpf bleibt angespannt und die Kettlebell stabil. Kehr die Bewegung um und geh langsam und durchgehend kontrolliert in die Ausgangsposition zurück. Wiederhole die Übung auf der anderen Seite mit dem anderen Arm und dem anderen Bein.",
+      "accessibility_modifications": null,
+      "source_hash": "927dc1c84857024e2dd7bde1de0be0028fa7fa95a512c1af39cffe04f7f515a9",
+      "second_pass": true
+    },
+    {
+      "key": "Holman Fast Feet with Hands Up",
+      "name": "Holman Schnelle Füße mit erhobenen Händen",
+      "description": "Ein schneller Beinarbeits-Drill auf der Stelle in einer leichten Kniebeuge. Die Hände sind vor dem Gesicht oder über dem Kopf. Schnelle, leichte Schritte bauen Kraftausdauer im Unterkörper und Kondition auf.",
+      "instructions": "Stell dich schulterbreit hin und halte die Hände vor dem Gesicht oder über dem Kopf. Geh in eine leichte Kniebeuge, der Rücken bleibt gerade und die Knie bleiben hinter den Zehen. Mach schnelle, leichte Schritte auf der Stelle und achte auf eine hohe Schrittfrequenz und möglichst kurzen Bodenkontakt. Halte während der ganzen Übung den Rumpf angespannt und bleib in der Kniebeuge.",
+      "accessibility_modifications": null,
+      "source_hash": "690c9cb7c3dec1516cf8ccafb65fd6895c9ad631e7114f9dc9a697379ca8dca5",
+      "second_pass": true
+    },
+    {
+      "key": "Holman Straight Plank to Kick-Up",
+      "name": "Holman Hoher Plank zum Kick nach oben",
+      "description": "Beginn im hohen Plank mit gestreckten Armen, die Hände unter den Schultern, der Körper bildet vom Kopf bis zu den Fersen eine gerade Linie. Spann die Bauchmuskeln an und halte die Hüfte waagerecht. Heb aus dieser Position ein Bein vom Boden ab und kick es kontrolliert nach oben, ohne dass der untere Rücken durchhängt oder sich die Hüfte dreht. Senk das Bein zurück in die Ausgangsposition und wiederhole das auf der anderen Seite. Halte den Plank dabei durchgehend stabil.",
+      "instructions": "Beginn im hohen Plank mit gestreckten Armen, die Hände unter den Schultern, der Körper bildet eine gerade Linie. Spann die Bauchmuskeln an und halte die Hüfte waagerecht. Heb ein Bein vom Boden ab und kick es kontrolliert nach oben, der untere Rücken hängt nicht durch und die Hüfte dreht sich nicht. Senk das Bein zurück in die Ausgangsposition und wiederhole die Übung auf der anderen Seite.",
+      "accessibility_modifications": null,
+      "source_hash": "810559fb17d4f94413e5f9f50c1e2c30b2cccbb96d7f9a219c7b645e3611ac7a",
+      "second_pass": true
+    },
+    {
+      "key": "Knee-Tuck Kick-Up",
+      "name": "Knieanziehen mit Kick-up",
+      "description": "Das Knieanziehen mit Kick-up ist eine Rumpfübung mit dem eigenen Körpergewicht, die den geraden Bauchmuskel trainiert. Du ziehst die Knie zur Brust und streckst die Beine dann mit einem kontrollierten Kick aus. Im Bauchteil eines Workouts wird die Übung meist auf Wiederholungen oder auf Zeit gemacht.",
+      "instructions": "Beginn in der Plank-Position, die Hände unter den Schultern und die Zehen auf dem Boden. Spann den Rumpf an und zieh die Knie eng zur Brust. Streck die Beine schnell mit einem kontrollierten Kick nach hinten aus, der Rumpf bleibt angespannt. Geh zurück in die Ausgangsposition und wiederhole die Übung für die gewünschte Anzahl an Wiederholungen oder die gewünschte Zeit.",
+      "accessibility_modifications": null,
+      "source_hash": "6b89c223d1cef1d7160726c5be75872d14a17b2c20936d31d0b1d8071f9f5662",
+      "second_pass": true
+    },
+    {
+      "key": "HM Right Knee-Up",
+      "name": "HM Kniehub rechts",
+      "description": "Heb aus dem Stand das rechte Knie in Richtung Hüfthöhe. Der Oberkörper bleibt aufrecht und der Rumpf angespannt. Senk das Knie dann kontrolliert wieder ab. Mach so viele Wiederholungen wie gewünscht, um die Beinbeuger und die unterstützenden Muskeln zu trainieren.",
+      "instructions": "Stell dich schulterbreit hin und spann den Rumpf an. Heb das rechte Knie in Richtung Hüfthöhe, der Oberkörper bleibt aufrecht und stabil. Senk das rechte Knie kontrolliert zurück in die Ausgangsposition. Mach so viele Wiederholungen wie gewünscht.",
+      "accessibility_modifications": null,
+      "source_hash": "48ac53d66d02e0aa9b74c4ec6b073ab750572a0e6f0fbab88fbcf382742997de",
+      "second_pass": true
+    },
+    {
+      "key": "Holman Diagonal Right Leg Step-Out to Right Knee-Up",
+      "name": "Holman Diagonaler Seitschritt rechts zum Kniehub rechts",
+      "description": "Mach aus dem Stand mit dem rechten Bein einen Schritt diagonal zur Seite und senk dich in eine Teilkniebeuge, um das Gesäß zu belasten. Drück dich über den rechten Fuß zurück zur Mitte und heb dabei das rechte Knie in Richtung Brust. Gesäß und Rumpf halten dich im Gleichgewicht. Mach deine Wiederholungen und wechsle dann die Seite.",
+      "instructions": "Stell dich mit geschlossenen Füßen hin. Mach mit dem rechten Bein einen Schritt diagonal zur Seite und senk dich in eine Teilkniebeuge. Drück dich über den rechten Fuß zurück zur Mitte und heb dabei das rechte Knie in Richtung Brust. Wiederhole die Übung auf der linken Seite: Mach mit dem linken Bein einen Schritt diagonal zur Seite und heb das linke Knie.",
+      "accessibility_modifications": null,
+      "source_hash": "b0daeff5b646c2322254a49c457409a32e1d696327a8d1cc7374b912d0bcf160",
+      "second_pass": true
+    },
+    {
+      "key": "Muscle Up",
+      "name": "Muscle-up",
+      "description": "Eine Mehrgelenks-Zugübung, bei der du den Körper explosiv zur Stange hochziehst und über der Stange in die Dip-Position übergehst. Die Übung verbindet einen Klimmzug mit einem Dip an der geraden Stange.",
+      "instructions": "Häng dich schulterbreit an die Stange. Zieh dich explosiv hoch, bis die Brust über der Stange ist, und hol dabei Kraft aus Beinen und Hüfte. Geh in die Dip-Position über, indem du die Schultern drehst, dich hochdrückst und die Arme streckst. Senk dich kontrolliert zurück in den Hang.",
+      "accessibility_modifications": null,
+      "source_hash": "717087186a960e8f355cce0369454351d33f8ae9996daa83385dc6955a751003",
+      "second_pass": true
+    },
+    {
+      "key": "Kipping Muscle Up",
+      "name": "Kipping-Muscle-up",
+      "description": "Eine dynamische, explosive Zug- und Druckbewegung: Du holst mit dem Körper Schwung (Kipping), ziehst dich über die Stange und gehst in einen Dip über, bis du dich mit gestreckten Armen oben auf der Stange abstützt.",
+      "instructions": "Häng dich schulterbreit an die Stange. Hol mit dem Körper Schwung und zieh dich dann hoch und über die Stange. Geh in die Dip-Position über, die Ellenbogen bleiben nah am Körper. Streck die Arme oben auf der Stange ganz durch und spann Brust und Schultern an.",
+      "accessibility_modifications": null,
+      "source_hash": "a3a3de6690ffa946c18f7b2393f102d19e15542024751a46d31fcb1c817a055f",
+      "second_pass": true
+    },
+    {
+      "key": "Otis-Up",
+      "name": "Otis-up",
+      "description": "Der Otis-up ist eine Rumpfübung mit Gewicht auf einer abfallenden Unterlage. Er betont den geraden Bauchmuskel, auch die schrägen Bauchmuskeln und die Schultern arbeiten mit. Du hältst ein Gewicht mit ausgestreckten Armen und machst einen kontrollierten Sit-up, die Spannung bleibt über den gesamten Bewegungsumfang erhalten.",
+      "instructions": "Leg dich auf eine Negativbank und halte ein Gewicht mit ausgestreckten Armen. Spann den Rumpf an und mach langsam einen kontrollierten Sit-up, die Arme bleiben gestreckt. Halte die Spannung über den gesamten Bewegungsumfang und spann am höchsten Punkt die Bauchmuskeln an. Senk dich zurück in die Ausgangsposition und bleib während der ganzen Übung kontrolliert.",
+      "accessibility_modifications": null,
+      "source_hash": "60c1799376ed98cd0f3141e06fb1966fdd7a2212db467d8b43adcb06a995f611",
+      "second_pass": true
+    },
+    {
+      "key": "Pull-up",
+      "name": "Klimmzug",
+      "description": "Eine vertikale Zugübung mit dem eigenen Körpergewicht, bei der du im Obergriff an einer Stange hängst und die Brust in Richtung Stange ziehst. Das trainiert oberen Rücken, Latissimus, Bizeps und Rumpf und baut Relativkraft auf.",
+      "instructions": "Häng dich im Obergriff an eine Klimmzugstange. Spann den Rumpf an, zieh die Brust in Richtung Stange und spann dabei Latissimus und Schultern an. Vermeide Schwung und ruckartige Bewegungen und zieh dich langsam und kontrolliert hoch. Senk dich zurück in die Ausgangsposition und streck die Arme dabei ganz.",
+      "accessibility_modifications": null,
+      "source_hash": "271256b70aa7df7c51e0fdd23b8f6113042e633ad66f681ba9e6c6c5caf9c7c6",
+      "second_pass": true
+    },
+    {
+      "key": "AM Pull-Up",
+      "name": "AM Klimmzug",
+      "description": "Eine Zugübung mit dem eigenen Körpergewicht, bei der du an einer Stange hängst und die Brust in Richtung Stange ziehst. Das trainiert oberen Rücken, Latissimus und Bizeps, der Rumpf stabilisiert dabei. Die Übung wird häufig in militärischen und taktischen Fitnesstests eingesetzt, um die Relativkraft zu prüfen.",
+      "instructions": "Häng dich schulterbreit an eine Klimmzugstange. Spann den Rumpf an und zieh dich hoch, indem du die Brust in Richtung Stange bringst. Konzentrier dich darauf, den Latissimus anzuspannen und mit dem Rücken zu ziehen, nicht nur mit den Armen. Senk dich ab, bis du wieder mit gestreckten Armen hängst, und kontrollier die Bewegung über den gesamten Bewegungsumfang.",
+      "accessibility_modifications": null,
+      "source_hash": "f37023ff24ec87821e33fc3f4b3c24bcfd96555077f9b734f55cf488aec30ee8",
+      "second_pass": true
+    },
+    {
+      "key": "Assisted Single-Arm Pull-Up",
+      "name": "Klimmzug einarmig mit Unterstützung",
+      "description": "Eine vertikale Zugübung für Fortgeschrittene, bei der du einen Klimmzug hauptsächlich mit einem Arm machst. Die andere Hand, ein Band oder eine Stütze hilft nur minimal, damit du die Bewegung kontrollieren und auf den vollständigen einarmigen Klimmzug hinarbeiten kannst.",
+      "instructions": "Häng dich zu Beginn mit einer Hand an eine Klimmzugstange und nutz ein Widerstandsband oder minimale Hilfe der anderen Hand zur Unterstützung. Spann den Rumpf an und zieh dich mit dem arbeitenden Arm hoch, der Ellenbogen bleibt nah am Körper. Senk dich kontrolliert zurück in die Ausgangsposition. Nutz nur minimale Unterstützung, um die Bewegung zu führen und die Technik sauber zu halten.",
+      "accessibility_modifications": null,
+      "source_hash": "188545e72181420063666b19f5ec8ecc23049b2126bfac447ee787ed8ad7500e",
+      "second_pass": true
+    },
+    {
+      "key": "Band-Assisted Pull-Up",
+      "name": "Klimmzug mit Bandunterstützung",
+      "description": "Befestige ein Widerstandsband an einer Klimmzugstange und leg es unter die Knie oder Füße, um die Last zu verringern. Zieh dann die Brust in Richtung Stange, der Rumpf bleibt angespannt und die Schultern bleiben aktiv.",
+      "instructions": "Befestige das Widerstandsband an der Klimmzugstange und leg es unter die Knie oder Füße. Greif die Stange schulterbreit und spann den Rumpf an. Zieh die Brust in Richtung Stange, die Schultern bleiben unten und weg von den Ohren. Senk dich langsam ab und kontrollier die Bewegung während der ganzen Übung.",
+      "accessibility_modifications": null,
+      "source_hash": "edcdf7b999f83e389cafb045fbccea7b6511f939ba47003c8a1486702aaedad3",
+      "second_pass": true
+    },
+    {
+      "key": "Band-assisted Pull-up",
+      "name": "Klimmzug mit Bandunterstützung",
+      "description": "Der Klimmzug mit Bandunterstützung ist eine Klimmzug-Variante mit einem elastischen Band um die Füße oder Knie. Das Band verringert unten in der Bewegung das wirksame Körpergewicht und hilft durch den schwersten Teil der Bewegung. Die Übung trainiert oberen Rücken und Latissimus. Auch Bizeps und Rumpf arbeiten mit. Damit ist die Übung ein wirksamer Zwischenschritt, um Kraft für Klimmzüge ohne Unterstützung aufzubauen.",
+      "instructions": "Leg ein Widerstandsband um eine Klimmzugstange und fixier es unter den Füßen oder Knien. Greif die Stange schulterbreit und häng dich mit gestreckten Armen daran. Zieh dich hoch, spann den Latissimus an und schieb die Brust zur Stange. Senk dich dann langsam zurück in die Ausgangsposition. Halte den Rumpf während der ganzen Bewegung angespannt.",
+      "accessibility_modifications": null,
+      "source_hash": "e707cef3bf1b65557cd07cbb93c07c53565925de8da41efa85478241d9031169",
+      "second_pass": true
+    },
+    {
+      "key": "Reverse-Grip Band-Assisted Pull-Up",
+      "name": "Klimmzug im Untergriff mit Bandunterstützung",
+      "description": "Befestige ein Widerstandsband an einer Klimmzugstange und stell zur Unterstützung einen oder beide Füße oder Knie in das Band. Greif die Stange etwa schulterbreit im Untergriff und zieh die Brust hoch zur Stange, indem du die Ellenbogen nach unten und hinten führst. Spann am höchsten Punkt Latissimus und mittleren Rücken an. Senk dich kontrolliert in den vollen Hang ab und mach so deine Wiederholungen. Der Rumpf bleibt dabei durchgehend angespannt und der Körper stabil.",
+      "instructions": "Befestige ein Widerstandsband an einer Klimmzugstange und stell zur Unterstützung einen oder beide Füße in das Band. Greif die Stange etwa schulterbreit im Untergriff. Zieh die Brust hoch zur Stange, indem du die Ellenbogen nach unten und hinten führst, und spann am höchsten Punkt Latissimus und mittleren Rücken an. Senk dich kontrolliert in den vollen Hang ab, der Rumpf bleibt dabei durchgehend angespannt und der Körper stabil.",
+      "accessibility_modifications": null,
+      "source_hash": "956970fb9cf40ea7f780c39d302a70215b63f66a4beb544e0472b1fa558f2974",
+      "second_pass": true
+    },
+    {
+      "key": "Machine-Assisted Pull-Up",
+      "name": "Klimmzug mit Unterstützung an der Maschine",
+      "description": "Beim Klimmzug mit Unterstützung an der Maschine verringert ein Gegengewicht die Last des klassischen Klimmzugs. So kannst du die vertikale Zugbewegung mit kontrolliertem Widerstand trainieren. Über den Gewichtsblock stellst du mehr oder weniger Unterstützung ein, passend zu deinem Kraftniveau, und kannst dich auf Hypertrophietraining für den Rücken mit höheren Wiederholungszahlen konzentrieren. Zieh dich kontrolliert hoch, spann am höchsten Punkt den oberen Rücken an und senk dich dann kontrolliert über den vollen Bewegungsumfang ab.",
+      "instructions": "Stell am Gewichtsblock die gewünschte Unterstützung ein. Setz dich an die Maschine, die Knie auf dem Polster, und greif die Stange im Obergriff. Zieh dich hoch und spann am höchsten Punkt den oberen Rücken an. Senk dich dann langsam ab und kontrollier die Bewegung über den vollen Bewegungsumfang.",
+      "accessibility_modifications": null,
+      "source_hash": "0b9ae50f77c2c42702446bf9e514613a3ef49fdb28f110703d622e2c6d1f7651",
+      "second_pass": true
+    },
+    {
+      "key": "30 Back Pull-Up",
+      "name": "30 Back Klimmzug",
+      "description": "Mach einen normalen Klimmzug mit Schwerpunkt auf dem mittleren Rücken: Zieh die Brust in Richtung Stange und zieh am höchsten Punkt die Schulterblätter zusammen. Halte ein kontrolliertes Tempo und den vollen Bewegungsumfang ein. Mach insgesamt bis zu 30 Wiederholungen oder mehrere Sätze mit weniger Wiederholungen, bis du auf 30 saubere Wiederholungen kommst.",
+      "instructions": "Häng dich schulterbreit an die Stange. Zieh dich hoch, indem du die Brust in Richtung Stange bringst, und zieh am höchsten Punkt die Schulterblätter zusammen. Senk dich kontrolliert zurück in die Ausgangsposition. Mach bis zu 30 Wiederholungen und achte auf ein kontrolliertes Tempo und den vollen Bewegungsumfang.",
+      "accessibility_modifications": null,
+      "source_hash": "609b3ee8f65b308e640400da7ed14dc18c0f1df1acc3c9aca8aca63a2243bcef",
+      "second_pass": true
+    },
+    {
+      "key": "Kipping Clapping Pull-Up",
+      "name": "Kipping-Klimmzug mit Klatschen",
+      "description": "Eine explosive Klimmzug-Variante, bei der du mit Kipping Schwung holst. Du ziehst den Körper schnell über die Stange, lässt kurz los, um in die Hände zu klatschen, greifst wieder zu und kontrollierst den Weg nach unten.",
+      "instructions": "Häng dich schulterbreit an die Stange. Schwing die Beine nach hinten, um Schwung zu holen, und zieh dich dann schnell hoch und über die Stange. Lass kurz los und klatsch in die Hände, bevor du die Stange wieder greifst. Senk dich kontrolliert ab, bis du wieder mit gestreckten Armen hängst, und wiederhole den Ablauf für die gewünschte Anzahl an Wiederholungen.",
+      "accessibility_modifications": null,
+      "source_hash": "f9cf2f188dfc3e36a96fdd75fe3dccfe72cb8f7e867769790820247969eaf2b6",
+      "second_pass": true
+    },
+    {
+      "key": "Upside-down Pull-up",
+      "name": "Klimmzug kopfüber",
+      "description": "Der Klimmzug kopfüber ist eine Zugübung mit dem eigenen Körpergewicht für Fortgeschrittene, die meist kopfüber an Ringen oder an einer Stange gemacht wird. Aus dem kontrollierten Hang mit dem Kopf nach unten ziehst du den Oberkörper zum Aufhängepunkt. Latissimus, oberer Rücken und Bizeps arbeiten dabei stark, der Rumpf stabilisiert den umgedrehten Körper. Der Zugwinkel ähnelt je nach Hüftposition dem vorgebeugten oder dem aufrechten Rudern. Das macht die Übung zu einer anspruchsvollen Variante für Kraft in Rücken und Armen und für Körperkontrolle.",
+      "instructions": "Häng dich schulterbreit kopfüber an eine Stange oder an Ringe. Spann den Rumpf an, um den Körper zu stabilisieren, und zieh den Oberkörper zum Aufhängepunkt. Konzentrier dich beim Ziehen darauf, Latissimus und oberen Rücken anzuspannen. Geh kontrolliert zurück in die Hängeposition vom Anfang.",
+      "accessibility_modifications": null,
+      "source_hash": "6b598be1a3ea3f5cf4294326e0fd62dcee8c13cbde607b5b4730f045077c5324",
+      "second_pass": true
+    },
+    {
+      "key": "Neutral-grip Pull-up",
+      "name": "Klimmzug im neutralen Griff",
+      "description": "Der Klimmzug im neutralen Griff ist eine Mehrgelenks-Zugübung mit dem eigenen Körpergewicht, bei der die Handflächen zueinander zeigen. Die Übung trainiert oberen Rücken und Latissimus. Auch Bizeps und Rumpf arbeiten mit. Oft ist sie schulterfreundlicher als Klimmzüge an der geraden Stange.",
+      "instructions": "Häng dich an eine Klimmzugstange mit neutralen Griffen, die Handflächen zeigen zueinander. Spann den Rumpf an, zieh dich hoch und spann dabei Latissimus und oberen Rücken an. Beweg dich langsam und kontrolliert und vermeide Schwung und ruckartige Bewegungen. Senk dich zurück in die Ausgangsposition, dehn dabei den Latissimus und halte den Rumpf angespannt.",
+      "accessibility_modifications": null,
+      "source_hash": "51b778b67584849f40bfe07c61aede7705071b3954fd1db54426908bb5cd0271",
+      "second_pass": true
+    },
+    {
+      "key": "Reverse-Grip Pull-Up",
+      "name": "Klimmzug im Untergriff",
+      "description": "Häng dich schulterbreit im Untergriff an eine Klimmzugstange. Zieh aus dem Hang mit ganz gestreckten Armen und aktiven Schultern die Brust hoch zur Stange, indem du die Ellenbogen nach unten und hinten führst, und spann dabei Latissimus und mittleren Rücken an. Halte am höchsten Punkt kurz und senk dich dann kontrolliert und ohne Schwung in die Ausgangsposition ab. Mach so viele Wiederholungen wie gewünscht.",
+      "instructions": "Häng dich schulterbreit im Untergriff an eine Klimmzugstange. Zieh die Brust hoch zur Stange, indem du die Ellenbogen nach unten und hinten führst, und spann dabei Latissimus und mittleren Rücken an. Halte am höchsten Punkt kurz und senk dich dann kontrolliert in die Ausgangsposition ab. Halte den Körper während der ganzen Übung ruhig und vermeide Schwung.",
+      "accessibility_modifications": null,
+      "source_hash": "18bcc7c30cfc6f78e6d7faebbfe070c5ec3ed896d9617ff05036dc0df0467054",
+      "second_pass": true
+    },
+    {
+      "key": "Negative Pull-Up",
+      "name": "Negativer Klimmzug",
+      "description": "Der negative Klimmzug besteht nur aus der absenkenden (exzentrischen) Phase des Klimmzugs. Du beginnst oben mit dem Kinn über der Stange und senkst den Körper langsam und kontrolliert ab, bis die Arme ganz gestreckt sind. Das baut Kraft in Rücken, Latissimus und Armen auf. Die Übung wird häufig als Vorstufe zum vollständigen Klimmzug oder als leichtere Zusatzübung nach normalen Klimmzugsätzen eingesetzt.",
+      "instructions": "Beginn in der obersten Position des Klimmzugs, das Kinn ist über der Stange. Senk den Körper langsam ab und bleib dabei durchgehend kontrolliert. Nimm dir 2–3 Sekunden, um die Arme ganz zu strecken, und dehn dabei Latissimus und Rücken. Am Ende sind die Arme ganz gestreckt und der Körper hängt gerade nach unten.",
+      "accessibility_modifications": null,
+      "source_hash": "1303aa537754504f145d15bd291125eaf4090fb3d64a182914d131dcca93270e",
+      "second_pass": true
+    },
+    {
+      "key": "Wide-Grip Rear Pull-Up",
+      "name": "Klimmzug in den Nacken mit weitem Griff",
+      "description": "Eine Zugübung mit dem eigenen Körpergewicht im weiten Obergriff. Du ziehst die Brust nach oben und hinter die Stange und betonst damit oberen Rücken und Latissimus.",
+      "instructions": "Häng dich im weiten Obergriff an die Stange. Spann den Rumpf an und zieh dich hoch, die Ellenbogen bleiben nah am Körper. Zieh die Brust nach oben und hinter die Stange und spann dabei oberen Rücken und Latissimus an. Senk dich zurück in die Ausgangsposition und kontrollier dabei die ganze Bewegung.",
+      "accessibility_modifications": null,
+      "source_hash": "e4fe0a92d2e395d55c067de8b950a9443dec320e591a8faac06a3800286ddbb2",
+      "second_pass": true
+    },
+    {
+      "key": "Scapular Pull-Up",
+      "name": "Schulterblatt-Klimmzug",
+      "description": "Häng dich mit gestreckten Armen und angespanntem Rumpf an eine Klimmzugstange. Zieh dann die Schulterblätter nach unten und zusammen, um den Körper leicht anzuheben, ohne die Ellenbogen zu beugen. Kehr danach in den lockeren Hang zurück.",
+      "instructions": "Häng dich mit gestreckten Armen und angespanntem Rumpf an eine Klimmzugstange. Zieh die Schulterblätter nach unten und zusammen, um den Körper leicht anzuheben. Halte die Ellenbogen gestreckt und vermeide Schwung. Kehr in den lockeren Hang zurück und wiederhole die Bewegung, um die Muskeln rund um die Schulterblätter zu trainieren.",
+      "accessibility_modifications": null,
+      "source_hash": "fc9f65e233e8894eacbd8e1f41c58101aa14870603af14dfc24083335ed47bd3",
+      "second_pass": true
+    },
+    {
+      "key": "Burpee to Pull-Up",
+      "name": "Burpee zum Klimmzug",
+      "description": "Eine plyometrische Ganzkörperübung, die einen klassischen Burpee mit einem gesprungenen Klimmzug verbindet. Bei jeder Wiederholung gehst du in den Liegestütz, stehst wieder auf, springst an eine Klimmzugstange und machst einen Klimmzug. Die Übung wird häufig im Zirkeltraining und im metabolischen Konditionstraining eingesetzt.",
+      "instructions": "Beginn im Stand. Geh nach unten in den Liegestütz, indem du mit den Füßen nach hinten in die Plank-Position springst, und steh dann schnell wieder auf. Spring aus dem Stand hoch und greif die Klimmzugstange mit den Händen. Mach dann einen Klimmzug und zieh dich hoch, bis das Kinn über der Stange ist. Geh sofort wieder auf den Boden und wiederhole den Ablauf.",
+      "accessibility_modifications": null,
+      "source_hash": "d504a53f222a30bece2a3853d422699bcad6f490920c06bd755a865148d6c39c",
+      "second_pass": true
+    },
+    {
+      "key": "Jump to Pull-Up",
+      "name": "Sprung zum Klimmzug",
+      "description": "Der Sprung zum Klimmzug ist eine Zugübung mit dem eigenen Körpergewicht, bei der ein kleiner Sprung jede Wiederholung einleitet. So schaffst du insgesamt mehr Wiederholungen als bei sauber ausgeführten Klimmzügen. Du springst vom Boden oder von einer niedrigen Box ab, greifst die Klimmzugstange und nutzt die Kraft aus den Beinen für den schwersten Teil des Zugs. Diese Variante betont Rücken und Bizeps. Beine und Rumpf sorgen dabei für Kraft und Kontrolle. Die Übung wird oft in Zirkeln oder im Konditionstraining eingesetzt.",
+      "instructions": "Stell dich schulterbreit unter die Klimmzugstange. Spring hoch, greif die Stange schulterbreit und nutz dabei die Kraft aus den Beinen. Zieh dich hoch, spann Rücken und Bizeps an und senk dich dann langsam wieder ab. Mach so viele Wiederholungen wie gewünscht.",
+      "accessibility_modifications": null,
+      "source_hash": "a1b4392098af0dc41db344079e707f545a72cef72b211e7136025e86e9bef1a9",
+      "second_pass": true
+    },
+    {
+      "key": "Weighted Pull-Up",
+      "name": "Klimmzug mit Gewicht",
+      "description": "Der Klimmzug mit Gewicht ist eine Variante des normalen Klimmzugs für Fortgeschrittene, bei der zusätzlicher Widerstand am Körper dazukommt, meist mit einem Gürtel, einer Weste oder einer gehaltenen Kurzhantel oder Kettlebell. Die Übung trainiert vor allem den oberen Rücken und den Latissimus. Auch Bizeps und Rumpf arbeiten stark mit, um die Bewegung über den vollen Bewegungsumfang zu kontrollieren.",
+      "instructions": "Häng dich schulterbreit an eine Klimmzugstange. Befestige mit einem Gürtel oder einer Weste Gewicht am Körper oder halte eine Kurzhantel zwischen den Füßen. Zieh dich hoch, bis das Kinn über der Stange ist, und spann dabei Latissimus und oberen Rücken an. Senk dich ab, bis du wieder mit gestreckten Armen hängst, und kontrollier die Bewegung über den gesamten Bewegungsumfang.",
+      "accessibility_modifications": null,
+      "source_hash": "c3a97dad86983ef6433dc8401af868a2c6e03572e2b88e379ad763c5d358b04f",
+      "second_pass": true
+    },
+    {
+      "key": "Around-the-world Pull-up",
+      "name": "Around-the-World-Klimmzug",
+      "description": "Der Around-the-World-Klimmzug ist eine Klimmzug-Variante für Fortgeschrittene, die mehr Last auf jeden einzelnen Arm und jede Rückenseite verlagert. Dazu bewegst du den Körper am höchsten Punkt der Wiederholung in einem Bogen. Das erhöht die Zeit unter Spannung für Latissimus und oberen Rücken. Die Übung eignet sich als Vorstufe zum einarmigen Klimmzug oder für mehr Anspruch und Abwechslung im Klimmzugtraining.",
+      "instructions": "Beginn im Hang mit gestreckten Armen an einer Klimmzugstange, die Hände schulterbreit auseinander. Zieh dich zum Klimmzug hoch, bis die Brust fast die Stange berührt. Führ den Körper am höchsten Punkt der Wiederholung in einem Bogen und verlagere dein Gewicht von einem Arm auf den anderen, Rumpf und Latissimus bleiben angespannt. Senk dich zurück in die Ausgangsposition und kontrollier die Bewegung über den gesamten Bewegungsumfang.",
+      "accessibility_modifications": null,
+      "source_hash": "c5d1e3bf99e9ca97ed39b9fd295f4655597d6b0f966bbfed03baa3b319e1b519",
+      "second_pass": true
+    },
+    {
+      "key": "Push-up",
+      "name": "Liegestütz",
+      "description": "Der Liegestütz ist ein Klassiker unter den Kraftübungen mit dem eigenen Körpergewicht. Er trainiert vor allem Brust, Trizeps und Schultern. Oberer Rücken und Rumpf stabilisieren dabei.",
+      "instructions": "Beginn in der Plank-Position, die Hände etwas weiter als schulterbreit auseinander. Senk den Körper, bis die Brust fast den Boden berührt. Drück dich zurück in die Ausgangsposition. Halte den Rumpf die ganze Zeit angespannt.",
+      "accessibility_modifications": null,
+      "source_hash": "512f38579bcd2cc6870838a748744e57ab789423b5b5bf9f6231d9ff5c28fe89",
+      "second_pass": true
+    },
+    {
+      "key": "One-Arm Push-Up",
+      "name": "Einarmiger Liegestütz",
+      "description": "Eine einseitige Liegestütz-Variante mit einem Arm, die die Kraft in Brust, Schultern und Rumpf steigert und zugleich Stabilität und Gleichgewicht fordert.",
+      "instructions": "Beginn in der Plank-Position, eine Hand ist auf dem Boden, die andere hinter dem Rücken. Stell die Füße schulterbreit auseinander und spann den Rumpf an, um stabil zu bleiben. Senk den Körper, bis die Brust fast den Boden berührt, und drück dich dann zurück in die Ausgangsposition. Wechsle den Arm, um die andere Seite zu trainieren.",
+      "accessibility_modifications": null,
+      "source_hash": "400d433e05ae172099578a696e9ce6a9a29410f6c5d5cb6034e09b7ff7d1c129",
+      "second_pass": true
+    },
+    {
+      "key": "Taylor Band-Assisted One-Arm Push-Up",
+      "name": "Taylor Einarmiger Liegestütz mit Bandunterstützung",
+      "description": "Eine einarmige Liegestütz-Variante, bei der ein Widerstandsband hilft. Es verringert die Last auf dem arbeitenden Arm, während du Brust, Schultern und Trizeps trainierst.",
+      "instructions": "Beginn in der Plank-Position, eine Hand ist auf dem Boden, die andere hält ein Widerstandsband, das über dir befestigt ist. Leg das Band um den arbeitenden Arm, um die Last zu verringern. Senk den Körper, bis die Brust fast den Boden berührt, und drück dich dann zurück in die Ausgangsposition. Halte den Rumpf angespannt und wechsle bei jeder Wiederholung den Arm.",
+      "accessibility_modifications": null,
+      "source_hash": "1acacef88b536a262c7ac131effa9b031a6d4139f9bd5f64882d40154b16d716",
+      "second_pass": true
+    },
+    {
+      "key": "Single-Arm Push-Up",
+      "name": "Liegestütz einarmig",
+      "description": "Eine Liegestütz-Variante mit einem Arm, die Brust, Schultern, Trizeps und Rumpf bei Kraft und Stabilität stärker fordert.",
+      "instructions": "Beginn in der Plank-Position, eine Hand ist auf dem Boden, die andere hinter dem Rücken. Spann den Rumpf an und senk den Körper, bis die Brust fast den Boden berührt. Drück dich mit dem Arm am Boden zurück in die Ausgangsposition. Wechsle den Arm, um die andere Seite zu trainieren.",
+      "accessibility_modifications": null,
+      "source_hash": "311302286672f16b8d2c3bb2ec72cd1698ddafed9dffecb2c30863dfbafeeb22",
+      "second_pass": true
+    },
+    {
+      "key": "Holman Sit Back Push-Up",
+      "name": "Holman Sit-Back-Liegestütz",
+      "description": "Schieb aus der Liegestützposition die Hüfte zurück in Richtung Fersen, die Arme bleiben gestreckt. Verlagere dann dein Gewicht nach vorn und mach einen Liegestütz. Diese Variante erhöht die Zeit unter Spannung für Brust, Schultern und Trizeps und bringt eine dynamische Bewegung vor und zurück dazu.",
+      "instructions": "Beginn in der Liegestützposition, die Hände schulterbreit auseinander. Schieb die Hüfte zurück in Richtung Fersen, die Arme bleiben gestreckt und der Rumpf angespannt. Verlagere dein Gewicht nach vorn und senk den Körper, bis die Brust fast den Boden berührt, und drück dich dann zurück in die Ausgangsposition. Wiederhole die Übung und kontrollier dabei die ganze Bewegung.",
+      "accessibility_modifications": null,
+      "source_hash": "a9f5a80e2560549984a177a14b00e5bd6669dcb7abfbf28d2d0b131d5d9cbb63",
+      "second_pass": true
+    },
+    {
+      "key": "Bosu Ball Push-Up",
+      "name": "Liegestütz auf dem BOSU-Ball",
+      "description": "Eine Liegestütz-Variante mit den Händen auf einer instabilen Unterlage, um die Brust stärker zu aktivieren und die Rumpfstabilität zu verbessern. Meist wird dafür ein BOSU-Ball oder eine ähnliche instabile Unterlage verwendet.",
+      "instructions": "Beginn in der Plank-Position, die Hände auf der gewölbten Seite des BOSU-Balls. Setz die Hände schulterbreit auf und spann den Rumpf an, um stabil zu bleiben. Senk den Körper, bis die Brust fast den BOSU-Ball berührt, und drück dich dann zurück in die Ausgangsposition. Halte den Körper während der ganzen Übung von Kopf bis Fersen in einer geraden Linie.",
+      "accessibility_modifications": null,
+      "source_hash": "c8fe5e66e953715238395478568843edf22544471c94ee14a0969ff4126f62d4",
+      "second_pass": true
+    },
+    {
+      "key": "Medicine Ball Push-Up",
+      "name": "Liegestütz auf dem Medizinball",
+      "description": "Der Liegestütz auf dem Medizinball ist eine Steigerung des klassischen Liegestützes mit mehr Instabilität und größerem Bewegungsumfang. Eine oder beide Hände auf dem Medizinball fordern Brust, Trizeps, Schultern und Rumpf stärker, und auch die stabilisierenden Muskeln im oberen Rücken arbeiten mit.",
+      "instructions": "Beginn in der Plank-Position, eine oder beide Hände auf einem Medizinball. Setz die Hände schulterbreit auf den Ball, spann den Rumpf an und halte den Körper gerade. Senk den Körper, bis die Brust fast den Ball berührt, und drück dich dann zurück in die Ausgangsposition. Beweg dich während der ganzen Übung kontrolliert und stabil.",
+      "accessibility_modifications": null,
+      "source_hash": "f001377d7219f00e05d79e23d01c0c198b621c5b8be445d31be74ccc5cd81a4b",
+      "second_pass": true
+    },
+    {
+      "key": "Band Push-Up",
+      "name": "Liegestütz mit Band",
+      "description": "Der Liegestütz mit Band ist eine mittelschwere Steigerung des normalen Liegestützes. Ein Widerstandsband über dem oberen Rücken erhöht die Last im oberen Teil der Bewegung. Die Übung trainiert Brust, Trizeps und Schultern. Oberer Rücken und Rumpf stabilisieren dabei.",
+      "instructions": "Beginn in der Plank-Position, ein Widerstandsband liegt über dem oberen Rücken. Setz die Hände schulterbreit auf den Boden und spann den Rumpf an, um stabil zu bleiben. Senk den Körper, bis die Brust fast den Boden berührt, drück dich dann zurück in die Ausgangsposition und spann dabei Brust und Schultern an. Beweg dich während der ganzen Übung langsam und kontrolliert.",
+      "accessibility_modifications": null,
+      "source_hash": "f1b1d843f8054cac08895060356d2ef8187bbfd54565be4070c1218a05229042",
+      "second_pass": true
+    },
+    {
+      "key": "30 Chest Bench Push-Up",
+      "name": "30 Chest Liegestütz an der Bank",
+      "description": "Setz die Hände etwas weiter als schulterbreit auf die Kante einer Bank. Die Füße stehen hinter dir auf dem Boden, sodass der Körper vom Kopf bis zu den Fersen eine gerade Linie bildet. Beug die Ellenbogen und senk die Brust in Richtung Bank, der Rumpf bleibt angespannt und die Ellenbogen sind im Winkel von etwa 45 Grad zum Oberkörper. Drück dich über die Handflächen zurück in die Ausgangsposition und halte den Körper dabei durchgehend stabil im Plank.",
+      "instructions": "Setz die Hände etwas weiter als schulterbreit auf die Kante einer Bank. Stell die Füße hinter dir auf den Boden, sodass der Körper vom Kopf bis zu den Fersen eine gerade Linie bildet. Beug die Ellenbogen und senk die Brust in Richtung Bank, der Rumpf bleibt angespannt. Drück dich über die Handflächen zurück in die Ausgangsposition und halte den Körper dabei durchgehend stabil im Plank.",
+      "accessibility_modifications": null,
+      "source_hash": "7b8a6230b8adf14b03e2b58051f01d081e85d96a53db1d39ee8dc21a8e29fb46",
+      "second_pass": true
+    },
+    {
+      "key": "Tiger-bend Push-up",
+      "name": "Tiger-Bend-Liegestütz",
+      "description": "Der Tiger-Bend-Liegestütz ist eine Liegestütz-Variante für Fortgeschrittene. Du senkst dich aus dem hohen Plank auf die Unterarme ab, drückst dich wieder auf die Hände hoch und gehst dann in einen vollständigen Liegestütz. Die Bewegung betont den Trizeps. Brust und Schultern arbeiten mit und der Rumpf stabilisiert.",
+      "instructions": "Beginn im hohen Plank, die Hände unter den Schultern und die Zehen auf dem Boden. Senk den Körper auf die Unterarme ab, die Ellenbogen bleiben nah am Körper. Drück dich zurück auf die Hände, streck dabei die Ellenbogen und Arme und senk dich dann in einen vollständigen Liegestütz. Geh zurück in die Ausgangsposition und wiederhole die Bewegung kontrolliert und mit sauberer Technik.",
+      "accessibility_modifications": null,
+      "source_hash": "0882bab37a2f56c5bc03d7c93913fca3770c6fdfed68869c44fa17791306e1bb",
+      "second_pass": true
+    },
+    {
+      "key": "30 Chest Push-Up",
+      "name": "30 Chest Liegestütz",
+      "description": "Eine Liegestütz-Variante mit dem eigenen Körpergewicht und Schwerpunkt auf der Brust. Ziel sind 30 kontrollierte Wiederholungen, um Oberkörperkraft und Muskelausdauer aufzubauen.",
+      "instructions": "Beginn in der Plank-Position, die Hände schulterbreit und die Füße hüftbreit auseinander. Senk den Körper, bis die Brust fast den Boden berührt, die Ellenbogen bleiben nah am Körper. Drück dich zurück in die Ausgangsposition und spann dabei die Brustmuskeln an. Mach 30 kontrollierte Wiederholungen und achte durchgehend auf saubere Technik.",
+      "accessibility_modifications": null,
+      "source_hash": "5a468d41e78dd10271128878454485bb2065292601fdef48dc8aa9ba1fdb4924",
+      "second_pass": true
+    },
+    {
+      "key": "Triple Clap Push-Up",
+      "name": "Liegestütz mit dreifachem Klatschen",
+      "description": "Eine explosive Liegestütz-Variante: Du drückst dich so kraftvoll vom Boden ab, dass du dreimal in die Hände klatschen kannst, bevor du landest und den Aufprall zurück in der Liegestützposition abfederst.",
+      "instructions": "Beginn in der Liegestützposition, die Hände schulterbreit auseinander. Senk den Körper, bis die Brust fast den Boden berührt, und drück dich dann explosiv vom Boden ab. Klatsch in der Luft dreimal in die Hände und halte den Körper dabei gerade. Lande weich auf Fußballen und Händen, federe den Aufprall sofort ab und geh dabei zurück in die Liegestützposition.",
+      "accessibility_modifications": null,
+      "source_hash": "5adb26fa8462dda0b520ebcdfb7f2bea91bad555a85dfa70630bfbba700c16c0",
+      "second_pass": true
+    }
+  ]
+}
