@@ -133,12 +133,14 @@ export function MealprintOneMealContainer({
   const notWantedRef = useRef<NotWantedMeal[]>([]);
   const confirmingRef = useRef(false);
   const closeTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  useEffect(
-    () => () => {
+  const leftRef = useRef(false);
+  useEffect(() => {
+    leftRef.current = false;
+    return () => {
+      leftRef.current = true;
       if (closeTimer.current) clearTimeout(closeTimer.current);
-    },
-    [],
-  );
+    };
+  }, []);
 
   const isToday = activeDate === localDayISO();
   const dayName = DAY.format(new Date(`${activeDate}T12:00:00`));
@@ -307,6 +309,8 @@ export function MealprintOneMealContainer({
       } catch (err) {
         console.error("[Mealprint] queue flush failed:", err);
       }
+      // Left while the save was running: closing now would close another page.
+      if (leftRef.current) return;
       closeTimer.current = setTimeout(() => {
         closeTimer.current = null;
         onClose();

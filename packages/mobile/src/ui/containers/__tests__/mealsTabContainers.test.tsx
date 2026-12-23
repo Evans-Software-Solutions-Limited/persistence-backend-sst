@@ -831,6 +831,24 @@ describe("AddToPlanSheetContainer (N13 Add to plan)", () => {
     expect(props.onClose).toHaveBeenCalled();
   });
 
+  it("stays open if it was closed and opened again while saving", async () => {
+    mockPlansCache = {
+      ...mockPlansCache,
+      mine: [plan("p1", "Training day", [planMeal("pm1", "Breakfast")])],
+    };
+    let finish!: () => void;
+    mockSave.mockImplementationOnce(
+      (p) => new Promise((resolve) => (finish = () => resolve(p))),
+    );
+    const { props, rerender } = mount();
+    await act(async () => probe.plan!.onAdd());
+    rerender(<AddToPlanSheetContainer {...props} visible={false} />);
+    rerender(<AddToPlanSheetContainer {...props} visible />);
+    await act(async () => finish());
+    expect(mockSave).toHaveBeenCalledTimes(1);
+    expect(props.onClose).not.toHaveBeenCalled();
+  });
+
   it("adds a recipe as one portion", async () => {
     mockPlansCache = {
       ...mockPlansCache,

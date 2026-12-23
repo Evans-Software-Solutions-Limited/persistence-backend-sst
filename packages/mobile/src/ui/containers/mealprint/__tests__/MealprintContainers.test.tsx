@@ -510,6 +510,35 @@ describe("Mealprint One meal (N15 → N17 → N18)", () => {
     await waitFor(() => expect(mockBack).toHaveBeenCalled(), { timeout: 2000 });
   });
 
+  it("doesn't go back again if the page was left while the log was saving", async () => {
+    mockParams = { mode: "meal", slot: "snack", userMealId: "um-pre" };
+    const { api, view } = setup();
+    api.mealSuggestResult = {
+      ...api.mealSuggestResult,
+      suggestions: [idea("Bowl")],
+      emptyReason: null,
+    };
+    await waitFor(() => expect(mockProbe.screen).toBe("home-meal"));
+    await act(async () => mockProbe.home!.onSubmit());
+    await waitFor(() => expect(mockProbe.screen).toBe("ideas"));
+    act(() => mockProbe.ideas!.onSelect(0));
+    jest.useFakeTimers();
+    try {
+      let finish!: () => void;
+      mockSync.mockImplementationOnce(
+        () => new Promise((resolve) => (finish = () => resolve(undefined))),
+      );
+      await act(async () => mockProbe.review!.onLog());
+      expect(mockProbe.review!.added).toBe(true);
+      view.unmount();
+      await act(async () => finish());
+      jest.advanceTimersByTime(2000);
+      expect(mockBack).not.toHaveBeenCalled();
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+
   it("back from review goes to ideas, back from ideas to the start; cheat meal sends either", async () => {
     mockParams = { mode: "meal" };
     const { api } = setup();

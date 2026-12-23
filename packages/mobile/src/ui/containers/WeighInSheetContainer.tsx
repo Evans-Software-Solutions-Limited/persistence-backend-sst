@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useAdapters } from "@/ui/hooks/useAdapters";
+import { useCloseAfterSave } from "@/ui/hooks/useCloseAfterSave";
 import { useLogMeasurement } from "@/ui/hooks/useLogMeasurement";
 import { useGetBodyMeasurements } from "@/ui/hooks/useGetBodyMeasurements";
 import { useProfilePage } from "@/ui/hooks/useProfilePage";
@@ -50,6 +51,7 @@ export function WeighInSheetContainer(props: WeighInSheetContainerProps = {}) {
   const body = useGetBodyMeasurements(30, visible);
   const profilePage = useProfilePage(visible);
   const [saving, setSaving] = useState(false);
+  const startSave = useCloseAfterSave(visible, onClose);
   const [prefillWeightKg, setPrefillWeightKg] = useState<number | undefined>();
   const [prefillBodyFat, setPrefillBodyFat] = useState<number | null>(null);
 
@@ -97,6 +99,7 @@ export function WeighInSheetContainer(props: WeighInSheetContainerProps = {}) {
   const onSave = useCallback(
     async (input: WeighInSaveInput) => {
       setSaving(true);
+      const save = startSave();
       const res = await log.mutate(
         {
           weightKg: input.weightKg,
@@ -129,7 +132,7 @@ export function WeighInSheetContainer(props: WeighInSheetContainerProps = {}) {
           properties: { metric: measurementContext },
         });
       }
-      onClose();
+      save.close();
     },
     [
       log,
@@ -139,7 +142,7 @@ export function WeighInSheetContainer(props: WeighInSheetContainerProps = {}) {
       measurementOrigin,
       api,
       measurementContext,
-      onClose,
+      startSave,
     ],
   );
 
