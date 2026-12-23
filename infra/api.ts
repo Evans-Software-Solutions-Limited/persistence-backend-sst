@@ -193,6 +193,9 @@ export const coreRoute = coreAPI.route("$default", {
   ],
   environment: {
     ...togetherEnvironment,
+    // PER-246: as VITE_SHOW_UNRELEASED_LANGUAGES in web.ts. Empty means English
+    // only, until German is released.
+    SHOW_UNRELEASED_LANGUAGES: $app.stage === "production" ? "" : "1",
     APP_MIN_IOS_VERSION: process.env.APP_MIN_IOS_VERSION || "1.1.3",
     APP_MIN_ANDROID_VERSION: process.env.APP_MIN_ANDROID_VERSION || "1.1.3",
     // PER-108 (design A D6b): the coach declaration version coaches must accept

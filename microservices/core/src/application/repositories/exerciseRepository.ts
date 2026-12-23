@@ -1,12 +1,15 @@
 import {
+  asc,
   desc,
   eq,
+  getTableColumns,
   ilike,
   and,
   or,
   isNull,
   inArray,
   sql,
+  type Column,
   type SQL,
 } from "drizzle-orm";
 import { QueryBuilder } from "drizzle-orm/pg-core";
@@ -14,6 +17,7 @@ import {
   exercises,
   type Exercise,
   type NewExercise,
+  exerciseTranslations,
   muscleGroups,
   equipmentTypes,
   ptClientRelationships,
@@ -25,6 +29,7 @@ import {
   workoutSessions,
 } from "@persistence/db";
 import { getDb } from "@persistence/db/client";
+import { DEFAULT_LANGUAGE, type Language } from "@persistence/i18n";
 import { LIVE_ASSIGNMENT_STATUSES } from "./programRepository";
 
 /**
@@ -257,6 +262,53 @@ export interface ListExercisesFilters {
   limit?: number;
   offset?: number;
 }
+
+/** `nameEn` is there only when another language was asked for. */
+export type LocalisedExercise = Exercise & { nameEn?: string };
+
+type TranslatedLanguage = Exclude<Language, "en">;
+
+/**
+ * For searching each language: Postgres's word rules for its `search_vector`,
+ * and its code written into the query, which is what lets Postgres use the
+ * index that covers only that language.
+ */
+const TEXT_SEARCH: Record<TranslatedLanguage, { rules: SQL; code: SQL }> = {
+  de: { rules: sql`'german'`, code: sql`'de'` },
+};
+
+/** The translation if there is one, else the English. */
+const translated = <T extends string | null>(german: Column, english: Column) =>
+  sql<T>`coalesce(${german}, ${english})`;
+
+const TRANSLATED_NAME = translated<string>(
+  exerciseTranslations.name,
+  exercises.name,
+);
+const TRANSLATED_COLUMNS = {
+  ...getTableColumns(exercises),
+  name: TRANSLATED_NAME,
+  nameEn: exercises.name,
+  description: translated<string | null>(
+    exerciseTranslations.description,
+    exercises.description,
+  ),
+  instructions: translated<string | null>(
+    exerciseTranslations.instructions,
+    exercises.instructions,
+  ),
+  accessibilityModifications: translated<string | null>(
+    exerciseTranslations.accessibilityModifications,
+    exercises.accessibilityModifications,
+  ),
+};
+
+/** Join condition for one language's translations: at most one row each. */
+const inLanguage = (language: TranslatedLanguage) =>
+  and(
+    eq(exerciseTranslations.exerciseId, exercises.id),
+    eq(exerciseTranslations.language, language),
+  );
 
 export type CreateExerciseInput = Omit<
   NewExercise,
@@ -547,6 +599,7 @@ export class ExerciseRepository {
   private buildListFilterConditions(
     filters: ListExercisesFilters,
     userId: string | null,
+    language: Language,
   ): SQL[] {
     const conditions = this.buildNonSearchFilterConditions(filters, userId);
 
@@ -563,6 +616,14 @@ export class ExerciseRepository {
           ilike(exercises.name, pattern),
           ilike(exercises.description, pattern),
           ilike(exercises.instructions, pattern),
+          // Either language finds it (L5).
+          ...(language === "en"
+            ? []
+            : [
+                ilike(exerciseTranslations.name, pattern),
+                ilike(exerciseTranslations.description, pattern),
+                ilike(exerciseTranslations.instructions, pattern),
+              ]),
         ) as SQL,
       );
     }
@@ -579,20 +640,39 @@ export class ExerciseRepository {
   async list(
     filters: ListExercisesFilters,
     userId: string | null = null,
-  ): Promise<Exercise[]> {
+    language: Language = DEFAULT_LANGUAGE,
+  ): Promise<LocalisedExercise[]> {
     const db = getDb();
     const limit = filters.limit ?? 20;
     const offset = filters.offset ?? 0;
 
-    const conditions = this.buildListFilterConditions(filters, userId);
+    const conditions = this.buildListFilterConditions(
+      filters,
+      userId,
+      language,
+    );
 
-    return db
-      .select()
-      .from(exercises)
-      .where(and(...conditions))
-      .orderBy(desc(exercises.createdAt))
-      .limit(limit)
-      .offset(offset);
+    if (language !== "en")
+      return db
+        .select(TRANSLATED_COLUMNS)
+        .from(exercises)
+        .leftJoin(exerciseTranslations, inLanguage(language))
+        .where(and(...conditions))
+        .orderBy(desc(exercises.createdAt), asc(exercises.id))
+        .limit(limit)
+        .offset(offset);
+
+    return (
+      db
+        .select()
+        .from(exercises)
+        .where(and(...conditions))
+        // The library is seeded in batches that share a time: the id keeps pages
+        // from overlapping.
+        .orderBy(desc(exercises.createdAt), asc(exercises.id))
+        .limit(limit)
+        .offset(offset)
+    );
   }
 
   /**
@@ -606,14 +686,26 @@ export class ExerciseRepository {
   async count(
     filters: ListExercisesFilters,
     userId: string | null = null,
+    language: Language = DEFAULT_LANGUAGE,
   ): Promise<number> {
     const db = getDb();
-    const conditions = this.buildListFilterConditions(filters, userId);
+    const conditions = this.buildListFilterConditions(
+      filters,
+      userId,
+      language,
+    );
+    const total = { total: sql<number>`count(*)::int` };
 
-    const rows = await db
-      .select({ total: sql<number>`count(*)::int` })
-      .from(exercises)
-      .where(and(...conditions));
+    const rows = await (language === "en"
+      ? db
+          .select(total)
+          .from(exercises)
+          .where(and(...conditions))
+      : db
+          .select(total)
+          .from(exercises)
+          .leftJoin(exerciseTranslations, inLanguage(language))
+          .where(and(...conditions)));
 
     return rows[0]?.total ?? 0;
   }
@@ -660,9 +752,19 @@ export class ExerciseRepository {
     userId: string | null = null,
     limit = 20,
     offset = 0,
-  ): Promise<{ rows: Exercise[]; total: number }> {
+    language: Language = DEFAULT_LANGUAGE,
+  ): Promise<{ rows: LocalisedExercise[]; total: number }> {
     const db = getDb();
     const tsq = toPrefixTsQuery(q);
+    if (language !== "en")
+      return this.searchTranslated(
+        q,
+        tsq,
+        this.buildNonSearchFilterConditions(filters, userId),
+        limit,
+        offset,
+        language,
+      );
 
     const matchCondition = tsq
       ? sql`(search_vector @@ to_tsquery('english', ${tsq}) OR ${exercises.name} %> ${q})`
@@ -696,6 +798,67 @@ export class ExerciseRepository {
   }
 
   /**
+   * `search()` in the reader's language and English together: each exercise
+   * matches in either and ranks by its better score, so it appears once.
+   *
+   * The two are matched apart and put together by id. One OR across the join
+   * could use neither table's indexes.
+   */
+  private async searchTranslated(
+    q: string,
+    tsq: string | null,
+    filterConditions: SQL[],
+    limit: number,
+    offset: number,
+    language: TranslatedLanguage,
+  ): Promise<{ rows: LocalisedExercise[]; total: number }> {
+    const db = getDb();
+    const side = (
+      table: typeof exercises | typeof exerciseTranslations,
+      config: SQL,
+    ) => {
+      const similar = sql`word_similarity(${q}, ${table.name})`;
+      if (!tsq) return { match: sql`${table.name} %> ${q}`, score: similar };
+      const query = sql`to_tsquery(${config}, ${tsq})`;
+      const vector = sql`${table}.search_vector`;
+      return {
+        match: sql`(${vector} @@ ${query} OR ${table.name} %> ${q})`,
+        score: sql`(ts_rank(${vector}, ${query}) * 2 + ${similar})`,
+      };
+    };
+    const { rules, code } = TEXT_SEARCH[language];
+    const english = side(exercises, sql`'english'`);
+    const own = side(exerciseTranslations, rules);
+    const matches = sql`${exercises.id} IN (
+      SELECT ${exercises.id} FROM ${exercises} WHERE ${english.match}
+      UNION ALL
+      SELECT ${exerciseTranslations.exerciseId} FROM ${exerciseTranslations}
+      WHERE ${exerciseTranslations.language} = ${code} AND ${own.match})`;
+    const where = and(...filterConditions, matches);
+
+    const [rows, totalResult] = await Promise.all([
+      db
+        .select(TRANSLATED_COLUMNS)
+        .from(exercises)
+        .leftJoin(exerciseTranslations, inLanguage(language))
+        .where(where)
+        // greatest() skips the NULL score of an exercise with no translation.
+        .orderBy(
+          sql`greatest(${english.score}, ${own.score}) DESC`,
+          sql`${TRANSLATED_NAME} ASC`,
+          asc(exercises.id),
+        )
+        .limit(limit)
+        .offset(offset),
+      db
+        .select({ total: sql<number>`count(*)::int` })
+        .from(exercises)
+        .where(where),
+    ]);
+    return { rows, total: totalResult[0]?.total ?? 0 };
+  }
+
+  /**
    * Fetch a single exercise by id if visible to `userId`. Returns null when
    * the row doesn't exist OR is not visible — handler treats either as 404
    * (no existence leak per AC 7.4/7.5/7.8).
@@ -703,13 +866,21 @@ export class ExerciseRepository {
   async getById(
     id: string,
     userId: string | null = null,
-  ): Promise<Exercise | null> {
+    language: Language = DEFAULT_LANGUAGE,
+  ): Promise<LocalisedExercise | null> {
     const db = getDb();
-    const result = await db
-      .select()
-      .from(exercises)
-      .where(and(eq(exercises.id, id), this.buildVisibilityCondition(userId)))
-      .limit(1);
+    const where = and(
+      eq(exercises.id, id),
+      this.buildVisibilityCondition(userId),
+    );
+    const result = await (language === "en"
+      ? db.select().from(exercises).where(where).limit(1)
+      : db
+          .select(TRANSLATED_COLUMNS)
+          .from(exercises)
+          .leftJoin(exerciseTranslations, inLanguage(language))
+          .where(where)
+          .limit(1));
     return result[0] ?? null;
   }
 

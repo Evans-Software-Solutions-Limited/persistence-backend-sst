@@ -16,7 +16,7 @@ export default defineConfig({
     fileParallelism: !process.env.CI,
     coverage: {
       provider: "v8",
-      include: ["src/demo/**/*.ts"],
+      include: ["src/demo/**/*.ts", "src/lib/exerciseTranslations.ts"],
       // The CLI entry only wires argv/env to the tested modules.
       exclude: ["**/*.test.ts", "src/demo/cli.ts", "src/demo/__tests__/**"],
       thresholds: { lines: 90, functions: 90, branches: 90, statements: 90 },
