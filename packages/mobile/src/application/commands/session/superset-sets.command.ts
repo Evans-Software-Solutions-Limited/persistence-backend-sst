@@ -10,6 +10,7 @@
  * Spec: persistence-mobile/hooks/useActiveWorkout.tsx:488-588
  */
 
+import { t } from "@persistence/i18n";
 import {
   addSupersetSet,
   removeSupersetSet,
@@ -40,7 +41,7 @@ export function addSupersetSetCommand(
     return fail({
       kind: "session_not_found",
       code: "SESSION_NOT_FOUND",
-      message: "No active session — cannot add a superset set.",
+      message: t("train:sessionErrors.addSupersetSet"),
     });
   }
   const updated = addSupersetSet(
@@ -72,7 +73,7 @@ export function removeSupersetSetCommand(
     return fail({
       kind: "session_not_found",
       code: "SESSION_NOT_FOUND",
-      message: "No active session — cannot remove a superset set.",
+      message: t("train:sessionErrors.removeSupersetSet"),
     });
   }
   const updated = removeSupersetSet(

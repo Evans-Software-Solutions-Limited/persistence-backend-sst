@@ -11,7 +11,8 @@ import {
 import { DatePickerField } from "@/ui/components/DatePickerField";
 import { color } from "@/ui/theme/tokens";
 import { IconButton } from "../you/youKit";
-import { PhotoImage, type PhotoPoseLabel } from "./PhotoTile";
+import { PhotoImage, POSE_NAME_KEYS, type PhotoPoseLabel } from "./PhotoTile";
+import { useT } from "@/ui/hooks/useT";
 
 /**
  * <ProgressPhotoViewerPresenter> — canvas Y3c photo viewer, LANDSCAPE
@@ -68,9 +69,29 @@ export type ProgressPhotoViewerPresenterProps = {
 
 const POSES: PhotoPoseLabel[] = ["Front", "Side", "Back"];
 
+/** The ids of the numbers in the bar, which also make their testIDs. */
+export const VIEWER_STAT = {
+  weight: "Weight",
+  bodyFat: "Body fat",
+  vsLatest: "vs latest",
+} as const;
+
+const STAT_KEYS: Record<
+  string,
+  | "train:photos.viewer.weight"
+  | "train:photos.viewer.bodyFat"
+  | "train:photos.viewer.vsLatest"
+> = {
+  [VIEWER_STAT.weight]: "train:photos.viewer.weight",
+  [VIEWER_STAT.bodyFat]: "train:photos.viewer.bodyFat",
+  [VIEWER_STAT.vsLatest]: "train:photos.viewer.vsLatest",
+};
+
 export function ProgressPhotoViewerPresenter(
   p: ProgressPhotoViewerPresenterProps,
 ) {
+  const t = useT();
+  const pose = t(POSE_NAME_KEYS[p.pose]);
   const insets = useSafeAreaInsets();
   const { width, height } = useWindowDimensions();
   const landscape = width > height;
@@ -100,7 +121,7 @@ export function ProgressPhotoViewerPresenter(
             textTransform="uppercase"
             color="$text3"
           >
-            {d.label}
+            {STAT_KEYS[d.label] ? t(STAT_KEYS[d.label]!) : d.label}
           </Text>
         </View>
       ))}
@@ -143,7 +164,7 @@ export function ProgressPhotoViewerPresenter(
       >
         <View flexDirection="row" alignItems="center" gap={landscape ? 14 : 10}>
           <IconButton
-            label="Close"
+            label={t("train:photos.viewer.close")}
             onPress={p.onClose}
             testID="photo-viewer-close"
           >
@@ -152,7 +173,10 @@ export function ProgressPhotoViewerPresenter(
           <Pressable
             onPress={p.onToggle}
             accessibilityRole="button"
-            accessibilityLabel={`${p.pose} · ${p.dateLabel}. Choose a photo`}
+            accessibilityLabel={t("train:photos.viewer.choose", {
+              pose,
+              date: p.dateLabel,
+            })}
             accessibilityState={{ expanded: p.open }}
             testID="photo-viewer-dropdown"
             style={{ flexShrink: 1 }}
@@ -176,7 +200,7 @@ export function ProgressPhotoViewerPresenter(
                 numberOfLines={1}
                 flexShrink={1}
               >
-                {`${p.pose} · ${p.dateLabel}`}
+                {`${pose} · ${p.dateLabel}`}
               </Text>
               <IconChevronD size={16} color={color.$text} />
             </View>
@@ -184,7 +208,7 @@ export function ProgressPhotoViewerPresenter(
           {landscape && stats}
           <View flex={1} />
           <IconButton
-            label="Add photos"
+            label={t("train:photos.addPhotos")}
             onPress={p.onAdd}
             testID="photo-viewer-add"
           >
@@ -207,7 +231,7 @@ export function ProgressPhotoViewerPresenter(
           borderColor="rgba(255,255,255,0.12)"
           padding={10}
           gap={6}
-          accessibilityLabel="Choose a photo"
+          accessibilityLabel={t("train:photos.viewer.chooseList")}
           testID="photo-viewer-listbox"
         >
           <View
@@ -219,17 +243,17 @@ export function ProgressPhotoViewerPresenter(
             borderWidth={1}
             borderColor="rgba(255,255,255,0.08)"
             accessibilityRole="tablist"
-            accessibilityLabel="Pose"
+            accessibilityLabel={t("train:photos.viewer.pose")}
           >
-            {POSES.map((pose) => {
-              const on = pose === p.pose;
+            {POSES.map((option) => {
+              const on = option === p.pose;
               return (
                 <Pressable
-                  key={pose}
-                  onPress={() => p.onSelectPose(pose)}
+                  key={option}
+                  onPress={() => p.onSelectPose(option)}
                   accessibilityRole="tab"
                   accessibilityState={{ selected: on }}
-                  testID={`photo-viewer-pose-${pose}`}
+                  testID={`photo-viewer-pose-${option}`}
                   style={{ flex: 1 }}
                 >
                   <View
@@ -245,7 +269,7 @@ export function ProgressPhotoViewerPresenter(
                       fontSize={13}
                       color={on ? "$text" : "$text3"}
                     >
-                      {pose}
+                      {t(POSE_NAME_KEYS[option])}
                     </Text>
                   </View>
                 </Pressable>
@@ -305,11 +329,11 @@ export function ProgressPhotoViewerPresenter(
               fontSize={14}
               color="$text"
             >
-              Change date
+              {t("train:photos.viewer.changeDate")}
             </Text>
             <DatePickerField
               variant="icon"
-              label="Day these photos were taken"
+              label={t("train:photos.viewer.dayTaken")}
               value={p.takenOn}
               maximumDate={p.maxDate}
               allowClear={false}
@@ -322,7 +346,7 @@ export function ProgressPhotoViewerPresenter(
           <Pressable
             onPress={p.onDelete}
             accessibilityRole="button"
-            accessibilityLabel="Delete these photos"
+            accessibilityLabel={t("train:photos.viewer.delete")}
             testID="photo-viewer-delete"
           >
             <View
@@ -341,7 +365,7 @@ export function ProgressPhotoViewerPresenter(
                 fontSize={14}
                 color="$error"
               >
-                Delete these photos
+                {t("train:photos.viewer.delete")}
               </Text>
             </View>
           </Pressable>

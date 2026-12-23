@@ -4,6 +4,7 @@ import { LinearGradient } from "expo-linear-gradient";
 import { Text, View } from "@tamagui/core";
 import { IconCamera } from "@/ui/components/icons";
 import { color } from "@/ui/theme/tokens";
+import { useT } from "@/ui/hooks/useT";
 
 /**
  * PER-137: canvas `.photo3` / `.pt` — three photo tiles in a row, each on
@@ -12,6 +13,13 @@ import { color } from "@/ui/theme/tokens";
  */
 
 export type PhotoPoseLabel = "Front" | "Side" | "Back";
+
+/** Each pose's shown name; the pose label itself is also its value. */
+export const POSE_NAME_KEYS = {
+  Front: "train:photos.pose.front",
+  Side: "train:photos.pose.side",
+  Back: "train:photos.pose.back",
+} as const satisfies Record<PhotoPoseLabel, string>;
 
 export type PhotoTileView = {
   pose: PhotoPoseLabel;
@@ -77,11 +85,16 @@ function PhotoTile(p: {
   onPress(): void;
   testID?: string;
 }) {
+  const t = useT();
+  const pose = t(POSE_NAME_KEYS[p.photo.pose]);
   return (
     <Pressable
       onPress={p.onPress}
       accessibilityRole="button"
-      accessibilityLabel={`${p.photo.pose} photo, ${p.dateLabel}. Open`}
+      accessibilityLabel={t("train:photos.poseDate", {
+        pose,
+        date: p.dateLabel,
+      })}
       testID={p.testID}
       style={{ flex: 1 }}
     >
@@ -92,7 +105,7 @@ function PhotoTile(p: {
           style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }}
         />
         <PhotoImage uri={p.photo.uri} cacheKey={p.photo.cacheKey} />
-        <PoseChip label={p.photo.pose} />
+        <PoseChip label={pose} />
       </View>
     </Pressable>
   );
@@ -125,6 +138,7 @@ export function PhotoRow(p: {
  * pose chips and no photos, shown until the first set is saved.
  */
 export function EmptyPhotoRow(p: { marginTop?: number; testID?: string }) {
+  const t = useT();
   return (
     <View
       flexDirection="row"
@@ -132,7 +146,7 @@ export function EmptyPhotoRow(p: { marginTop?: number; testID?: string }) {
       marginTop={p.marginTop ?? 10}
       testID={p.testID}
       accessible
-      accessibilityLabel="No progress photos yet"
+      accessibilityLabel={t("train:photos.noneYet")}
     >
       {(["Front", "Side", "Back"] as const).map((pose) => (
         <View
@@ -152,7 +166,7 @@ export function EmptyPhotoRow(p: { marginTop?: number; testID?: string }) {
               bottom: 0,
             }}
           />
-          <PoseChip label={pose} />
+          <PoseChip label={t(POSE_NAME_KEYS[pose])} />
         </View>
       ))}
     </View>
@@ -165,6 +179,7 @@ export function AddPhotosButton(p: {
   marginTop?: number;
   testID?: string;
 }) {
+  const t = useT();
   return (
     <Pressable onPress={p.onPress} accessibilityRole="button" testID={p.testID}>
       <View
@@ -185,7 +200,7 @@ export function AddPhotosButton(p: {
           lineHeight={18}
           color="$primaryInk"
         >
-          {"Add photos"}
+          {t("train:photos.addPhotos")}
         </Text>
       </View>
     </Pressable>

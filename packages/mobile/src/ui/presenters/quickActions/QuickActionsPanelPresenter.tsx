@@ -3,6 +3,7 @@ import { Pressable, ScrollView } from "react-native";
 import type { TabBarIcon, TabBarMode } from "@/ui/components/foundation/TabBar";
 import { IconChevronR, IconSwap } from "@/ui/components/icons";
 import { color } from "@/ui/theme";
+import { useT } from "@/ui/hooks/useT";
 
 export type QuickActionRow = {
   id: string;
@@ -48,6 +49,7 @@ function Row({
   mode: TabBarMode;
   first: boolean;
 }) {
+  const t = useT();
   const tone = TONE[mode];
   const Icon = row.icon;
   const body = (
@@ -99,7 +101,7 @@ function Row({
                 color="$primaryInk"
                 allowFontScaling={false}
               >
-                NEW
+                {t("train:quickActions.new")}
               </Text>
             </View>
           ) : null}
@@ -113,7 +115,11 @@ function Row({
       <IconChevronR size={16} color={color.$text3} />
     </View>
   );
-  const label = [row.title, row.isNew ? "New" : null, row.subtitle]
+  const label = [
+    row.title,
+    row.isNew ? t("train:quickActions.newSpoken") : null,
+    row.subtitle,
+  ]
     .filter(Boolean)
     .join(", ");
   return (
@@ -244,13 +250,18 @@ export function QuickActionsPanelPresenter({
   /** Coaches only, in either mode: the header's switch to the other one. */
   modeSwitch?: { to: TabBarMode; onPress: () => void };
 }) {
+  const t = useT();
   const switchLabel =
-    modeSwitch?.to === "coach" ? "Coach mode" : "Athlete mode";
+    modeSwitch?.to === "coach"
+      ? t("train:quickActions.coachMode")
+      : t("train:quickActions.athleteMode");
   return (
     <View
       testID="quick-actions-panel"
       accessibilityLabel={
-        mode === "coach" ? "Coach quick actions" : "Quick actions"
+        mode === "coach"
+          ? t("train:quickActions.coachPanel")
+          : t("train:quickActions.panel")
       }
       maxHeight={maxHeight}
       backgroundColor="$surface"
@@ -290,7 +301,7 @@ export function QuickActionsPanelPresenter({
             color="$text"
             accessibilityRole="header"
           >
-            Quick actions
+            {t("train:quickActions.panel")}
           </Text>
           {modeSwitch ? (
             <Pressable

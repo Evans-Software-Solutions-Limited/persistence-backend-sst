@@ -8,6 +8,7 @@
  *       specs/milestones/M3-active-session/EXECUTION_PLAN.md § 2 Commit 3
  */
 
+import { t } from "@persistence/i18n";
 import { completeSet } from "@/domain/services/sessionService";
 import type { WorkoutSession } from "@/domain/models/session";
 import type { StoragePort } from "@/domain/ports/storage.port";
@@ -34,7 +35,7 @@ export function completeSetCommand(
     return fail({
       kind: "session_not_found",
       code: "SESSION_NOT_FOUND",
-      message: "No active session — cannot complete a set.",
+      message: t("train:sessionErrors.completeSet"),
     });
   }
 

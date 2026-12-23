@@ -1,6 +1,7 @@
 import { ScrollView } from "react-native";
 import { Text, View } from "@tamagui/core";
 import { WorkoutCarouselCard } from "@/ui/components/composite/WorkoutCarouselCard";
+import { useT } from "@/ui/hooks/useT";
 
 /**
  * <WorkoutCarouselPresenter> — Home's "Workouts" carousel (home.jsx:181
@@ -31,6 +32,7 @@ export function WorkoutCarouselPresenter({
   onOpenWorkout,
   testID = "workout-carousel",
 }: WorkoutCarouselProps) {
+  const t = useT();
   // Cold-start with no cache → a single skeleton tile (the card owns its
   // skeleton variant per 04 STORY-004 AC 4.6).
   if (isLoading && workouts.length === 0) {
@@ -57,7 +59,7 @@ export function WorkoutCarouselPresenter({
     return (
       <View testID={`${testID}-empty`} paddingVertical={18} alignItems="center">
         <Text fontFamily="$body" fontSize={13} color="$text3">
-          No workouts yet — create one to get started.
+          {t("train:workout.carousel.empty")}
         </Text>
       </View>
     );

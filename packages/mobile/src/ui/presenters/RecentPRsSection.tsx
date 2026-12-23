@@ -3,6 +3,7 @@ import type { PersonalRecord } from "@/domain/models/record";
 import type { WeightUnit } from "@/shared/utils";
 import { SectionHeading } from "@/ui/components/composite";
 import { PRCarouselPresenter } from "./PRCarouselPresenter";
+import { useT } from "@/ui/hooks/useT";
 
 /**
  * <RecentPRsSection> — "Recent PRs" with the shipped gold carousel, on Home
@@ -17,16 +18,17 @@ export function RecentPRsSection(p: {
   onOpenAll(): void;
   testID: string;
 }) {
+  const t = useT();
   const some = p.prs.length > 0;
   return (
     <View gap={some ? 12 : 6}>
       <SectionHeading
-        title="Recent PRs"
+        title={t("train:records.recent")}
         link={
           some
             ? {
                 label: p.linkLabel,
-                accessibilityLabel: "All personal records",
+                accessibilityLabel: t("train:records.allLabel"),
                 onPress: p.onOpenAll,
                 testID: `${p.testID}-all`,
               }
@@ -43,7 +45,7 @@ export function RecentPRsSection(p: {
           color="$text3"
           testID={`${p.testID}-empty`}
         >
-          No PRs yet. Finish a session to set your first.
+          {t("train:records.none")}
         </Text>
       )}
     </View>

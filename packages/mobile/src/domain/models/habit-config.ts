@@ -14,6 +14,8 @@
 
 import type { HabitTileTone } from "@/domain/models/habit-completion";
 import type { HabitConfigEntry } from "@/domain/ports/api.port";
+import { t } from "@persistence/i18n";
+import { displayLocale, fixedNumber } from "@/shared/utils";
 
 /** The five fixed habit categories (prototype HABIT_ORDER). */
 export type HabitCategory = "water" | "gym" | "steps" | "sleep" | "calories";
@@ -121,76 +123,152 @@ export type HabitCategoryMeta = {
 export const HABIT_CATEGORY_META: Record<HabitCategory, HabitCategoryMeta> = {
   water: {
     category: "water",
-    name: "Water",
-    sub: "Stay hydrated",
+    get name() {
+      return t("reference:habit.water");
+    },
+    get sub() {
+      return t("train:habits.sub.water");
+    },
     tone: "primary",
     period: "daily",
     completionRule: "value_gte",
     unit: "l",
-    target: { label: "Litres / day", min: 0.1, max: 20, step: 0.1, default: 2 },
-    freq: { label: "Days / week to hit it", default: 5 },
+    target: {
+      get label() {
+        return t("train:habits.target.water");
+      },
+      min: 0.1,
+      max: 20,
+      step: 0.1,
+      default: 2,
+    },
+    freq: {
+      get label() {
+        return t("train:habits.freq.days");
+      },
+      default: 5,
+    },
     leniency: null,
   },
   gym: {
     category: "gym",
-    name: "Gym",
-    sub: "Train consistently",
+    get name() {
+      return t("reference:habit.gym");
+    },
+    get sub() {
+      return t("train:habits.sub.gym");
+    },
     tone: "ember",
     period: "weekly",
     completionRule: "count",
     unit: "×",
-    target: { label: "Sessions / week", min: 1, max: 14, step: 1, default: 3 },
+    target: {
+      get label() {
+        return t("train:habits.target.gym");
+      },
+      min: 1,
+      max: 14,
+      step: 1,
+      default: 3,
+    },
     freq: null,
     leniency: null,
   },
   steps: {
     category: "steps",
-    name: "Steps",
-    sub: "Keep moving",
+    get name() {
+      return t("reference:habit.steps");
+    },
+    get sub() {
+      return t("train:habits.sub.steps");
+    },
     tone: "trainer",
     period: "daily",
     completionRule: "value_gte",
     unit: "steps",
     target: {
-      label: "Steps / day",
+      get label() {
+        return t("train:habits.target.steps");
+      },
       min: 1000,
       max: 30000,
       step: 500,
       default: 8000,
     },
-    freq: { label: "Days / week to hit it", default: 6 },
+    freq: {
+      get label() {
+        return t("train:habits.freq.days");
+      },
+      default: 6,
+    },
     leniency: null,
   },
   sleep: {
     category: "sleep",
-    name: "Sleep",
-    sub: "Recover well",
+    get name() {
+      return t("reference:habit.sleep");
+    },
+    get sub() {
+      return t("train:habits.sub.sleep");
+    },
     tone: "success",
     period: "daily",
     completionRule: "value_gte",
     unit: "h",
-    target: { label: "Hours / night", min: 1, max: 24, step: 0.5, default: 8 },
-    freq: { label: "Nights / week to hit it", default: 6 },
+    target: {
+      get label() {
+        return t("train:habits.target.sleep");
+      },
+      min: 1,
+      max: 24,
+      step: 0.5,
+      default: 8,
+    },
+    freq: {
+      get label() {
+        return t("train:habits.freq.nights");
+      },
+      default: 6,
+    },
     leniency: null,
   },
   calories: {
     category: "calories",
-    name: "Calories",
-    sub: "Fuel to your goal",
+    get name() {
+      return t("reference:habit.calories");
+    },
+    get sub() {
+      return t("train:habits.sub.calories");
+    },
     tone: "gold",
     period: "daily",
     completionRule: "within_tolerance",
     unit: "kcal",
     target: {
-      label: "Daily goal",
+      get label() {
+        return t("train:habits.target.calories");
+      },
       min: 500,
       max: 20000,
       step: 50,
       default: 2000,
       readOnly: true,
     },
-    freq: { label: "Days / week to hit it", default: 6 },
-    leniency: { label: "Leniency", min: 0, max: 50, step: 5, default: 10 },
+    freq: {
+      get label() {
+        return t("train:habits.freq.days");
+      },
+      default: 6,
+    },
+    leniency: {
+      get label() {
+        return t("train:habits.leniency");
+      },
+      min: 0,
+      max: 50,
+      step: 5,
+      default: 10,
+    },
   },
 };
 
@@ -207,12 +285,12 @@ export function isHabitCategory(value: string): value is HabitCategory {
 export function formatTarget(category: HabitCategory, value: number): string {
   switch (category) {
     case "water":
-      return value.toFixed(1);
+      return fixedNumber(value, 1);
     case "steps":
     case "calories":
-      return value.toLocaleString();
+      return value.toLocaleString(displayLocale());
     case "sleep":
-      return value % 1 ? value.toFixed(1) : String(value);
+      return value % 1 ? fixedNumber(value, 1) : String(value);
     case "gym":
       return String(value);
   }

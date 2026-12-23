@@ -1,5 +1,6 @@
 import { Type } from "@sinclair/typebox";
 import { SET_TARGET_LIMITS } from "@persistence/form-limits";
+import { t } from "@persistence/i18n";
 import { Value } from "@sinclair/typebox/value";
 import { schemaResolver } from "@/shared/form";
 import type { WorkoutFormState } from "@/ui/hooks/useWorkoutForm";
@@ -17,6 +18,10 @@ import type { WorkoutFormState } from "@/ui/hooks/useWorkoutForm";
 
 const { maxSets, maxReps } = SET_TARGET_LIMITS;
 
+/*
+ * The exported messages are the English wording. What a person sees is read
+ * from the catalogue at each check, in the language in use then.
+ */
 export const WORKOUT_NAME_REQUIRED = "Workout name is required";
 export const WORKOUT_EXERCISES_REQUIRED = "Please add at least one exercise";
 export const SETS_OUT_OF_RANGE = `Use 1 to ${maxSets} sets.`;
@@ -25,7 +30,10 @@ export const REP_RANGE_INVERTED =
   "A rep range's first number can't be above its second.";
 
 export const workoutSaveSchema = Type.Object({
-  name: Type.String({ minLength: 1, errorMessage: WORKOUT_NAME_REQUIRED }),
+  name: Type.String({
+    minLength: 1,
+    errorMessage: () => t("train:workoutErrors.nameRequired"),
+  }),
   exercises: Type.Array(
     Type.Object({
       /** Only for exercises with per-set reps; old-range ones are left as saved. */
@@ -33,7 +41,8 @@ export const workoutSaveSchema = Type.Object({
         Type.Integer({
           minimum: 1,
           maximum: maxSets,
-          errorMessage: SETS_OUT_OF_RANGE,
+          errorMessage: () =>
+            t("train:workoutErrors.setsRange", { max: maxSets }),
         }),
       ),
       /** Every bottom and top, each 1–100. */
@@ -41,13 +50,19 @@ export const workoutSaveSchema = Type.Object({
         Type.Integer({
           minimum: 1,
           maximum: maxReps,
-          errorMessage: REPS_OUT_OF_RANGE,
+          errorMessage: () =>
+            t("train:workoutErrors.repsRange", { max: maxReps }),
         }),
       ),
       /** True when some set's range runs backwards ("10–8"). */
-      inverted: Type.Literal(false, { errorMessage: REP_RANGE_INVERTED }),
+      inverted: Type.Literal(false, {
+        errorMessage: () => t("train:workoutErrors.rangeInverted"),
+      }),
     }),
-    { minItems: 1, errorMessage: WORKOUT_EXERCISES_REQUIRED },
+    {
+      minItems: 1,
+      errorMessage: () => t("train:workoutErrors.addAtLeastOne"),
+    },
   ),
 });
 

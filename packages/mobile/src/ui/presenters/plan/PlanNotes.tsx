@@ -4,6 +4,7 @@ import type { AthleteCoachingAssignment } from "@/domain/models/clientRelationsh
 import { dayMonth } from "@/domain/services/coachResources.service";
 import { FlatRow, RowIcon, SectionHeading } from "@/ui/components/composite";
 import { IconNote } from "@/ui/components/icons";
+import { useT } from "@/ui/hooks/useT";
 
 type Brief = AthleteCoachingAssignment["visibleBriefs"][number];
 
@@ -18,6 +19,7 @@ export function PlanNotes(p: {
   coachMention: string;
   notes: readonly Brief[];
 }) {
+  const t = useT();
   const [all, setAll] = useState(false);
   const [open, setOpen] = useState<string | null>(null);
   const notes = [...p.notes].sort((a, b) =>
@@ -27,13 +29,15 @@ export function PlanNotes(p: {
   return (
     <View gap={6} testID="train-visible-briefs">
       <SectionHeading
-        title={`Notes from ${p.coachMention}`}
+        title={t("train:trainPlan.notes.title", { name: p.coachMention })}
         meta={notes.length}
         link={
           !all && notes.length > NOTES_SHORT
             ? {
-                label: "All",
-                accessibilityLabel: `All ${notes.length} notes`,
+                label: t("train:trainPlan.notes.all"),
+                accessibilityLabel: t("train:trainPlan.notes.allLabel", {
+                  number: notes.length,
+                }),
                 onPress: () => setAll(true),
                 testID: "train-notes-all",
               }

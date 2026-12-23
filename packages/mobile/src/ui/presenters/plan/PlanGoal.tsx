@@ -1,7 +1,10 @@
+import { t as translate } from "@persistence/i18n";
 import { Text, View } from "@tamagui/core";
+import { useT } from "@/ui/hooks/useT";
 import type { AthleteCoachingAssignment } from "@/domain/models/clientRelationship";
 import { FlatRow, RowIcon, SectionHeading } from "@/ui/components/composite";
 import { IconTarget } from "@/ui/components/icons";
+import { displayLocale, plainNumber } from "@/shared/utils";
 
 type Goal = NonNullable<AthleteCoachingAssignment["activeGoal"]>;
 
@@ -13,10 +16,15 @@ export function goalDateLabel(
   const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(targetDate ?? "");
   if (!m) return null;
   const [year, month, day] = [Number(m[1]), Number(m[2]), Number(m[3])];
-  const name = new Date(year, month - 1, day).toLocaleDateString("en-GB", {
-    month: "long",
-  });
-  return `By ${day} ${name}${year === now.getFullYear() ? "" : ` ${year}`}`;
+  const date = new Date(year, month - 1, day).toLocaleDateString(
+    displayLocale("en-GB"),
+    {
+      day: "numeric",
+      month: "long",
+      ...(year === now.getFullYear() ? {} : { year: "numeric" }),
+    },
+  );
+  return translate("train:trainPlan.goal.by", { date });
 }
 
 /**
@@ -35,12 +43,13 @@ export function goalProgress(
 
 /** The goal in Train › Plan (PER-247, canvas T3). */
 export function PlanGoal(p: { goal: Goal; now?: Date }) {
+  const t = useT();
   const { goal } = p;
   const progress = goalProgress(goal);
   const unit = goal.unit ? ` ${goal.unit}` : "";
   return (
     <View gap={6} testID="train-active-goal">
-      <SectionHeading title="Goal" />
+      <SectionHeading title={t("train:trainPlan.goal.title")} />
       <View>
         <FlatRow
           first
@@ -55,7 +64,7 @@ export function PlanGoal(p: { goal: Goal; now?: Date }) {
                 color="$text2"
                 testID="train-goal-numbers"
               >
-                {`${goal.currentValue} / ${goal.targetValue}${unit}`}
+                {`${plainNumber(goal.currentValue)} / ${plainNumber(goal.targetValue)}${unit}`}
               </Text>
             ) : null
           }
