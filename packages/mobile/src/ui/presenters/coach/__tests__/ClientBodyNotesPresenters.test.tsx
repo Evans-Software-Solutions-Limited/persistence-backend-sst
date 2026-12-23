@@ -177,7 +177,7 @@ describe("ClientBodyTabPresenter (C3.5b)", () => {
   it("PER-193: Weight and body not shared says so, with no body data", () => {
     const { r } = body({ notShared: true });
     expect(textOf(r.getByTestId("body-not-shared"))).toBe(
-      "Not shared. Only Sam can change this, from their Coach tab.",
+      "Not shared. Only Sam can change this, from Train › Plan.",
     );
     expect(r.queryByTestId("body-hero")).toBeNull();
     expect(r.queryByTestId("body-table")).toBeNull();

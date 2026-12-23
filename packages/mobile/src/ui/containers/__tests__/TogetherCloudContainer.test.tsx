@@ -5,7 +5,7 @@ import { fail } from "@/shared/errors/result";
 import React from "react";
 import QRCode from "react-native-qrcode-svg";
 import { Alert, AppState, Share, Text } from "react-native";
-import { act, fireEvent, waitFor } from "@testing-library/react-native";
+import { act, fireEvent, waitFor, within } from "@testing-library/react-native";
 import { renderWithTheme } from "../../../../__tests__/test-utils";
 import {
   PARTNERS_RETRIES,
@@ -2449,5 +2449,88 @@ describe("leaving and ending Online (canvas row 3)", () => {
     ).toBeTruthy();
     // Still live: the strip stays.
     expect(r.getByText("Leave")).toBeTruthy();
+  });
+});
+
+describe("seat avatars (PER-256)", () => {
+  const seats = (photo: string | null, displayName: string | null) => ({
+    ...server,
+    participants: [
+      { ...server.participants[0]!, displayName, avatarUrl: null },
+      {
+        ...server.participants[1]!,
+        displayName: "Kai Anand",
+        avatarUrl: photo,
+      },
+    ],
+  });
+  const strip = (r: ReturnType<typeof renderWithTheme>) =>
+    within(r.getByTestId("together-workout-row"));
+  it("your own seat is your profile's initials or photo, and a broken photo is initials", () => {
+    const h = setup(true);
+    act(() => h.publish({ snapshot: seats(null, null) }));
+    const own = { name: "Mia Osei", avatarUrl: null as string | null };
+    const r = renderWithTheme(
+      <TogetherCloudContainer {...h.props} own={own} />,
+    );
+    expect(strip(r).getByText("MO")).toBeTruthy();
+    expect(strip(r).getByText("KA")).toBeTruthy();
+    r.rerender(
+      <TogetherCloudContainer
+        {...h.props}
+        own={{ ...own, avatarUrl: "https://x.test/m.jpg" }}
+      />,
+    );
+    const photo = strip(r).getByTestId("image");
+    expect(photo.props.source).toEqual({ uri: "https://x.test/m.jpg" });
+    fireEvent(photo, "error");
+    expect(strip(r).getByText("MO")).toBeTruthy();
+  });
+  it("with no profile yet it uses the session's name, then a person icon, never M", () => {
+    const h = setup(true);
+    act(() => h.publish({ snapshot: seats(null, "Mia Osei") }));
+    const r = renderWithTheme(<TogetherCloudContainer {...h.props} />);
+    expect(strip(r).getByText("MO")).toBeTruthy();
+    act(() => h.publish({ snapshot: seats(null, null) }));
+    expect(strip(r).getByTestId("together-avatar-icon")).toBeTruthy();
+    expect(strip(r).queryByText("M")).toBeNull();
+  });
+  it("shows a partner's photo on the strip, their workout, the sheet and a join request", async () => {
+    const h = setup(true);
+    act(() =>
+      h.publish({
+        snapshot: seats("https://x.test/k.jpg", null),
+        requests: [
+          {
+            requestId: "request",
+            userId: "w",
+            displayName: "Tom",
+            avatarUrl: "https://x.test/t.jpg",
+          },
+        ],
+      }),
+    );
+    const own = { name: "Mia Osei", avatarUrl: null };
+    const r = renderWithTheme(
+      <TogetherCloudContainer {...h.props} own={own} />,
+    );
+    const uris = () =>
+      r.getAllByTestId("image").map((i) => i.props.source.uri as string);
+    expect(uris()).toEqual(["https://x.test/k.jpg", "https://x.test/t.jpg"]);
+    fireEvent.press(r.getByLabelText("Show Kai Anand’s workout"));
+    expect(
+      within(r.getByTestId("together-partner-bar")).getByTestId("image"),
+    ).toBeTruthy();
+    await act(async () => fireEvent.press(r.getByText("Invite")));
+    expect(ui(r).members).toEqual([
+      { id: "u", name: "You", avatarName: "Mia Osei", avatarUrl: null },
+      { id: "v", name: "Kai Anand", avatarUrl: "https://x.test/k.jpg" },
+    ]);
+    expect(r.getByText("You")).toBeTruthy();
+    expect(r.getAllByText("MO")).toHaveLength(2);
+    fireEvent.press(r.getByLabelText("Together settings"));
+    expect(
+      r.UNSAFE_getByType(TogetherSharingPresenter).props.state.recipients[0],
+    ).toMatchObject({ avatarUrl: "https://x.test/k.jpg" });
   });
 });

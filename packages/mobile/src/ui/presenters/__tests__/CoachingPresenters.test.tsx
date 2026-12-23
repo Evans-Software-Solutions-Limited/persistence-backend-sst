@@ -1,7 +1,7 @@
-import { StyleSheet, View as RNView } from "react-native";
+import { View as RNView } from "react-native";
 import { fireEvent, renderWithTheme } from "../../../../__tests__/test-utils";
 import { coachInitials } from "../coaching/coachingKit";
-import { CoachTabPresenter } from "../CoachTabPresenter";
+import { CoachTabPresenter, PlanNote } from "../CoachTabPresenter";
 import {
   NOTHING_SHARED,
   SHARING_AREA_ROWS,
@@ -72,12 +72,14 @@ describe("InvitePreviewPresenter (C11j)", () => {
     expect(queryByTestId("invite-preview-sleep-help")).toBeNull();
     // The signed-off line under the rows.
     expect(getByTestId("invite-preview-areas-note").props.children).toBe(
-      "Ellie sees only what's ticked. Sleep, heart and body data is health data: we share it only with your consent, and you can change this any time on your Coach tab.",
+      "Ellie sees only what's ticked. Sleep, heart and body data is health data: we share it only with your consent, and you can change this any time in Train › Plan.",
     );
     // "Share everything", six area boxes and the "I agree" box, all unticked.
     expect(getAllByTestId("checkbox-off")).toHaveLength(8);
     expect(queryAllByTestId("checkbox-on")).toHaveLength(0);
     expect(getByText("Accept and start")).toBeTruthy();
+    // Leave coach is at the bottom of their page in Train › Plan.
+    expect(getByText("You can leave any time from Train › Plan.")).toBeTruthy();
     expect(getByText("Not now")).toBeTruthy();
   });
 
@@ -258,6 +260,8 @@ describe("CoachTabPresenter", () => {
     isRefreshing: false,
     onSelect: jest.fn(),
     onRefresh: jest.fn(),
+    onLeave: jest.fn(),
+    isLeaving: false,
   };
 
   it("before anything is cached: a loader, then nothing", () => {
@@ -279,73 +283,24 @@ describe("CoachTabPresenter", () => {
     subtitle: "Coaching you since August",
   };
 
-  it("PER-170: C2e plan rows, each opening its own place", () => {
-    const onOpenProgramme = jest.fn();
-    const onOpenMealPlan = jest.fn();
-    const { getByText, getByTestId, queryByTestId } = renderWithTheme(
-      <CoachTabPresenter
-        {...base}
-        coaches={[ELLIE]}
-        selected={ELLIE}
-        isLoading={false}
-        plan={{
-          programme: {
-            title: "Lean bulk · Upper / Lower",
-            meta: "Week 6 of 12 · Next: Upper B",
-          },
-          mealPlan: {
-            title: "Training day meals",
-            meta: "2,500 kcal · 180 g protein",
-          },
-          note: null,
-        }}
-        onOpenProgramme={onOpenProgramme}
-        onOpenMealPlan={onOpenMealPlan}
-      />,
-    );
-    expect(getByText("Your plan from Ellie")).toBeTruthy();
-    expect(getByText("Week 6 of 12 · Next: Upper B")).toBeTruthy();
-    expect(getByText("2,500 kcal · 180 g protein")).toBeTruthy();
-    expect(queryByTestId("coach-tab-plan-note")).toBeNull();
-    fireEvent.press(getByTestId("coach-tab-plan-programme"));
-    expect(onOpenProgramme).toHaveBeenCalledTimes(1);
-    expect(onOpenMealPlan).not.toHaveBeenCalled();
-    fireEvent.press(getByTestId("coach-tab-plan-mealPlan"));
-    expect(onOpenMealPlan).toHaveBeenCalledTimes(1);
-  });
-
-  it("PER-170: just the note when no row shows; no plan hides the section", () => {
-    const withNote = renderWithTheme(
-      <CoachTabPresenter
-        {...base}
-        coaches={[ELLIE]}
-        selected={ELLIE}
-        isLoading={false}
-        plan={{
-          programme: null,
-          mealPlan: null,
-          note: "No programme or meal plan from Ellie yet.",
-        }}
-      />,
-    );
-    expect(
-      withNote.getByText("No programme or meal plan from Ellie yet."),
-    ).toBeTruthy();
-    expect(withNote.queryByTestId("coach-tab-plan-programme")).toBeNull();
-    const none = renderWithTheme(
-      <CoachTabPresenter
-        {...base}
-        coaches={[ELLIE]}
-        selected={ELLIE}
-        isLoading={false}
-      />,
-    );
-    expect(none.queryByTestId("coach-tab-plan")).toBeNull();
-    expect(none.queryByText(/In development/)).toBeNull();
+  it("PER-170: a line stands in for what couldn't be shown", () => {
+    const show = (note: string | null) =>
+      renderWithTheme(
+        <CoachTabPresenter
+          {...base}
+          coaches={[ELLIE]}
+          selected={ELLIE}
+          isLoading={false}
+          planNote={<PlanNote note={note} />}
+        />,
+      );
+    const line = "No programme or meal plan from Ellie yet.";
+    expect(show(line).getByText(line)).toBeTruthy();
+    expect(show(null).queryByTestId("coach-tab-plan-note")).toBeNull();
   });
 });
 
-describe("CoachTabPresenter — PER-180 (C2e / C10p)", () => {
+describe("CoachTabPresenter — order (PER-247, T1 to T3)", () => {
   const ELLIE = {
     id: "rel-ellie",
     trainerId: "t-ellie",
@@ -361,6 +316,8 @@ describe("CoachTabPresenter — PER-180 (C2e / C10p)", () => {
     isRefreshing: false,
     onSelect: jest.fn(),
     onRefresh: jest.fn(),
+    onLeave: jest.fn(),
+    isLeaving: false,
   };
 
   /** Every testID in render order (depth first). */
@@ -380,30 +337,24 @@ describe("CoachTabPresenter — PER-180 (C2e / C10p)", () => {
     return out;
   }
 
-  const flat = (style: unknown): Record<string, unknown> =>
-    (StyleSheet.flatten(style as never) ?? {}) as Record<string, unknown>;
-
-  it("orders the tab as the canvas: header, To fill in, message, Done, then sessions, training, plan, resources, sharing", () => {
+  it("orders the page as the canvas: coach, check-ins, sessions, training, resources, sharing, leave", () => {
     const ORDER = [
       "coach-tab-header",
-      "slot-to-fill",
-      "slot-message",
-      "slot-done",
+      "slot-forms",
       "slot-sessions",
+      "slot-note",
       "slot-training",
-      "coach-tab-plan",
       "coach-tab-resources",
       "slot-sharing",
+      "coach-tab-leave",
     ];
     const utils = renderWithTheme(
       <CoachTabPresenter
         {...props}
-        forms={<RNView testID="slot-to-fill" />}
-        messages={<RNView testID="slot-message" />}
-        formsDone={<RNView testID="slot-done" />}
+        forms={<RNView testID="slot-forms" />}
         sessions={<RNView testID="slot-sessions" />}
+        planNote={<RNView testID="slot-note" />}
         training={<RNView testID="slot-training" />}
-        plan={{ programme: null, mealPlan: null, note: "Nothing yet." }}
         resources={[]}
         onOpenResource={jest.fn()}
         sharing={<RNView testID="slot-sharing" />}
@@ -422,83 +373,23 @@ describe("CoachTabPresenter — PER-180 (C2e / C10p)", () => {
     ).toBeTruthy();
   });
 
-  it("the Message button is C2e's neutral .ibtn, not violet", () => {
-    const onMessage = jest.fn();
-    const utils = renderWithTheme(
-      <CoachTabPresenter {...props} onMessage={onMessage} />,
+  it("Leave coach is a button, and can't be pressed while leaving", () => {
+    const onLeave = jest.fn();
+    const v = renderWithTheme(
+      <CoachTabPresenter {...props} onLeave={onLeave} />,
     );
-    const style = flat(
-      utils.getByTestId("coach-tab-message-button").props.style,
-    );
-    expect(style.backgroundColor).toBe("rgba(255,255,255,0.06)");
-    expect(style.borderColor ?? style.borderTopColor).toBe(
-      "rgba(255,255,255,0.08)",
-    );
-    fireEvent.press(utils.getByLabelText("Message Ellie"));
-    expect(onMessage).toHaveBeenCalledTimes(1);
-    const hidden = renderWithTheme(
-      <CoachTabPresenter {...props} onMessage={null} />,
-    );
-    expect(hidden.queryByTestId("coach-tab-message")).toBeNull();
-  });
+    fireEvent.press(v.getByRole("button", { name: "Leave coach" }));
+    expect(onLeave).toHaveBeenCalledTimes(1);
 
-  it("Resources: the eyebrow takes the row and the count sits at the right", () => {
-    const utils = renderWithTheme(
-      <CoachTabPresenter
-        {...props}
-        resources={[
-          {
-            assignmentId: "a1",
-            resourceId: "r1",
-            kind: "link",
-            title: "Squat depth: what I look for",
-            url: "https://example.com/squat",
-            urlExpiresAt: null,
-            mime: null,
-            bytes: null,
-            coach: { id: "t-ellie", name: "Ellie Hart", avatarUrl: null },
-            assignedAt: "2026-11-01T00:00:00Z",
-            openedAt: null,
-          },
-        ]}
-        onOpenResource={jest.fn()}
-      />,
+    const busy = renderWithTheme(
+      <CoachTabPresenter {...props} onLeave={onLeave} isLeaving />,
     );
-    expect(utils.getByTestId("coach-tab-resources-count")).toBeTruthy();
-    // The eyebrow sits in a growing wrapper, so the count goes to the edge.
-    const wrapper = utils.getByTestId("coach-tab-resources-eyebrow");
-    const style = flat(wrapper.props.style);
-    expect(style.flexGrow ?? style.flex).toBe(1);
-  });
-
-  it("Resources with no open handler: a tap does nothing, and no count while empty", () => {
-    const utils = renderWithTheme(
-      <CoachTabPresenter
-        {...props}
-        resources={[
-          {
-            assignmentId: "a1",
-            resourceId: "r1",
-            kind: "link",
-            title: "Squat depth",
-            url: "https://example.com/squat",
-            urlExpiresAt: null,
-            mime: null,
-            bytes: null,
-            coach: { id: "t-ellie", name: "Ellie Hart", avatarUrl: null },
-            assignedAt: "2026-11-01T00:00:00Z",
-            openedAt: null,
-          },
-        ]}
-      />,
-    );
-    expect(() =>
-      fireEvent.press(utils.getByTestId("coach-tab-resource-a1")),
-    ).not.toThrow();
-    const empty = renderWithTheme(
-      <CoachTabPresenter {...props} resources={[]} />,
-    );
-    expect(empty.queryByTestId("coach-tab-resources-count")).toBeNull();
-    expect(empty.getByTestId("coach-tab-resources-empty")).toBeTruthy();
+    const button = busy.getByTestId("coach-tab-leave");
+    expect(button.props.accessibilityState).toEqual({
+      disabled: true,
+      busy: true,
+    });
+    fireEvent.press(button);
+    expect(onLeave).toHaveBeenCalledTimes(1);
   });
 });

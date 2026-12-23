@@ -82,7 +82,7 @@ export type RehydrateResult =
 export interface ActiveWorkoutState {
   /** The active workout pointer, or null when no session is in progress. */
   active: ActiveWorkoutPointer | null;
-  /** true = full-screen session surface; false = minimised floating bar. */
+  /** true = full-screen session surface; false = minimised (P carries it). */
   expanded: boolean;
 
   /** Begin a session — opens expanded. Called from the start-session flow. */
@@ -96,9 +96,9 @@ export interface ActiveWorkoutState {
    * begin).
    */
   adopt: (pointer: ActiveWorkoutPointer) => void;
-  /** Collapse to the floating bar (chevron-down / route dismiss). */
+  /** Collapse the session page (chevron-down / route dismiss). */
   minimize: () => void;
-  /** Re-open the full-screen surface (tap the bar). */
+  /** Re-open the full-screen surface. */
   expand: () => void;
   /** End/clear the session UI state + drop the persisted pointer. */
   end: () => Promise<void>;
@@ -109,7 +109,7 @@ export interface ActiveWorkoutState {
    *   - valid fresh  → restores pointer minimised, { resumed: true }
    *   - valid stale  → restores pointer minimised, { resumed: true, staleHours }
    * Always restores in `expanded: false` (STORY-007 AC 7.2 — let the user
-   * re-expand). The stale case still restores so the bar/prompt can render the
+   * re-expand). The stale case still restores so the prompt can render the
    * workout name + date; the wiring decides whether to keep or discard it.
    */
   rehydrate: () => Promise<RehydrateResult>;
@@ -169,6 +169,12 @@ export function activeWorkoutElapsedSeconds(
   const startedMs = Date.parse(startedAt);
   if (!Number.isFinite(startedMs)) return 0;
   return Math.max(0, Math.floor((now - startedMs) / 1000));
+}
+
+/** m:ss, minutes running past 59 (the workout clock everywhere). */
+export function formatWorkoutElapsed(totalSeconds: number): string {
+  const s = Math.max(0, Math.floor(totalSeconds));
+  return `${Math.floor(s / 60)}:${(s % 60).toString().padStart(2, "0")}`;
 }
 
 /**

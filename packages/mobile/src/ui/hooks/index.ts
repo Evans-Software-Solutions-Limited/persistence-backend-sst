@@ -53,7 +53,7 @@ export { useResolveBarcode, type ResolveBarcode } from "./useResolveBarcode";
 export { useLogEntry } from "./useLogEntry";
 export { useEditEntry } from "./useEditEntry";
 export { useDeleteEntry } from "./useDeleteEntry";
-export { useSetWater } from "./useSetWater";
+export { useAddWater } from "./useAddWater";
 export { useSetTargets } from "./useSetTargets";
 export { useMealprintPreferences } from "./useMealprintPreferences";
 export { useSetMealprintPreferences } from "./useSetMealprintPreferences";

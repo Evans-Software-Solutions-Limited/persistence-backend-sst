@@ -16,6 +16,7 @@ export type FlatTone =
   | "primary"
   | "trainer"
   | "gold"
+  | "ember"
   | "danger"
   | "success"
   | "neutral"
@@ -25,6 +26,7 @@ const INK: Record<FlatTone, string> = {
   primary: color.$primary,
   trainer: color.$accentTrainer,
   gold: color.$gold,
+  ember: color.$ember,
   danger: "#F87171",
   success: color.$success,
   neutral: color.$text2,
@@ -35,6 +37,7 @@ const FILL: Record<FlatTone, string> = {
   primary: "rgba(34,211,238,0.10)",
   trainer: "rgba(167,139,250,0.14)",
   gold: "rgba(245,197,24,0.12)",
+  ember: "rgba(251,146,60,0.12)",
   danger: "rgba(248,113,113,0.10)",
   success: "rgba(52,211,153,0.12)",
   neutral: color.$surface2,
@@ -262,6 +265,42 @@ export function PlayButton(p: {
   );
 }
 
+/** Canvas `.pill.soft`: a row's filled button ("Fill in"). */
+export function PillButton(p: {
+  children: string;
+  onPress(): void;
+  accessibilityLabel?: string;
+  testID?: string;
+}) {
+  return (
+    <Pressable
+      onPress={p.onPress}
+      accessibilityRole="button"
+      accessibilityLabel={p.accessibilityLabel}
+      hitSlop={6}
+      testID={p.testID}
+      style={({ pressed }) => ({ opacity: pressed ? 0.7 : 1 })}
+    >
+      <View
+        height={32}
+        paddingHorizontal={14}
+        borderRadius={10}
+        justifyContent="center"
+        style={{ backgroundColor: FILL.trainer }}
+      >
+        <Text
+          fontFamily="$display"
+          fontWeight="600"
+          fontSize={13}
+          color="$accentTrainer"
+        >
+          {p.children}
+        </Text>
+      </View>
+    </Pressable>
+  );
+}
+
 /** Canvas `.more`: "Show all 7 workouts" under a shortened list. */
 export function ShowAllRow(p: {
   children: string;
@@ -308,8 +347,6 @@ export function RowChevron() {
  */
 export function FlatRow(p: {
   title: string;
-  /** Drawn in place of `title` when it has two tones; `title` is still read. */
-  titleNode?: ReactNode;
   detail?: string | null;
   /** The small uppercase line above the title. */
   eyebrow?: string | null;
@@ -322,6 +359,9 @@ export function FlatRow(p: {
   titleTone?: FlatTone;
   detailTone?: "muted" | "warning";
   detailLines?: number;
+  titleLines?: number;
+  /** Set when pressing opens or closes more of the row, in place. */
+  expanded?: boolean;
   onPress?: () => void;
   onLongPress?: () => void;
   disabled?: boolean;
@@ -353,9 +393,10 @@ export function FlatRow(p: {
             fontWeight="600"
             fontSize={14}
             lineHeight={18}
+            numberOfLines={p.titleLines}
             style={{ color: p.titleTone ? INK[p.titleTone] : color.$text }}
           >
-            {p.titleNode ?? p.title}
+            {p.title}
           </Text>
           {p.badge ?? null}
         </View>
@@ -394,7 +435,7 @@ export function FlatRow(p: {
             p.accessibilityLabel ??
             (p.detail ? `${p.title}. ${p.detail}` : p.title)
           }
-          accessibilityState={{ disabled: !!p.disabled }}
+          accessibilityState={{ disabled: !!p.disabled, expanded: p.expanded }}
           hitSlop={{ top: 12, bottom: 12 }}
           testID={p.testID}
           style={({ pressed }) => ({

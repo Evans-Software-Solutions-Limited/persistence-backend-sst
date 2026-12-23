@@ -1,5 +1,4 @@
-import { Pressable } from "react-native";
-import { Text, View } from "@tamagui/core";
+import { View } from "@tamagui/core";
 import type { SessionAnswer } from "@/domain/models/coachCalendar";
 import type {
   HomeCoachForm,
@@ -10,6 +9,7 @@ import { initialsOf } from "@/shared/utils";
 import {
   FlatRow,
   InitialsDisc,
+  PillButton,
   RowIcon,
   SectionHeading,
   TextAction,
@@ -39,31 +39,13 @@ function FormRow(p: { item: HomeCoachForm; first: boolean; onFillIn(): void }) {
       detailTone={item.late ? "warning" : "muted"}
       testID={`home-coach-form-${item.id}`}
       trailing={
-        <Pressable
+        <PillButton
           onPress={p.onFillIn}
-          accessibilityRole="button"
           accessibilityLabel={`Fill in ${item.title}`}
-          hitSlop={6}
           testID={`home-coach-fill-${item.id}`}
-          style={({ pressed }) => ({ opacity: pressed ? 0.7 : 1 })}
         >
-          <View
-            height={32}
-            paddingHorizontal={14}
-            borderRadius={10}
-            justifyContent="center"
-            style={{ backgroundColor: "rgba(167,139,250,0.14)" }}
-          >
-            <Text
-              fontFamily="$display"
-              fontWeight="600"
-              fontSize={13}
-              color="$accentTrainer"
-            >
-              Fill in
-            </Text>
-          </View>
-        </Pressable>
+          Fill in
+        </PillButton>
       }
     />
   );

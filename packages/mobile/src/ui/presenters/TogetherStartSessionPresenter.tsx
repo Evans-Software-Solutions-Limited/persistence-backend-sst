@@ -6,10 +6,12 @@ import { TogetherBtn } from "./TogetherBtn";
 import { TogetherAudienceOptions } from "./TogetherAudienceOptions";
 import {
   TogetherConnectionChoice,
+  type OnePhoneChoice,
   type TogetherConnection,
 } from "./TogetherConnectionChoice";
 import { TogetherEyebrow } from "./TogetherEyebrow";
 import { TogetherPill } from "./TogetherPill";
+import { ONE_PHONE_LINE } from "./TogetherStartSheet";
 import type { TogetherLobbyAudience } from "@/domain/ports/togetherLobby.port";
 
 /** What an Online start means, said once where the choices used to be. */
@@ -32,6 +34,9 @@ export function TogetherStartSessionPresenter(p: {
     onlineAvailable: boolean;
     audience: TogetherLobbyAudience;
     onAudienceChange(value: TogetherLobbyAudience): void;
+    nearbyAvailable?: boolean;
+    /** Log for partners on this phone instead (PER-254). */
+    onePhone?: OnePhoneChoice;
   };
   busy?: boolean;
   notice?: string;
@@ -39,6 +44,8 @@ export function TogetherStartSessionPresenter(p: {
   onBack(): void;
 }) {
   const insets = useSafeAreaInsets();
+  const onePhone = !!p.choices?.onePhone?.selected;
+  const nearby = p.choices?.nearbyAvailable !== false;
   return (
     <ScreenShell
       template="pushed"
@@ -100,13 +107,28 @@ export function TogetherStartSessionPresenter(p: {
               value={p.choices.connection}
               onChange={p.choices.onConnectionChange}
               onlineAvailable={p.choices.onlineAvailable}
+              nearbyAvailable={nearby}
+              onePhone={p.choices.onePhone}
             />
-            <TogetherEyebrow>Who can join</TogetherEyebrow>
-            <TogetherAudienceOptions
-              audience={p.choices.audience}
-              online={p.choices.connection === "online"}
-              onAudienceChange={p.choices.onAudienceChange}
-            />
+            {onePhone ? null : nearby ? (
+              <>
+                <TogetherEyebrow>Who can join</TogetherEyebrow>
+                <TogetherAudienceOptions
+                  audience={p.choices.audience}
+                  online={p.choices.connection === "online"}
+                  onAudienceChange={p.choices.onAudienceChange}
+                />
+              </>
+            ) : (
+              <Text
+                fontFamily="$body"
+                fontSize={13}
+                lineHeight={19}
+                color="$text2"
+              >
+                {TOGETHER_ONLINE_START_LINE}
+              </Text>
+            )}
           </>
         ) : (
           <Text fontFamily="$body" fontSize={13} lineHeight={19} color="$text2">
@@ -138,10 +160,12 @@ export function TogetherStartSessionPresenter(p: {
           color="$text3"
           textAlign="center"
         >
-          Starts {p.workoutName} now. Up to 4 people.
+          {onePhone
+            ? ONE_PHONE_LINE
+            : `Starts ${p.workoutName} now. Up to 4 people.`}
         </Text>
         <TogetherBtn disabled={p.busy} onPress={p.onStart}>
-          Start workout together
+          {onePhone ? "Choose partners" : "Start workout together"}
         </TogetherBtn>
       </View>
     </ScreenShell>

@@ -2,6 +2,7 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 
 import {
   activeWorkoutElapsedSeconds,
+  formatWorkoutElapsed,
   pointerFromSession,
   STALE_THRESHOLD_HOURS,
   useActiveWorkout,
@@ -286,4 +287,14 @@ describe("activeWorkoutElapsedSeconds", () => {
     expect(elapsed).toBeGreaterThanOrEqual(2);
     expect(elapsed).toBeLessThan(10);
   });
+});
+
+it.each([
+  [0, "0:00"],
+  [9.9, "0:09"],
+  [65, "1:05"],
+  [3725, "62:05"],
+  [-10, "0:00"],
+])("formatWorkoutElapsed(%s) is %s", (seconds, expected) => {
+  expect(formatWorkoutElapsed(seconds)).toBe(expected);
 });

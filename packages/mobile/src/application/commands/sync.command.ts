@@ -30,6 +30,12 @@ import {
 } from "./template-preference-queue";
 import { isUnrecordableSessionPayload } from "./session/complete-session.command";
 import type { UserMeal } from "@/domain/models/userMeals";
+import { localIdFactory } from "./localId";
+import {
+  applyWaterSynced,
+  sendWaterLog,
+  WATER_LOG_ENTITY,
+} from "./waterLog.command";
 import { applyUserMealsResponse, USER_MEALS_ENTITY } from "./userMeals.command";
 import {
   applyNutritionPlanConflict,
@@ -84,6 +90,7 @@ import {
   COACH_SESSION_ENTITY,
   isSettledAnswerRefusal,
 } from "./coachCalendar.command";
+import { isGoneCoachWrite } from "./leaveCoach.command";
 import { isSettledProgramAssignRefusal } from "./programAssign.command";
 
 /** A non-OK HTTP response from a sync POST/PUT/DELETE, carrying the status so
@@ -749,7 +756,9 @@ export function isMutationEligible(
   if (
     (entry.entityType === NUTRITION_PLAN_ENTITY ||
       entry.entityType === SHOPPING_LIST_PLAN_ENTITY ||
-      entry.entityType === NUTRITION_PLAN_ASSIGNMENT_ENTITY) &&
+      entry.entityType === NUTRITION_PLAN_ASSIGNMENT_ENTITY ||
+      // PER-247: each water write is built on the total the last one left.
+      entry.entityType === WATER_LOG_ENTITY) &&
     entry.entityId !== null
   ) {
     // The drain's snapshot may predate an id swap earlier in this drain;
@@ -1067,11 +1076,14 @@ export async function processSyncQueue(
       // it stays safe) and after the claim, which may legitimately lose a race.
       storage.markMutationDispatched(entry.id);
 
-      const response = await fetch(`${apiBaseUrl}${entry.endpoint}`, {
-        method: entry.method,
-        headers,
-        body: entry.method !== "DELETE" ? body : undefined,
-      });
+      const response =
+        entry.entityType === WATER_LOG_ENTITY
+          ? await sendWaterLog(storage, entry, apiBaseUrl, headers)
+          : await fetch(`${apiBaseUrl}${entry.endpoint}`, {
+              method: entry.method,
+              headers,
+              body: entry.method !== "DELETE" ? body : undefined,
+            });
 
       if (!response.ok) {
         const body = await response.text();
@@ -1140,6 +1152,30 @@ export async function processSyncQueue(
           response.status,
           `HTTP ${response.status}: ${body}`,
         );
+      }
+
+      // PER-247: water logged elsewhere shows up in the total sent back.
+      // Non-fatal, like the captures below: the write already succeeded.
+      if (entry.entityType === WATER_LOG_ENTITY) {
+        try {
+          const { data } = (await response.json()) as {
+            data?: { cups?: unknown };
+          };
+          const session = await auth.getSession();
+          if (session.ok && session.value && typeof data?.cups === "number") {
+            applyWaterSynced(
+              {
+                storage,
+                userId: session.value.userId,
+                idFactory: localIdFactory,
+              },
+              entry,
+              data.cups,
+            );
+          }
+        } catch (err) {
+          console.warn("[sync] water saved but its total wasn't read:", err);
+        }
       }
 
       // M3 Phase 3b: capture the `/sessions/record` augmented response
@@ -1582,15 +1618,24 @@ export async function processSyncQueue(
         }
       }
 
-      // PER-144: a queued session create or edit synced. Its server copies
-      // replace the phone's and later queued edits move to the new
-      // revision. Non-fatal: the request already succeeded.
-      if (
-        entry.entityType === COACH_SESSION_ENTITY &&
-        entry.method !== "DELETE"
-      ) {
+      // PER-144: a queued session write synced. Its server copies replace the
+      // phone's and later queued edits move to the new revision. A cancel, or
+      // an answer that can't be read, still settles its note (PER-247), so a
+      // noted row missing from the queue can only have been discarded.
+      // Non-fatal: the request already succeeded.
+      if (entry.entityType === COACH_SESSION_ENTITY) {
         try {
-          applyCoachSessionSyncSuccess(storage, entry, await response.json());
+          let body: unknown = null;
+          if (entry.method !== "DELETE") {
+            body = await response.json().catch((err: unknown) => {
+              console.warn(
+                "[sync] coach session write succeeded but its answer couldn't be read; the next read reconciles:",
+                err,
+              );
+              return null;
+            });
+          }
+          applyCoachSessionSyncSuccess(storage, entry, body);
         } catch (err) {
           console.warn(
             "[sync] coach session write succeeded but response capture failed; the next read reconciles:",
@@ -1681,6 +1726,14 @@ export async function processSyncQueue(
         err instanceof SyncHttpError &&
         isSettledAnswerRefusal(entry, err.status)
       ) {
+        storage.markMutationCompleted(entry.id);
+        succeeded++;
+        continue;
+      }
+
+      // A write about something a coach gave the athlete, after coaching
+      // ended (404): it's gone, so there's nothing left to send.
+      if (err instanceof SyncHttpError && isGoneCoachWrite(entry, err.status)) {
         storage.markMutationCompleted(entry.id);
         succeeded++;
         continue;

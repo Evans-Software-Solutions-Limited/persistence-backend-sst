@@ -320,8 +320,8 @@ export function HomeContainer() {
     [router],
   );
 
-  // The Home habits grid is READ-ONLY: it reflects what the user has actually
-  // logged, it is not a toggle surface. Every category ticks from its own
+  // The Home habits grid reflects what the user has actually logged; it is not
+  // a toggle surface. Water and sleep open their own sheets from it. Every category ticks from its own
   // logging flow — water/sleep reflect into the habit completion on log (see
   // reflectWaterHabit / reflectSleepHabit), steps reflects on the HealthKit
   // read (useReflectStepsHabit above), and gym/calories derive server-side.
@@ -334,6 +334,13 @@ export function HomeContainer() {
   const onManageHabits = useCallback(() => {
     router.push("/(app)/habits-setup" as never);
   }, [router]);
+
+  const openWater = useHomeSheets((s) => s.openWater);
+  const openSleep = useHomeSheets((s) => s.openSleep);
+  const onLogHabit = useMemo(
+    () => ({ water: openWater, sleep: openSleep }),
+    [openWater, openSleep],
+  );
 
   // "Your plan ›": Train › Plan, opened on this coach.
   const onOpenPlan = useCallback(
@@ -391,6 +398,7 @@ export function HomeContainer() {
         onOpenWorkoutsList={onOpenWorkoutsList}
         onOpenTab={onOpenTab}
         onManageHabits={onManageHabits}
+        onLogHabit={onLogHabit}
         onOpenPlan={onOpenPlan}
         onFillInForm={onFillInForm}
         onAnswerSession={coach.onAnswer}

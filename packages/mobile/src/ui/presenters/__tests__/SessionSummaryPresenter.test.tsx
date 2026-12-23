@@ -386,6 +386,21 @@ describe("Trained together", () => {
     expect(q.getByText("With Brad")).toBeTruthy();
     expect(q.getByText("Lower Body B · Online · 52 min")).toBeTruthy();
   });
+
+  it("draws your own photo, then your initial if it breaks, and a person icon with no name (PER-256)", () => {
+    const own = (self: string) => ({
+      together: { self, names: ["Brad"], connection: "Online" as const },
+      ownAvatarUrl: "https://x.test/m.jpg",
+    });
+    const q = renderSummary(own("Mia Osei"));
+    expect(q.queryByText("M")).toBeNull();
+    fireEvent(q.getByTestId("image"), "error");
+    expect(q.getByText("M")).toBeTruthy();
+    q.unmount();
+    const nameless = renderSummary(own(""));
+    fireEvent(nameless.getByTestId("image"), "error");
+    expect(nameless.getByTestId("together-avatar-icon")).toBeTruthy();
+  });
 });
 
 describe("navigation", () => {

@@ -326,6 +326,7 @@ async function flush(deps: ChatDeps, userId: string): Promise<FlushResult> {
     return { ...result, waiting: queue.length };
   }
   for (let i = 0; i < queue.length; i += 1) {
+    if (!isQueued(deps, userId, queue[i]!.id)) continue;
     const outcome = await sendOne(deps, userId, queue[i]!);
     if (outcome === "sent") result.sent += 1;
     else if (outcome === "failed") result.failed += 1;
@@ -336,6 +337,11 @@ async function flush(deps: ChatDeps, userId: string): Promise<FlushResult> {
   }
   notifyChatChanged();
   return result;
+}
+
+/** False once the message was discarded, or its thread went (coaching ended). */
+function isQueued(deps: ChatDeps, userId: string, id: string): boolean {
+  return deps.storage.getChatOutbox(userId).some((o) => o.id === id);
 }
 
 async function sendOne(
@@ -362,6 +368,8 @@ async function sendOne(
       deps.storage.removeChatOutboxItem(userId, item.id);
       return "sent" as const;
     }
+    // Removed while it was sending: a refusal must not bring it back.
+    if (!isQueued(deps, userId, item.id)) return "failed" as const;
     if (kind === "refused") {
       deps.storage.saveChatOutboxItem(userId, {
         ...item,
@@ -386,6 +394,7 @@ async function sendOne(
         uploaded.error.message,
       );
     }
+    if (!isQueued(deps, userId, item.id)) return "failed";
     item = { ...item, uploadedImageUrl: uploaded.value };
     deps.storage.saveChatOutboxItem(userId, item);
   }

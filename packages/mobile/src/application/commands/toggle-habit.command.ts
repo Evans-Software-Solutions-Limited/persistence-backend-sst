@@ -56,7 +56,7 @@ export type ToggleHabitInput = {
 /**
  * Optimistic single habit-completion write for a (user, goal, local day) —
  * the shared primitive behind both a grid toggle (`toggleHabitDayCommand`) and
- * the Fuel water-log → water-habit bridge (`setWaterCommand`). Does the cache
+ * the Fuel water-log → water-habit bridge (`addWaterCommand`). Does the cache
  * upsert/remove + enqueues the matching POST/DELETE; does NOT invalidate Home
  * (callers batch that once). Idempotency vs. the queue is the caller's job.
  */

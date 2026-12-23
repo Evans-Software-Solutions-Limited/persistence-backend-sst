@@ -5,7 +5,6 @@ import {
   describeToday,
   filterToday,
   moreSummary,
-  nextSession,
   shortDate,
   shortTime,
   stripCells,
@@ -15,12 +14,23 @@ import {
   type TodayFilterId,
 } from "@/domain/services/coachNotifications.service";
 import {
+  addDays,
+  cachedRange,
+  startOfDay,
+} from "@/domain/services/coachCalendar.service";
+import {
+  describeTodaySession,
+  sessionsForToday,
+} from "@/domain/services/coachTodaySessions.service";
+import { useCoachCalendarToday } from "@/ui/hooks/useCoachCalendar";
+import {
   useCoachFeed,
   useCoachNotificationMarks,
   useCoachToday,
 } from "@/ui/hooks/useCoachNotifications";
 import { computeClientSeatVerdict } from "@/ui/hooks/useFeatureGate";
 import { useGetTrainerClients } from "@/ui/hooks/useGetTrainerClients";
+import { useMinuteTick } from "@/ui/hooks/useMinuteTick";
 import { useMySubscription } from "@/ui/hooks/useMySubscription";
 import { useOnlineStatus } from "@/ui/hooks/useOnlineStatus";
 import { useRefreshOnFocus } from "@/ui/hooks/useRefreshOnFocus";
@@ -35,7 +45,8 @@ import { routeForTarget } from "./coachNotifications/routes";
  * PER-131 part 2), replacing the old client-derived triage home.
  *
  * Reads `GET /trainers/me/today` cache-first (SQLite, so it opens offline),
- * and the roster and plan for the Clients cell ("14/20", PER-186). Acting on
+ * the calendar for today's sessions (PER-247, C4 and C5), and the roster and
+ * plan for the Clients cell ("14/20", PER-186). Acting on
  * a row opens the place to act and marks it done; a plain Done only marks it. Done marks are queued, so they work offline too; once
  * one drains the feed reloads, since the server also reads the event.
  */
@@ -43,12 +54,17 @@ export function CoachTodayContainer({
   onShowCalendar,
   now = () => new Date(),
 }: {
-  /** PER-195 (C4b): Today's Calendar tab. */
-  onShowCalendar(): void;
+  /** PER-195 (C4b): Today's Calendar tab, on a session when given one. */
+  onShowCalendar(sessionId?: string): void;
   now?: () => Date;
 }) {
   const router = useRouter();
+  useMinuteTick();
+  const at = now();
   const today = useCoachToday();
+  const calendar = useCoachCalendarToday(at);
+  const day = startOfDay(at);
+  const booking = cachedRange(calendar.data, day, addDays(day, 1));
   // The header's bell reads the feed (TabChrome). It's here only so a pull, a
   // refocus or a done mark refetches it, into the cache the bell watches.
   const feed = useCoachFeed({ enabled: false });
@@ -64,28 +80,37 @@ export function CoachTodayContainer({
   const refreshToday = today.refresh;
   const refreshFeed = feed.refresh;
   const refreshClients = clients.refresh;
+  const refreshCalendar = calendar.refresh;
   const onRefresh = useCallback(() => {
-    void Promise.all([refreshToday(), refreshFeed(), refreshClients()]).catch(
-      () => {},
-    );
-  }, [refreshToday, refreshFeed, refreshClients]);
+    void Promise.all([
+      refreshToday(),
+      refreshFeed(),
+      refreshClients(),
+      refreshCalendar(),
+    ]).catch(() => {});
+  }, [refreshToday, refreshFeed, refreshClients, refreshCalendar]);
   const onFocusRefresh = useCallback(() => {
     void Promise.all([
       refreshToday({ silent: true }),
       refreshFeed({ silent: true }),
       refreshClients({ silent: true }),
+      refreshCalendar({ silent: true }),
     ]).catch(() => {});
-  }, [refreshToday, refreshFeed, refreshClients]);
+  }, [refreshToday, refreshFeed, refreshClients, refreshCalendar]);
   // Kept-alive tab: refresh on re-entry (skips mount, which fetches anyway).
   useRefreshOnFocus(onFocusRefresh);
 
   const data = today.data;
-  const at = now();
-  const filters = useMemo(
-    () =>
-      data ? todayFilterCounts(data.counts.byKind, data.counts.total) : [],
-    [data],
-  );
+  const booked = data ? sessionsForToday(booking, data.schedule, at) : [];
+  const queued = data?.counts.total ?? 0;
+  // All and Sessions count the rows they list. The coach's own training is
+  // listed too, but nobody is waiting on it (Brad, 23 Dec).
+  const total = queued + booked.length;
+  const needYou =
+    queued + booked.filter((s) => s.kind !== "own_training").length;
+  const filters = data
+    ? todayFilterCounts(data.counts.byKind, total, booked.length)
+    : [];
   // A chip whose count drops to 0 disappears: fall back to All rather than
   // show "All clear" over a queue that still has items (as on the web, #578).
   const shown: TodayFilterId = filters.some((f) => f.id === filter)
@@ -96,8 +121,18 @@ export function CoachTodayContainer({
     () => (data ? filterToday(data.queue, shown) : []),
     [data, shown],
   );
-  const visible = showAll ? items : items.slice(0, TODAY_VISIBLE_ROWS);
-  const hidden = showAll ? [] : items.slice(TODAY_VISIBLE_ROWS);
+  // Sessions lead the queue and take its first places.
+  const sessions = shown === "all" || shown === "sessions" ? booked : [];
+  const sessionRoom = showAll ? sessions.length : TODAY_VISIBLE_ROWS;
+  const itemRoom = showAll
+    ? items.length
+    : Math.max(0, TODAY_VISIBLE_ROWS - sessions.length);
+  const visible = items.slice(0, itemRoom);
+  const hidden = items.slice(itemRoom);
+  const hiddenSessions = Math.max(0, sessions.length - sessionRoom);
+  const sessionViews = sessions
+    .slice(0, sessionRoom)
+    .map((s) => describeTodaySession(s, at));
 
   const rows: TodayRowVM[] = visible.map((item) => {
     const who = whoOf(item.client, item.facts);
@@ -141,6 +176,16 @@ export function CoachTodayContainer({
     if (target) router.push(routeForTarget(target, "Today") as never);
   };
 
+  const onSessionAction = (id: string) => {
+    const action = sessionViews.find((s) => s.id === id)?.action;
+    if (action?.kind === "message") {
+      const thread = { screen: "thread", clientId: action.clientId } as const;
+      router.push(routeForTarget(thread, "Today") as never);
+    } else {
+      onShowCalendar(id);
+    }
+  };
+
   const loadFailed = !data && today.error !== null;
   const activeClients = clients.data
     ? clients.data.filter((c) => c.status === "active").length
@@ -155,20 +200,17 @@ export function CoachTodayContainer({
     <CoachTodayPresenter
       dateLabel={shortDate(at)}
       cells={
-        data
-          ? stripCells(
-              data.counts.total,
-              activeClients,
-              data.strip,
-              clientLimit,
-            )
-          : []
+        data ? stripCells(needYou, activeClients, data.strip, clientLimit) : []
       }
-      next={data ? nextSession(data.schedule, at) : null}
       filters={filters}
       filter={shown}
+      sessions={sessionViews}
       rows={rows}
-      moreLabel={hidden.length > 0 ? moreSummary(hidden) : null}
+      moreLabel={
+        hidden.length + hiddenSessions > 0
+          ? moreSummary(hidden, hiddenSessions)
+          : null
+      }
       notice={
         !online && data ? "You're offline. This is Today as last loaded." : null
       }
@@ -187,8 +229,9 @@ export function CoachTodayContainer({
         setShowAll(false);
       }}
       onShowMore={() => setShowAll(true)}
-      onOpenNext={onShowCalendar}
-      onShowCalendar={onShowCalendar}
+      onOpenSession={onShowCalendar}
+      onSessionAction={onSessionAction}
+      onShowCalendar={() => onShowCalendar()}
       onOpenPerson={onOpenPerson}
       onAction={onAction}
     />

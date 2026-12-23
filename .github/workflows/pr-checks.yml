@@ -3,6 +3,10 @@ name: PR Checks
 on:
   pull_request:
     types: [opened, synchronize, reopened]
+  # A PR can only reuse test results saved by its own runs or by main's, so
+  # main saves a set after each merge. Only the unit tests run there.
+  push:
+    branches: [main]
 
 permissions:
   contents: read
@@ -24,6 +28,7 @@ jobs:
   changes:
     name: Detect Changes
     runs-on: ubuntu-latest
+    if: github.event_name == 'pull_request'
     outputs:
       has-changes: ${{ steps.set-any.outputs.has-changes }}
       web: ${{ steps.filter.outputs.web }}
@@ -112,20 +117,31 @@ jobs:
       - name: Build
         run: bun run build
 
-  unit-tests:
-    name: Unit Tests & Coverage
+  # Every package's unit tests, in parallel. Core and mobile are split across
+  # runners; their coverage thresholds are checked on the merged total in
+  # `unit-tests` below, never on a shard. They run on every PR, whatever it
+  # touches: the cache key decides what can be reused, not a list of paths.
+  unit-test-shards:
+    name: Unit (${{ matrix.name }})
     runs-on: ubuntu-latest
-    needs: [install, changes, typecheck-lint-prettier]
-    if: needs.changes.outputs.has-changes == 'true'
-    # Raise the V8 heap ceiling for the whole job. The mobile Jest suite runs
-    # `jest --coverage` with no worker cap and exhausts Node's default heap
-    # ("JavaScript heap out of memory" → exit 137) whenever it actually executes
-    # — normally it's a turbo cache-hit and never runs, but any change to a
-    # workspace dep it builds on (e.g. packages/db) invalidates that cache and
-    # runs it fresh, surfacing the latent OOM. 6 GB is comfortably above the
-    # default and well within the 16 GB runner (inherited by Jest workers too).
-    # A CI-only knob — the mobile package itself is untouched (binary frozen).
+    needs: install
+    timeout-minutes: 30
+    strategy:
+      # Let the others finish, so one run shows every failure.
+      fail-fast: false
+      matrix:
+        include:
+          - { name: core-1, suite: core, shard: 1/3 }
+          - { name: core-2, suite: core, shard: 2/3 }
+          - { name: core-3, suite: core, shard: 3/3 }
+          - { name: mobile-1, suite: mobile, shard: 1/4 }
+          - { name: mobile-2, suite: mobile, shard: 2/4 }
+          - { name: mobile-3, suite: mobile, shard: 3/4 }
+          - { name: mobile-4, suite: mobile, shard: 4/4 }
+          - { name: web, suite: web }
+          - { name: others, suite: others }
     env:
+      # Jest and V8 coverage outgrow Node's default heap on the big suites.
       NODE_OPTIONS: --max-old-space-size=6144
     steps:
       - name: Checkout
@@ -140,8 +156,126 @@ jobs:
       - name: Setup
         uses: ./.github/actions/setup
 
-      - name: Unit tests with coverage
-        # Serialise workspaces; core also bounds file workers in vitest.config.
-        # Stream progress so a runner interruption preserves the last active
-        # suite instead of buffering all output until the process exits.
-        run: bun run test:unit --concurrency=1 --output-logs=full --log-order=stream
+      - name: Choose the tests
+        id: tests
+        env:
+          SUITE: ${{ matrix.suite }}
+          SHARD: ${{ matrix.shard }}
+        run: |
+          case "$SUITE" in
+            core)
+              # Three files at a time: PGlite databases are memory-hungry, and
+              # an unbounded run once exhausted the 16 GB runner.
+              args="--filter=@persistence/core -- --shard=$SHARD --fileParallelism --maxWorkers=3 --reporter=default --reporter=blob --coverage.reporter=text-summary --coverage.thresholds.lines=0 --coverage.thresholds.functions=0 --coverage.thresholds.branches=0 --coverage.thresholds.statements=0" ;;
+            mobile)
+              # --forceExit: Jest otherwise idles for about four minutes on
+              # leaked timers after every test has passed and been reported.
+              args="--filter=@persistence/mobile -- --shard=$SHARD --forceExit --coverageReporters=json --coverageReporters=text-summary --coverageThreshold={}" ;;
+            web)
+              args="--filter=@persistence/web" ;;
+            others)
+              # By exclusion, so a new package is tested without a change here.
+              args="--filter=!@persistence/core --filter=!@persistence/mobile --filter=!@persistence/web --concurrency=1" ;;
+          esac
+          echo "args=$args" >> "$GITHUB_OUTPUT"
+          # The rest of what can change a result: the runtime, and the day,
+          # because some tests read the clock.
+          echo "UNIT_TEST_RUNTIME=node $(node -v), bun $(bun -v), $ImageOS, $(date -u +%F)" >> "$GITHUB_ENV"
+
+      - name: Work out the cache key
+        id: inputs
+        run: node .github/scripts/unit-test-inputs.mjs key ${{ steps.tests.outputs.args }}
+
+      # Exact key only: a near match is a different set of inputs.
+      - name: Reuse an unchanged result
+        id: cache
+        uses: actions/cache@v4
+        with:
+          path: .turbo/unit
+          key: unit-tests-${{ matrix.name }}-${{ steps.inputs.outputs.key }}
+
+      - name: Remove files the tests do not declare
+        if: steps.cache.outputs.cache-hit != 'true'
+        run: node .github/scripts/unit-test-inputs.mjs prune ${{ steps.tests.outputs.args }}
+
+      - name: Unit tests
+        run: |
+          (
+            peak=0
+            while sleep 2; do
+              used=$(free -m | awk '/^Mem:/ {print $3}')
+              if [ "$used" -gt "$peak" ]; then peak=$used; echo "$peak" > "$RUNNER_TEMP/peak-memory"; fi
+            done
+          ) &
+          sampler=$!
+          status=0
+          bunx turbo run test:unit --cache-dir .turbo/unit --output-logs=new-only --log-order=stream ${{ steps.tests.outputs.args }} || status=$?
+          kill "$sampler"
+          echo "Peak runner memory: $(cat "$RUNNER_TEMP/peak-memory" 2>/dev/null || echo 'not sampled') MB of $(free -m | awk '/^Mem:/ {print $2}') MB"
+          exit "$status"
+
+      - name: Share the shard report
+        if: matrix.shard
+        uses: actions/upload-artifact@v4
+        with:
+          name: unit-${{ matrix.name }}
+          # One path, so the file sits at the top of the artifact.
+          path: ${{ matrix.suite == 'core' && 'microservices/core/.vitest/blob/*.json' || 'packages/mobile/coverage/coverage-final.json' }}
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 1
+
+  # The check merges rely on. `always()` because a skipped check counts as a
+  # pass: this one has to run, and fail, when anything before it did not pass.
+  unit-tests:
+    name: Unit Tests & Coverage
+    runs-on: ubuntu-latest
+    needs: [install, unit-test-shards]
+    if: always()
+    timeout-minutes: 15
+    env:
+      NODE_OPTIONS: --max-old-space-size=6144
+    steps:
+      - name: Every part passed
+        env:
+          INSTALL: ${{ needs.install.result }}
+          SHARDS: ${{ needs.unit-test-shards.result }}
+        run: |
+          echo "install=$INSTALL shards=$SHARDS"
+          [ "$INSTALL" = success ] && [ "$SHARDS" = success ]
+
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup test Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+
+      - name: Setup
+        uses: ./.github/actions/setup
+
+      - name: Collect core reports
+        uses: actions/download-artifact@v4
+        with:
+          pattern: unit-core-*
+          path: microservices/core/.vitest/blob
+          merge-multiple: true
+
+      - name: Collect mobile reports
+        uses: actions/download-artifact@v4
+        with:
+          pattern: unit-mobile-*
+          path: ${{ runner.temp }}/mobile-coverage
+
+      - name: Core coverage thresholds
+        working-directory: microservices/core
+        run: |
+          count=$(ls .vitest/blob/blob-*.json | wc -l)
+          [ "$count" -eq 3 ] || { echo "expected 3 core reports, found $count"; exit 1; }
+          bunx vitest run --merge-reports --coverage
+
+      - name: Mobile coverage thresholds
+        # Report mobile too when core's threshold fails.
+        if: ${{ !cancelled() && needs.unit-test-shards.result == 'success' }}
+        run: node .github/scripts/merge-jest-coverage.mjs packages/mobile "$RUNNER_TEMP/mobile-coverage" 4

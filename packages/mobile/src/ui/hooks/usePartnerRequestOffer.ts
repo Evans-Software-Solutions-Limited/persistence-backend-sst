@@ -5,7 +5,10 @@ import type {
   SocialRelationship,
   TogetherSocialApi,
 } from "@/domain/ports/togetherSocial.port";
-import { usePartnerRequests } from "@/state/partner-requests";
+import {
+  usePartnerRequests,
+  type PartnerRequestOffer,
+} from "@/state/partner-requests";
 import { useAdapters } from "./useAdapters";
 import { useAppForeground } from "./useAppForeground";
 
@@ -18,14 +21,6 @@ const JUST_NOW_MS = 5 * 60_000;
 const MAX_PAGES = 10;
 /** The request was answered elsewhere, withdrawn, or the two can't interact. */
 const GONE = ["NOT_FOUND", "INVALID_STATE", "FORBIDDEN"];
-
-export interface PartnerRequestOffer {
-  requestId: string;
-  name: string;
-  avatarUrl: string | null;
-  /** Sent in the last few minutes: "Just now" on the sheet. */
-  justNow: boolean;
-}
 
 /** Every pending request this account received, newest first; null if unreadable. */
 async function received(

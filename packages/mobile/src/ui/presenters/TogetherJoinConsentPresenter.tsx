@@ -26,6 +26,8 @@ export function TogetherJoinConsentPresenter(p: {
   /** Clock for the relative time; tests pin it. */
   now?: number;
   faces?: readonly string[];
+  /** The host’s photo, for the one face drawn without `faces`. */
+  hostAvatarUrl?: string | null;
   connection: "local" | "online";
   /** Opened from a QR with the app closed. */
   cold?: boolean;
@@ -107,6 +109,7 @@ export function TogetherJoinConsentPresenter(p: {
                     <View key={`${name}-${i}`} marginRight={-6}>
                       <TogetherAthleteAvatar
                         name={name}
+                        avatarUrl={p.faces?.length ? null : p.hostAvatarUrl}
                         size={28}
                         tone="neutral"
                       />

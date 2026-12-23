@@ -21,6 +21,7 @@ export type SharingKey = "numbers" | "previous" | "logging";
 export interface SharingPerson {
   userId: string;
   name: string;
+  avatarUrl?: string | null;
   tone: TogetherAvatarTone;
   /**
    * Finished their own workout but still in the Online roster: nothing new can
@@ -60,7 +61,11 @@ export interface TogetherSharingState {
 
 /** Partners in seat order, named, with the strip's ring colours. */
 export function sharingPeople(
-  members: readonly { userId: string; status?: string }[],
+  members: readonly {
+    userId: string;
+    status?: string;
+    avatarUrl?: string | null;
+  }[],
   accountId: string,
   name: (userId: string, seat: number) => string,
 ): SharingPerson[] {
@@ -70,6 +75,7 @@ export function sharingPeople(
     .map((m, i) => ({
       userId: m.userId,
       name: name(m.userId, m.seat),
+      ...(m.avatarUrl ? { avatarUrl: m.avatarUrl } : {}),
       tone: TOGETHER_PARTNER_TONES[i % TOGETHER_PARTNER_TONES.length]!,
       ...(m.status !== undefined && m.status !== "active"
         ? { finished: true }

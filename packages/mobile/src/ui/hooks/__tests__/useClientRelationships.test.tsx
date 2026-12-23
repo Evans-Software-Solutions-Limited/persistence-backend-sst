@@ -3,7 +3,11 @@ import type { ReactNode } from "react";
 import { ok, fail, type ApiError, type Result } from "@/shared/errors";
 import type { Adapters } from "@/shared/types";
 import { AdapterProvider } from "@/ui/hooks/useAdapters";
-import { useClientRelationships } from "@/ui/hooks/useClientRelationships";
+import {
+  dropClientRelationship,
+  useClientRelationships,
+} from "@/ui/hooks/useClientRelationships";
+import { readSentAt } from "@/domain/services/programmeOrder.service";
 import type { ClientTrainerRelationship } from "@/domain/models/clientRelationship";
 import type { AuthSession } from "@/domain/ports/auth.port";
 import { NOTHING_SHARED } from "@/domain/models/sharingAreas";
@@ -298,5 +302,63 @@ describe("useClientRelationships", () => {
     await waitFor(() =>
       expect(result.current.data[0]?.trainerName).toBe("Second coach"),
     );
+  });
+
+  it("leaving a coach drops them from every mounted list and the next mount", async () => {
+    const both = [rel(), rel({ relationshipId: "rel-2" })];
+    const api: StubApi = {
+      getClientRelationships: jest.fn(async () => ok(both)),
+      respondToRelationship: jest.fn(),
+    };
+    const wrapper = wrapperFor(api);
+    const active = renderHook(() => useClientRelationships("active"), {
+      wrapper,
+    });
+    const all = renderHook(() => useClientRelationships(), { wrapper });
+    await waitFor(() => expect(active.result.current.data).toHaveLength(2));
+    await waitFor(() => expect(all.result.current.data).toHaveLength(2));
+    const readAt = readSentAt(active.result.current.data);
+    expect(readAt).not.toBeNull();
+
+    act(() => dropClientRelationship("rel-1"));
+    const ids = (r: typeof active) =>
+      r.result.current.data.map((x) => x.relationshipId);
+    expect(ids(active)).toEqual(["rel-2"]);
+    expect(ids(all)).toEqual(["rel-2"]);
+    // Next still knows when what's left was read (#598).
+    expect(readSentAt(active.result.current.data)).toBe(readAt);
+    // Nothing was on its way, so nothing is asked again.
+    expect(api.getClientRelationships).toHaveBeenCalledTimes(2);
+
+    active.unmount();
+    api.getClientRelationships.mockReturnValue(new Promise(() => {}));
+    const again = renderHook(() => useClientRelationships("active"), {
+      wrapper,
+    });
+    await waitFor(() => expect(ids(again)).toEqual(["rel-2"]));
+  });
+
+  it("a read sent before coaching ended doesn't bring the coach back", async () => {
+    let answerFirst!: (
+      v: Result<ClientTrainerRelationship[], ApiError>,
+    ) => void;
+    const api: StubApi = {
+      getClientRelationships: jest
+        .fn()
+        .mockReturnValueOnce(new Promise((r) => (answerFirst = r)))
+        .mockResolvedValue(ok([])),
+      respondToRelationship: jest.fn(),
+    };
+    const { result } = renderHook(() => useClientRelationships("active"), {
+      wrapper: wrapperFor(api),
+    });
+    await waitFor(() =>
+      expect(api.getClientRelationships).toHaveBeenCalledTimes(1),
+    );
+    await act(async () => dropClientRelationship("rel-1"));
+    await act(async () => answerFirst(ok([rel()])));
+    expect(api.getClientRelationships).toHaveBeenCalledTimes(2);
+    expect(result.current.data).toEqual([]);
+    expect(result.current.isLoading).toBe(false);
   });
 });
