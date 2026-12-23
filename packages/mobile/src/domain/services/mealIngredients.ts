@@ -4,6 +4,8 @@ import type {
   MealItemRecipe,
   Recipe,
 } from "@/domain/models/nutrition";
+import { t } from "@persistence/i18n";
+import { plainNumber } from "@/shared/utils/locale";
 import { servingScaleFactor, toGrams } from "./units";
 
 /**
@@ -26,12 +28,15 @@ type Macros = { kcal: number; carbsG: number; fatG: number; proteinG: number };
 
 /** One decimal, without a trailing ".0": 46 → "46", 1.24 → "1.2". */
 export function formatQuantity(n: number): string {
-  return String(Math.round(n * 10) / 10);
+  return plainNumber(Math.round(n * 10) / 10);
 }
 
 export function formatMacrosLine(m: Macros): string {
-  const g = (n: number) => `${formatQuantity(n)}g`;
-  return `${g(m.carbsG)} C · ${g(m.fatG)} F · ${g(m.proteinG)} P`;
+  return t("fuel:mealsService.macros", {
+    carbs: formatQuantity(m.carbsG),
+    fat: formatQuantity(m.fatG),
+    protein: formatQuantity(m.proteinG),
+  });
 }
 
 /** Units read as written ("36 g", "2 tbsp"); count words take a plural. */
@@ -130,7 +135,10 @@ export function mealIngredientRows(
         row(
           item.id,
           recipe.name,
-          formatAmount(item.servings, "serving"),
+          t("fuel:count.servings", {
+            count: item.servings,
+            number: formatQuantity(item.servings),
+          }),
           known
             ? scaled(
                 {
@@ -163,7 +171,8 @@ export function recipeIngredientRows(
     .sort((a, b) => a.sortOrder - b.sortOrder)
     .map((ing) => {
       const f = ing.foodId ? food(ing.foodId) : null;
-      const name = f?.name ?? ing.customName ?? "Ingredient";
+      const name =
+        f?.name ?? ing.customName ?? t("fuel:mealsService.ingredient");
       const macros = f
         ? scaled(
             f,

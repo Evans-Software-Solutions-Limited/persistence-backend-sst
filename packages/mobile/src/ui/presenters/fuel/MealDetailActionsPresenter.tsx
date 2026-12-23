@@ -2,6 +2,7 @@ import { Pressable } from "react-native";
 import { Text, View } from "@tamagui/core";
 import { Btn } from "@/ui/components/foundation";
 import { IconPlus } from "@/ui/components/icons";
+import { useT } from "@/ui/hooks/useT";
 
 /**
  * <MealDetailActionsPresenter> — N13's two buttons (PER-133): "Add to plan"
@@ -19,6 +20,7 @@ export function MealDetailActionsPresenter({
   onLog,
   testID,
 }: MealDetailActionsProps) {
+  const t = useT();
   return (
     <View flexDirection="row" gap={10}>
       <Pressable
@@ -36,7 +38,7 @@ export function MealDetailActionsPresenter({
           justifyContent="center"
         >
           <Text fontFamily="$body" fontSize={15} fontWeight="600" color="$text">
-            Add to plan
+            {t("fuel:meals.detail.addToPlan")}
           </Text>
         </View>
       </Pressable>
@@ -50,7 +52,7 @@ export function MealDetailActionsPresenter({
           onPress={onLog}
           testID={`${testID}-log`}
         >
-          Log meal
+          {t("fuel:meals.detail.logMeal")}
         </Btn>
       </View>
     </View>

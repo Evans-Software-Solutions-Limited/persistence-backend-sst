@@ -10,13 +10,22 @@ import { useMealQuickActions } from "@/ui/hooks/useMealQuickActions";
 import { useUserMeals } from "@/ui/hooks/useUserMeals";
 import { useLeaveAfterSave } from "@/ui/hooks/useLeaveAfterSave";
 import { useFuelSheets } from "@/state/fuel-sheets";
-import { addDaysISO, localDayISO, loggedAtNoonUtc } from "@/shared/utils";
+import { currentLanguage, t as translate } from "@persistence/i18n";
 import {
-  entryDisplayLabel,
+  addDaysISO,
+  displayLocale,
+  localDayISO,
+  loggedAtNoonUtc,
+  plainNumber,
+} from "@/shared/utils";
+import { useT } from "@/ui/hooks/useT";
+import {
+  entryShownLabel,
   perServingDivisor,
   type EntryNameLookups,
 } from "@/domain/services";
 import {
+  displayDefaultName,
   earlierDayGroups,
   findUserMeal,
   logTargetForUserMeal,
@@ -34,17 +43,17 @@ import {
 /** How many earlier days "Copy from earlier days" looks back. */
 export const EARLIER_DAYS = 7;
 
-const SHORT_DAY = new Intl.DateTimeFormat("en-GB", {
-  weekday: "short",
-  day: "numeric",
-});
-
 /** "Yesterday" or "Wed 21" for an earlier day. */
 export function earlierDayLabel(iso: string, viewedIso: string): string {
   if (iso === addDaysISO(viewedIso, -1) && viewedIso === localDayISO()) {
-    return "Yesterday";
+    return translate("fuel:mealsDay.yesterday");
   }
-  return SHORT_DAY.format(new Date(`${iso}T12:00:00`)).replace(",", "");
+  const short = new Intl.DateTimeFormat(displayLocale("en-GB"), {
+    weekday: "short",
+    day: "numeric",
+  }).format(new Date(`${iso}T12:00:00`));
+  // German writes "Mi., 16." with its comma.
+  return currentLanguage() === "en" ? short.replace(",", "") : short;
 }
 
 /**
@@ -54,6 +63,7 @@ export function earlierDayLabel(iso: string, viewedIso: string): string {
  * Saved meal / Recipe rows into it as one offline batch.
  */
 export function AddToMealContainer() {
+  const t = useT();
   const params = useLocalSearchParams<{ meal?: string; tab?: string }>();
   const { storage } = useAdapters();
   const { session } = useAuth();
@@ -109,7 +119,9 @@ export function AddToMealContainer() {
       };
     });
     return earlierDayGroups(days, userMeals.meals);
-  }, [userId, date, storage, userMeals.meals]);
+    // `t` changes with the language, and the headings with it.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [userId, date, storage, userMeals.meals, t]);
 
   const entryByKey = useMemo(() => {
     const m = new Map<string, NutritionEntry>();
@@ -122,23 +134,30 @@ export function AddToMealContainer() {
     heading: g.heading,
     rows: g.entries.map((e) => ({
       key: `e:${e.id}`,
-      name: entryDisplayLabel(e, lookups),
-      sub: `${e.servings} ${e.servings === 1 ? "serving" : "servings"}`,
+      // A food's or recipe's own name is never translated.
+      name:
+        e.foodId || e.recipeId
+          ? entryShownLabel(e, lookups)
+          : displayDefaultName(entryShownLabel(e, lookups)),
+      sub: t("fuel:count.servings", {
+        count: e.servings,
+        number: plainNumber(e.servings),
+      }),
       kcal: e.kcal,
       selected: selected.has(`e:${e.id}`),
     })),
   }));
   const savedRows: PickRowVM[] = (savedMeals.data ?? []).map((m) => ({
     key: `m:${m.id}`,
-    name: m.name,
-    sub: "Saved meal",
+    name: displayDefaultName(m.name),
+    sub: t("fuel:mealsService.savedMeal"),
     kcal: m.totalKcal,
     selected: selected.has(`m:${m.id}`),
   }));
   const recipeRows: PickRowVM[] = (recipes.data ?? []).map((r) => ({
     key: `r:${r.id}`,
     name: r.name,
-    sub: "Recipe · 1 portion",
+    sub: t("fuel:mealsAdd.recipeOnePortion"),
     kcal: (r.totalKcal ?? 0) / perServingDivisor(r.servings),
     selected: selected.has(`r:${r.id}`),
   }));
@@ -157,8 +176,11 @@ export function AddToMealContainer() {
   const count = selected.size;
   const addLabel =
     count === 0
-      ? "Pick what to add"
-      : `Add ${count} ${count === 1 ? "item" : "items"} · ${Math.round(totalKcal).toLocaleString("en-GB")} kcal`;
+      ? t("fuel:mealsAdd.pick")
+      : t("fuel:mealsAdd.addItems", {
+          count,
+          kcal: Math.round(totalKcal).toLocaleString(displayLocale("en-GB")),
+        });
 
   const onToggle = useCallback((key: string) => {
     setSelected((prev) => {

@@ -9,15 +9,23 @@ import { useLogEntries } from "@/ui/hooks/useLogEntries";
 import { useUserMeals } from "@/ui/hooks/useUserMeals";
 import { useFuelSheets } from "@/state/fuel-sheets";
 import { useAddRecipeMenu } from "@/state/add-recipe-menu";
-import { addDaysISO, localDayISO, loggedAtNoonUtc } from "@/shared/utils";
+import { t as translate } from "@persistence/i18n";
+import {
+  addDaysISO,
+  localDayISO,
+  loggedAtNoonUtc,
+  plainNumber,
+} from "@/shared/utils";
+import { useT } from "@/ui/hooks/useT";
 import {
   defaultMealSlot,
-  entryDisplayLabel,
+  entryShownLabel,
   flattenFuelEntries,
   perServingDivisor,
 } from "@/domain/services";
 import {
   defaultUserMealIdForSlot,
+  displayDefaultName,
   logTargetForUserMeal,
   recentEntries,
   relogInput,
@@ -49,38 +57,41 @@ import {
 /** How many days back (today included) "used most" and "Foods · recent" read. */
 export const MEALS_RECENT_DAYS = 14;
 
-const fmtNum = (n: number) =>
-  Number.isInteger(n) ? String(n) : String(Math.round(n * 10) / 10);
-
-const plural = (n: number, one: string, many: string) =>
-  `${n} ${n === 1 ? one : many}`;
+const fmtNum = (n: number) => plainNumber(Math.round(n * 10) / 10);
 
 /** "4 foods", or "" when the cached list has no item detail. */
 export function savedMealSub(meal: Meal): string {
   return meal.items.length > 0
-    ? plural(meal.items.length, "food", "foods")
+    ? translate("fuel:meals.tab.foods", { count: meal.items.length })
     : "";
 }
 
 /** "Imported · bbcgoodfood.com · 6 portions" / "My recipe · 2 portions". */
 export function recipeSub(recipe: Recipe): string {
-  const portions = plural(
-    perServingDivisor(recipe.servings),
-    "portion",
-    "portions",
-  );
+  const count = perServingDivisor(recipe.servings);
+  const portions = translate("fuel:count.portions", {
+    count,
+    number: plainNumber(count),
+  });
   if (recipe.sourceUrl) {
     const host = recipe.sourceUrl
       .replace(/^https?:\/\/(www\.)?/, "")
       .split("/")[0];
-    return host ? `Imported · ${host} · ${portions}` : `Imported · ${portions}`;
+    return host
+      ? translate("fuel:meals.tab.importedFrom", { host, portions })
+      : translate("fuel:meals.tab.imported", { portions });
   }
-  return `My recipe · ${portions}`;
+  return translate("fuel:meals.tab.myRecipe", { portions });
 }
 
 /** "85 g", "2 × 85 g", or "2 servings" when the food isn't cached. */
 export function foodSub(entry: NutritionEntry, food: Food | null): string {
-  if (!food) return plural(entry.servings, "serving", "servings");
+  if (!food) {
+    return translate("fuel:count.servings", {
+      count: entry.servings,
+      number: plainNumber(entry.servings),
+    });
+  }
   const amount = `${fmtNum(food.servingSize)} ${food.servingUnit}`;
   return entry.servings === 1
     ? amount
@@ -131,6 +142,7 @@ type LogTarget =
   | { kind: "food"; entry: NutritionEntry };
 
 export function MealsTabContainer({ testID }: MealsTabContainerProps = {}) {
+  const t = useT();
   const { storage } = useAdapters();
   const { session } = useAuth();
   const userId = session?.userId ?? null;
@@ -164,12 +176,13 @@ export function MealsTabContainer({ testID }: MealsTabContainerProps = {}) {
     const rows: MealsTabRowVM[] = [];
     if (library === "saved") {
       for (const m of savedMealsByUse(savedMeals.data ?? [], cachedEntries)) {
-        if (!matches(m.name, query)) continue;
+        const name = displayDefaultName(m.name);
+        if (!matches(name, query)) continue;
         const key = `m:${m.id}`;
         targets.set(key, { kind: "meal", meal: m });
         rows.push({
           key,
-          name: m.name,
+          name,
           sub: savedMealSub(m),
           photoUrl: m.photoUrl,
           kcal: m.totalKcal,
@@ -204,13 +217,14 @@ export function MealsTabContainer({ testID }: MealsTabContainerProps = {}) {
         const food = entry.foodId
           ? (storage.getCachedFoodById(entry.foodId) ?? null)
           : null;
+        const label = entryShownLabel(entry, {
+          food: () => undefined,
+          recipe: () => undefined,
+          meal: () => undefined,
+        });
+        // A food's own name is never translated.
         const name =
-          food?.name ??
-          entryDisplayLabel(entry, {
-            food: () => undefined,
-            recipe: () => undefined,
-            meal: () => undefined,
-          });
+          food?.name ?? (entry.foodId ? label : displayDefaultName(label));
         if (!matches(name, query)) continue;
         const key = `f:${rk}`;
         targets.set(key, { kind: "food", entry });
@@ -228,7 +242,17 @@ export function MealsTabContainer({ testID }: MealsTabContainerProps = {}) {
       }
     }
     return { rows, targets };
-  }, [library, query, savedMeals.data, recipes.data, cachedEntries, storage]);
+    // `t` changes with the language, and the rows' text with it.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [
+    library,
+    query,
+    savedMeals.data,
+    recipes.data,
+    cachedEntries,
+    storage,
+    t,
+  ]);
 
   const onOpen = useCallback((key: string) => {
     if (key.startsWith("m:")) {
