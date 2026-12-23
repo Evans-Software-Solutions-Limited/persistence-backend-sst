@@ -41,10 +41,10 @@ export type Habit = {
   tone: HabitTileTone;
   days: boolean[]; // length 7, today last
   /**
-   * Gym: sessions completed this week, as the server's streak counts them, so
-   * two in a day are two. Null when an older server doesn't say how many.
+   * Gym: sessions completed on each of `days`, as the server's streak counts
+   * them. Null when an older server doesn't say how many.
    */
-  sessions?: number | null;
+  sessions?: number[] | null;
   /**
    * The `value_gte` target the completion must carry to satisfy the backend's
    * `validateCompletionValue` (18-habit-setup regression fix). A grid tap

@@ -27,6 +27,36 @@ describe("HabitTile", () => {
     expect(getByTestId("tile")).toBeTruthy();
   });
 
+  it("two or more shows the number in the tick's place; one keeps the tick", () => {
+    const tile = (count?: number, state: HabitState = "done") =>
+      renderWithTheme(
+        <HabitTile
+          state={state}
+          tone="ember"
+          size={20}
+          count={count}
+          testID="t"
+        />,
+      );
+    for (const n of [2, 12]) {
+      const v = tile(n);
+      expect(v.getByTestId("t-count").props.children).toBe(n);
+      // Large text can't push it out of the cell.
+      const style = StyleSheet.flatten(v.getByTestId("t-count").props.style);
+      const scale = v.getByTestId("t-count").props.maxFontSizeMultiplier;
+      expect(style.lineHeight * scale).toBeLessThanOrEqual(20);
+      expect(style.fontSize * scale * 0.62 * String(n).length).toBeLessThan(20);
+      v.unmount();
+    }
+    // 0, or nothing said, on a done day is still a tick, never "0" or "1".
+    for (const n of [0, 1, undefined]) {
+      const v = tile(n);
+      expect(v.queryByTestId("t-count")).toBeNull();
+      v.unmount();
+    }
+    expect(tile(3, "missed").queryByTestId("t-count")).toBeNull();
+  });
+
   it("fires onPress for an interactive (non-locked) tile", () => {
     const onPress = jest.fn();
     const { getByTestId } = renderWithTheme(

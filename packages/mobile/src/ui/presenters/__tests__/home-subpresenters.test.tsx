@@ -88,6 +88,41 @@ describe("HabitsGridPresenter", () => {
     expect(getByText("Get started by setting your habits")).toBeTruthy();
   });
 
+  it("gym days with two or more sessions show how many (PER-247)", () => {
+    const gym = {
+      id: "g-gym",
+      label: "Gym",
+      tone: "ember" as const,
+      days: [true, true, false, true, false, false, false],
+    };
+    const v = renderWithTheme(
+      <HabitsGridPresenter
+        habits={[{ ...gym, sessions: [2, 1, 0, 11, 0, 0, 0] }]}
+        weekDates={WEEK}
+      />,
+    );
+    expect(v.getByText("2")).toBeTruthy();
+    expect(v.getByText("11")).toBeTruthy();
+    expect(v.queryByText("1")).toBeNull();
+    expect(v.queryByText("0")).toBeNull();
+    // 4 June 2026 is a Thursday.
+    expect(v.getByLabelText("Gym Thursday, 2 sessions")).toBeTruthy();
+    expect(v.getByLabelText("Gym Sunday, 11 sessions")).toBeTruthy();
+    expect(v.getByLabelText("Gym 2026-06-05 done")).toBeTruthy();
+    expect(v.getByLabelText("Gym 2026-06-06 not done")).toBeTruthy();
+    v.unmount();
+
+    // An older server: ticks, and no numbers.
+    const old = renderWithTheme(
+      <HabitsGridPresenter
+        habits={[{ ...gym, sessions: null }]}
+        weekDates={WEEK}
+      />,
+    );
+    expect(old.getByLabelText("Gym 2026-06-04 done")).toBeTruthy();
+    expect(old.queryByText(/^\d+$/)).toBeNull();
+  });
+
   it("empty-state CTA navigates to setup when onManageHabits is wired (STORY-007 7.1)", () => {
     const onManageHabits = jest.fn();
     const { getByTestId } = renderWithTheme(

@@ -197,6 +197,29 @@ describe("Gym sessions this week: the bar agrees with the streak", () => {
     });
   });
 
+  it("puts sessions either side of midnight on the days the grid ticks", async () => {
+    // 23:30 Tuesday and 00:30 Wednesday in New York, both Wednesday in London.
+    await trained(SAM, "2026-11-18T04:30:00Z");
+    await trained(SAM, "2026-11-18T05:30:00Z");
+    const perDay = async (tz: string) => {
+      const window = habitsGridWindow(new Date(FRIDAY), tz);
+      const rows = await repo.getDerivedHabitCompletions(SAM, window, tz);
+      const [grid] = await repo.getDerivedHabitGridRows(SAM, window, tz);
+      // A day has a count exactly when the grid ticks it.
+      expect(rows.map((r) => r.localCompletedDate)).toEqual(
+        window.filter((_, i) => grid!.days[i]),
+      );
+      return Object.fromEntries(
+        rows.map((r) => [r.localCompletedDate, r.value]),
+      );
+    };
+    expect(await perDay("America/New_York")).toEqual({
+      "2026-11-17": "1",
+      "2026-11-18": "1",
+    });
+    expect(await perDay("Europe/London")).toEqual({ "2026-11-18": "2" });
+  });
+
   it("keeps the whole week on Sunday, and starts again on Monday", async () => {
     await trained(SAM, "2026-11-16T07:00:00Z");
     await trained(SAM, "2026-11-22T20:00:00Z");

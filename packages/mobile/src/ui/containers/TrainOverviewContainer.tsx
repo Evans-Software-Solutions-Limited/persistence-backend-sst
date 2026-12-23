@@ -123,7 +123,7 @@ export function TrainOverviewContainer({
       const row = grid.find((g) => g.id === h.goalId);
       if (!row) return 0;
       return h.category === "gym"
-        ? (row.sessions ?? null)
+        ? (row.sessions?.reduce((sum, n) => sum + n, 0) ?? null)
         : row.days.filter(Boolean).length;
     },
     [grid, derivedKnown],

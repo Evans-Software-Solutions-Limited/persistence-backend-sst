@@ -11,6 +11,7 @@ import { localDayISO } from "@/shared/utils";
  * READ-ONLY: the grid reflects what was actually logged. Every habit ticks
  * from its own logging flow (water, sleep and steps on log; gym and calories
  * on the server), so a tile is filled only when the day's habit was hit.
+ * Two or more gym sessions in a day show their number in the tick's place.
  * "Manage" beside the section's heading opens the habit setup screen. Days
  * after today read as locked; days before today without a tick as missed.
  */
@@ -20,6 +21,8 @@ export type HabitVM = {
   label: string;
   tone: HabitTone;
   days: boolean[]; // length 7, Mon→Sun (aligns with weekDates)
+  /** Gym: sessions on each of `days`; absent or null when not known. */
+  sessions?: number[] | null;
 };
 
 export type HabitsGridProps = {
@@ -33,6 +36,19 @@ export type HabitsGridProps = {
 const DOW = ["S", "M", "T", "W", "T", "F", "S"];
 const letterFor = (iso: string) =>
   DOW[new Date(`${iso}T00:00:00.000Z`).getUTCDay()] ?? "";
+
+/** "Gym Monday, 2 sessions"; one session, or any other habit, as "done". */
+function dayLabel(h: HabitVM, i: number, iso: string): string {
+  const sessions = h.sessions?.[i] ?? 0;
+  if (h.days[i] && sessions > 1) {
+    const day = new Date(`${iso}T00:00:00.000Z`).toLocaleDateString("en-GB", {
+      weekday: "long",
+      timeZone: "UTC",
+    });
+    return `${h.label} ${day}, ${sessions} sessions`;
+  }
+  return `${h.label} ${iso} ${h.days[i] ? "done" : "not done"}`;
+}
 
 const LABEL_WIDTH = 84;
 const CELL = 20;
@@ -119,9 +135,8 @@ export function HabitsGridPresenter({
                   tone={h.tone}
                   current={iso === todayISO}
                   size={CELL}
-                  accessibilityLabel={`${h.label} ${iso} ${
-                    done ? "done" : "not done"
-                  }`}
+                  count={h.sessions?.[i]}
+                  accessibilityLabel={dayLabel(h, i, iso)}
                 />
               </View>
             );

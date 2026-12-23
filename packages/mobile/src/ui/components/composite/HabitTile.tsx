@@ -1,4 +1,4 @@
-import { View } from "@tamagui/core";
+import { Text, View } from "@tamagui/core";
 import { Pressable } from "react-native";
 
 import { toneTokens } from "../foundation/tones";
@@ -23,6 +23,8 @@ export type HabitTileProps = {
   label?: string;
   /** Today's cell: once done, it keeps a thin ring in its tone. */
   current?: boolean;
+  /** How many times it was done that day: two or more show in the tick's place. */
+  count?: number;
   /** Cell edge in pt. Default 36; the Home grid passes a denser size to match
    *  the prototype's tiny-square grid (home.jsx HabitsGrid ≈ 18). */
   size?: number;
@@ -52,6 +54,7 @@ export function HabitTile({
   tone,
   label,
   current = false,
+  count = 1,
   size = DEFAULT_SIZE,
   onPress,
   testID,
@@ -109,7 +112,20 @@ export function HabitTile({
           testID={testID ? `${testID}-ring` : undefined}
         />
       ) : null}
-      {isDone ? (
+      {isDone && count > 1 ? (
+        <Text
+          fontFamily="$mono"
+          fontWeight="700"
+          // Two digits still fit the dense grid's cell, larger text included.
+          fontSize={count > 9 ? iconSize - 1 : iconSize + 1}
+          lineHeight={iconSize + 3}
+          maxFontSizeMultiplier={1.2}
+          color={INK}
+          testID={testID ? `${testID}-count` : undefined}
+        >
+          {count}
+        </Text>
+      ) : isDone ? (
         <IconCheck
           size={iconSize}
           strokeWidth={size <= 24 ? 3 : 2}

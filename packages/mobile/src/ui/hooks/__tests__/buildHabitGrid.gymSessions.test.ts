@@ -30,15 +30,15 @@ describe("buildHabitGrid: gym sessions this week (PER-247)", () => {
   const grid = (rows: ReturnType<typeof row>[]) =>
     buildHabitGrid(rows, WEEK, [gym])[0]!;
 
-  it("adds up each day's sessions; the ticks stay one a day", () => {
+  it("counts each day's sessions; a day is ticked once", () => {
     const g = grid([row("2026-11-16", 2), row("2026-11-18", 1)]);
-    expect(g.sessions).toBe(3);
+    expect(g.sessions).toEqual([2, 0, 1, 0, 0, 0, 0]);
     expect(g.days.filter(Boolean)).toHaveLength(2);
   });
 
   it("leaves out last week, which the 7-day read still holds", () => {
     const g = grid([row("2026-11-15", 2), row("2026-11-16", 1)]);
-    expect(g.sessions).toBe(1);
+    expect(g.sessions).toEqual([1, 0, 0, 0, 0, 0, 0]);
   });
 
   it("isn't known when any day this week comes without a count", () => {
@@ -46,12 +46,28 @@ describe("buildHabitGrid: gym sessions this week (PER-247)", () => {
       grid([row("2026-11-16", 2), row("2026-11-17", null)]).sessions,
     ).toBeNull();
     // Last week's doesn't matter.
-    expect(grid([row("2026-11-15", null)]).sessions).toBe(0);
+    expect(grid([row("2026-11-15", null)]).sessions).toEqual([
+      0, 0, 0, 0, 0, 0, 0,
+    ]);
   });
 
   it("a ticked completion isn't a session: the streak doesn't count it", () => {
     const g = grid([row("2026-11-16", 1), row("2026-11-17", 1, "real-")]);
-    expect(g.sessions).toBe(1);
+    expect(g.sessions).toEqual([1, 0, 0, 0, 0, 0, 0]);
     expect(g.days.filter(Boolean)).toHaveLength(2);
   });
+});
+
+it("before the habits load, the counts are there all the same", () => {
+  const rows = [
+    {
+      id: "derived-g-gym-2026-11-16",
+      userId: USER,
+      goalId: "g-gym",
+      completedAt: "2026-11-16T12:00:00.000Z",
+      localCompletedDate: "2026-11-16",
+      value: 2,
+    },
+  ];
+  expect(buildHabitGrid(rows, ["2026-11-16"])[0]!.sessions).toEqual([2]);
 });
