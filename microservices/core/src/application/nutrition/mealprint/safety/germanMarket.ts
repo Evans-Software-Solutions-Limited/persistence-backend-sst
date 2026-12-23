@@ -541,14 +541,43 @@ export const GERMAN_NAME_AXES: Readonly<Record<string, GermanNameAxis>> = {
  */
 export interface EnglishLookalike {
   word: string;
-  /** Exempt only when this word is directly before it. */
-  after?: string;
+  /** Exempt only when one of these is the word directly before it. */
+  after?: readonly string[];
 }
+
+/**
+ * What a plant butter is made of. "Pumpkin seed" and "macadamia nut" count
+ * through their last word. "Pecan Butter" is absent because the English rules
+ * block it, so an entry here could never apply.
+ */
+const NUTS_AND_SEEDS = [
+  "peanut",
+  "peanuts",
+  "almond",
+  "almonds",
+  "cashew",
+  "cashews",
+  "coconut",
+  "hazelnut",
+  "hazelnuts",
+  "nut",
+  "nuts",
+  "pistachio",
+  "seed",
+  "seeds",
+  "sesame",
+  "tahini",
+  "walnut",
+] as const;
 
 export const ENGLISH_LOOKALIKES: Readonly<
   Record<string, readonly EnglishLookalike[]>
 > = {
-  dairy: [{ word: "butter", after: "peanut" }],
+  dairy: [
+    { word: "butter", after: NUTS_AND_SEEDS },
+    { word: "butterbean" },
+    { word: "butterbeans" },
+  ],
   gluten: [{ word: "broth" }, { word: "broths" }, { word: "toasting" }],
 };
 
@@ -701,7 +730,7 @@ function isLookalike(
   return (
     words[index].text === word &&
     (after === undefined ||
-      (words[index].followsDirectly && words[index - 1].text === after))
+      (words[index].followsDirectly && after.includes(words[index - 1].text)))
   );
 }
 
