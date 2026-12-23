@@ -120,7 +120,6 @@
   },
   "api": {
     "offline": "You're offline",
-    "requestFailed": "Request failed ({{status}})",
     "signedOut": "Signed out",
     "signInUnconfirmed": "We couldn't confirm your sign-in just now. Try again in a moment.",
     "uploadFailed": "The file didn't upload. Try again."

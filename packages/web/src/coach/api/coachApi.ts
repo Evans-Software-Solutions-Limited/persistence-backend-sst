@@ -79,7 +79,7 @@ export class CoachApiError extends Error {
         ? body.message
         : offline
           ? t("webCoach:api.offline")
-          : t("webCoach:api.requestFailed", { status }),
+          : t("common:api.failedStatus", { status }),
     );
     this.name = "CoachApiError";
     this.status = status;

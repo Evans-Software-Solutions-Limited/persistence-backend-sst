@@ -120,7 +120,6 @@
   },
   "api": {
     "offline": "Du bist offline",
-    "requestFailed": "Anfrage fehlgeschlagen ({{status}})",
     "signedOut": "Abgemeldet",
     "signInUnconfirmed": "Wir konnten deine Anmeldung gerade nicht bestätigen. Versuche es gleich noch einmal.",
     "uploadFailed": "Die Datei wurde nicht hochgeladen. Versuche es noch einmal."
