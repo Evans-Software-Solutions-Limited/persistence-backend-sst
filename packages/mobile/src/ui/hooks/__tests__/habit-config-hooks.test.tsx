@@ -13,6 +13,7 @@ import {
   useConfigureHabit,
   useDisableHabit,
 } from "@/ui/hooks/useConfigureHabit";
+import { settle } from "../../../../__tests__/test-utils";
 
 const mockFetch = jest.fn(async (..._args: unknown[]) => ({
   ok: true,
@@ -89,7 +90,7 @@ const waterEntry: HabitConfigEntry = {
 beforeEach(() => mockFetch.mockClear());
 
 describe("useGetHabitConfig (self)", () => {
-  it("cache-first: reads the cached configs synchronously, merged to all five", () => {
+  it("cache-first: reads the cached configs synchronously, merged to all five", async () => {
     const { storage, wrapper } = setup();
     storage.cacheHabitConfigs(USER, [
       {
@@ -113,6 +114,7 @@ describe("useGetHabitConfig (self)", () => {
     expect(result.current.configs).toHaveLength(5);
     expect(result.current.configs[0].category).toBe("water");
     expect(result.current.configs[0].enabled).toBe(true);
+    await settle();
   });
 
   it("background refresh maps the wire entries into the cache", async () => {

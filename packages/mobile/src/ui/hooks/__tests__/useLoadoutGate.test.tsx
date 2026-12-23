@@ -16,6 +16,7 @@ import { InMemoryNetInfoAdapter } from "@/adapters/netInfo/__tests__/InMemoryNet
 import type { Adapters } from "@/shared/types";
 import { AdapterProvider } from "@/ui/hooks/useAdapters";
 import { computeLoadoutVerdict, useLoadoutGate } from "../useLoadoutGate";
+import { settle } from "../../../../__tests__/settle";
 
 function makeAdapters(): Adapters {
   return {
@@ -233,6 +234,7 @@ describe("useLoadoutGate.refetch against a HUNG first fetch", () => {
     expect(result.current.isResolved).toBe(false);
     expect(subscriptionSpy).not.toHaveBeenCalled();
     expect(catalogSpy).not.toHaveBeenCalled();
+    await settle();
   });
 
   it("abandons the dead request and issues a new one", async () => {

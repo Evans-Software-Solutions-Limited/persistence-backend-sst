@@ -8,6 +8,7 @@ import { AdapterProvider } from "@/ui/hooks/useAdapters";
 import { NotificationPreferencesPresenter } from "@/ui/presenters/NotificationPreferencesPresenter";
 import { NotificationPreferencesContainer } from "../NotificationPreferencesContainer";
 import { useUserMode } from "@/state/user-mode";
+import { settle } from "../../../../__tests__/test-utils";
 
 jest.mock("@/ui/presenters/NotificationPreferencesPresenter");
 const MockPresenter = jest.mocked(NotificationPreferencesPresenter);
@@ -242,6 +243,7 @@ describe("NotificationPreferencesContainer", () => {
     const { getByTestId } = renderContainer(api, storage, "denied");
     fireEvent.press(getByTestId("open-settings"));
     expect(Linking.openSettings).toHaveBeenCalledTimes(1);
+    await settle();
   });
 
   it("keeps the cached prefs when a refresh fails", async () => {
@@ -277,5 +279,6 @@ describe("NotificationPreferencesContainer", () => {
     const { getByTestId } = renderContainer(api, storage);
     fireEvent.press(getByTestId("back"));
     expect(mockBack).toHaveBeenCalledTimes(1);
+    await settle();
   });
 });

@@ -16,6 +16,7 @@ import {
   useMySubscription,
   userSubscriptionQueryKey,
 } from "@/ui/hooks/useMySubscription";
+import { settle } from "../../../../__tests__/settle";
 
 function wrapper(adapters: Adapters, queryClient: QueryClient) {
   function TestWrapper({ children }: { children: ReactNode }) {
@@ -88,6 +89,7 @@ describe("useMySubscription", () => {
     // With no session, the query should be disabled — never fires.
     expect(result.current.fetchStatus).toBe("idle");
     expect(result.current.data).toBeUndefined();
+    await settle();
   });
 
   it("fetches when the user has signed in", async () => {
@@ -128,7 +130,7 @@ describe("useMySubscription", () => {
   // Launch fan-out reduction: `enabled` (default true) is ANDed with the
   // existing userId gate so an always-mounted, closed sheet (e.g. the
   // ProfileDrawer) doesn't pull `/subscriptions/me` on every cold launch.
-  it("stays disabled while `enabled=false`, even with a signed-in user", () => {
+  it("stays disabled while `enabled=false`, even with a signed-in user", async () => {
     const { adapters, api, auth } = makeAdapters();
     api.mySubscription = SAMPLE_SUB;
     auth.currentSession = {
@@ -143,6 +145,7 @@ describe("useMySubscription", () => {
     });
     expect(result.current.fetchStatus).toBe("idle");
     expect(result.current.data).toBeUndefined();
+    await settle();
   });
 
   it("fetches once `enabled` flips true for a signed-in user", async () => {

@@ -28,6 +28,7 @@ import {
   getSuccessMessage,
   getSuccessTitle,
 } from "@/ui/containers/SubscriptionSuccessContainer";
+import { settle } from "../../../../__tests__/settle";
 
 const mockReplace = jest.fn();
 let mockSearchParams: Record<string, string | undefined> = {};
@@ -200,6 +201,7 @@ describe("SubscriptionSuccessContainer", () => {
       role: "user",
     };
     const { adapters } = makeAdapters(freeSub);
+    const fetchSub = jest.spyOn(adapters.api, "getMySubscription");
     render(
       <Wrapper adapters={adapters} queryClient={makeQueryClient()}>
         <SubscriptionSuccessContainer />
@@ -207,6 +209,8 @@ describe("SubscriptionSuccessContainer", () => {
     );
     expect(screen.getByText(/coach subscription is now active/)).toBeTruthy();
     expect(screen.getByTestId("success-manage-clients")).toBeTruthy();
+    await waitFor(() => expect(fetchSub).toHaveBeenCalled());
+    await settle();
   });
 
   it.each(["not-a-real-tier", "toString", "constructor"])(

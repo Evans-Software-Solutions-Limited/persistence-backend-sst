@@ -10,7 +10,7 @@ import { fail, ok } from "@/shared/errors";
 import type { Adapters } from "@/shared/types";
 import { AdapterProvider } from "@/ui/hooks/useAdapters";
 import { ExerciseDetailContainer } from "@/ui/containers/ExerciseDetailContainer";
-import { renderWithTheme } from "../../../../__tests__/test-utils";
+import { renderWithTheme, settle } from "../../../../__tests__/test-utils";
 
 const buildExercise = (overrides: Partial<Exercise> = {}): Exercise => ({
   id: "ex-1",
@@ -269,7 +269,7 @@ describe("ExerciseDetailContainer", () => {
     expect(mockRouterPush).toHaveBeenCalledWith("/(app)/exercises/ex-1/edit");
   });
 
-  it("renders the not-found state when the route has no id", () => {
+  it("renders the not-found state when the route has no id", async () => {
     mockUseLocalSearchParams.mockReturnValue({});
     const api = new InMemoryApiAdapter();
     const storage = new InMemoryStorageAdapter();
@@ -278,6 +278,7 @@ describe("ExerciseDetailContainer", () => {
       withAdapters(makeAdapters(api, storage), <ExerciseDetailContainer />),
     );
     expect(getByTestId("exercise-detail-empty")).toBeTruthy();
+    await settle();
   });
 
   it("renders the error state (exercise stays null) when the load fails with no cache", async () => {

@@ -9,6 +9,7 @@ import { useFuelSheets } from "@/state/fuel-sheets";
 import { DEFAULT_MEALPRINT_PREFERENCES } from "@/domain/models/mealprint";
 import type { MealprintPreferencesProps } from "@/ui/presenters/mealprint/MealprintPreferencesPresenter";
 import { MealprintPreferencesContainer } from "../MealprintPreferencesContainer";
+import { settle } from "../../../../__tests__/test-utils";
 
 const mockProbe: { last: MealprintPreferencesProps | null } = { last: null };
 jest.mock("@/ui/presenters/mealprint/MealprintPreferencesPresenter", () => ({
@@ -663,6 +664,7 @@ describe("MealprintPreferencesContainer — STALE CACHE wipes (Inspector 🟠, 4
     const { probe } = mountStaleCache("wizard");
     // Before server truth lands the label must not promise a write.
     expect(probe().dismissLabel).toBe("Cancel");
+    await settle();
   });
 
   it("⚠ RE-SEEDS from the network, so SAVE cannot write the stale row over the new one", async () => {

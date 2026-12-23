@@ -12,6 +12,7 @@ import {
   useCachedResource,
   type CachedResourceConfig,
 } from "@/ui/hooks/useCachedResource";
+import { settle } from "../../../../__tests__/test-utils";
 
 // The sync queue drain hits the network; a no-op fetch keeps `refresh` from
 // throwing when a test happens to trigger it. None of the reload assertions
@@ -117,7 +118,7 @@ function writeCache(storage: InMemoryStorageAdapter, value: number): void {
 beforeEach(() => mockFetch.mockClear());
 
 describe("useCachedResource — reload() reactive bridge (regression)", () => {
-  it("reload() reflects an out-of-band cache write into data synchronously, with NO network fetch", () => {
+  it("reload() reflects an out-of-band cache write into data synchronously, with NO network fetch", async () => {
     const api = new InMemoryApiAdapter();
     const storage = new InMemoryStorageAdapter();
     // Seed the cache before mount so `read` picks it up on the first render.
@@ -155,6 +156,7 @@ describe("useCachedResource — reload() reactive bridge (regression)", () => {
     // and reload itself hit neither the fetcher nor the network.
     expect(fetcher).not.toHaveBeenCalled();
     expect(mockFetch).not.toHaveBeenCalled();
+    await settle();
   });
 
   it("reload() is a no-op when there is no signed-in user", () => {
@@ -613,7 +615,7 @@ describe("useCachedResource — bus-driven reload must not blank the screen", ()
     return { ...scalarConfig(async () => ok(99)), tables: ["cell_table"] };
   }
 
-  it("adopts a real value written by someone else", () => {
+  it("adopts a real value written by someone else", async () => {
     const storage = new InMemoryStorageAdapter();
     void storage.initialize();
     writeCache(storage, 1);
@@ -628,6 +630,7 @@ describe("useCachedResource — bus-driven reload must not blank the screen", ()
     act(() => storage.emitChange("cell_table"));
 
     expect(result.current.data).toBe(7);
+    await settle();
   });
 
   it("keeps on-screen data when an INVALIDATION empties the row and the refetch FAILS", async () => {
@@ -692,7 +695,7 @@ describe("useCachedResource — bus-driven reload must not blank the screen", ()
     await waitFor(() => expect(result.current.data).toBe(99));
   });
 
-  it("ignores writes to tables it did not declare", () => {
+  it("ignores writes to tables it did not declare", async () => {
     const storage = new InMemoryStorageAdapter();
     void storage.initialize();
     writeCache(storage, 1);
@@ -706,9 +709,10 @@ describe("useCachedResource — bus-driven reload must not blank the screen", ()
     act(() => storage.emitChange("some_other_table"));
 
     expect(result.current.data).toBe(1);
+    await settle();
   });
 
-  it("registers no subscription when `tables` is omitted", () => {
+  it("registers no subscription when `tables` is omitted", async () => {
     const storage = new InMemoryStorageAdapter();
     void storage.initialize();
     const adapters = makeAdapters(new InMemoryApiAdapter(), storage);
@@ -718,6 +722,7 @@ describe("useCachedResource — bus-driven reload must not blank the screen", ()
     });
 
     expect(storage.changeSubscriberCount()).toBe(0);
+    await settle();
   });
 });
 

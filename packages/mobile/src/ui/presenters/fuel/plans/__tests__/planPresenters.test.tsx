@@ -1,5 +1,8 @@
 import { act, fireEvent, waitFor } from "@testing-library/react-native";
-import { renderWithTheme } from "../../../../../../__tests__/test-utils";
+import {
+  renderWithTheme,
+  settle,
+} from "../../../../../../__tests__/test-utils";
 import { reorderableTestApi } from "../../../../../../__tests__/reorderable-test-api";
 import type { TargetComparison } from "@/domain/services/nutritionPlans.service";
 import { NewPlanPresenter, type NewPlanProps } from "../NewPlanPresenter";
@@ -290,7 +293,7 @@ describe("PlanMealsSheetPresenter (N28b)", () => {
     expect(props.onReorder).toHaveBeenCalledTimes(1);
   });
 
-  it("cancels a blank new meal and closes from the X", () => {
+  it("cancels a blank new meal and closes from the X", async () => {
     const { getByTestId, props } = render();
     fireEvent.press(getByTestId("plan-meals-sheet-add"));
     const add = getByTestId("plan-meals-sheet-new-name");
@@ -298,6 +301,7 @@ describe("PlanMealsSheetPresenter (N28b)", () => {
     expect(props.onAdd).not.toHaveBeenCalled();
     fireEvent.press(getByTestId("plan-meals-sheet-close"));
     expect(props.onClose).toHaveBeenCalled();
+    await settle();
   });
 
   it("is read-only with placeholders", () => {

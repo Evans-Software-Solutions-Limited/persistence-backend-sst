@@ -10,6 +10,7 @@ import { ok } from "@/shared/errors";
 import type { Adapters } from "@/shared/types";
 import { AdapterProvider } from "@/ui/hooks/useAdapters";
 import { useAvatarUpload } from "@/ui/hooks/useAvatarUpload";
+import { settle } from "../../../../__tests__/test-utils";
 
 jest.mock("expo-image-picker", () => ({
   requestCameraPermissionsAsync: jest.fn(),
@@ -179,14 +180,15 @@ describe("useAvatarUpload", () => {
     expect(api.uploadAvatarCalls[0]?.uri).toBe("file:///small.jpg");
   });
 
-  it("initialises with cacheKey 0 and isWorking false", () => {
+  it("initialises with cacheKey 0 and isWorking false", async () => {
     const { result } = setupHook({ avatarUrl: null });
     expect(result.current.cacheKey).toBe(0);
     expect(result.current.isWorking).toBe(false);
     expect(typeof result.current.showAvatarSheet).toBe("function");
+    await settle();
   });
 
-  it("opens the sheet without Remove when avatarUrl is null", () => {
+  it("opens the sheet without Remove when avatarUrl is null", async () => {
     const { result } = setupHook({ avatarUrl: null });
     act(() => {
       result.current.showAvatarSheet();
@@ -198,9 +200,10 @@ describe("useAvatarUpload", () => {
       "Photo Library",
       "Cancel",
     ]);
+    await settle();
   });
 
-  it("opens the sheet with Remove when avatarUrl is present", () => {
+  it("opens the sheet with Remove when avatarUrl is present", async () => {
     const { result } = setupHook({
       avatarUrl: "https://avatars/u/avatar.jpg",
     });
@@ -220,6 +223,7 @@ describe("useAvatarUpload", () => {
     expect(
       buttons.find((b) => b.text === "Remove Profile Picture")?.style,
     ).toBe("destructive");
+    await settle();
   });
 
   it("Camera path: requests permission, picks, resizes, uploads, bumps cacheKey", async () => {

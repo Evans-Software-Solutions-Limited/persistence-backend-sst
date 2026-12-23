@@ -22,6 +22,7 @@ import { clearShoppingListCommand } from "@/application/commands/nutritionPlans.
 import { localIdFactory } from "@/application/commands/localId";
 import type { PlansShoppingList } from "@/domain/models/nutritionPlans";
 import { FuelContainer } from "../FuelContainer";
+import { settle } from "../../../../__tests__/settle";
 
 const mockPush = jest.fn();
 const mockProbe: { last: FuelPresenterProps | null } = { last: null };
@@ -360,6 +361,7 @@ describe("FuelContainer", () => {
     expect(useAddRecipeMenu.getState().open).toBe(true);
     act(() => useAddRecipeMenu.getState().closeMenu());
     expect(mockPush).not.toHaveBeenCalledWith("/(app)/fuel/recipes");
+    await settle();
   });
 
   it("opens the section another screen asks for, once (PER-134; the retired /fuel/plan-today redirect)", async () => {

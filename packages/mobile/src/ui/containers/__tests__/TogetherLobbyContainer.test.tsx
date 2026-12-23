@@ -8,7 +8,7 @@ import {
   type AppStateStatus,
 } from "react-native";
 import { act, fireEvent, waitFor } from "@testing-library/react-native";
-import { renderWithTheme } from "../../../../__tests__/test-utils";
+import { renderWithTheme, settle } from "../../../../__tests__/test-utils";
 import {
   ONLINE_START_FAILED_COPY,
   TogetherLobbyContainer,
@@ -113,13 +113,17 @@ function harness() {
     dispose: jest.fn(async () => {}),
     invalidateAuthorization: jest.fn(),
   };
+  const emit = (change: Partial<TogetherLobbySnapshot>) => {
+    snapshot = { ...snapshot, ...change };
+    listeners.forEach((l) => l());
+  };
   return {
     lobby,
+    // For port mocks: the container calls them from inside `act` already, and a
+    // nested `act` during its mount effects makes React warn about the rest.
+    emit,
     publish: (change: Partial<TogetherLobbySnapshot>) =>
-      act(() => {
-        snapshot = { ...snapshot, ...change };
-        listeners.forEach((l) => l());
-      }),
+      act(() => emit(change)),
   };
 }
 beforeEach(() => {
@@ -154,7 +158,7 @@ it("hosts current workout, approves real peer IDs, copies invite and cleans up",
     .spyOn(Share, "share")
     .mockResolvedValue({ action: "sharedAction", activityType: undefined });
   jest.mocked(h.lobby.host).mockImplementation(async () => {
-    h.publish({
+    h.emit({
       phase: "hosting",
       role: "host",
       audience: "friends",
@@ -227,7 +231,7 @@ it("account replacement clears input; late failures cannot reappear", async () =
   expect(r.queryByTestId("together-workout-row")).toBeNull();
 });
 
-it("dismissing the root sheet preserves admission; explicit Leave terminates it", () => {
+it("dismissing the root sheet preserves admission; explicit Leave terminates it", async () => {
   const h = harness();
   const r = renderWithTheme(
     <TogetherLobbyContainer lobby={h.lobby} workoutName="Squats" accountId="a">
@@ -248,8 +252,9 @@ it("dismissing the root sheet preserves admission; explicit Leave terminates it"
   expect(h.lobby.cancel).toHaveBeenCalledTimes(1);
   h.publish({ phase: "disabled" });
   expect(r.getByTestId("workout-header")).toBeTruthy();
+  await settle();
 });
-it("passes explicit audience and resets private on account change", () => {
+it("passes explicit audience and resets private on account change", async () => {
   const h = harness();
   const r = renderWithTheme(
     <TogetherLobbyContainer
@@ -272,6 +277,7 @@ it("passes explicit audience and resets private on account change", () => {
   fireEvent.press(r.getByText("Start"));
   fireEvent.press(r.getByText("Start the session"));
   expect(h.lobby.host).toHaveBeenLastCalledWith("Squats", "friends");
+  await settle();
 });
 function workoutHarness() {
   const h = harness();
@@ -526,11 +532,13 @@ function shareProps(r: ReturnType<typeof renderWithTheme>) {
 /** Joining grants nothing by default here, so only the sheet's changes are counted. */
 async function shareNothingByDefault() {
   await act(async () => {});
-  useTogetherSettings.setState({
-    userId: "a",
-    hydrated: true,
-    sharing: { numbers: false, previous: false, logging: false },
-  });
+  act(() =>
+    useTogetherSettings.setState({
+      userId: "a",
+      hydrated: true,
+      sharing: { numbers: false, previous: false, logging: false },
+    }),
+  );
 }
 /** The engine records each grant as it is set, bumping its version. */
 function recordGrants(h: ReturnType<typeof sharingHarness>) {
@@ -609,7 +617,7 @@ it("late cancellation cannot switch another account to the remote flow", async (
   expect(mockCloud).not.toHaveBeenCalled();
   expect(r.getByText("Start")).toBeTruthy();
 });
-it("restores a cloud-owned workout directly and forwards personal restoration", () => {
+it("restores a cloud-owned workout directly and forwards personal restoration", async () => {
   const h = sharingHarness(),
     cloud = {} as TogetherCloudPort,
     onRestorePersonal = jest.fn(),
@@ -626,6 +634,7 @@ it("restores a cloud-owned workout directly and forwards personal restoration", 
     expect.objectContaining({ cloud, onRestorePersonal }),
   );
   expect(h.lobby.host).not.toHaveBeenCalled();
+  await settle();
 });
 it("scopes PREV publication to explicit recipient, current owner and workout start", async () => {
   const h = sharingHarness(),
@@ -685,7 +694,9 @@ it("does not publish PREV after a delayed grant crosses accounts", async () => {
   const getPrevious = jest.fn(() => []);
   // Account b's stored defaults are not under test here.
   const rehydrate = useTogetherSettings.getState().rehydrate;
-  useTogetherSettings.setState({ rehydrate: jest.fn(async () => {}) });
+  act(() =>
+    useTogetherSettings.setState({ rehydrate: jest.fn(async () => {}) }),
+  );
   const r = mountShared(h, { getPrevious });
   await shareNothingByDefault();
   h.publish({
@@ -710,7 +721,7 @@ it("does not publish PREV after a delayed grant crosses accounts", async () => {
   await act(async () => finish());
   expect(getPrevious).not.toHaveBeenCalled();
   expect(h.shared.publishPrevious).not.toHaveBeenCalled();
-  useTogetherSettings.setState({ rehydrate });
+  act(() => useTogetherSettings.setState({ rehydrate }));
 });
 it("never reads PREV from a draft belonging to another account", async () => {
   const h = sharingHarness(),
@@ -1338,7 +1349,7 @@ it("consumes a detail host intent once and does not restart after an error or ca
 
 it.each(["ready", "cancel", "account"])(
   "defers detail hosting while preparing and handles %s",
-  (outcome) => {
+  async (outcome) => {
     const h = harness();
     h.publish({ phase: "preparing" });
     const consume = jest.fn();
@@ -1361,12 +1372,13 @@ it.each(["ready", "cancel", "account"])(
     }
     h.publish({ phase: "idle" });
     expect(h.lobby.host).toHaveBeenCalledTimes(outcome === "ready" ? 1 : 0);
+    await settle();
   },
 );
 
 it.each(["cloud", "local"] as const)(
   "does not auto-host over an existing %s workout checkpoint",
-  (transport) => {
+  async (transport) => {
     const h = harness();
     const consume = jest.fn();
     const session: WorkoutSession = {
@@ -1392,6 +1404,7 @@ it.each(["cloud", "local"] as const)(
     expect(consume).toHaveBeenCalledTimes(1);
     expect(session.together?.sessionId).toBe("owned");
     if (transport === "cloud") expect(mockCloud).toHaveBeenCalled();
+    await settle();
   },
 );
 
@@ -1499,8 +1512,9 @@ it("hosts partners locally by default without contacting cloud", async () => {
     plan: [{ name: "Squat", sets: 1, reps: null }],
   });
   expect(mockCloud).not.toHaveBeenCalled();
+  await settle();
 });
-it("waits for credentials then hosts local partner detail intent", () => {
+it("waits for credentials then hosts local partner detail intent", async () => {
   const h = sharingHarness();
   h.publish({ phase: "preparing" });
   const consume = jest.fn();
@@ -1517,13 +1531,14 @@ it("waits for credentials then hosts local partner detail intent", () => {
   );
   expect(consume).toHaveBeenCalledTimes(1);
   expect(mockCloud).not.toHaveBeenCalled();
+  await settle();
 });
 
 it("starts and promotes the detail workout before showing the actual invitation, and Back preserves it", async () => {
   const h = sharingHarness();
   jest.mocked(h.workout.getPlan).mockReturnValue(plan);
   jest.mocked(h.lobby.host).mockImplementation(async () => {
-    h.publish({
+    h.emit({
       phase: "hosting",
       role: "host",
       audience: "invite-only",
@@ -1577,7 +1592,7 @@ it.each(["hosting-fails", "promotion-fails", "cancelled"])(
         await new Promise<void>((resolve) => {
           release = resolve;
         });
-      h.publish({
+      h.emit({
         phase: outcome === "hosting-fails" ? "unavailable" : "hosting",
         role: "host",
         invitation: "signed",
@@ -1606,7 +1621,7 @@ it("retries failed host plan publication after promotion without hosting or prom
   const h = sharingHarness();
   jest.mocked(h.workout.getPlan).mockReturnValue(plan);
   jest.mocked(h.lobby.host).mockImplementation(async () => {
-    h.publish({ phase: "hosting", role: "host", invitation: "signed" });
+    h.emit({ phase: "hosting", role: "host", invitation: "signed" });
   });
   jest.mocked(h.workout.promote).mockImplementation(async () => {
     h.update("active");
@@ -1641,7 +1656,7 @@ it.each(["existing-authority", "wrong-account"])(
   },
 );
 
-it("does not expose new sharing or consume a host action when entry access is denied", () => {
+it("does not expose new sharing or consume a host action when entry access is denied", async () => {
   const h = harness();
   const r = renderWithTheme(
     <TogetherLobbyContainer
@@ -1659,6 +1674,7 @@ it("does not expose new sharing or consume a host action when entry access is de
   expect(r.queryByText("Start the session")).toBeNull();
   expect(h.lobby.host).not.toHaveBeenCalled();
   expect(h.lobby.browse).not.toHaveBeenCalled();
+  await settle();
 });
 
 it("keeps one startup screen across host cleanup, credentials and workout promotion", async () => {
@@ -1724,7 +1740,7 @@ it("a Nearby host gets the Online sheet: code to copy, who is in, and End throug
   const h = sharingHarness();
   jest.mocked(h.workout.getPlan).mockReturnValue(plan);
   jest.mocked(h.lobby.host).mockImplementation(async () => {
-    h.publish({
+    h.emit({
       phase: "hosting",
       role: "host",
       invitation: "signed",
@@ -1773,7 +1789,7 @@ it("a Nearby host sheet without a code yet copies nothing, and End with no worko
   );
   mockCopy.mockClear();
   jest.mocked(h.lobby.host).mockImplementation(async () => {
-    h.publish({
+    h.emit({
       phase: "hosting",
       role: "host",
       invitation: "signed",
@@ -1813,10 +1829,10 @@ it.each([
   async (error, line) => {
     const h = sharingHarness();
     jest.mocked(h.lobby.cancel).mockImplementation(async () => {
-      h.publish({ phase: "idle", error: undefined });
+      h.emit({ phase: "idle", error: undefined });
     });
     jest.mocked(h.lobby.host).mockImplementation(async () => {
-      h.publish({ phase: "unavailable", error });
+      h.emit({ phase: "unavailable", error });
     });
     const r = mountShared(h, {});
     fireEvent.press(r.getByText("Start"));
@@ -1911,11 +1927,13 @@ it("applies the stored sharing defaults once to each person who joins a local se
   const r = mountShared(h);
   // Mounting rehydrates the store for the account; the defaults under test go in after.
   await act(async () => {});
-  useTogetherSettings.setState({
-    userId: "a",
-    hydrated: true,
-    sharing: { numbers: false, previous: true, logging: true },
-  });
+  act(() =>
+    useTogetherSettings.setState({
+      userId: "a",
+      hydrated: true,
+      sharing: { numbers: false, previous: true, logging: true },
+    }),
+  );
   h.publish({
     phase: "hosting",
     role: "host",
@@ -1964,17 +1982,19 @@ it("applies the stored sharing defaults once to each person who joins a local se
   await act(async () => {});
   expect(h.shared.setConsent).toHaveBeenCalledTimes(1);
   r.unmount();
-  useTogetherSettings.getState().reset();
+  act(() => useTogetherSettings.getState().reset());
 });
 it("sharing defaults that share nothing grant nothing (PER-60)", async () => {
   const h = sharingHarness();
   const r = mountShared(h);
   await act(async () => {});
-  useTogetherSettings.setState({
-    userId: "a",
-    hydrated: true,
-    sharing: { numbers: false, previous: false, logging: false },
-  });
+  act(() =>
+    useTogetherSettings.setState({
+      userId: "a",
+      hydrated: true,
+      sharing: { numbers: false, previous: false, logging: false },
+    }),
+  );
   h.publish({
     phase: "joined",
     role: "guest",
@@ -1986,14 +2006,16 @@ it("sharing defaults that share nothing grant nothing (PER-60)", async () => {
   await act(async () => {});
   expect(h.shared.setConsent).not.toHaveBeenCalled();
   r.unmount();
-  useTogetherSettings.getState().reset();
+  act(() => useTogetherSettings.getState().reset());
 });
 
 it("a guest landing already joined grants nothing until the settings are read (inspector lead 2)", async () => {
   // A previous test's still-mounted container may have started a real
   // rehydrate for "a"; its completion is ignored once the account is cleared.
-  useTogetherSettings.getState().reset();
-  useTogetherSettings.setState({ rehydrate: jest.fn(async () => {}) });
+  act(() => useTogetherSettings.getState().reset());
+  act(() =>
+    useTogetherSettings.setState({ rehydrate: jest.fn(async () => {}) }),
+  );
   const h = sharingHarness();
   h.publish({
     phase: "joined",
@@ -2020,7 +2042,7 @@ it("a guest landing already joined grants nothing until the settings are read (i
     prev: true,
     logging: false,
   });
-  useTogetherSettings.getState().reset();
+  act(() => useTogetherSettings.getState().reset());
 });
 
 it("the solo strip counts completed sets, not the empty planned rows (inspector lead)", () => {
@@ -2387,6 +2409,11 @@ describe("leaving and ending (canvas row 3)", () => {
   });
 
   it("warns about sets still on their way to a partner", async () => {
+    // The native mock returns no id, which leaves the empty rows without keys.
+    let rows = 0;
+    const uuid = jest
+      .spyOn(Crypto, "randomUUID")
+      .mockImplementation(() => `row-${++rows}`);
     const h = sharingHarness();
     h.setShared({
       athletePlans: {
@@ -2461,6 +2488,7 @@ describe("leaving and ending (canvas row 3)", () => {
         "1 set hasn’t reached Mia yet. If you leave now, it won’t be sent.",
       ),
     ).toBeTruthy();
+    uuid.mockRestore();
   });
 });
 

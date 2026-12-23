@@ -20,6 +20,7 @@ import { AdapterProvider } from "@/ui/hooks/useAdapters";
 import { useSnapPhotoCapture } from "@/ui/hooks/useSnapPhotoCapture";
 import type { SnapAISheetProps } from "@/ui/presenters/SnapAISheetPresenter";
 import { SnapAISheetContainer } from "../SnapAISheetContainer";
+import { settle } from "../../../../__tests__/test-utils";
 
 const mockProbe: { last: SnapAISheetProps | null } = { last: null };
 
@@ -306,11 +307,12 @@ describe("SnapAISheetContainer", () => {
     expect(mockProbe.last?.errorMessage).toContain("Daily AI limit reached");
   });
 
-  it("a refused camera opens at the denied stage (no capture stage)", () => {
+  it("a refused camera opens at the denied stage (no capture stage)", async () => {
     mount();
     act(() => useFuelSheets.getState().openSnap({ kind: "cameraDenied" }));
     expect(mockProbe.last?.visible).toBe(true);
     expect(mockProbe.last?.stage).toBe("permission");
+    await settle();
   });
 
   it("denied stage: Enable camera asks again and opens the camera once allowed", async () => {
@@ -363,10 +365,11 @@ describe("SnapAISheetContainer", () => {
     expect(api.estimateFromPhotoCalls).toHaveLength(0);
   });
 
-  it("passes the live offline flag (the denied stage shows the offline copy)", () => {
+  it("passes the live offline flag (the denied stage shows the offline copy)", async () => {
     mount(false);
     act(() => useFuelSheets.getState().openSnap({ kind: "cameraDenied" }));
     expect(mockProbe.last?.offline).toBe(true);
+    await settle();
   });
 
   it("a camera that couldn't open shows the error; Retry re-offers the choice", async () => {
@@ -628,11 +631,12 @@ describe("SnapAISheetContainer", () => {
     expect(useFuelSheets.getState().sheet).toBeNull();
   });
 
-  it("onClose is a no-op while already hidden (handoff guard)", () => {
+  it("onClose is a no-op while already hidden (handoff guard)", async () => {
     mount();
     act(() => useFuelSheets.getState().openQuickAdd("lunch"));
     act(() => mockProbe.last!.onClose());
     expect(useFuelSheets.getState().sheet).toBe("quickAdd");
+    await settle();
   });
 
   describe("late estimates (Inspector Brad, #608)", () => {
@@ -771,10 +775,11 @@ describe("SnapAISheetContainer", () => {
     });
   });
 
-  it("an open with no start shows the denied stage rather than an empty sheet", () => {
+  it("an open with no start shows the denied stage rather than an empty sheet", async () => {
     mount();
     act(() => useFuelSheets.setState({ sheet: "snap", snapStart: null }));
     expect(mockProbe.last?.stage).toBe("permission");
+    await settle();
   });
 });
 

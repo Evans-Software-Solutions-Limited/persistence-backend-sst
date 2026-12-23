@@ -10,6 +10,7 @@ import { InMemoryNetInfoAdapter } from "@/adapters/netInfo/__tests__/InMemoryNet
 import type { Adapters } from "@/shared/types";
 import { AdapterProvider } from "@/ui/hooks/useAdapters";
 import { useWorkoutCreateCapGate } from "../useWorkoutCreateCapGate";
+import { settle } from "../../../../__tests__/settle";
 
 // The hook imports the expo-router singleton; unmocked, requiring it pulls in
 // RN's dev-server plumbing.
@@ -141,5 +142,6 @@ describe("useWorkoutCreateCapGate", () => {
     });
 
     expect(result.current.blockIfAtLimit()).toBe(false);
+    await settle();
   });
 });

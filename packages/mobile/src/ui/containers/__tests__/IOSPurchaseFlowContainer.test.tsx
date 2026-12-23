@@ -479,10 +479,11 @@ describe("IOSPurchaseFlowContainer", () => {
       };
 
       renderContainer(adapters);
+      const button = await screen.findByTestId(
+        "subscription-card-premium-subscribe",
+      );
       await act(async () => {
-        fireEvent.press(
-          await screen.findByTestId("subscription-card-premium-subscribe"),
-        );
+        fireEvent.press(button);
       });
 
       await waitFor(() => expect(purchases.purchaseCalls).toHaveLength(1));

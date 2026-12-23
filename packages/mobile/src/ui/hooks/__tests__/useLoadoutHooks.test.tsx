@@ -17,6 +17,7 @@ import { AdapterProvider } from "@/ui/hooks/useAdapters";
 import { useLoadoutGate } from "@/ui/hooks/useLoadoutGate";
 import { useSavedGyms } from "@/ui/hooks/useSavedGyms";
 import { useWorkoutVariations } from "@/ui/hooks/useWorkoutVariations";
+import { settle } from "../../../../__tests__/test-utils";
 
 /**
  * Same convention as every other heavy container suite here (ProfileContainer,
@@ -111,12 +112,13 @@ function harness<T>(api: InMemoryApiAdapter, useHook: () => T) {
 describe("useLoadoutGate", () => {
   beforeEach(() => jest.clearAllMocks());
 
-  it("denies, and reports unresolved, before the subscription cache lands", () => {
+  it("denies, and reports unresolved, before the subscription cache lands", async () => {
     const api = new InMemoryApiAdapter();
     jest.spyOn(api, "getMySubscription").mockReturnValue(new Promise(() => {}));
     const { latest } = harness(api, useLoadoutGate);
     expect(latest().allowed).toBe(false);
     expect(latest().isResolved).toBe(false);
+    await settle();
   });
 
   it("allows Premium+ once the subscription resolves", async () => {

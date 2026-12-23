@@ -1,4 +1,4 @@
-import { render } from "@testing-library/react-native";
+import { act, render } from "@testing-library/react-native";
 import { Text } from "react-native";
 import { useUserMode } from "@/state/user-mode";
 import YouTab from "../you";
@@ -22,7 +22,8 @@ void Text;
 
 describe("YouTab mode branch", () => {
   afterEach(() => {
-    useUserMode.setState({ mode: "athlete" });
+    // The screen is still mounted here.
+    act(() => useUserMode.setState({ mode: "athlete" }));
   });
 
   it("renders the athlete YouContainer in athlete mode", () => {

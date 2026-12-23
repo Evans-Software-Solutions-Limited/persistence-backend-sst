@@ -17,6 +17,7 @@ import {
   programmeDetail,
   setupClients,
 } from "./kit";
+import { settle } from "../../../../../__tests__/test-utils";
 
 const mockRouter = { push: jest.fn(), back: jest.fn(), replace: jest.fn() };
 let mockParams: Record<string, string> = {};
@@ -239,6 +240,7 @@ describe("C11g Set up", () => {
       pathname: "/(app)/coach-clients/[profileId]/who",
       params: { profileId: "p-lena", flow: "add" },
     });
+    await settle();
   });
 
   it("copies a set-up from an active client (online), and says when offline", async () => {
@@ -318,6 +320,7 @@ describe("C11g Set up", () => {
     expect(accepted.getByTestId("redirect").props.children).toBe(
       "/(app)/clients/c-lena",
     );
+    await settle();
   });
 });
 
@@ -422,6 +425,7 @@ describe("C11l–r section pages", () => {
     fireEvent.press(view.getByTestId("section-cancel"));
     expect(mockRouter.back).toHaveBeenCalled();
     expect(queued(h)).toHaveLength(0);
+    await settle();
   });
 
   it("Back with nothing changed saves nothing", async () => {
@@ -653,12 +657,13 @@ describe("C11s preview", () => {
     expect(mockRouter.back).toHaveBeenCalled();
   });
 
-  it("renders an empty preview when the profile isn't on this phone", () => {
+  it("renders an empty preview when the profile isn't on this phone", async () => {
     const h = setupClients({ online: false });
     mockParams = { profileId: "p-x" };
     const view = h.render(<ClientPreviewContainer />);
     expect(view.getByText("Your coach from today")).toBeTruthy();
     expect(view.queryByText("Fill in")).toBeNull();
     expect(Text).toBeTruthy();
+    await settle();
   });
 });

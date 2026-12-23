@@ -1738,7 +1738,7 @@ describe("ActiveSessionContainer", () => {
       style?: string;
       onPress?: () => void;
     }[];
-    buttons.find((b) => b.style === "destructive")?.onPress?.();
+    act(() => buttons.find((b) => b.style === "destructive")?.onPress?.());
 
     await waitFor(() => {
       expect(storage.getActiveSession("user-1")?.exercises).toHaveLength(1);
@@ -2340,16 +2340,18 @@ describe("ActiveSessionContainer", () => {
     // The backfill lands: write recent_sets, then tick the change bus for that
     // table (the in-memory fake requires explicit `emitChange`; the real
     // adapter's SQLite update hook does this automatically).
-    storage.upsertRecentSets("user-1", [
-      {
-        exerciseId: "ex-bench",
-        setNumber: 1,
-        weightKg: 60,
-        reps: 8,
-        recordedAt: "2026-08-07T14:25:28.838Z",
-      },
-    ]);
-    storage.emitChange("recent_sets");
+    act(() => {
+      storage.upsertRecentSets("user-1", [
+        {
+          exerciseId: "ex-bench",
+          setNumber: 1,
+          weightKg: 60,
+          reps: 8,
+          recordedAt: "2026-08-07T14:25:28.838Z",
+        },
+      ]);
+      storage.emitChange("recent_sets");
+    });
 
     const chip = await findByTestId("set-logger-fill-previous");
     expect(chip).toBeTruthy();

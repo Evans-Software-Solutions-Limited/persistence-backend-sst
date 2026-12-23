@@ -14,6 +14,7 @@ import {
   isClientDetailStale,
   useGetClientDetail,
 } from "@/ui/hooks/useGetClientDetail";
+import { settle } from "../../../../__tests__/settle";
 
 jest.mock("@/adapters/api", () => ({
   ...jest.requireActual("@/adapters/api"),
@@ -130,5 +131,6 @@ describe("useGetClientDetail", () => {
     await waitFor(() => expect(result.current.isRefreshing).toBe(false));
     expect(result.current.data).toBeNull();
     expect(api.getClientDetailCalls).toHaveLength(0);
+    await settle();
   });
 });

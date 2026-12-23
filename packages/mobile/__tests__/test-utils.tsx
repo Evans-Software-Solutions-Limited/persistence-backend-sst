@@ -38,6 +38,8 @@ export function renderWithTheme(
   return render(ui, { wrapper: ThemeWrapper, ...options });
 }
 
+export { settle } from "./settle";
+
 /**
  * The keyboard-aware scroll (foundation `KeyboardAwareScroll`) under `root`:
  * the host scroll view carrying the `bottomOffset` the library mock passes

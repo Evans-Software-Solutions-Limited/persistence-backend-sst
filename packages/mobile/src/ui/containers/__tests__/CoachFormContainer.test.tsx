@@ -13,6 +13,7 @@ import {
   makeSchedule,
   setupCoachForms,
 } from "./coachFormsTestKit";
+import { settle } from "../../../../__tests__/settle";
 
 const mockRouter = { push: jest.fn(), back: jest.fn(), replace: jest.fn() };
 let mockParams: Record<string, string> = {};
@@ -103,7 +104,7 @@ beforeEach(() => {
 });
 
 describe("CoachFormContainer (form page + C10h send sheet)", () => {
-  it("shows the form, its rule and who still owes it this round", () => {
+  it("shows the form, its rule and who still owes it this round", async () => {
     const h = setupCoachForms({ online: false });
     seed(h);
     const view = h.render(<CoachFormContainer />);
@@ -122,6 +123,7 @@ describe("CoachFormContainer (form page + C10h send sheet)", () => {
     });
     fireEvent.press(view.getByTestId("form-page-back"));
     expect(mockRouter.back).toHaveBeenCalled();
+    await settle();
   });
 
   it("sends to chosen clients offline: one keyed POST queued, Send to N clients", async () => {
@@ -316,12 +318,13 @@ describe("CoachFormContainer (form page + C10h send sheet)", () => {
     );
   });
 
-  it("says when the form isn't in the library", () => {
+  it("says when the form isn't in the library", async () => {
     const h = setupCoachForms();
     h.storage.cacheCoachForms(COACH, { forms: [], templates: [], asOf: "a" });
     mockParams = { id: "nope" };
     const view = h.render(<CoachFormContainer />);
     expect(view.getByTestId("form-page-missing")).toBeTruthy();
+    await settle();
   });
 });
 

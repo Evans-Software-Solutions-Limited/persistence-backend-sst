@@ -10,6 +10,7 @@ import { NotificationsListPresenter } from "@/ui/presenters/NotificationsListPre
 import { makeNotification } from "@/application/notifications/__tests__/notification.fixture";
 import { useTrainSegment } from "@/ui/hooks/useTrainSegment";
 import { NotificationsListContainer } from "../NotificationsListContainer";
+import { settle } from "../../../../__tests__/test-utils";
 
 jest.mock("@/ui/presenters/NotificationsListPresenter");
 const MockPresenter = jest.mocked(NotificationsListPresenter);
@@ -211,9 +212,10 @@ describe("NotificationsListContainer", () => {
     const { getByTestId } = renderContainer(api, storage);
     fireEvent.press(getByTestId("tap"));
     expect(mockPush).toHaveBeenCalledWith("/(app)/(tabs)");
+    await settle();
   });
 
-  it("opens partner requests when a legacy friend-request inbox row links to Profile", () => {
+  it("opens partner requests when a legacy friend-request inbox row links to Profile", async () => {
     const api = new InMemoryApiAdapter(),
       storage = new InMemoryStorageAdapter();
     storage.cacheNotifications([
@@ -226,9 +228,10 @@ describe("NotificationsListContainer", () => {
     const { getByTestId } = renderContainer(api, storage);
     fireEvent.press(getByTestId("tap"));
     expect(mockPush).toHaveBeenCalledWith("/(app)/together/partners");
+    await settle();
   });
 
-  it("tapping a coach_session row opens that session on the Coach tab (PER-144)", () => {
+  it("tapping a coach_session row opens that session on the Coach tab (PER-144)", async () => {
     const api = new InMemoryApiAdapter();
     const storage = new InMemoryStorageAdapter();
     storage.cacheNotifications([
@@ -244,6 +247,7 @@ describe("NotificationsListContainer", () => {
     expect(mockPush).toHaveBeenCalledWith(
       "/(app)/(tabs)/train?sessionId=sess-9",
     );
+    await settle();
   });
 
   it("tapping a coach_brief routes to the Train hub AND primes the Training segment (M17)", async () => {
@@ -267,6 +271,7 @@ describe("NotificationsListContainer", () => {
     expect(mockPush).toHaveBeenCalledWith("/(app)/(tabs)/train");
     expect(useTrainSegment.getState().pendingSegment).toBe("Training");
     expect(useTrainSegment.getState().segment).toBe("Training");
+    await settle();
   });
 
   it("mark-all-read clears the unread count optimistically", async () => {
@@ -607,11 +612,12 @@ describe("NotificationsListContainer", () => {
     jest.restoreAllMocks();
   });
 
-  it("back navigates back", () => {
+  it("back navigates back", async () => {
     const api = new InMemoryApiAdapter();
     const storage = new InMemoryStorageAdapter();
     const { getByTestId } = renderContainer(api, storage);
     fireEvent.press(getByTestId("back"));
     expect(mockBack).toHaveBeenCalledTimes(1);
+    await settle();
   });
 });

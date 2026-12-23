@@ -16,6 +16,7 @@ import type { MySubscription } from "@/domain/models/subscription";
 import type { Adapters } from "@/shared/types";
 import { AdapterProvider } from "@/ui/hooks/useAdapters";
 import { WorkoutLimitLockedContainer } from "@/ui/containers/WorkoutLimitLockedContainer";
+import { settle } from "../../../../__tests__/test-utils";
 
 const mockRouterPush = jest.fn();
 jest.mock("expo-router", () => ({
@@ -82,13 +83,25 @@ async function renderContainer(opts: { used: number; limit: number | null }) {
     defaultOptions: { queries: { retry: false } },
   });
 
-  return render(
+  const view = render(
     <QueryClientProvider client={queryClient}>
       <AdapterProvider adapters={adapters}>
         <WorkoutLimitLockedContainer />
       </AdapterProvider>
     </QueryClientProvider>,
   );
+  // The screen reads the same before the subscription lands, so wait on the
+  // query itself, then let React Query's batched notification run.
+  await waitFor(() =>
+    expect(
+      queryClient
+        .getQueryCache()
+        .getAll()
+        .map((q) => q.state.status),
+    ).toContain("success"),
+  );
+  await settle();
+  return view;
 }
 
 describe("WorkoutLimitLockedContainer", () => {
