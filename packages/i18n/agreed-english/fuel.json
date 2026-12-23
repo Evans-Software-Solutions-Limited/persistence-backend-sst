@@ -119,5 +119,12 @@
   "Bakery": "Already on screen, from a string the check doesn't read as copy (PER-246).",
   "Cupboard": "Already on screen, from a string the check doesn't read as copy (PER-246).",
   "{} plan": "Already on screen, built from parts in the old code (PER-246).",
-  "{} plans": "Already on screen, built from parts in the old code (PER-246)."
+  "{} plans": "Already on screen, built from parts in the old code (PER-246).",
+  "Balanced": "Already on screen, from a string the check doesn't read as copy (PER-246).",
+  "Default": "Already on screen, from a string the check doesn't read as copy (PER-246).",
+  "Added by you": "Already on screen, from a string the check doesn't read as copy (PER-246).",
+  "breakfast": "Already on screen, from a string the check doesn't read as copy (PER-246).",
+  "lunch": "Already on screen, from a string the check doesn't read as copy (PER-246).",
+  "dinner": "Already on screen, from a string the check doesn't read as copy (PER-246).",
+  "balanced": "Already on screen, built from parts in the old code (PER-246)."
 }
