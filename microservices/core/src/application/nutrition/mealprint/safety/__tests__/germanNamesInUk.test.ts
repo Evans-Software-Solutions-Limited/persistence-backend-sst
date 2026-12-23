@@ -259,6 +259,67 @@ describe("a claim clears only the food it describes", () => {
 });
 
 describe("English words that only look German", () => {
+  /** Every exemption, and every diet the food still breaks. */
+  it.each<[string, DietaryPattern[]]>([
+    ["Bone broth", []],
+    ["Beef broth", ["pescatarian", "vegan", "vegetarian"]],
+    ["Chicken broths", ["pescatarian", "vegan", "vegetarian"]],
+    ["Fish broth", ["vegan", "vegetarian"]],
+    ["Lamb broth", ["pescatarian", "vegan", "vegetarian"]],
+    ["Mushroom broth", []],
+    ["Pork broth", ["halal", "kosher", "pescatarian", "vegan", "vegetarian"]],
+    ["Turkey broth", ["pescatarian", "vegan", "vegetarian"]],
+    ["Vegetable broth", []],
+    ["Brothers Pear Cider", ["halal"]],
+    ["Beef toasting joint", ["pescatarian", "vegan", "vegetarian"]],
+    ["Peanut butter", []],
+    ["Cocoa butter", []],
+    ["Almondbutter", []],
+    ["Butterbean stew", []],
+    ["Butterhead lettuce", []],
+    ["Butterflied beef", ["pescatarian", "vegan", "vegetarian"]],
+    ["Butterfly chicken", ["pescatarian", "vegan", "vegetarian"]],
+    ["Butterflied duck", ["pescatarian", "vegan", "vegetarian"]],
+    ["Butterfly lamb leg", ["pescatarian", "vegan", "vegetarian"]],
+    [
+      "Butterflied pork",
+      ["halal", "kosher", "pescatarian", "vegan", "vegetarian"],
+    ],
+    ["Butterfly prawns", ["kosher", "vegan", "vegetarian"]],
+    ["Butterfly salmon", ["vegan", "vegetarian"]],
+    ["Butterflied turkey", ["pescatarian", "vegan", "vegetarian"]],
+    ["Lemon rind", []],
+    ["Lime rind", []],
+    ["Orange rind", []],
+    ["Citrus rind", []],
+    ["Grapefruit rind", []],
+    ["Melon rind", []],
+    ["Watermelon rind", []],
+    ["Cheese rind", ["dairy_free", "vegan"]],
+    ["Speckled lentils", []],
+    ["Speckled beans", []],
+    ["Speckled eggs", ["vegan"]],
+  ])("%s breaks exactly %j", (name, diets) => {
+    expect(brokenDiets(name)).toEqual(diets);
+  });
+
+  // Only the German word blocks these, so no exemption may let them through.
+  it.each<[string, DietaryPattern[]]>([
+    ["Butterfish fillet", ["vegan"]],
+    ["Omakase", ["vegan"]],
+    ["Butterfly Cakes", ["vegan", "dairy_free"]],
+    ["Butterfly buns", ["vegan", "dairy_free"]],
+    ["Butterflied leg joint", ["vegan"]],
+    ["Colin the caterpillar speckles", ["vegan"]],
+    ["Mothering Sunday cake", ["vegan"]],
+    ["Scotch broth", ["gluten_free"]],
+    ["Broth mix", ["gluten_free"]],
+    ["Ramen broth", ["gluten_free"]],
+    ["Toasting teacakes", ["gluten_free"]],
+  ])("%s stays blocked for %j", (name, diets) => {
+    for (const diet of diets) expect(judge(name, diet).allowed).toBe(false);
+  });
+
   it.each<[string, DietaryPattern]>([
     ["Crunchy Peanut Butter", "vegan"],
     ["Peanut Butter", "dairy_free"],
@@ -266,20 +327,12 @@ describe("English words that only look German", () => {
     ["Almond butters", "vegan"],
     ["Nut Butters", "dairy_free"],
     ["Almondbutter", "dairy_free"],
-    ["Butterfly prawns", "dairy_free"],
-    ["Butterflied sea bass", "dairy_free"],
-    ["Butterfish fillet", "dairy_free"],
     ["Butterhead lettuce", "vegan"],
-    ["Omakase tofu", "vegan"],
     ["Lemon rind", "vegetarian"],
     ["Candied Orange Rind", "vegan"],
     ["Pickled watermelon rinds", "pescatarian"],
-    ["Cheese rind", "vegetarian"],
     ["Speckled lentils", "vegan"],
-    ["Speckled eggs", "halal"],
-    ["Mothering Sunday cake", "vegetarian"],
     ["Brothers Pear Cider", "gluten_free"],
-    ["Brothy beans", "gluten_free"],
     ["Cocoa Butter", "vegan"],
     ["Shea Butter", "dairy_free"],
     ["Apple-Butter", "dairy_free"],
@@ -299,8 +352,7 @@ describe("English words that only look German", () => {
     ["Butterbean Stew", "vegan"],
     ["Butterbeans", "dairy_free"],
     ["Vegetable Broth", "gluten_free"],
-    ["Chicken broths", "gluten_free"],
-    ["Seeds for toasting", "gluten_free"],
+    ["Giant toasting marshmallows", "gluten_free"],
   ])("%s stays allowed for %s", (name, pattern) => {
     expect(judge(name, pattern).allowed).toBe(true);
   });
@@ -334,7 +386,6 @@ describe("English words that only look German", () => {
     ["Speckled Speck", "vegetarian"],
     ["Hering", "vegetarian"],
     ["Butterflied Lachs in Butter", "dairy_free"],
-    ["Omakase Käse", "dairy_free"],
     ["Almondbutterkeks", "dairy_free"],
     // "Brot" + "hefe", not "broth".
     ["Brothefe", "gluten_free"],

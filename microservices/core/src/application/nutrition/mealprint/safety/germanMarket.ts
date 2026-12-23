@@ -545,6 +545,8 @@ interface EnglishLookalike {
   word: string;
   /** Exempt only when one of these is the word directly before it. */
   after?: readonly string[];
+  /** Exempt only when one of these is the word directly after it. */
+  before?: readonly string[];
 }
 
 /**
@@ -554,17 +556,36 @@ interface EnglishLookalike {
 const PLANT_BUTTERS = NAME_AXES.dairy.tokenQualifiers?.butter?.before ?? [];
 
 /** "Speckled lentils" hold no "Speck". */
-const SPECKLED: readonly EnglishLookalike[] = [
-  { word: "speckle" },
-  { word: "speckled" },
+const SPECKLED: EnglishLookalike = {
+  word: "speckled",
+  before: ["bean", "egg", "lentil"],
+};
+
+/** Each is a word the English rules block for every diet without meat or fish. */
+const BUTTERFLIED_MEATS = [
+  "beef",
+  "chicken",
+  "duck",
+  "lamb",
+  "pork",
+  "prawn",
+  "salmon",
+  "turkey",
 ];
 
-/** Singular: a plural counts as the same word. */
+/**
+ * Singular: a plural counts as the same word.
+ *
+ * ⚠ Before adding one, ask whether the German word is the ONLY thing blocking
+ * such a food for some diet that shouldn't have it. "Scotch broth" is barley and
+ * "Butterfly cakes" are buttercream, and the English rules know neither, so both
+ * stay blocked. "Butterfish" and "omakase" are fish the English rules miss.
+ */
 const ENGLISH_LOOKALIKES: Readonly<
   Record<string, readonly EnglishLookalike[]>
 > = {
   meat: [
-    ...SPECKLED,
+    SPECKLED,
     // A bare "Rind" is beef.
     {
       word: "rind",
@@ -580,26 +601,34 @@ const ENGLISH_LOOKALIKES: Readonly<
       ],
     },
   ],
-  pork: SPECKLED,
-  // "Hering" is inside "Mothering Sunday cake".
-  seafood: [{ word: "gathering" }, { word: "mothering" }],
+  pork: [SPECKLED],
   dairy: [
     { word: "butter", after: PLANT_BUTTERS },
     ...PLANT_BUTTERS.map((plant) => ({ word: `${plant}butter` })),
     { word: "butterbean" },
-    // A cut, a fish and a lettuce.
-    { word: "butterflied" },
-    { word: "butterfly" },
-    { word: "butterfish" },
+    { word: "butterflied", before: BUTTERFLIED_MEATS },
+    { word: "butterfly", before: BUTTERFLIED_MEATS },
     { word: "butterhead" },
-    // The Japanese menu, not "Käse".
-    { word: "omakase" },
   ],
   gluten: [
-    { word: "broth" },
-    { word: "brothy" },
+    // Not "Scotch broth" or "broth mix".
+    {
+      word: "broth",
+      after: [
+        "beef",
+        "bone",
+        "chicken",
+        "fish",
+        "lamb",
+        "mushroom",
+        "pork",
+        "turkey",
+        "vegetable",
+      ],
+    },
     { word: "brother" },
-    { word: "toasting" },
+    // Not "toasting teacakes".
+    { word: "toasting", before: ["joint", "marshmallow"] },
   ],
 };
 
@@ -857,13 +886,18 @@ const isSameWord = (text: string, word: string): boolean =>
 function isLookalike(
   words: readonly NameWord[],
   index: number,
-  { word, after }: EnglishLookalike,
+  { word, after, before }: EnglishLookalike,
 ): boolean {
+  const next = words[index + 1];
   return (
     isSameWord(words[index].text, word) &&
     (after === undefined ||
       (words[index].isCompound &&
-        after.some((entry) => isSameWord(words[index - 1].text, entry))))
+        after.some((entry) => isSameWord(words[index - 1].text, entry)))) &&
+    (before === undefined ||
+      (next !== undefined &&
+        next.isCompound &&
+        before.some((entry) => isSameWord(next.text, entry))))
   );
 }
 
