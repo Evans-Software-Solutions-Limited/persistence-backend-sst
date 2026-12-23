@@ -453,7 +453,7 @@ describe("a library in pages, in two languages (PER-246)", () => {
     expect(stale()).toBe(false);
   });
 
-  it("stays out of date when that second try fails", async () => {
+  it("stays out of date when that second try fails, until the next refresh", async () => {
     library = Array.from({ length: REFRESH_PAGE_SIZE + 1 }, (_, i) => `e${i}`);
     during = async (call) => {
       await switchThereAndBack(call);
@@ -461,5 +461,10 @@ describe("a library in pages, in two languages (PER-246)", () => {
     };
     await expect(refreshExerciseCache(api, storage)).rejects.toThrow("offline");
     expect(stale()).toBe(true);
+
+    during = () => {};
+    await refreshExerciseCache(api, storage);
+    expect(names().filter((name) => name.endsWith(" de"))).toEqual([]);
+    expect(stale()).toBe(false);
   });
 });
