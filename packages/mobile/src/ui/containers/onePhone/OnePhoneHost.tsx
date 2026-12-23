@@ -1,7 +1,10 @@
 import { useCallback, useEffect, useMemo, useRef } from "react";
 import { useSegments } from "expo-router";
 import { useActiveWorkout } from "@/state/active-workout";
+import { useFuelSheets } from "@/state/fuel-sheets";
+import { useHomeSheets } from "@/state/home-sheets";
 import { usePartnerRequests } from "@/state/partner-requests";
+import { useQuickActions } from "@/state/quick-actions";
 import { useAdapters } from "@/ui/hooks/useAdapters";
 import { useAppForeground } from "@/ui/hooks/useAppForeground";
 import { useAuth } from "@/ui/hooks/useAuth";
@@ -26,20 +29,30 @@ function useWorkoutNow(userId: string): { onScreen: boolean; open: boolean } {
   };
 }
 
+/** P's menu is up, or a sheet one of its actions opens (PER-242). */
+function useQuickActionsUp(): boolean {
+  const menu = useQuickActions((s) => s.panelOpen || s.sheet !== null);
+  const quickLog = useHomeSheets((s) => s.sheet !== null);
+  const food = useFuelSheets((s) => s.sheet !== null);
+  return menu || quickLog || food;
+}
+
 /**
  * On any screen, but never during a workout (Brad, 23 Dec 2026), unless this
  * person has their own QR open: then they are asking for it, and the screen
- * with the QR draws the sheet (`OwnQrRequestSheet`).
+ * with the QR draws the sheet (`OwnQrRequestSheet`). It also waits for P's menu
+ * and the sheets opened from it to close.
  */
 function PartnerRequests({ userId }: { userId: string }) {
   const { offer, busy, failed, accept, dismiss, check } =
     usePartnerRequestOffer(userId);
   const workout = useWorkoutNow(userId);
   const ownQrVisible = usePartnerRequests((s) => s.ownQrVisible);
-  const here = !workout.onScreen && !workout.open;
+  const quickActionsUp = useQuickActionsUp();
+  const here = !workout.onScreen && !workout.open && !quickActionsUp;
   const atQr = !workout.onScreen && workout.open && ownQrVisible;
   const show = here || atQr;
-  // After the workout, a request it hid is offered again, unless it was
+  // Afterwards, a request it hid is offered again, unless it was
   // answered or withdrawn meanwhile.
   const shown = useRef(show);
   useEffect(() => {

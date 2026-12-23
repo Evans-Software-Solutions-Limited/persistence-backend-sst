@@ -139,5 +139,6 @@ export function makeHarness(sub: MySubscription | null = makeSub()) {
       <AdapterProvider adapters={adapters}>{ui}</AdapterProvider>
     </QueryClientProvider>
   );
-  return { api, storage, auth, queryClient, wrap };
+  const { notifications } = adapters;
+  return { api, storage, auth, notifications, queryClient, wrap };
 }
