@@ -141,7 +141,7 @@ describe("coach-mode screens show the violet glow", () => {
         <CoachTodayPresenter
           dateLabel="Thu 3 Dec"
           cells={[]}
-          next={null}
+          sessions={[]}
           filters={[]}
           filter="all"
           rows={[]}
@@ -156,6 +156,8 @@ describe("coach-mode screens show the violet glow", () => {
           onShowCalendar={noop}
           onOpenPerson={noop}
           onAction={noop}
+          onOpenSession={noop}
+          onSessionAction={noop}
         />,
       ),
     );
