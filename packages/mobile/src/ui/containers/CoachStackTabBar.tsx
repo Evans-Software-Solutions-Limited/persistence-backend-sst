@@ -1,14 +1,11 @@
 import { View } from "@tamagui/core";
 import { useRouter } from "expo-router";
-import { useMemo } from "react";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-import { unreadThreadCount } from "@/domain/services/chat.service";
 import { TabBar } from "@/ui/components/foundation/TabBar";
-import { useChatThreads } from "@/ui/hooks/useChat";
 import {
   COACH_TAB_HREFS,
-  coachTabsWithUnread,
+  COACH_TABS,
   isCoachTabId,
   type CoachTabId,
 } from "@/ui/navigation/coachTabs";
@@ -20,8 +17,8 @@ import { tabBarBottomGap } from "@/ui/navigation/tabBarGeometry";
  *
  * The client screen stays a stack route, so every way in (Today, Clients,
  * Messages, Calendar, notifications and deep links to `/clients/[id]`) keeps
- * working. It draws the same bar as the tab layout: same tabs and icons, the
- * Messages unread badge, Clients lit. A tap goes back to that tab with
+ * working. It draws the same bar as the tab layout: same tabs and icons,
+ * Clients lit. A tap goes back to that tab with
  * `dismissTo`, which pops the stack down to the tabs (or, opened from a deep
  * link with nothing beneath, replaces the screen with the tab).
  *
@@ -36,9 +33,6 @@ export function CoachStackTabBar({
 }) {
   const router = useRouter();
   const insets = useSafeAreaInsets();
-  const { threads } = useChatThreads();
-  const unread = unreadThreadCount(threads);
-  const tabs = useMemo(() => coachTabsWithUnread(unread), [unread]);
 
   const onChange = (id: string) => {
     if (!isCoachTabId(id)) return;
@@ -56,7 +50,7 @@ export function CoachStackTabBar({
       testID="coach-stack-tab-bar"
     >
       <TabBar
-        tabs={tabs}
+        tabs={COACH_TABS}
         active={active}
         mode="coach"
         onChange={onChange}

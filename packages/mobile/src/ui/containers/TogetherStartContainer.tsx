@@ -19,8 +19,21 @@ import { canLogForPartners } from "@/domain/services/onePhoneSession";
 import { Btn, Card } from "@/ui/components/foundation";
 import { Text, View } from "@tamagui/core";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import type { TogetherLobbyAudience } from "@/domain/ports/togetherLobby.port";
+import type {
+  TogetherLobbyAudience,
+  TogetherLobbySnapshot,
+} from "@/domain/ports/togetherLobby.port";
 import type { TogetherConnection } from "@/ui/presenters/TogetherConnectionChoice";
+
+/**
+ * Lobby phases with nothing running: an attempt that failed, or a session
+ * picked on Join and never joined. Starting a session replaces them.
+ */
+const OVER: readonly TogetherLobbySnapshot["phase"][] = [
+  "unavailable",
+  "full",
+  "selected",
+];
 
 export function workoutMeta(
   exerciseCount: number,
@@ -137,7 +150,8 @@ export function TogetherStartContainer() {
       if (fresh?.withClient || fresh?.retrospectiveCompletedAt)
         throw new Error("personal-workout-required");
       const phase = lobby?.getSnapshot().phase;
-      if (phase && !["idle", "disabled"].includes(phase))
+      const over = !!phase && OVER.includes(phase);
+      if (phase && !over && !["idle", "disabled"].includes(phase))
         throw new Error("connection-busy");
       if (hostConnection === "local") {
         if (!lobby) throw new Error("local-unavailable");
@@ -150,6 +164,8 @@ export function TogetherStartContainer() {
           );
       if (!result.ok || owner.current !== userId)
         throw new Error("workout-changed");
+      // Idle at once, which the workout screen needs before it hosts.
+      if (over) void lobby!.cancel().catch(() => {});
       router.replace({
         pathname: "/(app)/session",
         params: {

@@ -2,7 +2,6 @@ import type { TabSpec } from "@/ui/components/foundation/TabBar";
 import {
   IconBook,
   IconInbox,
-  IconMessage,
   IconUser,
   IconUsers,
 } from "@/ui/components/icons";
@@ -11,9 +10,10 @@ import {
  * The coach tab bar's tabs, shared by the tab layout and by the client
  * screens, which sit outside the tabs but still show the bar.
  *
- * PER-129 K shell (canvas C2/C10g): Today · Clients · Library · Messages ·
- * You. Today is the coach home (index); the old Programs tab now lives in
- * Library → Programmes, and its route redirects there.
+ * PER-242 (canvas FC1): Today · Clients · Library · You. Messages is a button
+ * in the header of all four (`TabChrome`), and its old tab route opens the
+ * Messages page. Today is the coach home (index); the old Programs tab lives
+ * in Library → Programmes, and its route redirects there.
  *
  * PER-185 (canvas C2b): Today is an inbox tray, Library an open book and You
  * a person.
@@ -22,27 +22,14 @@ export const COACH_TABS: TabSpec[] = [
   { id: "index", icon: IconInbox, label: "Today" },
   { id: "clients", icon: IconUsers, label: "Clients" },
   { id: "library", icon: IconBook, label: "Library" },
-  { id: "messages", icon: IconMessage, label: "Messages" },
   { id: "you", icon: IconUser, label: "You" },
 ];
-
-/**
- * PER-136 (C2): the Messages badge is the number of threads with unread
- * messages, hidden at zero.
- */
-export function coachTabsWithUnread(unreadThreads: number): TabSpec[] {
-  if (unreadThreads <= 0) return COACH_TABS;
-  return COACH_TABS.map((t) =>
-    t.id === "messages" ? { ...t, badge: String(unreadThreads) } : t,
-  );
-}
 
 /** Where each coach tab lives, for screens outside the tab navigator. */
 export const COACH_TAB_HREFS = {
   index: "/(app)/(tabs)",
   clients: "/(app)/(tabs)/clients",
   library: "/(app)/(tabs)/library",
-  messages: "/(app)/(tabs)/messages",
   you: "/(app)/(tabs)/you",
 } as const;
 

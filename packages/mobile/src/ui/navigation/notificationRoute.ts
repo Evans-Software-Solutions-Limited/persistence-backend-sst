@@ -3,20 +3,16 @@
  * (`useNotificationDeepLink` push taps + `NotificationsListContainer` row
  * taps), so route-specific priming can't drift between them.
  *
- * A train-bound tap (M17 Send-brief → athlete Training page) must land on
- * the Training segment even when the user's persisted segment is Workouts /
- * Exercises, so it primes the same one-shot + live write pair as the Home
- * "View all" cross-tab navigation (`HomeContainer.onOpenWorkoutsList`):
- * `setPendingSegment` covers a hub frozen on its last-rendered frame by
- * react-native-screens (consumed in the hub's focus effect), `setSegment`
- * covers a live hub.
+ * A train-bound tap (M17 Send-brief, a session with the coach) must land on
+ * the Plan tab even when Train was last left on Library or Together, so it
+ * calls `primeTrainPlan` first.
  */
 
 import {
   resolveNotificationRoute,
   TRAIN_ROUTE,
 } from "@/application/notifications/deep-link";
-import { useTrainSegment } from "@/ui/hooks/useTrainSegment";
+import { primeTrainPlan } from "./trainPlan";
 
 export function resolveAndPrimeNotificationRoute(
   deepLink: string | null | undefined,
@@ -28,10 +24,8 @@ export function resolveAndPrimeNotificationRoute(
     notificationType,
     relatedEntityId,
   );
-  if (route === TRAIN_ROUTE) {
-    const train = useTrainSegment.getState();
-    train.setPendingSegment("Training");
-    train.setSegment("Training");
+  if (route === TRAIN_ROUTE || route.startsWith(`${TRAIN_ROUTE}?`)) {
+    primeTrainPlan();
   }
   return route;
 }

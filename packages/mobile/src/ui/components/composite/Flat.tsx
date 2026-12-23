@@ -3,7 +3,7 @@ import { Pressable } from "react-native";
 import { Text, View } from "@tamagui/core";
 
 import { color } from "@/ui/theme/tokens";
-import { IconChevronR } from "../icons";
+import { IconChevronR, IconPlay } from "../icons";
 
 /**
  * The flat layout shared by Home, Gyms, Together and the coach screens
@@ -16,6 +16,7 @@ export type FlatTone =
   | "primary"
   | "trainer"
   | "gold"
+  | "ember"
   | "danger"
   | "success"
   | "neutral"
@@ -25,6 +26,7 @@ const INK: Record<FlatTone, string> = {
   primary: color.$primary,
   trainer: color.$accentTrainer,
   gold: color.$gold,
+  ember: color.$ember,
   danger: "#F87171",
   success: color.$success,
   neutral: color.$text2,
@@ -35,6 +37,7 @@ const FILL: Record<FlatTone, string> = {
   primary: "rgba(34,211,238,0.10)",
   trainer: "rgba(167,139,250,0.14)",
   gold: "rgba(245,197,24,0.12)",
+  ember: "rgba(251,146,60,0.12)",
   danger: "rgba(248,113,113,0.10)",
   success: "rgba(52,211,153,0.12)",
   neutral: color.$surface2,
@@ -52,6 +55,7 @@ export function SectionHeading(p: {
     label: string;
     onPress(): void;
     tone?: FlatTone;
+    disabled?: boolean;
     accessibilityLabel?: string;
     testID?: string;
   } | null;
@@ -93,8 +97,10 @@ export function SectionHeading(p: {
       {p.link ? (
         <Pressable
           onPress={p.link.onPress}
+          disabled={p.link.disabled}
           accessibilityRole="button"
           accessibilityLabel={p.link.accessibilityLabel}
+          accessibilityState={{ disabled: !!p.link.disabled }}
           hitSlop={14}
           testID={p.link.testID}
         >
@@ -102,7 +108,10 @@ export function SectionHeading(p: {
             fontFamily="$body"
             fontSize={12}
             lineHeight={16}
-            style={{ color: INK[p.link.tone ?? "primary"] }}
+            style={{
+              color:
+                INK[p.link.disabled ? "muted" : (p.link.tone ?? "primary")],
+            }}
           >
             {p.link.label}
           </Text>
@@ -226,6 +235,70 @@ export function TextAction(p: {
   );
 }
 
+/** Canvas `.play`: the round button that starts a workout from its row. */
+export function PlayButton(p: {
+  label: string;
+  onPress(): void;
+  tone?: FlatTone;
+}) {
+  const tone = p.tone ?? "primary";
+  return (
+    <Pressable
+      onPress={p.onPress}
+      accessibilityRole="button"
+      accessibilityLabel={p.label}
+      hitSlop={4}
+      style={({ pressed }) => ({ opacity: pressed ? 0.7 : 1 })}
+    >
+      <View
+        width={36}
+        height={36}
+        borderRadius={9999}
+        alignItems="center"
+        justifyContent="center"
+        paddingLeft={2}
+        style={{ backgroundColor: FILL[tone] }}
+      >
+        <IconPlay size={16} color={INK[tone]} />
+      </View>
+    </Pressable>
+  );
+}
+
+/** Canvas `.more`: "Show all 7 workouts" under a shortened list. */
+export function ShowAllRow(p: {
+  children: string;
+  onPress(): void;
+  testID?: string;
+}) {
+  return (
+    <Pressable
+      onPress={p.onPress}
+      accessibilityRole="button"
+      hitSlop={{ top: 2, bottom: 2 }}
+      testID={p.testID}
+      style={({ pressed }) => ({ opacity: pressed ? 0.7 : 1 })}
+    >
+      <View
+        height={40}
+        alignItems="center"
+        justifyContent="center"
+        borderTopWidth={1}
+        style={{ borderTopColor: FLAT_HAIRLINE }}
+      >
+        <Text
+          fontFamily="$display"
+          fontWeight="600"
+          fontSize={13}
+          color="$primary"
+        >
+          {p.children}
+        </Text>
+      </View>
+    </Pressable>
+  );
+}
+
 export function RowChevron() {
   return <IconChevronR size={18} color={color.$text3} strokeWidth={1.75} />;
 }
@@ -238,8 +311,6 @@ export function RowChevron() {
  */
 export function FlatRow(p: {
   title: string;
-  /** Drawn in place of `title` when it has two tones; `title` is still read. */
-  titleNode?: ReactNode;
   detail?: string | null;
   /** The small uppercase line above the title. */
   eyebrow?: string | null;
@@ -253,6 +324,7 @@ export function FlatRow(p: {
   detailTone?: "muted" | "warning";
   detailLines?: number;
   onPress?: () => void;
+  onLongPress?: () => void;
   disabled?: boolean;
   accessibilityLabel?: string;
   testID?: string;
@@ -284,7 +356,7 @@ export function FlatRow(p: {
             lineHeight={18}
             style={{ color: p.titleTone ? INK[p.titleTone] : color.$text }}
           >
-            {p.titleNode ?? p.title}
+            {p.title}
           </Text>
           {p.badge ?? null}
         </View>
@@ -316,6 +388,7 @@ export function FlatRow(p: {
       {p.onPress ? (
         <Pressable
           onPress={p.onPress}
+          onLongPress={p.onLongPress}
           disabled={p.disabled}
           accessibilityRole="button"
           accessibilityLabel={

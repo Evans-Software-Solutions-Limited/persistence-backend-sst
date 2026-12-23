@@ -409,8 +409,14 @@ export function TogetherJoinContainer() {
       return () => {
         focused.current = false;
         codeWait.current++;
-        // A search still starting would otherwise turn the radio on later.
-        if (starting.current || lobby?.getSnapshot().phase === "browsing")
+        // A search still starting would otherwise turn the radio on later. One
+        // that failed is over: its error belongs to this screen, and left
+        // behind it kept the lobby from starting a session (PER-249).
+        const phase = lobby?.getSnapshot().phase;
+        if (
+          starting.current ||
+          (phase && ["browsing", "unavailable", "full"].includes(phase))
+        )
           void lobby?.cancel().catch(() => {});
       };
       // Focus owns the search; param-driven entries select instead.

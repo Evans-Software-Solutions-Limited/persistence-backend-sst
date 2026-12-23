@@ -1,5 +1,5 @@
 import { StyleSheet, View, type ViewStyle } from "react-native";
-import { act } from "@testing-library/react-native";
+import { act, within } from "@testing-library/react-native";
 import { Text } from "@tamagui/core";
 
 import {
@@ -14,6 +14,7 @@ import {
   HeaderBar,
   HeaderIconButton,
   HeaderTabs,
+  SubTabs,
   HeaderTabStrip,
   HeaderTextButton,
   HEADER_HEIGHT,
@@ -158,6 +159,56 @@ describe("HeaderTabs", () => {
       expect(v.queryByTestId("t-plan-underline")).toBeNull();
     },
   );
+
+  it("a tab's count shows beside it and is read out; zero shows nothing", () => {
+    const { getByTestId, queryByTestId, getByLabelText } = renderWithTheme(
+      <HeaderTabs
+        tabs={[
+          {
+            id: "a",
+            label: "Plan",
+            badge: { count: 2, label: "2 unread" },
+            testID: "plan",
+          },
+          {
+            id: "b",
+            label: "Together",
+            badge: { count: 0, label: "0 waiting" },
+            testID: "together",
+          },
+          { id: "c", label: "More", badge: { count: 5, label: "5 new" } },
+        ]}
+        value="b"
+        onChange={jest.fn()}
+      />,
+    );
+    expect(getByLabelText("Plan, 2 unread")).toBeTruthy();
+    expect(within(getByTestId("plan-badge")).getByText("2")).toBeTruthy();
+    expect(getByLabelText("Together")).toBeTruthy();
+    expect(queryByTestId("together-badge")).toBeNull();
+    expect(getByLabelText("More, 5 new")).toBeTruthy();
+  });
+
+  it("SubTabs: a second level that says which is open", () => {
+    const onChange = jest.fn();
+    const { getByLabelText, getAllByRole } = renderWithTheme(
+      <SubTabs
+        tabs={[
+          { id: "a", label: "Workouts" },
+          { id: "b", label: "Gyms" },
+        ]}
+        value="a"
+        onChange={onChange}
+        accessibilityLabel="Library"
+      />,
+    );
+    expect(getByLabelText("Library")).toBeTruthy();
+    expect(
+      getAllByRole("tab").map((t) => t.props.accessibilityState.selected),
+    ).toEqual([true, false]);
+    fireEvent.press(getByLabelText("Gyms"));
+    expect(onChange).toHaveBeenCalledWith("b");
+  });
 
   it("works without testIDs", () => {
     const onChange = jest.fn();
