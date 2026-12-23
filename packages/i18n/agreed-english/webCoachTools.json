@@ -226,6 +226,7 @@
   "Coach": "The same English was already in you/YouContainer.tsx, which was on no list (PER-246).",
   "{} vs {}": "The same English was already in you/lib.ts, which was on no list (PER-246).",
   "quiet {}–{}": "The same English was already in you/lib.ts, which was on no list (PER-246).",
+  "{} this week": "Same English, from coach/chat/ClientWeekPanel.tsx, which was on no unconverted list (PER-246).",
   "In {}’s plans · used {}": "The same words on screen as before, now whole sentences or separate pieces in lib/mealPlans.ts (PER-246).",
   "Sent {}{}": "The same words on screen as before, now whole sentences or separate pieces in lib/mealPlans.ts (PER-246).",
   "{} kcal planned. {}": "The same words on screen as before, now whole sentences or separate pieces in lib/mealPlans.ts (PER-246).",
