@@ -14,6 +14,10 @@ import {
   COACH,
   setupCoachForms,
 } from "@/ui/containers/__tests__/coachFormsTestKit";
+import { holdCall } from "../../../../../__tests__/holdCall";
+import { settleDelay } from "../../../../../__tests__/settle";
+import { ShareResourceSheetPresenter } from "@/ui/presenters/coachResources/ResourcesLibraryPresenter";
+import { LinkResourceSheetPresenter } from "@/ui/presenters/coachResources/ResourceFormSheets";
 
 // The Library tab stays mounted under expo-router Tabs; `mockFocus()` stands
 // in for the coach coming back to it from another screen.
@@ -157,6 +161,26 @@ describe("Library → Resources on iPhone", () => {
       view.getByText("Shared Studio booking with 2 clients."),
     ).toBeTruthy();
     fireEvent.press(view.getByTestId("resources-library-notice-dismiss"));
+  });
+
+  it("another resource's Share opened while one is sharing stays open", async () => {
+    const { view, api } = setupLibrary();
+    await waitFor(() => view.getByTestId("resources-library-row-r2"));
+    fireEvent.press(view.getByTestId("resources-library-row-r2"));
+    await pressAlert("Share with clients");
+    fireEvent.press(view.getByTestId("share-resource-client-c-sam"));
+    const held = holdCall(api, "assignCoachResources");
+    fireEvent.press(view.getByTestId("share-resource-save"));
+    await settleDelay(5);
+    expect(held.calls).toHaveLength(1);
+    const sheet = () =>
+      view.UNSAFE_getByType(ShareResourceSheetPresenter).props;
+    act(() => void sheet().onClose());
+    expect(sheet().visible).toBe(false);
+    fireEvent.press(view.getByTestId("resources-library-row-r1"));
+    await pressAlert("Share with clients");
+    await held.release();
+    expect(sheet().visible).toBe(true);
   });
 
   it("Share refused: resources_off names the client; other refusals too", async () => {
@@ -304,6 +328,27 @@ describe("Library → Resources on iPhone", () => {
       fireEvent.press(view.getByTestId("resources-library-upload"));
     });
     expect(view.queryByTestId("name-resource-title")).toBeNull();
+  });
+
+  it("Add link opened again while one is saving stays open", async () => {
+    const { view, api } = setupLibrary();
+    await waitFor(() => view.getByTestId("resources-library-row-r1"));
+    fireEvent.press(view.getByTestId("resources-library-link"));
+    fireEvent.changeText(view.getByTestId("link-resource-title"), "Etiquette");
+    fireEvent.changeText(
+      view.getByTestId("link-resource-url"),
+      "https://studio.example/etiquette",
+    );
+    const held = holdCall(api, "createCoachResource");
+    fireEvent.press(view.getByTestId("link-resource-save"));
+    await settleDelay(5);
+    expect(held.calls).toHaveLength(1);
+    const sheet = () => view.UNSAFE_getByType(LinkResourceSheetPresenter).props;
+    act(() => void sheet().onClose());
+    expect(sheet().visible).toBe(false);
+    fireEvent.press(view.getByTestId("resources-library-link"));
+    await held.release();
+    expect(sheet().visible).toBe(true);
   });
 });
 

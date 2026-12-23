@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { Alert } from "react-native";
 import { router } from "expo-router";
 import { useAdapters } from "@/ui/hooks/useAdapters";
+import { useLeaveAfterSave } from "@/ui/hooks/useLeaveAfterSave";
 import { useUserMode } from "@/state/user-mode";
 import { useAssignProgramSheet } from "@/state/assign-program-sheet";
 import {
@@ -155,6 +156,7 @@ export function ProgramEditorContainer({ programId }: { programId?: string }) {
     daysPerWeek <= 7 &&
     (durationMode === "ongoing" || durationWeeks >= 1);
 
+  const leaveAfterSave = useLeaveAfterSave();
   const onSave = useCallback(async () => {
     if (!canSave || saving) return;
     setSaving(true);
@@ -172,7 +174,8 @@ export function ProgramEditorContainer({ programId }: { programId?: string }) {
       setSaving(false);
       if (result.ok) {
         // Land on the new programme's editor so the coach can assign it.
-        router.replace(`/(app)/programs/${result.value.id}`);
+        const { id } = result.value;
+        leaveAfterSave(() => router.replace(`/(app)/programs/${id}`));
       } else {
         setSaveError(mapSaveError(result.error));
       }
@@ -199,6 +202,7 @@ export function ProgramEditorContainer({ programId }: { programId?: string }) {
     workouts,
     programId,
     applyDetail,
+    leaveAfterSave,
   ]);
 
   const onDelete = useCallback(async () => {
@@ -207,7 +211,7 @@ export function ProgramEditorContainer({ programId }: { programId?: string }) {
     const result = await api.deleteProgram(programId);
     setDeleting(false);
     if (result.ok) {
-      router.back();
+      leaveAfterSave(() => router.back());
       return;
     }
     if (result.error.programCode === "PROGRAM_HAS_LIVE_ASSIGNMENTS") {
@@ -218,7 +222,7 @@ export function ProgramEditorContainer({ programId }: { programId?: string }) {
       return;
     }
     Alert.alert("Error", "Couldn't delete the programme. Please try again.");
-  }, [api, programId, deleting]);
+  }, [api, programId, deleting, leaveAfterSave]);
 
   const onAssignClient = useCallback(() => {
     if (!programId) return;

@@ -3,6 +3,7 @@ import { useForm } from "react-hook-form";
 import * as Haptics from "expo-haptics";
 import { useFuelSheets } from "@/state/fuel-sheets";
 import { useAdapters } from "@/ui/hooks/useAdapters";
+import { useCloseAfterSave } from "@/ui/hooks/useCloseAfterSave";
 import { useLogEntry } from "@/ui/hooks/useLogEntry";
 import { useMealChoice } from "@/ui/hooks/useMealChoice";
 import { useNutritionAiGate } from "@/ui/hooks/useNutritionAiGate";
@@ -130,6 +131,7 @@ export function QuickLogSheetContainer() {
   const onClose = useCallback(() => {
     if (visible) close();
   }, [visible, close]);
+  const startSave = useCloseAfterSave(visible, close);
 
   const readLabel = useCallback(
     async (requestId: number) => {
@@ -195,6 +197,7 @@ export function QuickLogSheetContainer() {
 
   const onLog = useCallback(async () => {
     if (draft.kcal === null) return;
+    const save = startSave();
     void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
     await logEntry.mutate({
       ...choice.target,
@@ -208,7 +211,7 @@ export function QuickLogSheetContainer() {
       loggedAt: loggedAtNoonUtc(date),
     });
     notifyMutated();
-    close();
+    save.close();
   }, [
     draft,
     choice.target,
@@ -216,7 +219,7 @@ export function QuickLogSheetContainer() {
     logEntry,
     date,
     notifyMutated,
-    close,
+    startSave,
   ]);
 
   return (

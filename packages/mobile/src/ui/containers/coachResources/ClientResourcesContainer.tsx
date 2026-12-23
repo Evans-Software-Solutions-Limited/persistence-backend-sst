@@ -18,6 +18,7 @@ import {
   useCoachResourceLibrary,
 } from "@/ui/hooks/useCoachResources";
 import { useOnlineStatus } from "@/ui/hooks/useOnlineStatus";
+import { useCloseAfterSave } from "@/ui/hooks/useCloseAfterSave";
 import { AddResourcesSheetPresenter } from "@/ui/presenters/coachResources/AddResourcesSheetPresenter";
 import { ClientResourcesTabPresenter } from "@/ui/presenters/coachResources/ClientResourcesTabPresenter";
 import {
@@ -131,15 +132,17 @@ export function ClientResourcesContainer(p: {
     },
   });
 
+  const startSave = useCloseAfterSave(open, () => setOpen(false));
   const addSelected = useCallback(async () => {
     const picked = (library.data ?? []).filter((r) => selected.includes(r.id));
     if (picked.length === 0) return;
+    const save = startSave();
     setBusy(true);
     setSheetError(null);
     try {
       if (await share(picked)) {
-        setSelected([]);
-        setOpen(false);
+        if (save.isOpen()) setSelected([]);
+        save.close();
         setNotice(
           `Shared ${picked.length === 1 ? "1 resource" : `${picked.length} resources`} with ${firstName}.`,
         );
@@ -147,7 +150,7 @@ export function ClientResourcesContainer(p: {
     } finally {
       setBusy(false);
     }
-  }, [library.data, selected, share, firstName]);
+  }, [library.data, selected, share, firstName, startSave]);
 
   const onRow = useCallback(
     (row: ClientResource) => {

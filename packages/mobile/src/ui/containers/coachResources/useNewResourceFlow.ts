@@ -17,6 +17,7 @@ import {
   useResourceImagePicker,
   type PickedResourceImage,
 } from "@/ui/hooks/useResourceImagePicker";
+import { useCloseAfterSave } from "@/ui/hooks/useCloseAfterSave";
 
 function newRequestKey(): string {
   return `res-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
@@ -79,13 +80,15 @@ export function useNewResourceFlow(opts: {
     setError(null);
   }, []);
 
+  const startSave = useCloseAfterSave(sheet !== null, () => setSheet(null));
   const saveLink = linkForm.handleSubmit(async (values) => {
+    const save = startSave();
     setBusy(true);
     setError(null);
     try {
       const result = await actions.addLink(values);
       if (result.ok) {
-        setSheet(null);
+        save.close();
         onCreated(result.resource, result.queued);
         return;
       }
@@ -106,6 +109,7 @@ export function useNewResourceFlow(opts: {
 
   const saveName = nameForm.handleSubmit(async ({ title }) => {
     if (!picked) return;
+    const save = startSave();
     setBusy(true);
     setError(null);
     try {
@@ -116,9 +120,12 @@ export function useNewResourceFlow(opts: {
         ...(keys.current ? { keys: keys.current } : {}),
       });
       if (result.ok) {
-        setSheet(null);
-        setPicked(null);
-        keys.current = null;
+        // Closed and reopened since: the photo picked now is another one.
+        if (save.isOpen()) {
+          setPicked(null);
+          keys.current = null;
+        }
+        save.close();
         onCreated(result.resource, false);
         return;
       }

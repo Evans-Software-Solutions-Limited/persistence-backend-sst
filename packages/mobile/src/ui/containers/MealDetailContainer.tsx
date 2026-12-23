@@ -3,6 +3,7 @@ import { router } from "expo-router";
 import { useAdapters } from "@/ui/hooks/useAdapters";
 import { useAuth } from "@/ui/hooks/useAuth";
 import { isLocalMealId, useGetMeal } from "@/ui/hooks/useGetMeal";
+import { useLeaveAfterSave } from "@/ui/hooks/useLeaveAfterSave";
 import {
   mealIngredientRows,
   toMealItemRecipe,
@@ -72,10 +73,11 @@ export function MealDetailContainer({ id }: { id: string }) {
   }, [mealQuery]);
 
   const onCloseSheet = useCallback(() => setSheet(null), []);
+  const leaveAfterSave = useLeaveAfterSave();
   const onLogged = useCallback(() => {
     setSheet(null);
-    router.back();
-  }, []);
+    leaveAfterSave(() => router.back());
+  }, [leaveAfterSave]);
 
   return (
     <>
