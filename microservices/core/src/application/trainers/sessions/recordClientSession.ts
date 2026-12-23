@@ -1,3 +1,4 @@
+import { DEFAULT_LANGUAGE, type Language } from "@persistence/i18n";
 import { assertTrainerCanActForClient } from "../../relationships/assertTrainerCanActForClient";
 import { auditTrainerAction } from "../../relationships/auditTrainerAction";
 import {
@@ -15,6 +16,8 @@ export interface RecordClientSessionArgs {
   trainerId: string;
   clientId: string;
   payload: RecordSessionInput;
+  /** The coach's, for the exercise names in the answer. */
+  language?: Language;
 }
 
 export type RecordClientSessionResult =
@@ -56,6 +59,7 @@ export async function recordClientSessionOnBehalf({
   trainerId,
   clientId,
   payload,
+  language = DEFAULT_LANGUAGE,
 }: RecordClientSessionArgs): Promise<RecordClientSessionResult> {
   const verdict = await assertTrainerCanActForClient(trainerId, clientId);
   if (!verdict.allowed) {
@@ -72,7 +76,12 @@ export async function recordClientSessionOnBehalf({
     // PR detection — inside the tx, scoped to the CLIENT (the records are the
     // client's, not the coach's).
     (uid, sessionId, tx) =>
-      personalRecordsRepository.recordPRsForSession(uid, sessionId, tx),
+      personalRecordsRepository.recordPRsForSession(
+        uid,
+        sessionId,
+        tx,
+        language,
+      ),
     // Completed-only hook — link the session to the client's open
     // workout_assignments occurrence (adherence). Only wired when the session
     // references a workout template, exactly like the self handler.
@@ -117,6 +126,7 @@ export async function recordClientSessionOnBehalf({
         uid,
         sessionId,
         tx,
+        language,
       ),
   );
 

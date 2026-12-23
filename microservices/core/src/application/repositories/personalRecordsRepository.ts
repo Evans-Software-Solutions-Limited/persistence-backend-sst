@@ -8,6 +8,8 @@ import {
   workoutSessions,
   type PersonalRecord,
 } from "@persistence/db";
+import { DEFAULT_LANGUAGE, type Language } from "@persistence/i18n";
+import { exerciseName, withTranslations } from "./exerciseRepository";
 import { getDb } from "@persistence/db/client";
 
 /**
@@ -358,6 +360,7 @@ export class PersonalRecordsRepository {
     userId: string,
     sessionId: string,
     tx?: DbOrTx,
+    language: Language = DEFAULT_LANGUAGE,
   ): Promise<DetectedPersonalRecord[]> {
     // Use the caller-provided transaction handle when present (e.g.
     // SessionRepository.recordSession runs the bulk-record flow inside
@@ -606,10 +609,12 @@ export class PersonalRecordsRepository {
     if (detected.length === 0) return [];
 
     const detectedExerciseIds = [...new Set(detected.map((d) => d.exerciseId))];
-    const nameRows = await db
-      .select({ id: exercises.id, name: exercises.name })
-      .from(exercises)
-      .where(inArray(exercises.id, detectedExerciseIds));
+    const nameRows = await withTranslations(
+      db
+        .select({ id: exercises.id, name: exerciseName(language) })
+        .from(exercises),
+      language,
+    ).where(inArray(exercises.id, detectedExerciseIds));
     const nameById = new Map(nameRows.map((r) => [r.id, r.name]));
 
     return detected.map((d) => ({
@@ -672,6 +677,7 @@ export class PersonalRecordsRepository {
     userId: string,
     sessionId: string,
     tx?: DbOrTx,
+    language: Language = DEFAULT_LANGUAGE,
   ): Promise<DetectedPersonalRecord[]> {
     const db = tx ?? getDb();
 
@@ -783,10 +789,12 @@ export class PersonalRecordsRepository {
     if (detected.length === 0) return [];
 
     const detectedExerciseIds = [...new Set(detected.map((d) => d.exerciseId))];
-    const nameRows = await db
-      .select({ id: exercises.id, name: exercises.name })
-      .from(exercises)
-      .where(inArray(exercises.id, detectedExerciseIds));
+    const nameRows = await withTranslations(
+      db
+        .select({ id: exercises.id, name: exerciseName(language) })
+        .from(exercises),
+      language,
+    ).where(inArray(exercises.id, detectedExerciseIds));
     const nameById = new Map(nameRows.map((r) => [r.id, r.name]));
 
     return detected.map((d) => ({

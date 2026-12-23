@@ -195,9 +195,16 @@ describe("cloud numeric consent and host removal HTTP contracts", () => {
         })
       ).status,
     ).toBe(200);
-    expect(mocks.remove).toHaveBeenCalledWith(actor, id, owner, key, {
-      expectedRevision: 4,
-    });
+    expect(mocks.remove).toHaveBeenCalledWith(
+      actor,
+      id,
+      owner,
+      key,
+      {
+        expectedRevision: 4,
+      },
+      "en",
+    );
     expect(
       (
         await request(`${id}/participants/${owner}/remove`, "POST", {

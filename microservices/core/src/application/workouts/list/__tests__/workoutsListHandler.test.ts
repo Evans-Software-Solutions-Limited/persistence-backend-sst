@@ -128,6 +128,7 @@ describe("WorkoutsListHandler", () => {
         offset: 10,
         ownerLibraryOnly: false,
         includeLoadoutVariations: true,
+        language: "en",
       });
     });
 

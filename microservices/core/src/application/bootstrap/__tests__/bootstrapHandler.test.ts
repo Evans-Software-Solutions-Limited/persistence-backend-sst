@@ -76,6 +76,7 @@ describe("GET /users/me/bootstrap", () => {
       email: "e@x.y",
       sections: BOOTSTRAP_SECTIONS,
       ownerLibraryOnly: false,
+      language: "en",
     });
     for (const key of [
       "VolumeRepository",
