@@ -1,0 +1,403 @@
+{
+  "batch": "053",
+  "notes": [
+    {
+      "en": "balls of your feet",
+      "note": "In \"Clapping Push-Up\", \"ACFT Triple-clap Push-up\" and \"Holman Dynamo Push-Up\" the English lands on the balls of the feet, though the hands leave the floor. Translated as it is."
+    },
+    {
+      "en": "palms facing downwards",
+      "note": "\"Reverse-grip Hands-elevated Push-up\": the description says underhand grip, the instructions say palms down. Translated as it is."
+    },
+    {
+      "en": "decline / feet-elevated / foot-elevated",
+      "note": "Same movement four times. Decline = \"mit den Füßen auf einer Erhöhung\", feet-elevated = \"mit erhöhten Füßen\", Holman foot-elevated = \"mit Fußerhöhung\"."
+    },
+    {
+      "en": "incline push-up",
+      "note": "\"Schräger Liegestütz\"; hands-elevated stays \"mit erhöhten Händen\"."
+    },
+    {
+      "en": "close / close-grip / close-hands push-up",
+      "note": "\"Enger Liegestütz\", \"Liegestütz mit engem Griff\", \"Liegestütz mit eng gesetzten Händen\"."
+    },
+    {
+      "en": "jump-out",
+      "note": "Here the feet jump back into the push-up, so \"Sprung nach hinten\"."
+    },
+    {
+      "en": "mechanical dropset",
+      "note": "\"mechanischer Dropsatz\"."
+    },
+    {
+      "en": "diamond push-up",
+      "note": "Name \"Diamant-Liegestütz\"; the hand shape is \"Raute\" in the text. The description calls the exercise advanced, its level is intermediate."
+    },
+    {
+      "en": "wide-grip hands-elevated push-up",
+      "note": "The English keeps the elbows close to the body despite the wide hands. Translated as it is."
+    }
+  ],
+  "rows": [
+    {
+      "key": "ACFT Triple-clap Push-up",
+      "name": "ACFT Liegestütz mit dreifachem Klatschen",
+      "description": "Der ACFT Liegestütz mit dreifachem Klatschen ist eine explosive plyometrische Liegestütz-Variante, bei der du dich so kräftig vom Boden abdrückst, dass du vor der Landung dreimal in die Hände klatschen kannst. Die Übung entwickelt Schnellkraft und Kraft im Oberkörper und betont Brust, Trizeps, Schultern und Rumpfstabilität.",
+      "instructions": "Beginn in der Plank-Position, die Hände schulterbreit aufgesetzt. Senk den Körper, bis die Brust fast den Boden berührt, und drück dich dann explosiv so kräftig vom Boden ab, dass die Hände abheben. Klatsch vor der Landung dreimal in die Hände, der Rumpf bleibt angespannt und der Körper gerade. Lande weich auf den Fußballen und geh sofort zurück in die Plank-Position.",
+      "accessibility_modifications": null,
+      "source_hash": "40fbd4f736063b5b0166b82831ad8b2f3edd937f4bcfedace91901a1abe41f93",
+      "second_pass": true
+    },
+    {
+      "key": "Clapping Push-Up",
+      "name": "Liegestütz mit Klatschen",
+      "description": "Eine explosive Liegestütz-Variante mit dem eigenen Körpergewicht, bei der du dich so kräftig vom Boden abdrückst, dass du vor der Landung in die Hände klatschen kannst. Die Übung baut Schnellkraft, Kraft und Kondition im Oberkörper auf, und zwar in Brust, Trizeps und Schultern.",
+      "instructions": "Beginn in der Plank-Position, die Hände schulterbreit aufgesetzt. Senk den Körper, bis die Brust fast den Boden berührt, und drück dich dann explosiv vom Boden ab. Klatsch in die Hände, bevor du wieder in der Plank-Position landest. Lande weich auf den Fußballen und wiederhole die Bewegung sofort.",
+      "accessibility_modifications": null,
+      "source_hash": "9d39ce5c6752080f1369d6b90a9801c5c8b855e81cf2aeae540977f31474def7",
+      "second_pass": true
+    },
+    {
+      "key": "Holman Traveling Stair Climb Push-Up",
+      "name": "Holman Liegestütz mit Treppensteigen",
+      "description": "Eine dynamische Liegestütz-Variante, bei der du Liegestütze machst und dabei Hände und Füße über Stufen oder erhöhte Flächen hinauf- und hinunterbewegst. Sie fordert Rumpfstabilität, Kraft im Oberkörper und Koordination.",
+      "instructions": "Beginn in der Plank-Position, die Hände auf der untersten Stufe und die Füße auf dem Boden. Mach einen Liegestütz und senk den Körper, bis die Brust fast die Stufe berührt. Setz die Hände beim Hochdrücken auf die nächste Stufe und zieh einen Fuß zu ihnen nach, dann den anderen Fuß. Wechsle zwischen Stufen und Liegestützen. Halte dabei den Rumpf stabil und achte während der ganzen Übung auf eine saubere Ausführung.",
+      "accessibility_modifications": null,
+      "source_hash": "2c5074a363756b0bce732b1d78d2d917f04bb9ac78777d319fa55581bed9834f",
+      "second_pass": true
+    },
+    {
+      "key": "Clock Push-Up",
+      "name": "Uhr-Liegestütz",
+      "description": "Der Uhr-Liegestütz ist eine Variante des klassischen Liegestützes. Du machst einen Liegestütz und setzt die Hände zwischen den Wiederholungen jeweils einen Schritt auf einer gedachten Uhr weiter, bis du einen ganzen Kreis geschafft hast. Das fordert zusätzlich Ausdauer und Rumpfstabilität, während vor allem Brust, Trizeps und Schultern arbeiten.",
+      "instructions": "Beginn in der Plank-Position, die Hände unter den Schultern. Mach einen Liegestütz und senk den Körper, bis die Brust fast den Boden berührt. Setz die Hände nach jedem Liegestütz einen Schritt auf einer gedachten Uhr weiter, sodass sich deine Position dreht. Wiederhole das, bis der Kreis voll ist. Halte während der ganzen Übung den Rumpf stabil und achte auf eine saubere Ausführung.",
+      "accessibility_modifications": null,
+      "source_hash": "12f72a6a1baa8e06e3cc238939c3856f9ce3e4fe502acdd4a0e2941632982a8c",
+      "second_pass": true
+    },
+    {
+      "key": "Close Push-Up",
+      "name": "Enger Liegestütz",
+      "description": "Der enge Liegestütz ist eine Kraftübung für den Oberkörper, bei der die Hände enger stehen als beim normalen Liegestütz. Das betont den Trizeps stärker, Brust und Schultern arbeiten trotzdem mit.",
+      "instructions": "Beginn in der Plank-Position, die Hände enger als schulterbreit aufgesetzt. Setz die Hände direkt unter die Brust, die Finger zeigen nach vorn. Senk den Körper, bis die Brust fast den Boden berührt, die Ellenbogen bleiben nah am Körper. Drück dich zurück in die Ausgangsposition und spann dabei Brust und Trizeps an.",
+      "accessibility_modifications": null,
+      "source_hash": "570378baab90629ac18c82af5017331a0b83fdd4cdb7e5ffb11d52a29f13973a",
+      "second_pass": true
+    },
+    {
+      "key": "Bear Crawl Push-Up",
+      "name": "Bear-Crawl-Liegestütz",
+      "description": "Der Bear-Crawl-Liegestütz verbindet die gehaltene Bear-Crawl-Position mit einem Liegestütz. So entsteht eine intensive Ganzkörperbewegung, die Koordination, Schultern, Rumpf und Beine fordert und den Puls nach oben bringt. Du bist auf allen vieren, die Knie schweben knapp über dem Boden. Der Oberkörper bleibt fest angespannt, während du die Ellenbogen beugst, die Brust in Richtung Boden senkst und dich wieder hochdrückst. Die Hüfte bleibt dabei tief und stabil. Die Übung eignet sich als dynamisches Aufwärmen für den ganzen Körper oder als Teil eines Konditionszirkels mit dem eigenen Körpergewicht.",
+      "instructions": "Beginn auf allen vieren, die Knie schweben knapp über dem Boden. Halte den Oberkörper fest angespannt, die Hüfte bleibt tief und stabil. Beug die Ellenbogen und senk die Brust in Richtung Boden, dann drück dich zurück in die Ausgangsposition. Halte während der ganzen Übung den Rumpf angespannt und beweg dich kontrolliert.",
+      "accessibility_modifications": null,
+      "source_hash": "28b555c0c12da7c3abe3ecde8f944fb7083e3d93d18369063b4ec47182fb6e39",
+      "second_pass": true
+    },
+    {
+      "key": "Decline Push-Up",
+      "name": "Liegestütz mit den Füßen auf einer Erhöhung",
+      "description": "Eine Liegestütz-Variante, bei der die Füße erhöht auf einer stabilen Fläche stehen. Der Körper ist dadurch nach unten geneigt, was die obere Brust und die Schultern stärker betont. Die Plank-Position bleibt dabei fest.",
+      "instructions": "Beginn in der Plank-Position, die Hände schulterbreit aufgesetzt. Stell die Füße auf eine stabile Erhöhung, zum Beispiel eine Bank oder einen Step, sodass der Körper nach unten geneigt ist. Senk den Körper, bis die Brust fast den Boden berührt. Der Rumpf bleibt angespannt und der Körper in einer geraden Linie. Drück dich zurück in die Ausgangsposition und spann dabei Brust und Schultern an.",
+      "accessibility_modifications": null,
+      "source_hash": "479f359dec4bfbb97f22580aa42d645db8f53b4f0566dd4760446e8e6f6d3f73",
+      "second_pass": true
+    },
+    {
+      "key": "Diamond Push-Up",
+      "name": "Diamant-Liegestütz",
+      "description": "Der Diamant-Liegestütz ist eine fortgeschrittene Liegestütz-Variante, bei der die Hände eng unter der Brust stehen und Daumen und Zeigefinger eine Raute bilden. Diese Position belastet den Trizeps deutlich stärker, Brust und Schultern arbeiten trotzdem mit.",
+      "instructions": "Beginn in der Plank-Position, die Hände eng beieinander unter der Brust. Form mit Daumen und Zeigefingern eine Raute. Senk den Körper, bis die Brust fast den Boden berührt, die Ellenbogen bleiben nah am Körper. Drück dich zurück in die Ausgangsposition und spann dabei Brust und Trizeps an.",
+      "accessibility_modifications": null,
+      "source_hash": "8c0361290ce4726faa55e576c18e3944d79874d18ccedfc31d7c984d04acfb06",
+      "second_pass": true
+    },
+    {
+      "key": "Holman Foot-Up Diving Push-Up",
+      "name": "Holman Tauch-Liegestütz mit erhöhten Füßen",
+      "description": "Eine Liegestütz-Variante mit dem eigenen Körpergewicht, bei der die Füße erhöht stehen und der Körper nach vorn und unten taucht. Das erhöht die Belastung für Brust und Schultern, der Rumpf sorgt für Stabilität.",
+      "instructions": "Beginn in der Plank-Position, die Füße stehen erhöht. Senk den Körper, indem du nach vorn und unten tauchst. Der Rumpf bleibt dabei angespannt und sorgt für Stabilität. Lass die Brust auf dem Weg nach unten fast den Boden berühren und drück dich dann zurück in die Ausgangsposition. Beweg dich während der ganzen Übung kontrolliert.",
+      "accessibility_modifications": null,
+      "source_hash": "b4ad53135aaf841e58890d4069eb9b5af3564d013c8fa943d1894f9d2ee308df",
+      "second_pass": true
+    },
+    {
+      "key": "Holman Left Hip Drop Push-Up",
+      "name": "Holman Liegestütz mit Hüftabsenken links",
+      "description": "Beginn im hohen Plank, die Hände unter den Schultern und die Füße etwas weiter als hüftbreit. Dreh dich beim Absenken in den Liegestütz leicht und lass die linke Hüfte in Richtung Boden sinken, der Rumpf bleibt angespannt. Drück dich zurück in die Ausgangsposition und bring die Hüfte wieder in die neutrale Stellung. Mach weitere Wiederholungen. Halte dabei eine gerade Linie vom Kopf bis zu den Fersen und dreh die Hüfte kontrolliert.",
+      "instructions": "Beginn im hohen Plank, die Hände unter den Schultern und die Füße etwas weiter als hüftbreit. Senk dich in den Liegestütz und dreh dich dabei leicht, sodass die linke Hüfte in Richtung Boden sinkt. Der Rumpf bleibt angespannt. Drück dich zurück in die Ausgangsposition und bring die Hüfte wieder in die neutrale Stellung. Halte während der ganzen Bewegung eine gerade Linie vom Kopf bis zu den Fersen.",
+      "accessibility_modifications": null,
+      "source_hash": "f5842d0eb2a842c81733c13339bb6913aa114a6277abeb602cc1d7bfd8042d02",
+      "second_pass": true
+    },
+    {
+      "key": "Single-dumbbell Push-up",
+      "name": "Liegestütz auf einer Kurzhantel",
+      "description": "Der Liegestütz auf einer Kurzhantel ist eine mittelschwere Liegestütz-Variante, bei der beide Hände auf den Enden einer Kurzhantel balancieren. Durch die erhöhte und engere Handposition wird die Übung instabiler und der Bewegungsumfang größer. Brust, Schultern, Trizeps und Rumpf müssen dadurch härter arbeiten, was Kraft und Muskelaufbau fördert.",
+      "instructions": "Leg eine Kurzhantel auf den Boden und setz die Hände auf ihre beiden Enden. Senk den Körper, bis die Brust fast die Kurzhantel berührt. Der Rumpf bleibt angespannt und der Körper in einer geraden Linie. Drück dich zurück in die Ausgangsposition, streck die Arme ganz und spann Brust und Schultern an. Beweg dich kontrolliert und konzentriert, damit du im Gleichgewicht bleibst und die Übung sauber ausführst.",
+      "accessibility_modifications": null,
+      "source_hash": "90e471ea6977d9583a731ac979b1c75d0e510553e681f551aa5d225d72b820a5",
+      "second_pass": true
+    },
+    {
+      "key": "Holman Dynamo Push-Up",
+      "name": "Holman Dynamo-Liegestütz",
+      "description": "Eine dynamische Liegestütz-Variante, die explosive Druckkraft und die Aktivierung der Brust betont. Zugleich fordert die Übung Rumpfstabilität und Schulterkontrolle.",
+      "instructions": "Beginn in der Plank-Position, die Hände schulterbreit aufgesetzt. Senk den Körper, bis die Brust fast den Boden berührt. Der Rumpf bleibt angespannt, die Schultern bleiben stabil. Drück dich explosiv zurück in die Ausgangsposition, streck die Arme ganz und aktivier die Brustmuskeln. Lande weich auf den Fußballen und wiederhole die Bewegung sofort.",
+      "accessibility_modifications": null,
+      "source_hash": "d42bfbadf176127244f52c7b04a7fb56c6215755bad7915c4735669977321619",
+      "second_pass": true
+    },
+    {
+      "key": "Holman Plate Dynamo Push-Up",
+      "name": "Holman Dynamo-Liegestütz auf Hantelscheiben",
+      "description": "Eine dynamische Liegestütz-Variante, bei der die Hände erhöht oder instabil auf Hantelscheiben stehen. Das steigert die Aktivierung der Brust, die Schulterstabilität und den Einsatz des Rumpfs. Im Mittelpunkt stehen kontrolliertes Absenken und kraftvolles Hochdrücken in einer festen Plank-Position.",
+      "instructions": "Beginn in der Plank-Position, die Hände auf Hantelscheiben oder instabilen Unterlagen. Beug die Ellenbogen und senk den Körper. Der Rumpf bleibt angespannt und der Körper in einer geraden Linie. Drück dich zurück in die Ausgangsposition, streck die Arme und halte die Bewegung durchgehend unter Kontrolle. Die Schultern bleiben während der ganzen Übung stabil und die Brust aktiviert.",
+      "accessibility_modifications": null,
+      "source_hash": "70ce31692b1195280dc44e4782bbb9a0ff307d7588f6ccb35a8695b653b9cd0f",
+      "second_pass": true
+    },
+    {
+      "key": "Feet-Elevated Push-Up",
+      "name": "Liegestütz mit erhöhten Füßen",
+      "description": "Der Liegestütz mit erhöhten Füßen ist eine Variante mit dem eigenen Körpergewicht, bei der die Füße auf einer stabilen Erhöhung stehen und der Körper nach unten geneigt ist. Das macht die Übung schwerer als den normalen Liegestütz und verlagert mehr Arbeit auf die Schultern. Brust und Trizeps werden weiterhin stark gefordert.",
+      "instructions": "Setz die Hände schulterbreit auf den Boden. Stell die Füße auf eine stabile Erhöhung, zum Beispiel eine Bank oder einen Step. Senk den Körper, bis die Brust fast den Boden berührt, und drück dich dann zurück in die Ausgangsposition. Während der ganzen Bewegung bleibt der Rumpf angespannt und der Körper in einer geraden Linie.",
+      "accessibility_modifications": null,
+      "source_hash": "537f61f9e317d2078c12df88a6985cb04cca580811e0a3c2ba8715aa541c7e8a",
+      "second_pass": true
+    },
+    {
+      "key": "Holman Feet-Elevated Push-Up",
+      "name": "Holman Liegestütz mit erhöhten Füßen",
+      "description": "Eine Liegestütz-Variante, bei der die Füße erhöht auf einer stabilen Fläche stehen. Das erhöht den Widerstand für den Oberkörper und betont die obere Brust und die Schultern. Der Rumpf sorgt für Stabilität.",
+      "instructions": "Beginn in der Plank-Position, die Hände schulterbreit aufgesetzt. Stell die Füße auf eine stabile Erhöhung, zum Beispiel eine Bank oder einen Step. Senk den Körper, bis die Brust fast den Boden berührt, drück dich dann zurück in die Ausgangsposition und spann dabei Brust und Schultern an. Halte während der ganzen Bewegung den Rumpf angespannt, damit du stabil bleibst.",
+      "accessibility_modifications": null,
+      "source_hash": "ffb0f0ef298c5aa425c4a5181696b6765b381b63f266c86d6497950abecc98f5",
+      "second_pass": true
+    },
+    {
+      "key": "Holman Foot-Elevated Push-Up",
+      "name": "Holman Liegestütz mit Fußerhöhung",
+      "description": "Eine Liegestütz-Variante, bei der die Füße erhöht auf einer stabilen Fläche stehen. Das erhöht den Widerstand für die obere Brust und die Schultern. Der Rumpf sorgt für Stabilität.",
+      "instructions": "Beginn in der Plank-Position, die Füße stehen auf einer stabilen Erhöhung. Setz die Hände schulterbreit auf den Boden und spann den Rumpf an, damit du stabil bleibst. Senk den Körper, bis die Brust fast den Boden berührt, und drück dich dann zurück in die Ausgangsposition. Beweg dich während der ganzen Übung kontrolliert und konzentriert.",
+      "accessibility_modifications": null,
+      "source_hash": "e0c64a67ad20f57a930485cbd6bc99258cc5d8b0f1fb87b707b9527c888ec6d8",
+      "second_pass": true
+    },
+    {
+      "key": "Hands-Elevated Push-Up",
+      "name": "Liegestütz mit erhöhten Händen",
+      "description": "Der Liegestütz mit erhöhten Händen ist eine einsteigerfreundliche Variante, bei der die Hände auf einer Bank oder einer anderen stabilen Erhöhung stehen. Das verringert die Last im Vergleich zum Liegestütz auf dem Boden und verlagert mehr Arbeit auf den Trizeps. Brust und Schultern werden trotzdem trainiert. Du kannst die Übung als leichtere Alternative zum normalen Liegestütz nutzen oder als mechanischen Dropsatz, wenn du bei Liegestützen auf dem Boden das Muskelversagen erreicht hast.",
+      "instructions": "Setz die Hände auf eine stabile Erhöhung, zum Beispiel eine Bank. Bring den Körper vom Kopf bis zu den Fersen in eine gerade Linie und spann den Rumpf an. Senk den Körper, bis die Brust fast die Fläche berührt, und drück dich dann zurück in die Ausgangsposition. Beweg dich während der ganzen Übung langsam und kontrolliert.",
+      "accessibility_modifications": null,
+      "source_hash": "69cd11f0b67d175774e59387e7e52573995033734d17280e5a3a0054f928931e",
+      "second_pass": true
+    },
+    {
+      "key": "Close-Grip Hands-Elevated Push-Up",
+      "name": "Liegestütz mit engem Griff und erhöhten Händen",
+      "description": "Eine Liegestütz-Variante, bei der die Hände eng beieinander auf einer Erhöhung wie einer Bank oder Box stehen. Durch die erhöhten Hände ist die Übung insgesamt leichter als enge Liegestütze auf dem Boden. Zugleich wird der Trizeps stärker betont, Brust und Schultern arbeiten weiterhin mit. Häufig wird die Übung als leichtere Vorstufe zum normalen Liegestütz oder als mechanischer Dropsatz nach Varianten auf dem Boden eingesetzt.",
+      "instructions": "Setz die Hände eng beieinander auf eine Erhöhung, zum Beispiel eine Bank oder Box. Bring den Körper vom Kopf bis zu den Fersen in eine gerade Linie und spann den Rumpf an. Senk den Körper, bis die Brust fast die Fläche berührt, die Ellenbogen bleiben nah am Körper. Drück dich zurück in die Ausgangsposition und streck die Arme ganz.",
+      "accessibility_modifications": null,
+      "source_hash": "e2c8085d0bbbb244e68db792acaa87f658175812a13a638ea7746a4ca3c82999",
+      "second_pass": true
+    },
+    {
+      "key": "Reverse-grip Hands-elevated Push-up",
+      "name": "Liegestütz im Untergriff mit erhöhten Händen",
+      "description": "Eine einsteigerfreundliche Liegestütz-Variante, bei der die Hände im Untergriff auf einer Erhöhung liegen. Durch die erhöhten Hände ist die Last geringer als beim Liegestütz auf dem Boden. Das macht die Übung zu einer nützlichen leichteren Vorstufe, die trotzdem Brust, Trizeps und Schultern trainiert. Häufig wird die Übung an der Stange einer Multipresse oder auf einer stabilen Erhöhung ausgeführt. Damit sind auch mechanische Dropsätze möglich, bei denen du die Stange mit zunehmender Ermüdung höher stellst.",
+      "instructions": "Setz die Hände auf eine Erhöhung, die Handflächen zeigen nach unten. Bring den Körper vom Kopf bis zu den Fersen in eine gerade Linie und spann den Rumpf an, damit du stabil bleibst. Senk den Körper, bis die Brust fast die Fläche berührt, und drück dich dann zurück in die Ausgangsposition. Beweg dich während der ganzen Übung kontrolliert und gleichmäßig.",
+      "accessibility_modifications": null,
+      "source_hash": "28d4a261ef115b10b55f64cc800249f16cc0d77c2aa4e9efd8bd2609cf702b94",
+      "second_pass": true
+    },
+    {
+      "key": "Wide-Grip Hands-Elevated Push-Up",
+      "name": "Liegestütz mit weitem Griff und erhöhten Händen",
+      "description": "Eine Liegestütz-Variante, bei der die Hände weiter als schulterbreit auf einer Erhöhung stehen. Dadurch ist die Bewegung leichter als weite Liegestütze auf dem Boden, und die Brust wird betont. Ideal für Einsteiger, die Druckkraft aufbauen wollen, oder als mechanischer Dropsatz nach normalen Liegestützen.",
+      "instructions": "Setz die Hände weiter als schulterbreit auf eine Erhöhung, zum Beispiel eine Bank oder einen Step. Senk den Körper, bis die Brust fast die Fläche berührt, die Ellenbogen bleiben nah am Körper. Drück dich zurück in die Ausgangsposition und streck die Arme ganz. Während der ganzen Bewegung bleibt der Rumpf angespannt und der Körper in einer geraden Linie.",
+      "accessibility_modifications": null,
+      "source_hash": "933854aacc24b37d882c7f03a5f1a8d5948e851039212d7f3db4c694516f8155",
+      "second_pass": true
+    },
+    {
+      "key": "Decline Explosive Push-Up",
+      "name": "Explosiver Liegestütz mit erhöhten Füßen",
+      "description": "Eine plyometrische Liegestütz-Variante mit erhöhten Füßen, die die obere Brust und die Schultern betont und zugleich explosive Druckkraft entwickelt.",
+      "instructions": "Beginn in der Liegestützposition, die Füße stehen auf einer Erhöhung. Setz die Hände schulterbreit auf und spann den Rumpf an. Senk den Körper zum Boden und drück dich dann explosiv hoch. Streck dabei die Arme ganz und heb die Hände kurz vom Boden ab. Lande weich auf den Handballen, um die Bewegung zu kontrollieren, und wiederhole die Übung.",
+      "accessibility_modifications": null,
+      "source_hash": "aa39b79c7ce0170515a3ea16dfe4f39196cdda4cac1999e8380b730b44693aa1",
+      "second_pass": true
+    },
+    {
+      "key": "Frog Push-Up",
+      "name": "Frosch-Liegestütz",
+      "description": "Der Frosch-Liegestütz ist eine fortgeschrittene Liegestütz-Variante mit gebeugten Beinen und angehobener Hüfte. Dadurch werden Trizeps und Schultern stärker betont, und der Rumpf muss kräftig stabilisieren.",
+      "instructions": "Beginn in der Plank-Position, die Hände schulterbreit aufgesetzt. Beug die Beine und heb die Hüfte an, die Knie bleiben nah an der Brust. Senk den Körper, bis die Brust fast den Boden berührt, und drück dich dann zurück in die Ausgangsposition. Halte während der ganzen Bewegung den Rumpf angespannt.",
+      "accessibility_modifications": null,
+      "source_hash": "5666709b5126414598088b29d100934a75fcdb0637e7fb0e8c7ba3be093a24ad",
+      "second_pass": true
+    },
+    {
+      "key": "Holman Froggy Push-Up",
+      "name": "Holman Frosch-Liegestütz",
+      "description": "Eine Liegestütz-Variante mit Schwerpunkt auf dem Rumpf, die du aus einer froschähnlichen Position mit tiefer Hüfte und weit geöffneten Knien ausführst. Die Übung betont die Bauchmuskeln. Brust, Schultern und Trizeps arbeiten mit und entwickeln Druckkraft und Stabilität.",
+      "instructions": "Beginn in einer froschähnlichen Position mit tiefer Hüfte und weit geöffneten Knien. Setz die Hände unter den Schultern auf den Boden, die Finger zeigen nach vorn. Senk den Körper, bis die Brust fast den Boden berührt. Der Rumpf bleibt angespannt und die Hüfte stabil. Drück dich zurück in die Ausgangsposition und spann dabei Brust und Schultern an.",
+      "accessibility_modifications": null,
+      "source_hash": "2b890635020f43d4800b39ee3fb028b1d6716d55b42421bdec1172b7a0d0d12b",
+      "second_pass": true
+    },
+    {
+      "key": "Holman Bear Crawl to Froggy Push-Up",
+      "name": "Holman Bear Crawl zum Frosch-Liegestütz",
+      "description": "Du beginnst in der Bear-Crawl-Position auf Händen und Zehen, die Knie sind unter der Hüfte gebeugt. Kriech ein paar Schritte vorwärts, der Rücken bleibt flach und der Rumpf angespannt. Spring oder steig danach mit den Füßen neben die Außenseiten der Hände in einen weiten „Frosch“-Stand und mach einen Liegestütz, die Ellenbogen etwa im 45-Grad-Winkel. Geh zurück in die Bear-Crawl-Position und wiederhole den Ablauf über die gewünschte Strecke oder Wiederholungszahl.",
+      "instructions": "Beginn in der Bear-Crawl-Position auf Händen und Zehen, die Knie sind unter der Hüfte gebeugt. Kriech ein paar Schritte vorwärts, der Rücken bleibt flach und der Rumpf angespannt. Spring oder steig mit den Füßen neben die Außenseiten der Hände in einen weiten Stand und mach einen Liegestütz, die Ellenbogen im 45-Grad-Winkel. Geh zurück in die Bear-Crawl-Position und wiederhole den Ablauf.",
+      "accessibility_modifications": null,
+      "source_hash": "20cc2b75cf9b6a853177dc8f42a31ca994ec6b4a2457d8c1fcd74b5525eb5409",
+      "second_pass": true
+    },
+    {
+      "key": "Holman Alternating Crab Flip to Froggy Push-Up",
+      "name": "Holman Crab Flip zum Frosch-Liegestütz im Wechsel",
+      "description": "Drück aus der Crab-Position die Hüfte nach oben und dreh den Körper in die Frosch-Liegestützposition. Mach dann einen Liegestütz und dreh dich zurück in die Crab-Position. Wechsle bei jeder Wiederholung die Seite. Diese dynamische Bewegung fordert Rumpfstabilität, Schulterkraft und die Koordination des ganzen Körpers.",
+      "instructions": "Beginn in der Crab-Position, Hände und Füße sind auf dem Boden. Drück die Hüfte nach oben und dreh den Körper in die Frosch-Liegestützposition, du landest auf Händen und Zehen. Mach einen Liegestütz und dreh dich dann zurück in die Crab-Position. Wechsle bei jeder Wiederholung die Seite. Beweg dich kontrolliert und spann während der ganzen Übung den Rumpf an, damit du stabil bleibst.",
+      "accessibility_modifications": null,
+      "source_hash": "ff9612f1b7cceb841ab6f4b92772cc945ff70fff77987a8ba4767b97d1b577d2",
+      "second_pass": true
+    },
+    {
+      "key": "Close-Grip Push-Up",
+      "name": "Liegestütz mit engem Griff",
+      "description": "Der Liegestütz mit engem Griff ist eine Übung für den Oberkörper mit dem eigenen Körpergewicht, die den Trizeps betont und zugleich Brust und Schultern trainiert. Die Hände stehen eng beieinander unter der Brust, und die Ellenbogen bleiben beim Absenken und Hochdrücken nah am Körper.",
+      "instructions": "Beginn in der Plank-Position, die Hände eng beieinander unter der Brust. Senk den Körper, bis die Brust fast den Boden berührt, die Ellenbogen bleiben nah am Körper. Drück dich zurück in die Ausgangsposition und streck die Arme ganz. Während der ganzen Bewegung bleibt der Rumpf angespannt und der Körper gerade.",
+      "accessibility_modifications": null,
+      "source_hash": "915d19af18f14ec04919e12b8ffedbe8006a933845890e9c08be6f9596bd699d",
+      "second_pass": true
+    },
+    {
+      "key": "30 Arms BFR Close-Grip Push-Up",
+      "name": "30 Arms BFR-Liegestütz mit engem Griff",
+      "description": "Eine enge Liegestütz-Variante, die den Trizeps betont. Üblicherweise trägst du dabei BFR-Bänder (Blood Flow Restriction, Einschränkung des Blutflusses) an den Oberarmen, um den Trainingsreiz bei geringerer Last zu erhöhen. Halte die Hände eng unter den Schultern und die Ellenbogen nah am Körper und senk die Brust in Richtung Boden, bevor du dich wieder hochdrückst.",
+      "instructions": null,
+      "accessibility_modifications": null,
+      "source_hash": "83fd9a23302d28fbe00ed4b874a0fc4dbf52ba1e60518f8e7b426cded13d5357",
+      "second_pass": true
+    },
+    {
+      "key": "Close-Hands Push-Up",
+      "name": "Liegestütz mit eng gesetzten Händen",
+      "description": "Eine Liegestütz-Variante mit dem eigenen Körpergewicht, bei der die Hände eng beieinander unter der Brust stehen. Die Übung betont den Trizeps, Brust und Schultern arbeiten trotzdem mit.",
+      "instructions": "Beginn in der Plank-Position, die Hände enger als schulterbreit aufgesetzt. Setz die Hände direkt unter die Brust, die Finger zeigen nach vorn. Senk den Körper, bis die Brust fast den Boden berührt, die Ellenbogen bleiben nah am Körper. Drück dich zurück in die Ausgangsposition und streck die Arme ganz.",
+      "accessibility_modifications": null,
+      "source_hash": "0fc326a95cc77ab10f53edffaba4f96d86cc7900adcdeb4d775240e99e28c9a6",
+      "second_pass": true
+    },
+    {
+      "key": "Handstand Push-Up",
+      "name": "Handstand-Liegestütz",
+      "description": "Der Handstand-Liegestütz ist eine fortgeschrittene Druckübung mit dem eigenen Körpergewicht, die vor allem die Schultern trainiert. Trizeps, obere Brust und Rumpf helfen mit und stabilisieren dich in der Kopfüber-Position.",
+      "instructions": "Beginn im Handstand an einer Wand, die dir Halt gibt. Schwing dich in den Handstand, die Hände stehen schulterbreit und die Finger zeigen nach vorn. Senk den Körper, bis der Scheitel fast den Boden berührt, und drück dich dann zurück in die Ausgangsposition. Während der ganzen Übung bleibt der Rumpf angespannt und der Körper gerade.",
+      "accessibility_modifications": null,
+      "source_hash": "93b24fad2d98b7120919ea3c7ccdf5d8b6b97b73270bd18a43ca42cd5823f628",
+      "second_pass": true
+    },
+    {
+      "key": "Holman Push-Up",
+      "name": "Holman Liegestütz",
+      "description": "Der Holman Liegestütz ist eine Liegestütz-Variante, die die Kraft von Brust und Trizeps betont und zugleich die Rumpfstabilität fordert. Senk aus dem hohen Plank, die Hände etwas weiter als schulterbreit, die Brust in Richtung Boden, indem du die Ellenbogen beugst. Der Körper bleibt vom Kopf bis zu den Fersen in einer geraden Linie. Drück dich dann kontrolliert zurück in die Ausgangsposition.",
+      "instructions": "Beginn im hohen Plank, die Hände etwas weiter als schulterbreit aufgesetzt. Beug die Ellenbogen und senk die Brust in Richtung Boden, der Körper bleibt in einer geraden Linie. Drück dich kontrolliert zurück in die Ausgangsposition, ohne ins Hohlkreuz zu gehen oder den Rücken durchhängen zu lassen. Halte während der ganzen Bewegung den Rumpf angespannt.",
+      "accessibility_modifications": null,
+      "source_hash": "42ba677cb7495612c0387abeca49d3b3718f8cf95145210a2e0104ca2fd7c4d4",
+      "second_pass": true
+    },
+    {
+      "key": "Incline Push-Up",
+      "name": "Schräger Liegestütz",
+      "description": "Der schräge Liegestütz ist eine Variante mit erhöhten Händen, bei der der Körper schräg zum Boden steht. Das verringert die Last im Vergleich zum normalen Liegestütz, Brust, Schultern und Trizeps werden trotzdem trainiert.",
+      "instructions": "Setz die Hände auf eine Erhöhung, zum Beispiel eine Bank oder eine Treppe. Bring den Körper vom Kopf bis zu den Fersen in eine gerade Linie, die Hände stehen schulterbreit. Senk den Körper, bis die Brust fast die Fläche berührt, und drück dich dann zurück in die Ausgangsposition. Halte während der ganzen Übung den Rumpf angespannt und beweg dich kontrolliert.",
+      "accessibility_modifications": null,
+      "source_hash": "fe0ea1494258982f967dfdee2595398ac39be9ce5f88a3cf46954796e979024e",
+      "second_pass": true
+    },
+    {
+      "key": "Judo Push-Up",
+      "name": "Judo-Liegestütz",
+      "description": "Der Judo-Liegestütz ist eine dynamische Liegestütz-Variante, die Elemente des herabschauenden und des heraufschauenden Hundes verbindet. Das fordert Schultern und Brust stärker und verbessert zugleich die Beweglichkeit von Hüfte und Wirbelsäule. Die Übung passt in ein dynamisches Aufwärmen, in eine Einheit mit Schwerpunkt Beweglichkeit oder in ein Krafttraining mit dem eigenen Körpergewicht.",
+      "instructions": "Beginn in der Plank-Position, die Hände schulterbreit aufgesetzt. Senk den Körper, bis die Brust fast den Boden berührt, drück dich dann wieder hoch und heb die Hüfte in den herabschauenden Hund. Schwing von dort die Beine schnell nach vorn und lande in der Hocke. Setz dann die Hände auf den Boden und wiederhole den Ablauf. Halte während der ganzen Übung den Rumpf angespannt und die Bewegungen fließend.",
+      "accessibility_modifications": null,
+      "source_hash": "7be6160ff6f08049debbd67b8b5fc465c2fd5f3ad11a9be6e01671657ce55a82",
+      "second_pass": true
+    },
+    {
+      "key": "Smith Machine Push-Up",
+      "name": "Liegestütz an der Multipresse",
+      "description": "Der Liegestütz an der Multipresse ist eine Druckübung mit dem eigenen Körpergewicht, bei der die Hände auf der Stange einer Multipresse liegen. Über die Höhe der Stange machst du die Bewegung leichter oder schwerer. Das ermöglicht eine progressive Steigerung der Belastung und mechanische Dropsätze, während du Brust, Schultern und Trizeps kontrolliert trainierst.",
+      "instructions": "Stell dich in eine Multipresse, die Stange ist auf Brusthöhe. Setz die Hände etwas weiter als schulterbreit auf die Stange. Senk den Körper, bis die Brust fast die Stange berührt, und drück dich dann zurück in die Ausgangsposition. Während der ganzen Bewegung bleibt der Rumpf angespannt und der Körper in einer geraden Linie.",
+      "accessibility_modifications": null,
+      "source_hash": "d08ee6b9ef88576d2ef8a67bbba3817964e292a225c332e6b16a3f5ce7a24ba3",
+      "second_pass": true
+    },
+    {
+      "key": "Holman Narrow Push-Up",
+      "name": "Holman Enger Liegestütz",
+      "description": "Eine Liegestütz-Variante mit engen Händen, die Brust und Trizeps betont. Die Hände stehen enger als schulterbreit, und der Körper bleibt vom Kopf bis zu den Fersen in einer geraden Linie.",
+      "instructions": "Beginn in der Plank-Position, die Hände enger als schulterbreit aufgesetzt. Setz die Hände direkt unter die Brust und spann den Rumpf an, damit der Körper vom Kopf bis zu den Fersen eine gerade Linie hält. Senk den Körper, bis die Brust fast den Boden berührt, und drück dich dann zurück in die Ausgangsposition. Die Ellenbogen bleiben während der ganzen Bewegung nah am Körper.",
+      "accessibility_modifications": null,
+      "source_hash": "b6701d12d943eeb6bfac213abe7a389c1d939b9e100e222e5e28d510b473325b",
+      "second_pass": true
+    },
+    {
+      "key": "Holman Plate In-and-Out Push-Up",
+      "name": "Holman Rein-Raus-Liegestütz auf Gleitscheiben",
+      "description": "Eine Liegestütz-Variante, bei der die Hände auf Gleitscheiben oder ähnlichen Hilfsmitteln nach innen und außen gleiten. Das fordert den Rumpf und die Schulterstabilität stärker, während du eine feste Plank-Position hältst.",
+      "instructions": "Beginn in der Plank-Position, die Hände auf Gleitscheiben. Setz die Hände schulterbreit auf und spann den Rumpf an. Senk den Körper, bis die Brust fast den Boden berührt, und lass die Hände dann nach innen gleiten, während du dich zurück in die Ausgangsposition drückst. Lass die Hände bei den Wiederholungen im Wechsel nach außen und nach innen gleiten und halte durchgehend eine feste Plank-Position.",
+      "accessibility_modifications": null,
+      "source_hash": "4ea2e5be202750facc23c0f68d4c0d82cc270e06fef6e050f4eff4dccd0e4584",
+      "second_pass": true
+    },
+    {
+      "key": "Holman Jump-Out Push-Up",
+      "name": "Holman Liegestütz mit Sprung nach hinten",
+      "description": "Geh aus dem Stand in die Hocke, setz die Hände auf den Boden und spring dann mit den Füßen nach hinten in die Liegestützposition. Mach einen Liegestütz, spring mit den Füßen wieder zu den Händen und spring explosiv nach oben in den Stand. Diese dynamische Bewegung verbindet einen Liegestütz mit einem Sprung der Füße nach hinten und fordert Kraft und Schnellkraft von Ober- und Unterkörper.",
+      "instructions": "Stell dich schulterbreit hin. Geh in die Hocke, setz die Hände auf den Boden und spring dann mit den Füßen nach hinten in die Liegestützposition. Mach einen Liegestütz, spring mit den Füßen nach vorn und spring explosiv nach oben in den Stand. Lande zum Abschluss der Bewegung weich auf den Fußballen.",
+      "accessibility_modifications": null,
+      "source_hash": "af644204e176f382828e4671cdf486238984b08de83b0ec1f8be170f778d8411",
+      "second_pass": true
+    },
+    {
+      "key": "Cross-over Push-up",
+      "name": "Crossover-Liegestütz",
+      "description": "Eine Liegestütz-Variante, bei der die Hände auf dem Boden stehen und neben dir eine kleine Box oder ein Step liegt. Nach jedem Liegestütz steigst du mit einer Hand und dem gegenüberliegenden Fuß über die Box, um seitlich zu wechseln, und machst den nächsten Liegestütz auf der anderen Seite. Das fordert die Rumpfstabilität stärker, die Wirbelsäule bleibt dabei neutral. Du kannst die Übung auf Zeit oder auf Wiederholungen machen.",
+      "instructions": "Beginn in der Liegestützposition, eine Hand ist nah an einer kleinen Box oder einem Step. Mach einen Liegestütz, der Rumpf bleibt angespannt und die Wirbelsäule neutral. Steig mit einer Hand und dem gegenüberliegenden Fuß über die Box auf die andere Seite. Wiederhole den Liegestütz auf der neuen Seite und wechsle bei jeder Wiederholung die Seite.",
+      "accessibility_modifications": null,
+      "source_hash": "e6a1d79d40bf063f2b8d3751ff0c39c4d03c40f9fafb07dee323648109a676fa",
+      "second_pass": true
+    },
+    {
+      "key": "Taylor Roll-Over Push-Up",
+      "name": "Taylor Liegestütz mit Rolle zur Seite",
+      "description": "Eine dynamische Liegestütz-Variante, bei der du einen normalen Liegestütz machst und dich dann zur anderen Seite in eine neue Liegestützposition rollst. Die Übung fordert Brustkraft, Rumpfstabilität und Koordination.",
+      "instructions": "Beginn in der normalen Liegestützposition, die Hände schulterbreit aufgesetzt. Senk den Körper, bis die Brust fast den Boden berührt, und drück dich dann zurück in die Ausgangsposition. Roll den Körper zu einer Seite, setz Hände und Füße in einer neuen Liegestützposition auf und senk den Körper sofort in den nächsten Liegestütz. Wiederhole die Übung auf der anderen Seite, indem du in die Gegenrichtung rollst.",
+      "accessibility_modifications": null,
+      "source_hash": "f29096c06afe16614b5b94c1dc6fa6b355c11ff1ae0786a732427fce6e2128ac",
+      "second_pass": true
+    },
+    {
+      "key": "Holman Hand-Elevated Walk-Over Push-Up",
+      "name": "Holman Liegestütz mit Handwechsel über die Erhöhung",
+      "description": "Beginn im hohen Plank, eine Hand steht erhöht auf einem niedrigen Step oder einer Box, die andere auf dem Boden. Der Körper bildet vom Kopf bis zu den Fersen eine gerade Linie. Mach einen Liegestütz und senk die Brust in Richtung Boden, der Rumpf bleibt angespannt und die Ellenbogen sind etwa im 45-Grad-Winkel. Drück dich wieder hoch, setz dann die untere Hand auf die Erhöhung und die andere Hand hinunter auf den Boden. So „wandern“ die Hände über die Erhöhung. Wechsle bei jedem Liegestütz die Seite und halte durchgehend die Bauchmuskeln fest angespannt und die Wirbelsäule neutral.",
+      "instructions": "Beginn im hohen Plank, eine Hand auf einem niedrigen Step oder einer Box und die andere auf dem Boden. Der Körper ist vom Kopf bis zu den Fersen gerade. Senk die Brust in Richtung Boden, der Rumpf bleibt angespannt und die Ellenbogen sind im 45-Grad-Winkel, und drück dich dann wieder hoch. Setz die untere Hand auf die Erhöhung und die andere Hand hinunter auf den Boden und wechsle so bei jedem Liegestütz die Seite. Halte während der ganzen Übung die Bauchmuskeln fest angespannt und die Wirbelsäule neutral.",
+      "accessibility_modifications": null,
+      "source_hash": "d70466d1cfd5f5d6dc0ba503b7ca5d6ec66c006987b0be730351cedb45ede136",
+      "second_pass": true
+    },
+    {
+      "key": "MetaBurn 3-Phase Push-Up",
+      "name": "MetaBurn 3-Phasen-Liegestütz",
+      "description": "Eine Liegestütz-Variante in drei kontrollierten Phasen: Absenken, Halten und Hochdrücken. Das verlängert die Zeit unter Spannung und baut Kraft in Brust, Schultern und Trizeps auf.",
+      "instructions": "Beginn in der Plank-Position, die Hände schulterbreit aufgesetzt. Senk den Körper kontrolliert zum Boden und nimm dir 2–3 Sekunden Zeit bis zum tiefsten Punkt. Halte unten 1–2 Sekunden und spann dabei Brust, Schultern und Trizeps an. Drück dich zurück in die Ausgangsposition, spann die Brust an und streck die Arme ganz.",
+      "accessibility_modifications": null,
+      "source_hash": "afce33557d69ec4367a1b62bde0c3eb7885e95b986e93ca5114865a0eb8e738c",
+      "second_pass": true
+    }
+  ]
+}
