@@ -29,6 +29,13 @@ import { processSyncQueue } from "@/application/commands/sync.command";
 import { useActiveWorkout } from "@/state/active-workout";
 import { PROFILE_PAGE_FIXTURE } from "@/adapters/api/__tests__/fixtures/profile-page.fixture";
 import { TogetherLobbyContainer } from "../TogetherLobbyContainer";
+import { useOnePhoneSessionStore } from "@/state/one-phone-session";
+import { startOnePhone } from "@/domain/services/onePhoneSession";
+import {
+  jo,
+  mintUuid,
+  ownSession,
+} from "@/ui/presenters/onePhone/__tests__/onePhoneFixtures";
 import { renderWithTheme } from "../../../../__tests__/test-utils";
 // Nearby is on in the app (TOGETHER_NEARBY_ENABLED). Switching it off is the
 // fallback, so the Online-only flow stays covered: those tests set
@@ -2565,5 +2572,42 @@ describe("Together finish scope", () => {
     fireEvent.press(r.getByTestId("together-finish-own"));
     expect(mockRouterPush).not.toHaveBeenCalled();
     r.unmount();
+  });
+});
+
+describe("one phone (PER-254)", () => {
+  afterEach(() => useOnePhoneSessionStore.getState().reset());
+  it("shows the partners on the workout screen, keeps Finish for everyone, and drops their sets with the workout", async () => {
+    // Access ended mid-workout: what's being logged stays on screen.
+    mockTogetherGate.allowed = false;
+    const own = ownSession({ userId: "user-1" });
+    const storage = new InMemoryStorageAdapter();
+    storage.cacheActiveSession("user-1", own);
+    const store = useOnePhoneSessionStore.getState();
+    await store.load("user-1");
+    await store.begin(
+      "user-1",
+      startOnePhone(own, [{ ...jo, sharesPrevious: false }], mintUuid),
+    );
+    const adapters = makeAdapters(new InMemoryApiAdapter(), storage);
+    adapters.netInfo = {
+      isConnected: jest.fn(async () => true),
+      subscribe: jest.fn(() => () => {}),
+    };
+    mockUseLocalSearchParams.mockReturnValue({});
+    const r = renderWithTheme(
+      withAdapters(adapters, <ActiveSessionContainer />),
+    );
+    expect(await r.findByText("One phone · 2 people")).toBeTruthy();
+    fireEvent.press(r.getByRole("tab", { name: "Show Jo Hart’s workout" }));
+    expect(r.getByTestId("active-session-partner-list")).toBeTruthy();
+    expect(r.getByTestId("active-session-finish")).toBeTruthy();
+    fireEvent.press(r.getByTestId("session-end"));
+    fireEvent.press(await r.findByTestId("end-confirm-dialog-end"));
+    await waitFor(() =>
+      expect(useOnePhoneSessionStore.getState().live).toBeNull(),
+    );
+    r.unmount();
+    mockTogetherGate.allowed = true;
   });
 });

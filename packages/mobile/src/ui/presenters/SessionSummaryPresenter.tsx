@@ -64,7 +64,7 @@ export type SummaryTogether = {
   self: string;
   /** Everyone else in the session, in seat order. */
   names: readonly string[];
-  connection: "Nearby" | "Online";
+  connection: "Nearby" | "Online" | "One phone";
 };
 
 export type SessionSummaryPresenterProps = {

@@ -135,7 +135,9 @@ it("composes Start and Join without any discovery, and shows partners with their
   expect(r.getByText(/^Training partners\s+2$/)).toBeTruthy();
   expect(r.queryByText("Pending")).toBeNull();
   // Nearby is on: offered in the copy, but the hub itself never searches.
-  expect(r.getByText("Pick a workout, then Nearby or Online")).toBeTruthy();
+  expect(
+    r.getByText("Pick a workout, then how you train together"),
+  ).toBeTruthy();
   expect(
     r.getByText("Scan a QR, enter a code, or find one nearby"),
   ).toBeTruthy();
@@ -164,7 +166,9 @@ it("Nearby off: the hub says nothing about it, and partners still show", async (
   await waitFor(() =>
     expect(r.getByText("Training now · Push A · 2 of 4 · Online")).toBeTruthy(),
   );
-  expect(r.getByText("Pick a workout, then share your code")).toBeTruthy();
+  expect(
+    r.getByText("Pick a workout, then how you train together"),
+  ).toBeTruthy();
   expect(r.getByText("Enter a code or scan a QR")).toBeTruthy();
   expect(r.queryByText(/[Nn]earby/)).toBeNull();
   expect(mockBrowse).not.toHaveBeenCalled();

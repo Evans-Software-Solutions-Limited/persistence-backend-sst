@@ -2,7 +2,7 @@ import { router } from "expo-router";
 import React from "react";
 import { AppState, Share } from "react-native";
 import * as Clipboard from "expo-clipboard";
-import { act, waitFor } from "@testing-library/react-native";
+import { act, fireEvent, waitFor } from "@testing-library/react-native";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { renderWithTheme } from "../../../../__tests__/test-utils";
 import {
@@ -13,6 +13,7 @@ import {
   TogetherPartnersPresenter,
   type TogetherPartnersPresenterProps,
 } from "../../presenters/TogetherPartnersPresenter";
+import { PartnerRequestSheet } from "../../presenters/onePhone/PartnerRequestSheet";
 import { usePartnerRequests } from "@/state/partner-requests";
 import {
   fakeApi,
@@ -867,6 +868,39 @@ describe("one phone (PER-254)", () => {
     mockOnePhone = undefined;
   });
   const qrVisible = () => usePartnerRequests.getState().ownQrVisible;
+
+  it("draws a request over my QR during a workout, and only there", async () => {
+    setup();
+    const onAccept = jest.fn();
+    const r = renderWithTheme(<TogetherPartnersContainer />);
+    await waitFor(() => expect(props(r).loading).toBe(false));
+    const open = () => r.UNSAFE_getByType(PartnerRequestSheet).props.offer;
+    act(() =>
+      usePartnerRequests.setState({
+        atQr: {
+          offer: {
+            requestId: "r1",
+            name: "Jo Hart",
+            avatarUrl: null,
+            justNow: true,
+          },
+          busy: false,
+          failed: false,
+          onAccept,
+          onNotNow: jest.fn(),
+        },
+      }),
+    );
+    expect(open()).toBeNull();
+    act(() => props(r).onTab("Add"));
+    await waitFor(() => expect(props(r).codeReady).toBe(true));
+    expect(open()).toMatchObject({ name: "Jo Hart" });
+    fireEvent.press(r.getByText("Accept"));
+    expect(onAccept).toHaveBeenCalledTimes(1);
+    act(() => props(r).onTab("Partners"));
+    expect(open()).toBeNull();
+    act(() => usePartnerRequests.setState({ atQr: null }));
+  });
 
   it("says when my own QR is on screen, and when it closes or I leave", async () => {
     setup();

@@ -2,8 +2,8 @@ import { fireEvent } from "@testing-library/react-native";
 import { renderWithTheme } from "../../../../__tests__/test-utils";
 import {
   ProgrammeInOrderPresenter,
-  nextLine,
-  programmeHeading,
+  placeLine,
+  weekLabel,
 } from "@/ui/presenters/ProgrammeInOrderPresenter";
 import { TrainOverviewPresenter } from "@/ui/presenters/TrainOverviewPresenter";
 import type {
@@ -64,88 +64,92 @@ function renderCard(
   return { ...utils, onStart, onOpenWorkout, onOpenProgramme };
 }
 
-describe("ProgrammeInOrderPresenter (C2f)", () => {
-  it("leads with Next and its Start, with no day or date", () => {
-    const { getByTestId, getByText, onStart, queryByText } = renderCard();
-    expect(getByTestId("train-programme-heading").props.children).toBe(
-      "From Ellie · Lean bulk · week 6 of 12",
-    );
-    // C2f's day line, with Next in place of "Tomorrow" (PER-184).
-    expect(getByText("Next · about 55 min")).toBeTruthy();
-    fireEvent.press(getByTestId("train-programme-start"));
-    expect(onStart).toHaveBeenCalledWith("w-0");
-    expect(getByText("Start Upper B")).toBeTruthy();
-    expect(queryByText(/Tomorrow|Today|Mon|Thu/)).toBeNull();
+describe("ProgrammeInOrderPresenter (PER-247, T1)", () => {
+  it("names the programme and its week, and leads with Next, with no day or date", () => {
+    const v = renderCard();
+    expect(v.getByText(/^Lean bulk/)).toBeTruthy();
+    expect(v.getByText("week 6 of 12")).toBeTruthy();
+    expect(v.getByText("Next · about 55 min")).toBeTruthy();
+    expect(v.queryByText(/Tomorrow|Today|Mon|Thu/)).toBeNull();
   });
 
-  it("adds Next's exercise count once it's read, as C2f's day line does (PER-184)", () => {
-    const { getByTestId } = renderCard({ nextExerciseCount: 7 });
-    expect(getByTestId("train-programme-next-line").props.children).toBe(
-      "Next · 7 exercises · about 55 min",
-    );
+  it("lists the next three after it, each with its own Start; the row opens the workout", () => {
+    const v = renderCard();
+    for (const place of ["2nd", "3rd", "4th"])
+      expect(v.getByText(place)).toBeTruthy();
+    expect(v.getByTestId("train-programme-row-3")).toBeTruthy();
+    expect(v.queryByTestId("train-programme-row-4")).toBeNull();
+    fireEvent.press(v.getByLabelText("Start Upper B"));
+    expect(v.onStart).toHaveBeenLastCalledWith("w-0");
+    fireEvent.press(v.getByLabelText("Start Upper A"));
+    expect(v.onStart).toHaveBeenLastCalledWith("w-2");
+    expect(v.onOpenWorkout).not.toHaveBeenCalled();
+    fireEvent.press(v.getByText("Lower A"));
+    expect(v.onOpenWorkout).toHaveBeenCalledWith("w-3");
   });
 
-  it("nextLine: one exercise, no minutes, no count", () => {
-    expect(nextLine({ estimatedDurationMinutes: null }, 1)).toBe(
+  it("All workouts opens the whole programme", () => {
+    const v = renderCard();
+    fireEvent.press(v.getByText("All workouts"));
+    expect(v.onOpenProgramme).toHaveBeenCalledTimes(1);
+  });
+
+  it("adds Next's exercise count once it's read (PER-184), and only Next's", () => {
+    const v = renderCard({ nextExerciseCount: 7 });
+    expect(v.getByText("Next · 7 exercises · about 55 min")).toBeTruthy();
+    expect(v.getByText("2nd")).toBeTruthy();
+  });
+
+  it("placeLine: one exercise, no minutes, no count", () => {
+    expect(placeLine("Next", { estimatedDurationMinutes: null }, 1)).toBe(
       "Next · 1 exercise",
     );
-    expect(nextLine({ estimatedDurationMinutes: 40 }, null)).toBe(
-      "Next · about 40 min",
+    expect(placeLine("2nd", { estimatedDurationMinutes: 40 }, null)).toBe(
+      "2nd · about 40 min",
     );
-    expect(nextLine({ estimatedDurationMinutes: null }, 0)).toBe("Next");
-  });
-
-  it("lists the next three in order, then how many more", () => {
-    const { getByTestId, onOpenWorkout, onOpenProgramme } = renderCard();
-    expect(getByTestId("train-programme-then-1")).toBeTruthy();
-    expect(getByTestId("train-programme-then-3")).toBeTruthy();
-    expect(() => getByTestId("train-programme-then-4")).toThrow();
-    expect(getByTestId("train-programme-more").props.children).toBe(
-      "+2 more after these",
+    expect(placeLine("Next", { estimatedDurationMinutes: null }, 0)).toBe(
+      "Next",
     );
-    fireEvent.press(getByTestId("train-programme-then-2"));
-    expect(onOpenWorkout).toHaveBeenCalledWith("w-2");
-    fireEvent.press(getByTestId("train-programme-open"));
-    expect(onOpenProgramme).toHaveBeenCalled();
   });
 
   it("with nothing left to show: done, or back online", () => {
-    const done = renderCard({
-      inOrder: [],
-      programme: { ...SEQ, nextAssignmentId: null },
-    });
-    expect(done.getByTestId("train-programme-empty").props.children).toMatch(
-      /done every workout/,
-    );
+    const done = renderCard({ inOrder: [], allDone: true });
+    expect(
+      done.getByText("You've done every workout in this programme."),
+    ).toBeTruthy();
     done.unmount();
     const offline = renderCard({ inOrder: [] });
-    expect(offline.getByTestId("train-programme-empty").props.children).toMatch(
-      /back online/,
+    expect(
+      offline.getByText(
+        "Your next workout shows here when you're back online.",
+      ),
+    ).toBeTruthy();
+  });
+
+  it("weekLabel without an end", () => {
+    expect(weekLabel(SEQ)).toBe("week 6 of 12");
+    expect(weekLabel({ ...SEQ, weekOfProgramme: { week: 3, of: null } })).toBe(
+      "week 3",
     );
   });
 
-  it("programmeHeading without a coach or programme", () => {
-    expect(programmeHeading(SEQ, null)).toBe("Lean bulk · week 6 of 12");
+  it("without a programme it's named for the coach, with no week or programme link", () => {
+    const v = renderCard({ programme: null });
+    expect(v.getByText("From Ellie")).toBeTruthy();
+    expect(v.queryByText(/^week/)).toBeNull();
+    expect(v.queryByText("All workouts")).toBeNull();
+    v.unmount();
     expect(
-      programmeHeading(
-        { ...SEQ, weekOfProgramme: { week: 3, of: null } },
-        null,
+      renderCard({ programme: null, coachName: null }).getByText(
+        "Your workouts",
       ),
-    ).toBe("Lean bulk · week 3");
-    expect(programmeHeading(null, "Ellie Hart")).toBe("From Ellie");
+    ).toBeTruthy();
   });
 
-  it("a short list has no 'more' line and a nameless row reads Workout", () => {
-    const { queryByTestId, getAllByText } = renderCard({
-      inOrder: [
-        { ...row(0, "x"), name: null },
-        { ...row(1, "y"), name: null },
-      ],
-      onOpenProgramme: undefined,
-    });
-    expect(queryByTestId("train-programme-more")).toBeNull();
-    expect(queryByTestId("train-programme-open")).toBeNull();
-    expect(getAllByText("Workout").length).toBeGreaterThan(0);
+  it("a nameless row reads Workout", () => {
+    const v = renderCard({ inOrder: [{ ...row(0, "x"), name: null }] });
+    expect(v.getByText("Workout")).toBeTruthy();
+    expect(v.getByLabelText("Start Workout")).toBeTruthy();
   });
 });
 
@@ -166,40 +170,39 @@ describe("TrainOverviewPresenter with a programme in order (PER-140)", () => {
       assignedByType: "personal_trainer",
     };
     const onStartWorkout = jest.fn();
-    const { getByTestId, queryByTestId } = renderWithTheme(
-      <TrainOverviewPresenter
-        {...base}
-        activeProgramme={SEQ}
-        inOrder={SIX}
-        todaysTraining={[dated]}
-        onStartWorkout={onStartWorkout}
-        todayISO="2026-11-30"
-        nextExerciseCount={7}
-        coaching={{
-          coachName: "Ellie Hart",
-          coachRole: "personal_trainer",
-          nutritionTarget: null,
-          activeGoal: null,
-          visibleBriefs: [],
-          assignmentLoaded: true,
-        }}
-      />,
-    );
+    const { getByLabelText, getByTestId, getByText, queryByTestId } =
+      renderWithTheme(
+        <TrainOverviewPresenter
+          {...base}
+          activeProgramme={SEQ}
+          inOrder={SIX}
+          todaysTraining={[dated]}
+          onStartWorkout={onStartWorkout}
+          todayISO="2026-11-30"
+          nextExerciseCount={7}
+          coaching={{
+            coachName: "Ellie Hart",
+            coachRole: "personal_trainer",
+            nutritionTarget: null,
+            activeGoal: null,
+            visibleBriefs: [],
+            assignmentLoaded: true,
+          }}
+        />,
+      );
     expect(getByTestId("train-programme-order")).toBeTruthy();
-    expect(getByTestId("train-programme-next-line").props.children).toBe(
-      "Next · 7 exercises · about 55 min",
-    );
+    expect(getByText("Next · 7 exercises · about 55 min")).toBeTruthy();
     expect(queryByTestId("train-active-programme")).toBeNull();
     expect(getByTestId("todays-training-w-old")).toBeTruthy();
     expect(queryByTestId("train-workouts-empty")).toBeNull();
-    fireEvent.press(getByTestId("train-programme-start"));
+    fireEvent.press(getByLabelText("Start Upper B"));
     expect(onStartWorkout).toHaveBeenCalledWith("w-0");
   });
 
   it("a dated programme keeps the old card, and Start falls back to opening", () => {
     const onOpenWorkout = jest.fn();
     const dated = { ...SEQ, scheduleMode: "dated" as const };
-    const { getByTestId } = renderWithTheme(
+    const { getByLabelText, getByTestId, getByText } = renderWithTheme(
       <TrainOverviewPresenter
         {...base}
         onOpenWorkout={onOpenWorkout}
@@ -209,7 +212,12 @@ describe("TrainOverviewPresenter with a programme in order (PER-140)", () => {
       />,
     );
     expect(getByTestId("train-active-programme")).toBeTruthy();
-    fireEvent.press(getByTestId("train-programme-start"));
+    expect(
+      getByText(
+        "Week 2 / 12 · 10 weeks remaining · Assigned by Coach Ellie Hart",
+      ),
+    ).toBeTruthy();
+    fireEvent.press(getByLabelText("Start Other plan"));
     expect(onOpenWorkout).toHaveBeenCalledWith("w-0");
   });
 });

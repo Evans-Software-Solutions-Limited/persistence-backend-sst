@@ -12,6 +12,10 @@ import { randomUUID } from "expo-crypto";
 import { togetherAppState } from "@/adapters/together/promptLifecycle";
 import { useAdapters } from "@/ui/hooks/useAdapters";
 import { useActiveSession } from "@/ui/hooks/useActiveSession";
+import {
+  isOnePhoneWorkout,
+  useOnePhoneLive,
+} from "@/ui/hooks/useOnePhoneSession";
 import { useTogetherGate } from "@/ui/hooks/useTogetherGate";
 import {
   TogetherJoinPresenter,
@@ -39,6 +43,7 @@ import {
   adoptSharedPlan,
   sharedExerciseName,
 } from "@/adapters/together/adoptSharedPlan";
+import { useOnePhoneSessionStore } from "@/state/one-phone-session";
 import { usePendingTogetherJoin } from "@/state/pending-together-join";
 import {
   loadPartnerSessions,
@@ -162,6 +167,7 @@ export function TogetherJoinContainer() {
     togetherCloud: cloud,
   } = useAdapters();
   const { userId, session, rereadCache } = useActiveSession();
+  const onePhone = useOnePhoneLive(userId, session?.id);
   const gate = useTogetherGate();
   const params = useLocalSearchParams<{
     connection?: string;
@@ -219,6 +225,7 @@ export function TogetherJoinContainer() {
   );
   const blocked =
     ownSharing ||
+    !!onePhone.live ||
     (liveLobby && snapshot.phase !== "joined") ||
     (!!remote.snapshot && remote.phase !== "pending-approval");
   useEffect(() => {
@@ -429,8 +436,21 @@ export function TogetherJoinContainer() {
       // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [lobby, userId, gate.allowed]),
   );
+  /**
+   * A workout logged for partners on this phone can't also join a session: its
+   * screen opens no lobby (PER-254). A link that starts the app gets here
+   * before that workout's record has been read, so it is read first.
+   */
+  const refuseOverOnePhone = async () => {
+    if (!userId) return;
+    if (!onePhone.ready) await useOnePhoneSessionStore.getState().load(userId);
+    if (isOnePhoneWorkout(userId, storage.getActiveSession(userId)))
+      throw new Error("workout-already-sharing");
+  };
   const select = async (text: string, isCurrent: () => boolean) => {
     if (blocked) throw new Error("workout-already-sharing");
+    await refuseOverOnePhone();
+    if (!isCurrent()) return;
     const typed = normaliseSessionCode(text);
     if (typed) {
       setCode(text);
@@ -602,6 +622,8 @@ export function TogetherJoinContainer() {
     const sessionId = params.session;
     run(async (isCurrent) => {
       if (blocked) throw new Error("workout-already-sharing");
+      await refuseOverOnePhone();
+      if (!isCurrent()) return;
       const sessions = await loadPartnerSessions(cloud);
       if (!isCurrent()) return;
       const found = sessions.find((s) => s.sessionId === sessionId);
@@ -612,6 +634,8 @@ export function TogetherJoinContainer() {
   }, [params.session, userId, gate.allowed]);
   const scan = () =>
     run(async (isCurrent) => {
+      await refuseOverOnePhone();
+      if (!isCurrent()) return;
       const result = permission?.granted
         ? permission
         : await requestPermission();
@@ -732,6 +756,8 @@ export function TogetherJoinContainer() {
   useEffect(() => {
     if (!userId || target?.kind === "local" || !remote.snapshot) return;
     if (remote.phase === "active") {
+      // Let in late, after a one-phone workout began: that workout stays.
+      if (isOnePhoneWorkout(userId, storage.getActiveSession(userId))) return;
       const own = cloud?.readDraft(userId);
       if (own) storage.cacheActiveSession(userId, own);
       rereadCache();
@@ -772,6 +798,8 @@ export function TogetherJoinContainer() {
   const join = () =>
     run(async (isCurrent) => {
       if (!target) return;
+      await refuseOverOnePhone();
+      if (!isCurrent()) return;
       setJoining(true);
       if (target.kind === "local") {
         setAsked(true);
@@ -1041,6 +1069,8 @@ export function TogetherJoinContainer() {
           return;
         }
         run(async (isCurrent) => {
+          await refuseOverOnePhone();
+          if (!isCurrent()) return;
           await lobby!.selectDiscovered(id);
           if (!isCurrent()) return;
           const selected = lobby!.getSnapshot();

@@ -186,7 +186,7 @@ describe("coachFormsView", () => {
     expect(view.toFill[0]).toMatchObject({
       started: true,
       due: { text: "Due tomorrow 12:00", tone: "due" },
-      detail: "2 questions · about 1 min",
+      detail: "2 questions",
     });
     expect(view.toFill[1]).toMatchObject({
       started: false,

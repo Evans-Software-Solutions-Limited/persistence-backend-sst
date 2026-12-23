@@ -18,6 +18,10 @@
 
 const mockNavigate = jest.fn();
 const mockReplace = jest.fn();
+// PER-242: P reads the phone's running workout; `QuickActionsBar` tests that.
+jest.mock("@/ui/hooks/useRunningWorkout", () => ({
+  useRunningWorkout: () => null,
+}));
 jest.mock("expo-router", () => {
   // eslint-disable-next-line @typescript-eslint/no-require-imports
   const React = require("react");
@@ -52,6 +56,7 @@ jest.mock("expo-router", () => {
   Tabs.Screen = TabsScreen;
   return {
     Tabs,
+    useSegments: () => ["(app)", "(tabs)"],
     router: { navigate: mockNavigate, replace: mockReplace },
   };
 });

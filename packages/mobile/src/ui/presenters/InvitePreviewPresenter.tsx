@@ -95,7 +95,7 @@ export function InvitePreviewPresenter(p: InvitePreviewPresenterProps) {
             color="$text2"
             textAlign="center"
           >
-            You can leave any time from the Coach tab.
+            You can leave any time from Train › Plan.
           </Text>
         </View>
 

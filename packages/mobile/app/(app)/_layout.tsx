@@ -1,5 +1,4 @@
 import { Stack } from "expo-router";
-import { ActiveWorkoutOverlay } from "../../src/ui/containers/ActiveWorkoutOverlay";
 import { WeighInSheetContainer } from "@/ui/containers/WeighInSheetContainer";
 import { WaterLogSheetContainer } from "@/ui/containers/WaterLogSheetContainer";
 import { SleepLogSheetContainer } from "@/ui/containers/SleepLogSheetContainer";
@@ -14,6 +13,7 @@ import { EditNutritionTargetsSheet } from "../../src/ui/presenters/coach/EditNut
 import { GoalSheet } from "../../src/ui/presenters/GoalSheet";
 import { OnePhoneHost } from "../../src/ui/containers/onePhone/OnePhoneHost";
 import { ProfileDrawerContainer } from "../../src/ui/containers/ProfileDrawerContainer";
+import { QuickActionSheetsContainer } from "../../src/ui/containers/quickActions/QuickActionSheetsContainer";
 import { QuickAddSheetContainer } from "../../src/ui/containers/QuickAddSheetContainer";
 import { ScanBarcodeSheetContainer } from "../../src/ui/containers/ScanBarcodeSheetContainer";
 import { SnapAISheetContainer } from "../../src/ui/containers/SnapAISheetContainer";
@@ -420,14 +420,10 @@ export default function AppLayout() {
       */}
       <ProfileDrawerContainer />
       {/*
-        ActiveWorkoutOverlay — the minimised "workout in progress" bar.
-        Root-mounted so it persists across tab/drawer navigation. Renders the
-        BAR only; the expanded session stays the /(app)/session modal route
-        (Hybrid Option A — see the overlay's header for the rationale).
-
-        Spec: specs/05-active-session/design.md § <ActiveWorkoutBarPresenter>
+        PER-242: the sheets the coach's quick actions open (pick a client,
+        New message, Schedule). Root-mounted so they cover the tab bar.
       */}
-      <ActiveWorkoutOverlay />
+      <QuickActionSheetsContainer />
       {/* PER-254: a partner request's sheet, and the waiting workouts list. */}
       <OnePhoneHost />
       {/*

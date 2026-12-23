@@ -188,3 +188,57 @@ it("accepts the contract's answers and refuses anything else", async () => {
     }),
   ).toBe(true);
 });
+
+it("sends a partner's half and reads the sender's side as the contract has it", async () => {
+  const { api, last } = setup();
+  const body = { recipientId: SENDER } as never;
+  await api.send(KEY, body);
+  expect(last()).toEqual([
+    "/together/sent-workouts",
+    expect.objectContaining({ method: "POST", idempotencyKey: KEY, body }),
+  ]);
+  const waiting = {
+    id: WORKOUT,
+    status: "waiting",
+    expiresAt: "2026-12-19T19:02:00Z",
+    resolvedAt: null,
+  };
+  const settled = (status: string) => ({
+    id: WORKOUT,
+    status,
+    expiresAt: null,
+    resolvedAt: "2026-12-17T21:14:00Z",
+  });
+  const valid = (v: unknown) => last()[1].validateResponse(v);
+  expect(valid(waiting)).toBe(true);
+  for (const s of ["saved", "not_saved", "expired"])
+    expect(valid(settled(s))).toBe(true);
+  expect(valid({ ...waiting, expiresAt: null })).toBe(false);
+  expect(valid({ ...settled("saved"), resolvedAt: null })).toBe(false);
+  expect(valid(settled("lost"))).toBe(false);
+  await api.sentStatus(WORKOUT);
+  expect(last()[0]).toBe(`/together/sent-workouts/sent/${WORKOUT}`);
+  expect(valid([waiting, settled("saved")])).toBe(true);
+  expect(valid([1, 2, 3, 4].map(() => waiting))).toBe(false);
+  await api.previousValues(SENDER, [WORKOUT]);
+  expect(last()).toEqual([
+    `/together/one-phone/previous-numbers/${SENDER}/values`,
+    expect.objectContaining({
+      method: "POST",
+      body: { exerciseIds: [WORKOUT] },
+    }),
+  ]);
+  const row = {
+    exerciseId: WORKOUT,
+    setNumber: 1,
+    reps: 5,
+    weightKg: 60.5,
+    recordedAt: "2026-12-10T09:00:00Z",
+  };
+  expect(valid({ ownerId: SENDER, values: [row] })).toBe(true);
+  // Another person's numbers never pass for theirs.
+  expect(valid({ ownerId: HISTORY, values: [row] })).toBe(false);
+  expect(valid({ ownerId: SENDER, values: [{ ...row, weightKg: NaN }] })).toBe(
+    false,
+  );
+});

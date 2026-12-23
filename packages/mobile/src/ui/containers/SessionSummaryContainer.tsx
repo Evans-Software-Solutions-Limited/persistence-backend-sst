@@ -298,7 +298,9 @@ function parseTogether(raw: string | undefined): SummaryTogether | null {
       typeof v.self === "string" &&
       Array.isArray(v.names) &&
       v.names.every((n) => typeof n === "string") &&
-      (v.connection === "Nearby" || v.connection === "Online")
+      (v.connection === "Nearby" ||
+        v.connection === "Online" ||
+        v.connection === "One phone")
     )
       return { self: v.self, names: v.names, connection: v.connection };
   } catch {

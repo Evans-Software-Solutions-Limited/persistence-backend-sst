@@ -64,14 +64,13 @@ is safe to ship alone, and every sent workout then has somewhere to land.
   standalone and are inserted through one optional prop each.
 - PR 701 owns `TogetherJoin*`, `TogetherLobby*` and `adapters/together/*`.
 
-## Open with Brad
+## Decided by Brad (23 Dec 2026)
 
-Each is one line to change:
-
-1. Whether P0 shows on any screen. Built for Together screens
-   (`PARTNER_REQUEST_SCREENS`).
-2. Whether the sender hears that a partner didn't save, or let it expire, and the
-   wording. The copy is the server's; the app only routes it (PR 2).
+1. P0 can show on any screen, but never during a workout: open or minimised,
+   being logged, rated or reviewed. A request it hides is offered afterwards.
+   The one exception is while the athlete has their own QR open: they are
+   adding someone, so the request shows over the QR.
+2. The sender isn't notified when a partner doesn't save, or lets it expire.
 
 ## Tests
 
