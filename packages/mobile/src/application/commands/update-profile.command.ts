@@ -29,7 +29,10 @@ import type { StoragePort } from "@/domain/ports/storage.port";
 import { isAutoResolvableSyncEntry } from "@/domain/ports/sync.types";
 import { fail, ok, type Result, type ValidationError } from "@/shared/errors";
 import { isIsoDateString } from "@/shared/utils/date";
-import { stripSupersededTemplatePreferences } from "./template-preference-queue";
+import {
+  orderedPreferences,
+  stripSupersededPreferences,
+} from "./profile-preference-queue";
 
 /** The subset of profile fields the Edit Profile screen can patch. */
 export type UpdateProfileInput = Partial<
@@ -45,6 +48,7 @@ export type UpdateProfileInput = Partial<
     | "isProfilePublic"
     | "showTemplateWorkouts"
     | "language"
+    | "nutritionMarket"
   >
 >;
 
@@ -133,20 +137,37 @@ export function updateProfileCommand(
           ? { showTemplateWorkouts: input.showTemplateWorkouts }
           : {}),
         ...(input.language !== undefined ? { language: input.language } : {}),
+        ...(input.nutritionMarket !== undefined
+          ? { nutritionMarket: input.nutritionMarket }
+          : {}),
       },
     };
     deps.storage.cacheProfilePage(deps.userId, merged);
   }
+
+  // A terminal older preference must not become live again through the manual
+  // Retry flow after this newer choice succeeds. Remove only the superseded
+  // field; unrelated failed profile edits remain recoverable in place. Before
+  // merging too: the waiting change can be older than the refused one, and then
+  // sending it wouldn't clear the refused copy.
+  const ordered = orderedPreferences(JSON.stringify(input));
+  stripSupersededPreferences(deps.storage, deps.userId, ordered);
 
   // Coalesce edits into the newest rewritable profile PATCH. Besides keeping
   // the queue small, this makes a rapid OFF -> ON preference change one
   // latest-write-wins mutation instead of two requests whose failures could
   // later replay the older value. In-flight/terminal rows are deliberately
   // not rewritten by the storage port, so they receive a following PATCH.
-  const queuedUpdate = deps.storage
-    .getQueuedEntriesForEntity("profile", deps.userId)
+  //
+  // An ordered choice joins only the newest row of all, whatever its state.
+  // Rows are sent by id, so in an older one it could go before a value of the
+  // same setting that is already on its way, and lose to it.
+  const rows = deps.storage.getQueuedEntriesForEntity("profile", deps.userId);
+  const newestId = Math.max(...rows.map((entry) => entry.id));
+  const queuedUpdate = rows
     .filter(
       (entry) =>
+        (ordered.length === 0 || entry.id === newestId) &&
         entry.operation === "update" &&
         entry.endpoint === "/profile" &&
         entry.method === "PATCH" &&
@@ -173,13 +194,6 @@ export function updateProfileCommand(
       // Leave malformed history for the sync failure surface and enqueue a
       // clean patch rather than destroying evidence needed for recovery.
     }
-  }
-
-  // A terminal older preference must not become live again through the manual
-  // Retry flow after this newer choice succeeds. Remove only the superseded
-  // field; unrelated failed profile edits remain recoverable in place.
-  if (input.showTemplateWorkouts !== undefined) {
-    stripSupersededTemplatePreferences(deps.storage, deps.userId);
   }
 
   deps.storage.enqueueMutation({

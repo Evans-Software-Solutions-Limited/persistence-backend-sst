@@ -9,8 +9,10 @@ import { useDeleteAccountFlow } from "@/ui/hooks/useDeleteAccountFlow";
 import { useGetAchievements } from "@/ui/hooks/useGetAchievements";
 import { useHealthData } from "@/ui/hooks/useHealthData";
 import { useModeSwitch } from "@/ui/hooks/useModeSwitch";
+import { marketsOffered } from "@/application/foodMarket";
 import { languagesOffered } from "@/application/language";
 import { useMySubscription } from "@/ui/hooks/useMySubscription";
+import { useSavedFoodMarket } from "@/ui/hooks/useSavedFoodMarket";
 import { useProfilePage } from "@/ui/hooks/useProfilePage";
 import { computeAge, initialsOf } from "@/shared/utils";
 import { ProfileDrawerPresenter } from "@/ui/presenters/ProfileDrawerPresenter";
@@ -58,6 +60,7 @@ export function ProfileDrawerContainer() {
     !isProfileRefreshing &&
     !isProfileAutoRetrying;
   const { data: subscription } = useMySubscription(open);
+  const foodMarket = useSavedFoodMarket(open);
   const health = useHealthData();
   const { signOut } = useAuth();
   // App Store Guideline 5.1.1(v) — same flow the Privacy screen runs.
@@ -202,6 +205,12 @@ export function ProfileDrawerContainer() {
       onOpenLanguage={
         languagesOffered().length > 1
           ? () => pushFrom("/(app)/profile/language")
+          : undefined
+      }
+      foodMarket={foodMarket}
+      onOpenFoodMarket={
+        marketsOffered().length > 1
+          ? () => pushFrom("/(app)/profile/food-market")
           : undefined
       }
       onDeleteAccount={onDeleteAccount}

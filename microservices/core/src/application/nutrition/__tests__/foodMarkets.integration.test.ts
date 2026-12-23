@@ -26,6 +26,7 @@ vi.mock("@persistence/db/client", () => ({
 import { FoodRepository } from "../../repositories/foodRepository";
 import { MealprintCandidateRepository } from "../../repositories/mealprintCandidateRepository";
 import { NutritionPreferenceRepository } from "../../repositories/nutritionPreferenceRepository";
+import { ProfileRepository } from "../../repositories/profileRepository";
 import {
   AVOID_ALLERGENS,
   DIETARY_PATTERNS,
@@ -190,6 +191,47 @@ describe("resolving a user's market", () => {
   it("is per user", async () => {
     await setMarket(USER_A, "de-DE");
     expect(await repo.getMarket(USER_B)).toBe("en-GB");
+  });
+});
+
+describe("the market on the profile page", () => {
+  it("is the person's own, never another's", async () => {
+    // The columns the page reads that the nutrition test schema leaves out.
+    await pg.exec(`
+      ALTER TABLE profiles
+        ADD COLUMN IF NOT EXISTS email text,
+        ADD COLUMN IF NOT EXISTS username text,
+        ADD COLUMN IF NOT EXISTS avatar_url text,
+        ADD COLUMN IF NOT EXISTS role text,
+        ADD COLUMN IF NOT EXISTS fitness_level text,
+        ADD COLUMN IF NOT EXISTS date_of_birth text,
+        ADD COLUMN IF NOT EXISTS gender text,
+        ADD COLUMN IF NOT EXISTS language text,
+        ADD COLUMN IF NOT EXISTS height_cm numeric,
+        ADD COLUMN IF NOT EXISTS weight_kg numeric,
+        ADD COLUMN IF NOT EXISTS weight_unit text,
+        ADD COLUMN IF NOT EXISTS height_unit text,
+        ADD COLUMN IF NOT EXISTS is_profile_public boolean,
+        ADD COLUMN IF NOT EXISTS show_template_workouts boolean,
+        ADD COLUMN IF NOT EXISTS created_at timestamptz DEFAULT now(),
+        ADD COLUMN IF NOT EXISTS deleted_at timestamptz,
+        ADD COLUMN IF NOT EXISTS purge_after timestamptz;
+    `);
+    const repo = new ProfileRepository();
+    const market = async (id: string) =>
+      (await repo.getProfileSlice(id))?.nutritionMarket;
+    await pg.query(
+      "UPDATE profiles SET nutrition_market = 'de-DE' WHERE id = $1",
+      [USER_A],
+    );
+    expect(await market(USER_A)).toBe("de-DE");
+    expect(await market(USER_B)).toBeNull();
+    await pg.query(
+      "UPDATE profiles SET nutrition_market = 'en-GB' WHERE id = $1",
+      [USER_B],
+    );
+    expect(await market(USER_A)).toBe("de-DE");
+    expect(await market(USER_B)).toBe("en-GB");
   });
 });
 
