@@ -89,6 +89,7 @@ function Chip(p: { person: SharingPerson; on: boolean; onPress(): void }) {
       >
         <TogetherAthleteAvatar
           name={p.person.name}
+          avatarUrl={p.person.avatarUrl}
           size={24}
           tone={p.person.tone}
         />

@@ -28,7 +28,12 @@ export function togetherMemberTone(
  * avatars are the tabs between your workout and each partner's (row 2).
  */
 export function TogetherWorkoutRow(p: {
-  members: readonly { userId: string; name: string }[];
+  members: readonly {
+    userId: string;
+    /** Yours is your own name, or "" when unknown: only the avatar uses it. */
+    name: string;
+    avatarUrl?: string | null;
+  }[];
   /**
    * The full roster each partner's colour is worked out from, when `members`
    * shows only who is still training; without it a partner who finishes
@@ -75,6 +80,7 @@ export function TogetherWorkoutRow(p: {
               <TogetherAthleteAvatar
                 key={m.userId}
                 name={m.name}
+                avatarUrl={m.avatarUrl}
                 tone={togetherMemberTone(
                   p.toneMembers ?? p.members,
                   me,

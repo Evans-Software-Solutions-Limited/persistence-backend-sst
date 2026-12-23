@@ -12,6 +12,7 @@ import { color } from "@/ui/theme/tokens";
 /** Canvas row 1 "Joining": connecting, then waiting for a non-partner's host to let you in. */
 export function TogetherJoiningPresenter(p: {
   hostName?: string;
+  hostAvatarUrl?: string | null;
   connection: "local" | "online";
   step: "connect" | "ask";
   busy?: boolean;
@@ -72,6 +73,7 @@ export function TogetherJoiningPresenter(p: {
         >
           <TogetherAthleteAvatar
             name={p.hostName ?? "?"}
+            avatarUrl={p.hostAvatarUrl}
             size={72}
             tone="neutral"
           />

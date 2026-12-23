@@ -59,7 +59,14 @@ export const getDifficultyColor = (rating: number): string => {
 
 export type WorkoutRatingPresenterProps = {
   isLoading?: boolean;
-  group?: readonly { id: string; name: string; own: boolean }[];
+  group?: readonly {
+    id: string;
+    name: string;
+    own: boolean;
+    /** The name behind the avatar, where `name` says "You". */
+    avatarName?: string;
+    avatarUrl?: string | null;
+  }[];
   initialNotes?: string;
   onSubmit: (rating: number, notes: string) => void;
   onBack: () => void;
@@ -134,8 +141,9 @@ export function WorkoutRatingPresenter(props: WorkoutRatingPresenterProps) {
                 }}
               >
                 <TogetherAthleteAvatar
-                  name={member.name}
+                  name={member.avatarName ?? member.name}
                   selected={member.own}
+                  avatarUrl={member.avatarUrl}
                 />
                 <Text style={{ color: color.$text, flex: 1 }}>
                   {member.name}

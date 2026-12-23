@@ -7,6 +7,7 @@
  */
 
 import { fireEvent, waitFor } from "@testing-library/react-native";
+import { PROFILE_PAGE_FIXTURE } from "@/adapters/api/__tests__/fixtures/profile-page.fixture";
 import React from "react";
 import { Share } from "react-native";
 import { InMemoryApiAdapter } from "@/adapters/api/__tests__/in-memory-api.adapter";
@@ -381,6 +382,31 @@ describe("SessionSummaryContainer", () => {
     expect(await q.findByText(/Hard 8\/10 · with Brad, Tom/)).toBeTruthy();
     fireEvent.press(q.getByTestId("workout-details-back"));
     expect(await q.findByTestId("session-summary-screen")).toBeTruthy();
+  });
+
+  it("draws the athlete's own face from their cached profile (PER-256)", async () => {
+    mockUseLocalSearchParams.mockReturnValue({
+      together: JSON.stringify({
+        self: "",
+        names: ["Brad"],
+        connection: "Online",
+      }),
+    });
+    const storage = new InMemoryStorageAdapter();
+    seedActive(storage);
+    storage.cacheProfilePage("user-1", {
+      ...PROFILE_PAGE_FIXTURE,
+      profile: {
+        ...PROFILE_PAGE_FIXTURE.profile,
+        fullName: "Zoe Quill",
+        avatarUrl: "https://x.test/z.jpg",
+      },
+    });
+    const q = await renderSummary(storage);
+    const photo = q.getByTestId("image");
+    expect(photo.props.source).toEqual({ uri: "https://x.test/z.jpg" });
+    fireEvent(photo, "error");
+    expect(q.getByText("Z")).toBeTruthy();
   });
 
   it.each([

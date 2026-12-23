@@ -89,6 +89,7 @@ export function togetherSearchFailure(code: string): string {
 
 interface Partner {
   name: string;
+  avatarUrl?: string | null;
   since?: string;
 }
 type Target =
@@ -326,7 +327,12 @@ export function TogetherJoinContainer() {
       .then((list) => {
         if (isCurrent())
           setPartners(
-            Object.fromEntries(list.map((p) => [p.userId, { name: p.name }])),
+            Object.fromEntries(
+              list.map((p) => [
+                p.userId,
+                { name: p.name, avatarUrl: p.avatarUrl },
+              ]),
+            ),
           );
       })
       .catch(() => {});
@@ -878,6 +884,7 @@ export function TogetherJoinContainer() {
     return (
       <TogetherJoiningPresenter
         hostName={hostName(target, partners)}
+        hostAvatarUrl={hostAvatarUrl(target, partners)}
         connection={connection}
         step={asking ? "ask" : "connect"}
         busy={busy}
@@ -904,6 +911,7 @@ export function TogetherJoinContainer() {
     return (
       <TogetherJoinConsentPresenter
         hostName={host}
+        hostAvatarUrl={hostAvatarUrl(target, partners)}
         workoutName={
           target.kind === "local"
             ? target.workoutName
@@ -947,6 +955,7 @@ export function TogetherJoinContainer() {
         return {
           id: d.sessionId,
           title: partner?.name ?? d.workoutName,
+          avatarUrl: partner?.avatarUrl,
           subtitle: partner
             ? `${d.workoutName} · ${d.memberCount} of 4`
             : full
@@ -962,6 +971,7 @@ export function TogetherJoinContainer() {
       return {
         id: s.sessionId,
         title: name,
+        avatarUrl: partners[s.hostUserId]?.avatarUrl,
         subtitle: full
           ? `Full · ${s.occupancy} of 4`
           : `${s.workoutName} · ${s.occupancy} of 4`,
@@ -1147,6 +1157,14 @@ function hostName(
   if (target.kind === "online-invite" || target.kind === "online-code")
     return target.preview?.host.displayName ?? undefined;
   return partners[target.hostUserId]?.name;
+}
+function hostAvatarUrl(
+  target: Target,
+  partners: Record<string, Partner>,
+): string | null | undefined {
+  if (target.kind === "online-invite" || target.kind === "online-code")
+    return target.preview?.host.avatarUrl;
+  return partners[target.hostUserId]?.avatarUrl;
 }
 /** A selected Nearby session as the consent card's target. */
 function localTarget(

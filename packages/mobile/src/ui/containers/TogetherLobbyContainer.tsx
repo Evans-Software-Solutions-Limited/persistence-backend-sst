@@ -142,6 +142,7 @@ export function TogetherLobbyContainer({
   cloud,
   workoutName,
   displayName,
+  avatarUrl = null,
   exerciseNames = {},
   accountId,
   localSessionId,
@@ -168,6 +169,8 @@ export function TogetherLobbyContainer({
   cloud?: TogetherCloudPort;
   workoutName: string;
   displayName?: string;
+  /** This athlete’s own photo. Nearby never sends it to other phones. */
+  avatarUrl?: string | null;
   exerciseNames?: Readonly<Record<string, string>>;
   accountId: string;
   localSessionId?: string;
@@ -198,6 +201,7 @@ export function TogetherLobbyContainer({
     (listener) => lobby.subscribe(listener),
     () => lobby.getSnapshot(),
   );
+  const own = { name: displayName ?? "", avatarUrl };
   const [, refreshWorkout] = useState(0);
   useEffect(
     () => lobby.workout?.subscribe(() => refreshWorkout((v) => v + 1)),
@@ -738,6 +742,7 @@ export function TogetherLobbyContainer({
         initialHost={hostOnline ?? undefined}
         accountId={accountId}
         workoutName={workoutName}
+        own={own}
         getWorkout={getWorkout}
         onLocal={() => {
           setRemote(false);
@@ -834,10 +839,8 @@ export function TogetherLobbyContainer({
       toneMembers={snapshot.members}
       members={members.map((m) => ({
         userId: m.userId,
-        name:
-          m.userId === accountId
-            ? (displayName ?? "Me")
-            : partnerName(m.userId),
+        name: m.userId === accountId ? own.name : partnerName(m.userId),
+        ...(m.userId === accountId ? { avatarUrl } : {}),
       }))}
       selectedId={viewing ?? accountId}
       accountId={accountId}
@@ -1083,6 +1086,9 @@ export function TogetherLobbyContainer({
               .map((m) => ({
                 id: m.userId,
                 name: m.userId === accountId ? "You" : partnerName(m.userId),
+                ...(m.userId === accountId
+                  ? { avatarName: own.name, avatarUrl }
+                  : {}),
               }))}
             qr={
               snapshot.invitation ? (
@@ -1202,6 +1208,7 @@ export function TogetherLobbyContainer({
                 ...sharedSnapshot?.profiles,
                 [accountId]: displayName ?? "You",
               }}
+              own={own}
               snapshot={snapshot}
               screen={screen}
               code={code}

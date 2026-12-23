@@ -286,3 +286,20 @@ it("shows a waiting workout even once Train together has ended, and re-reads on 
   mockAllowed = true;
   useOnePhoneWaitingStore.getState().reset();
 });
+
+it("shows a partner's photo on their row (PER-256)", async () => {
+  const mia = partner("mia", "Mia Osei");
+  mockSocialFriends.mockResolvedValue(
+    page([
+      {
+        ...mia,
+        person: { ...mia.person, avatarUrl: "https://x.test/mia.jpg" },
+      },
+    ]),
+  );
+  const r = renderWithTheme(<TogetherHubContainer />);
+  await waitFor(() => expect(r.getByText("Mia Osei")).toBeTruthy());
+  expect(r.getByTestId("image").props.source.uri).toBe(
+    "https://x.test/mia.jpg",
+  );
+});

@@ -54,6 +54,7 @@ import {
   cloudSharingWrites,
   sharingPeople,
 } from "@/ui/presenters/togetherSharing";
+import type { OwnPerson } from "@/ui/hooks/useOwnPerson";
 import { useTogetherToast } from "@/ui/hooks/useTogetherToast";
 import { rememberCloudRoster } from "@/ui/state/togetherRosterSeen";
 import {
@@ -203,6 +204,8 @@ export function TogetherCloudContainer(p: {
   initialHost?: "friends" | "private";
   accountId: string;
   workoutName: string;
+  /** This athlete, for their own avatar. */
+  own?: OwnPerson;
   getWorkout: () => WorkoutSession | null;
   onLocal(): void;
   onRestorePersonal?(draft: WorkoutSession): void;
@@ -844,6 +847,7 @@ export function TogetherCloudContainer(p: {
           <TogetherJoinRequestBar
             key={r.requestId}
             name={r.displayName ?? "Someone"}
+            avatarUrl={r.avatarUrl}
             busy={busy || (state.snapshot?.participants.length ?? 0) >= 4}
             onAdmit={() => decide(r.requestId, "approve")}
             onDeny={() => decide(r.requestId, "reject")}
@@ -865,6 +869,14 @@ export function TogetherCloudContainer(p: {
         : startFailed || (!busy && state.phase === "unavailable")
           ? "start-failed"
           : "starting";
+  /** Your own seat's avatar: this phone's profile, else what the session has. */
+  const face = (x: (typeof present)[number]) =>
+    x.userId === p.accountId
+      ? {
+          name: p.own?.name || x.displayName || "",
+          avatarUrl: p.own?.avatarUrl ?? x.avatarUrl,
+        }
+      : { name: x.displayName ?? "", avatarUrl: x.avatarUrl };
   const sheetMembers = [...present]
     .sort(
       (a, b) =>
@@ -872,6 +884,8 @@ export function TogetherCloudContainer(p: {
     )
     .map((x) => ({
       id: x.userId,
+      avatarUrl: face(x).avatarUrl,
+      ...(x.userId === p.accountId ? { avatarName: face(x).name } : {}),
       name:
         x.userId === p.accountId
           ? "You"
@@ -923,6 +937,7 @@ export function TogetherCloudContainer(p: {
           p.accountId,
           viewing,
         )}
+        avatarUrl={partner(viewing)?.avatarUrl}
         editable={
           !!partner(viewing)?.allowPartnerLogging &&
           togetherPartnerAccess(shared, viewing, p.accountId).editable
@@ -935,9 +950,10 @@ export function TogetherCloudContainer(p: {
       <TogetherWorkoutRow
         members={present.map((x) => ({
           userId: x.userId,
+          avatarUrl: face(x).avatarUrl,
           name:
             x.userId === p.accountId
-              ? "Me"
+              ? face(x).name
               : (x.displayName ??
                 `Athlete ${(state.snapshot?.participants ?? present).findIndex((y) => y.userId === x.userId) + 1}`),
         }))}

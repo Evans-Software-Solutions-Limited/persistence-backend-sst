@@ -1,7 +1,7 @@
 import React from "react";
 import { AppState, Linking, type AppStateStatus } from "react-native";
 import { holdBackground } from "@/adapters/together/promptLifecycle";
-import { act, fireEvent, waitFor } from "@testing-library/react-native";
+import { act, fireEvent, waitFor, within } from "@testing-library/react-native";
 import { renderWithTheme } from "../../../../__tests__/test-utils";
 import {
   CODE_PREVIEW_WAIT_MS,
@@ -1598,4 +1598,55 @@ describe("Nearby off: Join is codes, QR, invite links and partners' Online sessi
     expect(mockCloud.join.mock.calls[0][0]).toEqual({ sessionId: "s-tom" });
     expect(mockLobby.browse).not.toHaveBeenCalled();
   });
+});
+
+it("shows the host's photo on the list, the consent card and while joining (PER-256)", async () => {
+  const uri = "https://x.test/tom.jpg";
+  const tom = partner("tom", "Tom Vance");
+  mockSocialFriends.mockResolvedValue(
+    page([{ ...tom, person: { ...tom.person, avatarUrl: uri } }]),
+  );
+  mockFriends.mockResolvedValue(
+    page([
+      {
+        sessionId: "s1",
+        host: { userId: "tom", displayName: "Tom Vance", avatarUrl: uri },
+        occupancy: 2,
+        expiresAt: "x",
+        workoutName: "Push A",
+        startedAt: new Date().toISOString(),
+        plan: [],
+      },
+    ]),
+  );
+  const r = renderWithTheme(<TogetherJoinContainer />);
+  await waitFor(() => expect(r.getByText("Tom Vance")).toBeTruthy());
+  const shown = () => r.getByTestId("image").props.source.uri;
+  expect(shown()).toBe(uri);
+  fireEvent.press(
+    within(r.getByTestId("together-join-row-s1")).getByText("Join"),
+  );
+  await waitFor(() => expect(r.getByText("Join this workout")).toBeTruthy());
+  expect(shown()).toBe(uri);
+  // The request is still on its way: the Joining screen.
+  mockCloud.join.mockImplementationOnce(() => new Promise(() => {}));
+  await act(async () => fireEvent.press(r.getByText("Join and start")));
+  expect(r.getByTestId("together-joining")).toBeTruthy();
+  expect(shown()).toBe(uri);
+});
+it("shows the photo of a host known only from their code (PER-256)", async () => {
+  mockCloud.preview.mockResolvedValue({
+    ok: true,
+    value: {
+      ...preview,
+      host: { ...preview.host, avatarUrl: "https://x.test/kai.jpg" },
+    },
+  });
+  const r = renderWithTheme(<TogetherJoinContainer />);
+  fireEvent.changeText(r.getByLabelText("Session code"), "4KQ928");
+  await act(async () => fireEvent.press(r.getByText("Continue")));
+  await waitFor(() => expect(r.getByText("Kai’s session")).toBeTruthy());
+  expect(r.getByTestId("image").props.source.uri).toBe(
+    "https://x.test/kai.jpg",
+  );
 });

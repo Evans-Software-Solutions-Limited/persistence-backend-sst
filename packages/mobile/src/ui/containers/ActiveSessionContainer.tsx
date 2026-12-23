@@ -68,6 +68,7 @@ import { useActiveSession } from "@/ui/hooks/useActiveSession";
 import { useAdapters } from "@/ui/hooks/useAdapters";
 import { useCacheRevision } from "@/ui/hooks/useCacheRevision";
 import { RECENT_SETS_TABLES } from "@/adapters/storage/tables";
+import { ownPerson } from "@/ui/hooks/useOwnPerson";
 import { useProfilePage } from "@/ui/hooks/useProfilePage";
 import { useRestTimer } from "@/ui/hooks/useRestTimer";
 import { useWorkout } from "@/ui/hooks/useWorkout";
@@ -1045,7 +1046,8 @@ export function ActiveSessionContainer() {
           cloud={togetherCloud}
           accountId={userId}
           workoutName={session.name}
-          displayName={profile?.fullName ?? profile?.username ?? undefined}
+          displayName={ownPerson(profile).name || undefined}
+          avatarUrl={ownPerson(profile).avatarUrl}
           exerciseNames={Object.fromEntries(
             session.exercises.map((e) => [e.exerciseId, e.exerciseName]),
           )}

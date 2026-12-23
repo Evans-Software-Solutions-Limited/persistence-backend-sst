@@ -27,6 +27,8 @@ import { ActiveSessionPresenter } from "@/ui/presenters/ActiveSessionPresenter";
 import { completeSessionCommand } from "@/application/commands/session";
 import { processSyncQueue } from "@/application/commands/sync.command";
 import { useActiveWorkout } from "@/state/active-workout";
+import { PROFILE_PAGE_FIXTURE } from "@/adapters/api/__tests__/fixtures/profile-page.fixture";
+import { TogetherLobbyContainer } from "../TogetherLobbyContainer";
 import { renderWithTheme } from "../../../../__tests__/test-utils";
 // Nearby is on in the app (TOGETHER_NEARBY_ENABLED). Switching it off is the
 // fallback, so the Online-only flow stays covered: those tests set
@@ -2245,11 +2247,24 @@ describe("ActiveSessionContainer", () => {
             finish = r;
           }),
       );
+      storage.cacheProfilePage("user-1", {
+        ...PROFILE_PAGE_FIXTURE,
+        profile: {
+          ...PROFILE_PAGE_FIXTURE.profile,
+          fullName: "Mia Osei",
+          avatarUrl: "https://x.test/m.jpg",
+        },
+      });
       mockUseLocalSearchParams.mockReturnValue({ workoutId: "w-1" });
       const r = renderWithTheme(
         withAdapters(adapters, <ActiveSessionContainer />),
       );
       expect(await r.findByTestId("active-session-screen")).toBeTruthy();
+      // Your own Together seat is your profile's name and photo (PER-256).
+      expect(r.UNSAFE_getByType(TogetherLobbyContainer).props).toMatchObject({
+        displayName: "Mia Osei",
+        avatarUrl: "https://x.test/m.jpg",
+      });
       await waitFor(() =>
         expect(request).toHaveBeenCalledWith({
           exerciseIds: skipped ? ["ex-row"] : ["ex-bench", "ex-row"],
