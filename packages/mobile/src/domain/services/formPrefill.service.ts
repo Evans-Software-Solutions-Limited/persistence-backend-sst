@@ -1,5 +1,8 @@
+import { t } from "@persistence/i18n";
 import type { BodyTrendPoint } from "@/domain/models/progress";
 import type { FormTrigger, Question } from "@/domain/models/coachForms";
+import { displayLocale, plainNumber } from "@/shared/utils";
+import { parseTypedNumber } from "@/shared/utils/typed-number";
 
 /**
  * PER-154 — canvas C4f "Filled for you". A question with a `prefill` source
@@ -28,8 +31,8 @@ export type PrefillAnswer = {
   index: number;
   /** The answer as the number field holds it (typed text). */
   value: string;
-  /** "4 sessions" / "82.4 kg", for "Filled for you". */
-  label: string;
+  /** "4 sessions" / "82.4 kg", for "Filled for you". Read when shown. */
+  readonly label: string;
   source: PrefillSourceName;
 };
 
@@ -68,7 +71,8 @@ function sessionsDone(
   trigger: FormTrigger,
   data: PrefillData,
   now: Date,
-): Omit<PrefillAnswer, "index"> | null {
+  index: number,
+): PrefillAnswer | null {
   const { from, to } = sessionsWindow(trigger, now);
   const since = data.trainingLogSince ? Date.parse(data.trainingLogSince) : NaN;
   if (Number.isNaN(since) || since > from.getTime()) return null;
@@ -78,8 +82,11 @@ function sessionsDone(
   }).length;
   if (!inBounds(q, count)) return null;
   return {
+    index,
     value: String(count),
-    label: count === 1 ? "1 session" : `${count} sessions`,
+    get label() {
+      return t("train:forms.prefill.sessions", { count });
+    },
     source: "Train",
   };
 }
@@ -104,7 +111,8 @@ function latestWeight(
   q: Question,
   data: PrefillData,
   now: Date,
-): Omit<PrefillAnswer, "index"> | null {
+  index: number,
+): PrefillAnswer | null {
   const unit = unitOf(q);
   if (!unit) return null;
   const cutoff = now.getTime() - 7 * DAY_MS;
@@ -117,8 +125,11 @@ function latestWeight(
   if (!inBounds(q, n)) return null;
   const shown = q.unit?.trim() || "kg";
   return {
-    value: String(n),
-    label: `${n.toLocaleString("en-GB")} ${shown}`,
+    index,
+    value: plainNumber(n),
+    get label() {
+      return `${n.toLocaleString(displayLocale("en-GB"))} ${shown}`;
+    },
     source: "Body",
   };
 }
@@ -135,11 +146,11 @@ export function prefillAnswers(
     if (q.type !== "number") return;
     const found =
       q.prefill === "sessions_done"
-        ? sessionsDone(q, trigger, data, now)
+        ? sessionsDone(q, trigger, data, now, index)
         : q.prefill === "weight"
-          ? latestWeight(q, data, now)
+          ? latestWeight(q, data, now, index)
           : null;
-    if (found) out.push({ index, ...found });
+    if (found) out.push(found);
   });
   return out;
 }
@@ -188,6 +199,17 @@ export function filledInValues(
 }
 
 /**
+ * True while a field still holds the number that was filled in. It compares
+ * numbers: a draft saved in English has "82.4" where German fills in "82,4".
+ */
+function isKept(current: unknown, filled: string): boolean {
+  if (current === filled) return true;
+  if (typeof current !== "string") return false;
+  const n = parseTypedNumber(current);
+  return n !== null && n === parseTypedNumber(filled);
+}
+
+/**
  * The ids of the questions whose filled-in answer the athlete kept
  * unchanged, sent with the response as `prefilled`. A kept weight is the
  * weigh-in it was filled from coming back, so the server doesn't save it to
@@ -201,7 +223,7 @@ export function prefilledIds(
   return questions
     .filter((_q, i) => {
       const key = `q${i}`;
-      return Object.hasOwn(filled, key) && values[key] === filled[key];
+      return Object.hasOwn(filled, key) && isKept(values[key], filled[key]!);
     })
     .map((q) => q.id);
 }
@@ -225,11 +247,16 @@ export function filledRows(
   values: Record<string, unknown>,
 ): FilledRow[] {
   return prefill
-    .filter((p) => values[`q${p.index}`] === p.value)
+    .filter((p) => isKept(values[`q${p.index}`], p.value))
     .map((p) => ({
       index: p.index,
       prompt: questions[p.index]?.prompt ?? "",
-      detail: `${p.label} · from ${p.source}`,
+      detail: t(
+        p.source === "Train"
+          ? "train:forms.prefill.rowTrain"
+          : "train:forms.prefill.rowBody",
+        { label: p.label },
+      ),
     }));
 }
 
@@ -240,7 +267,8 @@ export function prefillNote(
   index: number,
 ): string | null {
   const p = prefill.find((x) => x.index === index);
-  return p && values[`q${p.index}`] === p.value
-    ? `Filled for you · from ${p.source}`
-    : null;
+  if (!p || !isKept(values[`q${p.index}`], p.value)) return null;
+  return p.source === "Train"
+    ? t("train:forms.prefill.noteTrain")
+    : t("train:forms.prefill.noteBody");
 }

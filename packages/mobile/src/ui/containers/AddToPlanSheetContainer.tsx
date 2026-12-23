@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import * as Haptics from "expo-haptics";
 import { localIdFactory } from "@/application/commands/localId";
 import { useNutritionPlans } from "@/ui/hooks/useNutritionPlans";
+import { useT } from "@/ui/hooks/useT";
 import {
   addItemToMeal,
   planItemFromRecipe,
@@ -34,6 +35,7 @@ export function AddToPlanSheetContainer({
   source,
   onClose,
 }: AddToPlanSheetContainerProps) {
+  const t = useT();
   const plansState = useNutritionPlans(visible);
   const plans = useMemo(
     () => visibleOwnPlans(plansState.cache),
@@ -93,12 +95,16 @@ export function AddToPlanSheetContainer({
       onSelectMeal={setMealId}
       note={
         full
-          ? `${planMeal.name} is full. Pick another meal.`
+          ? t("train:plans.addToPlan.full", { name: planMeal.name })
           : plan
-            ? `Adding to your ${plan.name} plan, not today's log`
+            ? t("train:plans.addToPlan.note", { name: plan.name })
             : ""
       }
-      addLabel={plan ? `Add to ${plan.name}` : "Add to plan"}
+      addLabel={
+        plan
+          ? t("train:plans.addToPlan.addTo", { name: plan.name })
+          : t("train:plans.addToPlan.add")
+      }
       canAdd={source !== null && planMeal !== null && !full}
       adding={adding}
       onAdd={() => void onAdd()}

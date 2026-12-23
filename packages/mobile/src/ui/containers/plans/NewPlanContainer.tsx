@@ -8,6 +8,8 @@ import {
 } from "@/ui/forms/planForms";
 import { router, useLocalSearchParams, type Href } from "expo-router";
 import { localIdFactory } from "@/application/commands/localId";
+import { currentLanguage, translator } from "@persistence/i18n";
+import { useT } from "@/ui/hooks/useT";
 import type { FuelToday } from "@/domain/models/nutrition";
 import {
   PLAN_MEALS_MAX,
@@ -26,7 +28,7 @@ import {
   tooManyMealsWithFood,
   withPlanMeals,
 } from "@/domain/services/nutritionPlans.service";
-import { addDaysISO, localDayISO } from "@/shared/utils";
+import { addDaysISO, displayLocale, localDayISO } from "@/shared/utils";
 import { usePlanDraft } from "@/state/plan-draft";
 import { usePlanSheets } from "@/state/plan-sheets";
 import { useAdapters } from "@/ui/hooks/useAdapters";
@@ -51,21 +53,29 @@ import { PlanBuilderContainer } from "./PlanBuilderContainer";
 import { PlanMealsSheetContainer } from "./PlanMealsSheetContainer";
 import { fmt } from "./planViewModels";
 
-const DAY_LABEL = new Intl.DateTimeFormat("en-GB", {
-  weekday: "short",
-  day: "numeric",
-  month: "short",
-});
+const dayFormat = () =>
+  new Intl.DateTimeFormat(displayLocale("en-GB"), {
+    weekday: "short",
+    day: "numeric",
+    month: "short",
+  });
 
 /** "Wed 18 Nov". */
 export function pastDayLabel(iso: string): string {
-  return DAY_LABEL.format(new Date(`${iso}T12:00:00`)).replace(",", "");
+  const label = dayFormat().format(new Date(`${iso}T12:00:00`));
+  // English drops the comma after the weekday; German keeps it.
+  return currentLanguage() === "en" ? label.replace(",", "") : label;
 }
 
-export const DAY_NOT_ON_PHONE =
-  "That day isn't saved on this phone. Pick another day.";
+/** The English of the two day refusals; the screen gets its own language. */
+export const DAY_NOT_ON_PHONE = translator("en")(
+  "train:plans.new.dayNotOnPhone",
+);
 
-export const DAY_TOO_MANY_MEALS = `A plan holds up to ${PLAN_MEALS_MAX} meals and that day has more with food. Untick some meals or pick another day.`;
+export const DAY_TOO_MANY_MEALS = translator("en")(
+  "train:plans.new.dayTooManyMeals",
+  { max: PLAN_MEALS_MAX },
+);
 
 function startFromParam(v: unknown): StartFrom {
   return v === "day" || v === "plan" ? v : "empty";
@@ -82,6 +92,7 @@ type Step = "start" | "build" | "saved";
  * "Start from a past day" row).
  */
 export function NewPlanContainer() {
+  const t = useT();
   const params = useLocalSearchParams<{ from?: string }>();
   const gate = useManualMealPlansGate();
   const { storage } = useAdapters();
@@ -259,27 +270,27 @@ export function NewPlanContainer() {
   }
 
   const daySub = !day
-    ? "Copies what you ate, then edit"
+    ? t("train:plans.new.daySub")
     : !dayFuel
-      ? DAY_NOT_ON_PHONE
+      ? t("train:plans.new.dayNotOnPhone")
       : dayTooBig
-        ? DAY_TOO_MANY_MEALS
-        : `${pastDayLabel(day)} · copies what you ate, then edit`;
+        ? t("train:plans.new.dayTooManyMeals", { max: PLAN_MEALS_MAX })
+        : t("train:plans.new.daySubPicked", { date: pastDayLabel(day) });
   const planSub = sourcePlan
-    ? `Duplicate ${sourcePlan.name} and change it`
+    ? t("train:plans.new.planSubPicked", { name: sourcePlan.name })
     : myPlans.length > 0
-      ? "Duplicate one of your plans and change it"
-      : "You have no plans of your own yet";
+      ? t("train:plans.new.planSub")
+      : t("train:plans.new.planSubNone");
 
   const options: StartOptionVM[] = (
     [
-      ["empty", "Empty meals", "Fill each meal yourself"],
-      ["day", "A day you logged", daySub],
-      ["plan", "One of your plans", planSub],
+      ["empty", t("train:plans.new.emptyLabel"), t("train:plans.new.emptySub")],
+      ["day", t("train:plans.new.dayLabel"), daySub],
+      ["plan", t("train:plans.new.planLabel"), planSub],
       [
         "mealprint",
-        "Let Mealprint fill it",
-        "Every meal, then swap what you don't like",
+        t("train:plans.new.mealprintLabel"),
+        t("train:plans.new.mealprintSub"),
       ],
     ] as const
   ).map(([key, label, sub]) => ({
@@ -302,7 +313,7 @@ export function NewPlanContainer() {
         targetValue={
           target && target.dailyKcal > 0
             ? `${fmt(target.dailyKcal)} kcal`
-            : "Set a target"
+            : t("train:plans.new.setTarget")
         }
         onTarget={() => router.push("/(app)/fuel/targets" as Href)}
         mealsText={ticked.map((m) => m.name).join(", ")}
@@ -314,7 +325,9 @@ export function NewPlanContainer() {
           if (key === "plan" && myPlans.length > 0) setPicker(true);
         }}
         ctaLabel={
-          from === "mealprint" ? "Continue in Mealprint" : "Start building"
+          from === "mealprint"
+            ? t("train:plans.new.continueMealprint")
+            : t("train:plans.new.startBuilding")
         }
         canContinue={canContinue}
         onContinue={() => void form.handleSubmit(onContinue)()}
@@ -330,7 +343,10 @@ export function NewPlanContainer() {
         plans={myPlans.map((p) => ({
           id: p.id,
           name: p.name,
-          sub: `${p.meals.length} ${p.meals.length === 1 ? "meal" : "meals"} · ${fmt(p.totals.kcal)} kcal`,
+          sub: t("train:plans.new.planRow", {
+            count: p.meals.length,
+            kcal: fmt(p.totals.kcal),
+          }),
         }))}
         onPickPlan={(id) => {
           setSourcePlanId(id);
