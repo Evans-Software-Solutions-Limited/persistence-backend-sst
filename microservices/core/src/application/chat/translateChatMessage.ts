@@ -191,18 +191,23 @@ export async function translateChatMessage(
         stream.translationKeys,
       );
     const whole = make(t);
-    const translation = fitsOnMessage(whole)
-      ? whole
-      : make({ ...t, status: "too_long", text: null });
+    const marker = () => make({ ...t, status: "too_long", text: null });
+    let translation = fitsOnMessage(whole) ? whole : marker();
     // It may have been edited or deleted while the model was working.
     const now = await stream.getMessage(messageId);
     if (!now || !isWritten(now)) return { status: "not_found" };
     if (now.text !== message.text) return { status: "changed" };
-    const saved = await stream.saveMessageTranslation(
-      messageId,
-      message.senderId,
-      translation,
-    );
+    const put = () =>
+      stream.saveMessageTranslation(messageId, message.senderId, translation);
+    let saved = await put();
+    // The sender's own custom data may leave room for the small marker only.
+    // It stops every "Try again" paying for a translation that can't be kept.
+    if (saved === "refused" && translation.text !== null) {
+      translation = marker();
+      saved = await put();
+    }
+    // No room even for that. The worker doesn't retry, so what limits repeats
+    // is that each edit or "Try again" counts towards someone's DAILY_LIMIT.
     if (saved === "refused") {
       console.warn("[chat-translation] Stream refused the save", { messageId });
       return { status: "unusable" };

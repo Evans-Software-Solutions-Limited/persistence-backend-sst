@@ -33,7 +33,7 @@ export const chatTranslationQueue = new sst.aws.Queue("ChatTranslationQueue", {
 export const chatTranslationWorker = chatTranslationQueue.subscribe(
   {
     handler: "microservices/core/src/chatTranslationWorker.handler",
-    // One Claude call (20 s cap) and three Stream calls (8 s cap each), plus a
+    // One Claude call (20 s cap) and up to four Stream calls (8 s cap each), plus a
     // few small queries. Explicit: SST defaults a function to 20 s.
     timeout: "60 seconds",
     environment: {
