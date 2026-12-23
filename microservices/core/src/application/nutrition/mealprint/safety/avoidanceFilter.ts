@@ -15,13 +15,29 @@ import {
   isDietaryPattern,
   isTokenNegatedInName,
   normaliseFoodText,
+  resolveNutritionMarket,
   singularise,
   tokeniseFoodName,
   type AllergenKey,
   type DietaryPattern,
   type NameAxis,
+  type SupportedLocale,
   type TokenQualifier,
 } from "../preferences/vocabulary";
+import {
+  DAIRY_CATEGORIES,
+  GERMAN_ALLERGEN_CONFLICT_CATEGORIES,
+  GERMAN_PATTERN_ANALYSIS_TAG,
+  GERMAN_PATTERN_CONFLICT_CATEGORIES,
+  GERMAN_SUBSTITUTE_CATEGORIES,
+  GERMAN_VERDICT_SETTLES_PATTERN,
+  INGREDIENTS_PARTLY_READ_TAG,
+  INGREDIENTS_READ_TAGS,
+  INGREDIENTS_UNREAD_TAG,
+  SEAFOOD_ALLERGENS,
+  SEAFOOD_CATEGORY,
+  matchGermanAxisNames,
+} from "./germanMarket";
 
 /**
  * The minimum a candidate must expose to be judged. Deliberately structural
@@ -40,9 +56,21 @@ export interface AvoidanceSubject {
    */
   allergenTags: readonly string[] | null;
   categoryTags: readonly string[] | null;
+  /**
+   * OFF `ingredients_analysis_tags`. Missing or `null` = no verdict. Only the
+   * German market reads it — see {@link germanPatternEvidence}.
+   */
+  ingredientsAnalysisTags?: readonly string[] | null;
+  /** TRUE for the caller's own food, recipe or meal. Missing = catalogue row. */
+  isOwn?: boolean;
 }
 
 export interface AvoidancePreferences {
+  /**
+   * The user's nutrition market. Missing or unknown = `en-GB`. Every production
+   * caller passes the resolved `NutritionPreferenceDTO`, which always has it.
+   */
+  locale?: string;
   dietaryPatterns: readonly string[];
   avoidAllergens: readonly string[];
   /** Free-text culinary context for AI; never interpreted by this safety filter. */
@@ -59,7 +87,9 @@ export type AvoidanceRule =
   /** A dietary pattern is violated by an OFF tag. */
   | "pattern_tag"
   /** A dietary pattern is violated by a name token (tags unavailable). */
-  | "pattern_name";
+  | "pattern_name"
+  /** German market: nothing on the row shows it fits the pattern. */
+  | "pattern_unverified";
 
 export type AvoidanceVerdict =
   | {
@@ -356,6 +386,93 @@ function matchesAxisNames(
 }
 
 /**
+ * German market: does the row carry POSITIVE evidence that it fits `pattern`?
+ *
+ * The UK rules read English words in the name, which say nothing about
+ * "Hähnchenbrustfilet". So a German catalogue row needs a language-independent
+ * verdict, and a row without one is excluded ("tags first, fail closed", Brad,
+ * 16 Dec 2026). "Maybe" and "status unknown" are not a yes.
+ *
+ * Pescatarian, halal and kosher have no OFF verdict of their own. Vegetarian is
+ * the nearest tag that implies all three hold for meat, so they require it. The
+ * cost is deliberate and is a pool cost: catalogue fish and halal meat are not
+ * suggested in Germany.
+ */
+function germanPatternEvidence(
+  subject: AvoidanceSubject,
+  pattern: DietaryPattern,
+  tagsUsable: boolean,
+): boolean {
+  const required = GERMAN_PATTERN_ANALYSIS_TAG[pattern];
+  if (required !== null) {
+    return subject.ingredientsAnalysisTags?.includes(required) ?? false;
+  }
+  // dairy_free / gluten_free: the allergen list is the evidence, so it has to
+  // be there, be readable, and come from ingredients OFF understood. What is on
+  // it is checked with the other tag rules.
+  return tagsUsable && ingredientsWereRead(subject);
+}
+
+/**
+ * Did OFF have ingredients to build the allergen list from, and recognise them?
+ * The SQL can't see a missing tag, so it fetches a few rows this drops.
+ */
+function ingredientsWereRead(subject: AvoidanceSubject): boolean {
+  const tags = subject.ingredientsAnalysisTags;
+  return (
+    tags != null &&
+    !tags.includes(INGREDIENTS_UNREAD_TAG) &&
+    tags.some((tag) => INGREDIENTS_READ_TAGS.has(tag))
+  );
+}
+
+/**
+ * Is this a plant-based stand-in for `key`, such as soya yoghurt for milk? OFF
+ * files those under the real thing as well. The verdict alone is not enough: it
+ * is wrong too often.
+ */
+function isConfirmedSubstitute(
+  subject: AvoidanceSubject,
+  key: AllergenKey,
+): boolean {
+  return (
+    ingredientsWereRead(subject) &&
+    (subject.ingredientsAnalysisTags?.includes("en:vegan") ?? false) &&
+    (GERMAN_SUBSTITUTE_CATEGORIES[key]?.some((tag) =>
+      subject.categoryTags?.includes(tag),
+    ) ??
+      false)
+  );
+}
+
+/** German market: an avoided allergen the row's own category gives away. */
+function contradictedAllergen(
+  subject: AvoidanceSubject,
+  avoided: readonly AllergenKey[],
+): { cause: AllergenKey; evidence: string } | null {
+  const categories = new Set(subject.categoryTags);
+  const conflictFor = (key: AllergenKey) =>
+    GERMAN_ALLERGEN_CONFLICT_CATEGORIES[key].find((tag) => categories.has(tag));
+  const isUnspecifiedSeafood =
+    categories.has(SEAFOOD_CATEGORY) &&
+    SEAFOOD_ALLERGENS.every((key) => conflictFor(key) === undefined);
+
+  for (const cause of avoided) {
+    if (isConfirmedSubstitute(subject, cause)) continue;
+
+    const evidence = conflictFor(cause);
+    if (evidence !== undefined) return { cause, evidence };
+    if (
+      isUnspecifiedSeafood &&
+      SEAFOOD_ALLERGENS.some((key) => key === cause)
+    ) {
+      return { cause, evidence: SEAFOOD_CATEGORY };
+    }
+  }
+  return null;
+}
+
+/**
  * Judge ONE candidate against ONE user's preferences.
  *
  * Evaluation order is deliberate — most-severe rule first — so that when a row
@@ -374,6 +491,13 @@ export function assessAvoidance(
   const compactName = compactify(subject.name);
   const allergenTags = subject.allergenTags;
   const categoryTags = subject.categoryTags ?? [];
+  const isGermanMarket = resolveNutritionMarket(preferences.locale) === "de-DE";
+  // Someone's own food, recipe or meal never has an OFF verdict, so excluding
+  // it for want of one would empty their library. Names decide those instead.
+  // A copied catalogue row keeps its tags and is judged on them.
+  const needsTagVerdict =
+    isGermanMarket &&
+    (subject.isOwn !== true || subject.ingredientsAnalysisTags != null);
 
   /**
    * ⚠ "Tags present but UNREADABLE is the same evidential state as no tags."
@@ -453,19 +577,50 @@ export function assessAvoidance(
         };
       }
     }
+
+    if (needsTagVerdict) {
+      if (!ingredientsWereRead(subject)) {
+        return {
+          allowed: false,
+          rule: "allergen_unknown",
+          cause: avoidedAllergens.join(","),
+          evidence: "ingredients were not read",
+        };
+      }
+      const conflict = contradictedAllergen(subject, avoidedAllergens);
+      if (conflict !== null) {
+        return { allowed: false, rule: "allergen_tag", ...conflict };
+      }
+    }
   }
 
   // ── 2. Dietary patterns ───────────────────────────────────────────────────
   const patterns = preferences.dietaryPatterns.filter(isDietaryPattern);
   let partialEnforcementOnly = false;
+  const isDairySubstitute =
+    needsTagVerdict && isConfirmedSubstitute(subject, "milk");
 
   for (const pattern of patterns) {
     const rule = DIETARY_PATTERN_RULES[pattern];
     if (rule.partialEnforcementOnly) partialEnforcementOnly = true;
 
+    if (
+      needsTagVerdict &&
+      !germanPatternEvidence(subject, pattern, tagsUsable)
+    ) {
+      return {
+        allowed: false,
+        rule: "pattern_unverified",
+        cause: pattern,
+        evidence: "no tag verdict",
+      };
+    }
+
     // 2a. ALLERGEN-tag rules, only where the tags are actually readable. An
-    //     unreadable tag is handled by 2c, not silently skipped.
-    if (tagsUsable) {
+    //     unreadable tag is handled by 2c, not silently skipped. The German
+    //     market has no 2c for most patterns, so there a readable `en:milk`
+    //     counts even beside a tag we cannot read.
+    if (allergenTags !== null && (tagsUsable || needsTagVerdict)) {
       for (const tag of allergenTags) {
         if (rule.allergenTags.includes(tag)) {
           return {
@@ -478,6 +633,42 @@ export function assessAvoidance(
       }
     }
 
+    if (needsTagVerdict) {
+      // A verdict that contradicts the product's own category is not a verdict:
+      // OFF has "Salami Klassik" tagged vegetarian. Whole tags, not substrings,
+      // because OFF repeats every ancestor on the row, and `en:meats` is never
+      // an ancestor of tofu's `en:meat-alternatives`.
+      // Only the dairy tags can be explained away, so meat, egg or honey on the
+      // same row still counts.
+      const conflict = GERMAN_PATTERN_CONFLICT_CATEGORIES[pattern].find(
+        (tag) =>
+          categoryTags.includes(tag) &&
+          !(
+            isDairySubstitute && DAIRY_CATEGORIES.some((dairy) => dairy === tag)
+          ),
+      );
+      if (conflict !== undefined) {
+        return {
+          allowed: false,
+          rule: "pattern_tag",
+          cause: pattern,
+          evidence: conflict,
+        };
+      }
+      // Where the OFF verdict settles the pattern, the English name and
+      // substring rules below only add false rejections ("Kidney Bohnen",
+      // "Fruchtgummi ohne Gelatine"). They still run for the axes no verdict
+      // covers: alcohol, dairy_free and gluten_free.
+      if (GERMAN_VERDICT_SETTLES_PATTERN.has(pattern)) continue;
+    }
+
+    // Shared by 2b, 2c and 2d: `en:cheese-substitutes` contains "cheese" and
+    // "Kokosjoghurt" contains "joghurt", so any of the three would undo the
+    // exception above.
+    const axes = isDairySubstitute
+      ? rule.nameAxes.filter((axis) => axis.key !== "dairy")
+      : rule.nameAxes;
+
     // 2b. CATEGORY tags, over EVERY axis of the pattern, UNCONDITIONALLY.
     //     A category tag is independent evidence and an allergen tag's silence
     //     does not refute it — see `matchesAxisCategories` for the partial-tagging
@@ -488,7 +679,7 @@ export function assessAvoidance(
       subjectTokens,
       compactName,
       categoryTags,
-      rule.nameAxes,
+      axes,
     );
     if (categoryHit !== null) {
       return {
@@ -526,7 +717,7 @@ export function assessAvoidance(
       subjectTokens,
       compactName,
       categoryTags,
-      rule.nameAxes,
+      axes,
     );
     if (nameHit !== null) {
       return {
@@ -535,6 +726,19 @@ export function assessAvoidance(
         cause: pattern,
         evidence: nameHit.evidence,
       };
+    }
+
+    // 2d. German names, for the rows whose verdict is still their name.
+    if (isGermanMarket) {
+      const germanHit = matchGermanAxisNames(subject.name, axes);
+      if (germanHit !== null) {
+        return {
+          allowed: false,
+          rule: "pattern_name",
+          cause: pattern,
+          evidence: germanHit,
+        };
+      }
     }
   }
 
@@ -624,6 +828,57 @@ export function forbiddenPatternAllergenTags(
     for (const tag of DIETARY_PATTERN_RULES[pattern].allergenTags) out.add(tag);
   }
   return [...out];
+}
+
+/** What the curated-catalogue SQL needs to know about a user's preferences. */
+export interface CuratedPoolConstraints {
+  locale: SupportedLocale;
+  forbiddenAllergenTags: string[];
+  requireKnownAllergens: boolean;
+  /** Every one of these must be in the row's `ingredients_analysis_tags`. */
+  requiredAnalysisTags: string[];
+  /** None of these may be, and the row must have analysis tags at all. */
+  excludedAnalysisTags: string[];
+}
+
+/**
+ * The coarse SQL half of {@link assessAvoidance}, for the catalogue query.
+ *
+ * ⚠ In the German market the tag requirement MUST be in SQL as well. About one
+ * valid row in six is tagged vegan, and the query stops at a fixed number of
+ * rows: filtering only afterwards would spend most of that on rows
+ * `assessAvoidance` then rejects. Never add a condition here that
+ * `assessAvoidance` does not also enforce.
+ */
+export function curatedPoolConstraints(
+  preferences: AvoidancePreferences,
+): CuratedPoolConstraints {
+  const locale = resolveNutritionMarket(preferences.locale);
+  const patterns = preferences.dietaryPatterns.filter(isDietaryPattern);
+  const analysisTags = new Set<string>();
+  let requireKnownAllergens = hasAllergenConstraint(preferences);
+  if (locale === "de-DE") {
+    for (const pattern of patterns) {
+      const required = GERMAN_PATTERN_ANALYSIS_TAG[pattern];
+      if (required === null) requireKnownAllergens = true;
+      else analysisTags.add(required);
+    }
+  }
+  return {
+    locale,
+    forbiddenAllergenTags: [
+      ...new Set([
+        ...forbiddenAllergenTags(preferences.avoidAllergens),
+        ...forbiddenPatternAllergenTags(patterns),
+      ]),
+    ],
+    requireKnownAllergens,
+    requiredAnalysisTags: [...analysisTags],
+    excludedAnalysisTags:
+      locale === "de-DE" && requireKnownAllergens
+        ? [INGREDIENTS_UNREAD_TAG, INGREDIENTS_PARTLY_READ_TAG]
+        : [],
+  };
 }
 
 export type { AllergenKey, DietaryPattern };

@@ -52,6 +52,7 @@ function emptyRuleCounts(): Record<AvoidanceRule, number> {
     allergen_uninterpretable: 0,
     pattern_tag: 0,
     pattern_name: 0,
+    pattern_unverified: 0,
   };
 }
 
