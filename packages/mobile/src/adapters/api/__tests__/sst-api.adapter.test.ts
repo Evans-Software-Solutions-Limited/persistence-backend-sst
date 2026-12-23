@@ -3388,6 +3388,17 @@ describe("the exercise reads' language (PER-246)", () => {
     for (const exercise of read) expect(exercise).not.toHaveProperty("nameEn");
   });
 
+  it("words a failure in the language on screen", async () => {
+    installFetchMock(async () => new Response("{}", { status: 500 }));
+    const message = async () => {
+      const result = await new SSTApiAdapter().getExercise("bench");
+      return !result.ok && result.error.message;
+    };
+    expect(await message()).toBe("Request failed");
+    setCurrentLanguage("de");
+    expect(await message()).toBe("Anfrage fehlgeschlagen");
+  });
+
   it("reads the language a refresh started in, whatever is on screen", async () => {
     const fetchMock = installFetchMock(async () =>
       Response.json({

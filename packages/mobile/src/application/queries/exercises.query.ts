@@ -6,6 +6,7 @@ import {
   type Language,
   SUPPORTED_LANGUAGES,
   currentLanguage,
+  t,
 } from "@persistence/i18n";
 
 /**
@@ -198,7 +199,7 @@ export async function refreshExerciseCache(
     return fail({
       kind: "api",
       code: "server",
-      message: `Exercise refresh truncated at ${REFRESH_MAX_PAGES} pages; server still reports more data. last_synced_at not updated.`,
+      message: t("common:api.exercisesTruncated", { pages: REFRESH_MAX_PAGES }),
     });
   }
 
