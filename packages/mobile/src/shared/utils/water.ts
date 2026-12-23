@@ -1,3 +1,5 @@
+import { fixedNumber } from "./locale";
+
 /**
  * Water-unit conversion (fix/water-litres-habit-bridge).
  *
@@ -44,8 +46,8 @@ export function litresToCups(litres: number): number {
  * the Fuel water surfaces and the water HABIT target share one formatter.
  */
 export function formatLitres(litres: number): string {
-  const twoDp = litres.toFixed(2);
-  return twoDp.endsWith("0") ? litres.toFixed(1) : twoDp;
+  const twoDp = fixedNumber(litres, 2);
+  return twoDp.endsWith("0") ? fixedNumber(litres, 1) : twoDp;
 }
 
 /** The user's preferred volume DISPLAY unit (device-QA #5/#7). Habits (the

@@ -2,6 +2,7 @@ import { eq, sql } from "drizzle-orm";
 import { profiles } from "@persistence/db";
 import { getDb } from "@persistence/db/client";
 import { NotificationRepository } from "../repositories/notificationRepository";
+import { notice } from "../notifications/text/notificationText";
 
 /**
  * The athlete's in-app row for messages from their coach (the coach side has
@@ -37,17 +38,8 @@ export function coachThreadDeepLink(streamChannelId: string): string {
   return `/(app)/chat/${encodeURIComponent(streamChannelId)}`;
 }
 
-export function coachMessageText(
-  coachName: string,
-  count: number,
-): { title: string; message: string } {
-  const name = coachName.trim();
-  return {
-    title: name
-      ? `${name} sent you a message`
-      : "Your coach sent you a message",
-    message: count > 1 ? `${count} new messages. Tap to read.` : "Tap to read.",
-  };
+export function coachMessageText(coachName: string, count: number) {
+  return notice("coachMessage", { coach: coachName.trim() || null, count });
 }
 
 async function coachFirstName(trainerId: string): Promise<string> {
@@ -116,13 +108,11 @@ export async function noteCoachMessageForAthlete(
         if (bumped) return;
         // Read in the meantime: a new row below.
       }
-      const text = coachMessageText(name, 1);
       await repo.create(
         input.clientId,
         {
           type: COACH_MESSAGE_TYPE,
-          title: text.title,
-          message: text.message,
+          ...coachMessageText(name, 1),
           data: {
             count: 1,
             lastMessageId: input.messageId,

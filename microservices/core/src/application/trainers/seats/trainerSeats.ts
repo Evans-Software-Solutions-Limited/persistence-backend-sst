@@ -10,6 +10,7 @@ import {
   type EntitlementVerdict,
 } from "../../entitlement/assertEntitlement";
 import { NotificationDispatcher } from "../../notifications/push/notificationDispatcher";
+import { notice } from "../../notifications/text/notificationText";
 import { safeRecordSeatLimitReached } from "../../coaching/events/writers";
 import { coachPushWanted } from "../../coaching/events/coachEvents";
 
@@ -171,9 +172,7 @@ export async function notifyTrainerClientLimitReached(
     if (await coachPushWanted(trainerId, "seat_limit_reached")) {
       await new NotificationDispatcher().createAndDispatch(trainerId, {
         type: "trainer_client_limit_reached",
-        title: "A client couldn't join",
-        message:
-          "Someone tried to join your client list, but your plan is full. Upgrade to add more clients.",
+        ...notice("clientLimitReached", {}),
         data: {
           deepLink: "persistencemobile://clients",
           // Upgrade pointer for the mobile row's CTA (null when already on the

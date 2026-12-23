@@ -64,6 +64,27 @@ The other four templates (`confirmation`, `invite`, `email_change`,
 `reauthentication`) are branded the same way and can be pasted the same way
 with the subjects in `supabase/config.toml`; PER-162 only needs the two above.
 
+## German sign-in emails (PER-246)
+
+`bun run email:templates` also writes, for each template:
+
+- `<key>.de.html` and `<key>.de.txt`: the German on its own, to review.
+- `<key>.both.html`: the English and the German in one body. Supabase has one
+  template per email, so this is the one to paste. The matching subjects are in
+  `subjects.both.txt`.
+
+The choice is made inside the template, from `language` in the account's user
+metadata. German goes only to an account where it is `de`; everyone else gets
+the English above.
+
+- **Paste the `both` versions on staging only.** Production keeps the English
+  files until German is released.
+- **Nothing writes `language` to user metadata yet**, so for now everyone gets
+  English. To test on staging, set `{"language": "de"}` on a test account.
+- The condition has not been run on a Supabase project. Check on staging that a
+  German account, an English account and an account with no `language` each get
+  the right subject and body.
+
 ## Celebration asset
 
 `packages/web/public/email/founding-welcome.gif` is deterministic, 160×96, 29,301 bytes, 14 frames and 1.7 seconds. First and last frames are the same resting tick. It contains no repeat extension: in GIF semantics this plays once; `loop=1` would play twice. This intentionally implements the brief's one-playback intent. Regenerate with `python3 scripts/email-celebration.py` using Pillow. The script checks dimensions, size, duration, repeat metadata and identical first/last frames.

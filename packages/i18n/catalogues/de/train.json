@@ -1,1 +1,14 @@
-{}
+{
+  "date": {
+    "today": "Heute"
+  },
+  "greeting": {
+    "morning": "Guten Morgen",
+    "afternoon": "Guten Tag",
+    "evening": "Guten Abend"
+  },
+  "equipment": {
+    "items_one": "{{count}} Gerät",
+    "items_other": "{{count}} Geräte"
+  }
+}
