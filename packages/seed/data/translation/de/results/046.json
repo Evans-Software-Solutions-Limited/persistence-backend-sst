@@ -1,0 +1,403 @@
+{
+  "batch": "046",
+  "notes": [
+    {
+      "en": "The Straddle",
+      "note": "Named after the movement (\"Vorbeuge im Grätschsitz\"); \"Grätsche\" alone wouldn't say what to do."
+    },
+    {
+      "en": "Middle Back Stretch",
+      "note": "The instructions lean back with hands behind the back and also round the middle back, which contradict each other. Translated as written."
+    },
+    {
+      "en": "Seated Front Deltoid Stretch",
+      "note": "Pulling the arm across the body mainly stretches the rear shoulder, but the English says front. Translated as written."
+    },
+    {
+      "en": "Shoulder Extension Stretch",
+      "note": "\"extension\" in the name = \"mit den Armen nach hinten\", because \"Schulterstreckung\" isn't used in gyms; the text keeps \"Schulterstreckung\" once."
+    },
+    {
+      "en": "Wall Calf Stretch",
+      "note": "Description has both hands on the wall, instructions one hand. \"about a foot\" (distance) = \"etwa eine Fußlänge\"."
+    },
+    {
+      "en": "Cat Stretch",
+      "note": "\"Katzenbuckel\" is the usual German name."
+    },
+    {
+      "en": "Standing Soleus And Achilles Stretch",
+      "note": "Soleus kept as the muscle name, like Gastrocnemius."
+    },
+    {
+      "en": "figure four",
+      "note": "\"die Beine bilden eine Vier\" / \"eine „4“\"."
+    },
+    {
+      "en": "Alternating stretch wording",
+      "note": "stretches are named \"<muscle>dehnung\" + position; muscles without a compound use \"Dehnung des/der …\"."
+    }
+  ],
+  "rows": [
+    {
+      "key": "Atlas Stones",
+      "name": "Atlas Stones",
+      "description": "Eine Strongman-Übung, bei der du einen schweren, runden Stein vom Boden auf den Schoß hebst und dann Hüfte und Rücken streckst, um ihn auf eine hohe Plattform oder über eine Stange zu laden.",
+      "instructions": "Stell dich schulterbreit mit dem Gesicht zum Stein hin. Beug dich nach unten und fass den Stein mit beiden Händen, der Rücken bleibt gerade und der Rumpf angespannt. Heb den Stein auf den Schoß und streck dann explosiv Hüfte und Rücken, um Kraft zu erzeugen und den Stein auf die Plattform oder über die Stange zu laden. Kontrollier die Bewegung des Steins und setz ihn sanft ab, um Verletzungen zu vermeiden.",
+      "accessibility_modifications": null,
+      "source_hash": "d5e0da1c98da8e14cb3b04cd8b2f6b24686a310c1051f538b5b9fa154506b3a7",
+      "second_pass": true
+    },
+    {
+      "key": "The Straddle",
+      "name": "Vorbeuge im Grätschsitz",
+      "description": "Setz dich mit weit gegrätschten Beinen auf den Boden, die Knie sind gestreckt und die Zehen zeigen nach oben. Beug dich mit langer Wirbelsäule aus der Hüfte nach vorn und streck die Hände Richtung Boden oder Füße, der Rücken bleibt dabei neutral. Halte die Dehnung, atme gleichmäßig und wipp nicht. Du spürst dabei eine sanfte Dehnung an den Innenseiten der Oberschenkel und in den Beinbeugern.",
+      "instructions": "Setz dich mit weit gegrätschten Beinen auf den Boden. Halte die Knie gestreckt, die Zehen zeigen nach oben. Beug dich aus der Hüfte nach vorn und streck die Hände Richtung Boden oder Füße, der Rücken bleibt dabei neutral. Halte die Dehnung, atme gleichmäßig und wipp nicht.",
+      "accessibility_modifications": null,
+      "source_hash": "11393654821a016ca00880da965cf25c591e60cfe1391bc04a7146f24eb54dcd",
+      "second_pass": true
+    },
+    {
+      "key": "Inverted Row with Straps",
+      "name": "Umgekehrtes Rudern am Schlingentrainer",
+      "description": "Eine Zugübung mit dem eigenen Körpergewicht, bei der du dich an den Schlaufen eines Schlingentrainers festhältst und die Brust zu den Händen ziehst. Der Körper bleibt dabei in einer geraden Linie. Das trainiert den oberen und mittleren Rücken.",
+      "instructions": "Fass die Schlaufen des Schlingentrainers, die Hände sind schulterbreit auseinander. Halte den Körper in einer geraden Linie von Kopf bis Fuß. Zieh die Brust nach oben zu den Händen und zieh dabei die Schulterblätter zusammen. Senk den Körper zurück in die Ausgangsposition und kontrollier dabei die ganze Bewegung.",
+      "accessibility_modifications": null,
+      "source_hash": "68a3eeca250541115823966bbea8f20596b4802b14b8b4d8a758d9e00e8aede0",
+      "second_pass": true
+    },
+    {
+      "key": "Standing Soleus And Achilles Stretch",
+      "name": "Dehnung von Soleus und Achillessehne stehend",
+      "description": "Stell dich mit dem Gesicht zu einer Wand, ein Fuß steht etwas hinter dem anderen. Beug beide Knie, die Fersen bleiben am Boden, und lehn dich sanft Richtung Wand, bis du eine Dehnung in der unteren Wade und der Achillessehne des hinteren Beins spürst. Halte die Dehnung und wechsle dann die Seite. Beweg dich dabei kontrolliert und schmerzfrei.",
+      "instructions": "Stell dich mit dem Gesicht zu einer Wand, ein Fuß steht etwas hinter dem anderen. Beug beide Knie, die Fersen bleiben am Boden, und lehn dich Richtung Wand. Halte die Dehnung, wenn du sie in der unteren Wade und der Achillessehne spürst, und wechsle dann die Seite. Beweg dich dabei kontrolliert und schmerzfrei.",
+      "accessibility_modifications": null,
+      "source_hash": "8a374a6663f1bada67265b27f9fc2a0b1c322a57c49feb13eaf1e258098ce77a",
+      "second_pass": true
+    },
+    {
+      "key": "Side-To-Side Adductor Stretch",
+      "name": "Adduktorendehnung von Seite zu Seite",
+      "description": "Verlagere aus einem breiten Stand dein Gewicht von Seite zu Seite. Beug dabei ein Knie und lass das andere Bein gestreckt, um die Innenseite des Oberschenkels am gestreckten Bein zu dehnen. Beweg dich langsam und kontrolliert und halte auf jeder Seite kurz inne, um die Dehnung in den Adduktoren zu spüren. Die Brust bleibt oben und der Rumpf angespannt.",
+      "instructions": "Stell dich breit hin, die Füße zeigen nach vorn. Verlagere dein Gewicht auf eine Seite und beug dabei das Knie, das andere Bein bleibt gestreckt. So dehnst du die Innenseite des Oberschenkels. Beweg dich langsam, halte kurz inne und spür die Dehnung in den Adduktoren. Geh dann zurück in die Ausgangsposition und wiederhole die Übung auf der anderen Seite. Halte während der ganzen Bewegung die Brust oben und den Rumpf angespannt.",
+      "accessibility_modifications": null,
+      "source_hash": "6dc3c07775c34ee00b9346eaf5ce4dc02abbb74bf339559e1396a13b96f95e5c",
+      "second_pass": true
+    },
+    {
+      "key": "HM Angel Stretch",
+      "name": "HM Schneeengel-Dehnung",
+      "description": "Eine Mobility-Übung an der Wand: Rücken, Kopf und Arme liegen an der Wand an, und du schiebst die Arme langsam nach oben und unten wie bei einem „Schneeengel“. Das öffnet die Brust und den mittleren Rücken und verbessert Schulterbeweglichkeit und Haltung.",
+      "instructions": "Stell dich mit Rücken, Kopf und Armen an eine Wand. Schieb die Arme langsam in einer weiten, kreisförmigen Bewegung an der Wand nach oben, die Arme bleiben gestreckt. Führ die Bewegung weiter und senk die Arme zurück in die Ausgangsposition. Mach mehrere Wiederholungen. Halte Schultern und Brust locker und achte auf fließende, kontrollierte Bewegungen.",
+      "accessibility_modifications": null,
+      "source_hash": "049a4f595a4cec06b0d7d94faa02e7283caad9cfdf6d4fa239d46a492deb4992",
+      "second_pass": true
+    },
+    {
+      "key": "Groin and Back Stretch",
+      "name": "Leisten- und Rückendehnung",
+      "description": "Eine sanfte Dehnung auf dem Boden, die die Innenseiten der Oberschenkel öffnet und zugleich den unteren Rücken und die Hüfte dehnt. Setz oder leg dich bequem hin und bring die Fußsohlen zusammen oder öffne die Knie. Beug dich leicht aus der Hüfte nach vorn oder mach den Rücken etwas rund, bis du eine Dehnung in der Leiste und im unteren Rücken spürst. Halte die Position und atme langsam. Vermeide Wippen und stechende Schmerzen.",
+      "instructions": "Setz dich auf den Boden, die Fußsohlen liegen aneinander. Lass die Knie nach außen sinken und spür eine sanfte Dehnung in der Leiste. Beug dich leicht aus der Hüfte nach vorn und mach den Rücken rund, um den unteren Rücken und die Hüfte zu dehnen. Halte die Position, atme langsam und vermeide stechende Schmerzen.",
+      "accessibility_modifications": null,
+      "source_hash": "67609f14f8457d495ec21d8c85d1b19ed4de616a6a16983ab81e0a4d2e401253",
+      "second_pass": true
+    },
+    {
+      "key": "Dynamic Back Stretch",
+      "name": "Dynamische Rückendehnung",
+      "description": "Eine sanfte, rhythmische Dehnbewegung für den Latissimus und den oberen Rücken. Du beugst dich leicht aus der Hüfte vor und streckst die Arme nach vorn und von Seite zu Seite, um den Rücken zu mobilisieren.",
+      "instructions": "Stell dich schulterbreit hin. Beug dich mit geradem Rücken leicht aus der Hüfte vor. Streck die Arme nach vorn und dann zu den Seiten, in einem langsamen und sanften Rhythmus. Beweg dich fließend und kontrolliert und dehn dabei den oberen Rücken und den Latissimus.",
+      "accessibility_modifications": null,
+      "source_hash": "6de9f5e883c7be073bc1f2dea730e72822d114dd53a4bf55150c95bc623176da",
+      "second_pass": true
+    },
+    {
+      "key": "Chair Lower Back Stretch",
+      "name": "Dehnung des unteren Rückens auf dem Stuhl",
+      "description": "Setz dich aufrecht auf einen Stuhl, die Füße stehen flach auf dem Boden. Beug dich aus der Hüfte nach vorn und streck die Hände Richtung Boden oder Knöchel. Lass den Oberkörper locker, sodass der untere Rücken und der Latissimus sanft gedehnt werden. Halte die Position, atme langsam und richte dich dann wieder auf.",
+      "instructions": "Setz dich aufrecht auf einen Stuhl, die Füße stehen flach auf dem Boden. Beug dich aus der Hüfte nach vorn und streck die Hände Richtung Boden oder Knöchel. Lass den Oberkörper locker und dehn sanft den unteren Rücken. Halte die Dehnung ein paar Atemzüge lang und richte dich dann langsam wieder auf.",
+      "accessibility_modifications": null,
+      "source_hash": "d4184f881fcbc5aa8cb91bf2df3fb87fd199a685e4fa2abb7a1d70673b6f1c68",
+      "second_pass": true
+    },
+    {
+      "key": "Lying Cross-Over Lower Back Stretch",
+      "name": "Dehnung des unteren Rückens liegend über Kreuz",
+      "description": "Die Dehnung des unteren Rückens über Kreuz ist eine Mobility-Übung mit dem eigenen Körpergewicht. Du liegst auf dem Rücken und drehst die Beine über den Körper zur Seite. Das dehnt sanft den unteren Rücken, die Hüfte und den Oberkörper. Häufig wird die Dehnung beim Aufwärmen oder im allgemeinen Mobility-Training eingesetzt.",
+      "instructions": "Leg dich auf den Rücken, die Arme sind zu den Seiten ausgestreckt. Zieh ein Knie Richtung Brust und führ es über das andere Bein, der Fuß bleibt angezogen. Senk das Knie sanft Richtung Boden, um den unteren Rücken und die Hüfte zu dehnen, und halte die Position ein paar Sekunden. Wiederhole die Übung auf der anderen Seite, damit beide Seiten im Gleichgewicht und symmetrisch bleiben.",
+      "accessibility_modifications": null,
+      "source_hash": "866e503117399543d41524f8a713226c9406ec427bcfe4679f1938123f58db58",
+      "second_pass": true
+    },
+    {
+      "key": "Middle Back Stretch",
+      "name": "Dehnung des mittleren Rückens",
+      "description": "Eine statische Dehnung für die Muskeln im mittleren Rücken. Du machst die Wirbelsäule sanft rund und beugst sie. Das hilft, Steifheit zu verringern und die Beweglichkeit der Brustwirbelsäule zu verbessern.",
+      "instructions": "Steh oder sitz mit guter Haltung. Nimm die Hände hinter den Rücken und verschränk die Finger. Lehn dich sanft zurück, mach den mittleren Rücken rund und dehn die Brust nach vorn. Halte die Position 30 Sekunden. Atme tief und gleichmäßig und spür die Dehnung im mittleren Rücken.",
+      "accessibility_modifications": null,
+      "source_hash": "6246165f85f68bf1e92ffd2bbadbb795034141e6766d865974cd9d3ddaff3ff0",
+      "second_pass": true
+    },
+    {
+      "key": "Upper Back Stretch",
+      "name": "Dehnung des oberen Rückens",
+      "description": "Eine Mobility-Dehnung, bei der du den oberen Rücken rund machst und die Arme nach vorn streckst, um die Muskeln zwischen den Schulterblättern und im mittleren Rücken zu dehnen.",
+      "instructions": "Steh oder sitz mit guter Haltung. Mach den oberen Rücken rund, lehn dich leicht nach vorn und streck die Arme nach vorn. Halte die Arme gestreckt, lass die Hände locker hängen und spür die Dehnung zwischen den Schulterblättern und im mittleren Rücken. Halte die Position ein paar Sekunden, um die Muskeln zu dehnen.",
+      "accessibility_modifications": null,
+      "source_hash": "b2998a0bf3e91c5b656920a4c692b0c10df8b1a0a160b4cead510355477b76f5",
+      "second_pass": true
+    },
+    {
+      "key": "HM Banana Stretch",
+      "name": "HM Bananen-Dehnung",
+      "description": "Leg dich mit gestreckten Armen und Beinen auf den Rücken. Führ Arme und Beine sanft zu einer Seite, sodass der Oberkörper einen Bogen wie eine „Banane“ bildet. Das dehnt die Außenseite des Rumpfs und den unteren Rücken. Halte die Position, atme tief und wiederhole die Übung dann auf der anderen Seite.",
+      "instructions": null,
+      "accessibility_modifications": null,
+      "source_hash": "93794311d1926ffb6bef155ff5446fb1d675f30b90c61c4fbbbc219010128a7c",
+      "second_pass": true
+    },
+    {
+      "key": "Standing Side Bend Stretch",
+      "name": "Seitbeuge-Dehnung stehend",
+      "description": "Die Seitbeuge-Dehnung ist eine dynamische Dehnung aus dem aufrechten Stand. Du streckst einen Arm über Kopf und beugst den Oberkörper sanft zur Gegenseite, um die schrägen Bauchmuskeln und den Latissimus zu dehnen. Häufig wird die Dehnung beim Aufwärmen eingesetzt, um Oberkörper und Rumpf auf Krafttraining oder Sport vorzubereiten. Du kannst sie langsam und kontrolliert ausführen, um die seitliche Flexibilität und Beweglichkeit zu verbessern.",
+      "instructions": "Stell dich schulterbreit und aufrecht hin. Streck einen Arm über Kopf und beug den Oberkörper sanft zur Gegenseite. Halte Arme und Beine gestreckt und dehn die schrägen Bauchmuskeln und den Latissimus. Geh zurück in die Ausgangsposition und wiederhole die Übung auf der anderen Seite.",
+      "accessibility_modifications": null,
+      "source_hash": "e35f11e2e6431e907b1a42a07ed5e56d7866245354cb38fb8903cd904bc66d09",
+      "second_pass": true
+    },
+    {
+      "key": "Seated Biceps Stretch",
+      "name": "Bizepsdehnung sitzend",
+      "description": "Setz dich aufrecht hin und streck einen Arm gerade nach vorn, die Handfläche zeigt nach oben. Zieh mit der anderen Hand sanft die Finger nach hinten, bis du eine Dehnung an der Vorderseite des Arms bis in den Bizeps spürst. Halte die Position und wechsle dann die Seite. Die Schultern bleiben die ganze Zeit locker und die Haltung aufrecht.",
+      "instructions": "Setz dich mit guter Haltung aufrecht hin. Streck einen Arm gerade nach vorn, die Handfläche zeigt nach oben. Zieh mit der anderen Hand sanft die Finger nach hinten, bis du eine Dehnung im Bizeps spürst. Halte die Position und wechsle dann den Arm, um die andere Seite zu dehnen.",
+      "accessibility_modifications": null,
+      "source_hash": "750d9a8694408fa69e9709e45bb0f4af967250ce7600aa5608dd5f7d68a84c65",
+      "second_pass": true
+    },
+    {
+      "key": "Standing Biceps Stretch",
+      "name": "Bizepsdehnung stehend",
+      "description": "Steh aufrecht und streck den Arm auf Schulterhöhe nach hinten, die Handfläche zeigt nach oben oder außen. Dreh Arm und Oberkörper sanft, bis du eine Dehnung an der Vorderseite von Oberarm und Schulter spürst. Halte die Position, ohne zu wippen, und atme gleichmäßig. Wiederhole die Übung dann auf der anderen Seite.",
+      "instructions": "Steh aufrecht, der Arm ist auf Schulterhöhe nach hinten gestreckt. Die Handfläche zeigt nach oben oder außen, der Arm bildet eine gerade Linie. Dreh Arm und Oberkörper sanft, bis du eine Dehnung in Oberarm und Schulter spürst. Halte die Dehnung, ohne zu wippen, und atme gleichmäßig. Wiederhole die Übung dann auf der anderen Seite.",
+      "accessibility_modifications": null,
+      "source_hash": "f88224bee0a3e1dabadc2ec7863265513db23e03afe74688d7857a7999b27cb7",
+      "second_pass": true
+    },
+    {
+      "key": "Chair Upper Body Stretch",
+      "name": "Oberkörperdehnung auf dem Stuhl",
+      "description": "Eine Dehnung im Sitzen auf einem Stuhl, die sanft die Schultern und den oberen Rücken öffnet. Du streckst die Arme nach vorn oder über Kopf und bleibst dabei aufrecht sitzen.",
+      "instructions": "Setz dich mit geradem Rücken auf einen Stuhl, die Füße stehen auf dem Boden. Streck die Arme nach vorn und oben, um Schultern und oberen Rücken zu dehnen, die Arme bleiben gestreckt. Halte die Position ein paar Sekunden, spür die Dehnung und geh dann langsam zurück in die Ausgangsposition. Bleib während der ganzen Dehnung aufrecht.",
+      "accessibility_modifications": null,
+      "source_hash": "070b7abe5f64ab759fb7299d1bfea04fff2bdd9eb0943cd753a2b710f40107a5",
+      "second_pass": true
+    },
+    {
+      "key": "Seated Hamstring and Calf Stretch",
+      "name": "Beinbeuger- und Wadendehnung sitzend",
+      "description": "Setz dich auf den Boden, ein Bein oder beide Beine sind gerade nach vorn gestreckt, der Rücken bleibt aufrecht. Beug dich aus der Hüfte nach vorn und streck die Hände Richtung Zehen, die Knie bleiben dabei so gestreckt, wie es für dich angenehm ist. Halte die Dehnung an der Rückseite der Oberschenkel und in den Waden, ohne zu wippen, und geh dann langsam zurück in die Ausgangsposition.",
+      "instructions": "Setz dich auf den Boden, ein Bein oder beide Beine sind gerade nach vorn gestreckt. Halte den Rücken aufrecht und beug dich aus der Hüfte nach vorn. Streck die Hände Richtung Zehen, die Knie bleiben dabei so gestreckt, wie es für dich angenehm ist. Halte die Dehnung und geh dann langsam zurück in die Ausgangsposition.",
+      "accessibility_modifications": null,
+      "source_hash": "22df8dbdd8d22d5f97bc85b53a1c9bb745f47549b2882087956d1b7896688cc6",
+      "second_pass": true
+    },
+    {
+      "key": "Standing Hamstring and Calf Stretch",
+      "name": "Beinbeuger- und Wadendehnung stehend",
+      "description": "Eine Dehnung im Stehen, bei der du ein Bein nach vorn streckst und dich aus der Hüfte vorbeugst. Den Fuß ziehst du leicht Richtung Schienbein, um Beinbeuger und Waden zu dehnen, die Wirbelsäule bleibt dabei neutral.",
+      "instructions": "Stell dich schulterbreit hin. Setz einen Fuß nach vorn, die Ferse bleibt am Boden und das Knie gestreckt. Beug dich aus der Hüfte leicht nach vorn und zieh den Fuß Richtung Schienbein, um Beinbeuger und Waden zu dehnen. Die Wirbelsäule bleibt neutral. Halte die Dehnung 15–30 Sekunden und wechsle dann das Bein.",
+      "accessibility_modifications": null,
+      "source_hash": "0f5c836c3bb75f40dba052e3f8f36ebb3859308f981492e4dfa3a0d50b08e926",
+      "second_pass": true
+    },
+    {
+      "key": "Standing Gastrocnemius Calf Stretch",
+      "name": "Wadendehnung stehend für den Gastrocnemius",
+      "description": "Stell dich mit dem Gesicht zu einer Wand, ein Fuß steht weiter hinten und die Ferse fest auf dem Boden. Halte das hintere Bein gestreckt und das vordere Knie leicht gebeugt und lehn Hüfte und Brust Richtung Wand, bis du eine Dehnung in der Wade des hinteren Beins spürst. Halte die Dehnung, ohne zu wippen, und wechsle dann die Seite.",
+      "instructions": "Stell dich mit dem Gesicht zu einer Wand, ein Fuß steht weiter hinten und die Ferse auf dem Boden. Halte das hintere Bein gestreckt und das vordere Knie leicht gebeugt. Lehn Hüfte und Brust Richtung Wand, bis du eine Dehnung in der Wade des hinteren Beins spürst. Halte die Dehnung und wechsle dann die Seite.",
+      "accessibility_modifications": null,
+      "source_hash": "463b8a4dd726436f9f312b1232c73ab5f3dc1c748a7c67187ee8f49f5f893bc6",
+      "second_pass": true
+    },
+    {
+      "key": "Seated Calf Stretch",
+      "name": "Wadendehnung sitzend",
+      "description": "Setz dich mit nach vorn gestreckten Beinen auf den Boden. Leg ein Band, ein Handtuch oder die Hände um den Ballen eines Fußes. Halte das Knie gestreckt und den Oberkörper aufrecht und zieh den Fuß sanft zu dir, bis du eine Dehnung in der Wade spürst. Halte die Position für die gewünschte Zeit und wechsle dann die Seite. Atme dabei gleichmäßig und wipp nicht.",
+      "instructions": "Setz dich mit nach vorn gestreckten Beinen auf den Boden. Leg ein Band oder Handtuch um den Ballen eines Fußes, das Knie bleibt gestreckt. Zieh den Fuß sanft zu dir, bis du eine Dehnung in der Wade spürst, und halte die Position für die gewünschte Zeit. Wechsle die Seite und wiederhole die Übung. Atme dabei gleichmäßig und wipp nicht.",
+      "accessibility_modifications": null,
+      "source_hash": "3008187d5c11d9b3023982dc50d6f1d2574161a758462aef44c82c51cdbc85d1",
+      "second_pass": true
+    },
+    {
+      "key": "Wall Calf Stretch",
+      "name": "Wadendehnung an der Wand",
+      "description": "Die Wadendehnung an der Wand ist eine einfache Dehnung für die Wadenmuskeln. Du stützt die Hände an eine Wand und setzt einen Fuß nach hinten, um die Wade ganz ohne Geräte zu dehnen.",
+      "instructions": "Stell dich mit dem Gesicht zu einer Wand und stütz dich fürs Gleichgewicht mit einer Hand an der Wand ab. Setz einen Fuß etwa eine Fußlänge nach hinten, die Ferse bleibt am Boden und das vordere Knie ist gebeugt. Lehn dich nach vorn, dehn die Wadenmuskeln und halte die Position 15–30 Sekunden. Wechsle das Bein und wiederhole die Übung, um die andere Wade zu dehnen.",
+      "accessibility_modifications": null,
+      "source_hash": "f8bd6817f40b5af6f1263aca03f13464bd5fb9d59b567db2364223a715760b88",
+      "second_pass": true
+    },
+    {
+      "key": "Cat Stretch",
+      "name": "Katzenbuckel-Dehnung",
+      "description": "Eine sanfte Mobility-Dehnung für die Wirbelsäule im Vierfüßlerstand. Du machst den Rücken nach oben rund, um den unteren Rücken und die Rumpfmuskeln zu dehnen.",
+      "instructions": "Beginn im Vierfüßlerstand mit neutraler Wirbelsäule. Mach den Rücken nach oben rund, zieh dabei das Kinn zur Brust und das Steißbein Richtung Boden. Halte die Position einen kurzen Moment, um den unteren Rücken und die Rumpfmuskeln zu dehnen. Geh zurück in die Ausgangsposition und wiederhole die Übung, um die Wirbelsäule sanft zu mobilisieren.",
+      "accessibility_modifications": null,
+      "source_hash": "8769fecaae07f695b7ad4bbc785a892c7feffdd116cc3218d2455f786ac70cdf",
+      "second_pass": true
+    },
+    {
+      "key": "Behind Head Chest Stretch",
+      "name": "Brustdehnung mit den Händen hinter dem Kopf",
+      "description": "Sitz oder steh aufrecht und verschränk die Finger hinter dem Kopf, die Ellenbogen bleiben weit außen. Zieh die Ellenbogen sanft nach hinten und heb die Brust, bis du eine Dehnung an der Vorderseite von Brust und Schultern spürst. Halte die Position, ohne im unteren Rücken ins Hohlkreuz zu gehen. Lass dann locker und wiederhole die Übung.",
+      "instructions": "Sitz oder steh aufrecht mit guter Haltung. Verschränk die Finger hinter dem Kopf, die Ellenbogen bleiben weit außen. Zieh die Ellenbogen sanft nach hinten und heb die Brust, bis du die Dehnung spürst. Halte die Position kurz, lass dann locker und wiederhole die Übung.",
+      "accessibility_modifications": null,
+      "source_hash": "b0cc4361d3711405bc79148e3dc20ffb14e6b09eaa17f27f362dffe0eb43bbaf",
+      "second_pass": true
+    },
+    {
+      "key": "Iron Cross Stretch",
+      "name": "Iron-Cross-Dehnung",
+      "description": "Die Iron-Cross-Dehnung ist eine Mobility-Übung mit dem eigenen Körpergewicht. Du liegst auf dem Rücken und schwingst ein Bein über den Körper zur gegenüberliegenden Hand. Das verbessert die Beweglichkeit von Hüfte und Brustwirbelsäule.",
+      "instructions": "Leg dich auf den Rücken, die Arme sind auf Schulterhöhe zu den Seiten ausgestreckt. Heb ein Bein und schwing es über den Körper zur gegenüberliegenden Hand. Drück den unteren Rücken in den Boden und lass das Bein Hüfte und Brustwirbelsäule sanft dehnen. Halte die Position einen kurzen Moment und geh dann langsam zurück in die Ausgangsposition.",
+      "accessibility_modifications": null,
+      "source_hash": "69cf533f2a4b560d12001ae99f0d02cf448438c69df3b0585b566f03844b9ec5",
+      "second_pass": true
+    },
+    {
+      "key": "Iron Crosses (Stretch)",
+      "name": "Iron Crosses (Dehnung)",
+      "description": "Leg dich auf den Rücken, die Arme sind zu den Seiten ausgestreckt. Die Schultern bleiben am Boden. Heb ein Bein gerade nach oben und senk es langsam über den Körper zur gegenüberliegenden Hand, bis du eine Dehnung in Hüfte und Oberschenkeln spürst. Geh zurück in die Ausgangsposition und wiederhole die Übung kontrolliert und im Wechsel auf der anderen Seite.",
+      "instructions": "Leg dich auf den Rücken, die Arme sind zu den Seiten ausgestreckt. Heb ein Bein gerade nach oben und senk es langsam über den Körper zur gegenüberliegenden Hand. Halte die Schultern am Boden und spür die Dehnung in Hüfte und Oberschenkeln. Geh zurück in die Ausgangsposition und wiederhole die Übung auf der anderen Seite.",
+      "accessibility_modifications": null,
+      "source_hash": "c5115344de4888a1d8772bc4b4a44a31f13b4a074600fc38db508e27e9663718",
+      "second_pass": true
+    },
+    {
+      "key": "Seated Front Deltoid Stretch",
+      "name": "Dehnung der vorderen Schulter sitzend",
+      "description": "Setz dich aufrecht hin und zieh einen Arm auf Schulterhöhe sanft quer vor den Körper. Drück dabei mit der anderen Hand leicht knapp oberhalb des Ellenbogens. Halte die Dehnung, die Schultern bleiben locker und die Brust oben. So dehnst du die Vorderseite der Schultern.",
+      "instructions": "Setz dich mit guter Haltung aufrecht hin. Zieh einen Arm auf Schulterhöhe sanft quer vor den Körper. Drück mit der anderen Hand leicht knapp oberhalb des Ellenbogens, um die Dehnung zu verstärken. Halte die Dehnung, die Schultern bleiben locker und die Brust oben.",
+      "accessibility_modifications": null,
+      "source_hash": "b4d24f7b3a95195d5921ef62a515c8ff678d16363b566d5b801eb4201ae40d80",
+      "second_pass": true
+    },
+    {
+      "key": "Chair Leg Extended Stretch",
+      "name": "Dehnung mit gestrecktem Bein auf dem Stuhl",
+      "description": "Setz dich aufrecht auf einen Stuhl und streck ein Bein gerade nach vorn, die Ferse steht auf dem Boden und die Zehen zeigen nach oben. Halte den Rücken lang und beug dich leicht aus der Hüfte nach vorn, bis du eine sanfte Dehnung an der Rückseite des gestreckten Oberschenkels spürst. Halte die Dehnung und wechsle dann das Bein.",
+      "instructions": "Setz dich mit geradem Rücken aufrecht auf einen Stuhl. Streck ein Bein gerade nach vorn, die Ferse steht auf dem Boden und die Zehen zeigen nach oben. Beug dich leicht aus der Hüfte nach vorn, bis du eine sanfte Dehnung an der Rückseite des Beins spürst. Halte die Position und wechsle dann das Bein.",
+      "accessibility_modifications": null,
+      "source_hash": "82b19e1ae34755f640d9330d18ee686e4181e0ae719c1a8a28d0377651ef1f43",
+      "second_pass": true
+    },
+    {
+      "key": "Shoulder Extension Stretch",
+      "name": "Schulterdehnung mit den Armen nach hinten",
+      "description": "Eine Beweglichkeitsübung für die Schultern, bei der du die Arme hinter den Körper führst, um den Bewegungsumfang der Schulterstreckung zu verbessern. Sie passt zum Aufwärmen oder ins Mobility-Training nach dem Workout, um Steifheit zu verringern und die Leistung bei Überkopf- und Drückübungen zu verbessern.",
+      "instructions": "Stell dich schulterbreit hin. Streck die Arme auf Schulterhöhe gerade zu den Seiten aus. Schwing die Arme langsam und gestreckt nach hinten, bis du eine Dehnung in Schultern und Brust spürst. Halte die Dehnung ein paar Sekunden und geh dann zurück in die Ausgangsposition.",
+      "accessibility_modifications": null,
+      "source_hash": "0e1f99fb70c772f9c3c328d2b759f57f4c4aad5204d2d6fc671204ed75a82f96",
+      "second_pass": true
+    },
+    {
+      "key": "Bar Shoulder Extension Stretch",
+      "name": "Schulterdehnung mit den Armen nach hinten an der Stange",
+      "description": "Eine Mobility-Übung, bei der du dich an einer festen Stange hinter dir festhältst und die Schultern sanft streckst. Das öffnet die Brust und verbessert die Überkopfbeweglichkeit und die Streckung der Brustwirbelsäule. Häufig wird die Übung beim Aufwärmen vor dem Oberkörpertraining eingesetzt.",
+      "instructions": "Stell dich so hin, dass sich hinter dir auf Schulterhöhe eine feste Stange befindet. Halte die Stange mit beiden Händen und lehn dich mit gestreckten Armen leicht zurück. Streck die Schultern sanft, öffne dabei die Brust und dehn den oberen Rücken. Beweg dich langsam und kontrolliert und halte die Position ein paar Sekunden, bevor du locker lässt.",
+      "accessibility_modifications": null,
+      "source_hash": "165557b6e0414438d0d5a2b5683334abd0bda4f8d938f441e9f60958ba4be925",
+      "second_pass": true
+    },
+    {
+      "key": "Kneeling Hip Flexor Stretch",
+      "name": "Hüftbeugerdehnung kniend",
+      "description": "Die Hüftbeugerdehnung im Knien verbessert die Flexibilität an der Vorderseite der Hüfte und hilft, Verspannungen in Hüftbeuger und Quadrizeps zu verringern. Häufig wird die Dehnung beim Aufwärmen, beim Cool-down und in Regenerationseinheiten eingesetzt, um den Bewegungsumfang wiederherzustellen und nach dem Training Spannung zu lösen.",
+      "instructions": "Knie dich auf ein Knie, der andere Fuß steht vor dir. Halte den Rücken gerade und den vorderen Oberschenkel parallel zum Boden. Lehn dich langsam nach vorn, dehn die Vorderseite der Hüfte und halte die Position ein paar Sekunden. Wechsle das Bein und wiederhole die Übung, um die andere Hüfte zu dehnen.",
+      "accessibility_modifications": null,
+      "source_hash": "33889fa957ea16bfac706bc26c166cc3730a57a99dc2dd3938bafc56c673916b",
+      "second_pass": true
+    },
+    {
+      "key": "Half-Kneeling Hip Flexor Stretch",
+      "name": "Hüftbeugerdehnung halbkniend",
+      "description": "Schieb im halben Kniestand, ein Knie auf dem Boden und der andere Fuß vorn aufgestellt, die Hüfte sanft nach vorn. Der Oberkörper bleibt dabei aufrecht. So dehnst du den Hüftbeuger und die Vorderseite der Hüfte auf der knienden Seite. Halte die Dehnung, ohne zu wippen, und atme gleichmäßig.",
+      "instructions": "Knie dich auf ein Knie, der andere Fuß steht vor dir. Halte den Oberkörper aufrecht und spann den Rumpf an. Schieb die Hüfte sanft nach vorn, um die Vorderseite der Hüfte zu dehnen, und halte die Dehnung, ohne zu wippen. Atme gleichmäßig und halte die Position für die gewünschte Zeit.",
+      "accessibility_modifications": null,
+      "source_hash": "470f430b0b5c9436f96d2ff0e667f97b1960945ba36465ab12946da50b935a13",
+      "second_pass": true
+    },
+    {
+      "key": "Standing Hip Flexors Stretch",
+      "name": "Hüftbeugerdehnung stehend",
+      "description": "Steh aufrecht und mach einen langen Schritt nach vorn in die Schrittstellung. Halte den Oberkörper aufrecht und beug sanft das vordere Knie. Kipp dabei das Becken nach hinten und spann das Gesäß des hinteren Beins an. Du solltest eine Dehnung an der Vorderseite der Hüfte und am oberen Oberschenkel des hinteren Beins spüren. Halte die Dehnung, ohne zu wippen, und wechsle dann die Seite.",
+      "instructions": "Steh aufrecht und mach einen langen Schritt nach vorn in die Schrittstellung. Halte den Oberkörper aufrecht und beug sanft das vordere Knie. Kipp das Becken nach hinten und spann das Gesäß des hinteren Beins an, um die Dehnung zu spüren. Halte die Dehnung, ohne zu wippen, und wechsle dann die Seite.",
+      "accessibility_modifications": null,
+      "source_hash": "ee608c85575918b5573eae9b8fae7b8f3dbbb8a3f36503e75da7eaeaf5c3651a",
+      "second_pass": true
+    },
+    {
+      "key": "Side-Lying Floor Stretch",
+      "name": "Dehnung am Boden seitlich liegend",
+      "description": "Leg dich auf die Seite, der untere Arm ist über Kopf ausgestreckt. Streck den oberen Arm nach vorn, um die Seite des Oberkörpers und den Latissimus sanft zu dehnen. Halte die Position, atme tief und wechsle dann die Seite.",
+      "instructions": "Leg dich auf die Seite, der untere Arm ist über Kopf ausgestreckt. Führ den oberen Arm quer vor den Körper und streck ihn nach vorn, um die Seite zu dehnen. Halte die Dehnung, atme tief und wechsle dann die Seite, um die Übung zu wiederholen. Beweg dich langsam und kontrolliert, um Verletzungen zu vermeiden.",
+      "accessibility_modifications": null,
+      "source_hash": "6f293cba751998b2995e8d86ac261897d8121f4e5bad475f5c28abd12f4d678e",
+      "second_pass": true
+    },
+    {
+      "key": "Kneeling Forearm Stretch",
+      "name": "Unterarmdehnung kniend",
+      "description": "Setz im Knien die Hände vor dir auf den Boden, die Finger zeigen zu den Knien, und lehn dich sanft zurück, um die Unterarme zu dehnen. Halte die Dehnung, ohne zu wippen, und atme gleichmäßig.",
+      "instructions": "Knie dich auf den Boden, die Hände sind vor dir. Setz die Hände auf den Boden, die Finger zeigen zu den Knien. Lehn dich sanft zurück, um die Unterarme zu dehnen, die Hände bleiben an ihrem Platz. Halte die Dehnung, atme gleichmäßig und wipp nicht.",
+      "accessibility_modifications": null,
+      "source_hash": "d3c31fabb191b8564c30e494093706cd5a60dd82282c67a8b3d7634833e8829a",
+      "second_pass": true
+    },
+    {
+      "key": "IT Band and Glute Stretch",
+      "name": "Dehnung für IT-Band und Gesäß",
+      "description": "Schlag im Liegen oder Sitzen ein Bein über das andere und zieh das Knie sanft über den Körper, um die Außenseite der Hüfte und das IT-Band zu dehnen. Auch die Gesäßmuskeln werden dabei gedehnt. Halte die Position, ohne zu wippen, und atme gleichmäßig. Achte auf eine leichte bis mäßige Dehnung an der Außenseite von Oberschenkel und Hüfte.",
+      "instructions": "Leg dich auf den Rücken oder setz dich mit gestreckten Beinen auf den Boden. Schlag ein Bein über das andere, sodass ein „X“ entsteht. Zieh das Knie sanft über den Körper, um die Außenseite von Hüfte und Oberschenkel zu dehnen, und halte die Position ein paar Sekunden. Atme gleichmäßig und achte auf eine leichte Dehnung an der Außenseite von Hüfte und Bein.",
+      "accessibility_modifications": null,
+      "source_hash": "3236e3d0da38e0260de8ff49d72c623897ddd4d4f3111315bb389f7068ea0dc1",
+      "second_pass": true
+    },
+    {
+      "key": "Lunge Glute Stretch",
+      "name": "Gesäßdehnung im Ausfallschritt",
+      "description": "Die Gesäßdehnung im Ausfallschritt ist eine Mobility-Übung für den Unterkörper, angelehnt an die Taube aus dem Yoga. Aus dem Ausfallschritt führst du das vordere Bein quer vor den Körper, um Gesäß, Hüfte und Piriformis zu dehnen. Die Arme bleiben gestreckt und stützen dich. Du kannst die Übung beim dynamischen Aufwärmen oder regelmäßig im Mobility-Training machen, um die Flexibilität von Hüfte und Gesäß zu verbessern.",
+      "instructions": "Beginn im Ausfallschritt, der vordere Fuß zeigt nach vorn. Führ das vordere Bein quer vor den Körper, um Gesäß und Hüfte zu dehnen. Das hintere Bein bleibt gestreckt. Halte die Arme gestreckt, um dich abzustützen und im Gleichgewicht zu bleiben. Halte die Dehnung ein paar Sekunden, bevor du in die Ausgangsposition zurückgehst.",
+      "accessibility_modifications": null,
+      "source_hash": "d8eac943168bc4def6f151fd64083be31fb56d26566ca87ffee03495548e832e",
+      "second_pass": true
+    },
+    {
+      "key": "Lying Glute Stretch",
+      "name": "Gesäßdehnung liegend",
+      "description": "Die Gesäßdehnung im Liegen machst du in Rückenlage auf dem Boden. Du drehst ein Bein über den Körper und ziehst es sanft Richtung Brust, um Gesäß und Hüfte tief zu dehnen. Häufig wird die Dehnung beim Aufwärmen, beim Cool-down oder im allgemeinen Mobility-Training eingesetzt, um die Flexibilität von Hüfte und Gesäß zu verbessern.",
+      "instructions": "Leg dich auf den Rücken, die Arme liegen neben dem Körper. Beug ein Knie, leg es über das andere Bein und dreh dabei die Hüfte nach außen. Zieh das überkreuzte Bein sanft Richtung Brust, der untere Rücken bleibt in den Boden gedrückt. Halte die Dehnung 30 Sekunden und wechsle dann das Bein.",
+      "accessibility_modifications": null,
+      "source_hash": "f0a017c16018cf8662d6c4167f25dde7dd41c39d40a1080eead526a1c7c0f012",
+      "second_pass": true
+    },
+    {
+      "key": "Seated Glute Stretch",
+      "name": "Gesäßdehnung sitzend",
+      "description": "Setz dich aufrecht auf eine Bank oder Matte, beide Füße stehen flach auf dem Boden. Leg einen Knöchel über das andere Knie, sodass die Beine eine Vier bilden. Halte den Rücken gerade und lehn den Oberkörper sanft nach vorn, bis du eine Dehnung im Gesäß des überkreuzten Beins spürst. Halte die Position, atme gleichmäßig und wechsle dann die Seite.",
+      "instructions": "Setz dich aufrecht auf eine Bank oder Matte, die Füße stehen flach auf dem Boden. Leg einen Knöchel über das andere Knie, sodass die Beine eine Vier bilden. Lehn den Oberkörper mit geradem Rücken nach vorn, bis du eine Dehnung im Gesäß des überkreuzten Beins spürst. Halte die Position und atme, dann wechsle die Seite.",
+      "accessibility_modifications": null,
+      "source_hash": "d276ed7726821add15ff1a8ed0b92b159b15ea889b448ab47480069ce0fd5747",
+      "second_pass": true
+    },
+    {
+      "key": "Alternating Standing Glute Stretch",
+      "name": "Gesäßdehnung stehend im Wechsel",
+      "description": "Die Gesäßdehnung im Stehen ist eine Übung für Mobility und Flexibilität im Unterkörper. Du machst sie in einer Teilkniebeuge, die Beine bilden dabei eine „4“. Im Stehen legst du einen Knöchel über das andere Knie, schiebst die Hüfte nach hinten in eine flache Kniebeuge, bis du eine Dehnung in Gesäß und Hüfte spürst, und wechselst dann die Seite. Häufig wird die Dehnung beim Aufwärmen oder Cool-down eingesetzt, um Verspannungen in Hüfte und Gesäß zu verringern und den Bewegungsumfang zu verbessern.",
+      "instructions": "Stell dich schulterbreit hin. Leg einen Knöchel über das andere Knie, sodass die Beine eine „4“ bilden. Schieb die Hüfte nach hinten in eine flache Kniebeuge und spür die Dehnung in Gesäß und Hüfte. Mach die Übung im Wechsel auf beiden Seiten, indem du den anderen Knöchel überkreuzt und die Dehnung wiederholst.",
+      "accessibility_modifications": null,
+      "source_hash": "374cd7053958c74507262101a8cb2a4a4bc76a3a8529ebba5422169b138b30ac",
+      "second_pass": true
+    }
+  ]
+}
