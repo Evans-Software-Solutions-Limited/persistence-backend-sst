@@ -1,4 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
+import { useT } from "@/lib/useT";
 import type { RosterClient } from "../api/types";
 import { COACH_NETWORK_MODE } from "../hooks/coachQueries";
 import { useLibraryApi } from "../library/api";
@@ -30,6 +31,7 @@ export function ClientProgrammesContainer({
   client: RosterClient;
   onAssign: () => void;
 }) {
+  const t = useT();
   const api = useLibraryApi();
   const sectionsApi = useSectionsApi();
   const programmes = useClientProgrammes(client.id);
@@ -58,7 +60,7 @@ export function ClientProgrammesContainer({
       status={status}
       programmes={programmes.programmes}
       singles={singleWorkouts(open.data ?? [])}
-      fallbackLine={client.programLabel ?? "No programme"}
+      fallbackLine={client.programLabel ?? t("webCoach:say.noProgramme")}
       exerciseCounts={
         new Map((workouts.data ?? []).map((w) => [w.id, w.exercises.length]))
       }

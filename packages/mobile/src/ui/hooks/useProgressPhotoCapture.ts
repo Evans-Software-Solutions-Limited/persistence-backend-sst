@@ -1,4 +1,5 @@
 import type { UploadFile } from "@/domain/models/uploadFile";
+import { t } from "@persistence/i18n";
 import { useCallback } from "react";
 import { Alert } from "react-native";
 import type {
@@ -15,11 +16,11 @@ import { chooseImageSource, pickImage } from "./imagePicker";
 export const PROGRESS_PHOTO_MAX_EDGE = 2048;
 export const PROGRESS_PHOTO_JPEG_QUALITY = 0.85;
 
-const POSE_NAME: Record<ProgressPhotoPose, string> = {
-  front: "Front",
-  side: "Side",
-  back: "Back",
-};
+const SOURCE_TITLE_KEYS = {
+  front: "train:photos.sourceTitle.front",
+  side: "train:photos.sourceTitle.side",
+  back: "train:photos.sourceTitle.back",
+} as const satisfies Record<ProgressPhotoPose, string>;
 
 /**
  * Convert a picked photo to a JPEG (long edge ≤ 2048 px, never upscaled) so
@@ -70,15 +71,15 @@ export function useProgressPhotoCapture(): {
       pose: ProgressPhotoPose,
       exif: boolean,
     ): Promise<DatedProgressPhoto | null> => {
-      const source = await chooseImageSource(`${POSE_NAME[pose]} photo`);
+      const source = await chooseImageSource(t(SOURCE_TITLE_KEYS[pose]));
       if (!source) return null;
       const picked = await pickImage(source, exif ? { exif: true } : {});
       if (picked.status === "denied") {
         Alert.alert(
-          "Permission required",
+          t("photo.permissionRequired"),
           source === "camera"
-            ? "We need camera access to take your progress photos."
-            : "We need photo-library access to choose your progress photos.",
+            ? t("train:photos.cameraAccess")
+            : t("train:photos.libraryAccess"),
         );
         return null;
       }

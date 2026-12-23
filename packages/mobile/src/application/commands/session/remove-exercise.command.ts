@@ -9,6 +9,7 @@
  * Spec: persistence-mobile/hooks/useActiveWorkout.tsx:1078
  */
 
+import { t } from "@persistence/i18n";
 import { removeExerciseFromSession } from "@/domain/services/sessionService";
 import type { WorkoutSession } from "@/domain/models/session";
 import type { StoragePort } from "@/domain/ports/storage.port";
@@ -33,7 +34,7 @@ export function removeExerciseCommand(
     return fail({
       kind: "session_not_found",
       code: "SESSION_NOT_FOUND",
-      message: "No active session — cannot remove an exercise.",
+      message: t("train:sessionErrors.removeExercise"),
     });
   }
   const updated = removeExerciseFromSession(session, input.sessionExerciseId);

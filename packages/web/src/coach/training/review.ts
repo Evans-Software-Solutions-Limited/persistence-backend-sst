@@ -1,3 +1,5 @@
+import { currentLanguage, t } from "@persistence/i18n";
+import { displayLocale, fixedNumber } from "@/lib/locale";
 import type {
   MuscleGroup,
   PrHit,
@@ -42,18 +44,25 @@ export const GROUP_SLUGS: Record<MuscleGroup, readonly string[]> = {
   forearms: ["forearm"],
 };
 
-export const MUSCLE_LABELS: Record<MuscleGroup, string> = {
-  back: "Back",
-  quads: "Quads",
-  chest: "Chest",
-  shoulders: "Shoulders",
-  glutes: "Glutes",
-  arms: "Arms",
-  hamstrings: "Hamstrings",
-  core: "Core",
-  calves: "Calves",
-  forearms: "Forearms",
-};
+const MUSCLE_KEYS = {
+  back: "webCoach:training.muscleBack",
+  quads: "webCoach:training.muscleQuads",
+  chest: "webCoach:training.muscleChest",
+  shoulders: "webCoach:training.muscleShoulders",
+  glutes: "webCoach:training.muscleGlutes",
+  arms: "webCoach:training.muscleArms",
+  hamstrings: "webCoach:training.muscleHamstrings",
+  core: "webCoach:training.muscleCore",
+  calves: "webCoach:training.muscleCalves",
+  forearms: "webCoach:training.muscleForearms",
+} as const satisfies Record<MuscleGroup, string>;
+
+export const muscleLabel = (muscle: MuscleGroup): string =>
+  t(MUSCLE_KEYS[muscle]);
+
+/** A worked row's name: the server's label is English. */
+export const workedName = (r: Pick<WorkedRow, "muscle" | "label">): string =>
+  currentLanguage() === "en" ? r.label : muscleLabel(r.muscle);
 
 /** How many muscle rows each place shows before "+N more" (per board). */
 export const TOP_ROWS = { overview: 3, training: 5, row: 4 } as const;
@@ -64,17 +73,18 @@ export function topRows(worked: readonly WorkedRow[], n: number) {
 }
 
 const num = (n: number) =>
-  n.toLocaleString("en-GB", { maximumFractionDigits: 1 });
+  n.toLocaleString(displayLocale("en-GB"), { maximumFractionDigits: 1 });
 
 /** "6.4 t", "850 kg", or "bodyweight" when no weight was lifted. */
 export function liftedText(kg: number): string {
-  if (!(kg > 0)) return "bodyweight";
+  if (!(kg > 0)) return t("webCoach:training.bodyweight");
   if (kg < 1000) return `${Math.round(kg)} kg`;
-  return `${(kg / 1000).toFixed(1)} t`;
+  return `${fixedNumber(kg / 1000, 1)} t`;
 }
 
 /** "14 sets", "1 set". */
-export const setsText = (n: number) => `${n} ${n === 1 ? "set" : "sets"}`;
+export const setsText = (n: number) =>
+  t("webCoach:training.sets", { count: n });
 
 /** Worked fill per region: gold for a PR, else violet by level. */
 export function workedFills(
@@ -124,10 +134,12 @@ export function strengthFills(
 /** "+4.2%", "−2.0%", "0.0%"; "–" with only one workout to go on. */
 export function changeText(pct: number | null): string {
   if (pct == null) return "–";
-  const abs = Math.abs(pct).toFixed(1);
-  if (pct > 0) return `+${abs}%`;
-  if (pct < 0) return `−${abs}%`;
-  return `${abs}%`;
+  const abs = t("webCoach:training.percent", {
+    value: fixedNumber(Math.abs(pct), 1),
+  });
+  if (pct > 0) return `+${abs}`;
+  if (pct < 0) return `−${abs}`;
+  return abs;
 }
 
 /** "Barbell back squat · 142.5 kg" (the lift and its best e1RM). */
@@ -181,13 +193,13 @@ function clock(seconds: number): string {
 export function recordResult(type: string, value: number): string {
   switch (type) {
     case "max_reps":
-      return `${Math.round(value)} reps`;
+      return t("webCoach:training.reps", { count: Math.round(value) });
     case "best_time":
       return clock(value);
     case "longest_distance":
       return `${num(value)} m`;
     case "max_volume":
-      return `${Math.round(value).toLocaleString("en-GB")} kg`;
+      return `${Math.round(value).toLocaleString(displayLocale("en-GB"))} kg`;
     default: {
       const reps = REP_MAX[type];
       return reps ? `${num(value)} kg × ${reps}` : `${num(value)} kg`;
@@ -204,20 +216,25 @@ export function prDate(iso: string, timeZone: string): string {
   };
   const d = new Date(iso);
   try {
-    return d.toLocaleDateString("en-GB", { ...opts, timeZone });
+    return d.toLocaleDateString(displayLocale("en-GB"), { ...opts, timeZone });
   } catch {
-    return d.toLocaleDateString("en-GB", opts);
+    return d.toLocaleDateString(displayLocale("en-GB"), opts);
   }
 }
 
 /** "Quads · glutes". */
 export function musclesText(muscles: readonly MuscleGroup[]): string {
-  return muscles.map((m, i) => (i === 0 ? MUSCLE_LABELS[m] : m)).join(" · ");
+  // English names only the first in full; German nouns all take a capital.
+  const en = currentLanguage() === "en";
+  return muscles.map((m, i) => (en && i > 0 ? m : muscleLabel(m))).join(" · ");
 }
 
 function listNames(names: readonly string[]): string {
   if (names.length <= 1) return names[0] ?? "";
-  return `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}`;
+  return t("webCoach:training.listAnd", {
+    first: names.slice(0, -1).join(", "),
+    last: names[names.length - 1],
+  });
 }
 
 /**
@@ -225,32 +242,33 @@ function listNames(names: readonly string[]): string {
  * 14 sets, back 13, chest 12. Gold: PRs on Squat and Hip thrust."
  */
 export function workedLabel(review: TrainingReview): string {
-  if (review.worked.length === 0)
-    return "No muscles worked in the last 7 days.";
+  if (review.worked.length === 0) return t("webCoach:training.noneWorked");
+  // German nouns keep their capital.
+  const inline = (r: WorkedRow) =>
+    currentLanguage() === "en" ? r.label.toLowerCase() : workedName(r);
   const most = review.worked
     .slice(0, 3)
     .map((r, i) =>
       i === 0
-        ? `${r.label.toLowerCase()} ${setsText(r.hardSets)}`
-        : `${r.label.toLowerCase()} ${r.hardSets}`,
+        ? `${inline(r)} ${setsText(r.hardSets)}`
+        : `${inline(r)} ${r.hardSets}`,
     )
     .join(", ");
   const prs = prCards(review.prsHit).map((p) => p.exerciseName);
-  return `Muscles hit in the last 7 days. Most: ${most}.${
-    prs.length ? ` Gold: PRs on ${listNames(prs)}.` : ""
-  }`;
+  const label = t("webCoach:training.workedLabel", { most });
+  return prs.length
+    ? `${label} ${t("webCoach:training.goldPrs", { names: listNames(prs) })}`
+    : label;
 }
 
 /** The Strength map's label, one clause per group. */
 export function strengthLabel(strength: readonly StrengthRow[]): string {
-  if (strength.length === 0)
-    return "No lifts to compare over the last 4 weeks.";
-  return `Strength over 4 weeks. ${strength
-    .map(
-      (r) =>
-        `${MUSCLE_LABELS[r.muscle]} ${changeText(r.change1RmPct)}${
-          r.record ? ", record" : ""
-        }`,
-    )
-    .join("; ")}.`;
+  if (strength.length === 0) return t("webCoach:training.noLifts");
+  const rows = strength
+    .map((r) => {
+      const row = `${muscleLabel(r.muscle)} ${changeText(r.change1RmPct)}`;
+      return r.record ? t("webCoach:training.labelRecord", { row }) : row;
+    })
+    .join("; ");
+  return t("webCoach:training.strengthLabel", { rows });
 }

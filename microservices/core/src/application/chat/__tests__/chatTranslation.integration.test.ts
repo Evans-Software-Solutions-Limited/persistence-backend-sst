@@ -656,6 +656,26 @@ describe("when it fails", () => {
     expect((await tryAgain("m1", greta)).status).toBe(502);
   });
 
+  it("keeps the small marker when the sender leaves room for only that", async () => {
+    const m = write({
+      id: "m1",
+      text: "Hello",
+      extra: { padding: "x".repeat(3_000) },
+    });
+    claude = () => ({ source: "en", text: "y".repeat(3_000) });
+    expect(await work("m1")).toEqual({ status: "saved" });
+    expect(saved(m)).toMatchObject({ status: "too_long", text: null });
+    expect(asked).toHaveLength(1);
+    // Nothing more is paid for, however often it is asked.
+    for (let i = 0; i < 3; i++) {
+      const { status, body } = await tryAgain("m1", greta);
+      expect(status).toBe(200);
+      expect(body.data.status).toBe("too_long");
+    }
+    expect(asked).toHaveLength(1);
+    expect(await usage()).toHaveLength(1);
+  });
+
   it("gives up at once when the sender has left no room on the message", async () => {
     const m = write({
       id: "m1",
@@ -666,6 +686,8 @@ describe("when it fails", () => {
     expect(await work("m1")).toEqual({ status: "unusable" });
     expect(saved(m)).toBeUndefined();
     expect((await tryAgain("m1", greta)).body.code).toBe("translation_failed");
+    // One paid call each, on the daily limit of whoever caused it.
+    expect((await usage()).map((u) => u.userId)).toEqual([coach, greta]);
   });
 
   it("drops a queue item it can't read", async () => {

@@ -1,3 +1,5 @@
+import { t } from "@persistence/i18n";
+
 /**
  * Names and contact details for the add-client flow (C11a). Pure helpers.
  *
@@ -61,16 +63,16 @@ export function lastActive(
   now: number = Date.now(),
 ): string | null {
   if (!iso) return null;
-  const t = new Date(iso).getTime();
-  if (Number.isNaN(t)) return null;
-  const mins = Math.max(0, Math.round((now - t) / 60_000));
-  if (mins < 1) return "just now";
-  if (mins < 60) return `${mins}m`;
+  const at = new Date(iso).getTime();
+  if (Number.isNaN(at)) return null;
+  const mins = Math.max(0, Math.round((now - at) / 60_000));
+  if (mins < 1) return t("webCoach:clients.lastJustNow");
+  if (mins < 60) return t("webCoach:clients.lastMinutes", { number: mins });
   const hours = Math.round(mins / 60);
-  if (hours < 24) return `${hours}h`;
+  if (hours < 24) return t("webCoach:clients.lastHours", { number: hours });
   const days = Math.round(hours / 24);
-  if (days < 7) return `${days}d`;
-  return `${Math.round(days / 7)}w`;
+  if (days < 7) return t("webCoach:clients.lastDays", { number: days });
+  return t("webCoach:clients.lastWeeks", { number: Math.round(days / 7) });
 }
 
 /** "09:14" in the coach's local time: the offline banner's "as of". */

@@ -1,3 +1,4 @@
+import { t } from "@persistence/i18n";
 import {
   type DiscardConfirmation,
   useDiscardConfirmation,
@@ -86,8 +87,8 @@ export function useDiscardWorkout(
           router.dismissAll();
         } catch {
           Alert.alert(
-            "Workout kept on this device",
-            "Could not discard the workout. Please try again.",
+            t("train:session.discard.keptTitle"),
+            t("train:session.discard.failed"),
           );
         }
       },

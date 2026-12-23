@@ -1,3 +1,4 @@
+import { useLanguage } from "@/ui/hooks/useT";
 import { bootstrapSettled } from "@/application/bootstrap/gate";
 import {
   BOOTSTRAP_FRESH_MS,
@@ -312,14 +313,16 @@ export function useGetHabits(): HabitsState {
   // derived rows from the ref — so the Gym/Calories tiles stay ticked across a
   // reload() and only change on a real refresh. `res.data` identity changing on
   // fetch/reload drives the recompute; the ref is read at that point.
+  const language = useLanguage();
   const habits = useMemo(() => {
+    void language; // The habits' names follow the language.
     const realRows = (res.data ?? []).filter((r) => !isDerivedRow(r));
     return buildHabitGrid(
       [...realRows, ...derivedRows(derivedRowsRef.current, userId)],
       weekDates,
       configs,
     );
-  }, [res.data, weekDates, configs, userId]);
+  }, [res.data, weekDates, configs, userId, language]);
   const derivedKnown =
     derivedReadRef.current === weekDates[0] ||
     (userId !== null &&

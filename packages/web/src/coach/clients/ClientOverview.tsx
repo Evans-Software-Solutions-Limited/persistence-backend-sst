@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { useT } from "@/lib/useT";
 import type { RosterClient } from "../api/types";
 import { Slot } from "./frame";
 
@@ -50,26 +51,31 @@ export function ClientOverviewView({
   client: RosterClient;
   slots?: ClientOverviewSlots;
 }) {
+  const t = useT();
   const tab = (segment: string) => `/coach/clients/${client.id}/${segment}`;
-  const training = { label: "Training", to: tab("training") };
+  const training = { label: t("webCoach:say.training"), to: tab("training") };
   return (
     <div data-frame="client-overview">
-      <Slot id="this-week" title="This week" content={slots.thisWeek} />
+      <Slot
+        id="this-week"
+        title={t("webCoach:clientPage.thisWeek")}
+        content={slots.thisWeek}
+      />
       <div className="grid-3 ov-grid">
         <div className="ov-col">
           <Slot
             id="ai-summary"
-            title="AI weekly summary"
+            title={t("webCoach:aiSummary.title")}
             content={slots.aiSummary}
           />
           <Slot
             id="expected-week"
-            title="Expected this week"
+            title={t("webCoach:expected.title")}
             content={slots.expectedThisWeek}
           />
           <Slot
             id="last-7-days"
-            title="Training · last 7 days"
+            title={t("webCoach:clientPage.trainingLastSeven")}
             link={training}
             content={slots.lastSevenDays}
           />
@@ -77,33 +83,44 @@ export function ClientOverviewView({
         <div className="ov-col">
           <Slot
             id="programmes"
-            title="Programmes"
+            title={t("webCoach:say.programmes")}
             link={training}
             content={slots.programmes}
           />
-          <Slot id="body" title="Body" content={slots.body} />
+          <Slot id="body" title={t("webCoach:say.body")} content={slots.body} />
           <Slot
             id="nutrition"
-            title="Nutrition"
-            link={{ label: "Nutrition", to: tab("nutrition") }}
+            title={t("webCoach:say.nutrition")}
+            link={{ label: t("webCoach:say.nutrition"), to: tab("nutrition") }}
             content={slots.nutrition}
           />
         </div>
         <div className="ov-col">
           <Slot
             id="check-in"
-            title="Latest check-in"
-            link={{ label: "Check-ins", to: tab("check-ins") }}
+            title={t("webCoach:clientPage.latestCheckIn")}
+            link={{ label: t("webCoach:say.checkIns"), to: tab("check-ins") }}
             content={slots.checkIn}
           />
           <Slot
             id="photos"
-            title="Progress photos"
-            link={{ label: "Compare", to: tab("photos") }}
+            title={t("webCoach:say.progressPhotos")}
+            link={{
+              label: t("webCoach:clientPage.compare"),
+              to: tab("photos"),
+            }}
             content={slots.photos}
           />
-          <Slot id="habits" title="Habits · 7 days" content={slots.habits} />
-          <Slot id="notes" title="Coach notes" content={slots.notes} />
+          <Slot
+            id="habits"
+            title={t("webCoach:clientPage.habitsSeven")}
+            content={slots.habits}
+          />
+          <Slot
+            id="notes"
+            title={t("webCoach:clientPage.coachNotes")}
+            content={slots.notes}
+          />
         </div>
       </div>
     </div>

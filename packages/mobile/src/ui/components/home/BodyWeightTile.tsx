@@ -2,6 +2,8 @@ import React from "react";
 import { StyleSheet, Text, View } from "react-native";
 import { color } from "@/ui/theme/tokens";
 import { SimpleLineGraph } from "./SimpleLineGraph";
+import { useT } from "@/ui/hooks/useT";
+import { fixedNumber } from "@/shared/utils";
 
 /**
  * Body-weight MyProgress tile. Ported verbatim from
@@ -19,12 +21,13 @@ export function BodyWeightTile({
   unit = "kg",
   history,
 }: BodyWeightTileProps) {
+  const t = useT();
   const displayValue =
-    currentValue === null ? "—" : `${currentValue.toFixed(1)} ${unit}`;
+    currentValue === null ? "—" : `${fixedNumber(currentValue, 1)} ${unit}`;
 
   return (
     <View style={styles.container} testID="tile-body-weight">
-      <Text style={styles.title}>Body Weight</Text>
+      <Text style={styles.title}>{t("train:body.weightTileTitle")}</Text>
       <Text style={styles.value}>{displayValue}</Text>
       {history.length > 0 ? (
         <View style={styles.graphContainer}>

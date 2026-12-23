@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Navigate, useNavigate, useParams } from "react-router";
+import { useT } from "@/lib/useT";
 import {
   useClientProfile,
   useCoachProfile,
@@ -22,6 +23,7 @@ import { useProgrammes } from "../library/queries";
 
 /** Add client · 3 Invite. Issues the code on arrival when there isn't one. */
 export function InviteContainer() {
+  const t = useT();
   const { profileId = "" } = useParams();
   const navigate = useNavigate();
   const detailQ = useClientProfile(profileId);
@@ -78,15 +80,15 @@ export function InviteContainer() {
 
   useEffect(() => {
     if (!copied) return;
-    const t = setTimeout(() => setCopied(false), 2000);
-    return () => clearTimeout(t);
+    const timer = setTimeout(() => setCopied(false), 2000);
+    return () => clearTimeout(timer);
   }, [copied]);
 
   if (detailQ.isPending) return <Loading />;
   if (!detail) {
     return (
       <LoadError
-        message="We couldn't load this client."
+        message={t("webCoach:say.clientLoadFailed")}
         onRetry={() => detailQ.refetch()}
       />
     );
@@ -97,14 +99,14 @@ export function InviteContainer() {
 
   const clientFirst = firstName(detail.displayName);
   const base = `/coach/clients/invited/${detail.id}`;
-  const coachName = coach.data?.fullName ?? "Your coach";
+  const coachName = coach.data?.fullName ?? t("webCoach:invite.yourCoach");
   const days = live ? daysLeft(live.expiresAt) : null;
 
   return (
     <>
       <InviteStepView
         clientFirst={clientFirst}
-        backTo={{ to: "/coach/clients", label: "Clients" }}
+        backTo={{ to: "/coach/clients", label: t("webCoach:say.clients") }}
         code={live?.code ?? null}
         state={state}
         daysLeft={days}
@@ -128,7 +130,7 @@ export function InviteContainer() {
         error={
           actions.error ??
           (detail.status === "cancelled"
-            ? "This invite was cancelled. Send a new one to invite them again."
+            ? t("webCoach:invite.cancelledNotice")
             : null)
         }
         onCopyLink={async () => {

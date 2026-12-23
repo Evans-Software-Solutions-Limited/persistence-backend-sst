@@ -1,3 +1,4 @@
+import { t, translator } from "@persistence/i18n";
 import { Type } from "@sinclair/typebox";
 import { schemaResolver, type ServerFieldMap } from "@/shared/form";
 import type {
@@ -57,7 +58,8 @@ export interface ScheduleValues {
   notes: string;
 }
 
-export const TIME_MESSAGE = "Use a 24-hour time, like 07:00.";
+/** The English; the form shows its own language. */
+export const TIME_MESSAGE = translator("en")("train:schedule.time");
 
 const HTTPS = "^https://\\S+$";
 
@@ -70,31 +72,31 @@ export const scheduleSchema = Type.Object({
   ]),
   clientIds: Type.Array(Type.String(), {
     maxItems: MAX_ATTENDEES,
-    errorMessage: `Book up to ${MAX_ATTENDEES} clients.`,
+    errorMessage: () => t("train:schedule.maxClients", { max: MAX_ATTENDEES }),
   }),
   date: Type.String({
     pattern: "^\\d{4}-\\d{2}-\\d{2}$",
-    errorMessage: "Pick a date.",
+    errorMessage: () => t("train:schedule.date"),
   }),
   time: Type.String({
     pattern: "^([01]\\d|2[0-3]):[0-5]\\d$",
-    errorMessage: TIME_MESSAGE,
+    errorMessage: () => t("train:schedule.time"),
   }),
   durationMin: Type.Integer({
     minimum: 5,
     maximum: 720,
-    errorMessage: "Pick a length.",
+    errorMessage: () => t("train:schedule.length"),
   }),
   location: Type.String({
     maxLength: LOCATION_MAX,
-    errorMessage: "Keep the place under 200 characters.",
+    errorMessage: () => t("train:schedule.place"),
   }),
   videoUrl: Type.Union(
     [
       Type.Literal(""),
       Type.String({ pattern: HTTPS, maxLength: VIDEO_URL_MAX }),
     ],
-    { errorMessage: "Use an https:// link." },
+    { errorMessage: () => t("train:schedule.videoUrl") },
   ),
   workoutId: Type.String(),
   repeatWeeks: Type.Integer({ minimum: 1, maximum: MAX_OCCURRENCES }),
@@ -104,7 +106,7 @@ export const scheduleSchema = Type.Object({
   reminderMinutes: Type.Integer({ minimum: 0, maximum: 10080 }),
   notes: Type.String({
     maxLength: NOTES_MAX,
-    errorMessage: "Keep notes under 2,000 characters.",
+    errorMessage: () => t("train:schedule.notes"),
   }),
 });
 
@@ -150,17 +152,17 @@ export function scheduleRules(
 ): Partial<Record<string, string>> {
   const out: Partial<Record<string, string>> = {};
   if (v.kind === "own_training" && v.clientIds.length > 0) {
-    out.clientIds = "Your own training can't have clients booked on it.";
+    out.clientIds = t("train:schedule.ownNoClients");
   }
   if (isNew && v.kind !== "own_training" && v.clientIds.length === 0) {
-    out.clientIds = "Pick who this session is with.";
+    out.clientIds = t("train:schedule.pickWho");
   }
   const start = startsAtOf(v);
   if (isNew && start && start.getTime() < now.getTime()) {
-    out.time = "Pick a time that hasn't passed.";
+    out.time = t("train:schedule.past");
   }
   if (isNew && repeatCount(v) > MAX_OCCURRENCES) {
-    out.repeatWeeks = `A series can have up to ${MAX_OCCURRENCES} sessions.`;
+    out.repeatWeeks = t("train:schedule.seriesMax", { max: MAX_OCCURRENCES });
   }
   return out;
 }
@@ -220,14 +222,36 @@ export function scheduleResolver(
 
 /** 422 `invalid_session` and Elysia's schema errors land on fields. */
 export const SCHEDULE_SERVER_FIELDS: ServerFieldMap<ScheduleValues> = {
-  videoUrl: { field: "videoUrl", message: "Use an https:// link." },
-  startsAt: { field: "time", message: "Pick a valid date and time." },
-  durationMin: { field: "durationMin", message: "Pick a length." },
+  videoUrl: {
+    field: "videoUrl",
+    get message() {
+      return t("train:schedule.videoUrl");
+    },
+  },
+  startsAt: {
+    field: "time",
+    get message() {
+      return t("train:schedule.startsAt");
+    },
+  },
+  durationMin: {
+    field: "durationMin",
+    get message() {
+      return t("train:schedule.length");
+    },
+  },
   location: {
     field: "location",
-    message: "Keep the place under 200 characters.",
+    get message() {
+      return t("train:schedule.place");
+    },
   },
-  notes: { field: "notes", message: "Keep notes under 2,000 characters." },
+  notes: {
+    field: "notes",
+    get message() {
+      return t("train:schedule.notes");
+    },
+  },
   reminderMinutes: { field: "reminderMinutes" },
   clientIds: { field: "clientIds" },
 };
@@ -237,11 +261,18 @@ export const SCHEDULE_MESSAGE_FIELDS = ["videoUrl", "startsAt"] as const;
 
 /** Refusals that aren't about one field (#568). */
 export const SCHEDULE_REFUSALS: Record<string, string> = {
-  not_your_client: "One of these people isn't your active client any more.",
-  revision_conflict:
-    "This session changed on another device. The calendar now shows the latest; open it again to edit.",
-  session_cancelled: "This session has been cancelled.",
-  session_not_found: "This session no longer exists.",
+  get not_your_client() {
+    return t("train:schedule.notYourClient");
+  },
+  get revision_conflict() {
+    return t("train:schedule.conflict");
+  },
+  get session_cancelled() {
+    return t("train:schedule.cancelled");
+  },
+  get session_not_found() {
+    return t("train:schedule.notFound");
+  },
 };
 
 export const WORKOUT_GONE = "That workout isn't in your library any more.";

@@ -56,6 +56,7 @@ const base = [
   schema.subscriptionTiers,
   schema.userSubscriptions,
   schema.exercises,
+  schema.exerciseTranslations,
   schema.workouts,
   schema.workoutSessions,
   schema.sessionExercises,
@@ -161,7 +162,7 @@ beforeEach(async () => {
   push.mockClear();
   wake.mockClear();
   await pg.exec(
-    "truncate profiles,notifications,exercises,subscription_tiers,user_subscriptions,friendships,workouts,workout_sessions,session_exercises,exercise_sets,personal_records,user_streaks,user_achievements,achievements,weekly_volume_per_user,volume_by_muscle_per_user cascade",
+    "truncate profiles,notifications,exercises,exercise_translations,subscription_tiers,user_subscriptions,friendships,workouts,workout_sessions,session_exercises,exercise_sets,personal_records,user_streaks,user_achievements,achievements,weekly_volume_per_user,volume_by_muscle_per_user cascade",
   );
   await db.insert(schema.profiles).values([
     { id: sender, fullName: "Bradley Evans", timezone: "Europe/London" },
@@ -1451,4 +1452,60 @@ it("asks for a sign-in on every route and limits bursts", async () => {
   const limited = await call(sender, "GET", W);
   expect(limited.status).toBe(429);
   expect(limited.headers.get("retry-after")).toBe("60");
+});
+
+describe("exercise names in the reader's language (PER-246)", () => {
+  const names = async (id: string, lang = "", actor = recipient) =>
+    Object.values(
+      (await call(actor, "GET", `${W}/${id}${lang && `?lang=${lang}`}`)).data
+        .workout.exercises as Record<string, { name: string }>,
+    ).map((e) => e.name);
+  beforeEach(async () => {
+    vi.stubEnv("SHOW_UNRELEASED_LANGUAGES", "1");
+    await db.insert(schema.exerciseTranslations).values(
+      [
+        { exerciseId: squat, name: "Kniebeuge" },
+        // Can't happen today: a custom exercise keeps the name it was sent with.
+        { exerciseId: senderPrivate, name: "Drücken" },
+      ].map((row) => ({
+        ...row,
+        language: "de" as const,
+        sourceHash: "x",
+        status: "machine" as const,
+      })),
+    );
+  });
+
+  it("translates a library exercise and leaves the saved copy alone", async () => {
+    const { id } = await send();
+    expect(await names(id, "de")).toEqual(["Kniebeuge"]);
+    expect(await names(id)).toEqual(["Back Squat"]);
+    expect(await names(id, "en")).toEqual(["Back Squat"]);
+    expect((await row(id))!.exerciseDefinitions![squat]!.name).toBe(
+      "Back Squat",
+    );
+    vi.stubEnv("SHOW_UNRELEASED_LANGUAGES", "");
+    expect(await names(id, "de")).toEqual(["Back Squat"]);
+  });
+
+  it("keeps the English where there is no translation", async () => {
+    await db.delete(schema.exerciseTranslations);
+    const { id } = await send();
+    expect(await names(id, "de")).toEqual(["Back Squat"]);
+  });
+
+  it("shows a custom exercise as it was sent, to its recipient only", async () => {
+    const { id } = await send(half(recipient, {}, senderPrivate));
+    expect(await names(id, "de")).toEqual(["Bradley's press"]);
+    const other = await call(stranger, "GET", `${W}/${id}?lang=de`);
+    expect(other.status).toBe(404);
+    expect(JSON.stringify(other)).not.toContain("press");
+  });
+
+  it("refuses a language it doesn't have", async () => {
+    const { id } = await send();
+    expect((await call(recipient, "GET", `${W}/${id}?lang=fr`)).status).toBe(
+      400,
+    );
+  });
 });

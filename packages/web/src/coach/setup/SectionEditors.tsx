@@ -21,9 +21,13 @@ import {
 import {
   formMeta,
   formatKcal,
+  libraryFailedText,
+  libraryLoading,
+  resourceStale,
   planMeta,
   programmeMeta,
   questionTypeLabel,
+  sectionTitle,
   targetNumbers,
   type SetupProgramme,
 } from "../lib/setup";
@@ -37,6 +41,7 @@ import {
 import { resourceMeta } from "../lib/resources";
 import { ResourceIcon } from "../resources/ClientResourcesTab";
 import { useNumberText } from "@/lib/useNumberText";
+import { useT } from "@/lib/useT";
 
 /**
  * The right-hand pane of the set-up step (C11b and the clickable prototype),
@@ -74,6 +79,7 @@ const renumber = (items: SetupItem[]) =>
   items.map((item, i) => ({ ...item, sortOrder: i }));
 
 function Questions({ form }: { form: CoachForm | undefined }) {
+  const t = useT();
   const [open, setOpen] = useState(false);
   const questions = form?.version?.questions ?? [];
   if (questions.length === 0) return null;
@@ -86,7 +92,9 @@ function Questions({ form }: { form: CoachForm | undefined }) {
         aria-expanded={open}
         onClick={() => setOpen(!open)}
       >
-        {open ? "Hide questions" : "Show questions"}
+        {open
+          ? t("webCoach:setup.hideQuestions")
+          : t("webCoach:setup.showQuestions")}
         <span
           style={{
             display: "inline-flex",
@@ -107,7 +115,9 @@ function Questions({ form }: { form: CoachForm | undefined }) {
           ))}
           {questions.length > shown.length && (
             <span className="hint">
-              +{questions.length - shown.length} more questions
+              {t("webCoach:setup.moreQuestions", {
+                count: questions.length - shown.length,
+              })}
             </span>
           )}
         </>
@@ -163,6 +173,7 @@ export function StarterFormsEditor({
   clientFirst,
   forms,
 }: EditorBase & { forms: CoachForm[] }) {
+  const t = useT();
   const byId = new Map(forms.map((f) => [f.id, f]));
   const dragFrom = useRef<number | null>(null);
   const chosen = new Set(items.map((i) => i.refId));
@@ -170,12 +181,12 @@ export function StarterFormsEditor({
   return (
     <>
       <Heading
-        title="Starter forms"
-        sub={`Your usual starter forms, sent together when ${clientFirst} accepts. Drag to reorder.`}
+        title={sectionTitle("starter_form")}
+        sub={t("webCoach:setup.starterSub", { name: clientFirst })}
       />
       {items.map((item, index) => {
         const form = byId.get(item.refId ?? "");
-        const title = form?.title ?? "Form";
+        const title = form?.title ?? t("webCoach:setup.form");
         return (
           <section
             key={item.refId ?? index}
@@ -213,7 +224,7 @@ export function StarterFormsEditor({
               <button
                 type="button"
                 className="ibtn danger"
-                aria-label={`Remove ${title}`}
+                aria-label={t("webCoach:setup.removeNamed", { name: title })}
                 disabled={disabled}
                 onClick={() =>
                   onChange(renumber(items.filter((_, i) => i !== index)))
@@ -227,8 +238,8 @@ export function StarterFormsEditor({
         );
       })}
       <Picker
-        label="Add a form from your Library"
-        empty="No forms in your Library yet."
+        label={t("webCoach:setup.addForm")}
+        empty={t("webCoach:setup.noForms")}
         count={available.length}
         disabled={disabled}
       >
@@ -252,7 +263,7 @@ export function StarterFormsEditor({
                 )
               }
             >
-              Add
+              {t("webCoach:setup.add")}
             </button>
           </div>
         ))}
@@ -264,14 +275,16 @@ export function StarterFormsEditor({
 // ─── Repeating check-ins ─────────────────────────────────────────────────────
 
 function DayTime({
-  label,
+  dayLabel,
+  timeLabel,
   weekly,
   weekday,
   time,
   onChange,
   disabled,
 }: {
-  label: string;
+  dayLabel: string;
+  timeLabel: string;
   weekly: boolean;
   weekday: number | null;
   time: string;
@@ -284,7 +297,7 @@ function DayTime({
         <select
           className="fld"
           style={{ width: "auto" }}
-          aria-label={`${label} day`}
+          aria-label={dayLabel}
           value={weekday ?? 1}
           disabled={disabled}
           onChange={(e) => onChange({ weekday: Number(e.target.value), time })}
@@ -300,7 +313,7 @@ function DayTime({
         className="fld"
         type="time"
         style={{ width: "auto" }}
-        aria-label={`${label} time`}
+        aria-label={timeLabel}
         value={time}
         disabled={disabled}
         onChange={(e) => onChange({ weekday, time: e.target.value })}
@@ -320,6 +333,7 @@ function RuleEditor({
   onRule: (rule: EffectiveRule) => void;
   disabled: boolean;
 }) {
+  const t = useT();
   const weekly = rule.trigger === "weekly";
   const timed = weekly || rule.trigger === "daily";
   const point = (h: number) =>
@@ -340,28 +354,32 @@ function RuleEditor({
       }}
     >
       <div>
-        <span className="fl">How often</span>
-        <div className="seg" role="group" aria-label="How often">
-          {(["once", "weekly", "daily"] as const).map((t) => (
+        <span className="fl">{t("webCoach:setup.howOften")}</span>
+        <div
+          className="seg"
+          role="group"
+          aria-label={t("webCoach:setup.howOften")}
+        >
+          {(["once", "weekly", "daily"] as const).map((trigger) => (
             <button
-              key={t}
+              key={trigger}
               type="button"
-              aria-pressed={schedule.trigger === t}
+              aria-pressed={schedule.trigger === trigger}
               disabled
             >
-              {t === "once" ? "Once" : t === "weekly" ? "Weekly" : "Daily"}
+              {t(`webCoach:rule.${trigger}`)}
             </button>
           ))}
         </div>
-        <span className="hint">Set on the send rule in your Library.</span>
+        <span className="hint">{t("webCoach:setup.sendRuleHint")}</span>
       </div>
       {weekly && (
         <div>
-          <span className="fl">Day</span>
+          <span className="fl">{t("webCoach:setup.day")}</span>
           <div
             style={{ display: "flex", gap: 6, flexWrap: "wrap" }}
             role="group"
-            aria-label="Day"
+            aria-label={t("webCoach:setup.day")}
           >
             {WEEKDAYS.map((day) => (
               <button
@@ -382,7 +400,7 @@ function RuleEditor({
       {timed && (
         <div style={{ display: "flex", gap: 24, flexWrap: "wrap" }}>
           <label>
-            <span className="fl">Time</span>
+            <span className="fl">{t("webCoach:setup.time")}</span>
             <input
               className="fld"
               type="time"
@@ -395,9 +413,10 @@ function RuleEditor({
             />
           </label>
           <div>
-            <span className="fl">Due</span>
+            <span className="fl">{t("webCoach:setup.due")}</span>
             <DayTime
-              label="Due"
+              dayLabel={t("webCoach:setup.dueDay")}
+              timeLabel={t("webCoach:setup.dueTime")}
               weekly={weekly}
               weekday={point(rule.dueAfterHours ?? 24).weekday}
               time={point(rule.dueAfterHours ?? 24).time}
@@ -409,7 +428,7 @@ function RuleEditor({
       )}
       {timed && (
         <div>
-          <span className="fl">Reminders</span>
+          <span className="fl">{t("webCoach:setup.reminders")}</span>
           {rule.reminders.map((r, i) => {
             const p = point(r.afterHours);
             return (
@@ -423,7 +442,10 @@ function RuleEditor({
                 }}
               >
                 <DayTime
-                  label={`Reminder ${i + 1}`}
+                  dayLabel={t("webCoach:setup.reminderDay", { number: i + 1 })}
+                  timeLabel={t("webCoach:setup.reminderTime", {
+                    number: i + 1,
+                  })}
                   weekly={weekly}
                   weekday={p.weekday}
                   time={p.time}
@@ -442,12 +464,14 @@ function RuleEditor({
                   }}
                 />
                 <span className="hint" style={{ margin: 0 }}>
-                  if not done
+                  {t("webCoach:setup.ifNotDone")}
                 </span>
                 <button
                   type="button"
                   className="ibtn danger"
-                  aria-label={`Remove reminder ${i + 1}`}
+                  aria-label={t("webCoach:setup.removeReminder", {
+                    number: i + 1,
+                  })}
                   disabled={disabled}
                   onClick={() =>
                     onRule({
@@ -478,7 +502,7 @@ function RuleEditor({
                 });
               }}
             >
-              + Add reminder
+              {t("webCoach:setup.addReminder")}
             </button>
           )}
         </div>
@@ -495,6 +519,7 @@ export function RepeatingCheckinsEditor({
   forms,
   schedules,
 }: EditorBase & { forms: CoachForm[]; schedules: FormSchedule[] }) {
+  const t = useT();
   const formById = new Map(forms.map((f) => [f.id, f]));
   const scheduleById = new Map(schedules.map((s) => [s.id, s]));
   const chosen = new Set(items.map((i) => i.refId));
@@ -511,18 +536,21 @@ export function RepeatingCheckinsEditor({
     : null;
   const starts =
     firstRule?.trigger === "weekly" && firstRule.weekday
-      ? `Starts the first ${weekdayName(firstRule.weekday, "long")} after ${clientFirst} accepts.`
-      : `Starts when ${clientFirst} accepts.`;
+      ? t("webCoach:setup.startsWeekday", {
+          day: weekdayName(firstRule.weekday, "long"),
+          name: clientFirst,
+        })
+      : t("webCoach:setup.startsOnAccept", { name: clientFirst });
   return (
     <>
       <Heading
-        title="Repeating check-ins"
-        sub={`For ${clientFirst} only. ${starts}`}
+        title={sectionTitle("repeating_form")}
+        sub={`${t("webCoach:setup.onlyFor", { name: clientFirst })} ${starts}`}
       />
       {items.map((item, index) => {
         const schedule = item.refId ? scheduleById.get(item.refId) : undefined;
         const form = schedule ? formById.get(schedule.formId) : undefined;
-        const title = form?.title ?? "Check-in";
+        const title = form?.title ?? t("webCoach:say.checkIn");
         const rule = schedule
           ? effectiveRule(schedule, item.config.override as RuleOverride)
           : null;
@@ -533,13 +561,15 @@ export function RepeatingCheckinsEditor({
               <span style={{ flex: 1, minWidth: 0 }}>
                 <b style={{ display: "block", fontSize: 15 }}>{title}</b>
                 <span style={{ fontSize: 12.5, color: "var(--muted)" }}>
-                  {form?.version?.questions.length ?? 0} questions
+                  {t("webCoach:setup.questionsInForm", {
+                    count: form?.version?.questions.length ?? 0,
+                  })}
                 </span>
               </span>
               <button
                 type="button"
                 className="ibtn danger"
-                aria-label={`Remove ${title}`}
+                aria-label={t("webCoach:setup.removeNamed", { name: title })}
                 disabled={disabled}
                 onClick={() =>
                   onChange(renumber(items.filter((_, i) => i !== index)))
@@ -570,19 +600,20 @@ export function RepeatingCheckinsEditor({
         );
       })}
       <Picker
-        label="Add a check-in from your Library"
-        empty="No repeating check-ins in your Library yet."
+        label={t("webCoach:setup.addCheckin")}
+        empty={t("webCoach:setup.noCheckins")}
         count={available.length}
         disabled={disabled}
       >
         {available.map((s) => {
-          const title = formById.get(s.formId)?.title ?? "Check-in";
+          const title =
+            formById.get(s.formId)?.title ?? t("webCoach:say.checkIn");
           const when =
             s.trigger === "weekly" && s.weekday
-              ? `Weekly · ${weekdayName(s.weekday, "abbr")} ${s.timeLocal ?? ""}`
+              ? `${t("webCoach:rule.weekly")} · ${weekdayName(s.weekday, "abbr")} ${s.timeLocal ?? ""}`
               : s.trigger === "daily"
-                ? `Daily · ${s.timeLocal ?? ""}`
-                : "Once";
+                ? `${t("webCoach:rule.daily")} · ${s.timeLocal ?? ""}`
+                : t("webCoach:rule.once");
           return (
             <div className="row" role="listitem" key={s.id}>
               <IconForm size={16} />
@@ -603,7 +634,7 @@ export function RepeatingCheckinsEditor({
                   )
                 }
               >
-                Add
+                {t("webCoach:setup.add")}
               </button>
             </div>
           );
@@ -616,9 +647,9 @@ export function RepeatingCheckinsEditor({
 // ─── Calorie and macro targets ───────────────────────────────────────────────
 
 const MACROS = [
-  ["proteinG", "Protein"],
-  ["carbsG", "Carbs"],
-  ["fatG", "Fat"],
+  ["proteinG", "webCoach:setup.macro.protein"],
+  ["carbsG", "webCoach:setup.macro.carbs"],
+  ["fatG", "webCoach:setup.macro.fat"],
 ] as const;
 
 /** One target: keeps what's typed, so a decimal mark survives the keystroke. */
@@ -649,6 +680,7 @@ export function TargetsEditor({
   clientFirst,
   error,
 }: EditorBase & { error: string | null }) {
+  const t = useT();
   const coachSets = items.length > 0;
   const numbers = targetNumbers(items[0]);
   const [editing, setEditing] = useState(!numbers);
@@ -664,10 +696,14 @@ export function TargetsEditor({
   return (
     <>
       <Heading
-        title="Calorie and macro targets"
-        sub={`${clientFirst}'s meal plans and Fuel build toward these.`}
+        title={sectionTitle("nutrition_target")}
+        sub={t("webCoach:setup.targetsSub", { name: clientFirst })}
       />
-      <div className="seg" role="radiogroup" aria-label="Who sets the targets">
+      <div
+        className="seg"
+        role="radiogroup"
+        aria-label={t("webCoach:setup.whoSets")}
+      >
         <button
           type="button"
           role="radio"
@@ -680,7 +716,7 @@ export function TargetsEditor({
             }
           }}
         >
-          You set them
+          {t("webCoach:setup.youSet")}
         </button>
         <button
           type="button"
@@ -689,7 +725,7 @@ export function TargetsEditor({
           disabled={disabled}
           onClick={() => onChange([])}
         >
-          {clientFirst} sets them
+          {t("webCoach:setup.theySet", { name: clientFirst })}
         </button>
       </div>
       {coachSets && (
@@ -704,7 +740,7 @@ export function TargetsEditor({
           {editing || !numbers ? (
             <div style={{ display: "flex", gap: 12, flexWrap: "wrap" }}>
               <label>
-                <span className="fl">kcal a day</span>
+                <span className="fl">{t("webCoach:setup.kcalADay")}</span>
                 <TargetInput
                   value={config.dailyKcal}
                   disabled={disabled}
@@ -714,7 +750,9 @@ export function TargetsEditor({
               </label>
               {MACROS.map(([key, label]) => (
                 <label key={key}>
-                  <span className="fl">{label}, g</span>
+                  <span className="fl">
+                    {t("webCoach:setup.macro.grams", { label: t(label) })}
+                  </span>
                   <TargetInput
                     value={config[key]}
                     disabled={disabled}
@@ -728,7 +766,7 @@ export function TargetsEditor({
             <>
               <div style={{ display: "flex", alignItems: "baseline", gap: 8 }}>
                 <span className="big-num">{formatKcal(numbers.dailyKcal)}</span>
-                <span className="sub">kcal a day</span>
+                <span className="sub">{t("webCoach:setup.kcalADay")}</span>
               </div>
               <div className="macro-grid">
                 {MACROS.map(([key, label]) => (
@@ -744,10 +782,10 @@ export function TargetsEditor({
                           textTransform: "none",
                         }}
                       >
-                        g
+                        {t("webCoach:setup.gramsUnit")}
                       </span>
                     </b>
-                    <span>{label}</span>
+                    <span>{t(label)}</span>
                   </div>
                 ))}
               </div>
@@ -757,14 +795,13 @@ export function TargetsEditor({
                 disabled={disabled}
                 onClick={() => setEditing(true)}
               >
-                Edit numbers
+                {t("webCoach:setup.editNumbers")}
               </button>
             </>
           )}
           {error && <span className="err">{error}</span>}
           <span className="hint">
-            Training and rest days can differ: set that in {clientFirst}'s
-            Nutrition tab after they accept.
+            {t("webCoach:setup.restDays", { name: clientFirst })}
           </span>
         </div>
       )}
@@ -781,23 +818,24 @@ export function MealPlanEditor({
   clientFirst,
   plans,
 }: EditorBase & { plans: MealPlan[] }) {
+  const t = useT();
   const byId = new Map(plans.map((p) => [p.id, p]));
   const chosen = new Set(items.map((i) => i.refId));
   const available = plans.filter((p) => !chosen.has(p.id));
   return (
     <>
       <Heading
-        title="Meal plan"
-        sub={`A list of meal ideas toward ${clientFirst}'s target. Optional.`}
+        title={sectionTitle("meal_plan")}
+        sub={t("webCoach:setup.mealPlanSub", { name: clientFirst })}
       />
       {items.length === 0 && (
         <p className="sub" style={{ margin: "4px 0 8px" }}>
-          No meal plan added. Pick one from your Library, or skip this.
+          {t("webCoach:setup.noMealPlanAdded")}
         </p>
       )}
       {items.map((item, index) => {
         const plan = byId.get(item.refId ?? "");
-        const name = plan?.name ?? "Meal plan";
+        const name = plan?.name ?? t("webCoach:say.mealPlan");
         return (
           <div className="row" key={item.refId ?? index}>
             <span className="tx">
@@ -807,19 +845,19 @@ export function MealPlanEditor({
             <button
               type="button"
               className="lk danger"
-              aria-label={`Remove ${name}`}
+              aria-label={t("webCoach:setup.removeNamed", { name })}
               disabled={disabled}
               onClick={() =>
                 onChange(renumber(items.filter((_, i) => i !== index)))
               }
             >
-              Remove
+              {t("webCoach:setup.remove")}
             </button>
           </div>
         );
       })}
       {available.length === 0 && plans.length === 0 ? (
-        <p className="hint">No meal plans in your Library yet.</p>
+        <p className="hint">{t("webCoach:setup.noMealPlans")}</p>
       ) : (
         available.map((p) => (
           <div className="row" key={p.id}>
@@ -840,7 +878,7 @@ export function MealPlanEditor({
                 )
               }
             >
-              Add
+              {t("webCoach:setup.add")}
             </button>
           </div>
         ))
@@ -858,23 +896,24 @@ export function ProgrammeEditor({
   clientFirst,
   programmes,
 }: EditorBase & { programmes: SetupProgramme[] }) {
+  const t = useT();
   const byId = new Map(programmes.map((p) => [p.id, p]));
   const chosen = new Set(items.map((i) => i.refId));
   const available = programmes.filter((p) => !chosen.has(p.id));
   return (
     <>
       <Heading
-        title="Programme"
-        sub={`${clientFirst} does the workouts in order, with Next. No start date. Optional.`}
+        title={sectionTitle("programme")}
+        sub={t("webCoach:setup.programmeSub", { name: clientFirst })}
       />
       {items.length === 0 && (
         <p className="sub" style={{ margin: "4px 0 8px" }}>
-          No programme added. Pick one from your Library, or skip this.
+          {t("webCoach:setup.noProgrammeAdded")}
         </p>
       )}
       {items.map((item, index) => {
         const prog = byId.get(item.refId ?? "");
-        const name = prog?.name ?? "Programme";
+        const name = prog?.name ?? t("webCoach:say.programme");
         return (
           <div className="row" key={item.refId ?? index}>
             <span className="tx">
@@ -884,19 +923,19 @@ export function ProgrammeEditor({
             <button
               type="button"
               className="lk danger"
-              aria-label={`Remove ${name}`}
+              aria-label={t("webCoach:setup.removeNamed", { name })}
               disabled={disabled}
               onClick={() =>
                 onChange(renumber(items.filter((_, i) => i !== index)))
               }
             >
-              Remove
+              {t("webCoach:setup.remove")}
             </button>
           </div>
         );
       })}
       {programmes.length === 0 ? (
-        <p className="hint">No programmes in your Library yet.</p>
+        <p className="hint">{t("webCoach:setup.noProgrammes")}</p>
       ) : (
         available.map((p) => (
           <div className="row" key={p.id}>
@@ -904,14 +943,14 @@ export function ProgrammeEditor({
               <span className="n">{p.name}</span>
               <span className="s">
                 {p.workoutCount === 0
-                  ? "Add workouts to this programme first"
+                  ? t("webCoach:setup.addWorkoutsFirst")
                   : programmeMeta(p)}
               </span>
             </span>
             <button
               type="button"
               className="act"
-              aria-label={`Add ${p.name}`}
+              aria-label={t("webCoach:setup.addNamed", { name: p.name })}
               disabled={disabled || p.workoutCount === 0}
               onClick={() =>
                 onChange(
@@ -922,7 +961,7 @@ export function ProgrammeEditor({
                 )
               }
             >
-              Add
+              {t("webCoach:setup.add")}
             </button>
           </div>
         ))
@@ -941,6 +980,7 @@ export function WelcomeEditor({
   disabled,
   clientFirst,
 }: EditorBase) {
+  const t = useT();
   const ref = useRef<HTMLTextAreaElement>(null);
   const text = String((items[0]?.config.text as string | undefined) ?? "");
   const setText = (next: string) =>
@@ -952,11 +992,11 @@ export function WelcomeEditor({
   return (
     <>
       <Heading
-        title="Welcome message"
-        sub={`Sent from you the moment ${clientFirst} accepts.`}
+        title={sectionTitle("welcome_message")}
+        sub={t("webCoach:setup.welcomeSub", { name: clientFirst })}
       />
       <label htmlFor="welcome-text" className="fl">
-        Message
+        {t("webCoach:setup.message")}
       </label>
       <textarea
         id="welcome-text"
@@ -984,7 +1024,7 @@ export function WelcomeEditor({
             );
           }}
         >
-          + First name
+          {t("webCoach:setup.firstName")}
         </button>
       </div>
     </>
@@ -995,10 +1035,6 @@ export function WelcomeEditor({
 
 /** The API's cap on set-up resources (`resourceSetupSection.ts`). */
 export const RESOURCE_SETUP_MAX = 20;
-
-export const LIBRARY_LOADING = "Loading your Library…";
-export const LIBRARY_FAILED = "Your Library didn't load.";
-export const RESOURCE_STALE = "No longer in your Library, so it won't be sent";
 
 /**
  * `resources` is undefined until the library loads; `libraryFailed` says it
@@ -1019,6 +1055,7 @@ export function ResourcesEditor({
   libraryFailed: boolean;
   onRetry: () => void;
 }) {
+  const t = useT();
   const byId = new Map((resources ?? []).map((r) => [r.id, r]));
   const live = (resources ?? []).filter((r) => !r.archivedAt);
   const isLive = (id: string | null) =>
@@ -1029,21 +1066,21 @@ export function ResourcesEditor({
     ? items.filter((i) => isLive(i.refId)).length
     : items.length;
   const full = sendable >= RESOURCE_SETUP_MAX;
-  const status = libraryFailed ? LIBRARY_FAILED : LIBRARY_LOADING;
+  const status = libraryFailed ? libraryFailedText() : libraryLoading();
   return (
     <>
       <Heading
-        title="Resources"
-        sub={`Guides, videos and links from your Library, in ${clientFirst}'s Resources when they accept.`}
+        title={sectionTitle("resource")}
+        sub={t("webCoach:setup.resourcesSub", { name: clientFirst })}
       />
       {items.length === 0 && (
         <p className="sub" style={{ margin: "4px 0 8px" }}>
-          No resources added. Pick some from your Library, or skip this.
+          {t("webCoach:setup.noResourcesAdded")}
         </p>
       )}
       {items.map((item, index) => {
         const resource = byId.get(item.refId ?? "");
-        const title = resource?.title ?? "Resource";
+        const title = resource?.title ?? t("webCoach:setup.resource");
         const stale = resources !== undefined && !isLive(item.refId);
         return (
           <div
@@ -1058,14 +1095,14 @@ export function ResourcesEditor({
                 {resources === undefined
                   ? status
                   : stale
-                    ? RESOURCE_STALE
+                    ? resourceStale()
                     : resourceMeta(resource!)}
               </span>
             </span>
             <button
               type="button"
               className="ibtn danger"
-              aria-label={`Remove ${title}`}
+              aria-label={t("webCoach:setup.removeNamed", { name: title })}
               disabled={disabled}
               onClick={() =>
                 onChange(renumber(items.filter((_, i) => i !== index)))
@@ -1088,23 +1125,25 @@ export function ResourcesEditor({
                 style={{ minHeight: 0, display: "inline" }}
                 onClick={onRetry}
               >
-                Try again
+                {t("common:tryAgain")}
               </button>
             </>
           )}
         </p>
       ) : full ? (
         <p className="hint">
-          You can add up to {RESOURCE_SETUP_MAX} resources here. Share more from{" "}
-          {clientFirst}'s Resources tab after they accept.
+          {t("webCoach:setup.resourcesFull", {
+            max: RESOURCE_SETUP_MAX,
+            name: clientFirst,
+          })}
         </p>
       ) : (
         <Picker
-          label="Add a resource from your Library"
+          label={t("webCoach:setup.addResource")}
           empty={
             live.length === 0
-              ? "No resources in your Library yet."
-              : "You've added every resource in your Library."
+              ? t("webCoach:setup.noResources")
+              : t("webCoach:setup.allResourcesAdded")
           }
           count={available.length}
           disabled={disabled}
@@ -1119,7 +1158,7 @@ export function ResourcesEditor({
               <button
                 type="button"
                 className="act"
-                aria-label={`Add ${r.title}`}
+                aria-label={t("webCoach:setup.addNamed", { name: r.title })}
                 disabled={disabled}
                 onClick={() =>
                   onChange(
@@ -1130,7 +1169,7 @@ export function ResourcesEditor({
                   )
                 }
               >
-                Add
+                {t("webCoach:setup.add")}
               </button>
             </div>
           ))}

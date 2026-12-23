@@ -21,6 +21,7 @@ import { useWorkoutTotalCapGate } from "@/ui/hooks/useWorkoutTotalCapGate";
 import { useLoadoutGate } from "@/ui/hooks/useLoadoutGate";
 import { WorkoutsListPresenter } from "@/ui/presenters/WorkoutsListPresenter";
 import { readShowTemplateWorkouts } from "@/application/queries/show-template-workouts";
+import { useLanguage, useT } from "@/ui/hooks/useT";
 
 /**
  * Train > Workouts segment container. Owns data fetching (useWorkouts),
@@ -32,6 +33,8 @@ import { readShowTemplateWorkouts } from "@/application/queries/show-template-wo
  *       (revised 2026-06-01 to the prototype-hubs.jsx composition)
  */
 export function WorkoutsListContainer() {
+  const t = useT();
+  const language = useLanguage();
   const { storage } = useAdapters();
   const { session } = useAuth();
   const userId = session?.userId ?? null;
@@ -72,6 +75,7 @@ export function WorkoutsListContainer() {
     home: useGetHome().data,
   });
   const library = useMemo(() => {
+    void language; // the row lines are written in the language on screen
     const allowed = (list: Workout[]) =>
       list.filter((w) => loadoutGate.allowed || w.variationKind !== "loadout");
     return workoutLibrary({
@@ -88,17 +92,17 @@ export function WorkoutsListContainer() {
     coaches,
     plans,
     userId,
+    language,
   ]);
-  const templates = useMemo(
-    () =>
-      (showTemplateWorkouts ? workouts.default.workouts : []).map(
-        (workout) => ({
-          workout,
-          detail: workoutLine(workout),
-        }),
-      ),
-    [showTemplateWorkouts, workouts.default.workouts],
-  );
+  const templates = useMemo(() => {
+    void language;
+    return (showTemplateWorkouts ? workouts.default.workouts : []).map(
+      (workout) => ({
+        workout,
+        detail: workoutLine(workout),
+      }),
+    );
+  }, [showTemplateWorkouts, workouts.default.workouts, language]);
   const quota = workouts.mine.quota;
 
   const used = quota?.used ?? 0;
@@ -155,12 +159,12 @@ export function WorkoutsListContainer() {
   const confirmDelete = useCallback(
     (workout: Workout) => {
       Alert.alert(
-        "Delete Workout",
-        `Are you sure you want to delete "${workout.name}"? This action cannot be undone.`,
+        t("train:workout.delete.title"),
+        t("train:workout.delete.body", { name: workout.name }),
         [
-          { text: "Cancel", style: "cancel" },
+          { text: t("cancel"), style: "cancel" },
           {
-            text: "Delete",
+            text: t("delete"),
             style: "destructive",
             onPress: () => {
               // `userId` is guaranteed non-null here: confirmDelete is only
@@ -180,7 +184,7 @@ export function WorkoutsListContainer() {
         ],
       );
     },
-    [storage, userId, rereadCache, markWorkoutsChanged],
+    [storage, userId, rereadCache, markWorkoutsChanged, t],
   );
 
   // Owner long-press → Edit / Delete context menu (AC 1.6). The presenter
@@ -190,19 +194,19 @@ export function WorkoutsListContainer() {
     (workout: Workout) => {
       Alert.alert(workout.name, undefined, [
         {
-          text: "Edit",
+          text: t("train:workout.edit"),
           onPress: () =>
             router.push(`/(app)/workouts/${workout.id}/edit` as never),
         },
         {
-          text: "Delete",
+          text: t("delete"),
           style: "destructive",
           onPress: () => confirmDelete(workout),
         },
-        { text: "Cancel", style: "cancel" },
+        { text: t("cancel"), style: "cancel" },
       ]);
     },
-    [confirmDelete],
+    [confirmDelete, t],
   );
 
   const isInitialLoading =

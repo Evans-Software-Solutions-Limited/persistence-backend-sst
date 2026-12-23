@@ -1,10 +1,11 @@
+import { t, translator } from "@persistence/i18n";
 import type {
   AthleteFormHistory,
   FormHistoryItem,
 } from "@/domain/models/athleteForms";
 import type { Question } from "@/domain/models/coachForms";
-import { firstName } from "@/domain/models/myCoaching";
-import { dayTime } from "./athleteForms.service";
+import { dayTime, repliedLine } from "./athleteForms.service";
+import { displayLocale } from "@/shared/utils";
 
 /**
  * PER-154 — a past response opened from the Coach tab's chevron (C10p): the
@@ -12,8 +13,11 @@ import { dayTime } from "./athleteForms.service";
  * the cached history so it opens offline. Pure.
  */
 
-/** New copy (PER-154): an optional question left blank. */
-export const NOT_ANSWERED = "Not answered";
+/**
+ * New copy (PER-154): an optional question left blank. This is the English;
+ * the screen gets it in its own language.
+ */
+export const NOT_ANSWERED = translator("en")("train:forms.past.notAnswered");
 
 export type PastAnswer = {
   questionId: string;
@@ -45,6 +49,9 @@ export function findPastResponse(
 const isRecord = (v: unknown): v is Record<string, unknown> =>
   typeof v === "object" && v !== null && !Array.isArray(v);
 
+const yesNo = (yes: boolean) =>
+  yes ? t("train:forms.yes") : t("train:forms.no");
+
 /** One stored answer as text (the API's normalised shapes, BE-C1). */
 export function answerText(q: Question, value: unknown): string | null {
   if (value === undefined || value === null) return null;
@@ -54,7 +61,7 @@ export function answerText(q: Question, value: unknown): string | null {
       return typeof value === "string" && value !== "" ? value : null;
     case "number":
       return typeof value === "number"
-        ? `${value.toLocaleString("en-GB")}${q.unit ? ` ${q.unit}` : ""}`
+        ? `${value.toLocaleString(displayLocale("en-GB"))}${q.unit ? ` ${q.unit}` : ""}`
         : null;
     case "scale":
       return typeof value === "number" ? `${value} / 5` : null;
@@ -65,9 +72,9 @@ export function answerText(q: Question, value: unknown): string | null {
         ? value.filter((v) => typeof v === "string").join(", ")
         : null;
     case "yes_no": {
-      if (typeof value === "boolean") return value ? "Yes" : "No";
+      if (typeof value === "boolean") return yesNo(value);
       if (isRecord(value) && typeof value.value === "boolean") {
-        const yes = value.value ? "Yes" : "No";
+        const yes = yesNo(value.value);
         return typeof value.details === "string" && value.details
           ? `${yes} · ${value.details}`
           : yes;
@@ -94,12 +101,13 @@ export function pastResponseView(
   const response = item.response;
   if (!response) return null;
   const answers = response.answers ?? {};
-  const coach = firstName(item.coach.name ?? "") || "Your coach";
   return {
     title: item.title,
-    sentLine: `Sent ${dayTime(response.submittedAt, now)}`,
+    sentLine: t("train:forms.sent", {
+      when: dayTime(response.submittedAt, now),
+    }),
     reply: response.replyText
-      ? { heading: `${coach} replied`, text: response.replyText }
+      ? { heading: repliedLine(item.coach.name), text: response.replyText }
       : null,
     answers: response.version.questions.map((q) => {
       // Own keys only: a question id like `constructor` mustn't read the
@@ -109,7 +117,9 @@ export function pastResponseView(
       return {
         questionId: q.id,
         prompt: q.prompt,
-        text: photo ? null : (answerText(q, value) ?? NOT_ANSWERED),
+        text: photo
+          ? null
+          : (answerText(q, value) ?? t("train:forms.past.notAnswered")),
         photoMediaId: photo,
       };
     }),

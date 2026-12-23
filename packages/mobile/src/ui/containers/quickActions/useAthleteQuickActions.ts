@@ -1,3 +1,4 @@
+import { t } from "@persistence/i18n";
 import { router } from "expo-router";
 import { TOGETHER_NEARBY_ENABLED } from "@/domain/models/togetherNearby";
 import { defaultMealSlot } from "@/domain/services/nutrition.service";
@@ -14,6 +15,7 @@ import {
   IconUsers,
 } from "@/ui/components/icons";
 import { useLoadoutGate } from "@/ui/hooks/useLoadoutGate";
+import { useLanguage } from "@/ui/hooks/useT";
 import { useStartEmptyWorkout } from "@/ui/hooks/useStartEmptyWorkout";
 import { useTrainSegment } from "@/ui/hooks/useTrainSegment";
 import { useUserMeals } from "@/ui/hooks/useUserMeals";
@@ -26,8 +28,8 @@ const LIST_LIMIT = 20;
 
 /** "Your 4 workouts", or no number when the phone doesn't know it. */
 export function savedWorkoutsLine(count: number | null): string {
-  if (!count) return "Your workouts";
-  return `Your ${count} workout${count === 1 ? "" : "s"}`;
+  if (!count) return t("train:quickActions.yourWorkouts");
+  return t("train:quickActions.savedCount", { count });
 }
 
 /** The number on Library's "MY WORKOUTS · N SAVED", from the same lists. */
@@ -56,6 +58,8 @@ function openLibraryWorkouts() {
 
 /** The athlete's list (canvas FA7, FA8). `running`: the start actions wait. */
 export function useAthleteQuickActions(running: boolean): QuickActionRow[] {
+  // The rows below are read in the language on screen.
+  useLanguage();
   const startEmptyWorkout = useStartEmptyWorkout();
   const saved = useSavedWorkoutCount();
   const { meals } = useUserMeals(false);
@@ -76,8 +80,8 @@ export function useAthleteQuickActions(running: boolean): QuickActionRow[] {
     {
       id: "empty-workout",
       icon: IconPlus,
-      title: "Empty workout",
-      subtitle: "Add exercises as you go",
+      title: t("train:quickActions.emptyWorkout"),
+      subtitle: t("train:quickActions.emptyWorkoutBody"),
       isNew: true,
       disabled: running,
       onPress: startEmptyWorkout,
@@ -85,7 +89,7 @@ export function useAthleteQuickActions(running: boolean): QuickActionRow[] {
     {
       id: "saved-workout",
       icon: IconList,
-      title: "From a saved workout",
+      title: t("train:quickActions.savedWorkout"),
       subtitle: savedWorkoutsLine(saved),
       disabled: running,
       onPress: openLibraryWorkouts,
@@ -93,25 +97,25 @@ export function useAthleteQuickActions(running: boolean): QuickActionRow[] {
     {
       id: "train-together",
       icon: IconUsers,
-      title: "Train together",
+      title: t("train:quickActions.together"),
       subtitle: TOGETHER_NEARBY_ENABLED
-        ? "Nearby or online, up to 4 people"
-        : "Online, up to 4 people",
+        ? t("train:quickActions.togetherNearby")
+        : t("train:quickActions.togetherOnline"),
       disabled: running,
       onPress: openTogether,
     },
     {
       id: "log-food",
       icon: IconApple,
-      title: "Log food",
-      subtitle: "Snap, scan, search or quick add",
+      title: t("train:quickActions.logFood"),
+      subtitle: t("train:quickActions.logFoodBody"),
       onPress: logFood,
     },
     {
       id: "weigh-in",
       icon: IconScales,
-      title: "Weigh in",
-      subtitle: "Log today's weight",
+      title: t("train:quickActions.weighIn"),
+      subtitle: t("train:quickActions.weighInBody"),
       onPress: () => useHomeSheets.getState().openWeighIn(),
     },
   ];

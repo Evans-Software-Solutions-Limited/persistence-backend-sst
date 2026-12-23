@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { router } from "expo-router";
 import { useGetBodyMeasurementHistory } from "@/ui/hooks/useGetBodyMeasurements";
 import { useProfilePage } from "@/ui/hooks/useProfilePage";
+import { useLanguage } from "@/ui/hooks/useT";
 import { BodyHistoryPresenter } from "@/ui/presenters/BodyHistoryPresenter";
 import { useHomeSheets } from "@/state/home-sheets";
 import { useAdapters } from "@/ui/hooks/useAdapters";
@@ -24,6 +25,7 @@ export function BodyHistoryContainer({
   // under a generic "history" title.
   const body = useGetBodyMeasurementHistory(366);
   const [range, setRange] = useState<HistoryRange>("3m");
+  const language = useLanguage();
   const { api } = useAdapters();
   const profile = useProfilePage();
   const refresh = body.refresh;
@@ -53,16 +55,15 @@ export function BodyHistoryContainer({
 
   const weightUnit = profile.payload?.profile.weightUnit ?? "kg";
   const points = body.data ?? [];
-  const view = useMemo(
-    () =>
-      bodyHistoryView(body.data ?? [], {
-        metric,
-        weightUnit,
-        range,
-        now: new Date(),
-      }),
-    [body.data, metric, weightUnit, range],
-  );
+  const view = useMemo(() => {
+    void language; // Its text follows the language.
+    return bodyHistoryView(body.data ?? [], {
+      metric,
+      weightUnit,
+      range,
+      now: new Date(),
+    });
+  }, [body.data, metric, weightUnit, range, language]);
   const hasEntries = points.some((point) =>
     metric === "weight" ? point.weightKg != null : point.bodyFat != null,
   );

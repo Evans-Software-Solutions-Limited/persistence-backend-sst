@@ -12,6 +12,8 @@ import {
   workouts,
 } from "@persistence/db";
 import { getDb } from "@persistence/db/client";
+import { DEFAULT_LANGUAGE, type Language } from "@persistence/i18n";
+import { exerciseName, withTranslations } from "./exerciseRepository";
 import { localDateISO } from "../streaks/period";
 import { isNextOrNotSequenced } from "../programs/sequenceProgress";
 import {
@@ -271,19 +273,23 @@ export class HomeReadRepository {
     userId: string,
     limit: number,
     exerciseId?: string,
+    language: Language = DEFAULT_LANGUAGE,
   ): Promise<RecentPR[]> {
     const db = getDb();
-    const rows = await db
-      .select({
-        id: personalRecords.id,
-        exerciseId: personalRecords.exerciseId,
-        exerciseName: exercises.name,
-        recordType: personalRecords.recordType,
-        value: personalRecords.value,
-        achievedAt: personalRecords.achievedAt,
-      })
-      .from(personalRecords)
-      .innerJoin(exercises, eq(personalRecords.exerciseId, exercises.id))
+    const rows = await withTranslations(
+      db
+        .select({
+          id: personalRecords.id,
+          exerciseId: personalRecords.exerciseId,
+          exerciseName: exerciseName(language),
+          recordType: personalRecords.recordType,
+          value: personalRecords.value,
+          achievedAt: personalRecords.achievedAt,
+        })
+        .from(personalRecords)
+        .innerJoin(exercises, eq(personalRecords.exerciseId, exercises.id)),
+      language,
+    )
       .where(
         exerciseId
           ? and(

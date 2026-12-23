@@ -1,3 +1,4 @@
+import { t } from "@persistence/i18n";
 import { useEffect } from "react";
 import {
   useQuery,
@@ -5,7 +6,8 @@ import {
   type QueryClient,
 } from "@tanstack/react-query";
 import type { SetupSection } from "../api/types";
-import { SECTION_TITLE } from "../lib/setup";
+import { sectionTitle } from "../lib/setup";
+import { useLanguage } from "@/lib/useT";
 
 /**
  * PER-209: leaving the set-up step by a link that skips its own save (the
@@ -31,16 +33,20 @@ export function recordSaveFailure(
 }
 
 export function saveFailureMessage(sections: readonly SetupSection[]): string {
-  const names = sections.map((s) => SECTION_TITLE[s]);
+  const names = sections.map(sectionTitle);
   const list =
     names.length > 1
-      ? `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}`
+      ? t("webCoach:setup.listAnd", {
+          first: names.slice(0, -1).join(", "),
+          last: names[names.length - 1],
+        })
       : names[0];
-  return `Your changes to ${list} didn't save when you left set-up. Open ${names.length > 1 ? "them" : "it"} to make the changes again.`;
+  return t("webCoach:setup.saveFailed", { count: names.length, list });
 }
 
 /** The message for a failed background save of this profile, if any. */
 export function useSaveFailureNotice(profileId: string): string | null {
+  useLanguage(); // The notice is rewritten when the language changes.
   const queryClient = useQueryClient();
   const failed = useQuery<SetupSection[]>({
     queryKey: saveFailureKey(profileId),
