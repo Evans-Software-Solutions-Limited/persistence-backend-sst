@@ -22,7 +22,7 @@ export const goalsDeleteHandler = new Elysia()
 
       if (!deleted) {
         ctx.set.status = 404;
-        return { error: "Goal not found" };
+        return { code: "goal_not_found", error: "Goal not found" };
       }
 
       return { data: { success: true } };

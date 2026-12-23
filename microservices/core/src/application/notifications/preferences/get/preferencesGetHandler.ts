@@ -33,7 +33,7 @@ export const preferencesGetHandler = new Elysia()
 
     if (result === NOTIFICATION_PREFERENCES_PROFILE_MISSING) {
       ctx.set.status = 404;
-      return { error: "Profile not found" };
+      return { code: "profile_not_found", error: "Profile not found" };
     }
 
     return { data: result };

@@ -1,4 +1,4 @@
-import { t } from "@persistence/i18n";
+import { serverErrorText, t } from "@persistence/i18n";
 import { apiBase } from "@/admin/adminApi";
 import {
   endSession,
@@ -76,11 +76,12 @@ export class CoachApiError extends Error {
     offline = false,
   ) {
     super(
-      typeof body?.message === "string"
-        ? body.message
-        : offline
-          ? t("webCoach:api.offline")
-          : t("common:api.failedStatus", { status }),
+      serverErrorText(body) ??
+        (typeof body?.message === "string"
+          ? body.message
+          : offline
+            ? t("webCoach:api.offline")
+            : t("common:api.failedStatus", { status })),
     );
     this.name = "CoachApiError";
     this.status = status;
