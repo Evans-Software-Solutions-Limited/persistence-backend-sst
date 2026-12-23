@@ -117,3 +117,15 @@ it.each(["en", "de"] as const)(
     expect(currentLanguage()).toBe(account);
   },
 );
+
+// Google's crawler usually states no language, and must get the English site.
+it.each([
+  ["no language", []],
+  ["English", ["en-US"]],
+])("opens in English for a visitor who asks for %s", async (_, languages) => {
+  vi.spyOn(navigator, "languages", "get").mockReturnValue(languages);
+  await restoreLanguage();
+  expect(currentLanguage()).toBe("en");
+  expect(document.documentElement.lang).toBe("en");
+  expect(loadLanguage).not.toHaveBeenCalledWith("de");
+});

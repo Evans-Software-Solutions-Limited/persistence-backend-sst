@@ -9,7 +9,7 @@ import {
 import { ProgrammeBuilderContainer } from "../library/ProgrammeBuilderContainer";
 import { ProgrammeDetailContainer } from "../library/ProgrammeDetailContainer";
 import { ProgrammesLibraryContainer } from "../library/ProgrammesLibraryContainer";
-import { BUILDER_NOTE as NOTE } from "../library/programmes";
+import { builderNote } from "../library/programmes";
 import { PerParam } from "../library/PerParam";
 import {
   ROSTER,
@@ -31,6 +31,8 @@ import {
   workout,
   type FakeLibraryApi,
 } from "./libraryFixtures";
+
+const NOTE = builderNote();
 
 // The builder flows click through many steps; give them room on a busy CI box.
 vi.setConfig({ testTimeout: 20_000 });

@@ -1,5 +1,6 @@
 import { useMemo, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useT } from "@/lib/useT";
 import { isCoachApiError, newIdempotencyKey } from "../api/coachApi";
 import type { CoachResource } from "../api/types";
 import {
@@ -32,6 +33,7 @@ import { useNewResource } from "./useNewResource";
  * switched off answers 403 `resources_off`, and nothing is shared.
  */
 export function ResourcesLibraryContainer() {
+  const t = useT();
   const api = useCoachApi();
   const queryClient = useQueryClient();
   const online = useOnline();
@@ -111,7 +113,7 @@ export function ResourcesLibraryContainer() {
     setFilter("all");
     setQuery("");
     setError(null);
-    setNotice(`Added ${resource.title} to your Library.`);
+    setNotice(t("webCoachTools:resources.added", { title: resource.title }));
   }
 
   async function share() {
@@ -130,7 +132,10 @@ export function ResourcesLibraryContainer() {
       });
       const n = picked.length;
       setNotice(
-        `Shared ${selected.title} with ${n === 1 ? "1 client" : `${n} clients`}.`,
+        t("webCoachTools:resources.sharedToClients", {
+          count: n,
+          title: selected.title,
+        }),
       );
       setDialog(null);
       setPicked([]);
@@ -140,7 +145,7 @@ export function ResourcesLibraryContainer() {
         resourceError(
           e,
           names.length === 1 ? names[0]! : null,
-          "We couldn't share that.",
+          t("webCoachTools:resources.shareFailed"),
         ),
       );
     } finally {
@@ -169,7 +174,7 @@ export function ResourcesLibraryContainer() {
     });
     setDialog(null);
     setError(null);
-    setNotice(`Replaced ${resource.title}.`);
+    setNotice(t("webCoachTools:resources.replaced", { title: resource.title }));
   }
 
   /**
@@ -200,7 +205,9 @@ export function ResourcesLibraryContainer() {
         // An earlier "Replaced …" notice would contradict this (#651).
         setNotice(null);
         setError(
-          `${target.title} was deleted somewhere else, so nothing was replaced.`,
+          t("webCoachTools:resources.deletedElsewhere", {
+            title: target.title,
+          }),
         );
         return;
       }
@@ -261,10 +268,14 @@ export function ResourcesLibraryContainer() {
       void queryClient.invalidateQueries({
         queryKey: coachKeys.resourceShares,
       });
-      setNotice(`Deleted ${selected.title}.`);
+      setNotice(
+        t("webCoachTools:resources.deleted", { title: selected.title }),
+      );
       setSelectedId(null);
     } catch (e) {
-      setError(resourceError(e, null, "We couldn't delete that."));
+      setError(
+        resourceError(e, null, t("webCoachTools:resources.deleteFailed")),
+      );
     } finally {
       setConfirmDelete(false);
       setBusy(false);
@@ -277,8 +288,8 @@ export function ResourcesLibraryContainer() {
       <LoadError
         message={
           online
-            ? "We couldn't load your resources."
-            : "You're offline. Your resources load when you're back online."
+            ? t("webCoachTools:resources.loadFailed")
+            : t("webCoachTools:resources.loadOffline")
         }
         onRetry={() => libraryQ.refetch()}
       />

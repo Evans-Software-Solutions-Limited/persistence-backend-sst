@@ -14,7 +14,7 @@ import { applyServerErrors, applyValues, fieldMessages } from "@/lib/form";
 import { conflictNotice, stillEditable } from "../lib/draft";
 import {
   EMPTY,
-  WHO_SERVER_FIELDS,
+  whoServerFields,
   changedFields,
   toInput,
   valuesFrom,
@@ -137,7 +137,7 @@ function WhoForm({ existing: loaded }: { existing: ClientProfile | null }) {
           form.reset(valuesFrom(latest));
         }
         setNotice(conflictNotice());
-      } else if (!applyServerErrors(e, form.setError, WHO_SERVER_FIELDS)) {
+      } else if (!applyServerErrors(e, form.setError, whoServerFields())) {
         setError(
           isCoachApiError(e) && e.offline
             ? t("webCoach:who.offlineAdd")

@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useT } from "@/lib/useT";
 import { isCoachApiError } from "../api/coachApi";
 import {
   COACH_NETWORK_MODE,
@@ -24,6 +25,7 @@ import { ShareRecipeContainer } from "./ShareRecipeContainer";
  * search, and the picked row in a side panel.
  */
 export function MealPlansLibraryContainer() {
+  const t = useT();
   const api = useCoachApi();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
@@ -47,8 +49,8 @@ export function MealPlansLibraryContainer() {
   // the page unmounts, so it never sets state on an unmounted page.
   useEffect(() => {
     if (!toast) return;
-    const t = window.setTimeout(() => setToast(null), 2500);
-    return () => window.clearTimeout(t);
+    const timer = window.setTimeout(() => setToast(null), 2500);
+    return () => window.clearTimeout(timer);
   }, [toast]);
 
   // One read for the plans and their client counts. The key sits under
@@ -85,8 +87,8 @@ export function MealPlansLibraryContainer() {
   const loadError =
     list.isError && !planList
       ? online
-        ? "We couldn’t load your meal plans."
-        : "You’re offline. Your meal plans load when you’re back online."
+        ? t("webCoachTools:foodLibrary.loadFailed")
+        : t("webCoachTools:foodLibrary.loadOffline")
       : null;
 
   function done(message: string) {
@@ -140,8 +142,8 @@ export function MealPlansLibraryContainer() {
             setDeleteId(null);
             setError(
               isCoachApiError(e) && e.offline
-                ? "You’re offline. Deleting a plan needs a connection."
-                : "We couldn’t delete that plan. Try again.",
+                ? t("webCoachTools:foodLibrary.deleteOffline")
+                : t("webCoachTools:foodLibrary.deleteFailed"),
             );
           } finally {
             setDeleting(false);
@@ -162,8 +164,8 @@ export function MealPlansLibraryContainer() {
             setPicked({ ...picked, recipes: r.id });
             setToast(
               editingRecipe
-                ? "Recipe saved"
-                : `${r.name} added to your recipes`,
+                ? t("webCoachTools:foodLibrary.recipeSaved")
+                : t("webCoachTools:foodLibrary.recipeAdded", { name: r.name }),
             );
           }}
         />
@@ -176,7 +178,9 @@ export function MealPlansLibraryContainer() {
             setMealEdit(null);
             setPicked({ ...picked, meals: m.id });
             setToast(
-              editingMeal ? "Meal saved" : `${m.name} added to your meals`,
+              editingMeal
+                ? t("webCoachTools:foodLibrary.mealSaved")
+                : t("webCoachTools:foodLibrary.mealAdded", { name: m.name }),
             );
           }}
         />
