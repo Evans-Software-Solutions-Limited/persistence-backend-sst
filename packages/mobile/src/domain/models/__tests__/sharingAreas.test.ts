@@ -1,6 +1,7 @@
 import {
   NOTHING_SHARED,
   sharesEverything,
+  sharingSummary,
   withEveryArea,
 } from "../sharingAreas";
 
@@ -22,6 +23,21 @@ describe("Share everything", () => {
     // Cleared with the row hidden: Sleep stays as it was.
     expect(withEveryArea({ ...all, sleep: true }, false, false).sleep).toBe(
       true,
+    );
+  });
+});
+
+describe("sharingSummary (PER-247)", () => {
+  it("names what's shared, in the rows' order, or Nothing", () => {
+    const all = withEveryArea(NOTHING_SHARED, true);
+    expect(sharingSummary(all)).toBe(
+      "Workouts, food, weight, habits, photos, sleep",
+    );
+    expect(sharingSummary({ ...NOTHING_SHARED, body: true })).toBe("Weight");
+    expect(sharingSummary(NOTHING_SHARED)).toBe("Nothing");
+    // Sleep isn't named while its row is hidden.
+    expect(sharingSummary({ ...NOTHING_SHARED, sleep: true }, false)).toBe(
+      "Nothing",
     );
   });
 });

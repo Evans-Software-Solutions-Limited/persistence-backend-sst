@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 import { InMemoryApiAdapter } from "@/adapters/api/__tests__/in-memory-api.adapter";
 import { InMemoryStorageAdapter } from "@/adapters/storage/__tests__/in-memory-storage.adapter";
 import type { AuthSession } from "@/domain/ports/auth.port";
+import type { HomePayload } from "@/domain/models/progress";
 import type { MyCoachSession } from "@/domain/models/coachCalendar";
 import type { HealthPort } from "@/domain/ports/health.port";
 import { fail, ok } from "@/shared/errors";
@@ -1004,6 +1005,7 @@ describe("HomeContainer (V2)", () => {
     api.nextActiveProgramme = {
       name: "Strength block",
       assignedById: "t1",
+      nextAssignmentId: "a1",
     } as InMemoryApiAdapter["nextActiveProgramme"];
     api.nextTodaysTraining = [
       {
@@ -1029,6 +1031,94 @@ describe("HomeContainer (V2)", () => {
         ["rel-2", null],
       ]),
     );
+  });
+
+  describe("offline after a restart, the cached Home stands in", () => {
+    const named = (trainerId: string, name: string) => ({
+      ...ellie,
+      relationshipId: `rel-${trainerId}`,
+      trainerId,
+      name,
+    });
+    const row = (id: string, by: string, sequenceIndex: number) => ({
+      assignmentId: `a-${id}`,
+      workoutId: id,
+      name: id,
+      estimatedDurationMinutes: 45,
+      dueDate: null,
+      assignedByType: "personal_trainer" as const,
+      assignedByName: by,
+      sequenceIndex,
+    });
+    async function offline(
+      coaches: ReturnType<typeof named>[],
+      home: Pick<HomePayload, "activeProgramme" | "todaysTraining">,
+    ) {
+      const { adapters, api, storage } = makeAdapters();
+      const read = await api.getHome();
+      if (!read.ok) throw new Error("no Home");
+      storage.cacheHome(USER, { ...read.value, ...home });
+      storage.cacheMyCoaches(USER, { ...coaching, coaches });
+      api.shouldFail = true;
+      render(
+        <Wrapper adapters={adapters}>
+          <HomeContainer />
+        </Wrapper>,
+      );
+      await waitFor(() =>
+        expect(mockProbe.last?.coachSections).toHaveLength(coaches.length),
+      );
+      await act(async () => {});
+      return mockProbe.last!.coachSections.map((c) => c.next);
+    }
+
+    it("never puts one coach's workout under another", async () => {
+      // Jo's workout comes first in the mixed list.
+      expect(
+        await offline([named("t1", "Ellie Hart"), named("t2", "Jo Bloggs")], {
+          activeProgramme: {
+            name: "Strength block",
+            assignedById: "t1",
+            assignedByName: "Ellie Hart",
+            nextAssignmentId: "a-Lower B",
+          } as HomePayload["activeProgramme"],
+          todaysTraining: [
+            row("Jo's circuit", "Jo Bloggs", 0),
+            row("Lower B", "Ellie Hart", 1),
+          ],
+        }),
+      ).toEqual(["Next in your plan: Lower B", null]);
+    });
+
+    it("takes a name alone for nobody when two coaches share it", async () => {
+      const both = [named("t1", "Ellie Hart"), named("t2", "Ellie Hart")];
+      const todaysTraining = [row("Lower B", "Ellie Hart", 1)];
+      const programme = {
+        name: "Strength block",
+        assignedByName: "Ellie Hart",
+        nextAssignmentId: "a-Lower B",
+      } as HomePayload["activeProgramme"];
+      expect(
+        await offline(both, { activeProgramme: programme, todaysTraining }),
+      ).toEqual([null, null]);
+    });
+
+    it("tells two coaches with one name apart by the programme's id", async () => {
+      expect(
+        await offline([named("t1", "Ellie Hart"), named("t2", "Ellie Hart")], {
+          activeProgramme: {
+            name: "Strength block",
+            assignedById: "t2",
+            assignedByName: "Ellie Hart",
+            nextAssignmentId: "a-Lower B",
+          } as HomePayload["activeProgramme"],
+          todaysTraining: [
+            row("Whose", "Ellie Hart", 0),
+            row("Lower B", "Ellie Hart", 1),
+          ],
+        }),
+      ).toEqual([null, "Next in your plan: Lower B"]);
+    });
   });
 
   it("pull to refresh shows a session the coach has just booked", async () => {

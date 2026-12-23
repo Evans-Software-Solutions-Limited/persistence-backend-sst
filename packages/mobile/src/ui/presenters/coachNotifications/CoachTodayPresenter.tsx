@@ -4,30 +4,28 @@ import { Text, View } from "@tamagui/core";
 import { ErrorState, PLogoDrawLoader } from "@/ui/components";
 import {
   FLAT_HAIRLINE,
-  FlatRow,
   InitialsDisc,
   RowIcon,
   StatStrip,
   TextAction,
 } from "@/ui/components/composite/Flat";
-import { IconCalendar, IconVideo } from "@/ui/components/icons";
+import { IconCalendar } from "@/ui/components/icons";
 import type {
-  NextSession,
   StripCell,
   TodayFilterId,
 } from "@/domain/services/coachNotifications.service";
+import type { TodaySessionView } from "@/domain/services/coachTodaySessions.service";
 import { Chip, NoteLine } from "./kit";
 import { TodayDate, TodayShell } from "./TodayTabs";
 
 /**
  * <CoachTodayPresenter> — the coach's Today on iPhone (canvas C2b,
- * PER-131 part 2): the header with its icons, the per-area strip, today's
- * next booking, filter chips, and one queue of what needs the coach with one
- * action per row. Five rows show; the rest fold into "+N more".
+ * PER-131 part 2): the header with its icons, the per-area strip, filter
+ * chips, and one queue of what needs the coach with one action per row. Five rows show; the rest fold into "+N more".
  *
- * PER-247 (canvas C1): a hairline strip, a Next row with an icon, and flat
- * queue rows with a grey eyebrow and the action as violet text. Adherence
- * stays per area (Training x/y, Calories x/y), never one blended cell
+ * PER-247 (canvas C1, C4, C5): a hairline strip and flat queue rows with a
+ * grey eyebrow and the action as violet text. Today's booked sessions come
+ * first, amber until the client accepts. Adherence stays per area (Training x/y, Calories x/y), never one blended cell
  * (Brad, 3 Dec).
  *
  * Header (PER-242, canvas FC1): the app header with Queue | Calendar as its
@@ -52,9 +50,10 @@ export type TodayRowVM = {
 export type CoachTodayPresenterProps = {
   dateLabel: string;
   cells: StripCell[];
-  next: NextSession | null;
   filters: { id: TodayFilterId; label: string; count: number }[];
   filter: TodayFilterId;
+  /** Today's bookings, above the queue. */
+  sessions: TodaySessionView[];
   rows: TodayRowVM[];
   /** "+2 more · a record and a programme ending", or null. */
   moreLabel: string | null;
@@ -67,8 +66,10 @@ export type CoachTodayPresenterProps = {
   onRefresh(): void;
   onFilter(id: TodayFilterId): void;
   onShowMore(): void;
-  /** PER-186: the Next row opens today's schedule. */
-  onOpenNext?: () => void;
+  /** Opens the session in Calendar. */
+  onOpenSession(id: string): void;
+  /** The row's own action: open it, or message who hasn't accepted. */
+  onSessionAction(id: string): void;
   /** PER-195 (C4b): the Calendar tab. */
   onShowCalendar(): void;
   onOpenPerson(eventId: string): void;
@@ -76,16 +77,25 @@ export type CoachTodayPresenterProps = {
 };
 
 /** Canvas C1 `.qrow`: who, what and the facts; time over the action. */
-function Row(p: {
-  row: TodayRowVM;
+function QueueRow(p: {
+  leading: ReactNode;
+  eyebrow: string;
+  eyebrowColor?: "$accentTrainer" | "$ember";
+  title: string;
+  bold?: boolean;
+  detail: string;
+  time: string;
+  actionLabel: string;
   first: boolean;
-  onOpenPerson(): void;
+  /** Tapping the row itself, where that goes anywhere. */
+  open: { label: string; onPress(): void } | null;
   onAction(): void;
+  /** Names the row's parts: `coach-today-<part>-<id>`. */
+  id: string;
 }) {
-  const { row } = p;
-  const person = (
+  const body = (
     <View flexDirection="row" alignItems="flex-start" gap={12} flex={1}>
-      <InitialsDisc initials={row.initials} />
+      {p.leading}
       <View flex={1} minWidth={0}>
         <Text
           fontFamily="$display"
@@ -94,23 +104,23 @@ function Row(p: {
           lineHeight={14}
           letterSpacing={1.7}
           textTransform="uppercase"
-          color="$text3"
+          color={p.eyebrowColor ?? "$text3"}
           numberOfLines={1}
-          testID={`coach-today-label-${row.eventId}`}
+          testID={`coach-today-label-${p.id}`}
         >
-          {row.label}
+          {p.eyebrow}
         </Text>
         <Text
           fontFamily="$display"
-          fontWeight={row.unread ? "700" : "600"}
+          fontWeight={p.bold ? "700" : "600"}
           fontSize={14}
           lineHeight={20}
           color="$text"
           numberOfLines={1}
         >
-          {row.name}
+          {p.title}
         </Text>
-        {row.facts ? (
+        {p.detail ? (
           <Text
             fontFamily="$body"
             fontSize={12}
@@ -118,7 +128,7 @@ function Row(p: {
             color="$text3"
             numberOfLines={1}
           >
-            {row.facts}
+            {p.detail}
           </Text>
         ) : null}
       </View>
@@ -132,59 +142,35 @@ function Row(p: {
       paddingVertical={12}
       borderTopWidth={p.first ? 0 : 1}
       style={{ borderTopColor: FLAT_HAIRLINE }}
-      testID={`coach-today-row-${row.eventId}`}
+      testID={`coach-today-row-${p.id}`}
     >
-      {row.canOpenPerson ? (
+      {p.open ? (
         <Pressable
-          onPress={p.onOpenPerson}
+          onPress={p.open.onPress}
           accessibilityRole="button"
-          accessibilityLabel={`${row.name}: ${row.label}${row.unread ? ", new" : ""}`}
+          accessibilityLabel={p.open.label}
           style={{ flex: 1 }}
-          testID={`coach-today-person-${row.eventId}`}
+          testID={`coach-today-person-${p.id}`}
         >
-          {person}
+          {body}
         </Pressable>
       ) : (
-        person
+        body
       )}
       <View alignItems="flex-end" gap={4}>
         <Text fontFamily="$mono" fontSize={11} lineHeight={14} color="$text3">
-          {row.time}
+          {p.time}
         </Text>
         <TextAction
           tone="trainer"
           onPress={p.onAction}
-          accessibilityLabel={`${row.actionLabel}: ${row.name}, ${row.label}`}
-          testID={`coach-today-action-${row.eventId}`}
+          accessibilityLabel={`${p.actionLabel}: ${p.title}, ${p.eyebrow}`}
+          testID={`coach-today-action-${p.id}`}
         >
-          {row.actionLabel}
+          {p.actionLabel}
         </TextAction>
       </View>
     </View>
-  );
-}
-
-/** Canvas C1: "Next 12:30 · Priya Shah" over what it is. */
-function NextRow(p: { next: NextSession; onPress?: () => void }) {
-  const { next } = p;
-  return (
-    <FlatRow
-      first
-      leading={
-        <RowIcon icon={next.video ? IconVideo : IconCalendar} tone="trainer" />
-      }
-      title={`Next ${next.time} · ${next.title}`}
-      titleNode={
-        <>
-          <Text color="$accentTrainer">{`Next ${next.time}`}</Text>
-          {` · ${next.title}`}
-        </>
-      }
-      detail={next.kind}
-      onPress={p.onPress}
-      accessibilityLabel={`Next ${next.time}, ${next.title}, ${next.kind}`}
-      testID="coach-today-next"
-    />
   );
 }
 
@@ -216,11 +202,10 @@ export function CoachTodayPresenter(p: CoachTodayPresenterProps) {
             cellTestID="coach-today-cell"
           />
         </View>
-        {p.next ? <NextRow next={p.next} onPress={p.onOpenNext} /> : null}
         <ScrollView
           horizontal
           showsHorizontalScrollIndicator={false}
-          style={{ marginTop: p.next ? 2 : 14 }}
+          style={{ marginTop: 8 }}
           contentContainerStyle={{ gap: 8 }}
         >
           {p.filters.map((f) => (
@@ -234,7 +219,7 @@ export function CoachTodayPresenter(p: CoachTodayPresenterProps) {
             />
           ))}
         </ScrollView>
-        {p.rows.length === 0 ? (
+        {p.rows.length + p.sessions.length === 0 ? (
           <View
             paddingVertical={36}
             alignItems="center"
@@ -256,12 +241,53 @@ export function CoachTodayPresenter(p: CoachTodayPresenterProps) {
           </View>
         ) : (
           <View marginTop={4} testID="coach-today-queue">
+            {p.sessions.map((s, i) => {
+              const eyebrow = `${s.state} · ${s.at}`;
+              return (
+                <QueueRow
+                  key={`session-${s.id}`}
+                  id={`session-${s.id}`}
+                  leading={
+                    <RowIcon
+                      icon={IconCalendar}
+                      tone={s.confirmed ? "trainer" : "ember"}
+                    />
+                  }
+                  eyebrow={eyebrow}
+                  eyebrowColor={s.confirmed ? "$accentTrainer" : "$ember"}
+                  title={s.title}
+                  detail={s.detail}
+                  time={s.time}
+                  actionLabel={s.action.label}
+                  first={i === 0}
+                  open={{
+                    label: `${s.title}: ${eyebrow}. ${s.detail}`,
+                    onPress: () => p.onOpenSession(s.id),
+                  }}
+                  onAction={() => p.onSessionAction(s.id)}
+                />
+              );
+            })}
             {p.rows.map((r, i) => (
-              <Row
+              <QueueRow
                 key={r.eventId}
-                row={r}
-                first={i === 0}
-                onOpenPerson={() => p.onOpenPerson(r.eventId)}
+                id={r.eventId}
+                leading={<InitialsDisc initials={r.initials} />}
+                eyebrow={r.label}
+                title={r.name}
+                bold={r.unread}
+                detail={r.facts}
+                time={r.time}
+                actionLabel={r.actionLabel}
+                first={i === 0 && p.sessions.length === 0}
+                open={
+                  r.canOpenPerson
+                    ? {
+                        label: `${r.name}: ${r.label}${r.unread ? ", new" : ""}`,
+                        onPress: () => p.onOpenPerson(r.eventId),
+                      }
+                    : null
+                }
                 onAction={() => p.onAction(r.eventId)}
               />
             ))}

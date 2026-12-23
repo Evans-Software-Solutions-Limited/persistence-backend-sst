@@ -2,43 +2,25 @@ import type { ReactNode } from "react";
 import { Pressable, RefreshControl, ScrollView } from "react-native";
 import { Text, View } from "@tamagui/core";
 import { LoadingSpinner } from "@/ui/components/LoadingSpinner";
-import {
-  IconApple,
-  IconChevronR,
-  IconDumbbell,
-  IconMessage,
-} from "@/ui/components/icons";
-import { CoachAvatar, Eyebrow } from "./coaching/coachingKit";
 import { coachLabel, coachMention } from "@/domain/models/myCoaching";
 import type { AthleteResource } from "@/domain/models/coachResources";
 import { CoachTabResources } from "./coachResources/CoachTabResources";
-import type {
-  CoachPlanRow,
-  CoachTabPlanVM,
-} from "@/domain/services/coachTabPlan.service";
+import {
+  CoachPlanHeader,
+  type CoachPlanHeaderProps,
+} from "./plan/CoachPlanHeader";
 
 /**
  * <CoachTabPresenter> — the body of Train › Plan while someone coaches the
- * athlete (PER-242; the Coach tab before, PER-126): canvas C2e, and C11k
- * straight after accepting. The Train hub draws the header.
+ * athlete (PER-242; the Coach tab before, PER-126), flat since PER-247
+ * (canvas T1 to T3). The Train hub draws the header.
  *
- * Several coaches (PER-101): one chip per coach above the header, only when
- * there are two or more (Brad, 23 Nov — one coach looks exactly like C2e).
- * Tapping a chip shows that coach.
+ * Order: the coach and their latest message → Check-ins → Sessions → the
+ * training this coach set (`training`: programme, habits, nutrition target,
+ * goal, meal plan, notes) → Resources → "<coach> can see".
  *
- * Order (PER-180, C2e and C10p): header → "To fill in" (`forms`, PER-130)
- * → the latest message (`messages`, PER-136) → "Done" (`formsDone`,
- * PER-154) → the training this coach set (`training`: what Train's old
- * Training page showed) → "Your plan from <coach>" (PER-170: the programme
- * row opens the whole programme, the meal-plan row opens Fuel's plan) →
- * Resources (PER-143).
- *
- * Two sections have no canvas frame and follow the canvas ones: upcoming
- * sessions (`sessions`, PER-144) straight after "Done", so a session a push
- * opens is near the top; and last, PER-212's "<coach> can see" (`sharing`),
- * where the athlete changes what this coach sees (Brad's default, 5 Dec).
- *
- * The Message button beside the coach's name is C2e's neutral `.ibtn`.
+ * Several coaches (PER-101): one chip per coach on top, only when there are
+ * two or more (Brad, 23 Nov). Tapping a chip shows that coach.
  */
 
 export type CoachTabCoach = {
@@ -62,27 +44,21 @@ export type CoachTabPresenterProps = {
   isRefreshing: boolean;
   onSelect(id: string): void;
   onRefresh(): void;
-  /** C10p/r: the selected coach's forms to fill in (PER-130). */
+  /** The latest message and its thread (PER-136); null hides them. */
+  messages?: CoachPlanHeaderProps["messages"];
+  /** Check-ins: the selected coach's forms (PER-130, PER-154). */
   forms?: ReactNode;
+  /** PER-144: upcoming sessions with this coach, with accept and decline. */
+  sessions?: ReactNode;
+  /** A line in place of a programme that couldn't be shown (PER-170). */
+  planNote?: ReactNode;
+  /** PER-242: programme, habits, targets, goal, meal plan and notes. */
+  training?: ReactNode;
   /** PER-143: the selected coach's resources (null while none is cached). */
   resources?: AthleteResource[] | null;
   onOpenResource?(assignmentId: string): void;
-  /** C2e: the Message button opens the thread (PER-136); null hides it. */
-  onMessage?: (() => void) | null;
-  /** C2e: the latest message from the coach (PER-136). */
-  messages?: ReactNode;
-  /** PER-144: upcoming sessions with this coach, with accept and decline. */
-  sessions?: ReactNode;
-  /** PER-242: programme, today's training, targets, goal and briefs. */
-  training?: ReactNode;
-  /** PER-170: "Your plan from <coach>"; absent hides the section. */
-  plan?: CoachTabPlanVM | null;
-  onOpenProgramme?(): void;
-  onOpenMealPlan?(): void;
-  /** PER-212: "<coach> can see", the C11j rows; absent hides it. */
+  /** PER-212: "<coach> can see"; absent hides it. */
   sharing?: ReactNode;
-  /** PER-180: C10p "Done" / C10r "Done and missed", after the message. */
-  formsDone?: ReactNode;
 };
 
 export function CoachTabPresenter(p: CoachTabPresenterProps) {
@@ -105,9 +81,10 @@ export function CoachTabPresenter(p: CoachTabPresenterProps) {
   return (
     <ScrollView
       contentContainerStyle={{
-        paddingHorizontal: 20,
-        paddingTop: 16,
-        paddingBottom: 120,
+        paddingHorizontal: 16,
+        paddingTop: 4,
+        paddingBottom: 140,
+        gap: 14,
       }}
       refreshControl={
         <RefreshControl refreshing={p.isRefreshing} onRefresh={p.onRefresh} />
@@ -118,7 +95,7 @@ export function CoachTabPresenter(p: CoachTabPresenterProps) {
         <ScrollView
           horizontal
           showsHorizontalScrollIndicator={false}
-          contentContainerStyle={{ gap: 8, paddingBottom: 16 }}
+          contentContainerStyle={{ gap: 8 }}
           testID="coach-tab-chips"
         >
           {p.coaches.map((c) => (
@@ -132,77 +109,21 @@ export function CoachTabPresenter(p: CoachTabPresenterProps) {
         </ScrollView>
       )}
 
-      <View
-        flexDirection="row"
-        alignItems="center"
-        gap={12}
-        testID="coach-tab-header"
-      >
-        <CoachAvatar initials={coach.initials} size={52} fontSize={17} />
-        <View flex={1}>
-          <Text
-            fontFamily="$display"
-            fontWeight="800"
-            fontSize={24}
-            lineHeight={30}
-            letterSpacing={-0.5}
-            color="$text"
-            accessibilityRole="header"
-          >
-            {coach.name}
-          </Text>
-          <Text fontFamily="$body" fontSize={12.5} color="$text3">
-            {coach.subtitle}
-          </Text>
-        </View>
-        {p.onMessage ? (
-          <Pressable
-            onPress={p.onMessage}
-            accessibilityRole="button"
-            accessibilityLabel={`Message ${coachMention(coach.firstName)}`}
-            testID="coach-tab-message"
-          >
-            <View
-              width={44}
-              height={44}
-              borderRadius={9999}
-              borderWidth={1}
-              borderColor="rgba(255,255,255,0.08)"
-              backgroundColor="rgba(255,255,255,0.06)"
-              alignItems="center"
-              justifyContent="center"
-              testID="coach-tab-message-button"
-            >
-              <IconMessage size={18} color="#C4B5FD" />
-            </View>
-          </Pressable>
-        ) : null}
-      </View>
+      <CoachPlanHeader coach={coach} messages={p.messages ?? null} />
 
       {p.forms}
 
-      {p.messages}
-
-      {p.formsDone}
-
       {p.sessions}
+
+      {p.planNote}
 
       {p.training}
 
-      {p.plan ? (
-        <CoachTabPlanSection
-          firstName={coachMention(coach.firstName)}
-          plan={p.plan}
-          onOpenProgramme={p.onOpenProgramme}
-          onOpenMealPlan={p.onOpenMealPlan}
-        />
-      ) : null}
-
-      {p.resources !== undefined && (
+      {p.resources !== undefined && p.onOpenResource && (
         <CoachTabResources
           firstName={coachMention(coach.firstName)}
           rows={p.resources}
-          onOpen={p.onOpenResource ?? (() => {})}
+          onOpen={p.onOpenResource}
         />
       )}
 
@@ -270,108 +191,17 @@ function CoachChip(p: {
   );
 }
 
-/**
- * C2e / C11k "Your plan from Ellie": the programme row (violet glyph, name,
- * "Week 6 of 12 · Next: Upper B") and the meal-plan row
- * ("Training day meals", "2,500 kcal · 180 g protein", "Fuel ›"). A row
- * that isn't there is left out, as C11k leaves out the meal plan.
- */
-function CoachTabPlanSection(p: {
-  firstName: string;
-  plan: CoachTabPlanVM;
-  onOpenProgramme?(): void;
-  onOpenMealPlan?(): void;
-}) {
-  return (
-    <View marginTop={22} testID="coach-tab-plan">
-      <View marginBottom={6}>
-        <Eyebrow>{`Your plan from ${p.firstName}`}</Eyebrow>
-      </View>
-      {p.plan.programme ? (
-        <PlanRow
-          row={p.plan.programme}
-          kind="programme"
-          onPress={p.onOpenProgramme}
-        />
-      ) : null}
-      {p.plan.mealPlan ? (
-        <PlanRow
-          row={p.plan.mealPlan}
-          kind="mealPlan"
-          onPress={p.onOpenMealPlan}
-        />
-      ) : null}
-      {p.plan.note ? (
-        <Text
-          fontFamily="$body"
-          fontSize={13}
-          color="$text3"
-          paddingVertical={12}
-          testID="coach-tab-plan-note"
-        >
-          {p.plan.note}
-        </Text>
-      ) : null}
-    </View>
-  );
-}
-
-/** Canvas `.row` with a violet glyph; the meal plan names where it opens. */
-function PlanRow(p: {
-  row: CoachPlanRow;
-  kind: "programme" | "mealPlan";
-  onPress?(): void;
-}) {
-  // The programme's own page opens over this one, so it names no other tab.
-  const where = p.kind === "programme" ? null : "Fuel";
-  return (
-    <Pressable
-      onPress={p.onPress}
-      accessibilityRole="button"
-      accessibilityLabel={`${p.row.title}, ${p.row.meta}${where ? `. Open in ${where}` : ""}`}
-      testID={`coach-tab-plan-${p.kind}`}
+/** A quiet line in place of what couldn't be shown. */
+export function PlanNote(p: { note: string | null }) {
+  return p.note ? (
+    <Text
+      fontFamily="$body"
+      fontSize={13}
+      lineHeight={18}
+      color="$text3"
+      testID="coach-tab-plan-note"
     >
-      <View
-        flexDirection="row"
-        alignItems="center"
-        gap={12}
-        paddingVertical={14}
-        borderBottomWidth={1}
-        borderBottomColor="$border"
-      >
-        {p.kind === "programme" ? (
-          <IconDumbbell size={20} color="#A78BFA" />
-        ) : (
-          <IconApple size={20} color="#A78BFA" />
-        )}
-        <View flex={1} minWidth={0} gap={2}>
-          <Text
-            fontFamily="$body"
-            fontWeight="500"
-            fontSize={15}
-            lineHeight={20}
-            color="$text"
-            numberOfLines={1}
-          >
-            {p.row.title}
-          </Text>
-          <Text
-            fontFamily="$body"
-            fontSize={12}
-            lineHeight={16}
-            color="$text3"
-            numberOfLines={1}
-          >
-            {p.row.meta}
-          </Text>
-        </View>
-        {where ? (
-          <Text fontFamily="$body" fontSize={13} color="$text3">
-            {where}
-          </Text>
-        ) : null}
-        <IconChevronR size={16} color="#5C5C68" />
-      </View>
-    </Pressable>
-  );
+      {p.note}
+    </Text>
+  ) : null;
 }

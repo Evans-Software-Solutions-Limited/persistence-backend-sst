@@ -1,3 +1,4 @@
+import type { HabitCompletion } from "@/domain/models/habit-completion";
 import { act, renderHook, waitFor } from "@testing-library/react-native";
 import type { ReactNode } from "react";
 import { InMemoryApiAdapter } from "@/adapters/api/__tests__/in-memory-api.adapter";
@@ -944,5 +945,24 @@ describe("useReflectStepsHabit", () => {
     await waitFor(() => {
       expect(storage.getPendingMutations()).toHaveLength(0);
     });
+  });
+});
+
+describe("buildHabitGrid without a device-local day", () => {
+  it("falls back to the day the completion was stamped", () => {
+    const week = ["2026-12-21", "2026-12-22"];
+    const [habit] = buildHabitGrid(
+      [
+        {
+          id: "c1",
+          userId: "u",
+          goalId: "g",
+          completedAt: "2026-12-22T09:00:00.000Z",
+          value: null,
+        } as HabitCompletion,
+      ],
+      week,
+    );
+    expect(habit!.days).toEqual([false, true]);
   });
 });

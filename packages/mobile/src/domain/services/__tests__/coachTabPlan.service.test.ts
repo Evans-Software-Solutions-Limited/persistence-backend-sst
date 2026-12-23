@@ -2,39 +2,11 @@ import {
   emptyPlansCache,
   type PlanFromCoach,
 } from "@/domain/models/nutritionPlans";
-import type {
-  ActiveProgramme,
-  TodaysTrainingItem,
-} from "@/domain/models/progress";
 import {
   coachTabPlanVM,
   mealPlanFromCoach,
   mealPlanRow,
-  programmeRow,
 } from "../coachTabPlan.service";
-
-const SEQ: ActiveProgramme = {
-  assignmentId: "pa-1",
-  programId: "p-1",
-  name: "Lean bulk",
-  week: 2,
-  totalWeeks: 12,
-  endDate: null,
-  startDate: "2026-11-01",
-  scheduleMode: "sequence",
-  nextAssignmentId: "wa-0",
-  weekOfProgramme: { week: 6, of: 12 },
-};
-
-const row = (name: string | null): TodaysTrainingItem => ({
-  assignmentId: "wa-0",
-  workoutId: "w-0",
-  name,
-  estimatedDurationMinutes: null,
-  dueDate: null,
-  assignedByType: "personal_trainer",
-  sequenceIndex: 0,
-});
 
 function fromCoach(
   id: string,
@@ -66,44 +38,6 @@ function fromCoach(
     ...over,
   };
 }
-
-describe("programmeRow (PER-170)", () => {
-  it("names Next by workout only, never a day", () => {
-    expect(programmeRow(SEQ, [row("Upper B")])).toEqual({
-      title: "Lean bulk",
-      meta: "Week 6 of 12 · Next: Upper B",
-    });
-    expect(programmeRow(SEQ, [row(null)]).meta).toBe(
-      "Week 6 of 12 · Next: Workout",
-    );
-  });
-
-  it("all done, and Next not loaded yet", () => {
-    expect(programmeRow({ ...SEQ, nextAssignmentId: null }, []).meta).toBe(
-      "Week 6 of 12 · All done",
-    );
-    expect(programmeRow(SEQ, []).meta).toBe("Week 6 of 12");
-  });
-
-  it("the full order with nothing left is all done, though the read still names a Next (finished offline)", () => {
-    expect(programmeRow(SEQ, [], { fullOrder: true }).meta).toBe(
-      "Week 6 of 12 · All done",
-    );
-    expect(programmeRow(SEQ, [row("Upper B")], { fullOrder: true }).meta).toBe(
-      "Week 6 of 12 · Next: Upper B",
-    );
-  });
-
-  it("a dated programme keeps its calendar week and names no Next", () => {
-    const dated: ActiveProgramme = {
-      ...SEQ,
-      scheduleMode: "dated",
-      weekOfProgramme: undefined,
-      totalWeeks: null,
-    };
-    expect(programmeRow(dated, [row("Upper B")]).meta).toBe("Week 2");
-  });
-});
 
 describe("mealPlanFromCoach / mealPlanRow (PER-170)", () => {
   it("newest added plan first, then the newest waiting; dismissed, removed, archived and other coaches' never", () => {
@@ -143,7 +77,7 @@ describe("mealPlanFromCoach / mealPlanRow (PER-170)", () => {
 });
 
 describe("coachTabPlanVM (PER-170)", () => {
-  const P = { title: "Lean bulk", meta: "Week 6 of 12" };
+  const P = "Lean bulk";
   const M = { title: "Meals", meta: "2,000 kcal · 150 g protein" };
 
   it("rows as read; no note while something shows", () => {
@@ -154,7 +88,7 @@ describe("coachTabPlanVM (PER-170)", () => {
         mealPlan: { state: "known", value: M },
         online: true,
       }),
-    ).toEqual({ programme: P, mealPlan: M, note: null });
+    ).toMatchObject({ programme: P, mealPlan: M, note: null });
   });
 
   it("offline: names what isn't read yet", () => {
@@ -177,7 +111,7 @@ describe("coachTabPlanVM (PER-170)", () => {
         mealPlan: { state: "known", value: M },
         online: true,
       }),
-    ).toEqual({
+    ).toMatchObject({
       programme: null,
       mealPlan: M,
       note: "Couldn't load your programme. Pull to try again.",
@@ -207,6 +141,23 @@ describe("coachTabPlanVM (PER-170)", () => {
         online: false,
       }).note,
     ).toBe("Your programme and meal plan show here when you're back online.");
+  });
+
+  it("puts the note where what it's about would be (PER-247)", () => {
+    const noteFor = (programme: string | null, planRead: boolean) =>
+      coachTabPlanVM({
+        coachFirstName: "Ellie",
+        programme: { state: "known", value: programme },
+        mealPlan: planRead
+          ? { state: "known", value: null }
+          : { state: "unknown" },
+        online: false,
+      }).noteFor;
+    // "No programme or meal plan from Ellie yet."
+    expect(noteFor(null, true)).toBe("programme");
+    // "Your meal plan shows here when you're back online."
+    expect(noteFor(P, false)).toBe("mealPlan");
+    expect(noteFor(null, false)).toBe("mealPlan");
   });
 
   it("online and still reading: no note; all read and empty: one line", () => {

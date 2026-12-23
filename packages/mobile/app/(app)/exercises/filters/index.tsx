@@ -4,7 +4,7 @@ import { useExerciseFiltersPending } from "../../../../src/ui/hooks/useExerciseF
 import type { CreatedByFilter } from "../../../../src/domain/models/exercise";
 
 const CREATED_BY_LABELS: Record<CreatedByFilter, string> = {
-  mine: "My Exercises",
+  mine: "My exercises",
   system: "System",
 };
 
@@ -17,7 +17,7 @@ export default function FiltersIndexScreen() {
       rows={[
         {
           key: "muscles",
-          label: "Muscle Groups",
+          label: "Muscle groups",
           subtitle: selectionSubtitle(pending.selectionCounts.muscleGroups),
           onPress: () => router.push("/(app)/exercises/filters/muscles"),
         },
@@ -35,10 +35,10 @@ export default function FiltersIndexScreen() {
         },
         {
           key: "created-by",
-          label: "Created By",
+          label: "Created by",
           subtitle: pending.createdBy
             ? CREATED_BY_LABELS[pending.createdBy]
-            : "All creators",
+            : "Anyone",
           onPress: () => router.push("/(app)/exercises/filters/created-by"),
         },
       ]}

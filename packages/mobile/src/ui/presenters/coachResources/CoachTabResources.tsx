@@ -1,70 +1,63 @@
 import { Text, View } from "@tamagui/core";
+import { FileText, Image as ImageGlyph } from "lucide-react-native";
 
 import type { AthleteResource } from "@/domain/models/coachResources";
-import { resourceMeta } from "@/domain/services/coachResources.service";
-import { Eyebrow } from "@/ui/presenters/coaching/coachingKit";
-import { ResourceRow } from "./resourceKit";
+import { typeLabel } from "@/domain/services/coachResources.service";
+import { FlatRow, RowIcon, SectionHeading } from "@/ui/components/composite";
+import { IconLink, IconVideo } from "@/ui/components/icons";
+
+function iconFor(r: Pick<AthleteResource, "kind" | "mime">) {
+  if (r.kind === "link") return IconLink;
+  if (r.mime?.startsWith("image/")) return ImageGlyph;
+  if (r.mime?.startsWith("video/")) return IconVideo;
+  return FileText;
+}
 
 /**
- * C2e "Resources" on the athlete's Coach tab (PER-143): what this coach
- * shared, newest first, with a count. Tapping one opens it; the coach sees
- * it as opened. PER-180: the eyebrow takes the row and the count sits at
- * the right, as C2e's `.sec` draws it.
+ * "Resources" in Train › Plan (PER-143; PER-247, canvas T3): what this coach
+ * shared, newest first, each marked new until it's opened. Tapping one opens
+ * it, and the coach sees that.
  */
 export function CoachTabResources(p: {
   firstName: string;
   rows: AthleteResource[] | null;
   onOpen: (assignmentId: string) => void;
 }) {
+  const line =
+    p.rows === null
+      ? "Loading resources…"
+      : p.rows.length === 0
+        ? `Nothing from ${p.firstName} yet. Files and links ${p.firstName} shares show here.`
+        : null;
   return (
-    <View marginTop={18} testID="coach-tab-resources">
-      <View flexDirection="row" alignItems="center" gap={8} marginBottom={6}>
-        <View flex={1} testID="coach-tab-resources-eyebrow">
-          <Eyebrow>Resources</Eyebrow>
-        </View>
-        {p.rows && p.rows.length > 0 ? (
-          <Text
-            fontFamily="$mono"
-            fontSize={12}
-            color="$text3"
-            testID="coach-tab-resources-count"
-          >
-            {p.rows.length}
-          </Text>
-        ) : null}
-      </View>
-      {p.rows === null ? (
+    <View gap={6} testID="coach-tab-resources">
+      <SectionHeading title="Resources" meta={p.rows?.length || null} />
+      {line ? (
         <Text
           fontFamily="$body"
           fontSize={13}
+          lineHeight={18}
           color="$text3"
-          testID="coach-tab-resources-loading"
+          paddingVertical={8}
+          testID={`coach-tab-resources-${p.rows === null ? "loading" : "empty"}`}
         >
-          Loading resources…
-        </Text>
-      ) : p.rows.length === 0 ? (
-        <Text
-          fontFamily="$body"
-          fontSize={13}
-          color="$text3"
-          testID="coach-tab-resources-empty"
-        >
-          {`Nothing from ${p.firstName} yet. Files and links ${p.firstName} shares show here.`}
+          {line}
         </Text>
       ) : (
-        p.rows.map((r) => (
-          <ResourceRow
-            key={r.assignmentId}
-            kind={r.kind}
-            mime={r.mime}
-            title={r.title}
-            subtitle={resourceMeta(r)}
-            chevron
-            onPress={() => p.onOpen(r.assignmentId)}
-            accessibilityLabel={`Open ${r.title}`}
-            testID={`coach-tab-resource-${r.assignmentId}`}
-          />
-        ))
+        <View>
+          {p.rows?.map((r, i) => (
+            <FlatRow
+              key={r.assignmentId}
+              first={i === 0}
+              title={r.title}
+              detail={`${typeLabel(r)} · ${r.openedAt ? "opened" : "new"}`}
+              leading={<RowIcon icon={iconFor(r)} tone="neutral" />}
+              onPress={() => p.onOpen(r.assignmentId)}
+              accessibilityLabel={`Open ${r.title}`}
+              testID={`coach-tab-resource-${r.assignmentId}`}
+            />
+          ))}
+        </View>
       )}
     </View>
   );

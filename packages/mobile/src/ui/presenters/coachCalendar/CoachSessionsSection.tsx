@@ -1,29 +1,28 @@
 import { Text, View } from "@tamagui/core";
-import { Btn } from "@/ui/components/foundation";
 import type { SessionAnswer } from "@/domain/models/coachCalendar";
-import { AgendaPillView, type PillKind } from "./calendarKit";
+import {
+  FlatRow,
+  RowIcon,
+  SectionHeading,
+  TextAction,
+} from "@/ui/components/composite";
+import { IconCalendar } from "@/ui/components/icons";
+import { AgendaPillView } from "./calendarKit";
 
 /**
- * <CoachSessionsSection> — the athlete's upcoming sessions with a coach, in
- * the Coach tab and on Home (PER-144 part 2). Each row: when, what and
- * where in the kind's colour, the athlete's answer, and Accept / Decline
- * until the session starts. Answers show at once and send when online.
- *
- * The canvas has no board for this section; it follows the C4b agenda rows
- * and the Coach tab's sections.
+ * "Sessions" in Train › Plan (PER-247, canvas T1): the athlete's upcoming
+ * sessions with this coach (PER-144 part 2), with Accept and Decline until
+ * each one starts. A session already answered or called off says so, as before.
  *
  * Pure.
  */
 
 export type MySessionRowVM = {
   id: string;
-  /** "Tomorrow · 07:00". */
-  when: string;
-  /** "In person · Studio A · 1 h". */
+  /** "Thu 17:30 · in person". */
+  title: string;
+  /** "Lower Body B · 1 hour". */
   detail: string;
-  /** "With Ellie" (Home lists every coach), or null. */
-  coach: string | null;
-  tone: string;
   answer: "invited" | "accepted" | "declined";
   cancelled: boolean;
   canAnswer: boolean;
@@ -32,138 +31,123 @@ export type MySessionRowVM = {
 };
 
 export type CoachSessionsSectionProps = {
-  title: string;
   rows: MySessionRowVM[];
   /** Rows beyond the first few: "+2 more". */
   more: number;
   /** Offline line, or null. */
   note: string | null;
   onAnswer(id: string, answer: SessionAnswer): void;
-  /** Space above (the Coach tab's sections sit 22 apart; Home uses its gap). */
-  top?: number;
   testID: string;
 };
-
-function pillFor(row: MySessionRowVM): Exclude<PillKind, null> {
-  if (row.cancelled) return "cancelled";
-  return row.answer;
-}
 
 export function CoachSessionsSection(p: CoachSessionsSectionProps) {
   if (p.rows.length === 0) return null;
   return (
-    <View marginTop={p.top ?? 22} testID={p.testID}>
-      <Text
-        fontFamily="$display"
-        fontSize={10.5}
-        fontWeight="600"
-        letterSpacing={1.7}
-        textTransform="uppercase"
-        color="$text3"
-        marginBottom={4}
-      >
-        {p.title}
-      </Text>
+    <View gap={6} testID={p.testID}>
+      <SectionHeading title="Sessions" />
       {p.note ? (
         <Text
           fontFamily="$body"
           fontSize={12}
+          lineHeight={17}
           color="$text3"
-          marginBottom={4}
           testID={`${p.testID}-note`}
         >
           {p.note}
         </Text>
       ) : null}
-      {p.rows.map((row) => (
-        <View
-          key={row.id}
-          paddingVertical={10}
-          borderBottomWidth={1}
-          borderBottomColor="$border"
-          opacity={row.cancelled ? 0.55 : 1}
-          {...(row.highlighted
-            ? {
-                paddingHorizontal: 10,
-                marginHorizontal: -10,
-                borderRadius: 12,
-                borderWidth: 1,
-                borderColor: "$accentTrainer",
-                backgroundColor: "$accentTrainerDim",
-              }
-            : {})}
-          accessibilityState={row.highlighted ? { selected: true } : undefined}
-          testID={`${p.testID}-row-${row.id}`}
-        >
-          <View flexDirection="row" gap={12}>
-            <View width={3} borderRadius={2} backgroundColor={row.tone} />
-            <View flex={1} minWidth={0}>
-              <Text
-                fontFamily="$body"
-                fontWeight="600"
-                fontSize={14.5}
-                color="$text"
-                numberOfLines={1}
-              >
-                {row.when}
-              </Text>
-              <Text
-                fontFamily="$body"
-                fontSize={12}
-                color="$text3"
-                numberOfLines={2}
-              >
-                {row.coach ? `${row.coach} · ${row.detail}` : row.detail}
-              </Text>
-            </View>
-            <View alignSelf="center">
-              <AgendaPillView
-                kind={pillFor(row)}
-                testID={`${p.testID}-pill-${row.id}`}
-              />
-            </View>
-          </View>
-          {row.canAnswer && !row.cancelled ? (
-            <View flexDirection="row" gap={8} marginTop={10} paddingLeft={15}>
-              {row.answer !== "accepted" ? (
-                <Btn
-                  variant={row.answer === "invited" ? "filled" : "outline"}
-                  tone="trainer"
-                  size="sm"
-                  onPress={() => p.onAnswer(row.id, "accepted")}
-                  accessibilityLabel={`Accept ${row.when}`}
-                  testID={`${p.testID}-accept-${row.id}`}
-                >
-                  Accept
-                </Btn>
-              ) : null}
-              {row.answer !== "declined" ? (
-                <Btn
-                  variant="outline"
-                  tone="trainer"
-                  size="sm"
-                  onPress={() => p.onAnswer(row.id, "declined")}
-                  accessibilityLabel={`Decline ${row.when}`}
-                  testID={`${p.testID}-decline-${row.id}`}
-                >
-                  {row.answer === "accepted" ? "Can't make it" : "Decline"}
-                </Btn>
-              ) : null}
-            </View>
-          ) : null}
-        </View>
-      ))}
+      <View>
+        {p.rows.map((row, i) => (
+          <SessionRow
+            key={row.id}
+            row={row}
+            first={i === 0}
+            onAnswer={(answer) => p.onAnswer(row.id, answer)}
+            testID={p.testID}
+          />
+        ))}
+      </View>
       {p.more > 0 ? (
         <Text
           fontFamily="$body"
-          fontSize={12.5}
+          fontSize={12}
           color="$text3"
-          paddingTop={10}
           testID={`${p.testID}-more`}
         >
           {`+${p.more} more`}
         </Text>
       ) : null}
+    </View>
+  );
+}
+
+function SessionRow(p: {
+  row: MySessionRowVM;
+  first: boolean;
+  onAnswer(answer: SessionAnswer): void;
+  testID: string;
+}) {
+  const { row } = p;
+  const pill = row.cancelled
+    ? "cancelled"
+    : row.answer === "invited"
+      ? null
+      : row.answer;
+  const open = row.canAnswer && !row.cancelled;
+  return (
+    <View
+      opacity={row.cancelled ? 0.55 : 1}
+      {...(row.highlighted
+        ? {
+            paddingHorizontal: 10,
+            marginHorizontal: -10,
+            borderRadius: 12,
+            backgroundColor: "$accentTrainerDim",
+          }
+        : {})}
+      accessibilityState={row.highlighted ? { selected: true } : undefined}
+      testID={`${p.testID}-row-${row.id}`}
+    >
+      <FlatRow
+        first={p.first}
+        title={row.title}
+        detail={row.detail}
+        leading={<RowIcon icon={IconCalendar} tone="trainer" />}
+        badge={
+          pill ? (
+            <AgendaPillView kind={pill} testID={`${p.testID}-pill-${row.id}`} />
+          ) : null
+        }
+        trailing={
+          open ? (
+            <View flexDirection="row" gap={4}>
+              {row.answer !== "declined" ? (
+                <TextAction
+                  tone="muted"
+                  onPress={() => p.onAnswer("declined")}
+                  accessibilityLabel={
+                    row.answer === "accepted"
+                      ? `Can't make it: ${row.title}`
+                      : `Decline ${row.title}`
+                  }
+                  testID={`${p.testID}-decline-${row.id}`}
+                >
+                  {row.answer === "accepted" ? "Can't make it" : "Decline"}
+                </TextAction>
+              ) : null}
+              {row.answer !== "accepted" ? (
+                <TextAction
+                  onPress={() => p.onAnswer("accepted")}
+                  accessibilityLabel={`Accept ${row.title}`}
+                  testID={`${p.testID}-accept-${row.id}`}
+                >
+                  Accept
+                </TextAction>
+              ) : null}
+            </View>
+          ) : null
+        }
+      />
     </View>
   );
 }
