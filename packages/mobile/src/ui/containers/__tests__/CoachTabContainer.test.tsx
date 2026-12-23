@@ -191,15 +191,17 @@ function setup(opts: {
     notifications: {} as Adapters["notifications"],
     netInfo,
   };
-  const tree = () => (
+  const tree = (visit = 0) => (
     <AdapterProvider adapters={adapters}>
-      <Plan />
+      <Plan key={visit} />
     </AdapterProvider>
   );
   const utils = renderWithTheme(tree());
   /** Re-render as a new navigation to the (still mounted) tab would. */
   const renavigate = () => utils.rerender(tree());
-  return { api, storage, netInfo, renavigate, ...utils };
+  /** Leave the page and come back: everything mounts again. */
+  const reopen = () => utils.rerender(tree(1));
+  return { api, storage, netInfo, renavigate, reopen, ...utils };
 }
 
 /** PER-136: a cached thread with a coach (by their user id). */
@@ -1416,6 +1418,128 @@ describe("CoachTabContainer — what the coach can see (PER-212)", () => {
     expect(utils.getByText("Ellie isn't coaching you any more.")).toBeTruthy();
     expect(checked(utils, "photos")).toBe(true);
     expect(utils.getByTestId("coach-tab-sharing-save")).toBeTruthy();
+    // The row, and the coach list, still say what's really shared.
+    expect(utils.getByText("Workouts, food, habits")).toBeTruthy();
+    expect(cachedSharing(utils)).toEqual(SHARES);
+  });
+
+  // The row used to wait for the coach list to be read again (#718).
+  const cachedSharing = (utils: ReturnType<typeof setup>, coachAt = 0) =>
+    utils.storage.getCachedMyCoaches("athlete-1")!.coaches[coachAt]!.sharing;
+  const pressSave = (utils: ReturnType<typeof setup>) =>
+    act(async () => {
+      fireEvent.press(utils.getByTestId("coach-tab-sharing-save"));
+    });
+  /** Food off, not saved yet. */
+  const foodOff = async (utils: ReturnType<typeof setup>) => {
+    await act(async () => {});
+    open(utils);
+    fireEvent.press(utils.getByTestId("coach-tab-sharing-area-food"));
+  };
+  const SAVED = { ...SHARES, food: false };
+  /** The next coach-list read waits; call the result to answer it. */
+  const holdNextRead = (utils: ReturnType<typeof setup>) => {
+    let answer!: (coaches: MyCoach[]) => void;
+    jest.spyOn(utils.api, "getMyCoaching").mockImplementationOnce(
+      () =>
+        new Promise((resolve) => {
+          answer = (coaches) => resolve(ok({ coaches, asOf: "held" }));
+        }),
+    );
+    return (coaches: MyCoach[]) => act(async () => answer(coaches));
+  };
+
+  it("a save shows at once, while the coach list is still being read", async () => {
+    const utils = setup({ server: [ellie] });
+    await foodOff(utils);
+    const answer = holdNextRead(utils);
+    await pressSave(utils);
+    expect(utils.getByText("Workouts, habits")).toBeTruthy();
+    expect(checked(utils, "food")).toBe(false);
+    expect(utils.queryByTestId("coach-tab-sharing-save")).toBeNull();
+    await answer([{ ...ellie, sharing: SAVED }]);
+    expect(utils.getByText("Workouts, habits")).toBeTruthy();
+  });
+
+  it("shows the areas the server kept, not the ones sent", async () => {
+    const utils = setup({ server: [ellie] });
+    await foodOff(utils);
+    const kept = { ...SAVED, habits: false };
+    jest
+      .spyOn(utils.api, "updateCoachSharing")
+      .mockResolvedValue(ok({ relationshipId: "rel-ellie", areas: kept }));
+    holdNextRead(utils);
+    await pressSave(utils);
+    expect(utils.getByText("Workouts")).toBeTruthy();
+    expect(checked(utils, "habits")).toBe(false);
+  });
+
+  it("a save stays when the read after it fails, and after reopening the page", async () => {
+    const utils = setup({ server: [ellie, marcus] });
+    await foodOff(utils);
+    const real = utils.api.updateCoachSharing.bind(utils.api);
+    jest
+      .spyOn(utils.api, "updateCoachSharing")
+      .mockImplementation(async (...args) => {
+        const result = await real(...args);
+        utils.api.shouldFail = true;
+        return result;
+      });
+    await pressSave(utils);
+    expect(utils.getByText("Workouts, habits")).toBeTruthy();
+    expect(checked(utils, "food")).toBe(false);
+    expect(cachedSharing(utils)).toEqual(SAVED);
+    // Only that coach's.
+    expect(cachedSharing(utils, 1)).toEqual(marcus.sharing);
+
+    utils.reopen();
+    await act(async () => {});
+    expect(utils.getByText("Workouts, habits")).toBeTruthy();
+    open(utils);
+    expect(checked(utils, "food")).toBe(false);
+  });
+
+  it("changed back on another device: the next read wins over the save", async () => {
+    const utils = setup({ server: [ellie] });
+    await foodOff(utils);
+    await pressSave(utils);
+    expect(utils.getByText("Workouts, habits")).toBeTruthy();
+    // Exactly what was shared before the save.
+    utils.api.myCoaching = { coaches: [ellie], asOf: "later" };
+    await act(async () => {
+      mockFocus.cb?.();
+    });
+    expect(utils.getByText("Workouts, food, habits")).toBeTruthy();
+    expect(checked(utils, "food")).toBe(true);
+    expect(utils.queryByTestId("coach-tab-sharing-save")).toBeNull();
+  });
+
+  it("a read sent before the save doesn't bring the old areas back", async () => {
+    const utils = setup({ server: [ellie] });
+    await foodOff(utils);
+    const answer = holdNextRead(utils);
+    await act(async () => {
+      mockFocus.cb?.();
+    });
+    // Held before the save; the one after it fails.
+    await act(async () => {});
+    await pressSave(utils);
+    utils.api.shouldFail = true;
+    await answer([ellie]);
+    expect(utils.getByText("Workouts, habits")).toBeTruthy();
+    expect(checked(utils, "food")).toBe(false);
+    expect(cachedSharing(utils)).toEqual(SAVED);
+  });
+
+  it("a save doesn't follow the athlete to another coach", async () => {
+    const utils = setup({ server: [ellie, marcus] });
+    await foodOff(utils);
+    holdNextRead(utils);
+    await pressSave(utils);
+    fireEvent.press(utils.getByTestId("coach-tab-chip-rel-marcus"));
+    expect(utils.getByText("Workouts, habits, photos")).toBeTruthy();
+    fireEvent.press(utils.getByTestId("coach-tab-chip-rel-ellie"));
+    expect(utils.getByText("Workouts, habits")).toBeTruthy();
   });
 
   it("offline: says saving needs a connection and Save does nothing", async () => {
