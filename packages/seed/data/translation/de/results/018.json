@@ -1,0 +1,423 @@
+{
+  "batch": "018",
+  "notes": [
+    {
+      "en": "Groiners",
+      "note": "\"Groiner\" is the fast exercise; \"Groiners\" is slow mobility work from a push-up position, so it is \"Groiner aus der Liegestützposition\"."
+    },
+    {
+      "en": "Halo",
+      "note": "Kept in English, as in German kettlebell training. \"Single-Dumbbell Halo\" = \"Halo mit senkrecht gehaltener Kurzhantel\", from the text, to tell it apart from \"Dumbbell Halo\"."
+    },
+    {
+      "en": "Yates Row",
+      "note": "\"Yates-Rudern\"."
+    },
+    {
+      "en": "Harness",
+      "note": "\"Zuggeschirr\"."
+    },
+    {
+      "en": "Hold",
+      "note": "Usually \"gehalten\" / \"isometrisch\" / \"Halten\". Kept in English in Hollow Body Hold, Hollow Hold, Crucifix Hold and T-Hold; in the text \"Position halten\"."
+    },
+    {
+      "en": "Holman Right Arm Press with Left Arm Hold",
+      "note": "\"Holman Drücken rechts mit Halten links\"; the front raises are built the same way. \"Armdrücken\" would mean arm wrestling."
+    },
+    {
+      "en": "One Handed Hang",
+      "note": "English contradicts itself: you hang by one hand first and then lift the other hand off the bar. Translated as it is."
+    },
+    {
+      "en": "Side Lunge Touching Heel",
+      "note": "English looks wrong: \"back knee almost touching the ground\" and \"front foot\" describe a forward or crossed lunge, not a side lunge. Translated as it is."
+    },
+    {
+      "en": "Wide Push-Up Plank Hold",
+      "note": "English contradicts itself: the hands are wider than the shoulders and also directly under them. Translated as it is."
+    },
+    {
+      "en": "Squat Bottom Position Hold",
+      "note": "The English description starts with a stray \"Desc:\", which is left out."
+    },
+    {
+      "en": "Lateral Bounding Hop",
+      "note": "\"Seitlicher Sprung von Bein zu Bein\", because the movement goes from one leg to the other."
+    },
+    {
+      "en": "Double Lunge Hop",
+      "note": "\"Doppel-Ausfallschritt mit Sprung im Wechsel\"; \"double pulse\" in the text = \"zweimal federn\"."
+    },
+    {
+      "en": "Crab Kick",
+      "note": "Kept in English; \"crab position\" = \"Crab-Position\"."
+    },
+    {
+      "en": "Cone Hop",
+      "note": "\"Sprung über ein Hütchen\"."
+    }
+  ],
+  "rows": [
+    {
+      "key": "Dumbbell Tricep Extension - Pronated Grip",
+      "name": "Trizepsstrecken im Obergriff mit Kurzhantel",
+      "description": "Eine Isolationsübung für den Trizeps, bei der du eine Kurzhantel im Obergriff hältst, um die Rückseite des Oberarms zu trainieren. Meist wird die Übung im Stehen oder Sitzen ausgeführt. Du streckst den Ellenbogen, um das Gewicht zu heben, und senkst es dann kontrolliert.",
+      "instructions": "Stell oder setz dich mit geradem Rücken hin und halte eine Kurzhantel im Obergriff. Halte die Kurzhantel mit gestrecktem Arm über Kopf, die Handfläche zeigt nach vorn. Beug den Ellenbogen und senk die Kurzhantel hinter den Kopf, der Oberarm bleibt dabei ruhig. Streck den Arm und heb die Kurzhantel zurück in die Ausgangsposition.",
+      "accessibility_modifications": null,
+      "source_hash": "55098838a82365167b70fd2b0825e4c49b5fbc51f24ba79f2a9866d7aeb79866",
+      "second_pass": true
+    },
+    {
+      "key": "Yates Row (Reverse Grip)",
+      "name": "Yates-Rudern im Untergriff",
+      "description": "Eine Variante des vorgebeugten Ruderns mit Langhantel, bei der du die Stange im Untergriff hältst und den Oberkörper aufrechter lässt. Die Übung trainiert den mittleren Rücken und den Latissimus, auch Bizeps und Unterarme arbeiten mit.",
+      "instructions": "Halte eine Langhantel im Untergriff, die Hände etwas weiter als schulterbreit. Beug die Knie leicht und lehn dich mit geradem Rücken und angespanntem Rumpf aus der Hüfte nach vorn. Zieh die Langhantel zur Brust, spann den mittleren Rücken und den Latissimus an und senk die Langhantel dann zurück in die Ausgangsposition. Kontrollier die ganze Bewegung, ohne Schwung und ohne ruckartig zu ziehen.",
+      "accessibility_modifications": null,
+      "source_hash": "063014d74d3b2597ea042f750dd7ce8509116fb41014ce97391d61ff13302d0b",
+      "second_pass": true
+    },
+    {
+      "key": "Groiner",
+      "name": "Groiner",
+      "description": "Eine explosive Übung mit dem eigenen Körpergewicht aus dem Plank. Du bringst einen Fuß schwungvoll nach vorn neben die Außenseite der Hand. Das dehnt die Hüfte dynamisch, während Rumpf, Schultern und Beine arbeiten. Die Übung wird häufig in Zirkeln für Athletik oder Fettabbau auf Wiederholungen oder auf Zeit ausgeführt.",
+      "instructions": "Beginn im Plank, die Hände unter den Schultern und die Zehen auf dem Boden. Spann den Rumpf an, heb einen Fuß vom Boden ab und bring ihn schwungvoll nach vorn neben die Außenseite der Hand. Geh schnell zurück in die Ausgangsposition und wiederhole die Bewegung mit dem anderen Fuß. Wechsle die Füße in schnellem Tempo, um die Übung auszuführen.",
+      "accessibility_modifications": null,
+      "source_hash": "f73ade7ecf1ac5850345d5170dfcef18e0ba3c477694bbb39ee53b9761b4b58d",
+      "second_pass": true
+    },
+    {
+      "key": "MetaBurn Groiner",
+      "name": "MetaBurn Groiner",
+      "description": "Setz aus dem hohen Plank einen Fuß nach vorn neben die Außenseite der Hand auf derselben Seite. Lass die Hüfte in Richtung Boden sinken, um Hüfte und Leisten zu öffnen. Geh dann zurück in den Plank und wiederhole die Bewegung auf der anderen Seite. Diese dynamische Übung trainiert den Hüftbereich, während Rumpf und Oberkörper für Stabilität sorgen.",
+      "instructions": "Beginn im hohen Plank, die Hände unter den Schultern und die Zehen auf dem Boden. Setz einen Fuß nach vorn neben die Außenseite der Hand auf derselben Seite und senk die Hüfte in Richtung Boden, um Hüfte und Leisten zu öffnen. Geh zurück in den Plank und wiederhole die Bewegung auf der anderen Seite, das Bein wechselt mit jeder Wiederholung. Halte Rumpf und Oberkörper während der ganzen Bewegung angespannt, damit du stabil bleibst.",
+      "accessibility_modifications": null,
+      "source_hash": "6c4939fb35d8b61c4564512342477d6ba78369970ec5ad2c5da63d91baeebf98",
+      "second_pass": true
+    },
+    {
+      "key": "Groiners",
+      "name": "Groiner aus der Liegestützposition",
+      "description": "Setz aus der Liegestützposition einen Fuß nach vorn neben die Außenseite der Hand auf derselben Seite. Lass die Hüfte in Richtung Boden sinken, um die Innenseite des Oberschenkels und die Hüfte zu dehnen. Wechsle die Seiten dynamisch und kontrolliert, um Hüfte und Adduktoren zu mobilisieren.",
+      "instructions": "Beginn in der Liegestützposition, die Hände schulterbreit. Setz einen Fuß nach vorn neben die Außenseite der Hand auf derselben Seite und senk die Hüfte in Richtung Boden, um die Innenseite des Oberschenkels und die Hüfte zu dehnen. Wechsle kontrolliert die Seite und setz den anderen Fuß neben die Außenseite der anderen Hand. Beweg dich langsam und bewusst, um das Gleichgewicht zu halten und die Adduktoren zu trainieren.",
+      "accessibility_modifications": null,
+      "source_hash": "26f7e78a8a14956e82c5d9706def982681ceecf620b548dbb3f1e2573c888326",
+      "second_pass": true
+    },
+    {
+      "key": "Dumbbell Halo",
+      "name": "Halo mit Kurzhantel",
+      "description": "Halte eine einzelne Kurzhantel an den Enden auf Brusthöhe und spann den Rumpf an. Führ die Kurzhantel langsam und kontrolliert um den Kopf, wie bei einem Heiligenschein. Die Ellenbogen bleiben nah am Körper und der Oberkörper stabil. Wechsle bei jeder Wiederholung die Richtung, um Schultern und oberen Rücken gleichmäßig zu trainieren.",
+      "instructions": "Halte eine Kurzhantel an den Enden auf Brusthöhe. Spann den Rumpf an und halte die Ellenbogen nah am Körper. Führ die Kurzhantel langsam und kontrolliert im Kreis um den Kopf, der Oberkörper bleibt stabil. Wechsle bei jeder Wiederholung die Richtung, um Schultern und oberen Rücken gleichmäßig zu trainieren.",
+      "accessibility_modifications": null,
+      "source_hash": "910b3efd7550268a34488eb63eff701dabf53b01f6f17b84402cd60e89f5d3ed",
+      "second_pass": true
+    },
+    {
+      "key": "Single-Dumbbell Halo",
+      "name": "Halo mit senkrecht gehaltener Kurzhantel",
+      "description": "Halte eine einzelne Kurzhantel senkrecht an einem Ende auf Brusthöhe. Führ die Kurzhantel dann langsam und kontrolliert um den Kopf, wie bei einem Heiligenschein. Der Rumpf bleibt angespannt und die Schultern stabil. Wechsle danach die Richtung.",
+      "instructions": "Halte eine Kurzhantel senkrecht an einem Ende auf Brusthöhe. Halte während der ganzen Übung den Rumpf angespannt und die Schultern stabil. Führ die Kurzhantel langsam und kontrolliert im Kreis um den Kopf, zuerst in eine Richtung. Wechsle dann die Richtung, um die Übung abzuschließen, und behalte während der ganzen Bewegung die Kontrolle.",
+      "accessibility_modifications": null,
+      "source_hash": "b26bc23e4dd2ef56edbbb9c7bd11ff6ed92dc672acd5eb7004f8443d078d99ce",
+      "second_pass": true
+    },
+    {
+      "key": "Plate Halo",
+      "name": "Halo mit Hantelscheibe",
+      "description": "Eine kreisende Aufwärmübung für die Schultern. Du hältst ein Gewicht vor der Brust und führst es langsam um den Kopf, um den Schulterkomplex und den oberen Rücken zu mobilisieren.",
+      "instructions": "Halte eine Hantelscheibe mit beiden Händen vor der Brust. Führ die Hantelscheibe mit gestreckten Armen langsam in einer Kreisbewegung um den Kopf. Kreise mit der Hantelscheibe zuerst im Uhrzeigersinn und dann gegen den Uhrzeigersinn, um den Schulterkomplex und den oberen Rücken zu mobilisieren. Halte den Rumpf angespannt und kontrollier die ganze Bewegung.",
+      "accessibility_modifications": null,
+      "source_hash": "804af73da6927c894b6eb5e46d168532b3ba6a01af709b7e63242d3fc5f71ffd",
+      "second_pass": true
+    },
+    {
+      "key": "T-Bar Row with Handle",
+      "name": "T-Bar-Rudern mit Griff",
+      "description": "Eine vorgebeugte Ruderübung an der T-Bar mit Griff, die den mittleren Rücken und den Latissimus trainiert. Auch der Bizeps und die hintere Schulter arbeiten mit.",
+      "instructions": "Stell dich schulterbreit über die T-Bar. Beug die Knie leicht, lehn dich aus der Hüfte nach vorn und fass den Griff im Obergriff. Zieh die T-Bar zur Brust, die Ellenbogen bleiben nah am Körper, und senk die T-Bar dann zurück in die Ausgangsposition. Halte während der ganzen Übung den Rücken gerade und den Rumpf angespannt.",
+      "accessibility_modifications": null,
+      "source_hash": "eb46d0796cbe4370096d9588bbd5ef2bd0a65129902d1c14e16fd59f36dc5b72",
+      "second_pass": true
+    },
+    {
+      "key": "One Handed Hang",
+      "name": "Einarmiges Hängen",
+      "description": "Das einarmige Hängen ist eine statische Halteübung für Fortgeschrittene, bei der du mit nur einer Hand an einer Klimmzugstange hängst. Es fordert Schulterstabilität, Griffkraft und Latissimus. Auch der Rumpf und die umliegenden Muskeln des oberen Rückens arbeiten mit, um den Körper zu kontrollieren. Die Übung eignet sich am besten für Menschen mit starken Schultern und kräftigem Griff. Steigere dich schrittweise, um Schulter- und Ellenbogengelenke weniger zu belasten.",
+      "instructions": "Such dir eine stabile Klimmzugstange und häng dich mit einer Hand daran, der Griff ist fest. Spann den Rumpf an und halte den Körper in einer geraden Linie von Kopf bis Fuß. Nimm die andere Hand langsam von der Stange und halte die Position für die gewünschte Zeit, die Schulter bleibt unten und weg vom Ohr. Atme kontrolliert und bleib während des ganzen Haltens stabil.",
+      "accessibility_modifications": null,
+      "source_hash": "aba15005fb2aeebf1e613e494572b8e840d340ef48e064a2226f5616b2155072",
+      "second_pass": true
+    },
+    {
+      "key": "Sled Drag - Harness",
+      "name": "Schlittenziehen mit Zuggeschirr",
+      "description": "Befestige ein Zuggeschirr an einem beladenen Schlitten und schnall es dir um den Oberkörper. Lehn dich leicht nach vorn, spann den Rumpf an und geh oder marschier vorwärts, um den Schlitten zu ziehen. Drück dich mit kraftvollen, kontrollierten Schritten aus den Beinen ab und halte die Wirbelsäule neutral.",
+      "instructions": "Befestige ein Zuggeschirr an einem beladenen Schlitten und schnall es dir um den Oberkörper. Lehn dich leicht nach vorn und spann den Rumpf an. Geh oder marschier vorwärts, um den Schlitten zu ziehen, und drück dich mit kraftvollen Schritten aus den Beinen ab. Halte die Wirbelsäule neutral und beweg dich während der ganzen Übung kontrolliert.",
+      "accessibility_modifications": null,
+      "source_hash": "c9270bacc8d8aad19130e5e309206a9cc623a1c4ee1aa68574450f36d0b0cc73",
+      "second_pass": true
+    },
+    {
+      "key": "Side Lunge Touching Heel",
+      "name": "Seitlicher Ausfallschritt mit Fersenberührung",
+      "description": "Der seitliche Ausfallschritt mit Fersenberührung ist eine Kraftübung für den Unterkörper, die Quadrizeps, Gesäß und Beinbeuger trainiert. Weil du zur Ferse hinübergreifst und sie berührst, kommt eine leichte Drehung als Herausforderung dazu.",
+      "instructions": "Stell dich mit geschlossenen Füßen hin. Mach einen großen Schritt zur Seite und senk den Körper in einen Ausfallschritt, das hintere Knie berührt fast den Boden. Greif mit der Hand hinüber und berühr die Ferse des vorderen Fußes. Drück dich zurück in die Ausgangsposition und wiederhole die Übung auf der anderen Seite.",
+      "accessibility_modifications": null,
+      "source_hash": "3b34d6a42d97fdce919411f7bfbb38a0644d7da5c7cc3d824326b8abe4b743f2",
+      "second_pass": true
+    },
+    {
+      "key": "Holman Right Arm Press with Left Arm Hold",
+      "name": "Holman Drücken rechts mit Halten links",
+      "description": "Mach mit dem rechten Arm einarmiges Schulterdrücken mit Kurzhantel, während der linke Arm mit 90 Grad gebeugtem Ellenbogen statisch hält. Stell dich aufrecht hin und halte in jeder Hand eine Kurzhantel auf Schulterhöhe, die Handflächen zeigen nach vorn. Halte Rumpf und Gesäß angespannt. Drück die rechte Kurzhantel über Kopf, bis der Arm ganz gestreckt ist, ohne die Schulter hochzuziehen. Senk sie dann kontrolliert zurück auf Schulterhöhe. Der linke Arm bleibt dabei während des ganzen Satzes gebeugt und unbewegt auf Schulterhöhe. Mach alle Wiederholungen auf der rechten Seite und wechsle dann bei Bedarf die Seite.",
+      "instructions": "Stell dich aufrecht hin und halte die Kurzhanteln auf Schulterhöhe, die Handflächen zeigen nach vorn. Halte den linken Arm in einem Winkel von 90 Grad gebeugt und während der ganzen Übung ruhig. Drück die rechte Kurzhantel über Kopf und streck den Arm, ohne die Schulter hochzuziehen. Senk die rechte Kurzhantel kontrolliert zurück auf Schulterhöhe. Mach die gewünschten Wiederholungen und wechsle dann die Seite.",
+      "accessibility_modifications": null,
+      "source_hash": "389bc9913f1b8c902d9e2d411582ff85748c7fa973987b9c3f2200f736ca205a",
+      "second_pass": true
+    },
+    {
+      "key": "Holman Left Arm Press with Right Arm Hold",
+      "name": "Holman Drücken links mit Halten rechts",
+      "description": "Halte im Stehen oder Sitzen in jeder Hand eine Kurzhantel auf Schulterhöhe, die Handflächen zeigen nach vorn. Drück den linken Arm gerade über Kopf, während der rechte Arm statisch auf Schulterhöhe hält. Senk den linken Arm kontrolliert zurück in die Ausgangsposition, der rechte Arm hält weiter. Mach alle Wiederholungen auf der linken Seite und wechsle dann die Seite, sodass der rechte Arm drückt und der linke Arm hält. Achte durchgehend auf einen angespannten Rumpf und einen aufrechten Oberkörper.",
+      "instructions": "Halte die Kurzhanteln auf Schulterhöhe, die Handflächen zeigen nach vorn. Drück den linken Arm gerade über Kopf, der rechte Arm bleibt ruhig. Senk den linken Arm kontrolliert zurück in die Ausgangsposition. Mach alle Wiederholungen und wechsle dann den Arm, um die rechte Seite zu trainieren.",
+      "accessibility_modifications": null,
+      "source_hash": "9ecdee4fbeb5a4cee5fd635ff7c491e6dfa54878b49579095b3b23d257975e79",
+      "second_pass": true
+    },
+    {
+      "key": "Hollow-Body Hold",
+      "name": "Hollow Body Hold",
+      "description": "Der Hollow Body Hold ist eine isometrische Rumpfübung, die Kraft und Stabilität in den Bauchmuskeln und der umliegenden Rumpfmuskulatur aufbaut. Er ist im Turnen und im CrossFit verbreitet und vermittelt Athleten und Kraftsportlern Körperspannung und das richtige Anspannen. Meist wird die Übung auf Zeit gehalten. Sie eignet sich zur Aktivierung beim Aufwärmen, für Zirkel oder als Rumpftraining ohne Geräte.",
+      "instructions": "Leg dich auf den Rücken, die Arme sind über Kopf und die Beine gestreckt. Spann den Rumpf an, zieh dabei den Bauchnabel in Richtung Wirbelsäule und spann das Gesäß an. Heb Schultern und Beine vom Boden ab und halte eine gerade Linie von Kopf bis Fuß. Halte diese Position für die gewünschte Zeit und behalte die Kontrolle und die Spannung im ganzen Körper.",
+      "accessibility_modifications": null,
+      "source_hash": "bfd556dc9ec8285851a0627cb97fd5998f47973b548a3717408f634f07c47d9c",
+      "second_pass": true
+    },
+    {
+      "key": "Bear Crawl Hold",
+      "name": "Gehaltene Bear-Crawl-Position",
+      "description": "Du hältst die Bear-Crawl-Position statisch auf Zeit. Die Hände sind unter den Schultern, die Knie unter der Hüfte und knapp über dem Boden. Das baut Spannung im ganzen Körper auf und fordert Schultern, Rumpf und Beine. Die Übung eignet sich zum Aufwärmen, als Rumpfübung oder als Vorstufe zum dynamischen Bear Crawl.",
+      "instructions": "Beginn auf Händen und Knien, die Hände unter den Schultern und die Knie unter der Hüfte. Senk den Körper, bis die Knie fast den Boden berühren und knapp darüber schweben. Spann den Rumpf an, halte eine gerade Linie von Kopf bis Fuß und bleib für die gewünschte Zeit in dieser Position. Halte den Körper fest und stabil, ohne durchzuhängen oder den Rücken zu wölben.",
+      "accessibility_modifications": null,
+      "source_hash": "0bcf583aaaf4ef41da177be97b29af51944d082d45604c57a7338e29cf340979",
+      "second_pass": true
+    },
+    {
+      "key": "Crucifix Hold",
+      "name": "Crucifix Hold",
+      "description": "Stell dich aufrecht hin, streck die Arme auf Schulterhöhe gerade zur Seite und halte in jeder Hand ein Gewicht. Halte die Ellenbogen leicht gebeugt und die Schultern unten und stabil, während du für eine bestimmte Zeit gegen die Schwerkraft arbeitest. Achte darauf, dass der Oberkörper aufrecht bleibt und du die Schultern nicht zu den Ohren ziehst.",
+      "instructions": "Stell dich schulterbreit und aufrecht hin. Streck die Arme auf Schulterhöhe gerade zur Seite und halte in jeder Hand ein Gewicht, die Ellenbogen sind leicht gebeugt. Halte die Schultern unten und stabil, zieh sie nicht zu den Ohren und lass den Oberkörper aufrecht. Halte die Position für die vorgegebene Zeit und arbeite gegen die Schwerkraft, die an den Gewichten zieht.",
+      "accessibility_modifications": null,
+      "source_hash": "cd6087b8e0f88b1a52af909f1f3e569641affeae4285c980b332653b01251fa6",
+      "second_pass": true
+    },
+    {
+      "key": "Total Fitness Hollow Hold",
+      "name": "Total Fitness Hollow Hold",
+      "description": "Der Hollow Hold ist eine isometrische Rumpfübung, die Kraft und Stabilität in den Bauchmuskeln und der umliegenden Rumpfmuskulatur aufbaut. Er ist im Turnen und im CrossFit verbreitet und vermittelt Kraftsportlern und Athleten Körperspannung und das richtige Anspannen. Die Übung wird auf Zeit gehalten. Sie eignet sich zur Aktivierung beim Aufwärmen, für Zirkel oder als Rumpftraining ohne Geräte.",
+      "instructions": "Leg dich auf den Rücken, die Arme sind über Kopf und die Beine gestreckt. Spann den Rumpf an, heb Schultern und Beine vom Boden ab und halte eine gerade Linie von Kopf bis Fuß. Spann die Bauchmuskeln an und halte den Körper fest in dieser Position, ohne den Rücken zu wölben oder durchzuhängen. Halte die Position für die gewünschte Zeit und konzentrier dich auf eine kontrollierte Atmung und Spannung im ganzen Körper.",
+      "accessibility_modifications": null,
+      "source_hash": "7257bb92ae3ed97da609a701f6656991c66b16a86de994518613808140de9522",
+      "second_pass": true
+    },
+    {
+      "key": "Squat Isometric Hold",
+      "name": "Isometrische Kniebeuge",
+      "description": "Eine statische Kniebeuge, die du in der tiefsten oder in einer mittleren Position hältst, um ohne Bewegung Kraft und Ausdauer im Quadrizeps aufzubauen. Du gehst in die Kniebeuge und hältst die Position für eine bestimmte Dauer. Dabei konzentrierst du dich auf die Spannung in den Beinen und einen stabilen Oberkörper.",
+      "instructions": "Stell dich schulterbreit hin. Geh in die Kniebeuge, der Rücken bleibt gerade und die Knie bleiben hinter den Zehen. Halte die Kniebeuge in der tiefsten oder in einer mittleren Position, spann den Quadrizeps an und halte den Oberkörper stabil. Bleib für die gewünschte Dauer in der Position und konzentrier dich auf Spannung und Kontrolle in den Beinen.",
+      "accessibility_modifications": null,
+      "source_hash": "62de6a10568359c90d1f2747321927701a459ed6ad7c4b26ca2e8a333b418778",
+      "second_pass": true
+    },
+    {
+      "key": "30 Chest Push-Up To Isometric Hold",
+      "name": "30 Chest Liegestütz zum isometrischen Halten",
+      "description": "Beginn im hohen Plank, die Hände etwas weiter als schulterbreit und der Körper in einer geraden Linie von Kopf bis Fuß. Beug die Ellenbogen und senk die Brust in Richtung Boden, die Ellenbogen sind dabei in einem Winkel von etwa 45 Grad zum Oberkörper. Wenn die Brust knapp über dem Boden ist, halte die unterste Position isometrisch für eine bestimmte Zeit. Halte dabei Brust, Rumpf und Gesäß unter Spannung. Drück dich zurück in die Ausgangsposition, um die Wiederholung abzuschließen. Mach dann die gewünschte Anzahl an Wiederholungen und Haltephasen.",
+      "instructions": "Beginn im hohen Plank, die Hände etwas weiter als schulterbreit. Beug die Ellenbogen und senk die Brust in Richtung Boden, die Ellenbogen sind dabei in einem Winkel von 45 Grad zum Oberkörper. Halte die unterste Position für eine bestimmte Zeit und halte dabei Brust, Rumpf und Gesäß unter Spannung. Drück dich zurück in die Ausgangsposition, um die Wiederholung abzuschließen.",
+      "accessibility_modifications": null,
+      "source_hash": "6006e0203ecb4481e64f709a041eb256ce82611b1871b195fbb5fb8e54069532",
+      "second_pass": true
+    },
+    {
+      "key": "Holman Right Front Raise with Left Hold",
+      "name": "Holman Frontheben rechts mit Halten links",
+      "description": "Mach Frontheben mit dem rechten Arm, während der linke Arm isometrisch in der oberen Position des Fronthebens hält. Stell dich aufrecht hin und halte in jeder Hand eine Kurzhantel, die Arme hängen vor den Oberschenkeln und die Handflächen zeigen zum Körper. Heb beide Arme auf Schulterhöhe. Halte dann den linken Arm auf Schulterhöhe, während du den rechten Arm kontrolliert senkst und immer wieder hebst. Lass die Ellenbogen leicht gebeugt und den Rumpf angespannt, hol keinen Schwung und lehn dich nicht zurück. Mach die Wiederholungen auf der rechten Seite und wechsle dann die Seite, sodass der rechte Arm hält und der linke Arm hebt.",
+      "instructions": "Stell dich aufrecht hin und halte in jeder Hand eine Kurzhantel, die Arme hängen vor den Oberschenkeln und die Handflächen zeigen zum Körper. Heb beide Arme auf Schulterhöhe und halte dann den linken Arm in dieser Position. Senk den rechten Arm und heb ihn wieder auf Schulterhöhe, der Ellenbogen ist leicht gebeugt und der Rumpf angespannt. Mach alle Wiederholungen und wechsle dann den Arm, um die linke Seite zu trainieren.",
+      "accessibility_modifications": null,
+      "source_hash": "2e5fe43480356fc197793bacff6fbc556f26128b12f1fa4e73b0404f3e286c26",
+      "second_pass": true
+    },
+    {
+      "key": "MetaBurn Scapular Retraction Plank Hold",
+      "name": "MetaBurn Plank mit zusammengezogenen Schulterblättern",
+      "description": "Geh in den hohen Plank, die Hände unter den Schultern und der Körper in einer geraden Linie von Kopf bis Fuß. Zieh aus dieser Position mit gestreckten Armen die Schulterblätter aktiv zusammen (Retraktion). Halte diese Position mit angespanntem Rumpf und neutraler Wirbelsäule. Achte während des ganzen Haltens darauf, dass die Hüfte gerade bleibt, die Bauchmuskeln angespannt sind und der Nacken in einer Linie mit der Wirbelsäule ist.",
+      "instructions": "Geh in den hohen Plank, die Hände unter den Schultern und der Körper in einer geraden Linie. Lass die Arme gestreckt und zieh die Schulterblätter fest zusammen. Halte diese Position mit angespanntem Rumpf, neutraler Wirbelsäule und gerader Hüfte. Halte dabei die Bauchmuskeln angespannt und den Nacken in einer Linie mit der Wirbelsäule.",
+      "accessibility_modifications": null,
+      "source_hash": "c3ad8e40b4295a07e66c6c15af42f4013748a35475d1838f7338badca7b234ea",
+      "second_pass": true
+    },
+    {
+      "key": "Wide Push-Up Plank Hold",
+      "name": "Plank in weiter Liegestützposition",
+      "description": "Der Plank in weiter Liegestützposition ist eine isometrische Ganzkörperübung, die Brust, Schultern und Rumpf betont. Du hältst den Plank und setzt die Hände dabei weiter als schulterbreit auf.",
+      "instructions": "Beginn im Plank, die Hände weiter als schulterbreit. Setz die Hände direkt unter den Schultern auf, die Finger zeigen nach vorn. Spann den Rumpf an, streck Arme und Beine und halte den Körper in einer geraden Linie von Kopf bis Fuß. Halte diese Position für die gewünschte Zeit, mit Kontrolle und sauberer Technik.",
+      "accessibility_modifications": null,
+      "source_hash": "b54d7468240461669a4f212300fb71f565392e1cde3fdd2c56cac6ed8af5db34",
+      "second_pass": true
+    },
+    {
+      "key": "Squat Bottom Position Hold",
+      "name": "Gehaltene Kniebeuge in der tiefsten Position",
+      "description": "Isometrisches Halten in der tiefsten Position der Kniebeuge. Das baut Kraft und Stabilität auf und hilft dir, dich in der tiefen Kniebeuge wohlzufühlen. Achte dabei auf einen aufrechten Oberkörper und einen aktiven Rumpf.",
+      "instructions": "Stell dich schulterbreit hin. Geh mit geradem Rücken und angespanntem Rumpf in die Kniebeuge, bis die Oberschenkel parallel zum Boden sind. Halte diese Position für die gewünschte Dauer, der Oberkörper bleibt aufrecht und der Rumpf aktiv. Lass das Gewicht auf den Fersen und atme natürlich weiter.",
+      "accessibility_modifications": null,
+      "source_hash": "0844b054680ac76700d562a682633bb93b68a16b9cae762f94d4efabe8cc73f3",
+      "second_pass": true
+    },
+    {
+      "key": "Holman Left Front Raise with Right Hold",
+      "name": "Holman Frontheben links mit Halten rechts",
+      "description": "Stell dich hin und halte in jeder Hand eine Kurzhantel, die Arme hängen seitlich am Körper. Heb den linken Arm mit leicht gebeugtem Ellenbogen gerade nach vorn auf Schulterhöhe. Die rechte Kurzhantel hältst du je nach Variante seitlich am Körper oder statisch in der angehobenen Position. Kontrollier die Bewegung und halte oben kurz. Senk dann den linken Arm langsam, während die rechte Seite unter Spannung bleibt. Mach mehrere Wiederholungen und wechsle dann bei Bedarf die Seite.",
+      "instructions": "Stell dich hin, die Kurzhanteln seitlich am Körper. Heb den linken Arm mit leicht gebeugtem Ellenbogen gerade nach vorn auf Schulterhöhe. Halte oben kurz und senk dann den linken Arm langsam, der rechte Arm bleibt ruhig. Mach mehrere Wiederholungen und wechsle dann bei Bedarf den Arm.",
+      "accessibility_modifications": null,
+      "source_hash": "cfb8d43d44a0071f2a9f6e88baadc697245166ef266093a825cec42cb2990693",
+      "second_pass": true
+    },
+    {
+      "key": "Total Fitness Dumbbell Isometric Row Hold",
+      "name": "Total Fitness Isometrisches Rudern mit Kurzhanteln",
+      "description": "Eine Variante des vorgebeugten Ruderns mit Kurzhanteln, bei der du das Gewicht am höchsten Punkt der Bewegung isometrisch hältst. Das baut Kraft und Ausdauer im oberen und mittleren Rücken auf.",
+      "instructions": "Halte die Kurzhanteln mit den Handflächen zum Körper. Beug die Knie leicht und lehn dich mit geradem Rücken aus der Hüfte nach vorn. Zieh die Kurzhanteln seitlich nach oben, bis die Ellenbogen in einem Winkel von 90 Grad sind, und halte die Position dann für die gewünschte Zeit. Halte den Rumpf angespannt und bleib während des ganzen Haltens kontrolliert.",
+      "accessibility_modifications": null,
+      "source_hash": "9f1f354a4b935cc0a6afe323d28c530c5c77059c851651628211bb42e1c74dd0",
+      "second_pass": true
+    },
+    {
+      "key": "Dumbbell T-hold",
+      "name": "T-Hold mit Kurzhantel",
+      "description": "Der T-Hold mit Kurzhantel ist eine isometrische Variante des Seitstützes. Du stützt dich auf einen Unterarm oder eine Hand und hältst mit dem oberen Arm eine Kurzhantel gerade zur Decke, sodass der Körper ein T bildet. Diese Position fordert vor allem die schrägen Bauchmuskeln und die gesamte Rumpfstabilität. Auch Schultern und oberer Rücken arbeiten mit, um die Position zu halten. Meist wird die Übung auf Zeit gehalten. Du kannst sie aber auch dynamisch auf Wiederholungen ausführen, indem du Oberkörper und Kurzhantel unter den Körper und zurück in die T-Position drehst.",
+      "instructions": "Leg dich auf die Seite, die Füße liegen übereinander und der Unterarm stützt dich auf dem Boden. Halte mit dem oberen Arm eine Kurzhantel gerade nach oben, sodass der Körper ein T bildet. Spann den Rumpf an und halte eine gerade Linie von Kopf bis Fuß. Halte diese Position für die gewünschte Zeit oder dreh für Wiederholungen Oberkörper und Kurzhantel unter den Körper und zurück in die T-Position.",
+      "accessibility_modifications": null,
+      "source_hash": "cc1f3a09791e8dbfcdb9ea1b1ca90b933898f95c743fcaafa2c8a652bc17a169",
+      "second_pass": true
+    },
+    {
+      "key": "MetaBurn Lateral Bounding Hop",
+      "name": "MetaBurn Seitlicher Sprung von Bein zu Bein",
+      "description": "Spring aus dem athletischen Stand explosiv zur Seite, von einem Bein auf das andere, und lande weich mit gebeugten Knien und nach hinten geschobener Hüfte. Spring sofort seitlich in die andere Richtung zurück, der Rumpf bleibt angespannt und die Brust oben. Spring in einem gleichmäßigen Rhythmus von Seite zu Seite, kontrollier die Landungen und lass die Knie nicht nach innen fallen.",
+      "instructions": "Beginn im athletischen Stand, die Füße schulterbreit. Spring explosiv von einem Bein zur Seite ab und lande weich auf dem anderen, mit gebeugten Knien und nach hinten geschobener Hüfte. Spring sofort seitlich in die andere Richtung zurück, der Rumpf bleibt angespannt und die Brust oben. Wiederhole die Sprünge in einem gleichmäßigen Rhythmus von Seite zu Seite, kontrollier die Landungen und halte die Knie stabil.",
+      "accessibility_modifications": null,
+      "source_hash": "ea6c19dccd483e7c8ae87e053941e1048a39638812cd7e3d104dd57fc9e4bff2",
+      "second_pass": true
+    },
+    {
+      "key": "Lateral Cone Hop",
+      "name": "Seitlicher Sprung über ein Hütchen",
+      "description": "Der seitliche Sprung über ein Hütchen ist ein plyometrischer Drill, bei dem du von Seite zu Seite über ein niedriges Hütchen oder eine Markierung springst. Im Mittelpunkt stehen kurzer Bodenkontakt, explosive seitliche Kraft und Koordination. Meist wird die Übung auf Zeit oder in Sätzen mit vielen Wiederholungen ausgeführt, um Agilität und seitliche Explosivität für den Sport zu entwickeln.",
+      "instructions": "Stell dich mit geschlossenen Füßen neben ein niedriges Hütchen oder eine Markierung. Spring seitlich über das Hütchen und lande auf beiden Füßen, mit gebeugten Knien, um den Aufprall abzufedern. Spring sofort zurück auf die Ausgangsseite und achte auf kurzen Bodenkontakt und Explosivität. Spring im Wechsel zu beiden Seiten, für die gewünschte Zeit oder Anzahl an Wiederholungen.",
+      "accessibility_modifications": null,
+      "source_hash": "279b9c31e2e7baf67bbd49554e05f86e44053b3af240d6d823105cf3cdd9f0a3",
+      "second_pass": true
+    },
+    {
+      "key": "Dumbbell Lateral Hop",
+      "name": "Seitlicher Sprung mit Kurzhanteln",
+      "description": "Eine explosive Sprungübung von Seite zu Seite mit leichten Kurzhanteln, die Hüfte und Beine trainiert und gleichzeitig Rumpfstabilität und Gleichgewicht fordert. Die Übung wird häufig im Training für Fettabbau und Athletik eingesetzt, um Schnellkraft und Kondition zu verbessern.",
+      "instructions": "Stell dich mit geschlossenen Füßen hin und halte leichte Kurzhanteln seitlich am Körper. Spring mit den Füßen zu einer Seite und lande weich auf den Fußballen. Spring sofort zur anderen Seite und wiederhole die Bewegung in schnellem Wechsel. Halte während der ganzen Übung den Rumpf angespannt und achte auf eine gute Haltung.",
+      "accessibility_modifications": null,
+      "source_hash": "f47ad04bace67f4d86c343ac991b5207e2d4a8931ef978b556c24b79d4cfa03b",
+      "second_pass": true
+    },
+    {
+      "key": "Single-Leg Lateral Hop",
+      "name": "Seitlicher Sprung einbeinig",
+      "description": "Eine plyometrische Übung, bei der du auf einem Bein von Seite zu Seite hüpfst. Im Mittelpunkt stehen schnelle, kontrollierte seitliche Sprünge, die Schnellkraft in den Beinen, Stabilität und Koordination aufbauen.",
+      "instructions": "Stell dich auf ein Bein, der andere Fuß ist vom Boden abgehoben. Halte das Knie leicht gebeugt und den Rumpf angespannt, damit du stabil bleibst. Hüpf zu einer Seite und sofort zurück in die Ausgangsposition, dann zur anderen Seite. Achte auf schnelle, kontrollierte Bewegungen. Mach die gewünschte Anzahl an Wiederholungen und wechsle dann das Bein.",
+      "accessibility_modifications": null,
+      "source_hash": "17330479523979fc9a5373d211f0e964933d76d27be6acd88b04424d5c887158",
+      "second_pass": true
+    },
+    {
+      "key": "Holman Alternating Double Lunge Hop",
+      "name": "Holman Doppelter Ausfallschritt mit Sprung im Wechsel",
+      "description": "Mach aus dem Stand einen Ausfallschritt nach vorn und wechsle dann mit einem leichten Sprung die Beine. Feder in jedem Ausfallschritt zweimal nach, bevor du die Seite wechselst. Achte darauf, dass der Oberkörper aufrecht bleibt, die Knie über den Zehen sind und du weich landest, um die Gelenke zu schonen.",
+      "instructions": "Stell dich mit geschlossenen Füßen hin und mach dann einen Ausfallschritt nach vorn. Senk den Körper, der Oberkörper bleibt aufrecht und die Knie über den Zehen, und feder zweimal nach. Wechsle mit einem schnellen Sprung die Beine und lande weich im Ausfallschritt auf der anderen Seite. Wiederhole die Bewegung im Wechsel und behalte dabei die Kontrolle.",
+      "accessibility_modifications": null,
+      "source_hash": "747ac901fd27b25dda0d5f7010cab8235a10101563f72ec63eb0efae645ebae7",
+      "second_pass": true
+    },
+    {
+      "key": "Holman Left Leg Forward Lunge Hop",
+      "name": "Holman Ausfallschritt nach vorn mit Sprung links",
+      "description": "Mach aus dem Stand mit dem linken Bein einen Ausfallschritt nach vorn. Spring dann explosiv nach oben, drück dich dabei über das linke Bein ab und lande wieder im Ausfallschritt. Mach mehrere Wiederholungen und behalte Gleichgewicht und Kontrolle.",
+      "instructions": "Stell dich mit geschlossenen Füßen hin. Mach mit dem linken Bein einen Ausfallschritt nach vorn, das hintere Knie berührt fast den Boden. Spring explosiv nach oben, drück dich dabei über das linke Bein ab und lande wieder im Ausfallschritt. Mach mehrere Wiederholungen und behalte während der ganzen Bewegung Gleichgewicht und Kontrolle.",
+      "accessibility_modifications": null,
+      "source_hash": "16e1ce64b582d2c72c2a2cf27f1c9151632bb4fad5b558baa1e8adcd2c54b799",
+      "second_pass": true
+    },
+    {
+      "key": "Holman Right Leg Forward Lunge Hop",
+      "name": "Holman Ausfallschritt nach vorn mit Sprung rechts",
+      "description": "Mach aus dem Stand mit dem rechten Bein einen Ausfallschritt nach vorn. Spring dann explosiv vom vorderen Bein nach oben und lande weich wieder im Ausfallschritt, bevor du in den Stand zurückkehrst. Die Übung trainiert den Quadrizeps und fordert Gleichgewicht und Schnellkraft.",
+      "instructions": "Stell dich schulterbreit hin. Mach mit dem rechten Bein einen Ausfallschritt nach vorn, das hintere Knie berührt fast den Boden. Spring explosiv vom vorderen Bein nach oben und lande weich wieder im Ausfallschritt. Drück dich vom vorderen Bein ab, bring es zurück in die Ausgangsposition und kehr so in den Stand zurück.",
+      "accessibility_modifications": null,
+      "source_hash": "708c2f751ec33c22fcebfe6ddb085d74bb7c308bb227e97cbd795846c90459bb",
+      "second_pass": true
+    },
+    {
+      "key": "Square Hop",
+      "name": "Sprünge im Quadrat",
+      "description": "Stell dich hüftbreit hin und spring in einem kleinen Quadrat: nach vorn, nach rechts, zurück und nach links. Lande weich auf den Fußballen und halte die Knie leicht gebeugt. Bleib im athletischen Stand, spann den Rumpf an und wiederhole das Quadrat ohne Pause, während du die Landungen kontrollierst.",
+      "instructions": "Stell dich hüftbreit hin. Spring in einem kleinen Quadrat nach vorn, dann nach rechts, zurück und nach links und lande weich auf den Fußballen. Halte die Knie leicht gebeugt und den Rumpf angespannt, um im athletischen Stand zu bleiben. Wiederhole das Quadrat ohne Pause und kontrollier die Landungen, um Rhythmus und Gleichgewicht zu halten.",
+      "accessibility_modifications": null,
+      "source_hash": "825ce3ad32a31395a94a09253e1032971fc759b3c70589331b381409227994cd",
+      "second_pass": true
+    },
+    {
+      "key": "Holman Squat Tap to Hop",
+      "name": "Holman Kniebeuge mit Bodentippen zum Sprung",
+      "description": "Geh aus dem Stand in die Kniebeuge und tipp mit der Hand leicht auf den Boden. Drück dich dann aus den Beinen explosiv zu einem kleinen Sprung ab und lande weich wieder in der Kniebeuge. Halte die Wirbelsäule neutral und die Brust oben und achte auf kontrollierte Landungen, um Knie und unteren Rücken zu schützen.",
+      "instructions": "Stell dich schulterbreit hin. Geh in die Kniebeuge, die Brust bleibt oben und die Wirbelsäule neutral, und tipp mit der Hand leicht auf den Boden. Drück dich aus den Beinen ab, spring explosiv nach oben und lande dann weich wieder in der Kniebeuge. Kontrollier dabei die Bewegung, um Knie und unteren Rücken zu schützen. Halte während der ganzen Übung den Rumpf angespannt und achte auf einen fließenden, kontrollierten Übergang.",
+      "accessibility_modifications": null,
+      "source_hash": "f4ded96f584b460de3d32f6f5fded53466d897f5a30d18a21f6e60ed862b66b2",
+      "second_pass": true
+    },
+    {
+      "key": "Holman Weighted Narrow-Mid-Wide Hop",
+      "name": "Holman Sprünge eng, mittel, weit mit Gewicht",
+      "description": "Ein plyometrischer Sprung-Drill für den Unterkörper mit Zusatzgewicht. Du wechselst zwischen enger, mittlerer und weiter Fußstellung und forderst so Kraft im Quadrizeps, Schnellkraft und Koordination.",
+      "instructions": "Stell dich mit geschlossenen Füßen hin, trag dabei eine Gewichtsweste oder halte Kurzhanteln. Spring in einen engen Stand und lande weich auf den Fußballen, spring dann sofort in einen mittleren und zum Schluss in einen weiten Stand. Spring weiter durch die enge, mittlere und weite Fußstellung und achte auf schnelle Wechsel und Explosivität. Halte die Knie gebeugt und bleib leichtfüßig, um während der ganzen Übung Kontrolle und Gleichgewicht zu halten.",
+      "accessibility_modifications": null,
+      "source_hash": "3070f6353a95efbab4421bdb370483c474bb07af0d0373613f36d2608eade923",
+      "second_pass": true
+    },
+    {
+      "key": "Holman Crab Kick with Hop",
+      "name": "Holman Crab Kick mit Sprung",
+      "description": "Kick aus der Crab-Position abwechselnd ein Bein nach oben und führ dabei die gegenüberliegende Hand in Richtung Fuß. Mach zwischen den Kicks einen kleinen Hüpfer aus der Hüfte, um Rumpf und Hüfte stärker zu fordern.",
+      "instructions": "Beginn in der Crab-Position, Hände und Füße auf dem Boden. Kick abwechselnd ein Bein nach oben und führ dabei die gegenüberliegende Hand in Richtung Fuß. Mach zwischen den Kicks einen Hüpfer aus der Hüfte, um Rumpf und Hüfte zu fordern. Beweg dich kontrolliert und schnell und wiederhole den Ablauf mit dem anderen Bein.",
+      "accessibility_modifications": null,
+      "source_hash": "da9619b21515835b9d44227ccfb59ccdc1a1eaaec978ffae244e2786be2f4361",
+      "second_pass": true
+    },
+    {
+      "key": "Front Cone Hops",
+      "name": "Sprünge nach vorn über Hütchen",
+      "description": "Stell dich hüftbreit mit dem Gesicht zu einem Hütchen oder einer niedrigen Hürde hin. Beug die Knie leicht, schwing die Arme und spring explosiv nach vorn über das Hütchen. Lande weich mit gebeugten Knien. Geh sofort wieder in Position und wiederhole die Sprünge kontrolliert und rhythmisch. Achte auf kurzen Bodenkontakt und weiche, leise Landungen.",
+      "instructions": "Stell dich hüftbreit mit dem Gesicht zu einem Hütchen hin. Beug die Knie leicht und schwing die Arme. Spring explosiv nach vorn über das Hütchen und lande weich mit gebeugten Knien. Geh sofort wieder in Position und wiederhole die Sprünge rhythmisch.",
+      "accessibility_modifications": null,
+      "source_hash": "be9c1bb29e2847c30b58ffb993d8dbce3fc417045c94a330e585291ae6f14a1b",
+      "second_pass": true
+    },
+    {
+      "key": "Frog Hops",
+      "name": "Froschsprünge",
+      "description": "Eine dynamische plyometrische Übung für den Unterkörper. Du gehst wie ein Frosch in die Hocke und springst explosiv nach vorn oder nach oben. Das trainiert vor allem den Quadrizeps, auch Gesäß und Waden arbeiten mit.",
+      "instructions": "Beginn in der Kniebeuge, die Füße schulterbreit. Senk den Körper in eine tiefe Kniebeuge, der Rücken bleibt gerade und die Hände sind auf dem Boden. Spring aus dieser Position explosiv nach vorn oder nach oben und drück dich dabei aus den Beinen ab. Lande weich auf den Fußballen und wiederhole die Bewegung sofort.",
+      "accessibility_modifications": null,
+      "source_hash": "1e471e2108babd73b821434825ed21ad9ad68be12b51ba8355ae30faefc23607",
+      "second_pass": true
+    }
+  ]
+}
