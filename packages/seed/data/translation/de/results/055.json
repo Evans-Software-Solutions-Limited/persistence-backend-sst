@@ -1,0 +1,403 @@
+{
+  "batch": "055",
+  "notes": [
+    {
+      "en": "Long Sit-Up",
+      "note": "Named after what the text describes: \"Sit-up mit Armen über Kopf\"; \"langer Sit-up\" isn't used in German."
+    },
+    {
+      "en": "Butt-Ups",
+      "note": "\"Gesäßheben mit senkrechten Beinen\", because \"Hüftheben mit gestreckten Beinen\" is another exercise."
+    },
+    {
+      "en": "Roman Chair Side Ups",
+      "note": "\"Seitliches Rumpfheben am Roman Chair\"; \"Römischer Stuhl\" also exists."
+    },
+    {
+      "en": "Stomach Vacuum",
+      "note": "Kept in English as German gyms say it; \"Bauchvakuum\" also exists."
+    },
+    {
+      "en": "Partner Target Sit-Up",
+      "note": "\"mit Handberührung\": the target is the partner's hands."
+    },
+    {
+      "en": "Close Push-Up to Wide Push-Up",
+      "note": "The English calls the wide position \"about shoulder-width\"; translated as written."
+    },
+    {
+      "en": "Robertson Sprinter Step-Up",
+      "note": "\"Stand in front of a step with your right foot\" is unclear in English; translated as written."
+    },
+    {
+      "en": "Rotator Cuff Warm-Up",
+      "note": "The description says one dumbbell, the instructions one in each hand; both translated as written."
+    },
+    {
+      "en": "Roman Chair Side Ups",
+      "note": "\"Seitliches Rumpfheben am Römischen Stuhl\"; \"Roman Chair\" is also heard."
+    }
+  ],
+  "rows": [
+    {
+      "key": "Wide Push-Up",
+      "name": "Weiter Liegestütz",
+      "description": "Der weite Liegestütz ist eine Liegestütz-Variante, bei der die Hände weiter als schulterbreit stehen. Das betont die Brust stärker. Schultern und Trizeps arbeiten trotzdem mit. Halte den Körper vom Kopf bis zu den Fersen in einer geraden Linie, senk die Brust kontrolliert in Richtung Boden und drück dich wieder nach oben, ohne dass die Hüfte durchhängt. Wenn es vorn an den Schultern unangenehm wird, setz die Hände etwas enger auf.",
+      "instructions": "Beginn in der Plank-Position, die Hände stehen weiter als schulterbreit. Senk die Brust kontrolliert in Richtung Boden und halte den Körper vom Kopf bis zu den Fersen in einer geraden Linie. Drück dich zurück in die Ausgangsposition, ohne dass die Hüfte durchhängt. Wenn es unangenehm wird, setz die Hände etwas enger auf.",
+      "accessibility_modifications": null,
+      "source_hash": "ec2e7d8fe1b134a681209974721170981daa4b732ab152dd9ea8e3d10367cad3",
+      "second_pass": true
+    },
+    {
+      "key": "Close Push-Up to Wide Push-Up",
+      "name": "Enger Liegestütz zum weiten Liegestütz",
+      "description": "Eine Liegestütz-Variante, bei der du zwischen enger und weiter Handstellung wechselst. Die enge Stellung betont den Trizeps, die weite Stellung Brust und Schultern.",
+      "instructions": "Beginn in der Plank-Position, die Hände stehen eng zusammen, etwa 6 Zoll auseinander. Senk den Körper, bis die Brust fast den Boden berührt, und drück dich dann zurück in die Ausgangsposition. Setz die Hände sofort weiter auseinander, etwa schulterbreit, und mach noch einen Liegestütz. Wechsle zwischen enger und weiter Handstellung, bis du die gewünschte Anzahl an Wiederholungen erreicht hast.",
+      "accessibility_modifications": null,
+      "source_hash": "d2e4a0279de2bca82727b0e6ae33fba81c9551da9b4fe4e7b6590748e8970384",
+      "second_pass": true
+    },
+    {
+      "key": "MetaBurn Alternating Plank Row With Push-Up",
+      "name": "MetaBurn Rudern im Plank mit Liegestütz im Wechsel",
+      "description": "Beginn im hohen Plank mit einer Kurzhantel in jeder Hand. Zieh eine Kurzhantel mit einer Ruderbewegung in Richtung Rippen, die Hüfte bleibt parallel zum Boden, und stell die Hantel wieder ab. Mach einen Liegestütz und wiederhole dann alles auf der anderen Seite. Halte die ganze Zeit den Rumpf angespannt und die Wirbelsäule neutral, damit sich die Hüfte möglichst wenig dreht und der untere Rücken geschützt ist.",
+      "instructions": "Beginn im hohen Plank mit einer Kurzhantel in jeder Hand. Zieh eine Kurzhantel mit einer Ruderbewegung in Richtung Rippen, die Hüfte bleibt parallel zum Boden und der Rumpf angespannt. Senk den Körper in einen Liegestütz, geh zurück in den Plank und wiederhole die Übung auf der anderen Seite. Halte die Wirbelsäule während der ganzen Übung neutral.",
+      "accessibility_modifications": null,
+      "source_hash": "cc4c471595f0b5276ee32cc71d9238317caf1c9d0feeaccf171d79f55fb6a98f",
+      "second_pass": true
+    },
+    {
+      "key": "Southpaw Sprawl with Push-Up",
+      "name": "Southpaw-Sprawl mit Liegestütz",
+      "description": "Eine dynamische Ganzkörperübung mit dem eigenen Körpergewicht, die im hohen Plank einen Sprawl, einen Liegestütz und ein Überkreuzen der Beine mit Drehung verbindet. Die Übung fordert Rumpfstabilität, Kraft im Oberkörper und Schnellkraft im Unterkörper und trainiert zugleich Koordination und Gleichgewicht. Damit ist sie ideal für zeitsparende Konditionszirkel.",
+      "instructions": "Beginn im hohen Plank mit gestreckten Armen, die Hände stehen schulterbreit. Mach einen Liegestütz und senk dabei die Brust zum Boden, der Rumpf bleibt angespannt. Spring sofort mit den Beinen zu einer Seite hinaus, kreuz dabei einen Fuß über den anderen und geh schnell zurück in den Plank. Wechsle bei jeder Wiederholung die Seite und bleib während der ganzen Bewegung kontrolliert und im Gleichgewicht.",
+      "accessibility_modifications": null,
+      "source_hash": "5ea6645e3b5b2c64ee1affc55bcbaaef4071e0c8ade5ee6d3fa0b5c0177c9ffa",
+      "second_pass": true
+    },
+    {
+      "key": "Sit-up",
+      "name": "Sit-up",
+      "description": "Der Sit-up ist eine Rumpfübung mit dem eigenen Körpergewicht, die die Bauchmuskeln trainiert. Du liegst mit gebeugten Knien auf dem Rücken, die Füße sind fixiert oder frei. Dann rollst du den Oberkörper in Richtung Oberschenkel auf und senkst ihn kontrolliert wieder ab. Du kannst die Übung auf Zeit oder auf Wiederholungen machen, auf ebenem Boden oder auf einer Bank.",
+      "instructions": "Leg dich auf den Rücken, die Knie gebeugt und die Füße flach auf dem Boden. Leg die Hände zur Unterstützung hinter den Kopf oder über Kreuz auf die Brust. Roll den Oberkörper in Richtung Oberschenkel auf, sodass sich die Schultern vom Boden lösen, und senk ihn dann kontrolliert wieder ab. Beweg dich langsam und kontrolliert, um die Bauchmuskeln zu trainieren.",
+      "accessibility_modifications": null,
+      "source_hash": "c107f768f30fa389293a994884afa5edfeb8ed8cafdb1144036e5c5c006a46b1",
+      "second_pass": true
+    },
+    {
+      "key": "3/4 Sit-Up",
+      "name": "3/4-Sit-up",
+      "description": "Der 3/4-Sit-up ist eine Rumpfübung mit dem eigenen Körpergewicht, bei der du den Oberkörper vom Boden aufrollst und anhältst, bevor du ganz aufrecht sitzt. Durch den verkürzten Bewegungsweg bleiben die Bauchmuskeln ständig unter Spannung. Das macht die Übung schwerer als einen klassischen Sit-up. Du kannst die Übung als Teil eines Bauchtrainings auf Zeit oder auf Wiederholungen machen, mit fixierten oder freien Füßen.",
+      "instructions": "Leg dich auf den Rücken, die Knie gebeugt und die Füße flach auf dem Boden. Heb den Oberkörper vom Boden ab und roll dich auf, bis die Schultern leicht über dem Boden sind. Halte an, bevor du ganz aufrecht sitzt, die Bauchmuskeln bleiben angespannt. Senk den Oberkörper kontrolliert zurück in die Ausgangsposition, damit der Rumpf ständig unter Spannung bleibt.",
+      "accessibility_modifications": null,
+      "source_hash": "696e81dcdf6bb8016f94609a36f627df48f1771af2666911156fe540886cd67e",
+      "second_pass": true
+    },
+    {
+      "key": "Partner Medicine Ball Sit-Up",
+      "name": "Partner-Sit-up mit Medizinball",
+      "description": "Eine Bauchübung zu zweit: Beide Partner machen Sit-ups mit dem Gesicht zueinander und geben am höchsten Punkt jeder Wiederholung einen Medizinball hin und her. Jeder Partner macht so abwechselnd einen Sit-up mit und einen ohne Gewicht. Das ist schwerer als ein normaler Sit-up. Du kannst die Übung im Bauchtraining auf Zeit oder auf Wiederholungen machen.",
+      "instructions": "Setz dich mit dem Gesicht zu deinem Partner auf den Boden, die Knie gebeugt und die Füße flach aufgestellt. Halte einen Medizinball, mach einen Sit-up und gib den Ball am höchsten Punkt an deinen Partner weiter. Dein Partner macht dann einen Sit-up ohne Ball, während du den Oberkörper wieder absenkst. Gebt den Ball am höchsten Punkt jeder Wiederholung hin und her und wechselt dabei zwischen Sit-ups mit und ohne Gewicht.",
+      "accessibility_modifications": null,
+      "source_hash": "7aea7e35c0967ed32f46d5bcb65f312cd01e5944d56f5156f36facefbd5a4c1d",
+      "second_pass": true
+    },
+    {
+      "key": "Cross-body Sit-up",
+      "name": "Sit-up über Kreuz",
+      "description": "Der Sit-up über Kreuz ist eine Rumpfübung mit dem eigenen Körpergewicht. Du liegst auf dem Rücken und führst einen Ellenbogen zum gegenüberliegenden Knie. Das betont die schrägen Bauchmuskeln und den geraden Bauchmuskel. Meist wechselst du bei jeder Wiederholung die Seite und machst die Übung auf Wiederholungen oder auf Zeit. Sie fordert die Rotationskraft des Rumpfs und das Beugen des Oberkörpers ohne zusätzlichen Widerstand.",
+      "instructions": "Leg dich auf den Rücken, die Knie gebeugt und die Füße flach aufgestellt. Heb den Oberkörper an und führ einen Ellenbogen zum gegenüberliegenden Knie. Wechsle bei jeder Wiederholung die Seite, der Rumpf bleibt angespannt und die Bewegung kontrolliert. Achte auf langsame, bewusste Bewegungen, um die schrägen Bauchmuskeln und den geraden Bauchmuskel zu trainieren.",
+      "accessibility_modifications": null,
+      "source_hash": "53b87ef59169269711272c28bcbd47ce08799d90777958ce29b06650d68d5877",
+      "second_pass": true
+    },
+    {
+      "key": "Decline Sit-Up",
+      "name": "Sit-up auf der Negativbank",
+      "description": "Der Sit-up auf der Negativbank ist eine Rumpfübung mit dem eigenen Körpergewicht, die den geraden Bauchmuskel betont. Häufig wird die Übung mit mittleren bis hohen Wiederholungszahlen im Rumpftraining eingesetzt.",
+      "instructions": "Leg dich auf eine Negativbank, die Knie gebeugt und die Füße fixiert. Leg die Hände zur Unterstützung hinter den Kopf oder über Kreuz auf die Brust. Roll den Oberkörper nach oben in Richtung Knie auf und spann dabei die Bauchmuskeln an. Senk den Oberkörper mit einer kontrollierten Bewegung zurück in die Ausgangsposition.",
+      "accessibility_modifications": null,
+      "source_hash": "acf3979b3c7c30a54e9f5abd0f7c8c55fa8fbfb136d3267de09a56499f89ec2b",
+      "second_pass": true
+    },
+    {
+      "key": "Dumbbell Sit-Up",
+      "name": "Sit-up mit Kurzhantel",
+      "description": "Leg dich mit dem Rücken auf eine Matte, die Knie gebeugt und die Füße flach auf dem Boden, und halte eine Kurzhantel nah an der Brust. Spann den Rumpf an und mach einen kontrollierten Sit-up, bis der Oberkörper aufrecht ist, ohne mit den Armen zu ziehen. Senk dich langsam zurück in die Ausgangsposition. Halte dabei die Kurzhantel ruhig und geh nicht zu stark ins Hohlkreuz.",
+      "instructions": "Leg dich mit dem Rücken auf eine Matte, die Knie gebeugt und die Füße flach auf dem Boden, und halte eine Kurzhantel nah an der Brust. Spann den Rumpf an und mach einen kontrollierten Sit-up, bis der Oberkörper aufrecht ist. Halte die Arme ruhig, zieh nicht mit ihnen und arbeite bewusst aus der Rumpfmuskulatur. Senk dich langsam zurück in die Ausgangsposition und bleib während der ganzen Bewegung kontrolliert und stabil.",
+      "accessibility_modifications": null,
+      "source_hash": "0ee1e087374cb8125168e376cdaaf691e7e7865a74dacae2d9202d8dbead98c1",
+      "second_pass": true
+    },
+    {
+      "key": "Janda Sit-Up",
+      "name": "Janda-Sit-up",
+      "description": "Eine kontrollierte Sit-up-Variante, bei der du Beinbeuger und Gesäß anspannst, während du den Oberkörper aufrollst. Dadurch arbeiten die Hüftbeuger weniger mit und die Bauchmuskeln werden stärker aktiviert.",
+      "instructions": "Leg dich auf den Rücken, die Knie gebeugt und die Füße flach auf dem Boden. Spann Beinbeuger und Gesäß an, um die Hüfte zu fixieren. Roll den Oberkörper langsam auf, der Unterkörper bleibt stabil, und arbeite dabei bewusst mit den Bauchmuskeln. Senk dich kontrolliert zurück in die Ausgangsposition.",
+      "accessibility_modifications": null,
+      "source_hash": "f3e100de109f24a8cfc5d5431f561c8736fddd56e046751f218831911d0e64f3",
+      "second_pass": true
+    },
+    {
+      "key": "MetaBurn Janda Sit-Up",
+      "name": "MetaBurn Janda-Sit-up",
+      "description": "Eine kontrollierte Sit-up-Variante, bei der du Beinbeuger und Gesäß aktiv anspannst, damit die Hüftbeuger möglichst wenig mitarbeiten. Dadurch werden die Bauchmuskeln während der ganzen Bewegung stärker aktiviert.",
+      "instructions": "Leg dich auf den Rücken, die Knie gebeugt und die Füße flach aufgestellt. Spann Beinbeuger und Gesäß an, damit die Hüftbeuger möglichst wenig mitarbeiten. Heb den Oberkörper langsam an, konzentrier dich auf die Spannung im Bauch und halte oben kurz an. Senk dich zurück in die Ausgangsposition und bleib während der ganzen Bewegung kontrolliert.",
+      "accessibility_modifications": null,
+      "source_hash": "7fa046a9a69f6839f888a1dbe5187968df7d5c24420b1408383827f36097adcf",
+      "second_pass": true
+    },
+    {
+      "key": "Long Sit-Up",
+      "name": "Sit-up mit Armen über Kopf",
+      "description": "Der Sit-up mit Armen über Kopf ist eine Sit-up-Variante für Fortgeschrittene. Die über Kopf ausgestreckten Arme verlängern den Hebel, dadurch wird es für die Bauchmuskeln schwerer, sich anzuspannen und den Oberkörper anzuheben. Du kannst die Übung auf Zeit oder auf Wiederholungen machen, mit fixierten oder freien Füßen.",
+      "instructions": "Leg dich auf den Rücken, die Arme über Kopf ausgestreckt und die Füße angezogen. Heb den Oberkörper vom Boden ab, die Arme bleiben gestreckt, und roll dich in Richtung Knie auf. Spann dabei bewusst die Bauchmuskeln an, um die Bewegung zu kontrollieren. Senk den Oberkörper langsam zurück in die Ausgangsposition.",
+      "accessibility_modifications": null,
+      "source_hash": "fc70e0b2c9aca5ca729853448998f7a223f599d26fd026a54df4beda66fc2e4b",
+      "second_pass": true
+    },
+    {
+      "key": "Decline Plate Sit-Up",
+      "name": "Sit-up mit Hantelscheibe auf der Negativbank",
+      "description": "Eine Rumpfübung mit Gewicht auf der Negativbank, bei der du eine Hantelscheibe (oder ein ähnliches Gewicht) hältst. Die Übung trainiert den geraden Bauchmuskel und die tiefe Rumpfmuskulatur über einen größeren Bewegungsumfang als ein normaler Sit-up auf dem Boden.",
+      "instructions": "Leg dich auf eine Negativbank, die Knie gebeugt und die Füße fixiert. Halte eine Hantelscheibe an der Brust oder an den Schultern. Roll den Oberkörper langsam nach oben in Richtung Knie auf und spann dabei die Bauchmuskeln an. Senk den Oberkörper kontrolliert zurück in die Ausgangsposition.",
+      "accessibility_modifications": null,
+      "source_hash": "6f9e95eed2b2cbd761f3304a1b7cbc827886875c3899b6857346524f1e82e82b",
+      "second_pass": true
+    },
+    {
+      "key": "Decline Band Press Sit-Up",
+      "name": "Sit-up mit Banddrücken auf der Negativbank",
+      "description": "Der Sit-up mit Banddrücken ist eine Kraftübung für den Rumpf, bei der du auf der Negativbank Widerstandsbänder wegdrückst. Die Übung trainiert vor allem den geraden Bauchmuskel und die tiefe Rumpfmuskulatur. Schultern und oberer Rücken arbeiten zusätzlich mit. Üblich sind mittlere bis hohe Wiederholungszahlen im Rumpfteil eines Workouts.",
+      "instructions": "Setz dich auf eine Negativbank und fixier die Füße. Halte in jeder Hand ein Widerstandsband, das über deinem Kopf befestigt ist. Drück das Band nach vorn, während du dich aufsetzt. Der Rumpf bleibt angespannt und die Schultern bleiben unten. Senk den Körper zurück in die Ausgangsposition und kontrollier dabei die ganze Bewegung.",
+      "accessibility_modifications": null,
+      "source_hash": "be6ba879abc3f8aa69c720e3f967f25f85ba57cccd75de64a59f4336d3492d2d",
+      "second_pass": true
+    },
+    {
+      "key": "Decline Bar Press Sit-Up",
+      "name": "Sit-up mit Langhanteldrücken auf der Negativbank",
+      "description": "Der Sit-up mit Langhanteldrücken ist eine Rumpfübung mit Gewicht auf der Negativbank. Du hältst eine Langhantel und drückst sie beim Sit-up nach oben. Das fordert die Bauchmuskeln stark, vor allem die unteren. Schultern und oberer Rücken arbeiten mit, um das Gewicht zu stabilisieren und zu bewegen. Üblich sind mittlere bis hohe Wiederholungszahlen als Teil eines Krafttrainings für den Rumpf.",
+      "instructions": "Setz dich auf eine Negativbank und fixier die Füße. Halte eine Langhantel mit beiden Händen über der Brust. Mach einen Sit-up, heb dabei den Oberkörper von der Bank ab und drück die Langhantel nach oben, bis die Arme ganz gestreckt sind. Senk den Oberkörper zurück in die Ausgangsposition und behalte während der ganzen Bewegung die Kontrolle.",
+      "accessibility_modifications": null,
+      "source_hash": "4272d42a66594d817a206df4b85d40b759b7cb65ebc1fa56fda7e1ec78d4255b",
+      "second_pass": true
+    },
+    {
+      "key": "Barbell Press Sit-Up",
+      "name": "Sit-up mit Langhanteldrücken",
+      "description": "Ein Sit-up mit Gewicht, bei dem du eine Langhantel über der Brust nach oben gedrückt oder zur Decke gestreckt hältst, während du einen vollständigen Sit-up machst. Die Übung betont den geraden Bauchmuskel. Schräge Bauchmuskeln und Schultern arbeiten zur Stabilisierung mit.",
+      "instructions": "Leg dich auf eine ebene Fläche, die Knie gebeugt und die Füße fest aufgestellt. Halte eine Langhantel mit ganz gestreckten Armen über der Brust oder in Richtung Decke. Heb den Oberkörper an, bis du sitzt. Die Langhantel bleibt dabei ruhig und der Rumpf angespannt. Senk den Oberkörper zurück in die Ausgangsposition und kontrollier die ganze Bewegung.",
+      "accessibility_modifications": null,
+      "source_hash": "13ea5a48fa2762bc515b8ed5593df787c2ba06ea9294714fb7a4bd9dc9e6a464",
+      "second_pass": true
+    },
+    {
+      "key": "Decline Press Sit-Up",
+      "name": "Sit-up mit Drücken auf der Negativbank",
+      "description": "Eine Übung für Rumpf und Oberkörper auf der Negativbank, die einen Sit-up mit einer Druckbewegung verbindet. Die Übung trainiert die unteren Bauchmuskeln. Schultern und Oberkörper arbeiten zur Stabilisierung mit.",
+      "instructions": "Leg dich auf eine Negativbank und fixier die Füße unter dem Fußpolster. Greif eine Kurzhantel oder Hantelscheibe mit beiden Händen und halte sie über der Brust. Mach einen Sit-up, heb dabei den Oberkörper von der Bank ab und drück gleichzeitig das Gewicht nach oben, bis die Arme ganz gestreckt sind. Senk den Oberkörper zurück in die Ausgangsposition und kontrollier die Bewegung, um Verletzungen zu vermeiden.",
+      "accessibility_modifications": null,
+      "source_hash": "826f632dc7c3e5660994a156f0740fc8a53efffcc0e5af0e90fbcf585a27c6a4",
+      "second_pass": true
+    },
+    {
+      "key": "Partner Target Sit-Up",
+      "name": "Partner-Sit-up mit Handberührung",
+      "description": "Eine Rumpfübung zu zweit: Eine Person macht Sit-ups und greift dabei nach den Händen des Partners, die als bewegliches Ziel dienen. Das vergrößert den Bewegungsumfang und macht es schwerer. Du kannst die Übung in jedem Bauchtraining auf Zeit oder auf Wiederholungen machen.",
+      "instructions": "Leg dich auf den Rücken, die Knie gebeugt und die Füße flach aufgestellt. Dein Partner steht über dir und hält die Hände als Ziel ausgestreckt. Mach einen Sit-up und greif nach oben, um die Hände deines Partners zu berühren. Dein Partner bewegt die Hände dabei leicht, damit es schwerer wird. Geh kontrolliert zurück in die Ausgangsposition und wiederhole die Übung für die gewünschte Wiederholungszahl oder Zeit.",
+      "accessibility_modifications": null,
+      "source_hash": "de7ddcec0c3bb30903d2e5347bef6830078a6f93026a1ae374c7d515fad04206",
+      "second_pass": true
+    },
+    {
+      "key": "Dumbbell Get-Up Sit-Up",
+      "name": "Get-up-Sit-up mit Kurzhantel",
+      "description": "Leg dich auf den Rücken und halte eine Kurzhantel in einer Hand mit gestrecktem Arm direkt über der Schulter. Beug das Knie auf derselben Seite, das andere Bein bleibt gestreckt auf dem Boden. Spann die Bauchmuskeln an, drück die Kurzhantel in Richtung Decke und setz dich dabei auf. Drück dich über das gebeugte Bein ab und richte den Oberkörper auf. Der Arm bleibt dabei durchgestreckt und das Gewicht genau über der Schulter. Geh kontrolliert zurück in die Ausgangsposition, ohne dass die Kurzhantel nach vorn oder hinten wandert. Mach deine Wiederholungen und wechsle dann die Seite.",
+      "instructions": "Leg dich auf den Rücken und halte eine Kurzhantel in einer Hand mit gestrecktem Arm über der Schulter. Beug das Knie auf der Seite der Kurzhantel, das andere Bein bleibt gestreckt. Setz dich auf, drück dabei die Kurzhantel in Richtung Decke und drück dich über das gebeugte Bein ab, der Arm bleibt durchgestreckt. Geh kontrolliert zurück in die Ausgangsposition und wiederhole die Übung dann auf der anderen Seite.",
+      "accessibility_modifications": null,
+      "source_hash": "093f4cfbf1f01d5bbaad443017c6aeab90f7aeef6cd154ba52e16ee697844987",
+      "second_pass": true
+    },
+    {
+      "key": "Weighted Sit-Up",
+      "name": "Sit-up mit Gewicht",
+      "description": "Eine mittelschwere Rumpfübung, bei der du ein Gewicht an der Brust oder mit ausgestreckten Armen vor dir hältst, während du einen vollständigen Sit-up machst. Das erhöht den Widerstand und kräftigt die Bauchmuskeln.",
+      "instructions": "Leg dich auf den Rücken, die Knie gebeugt und die Füße flach auf dem Boden. Halte ein Gewicht an der Brust oder streck es vor dir aus. Setz dich langsam auf, sodass sich der Oberkörper vom Boden löst, und senk dich dann zurück in die Ausgangsposition. Halte den Rumpf angespannt und kontrollier die Bewegung während der ganzen Übung.",
+      "accessibility_modifications": null,
+      "source_hash": "b4beb105e86c463a1fbdb94caec2008d9adf4fe6b2cd8af956e97103af0fb136",
+      "second_pass": true
+    },
+    {
+      "key": "Barbell Step-Up",
+      "name": "Step-up mit Langhantel",
+      "description": "Der Step-up mit Langhantel ist eine Kraftübung für den Unterkörper, die Quadrizeps, Gesäß und Beinbeuger trainiert. Du steigst auf eine erhöhte Fläche und trägst dabei eine Langhantel auf dem oberen Rücken. Die Übung baut Kraft in jedem Bein einzeln, Schnellkraft und Stabilität auf und ähnelt stark Alltagsbewegungen wie dem Treppensteigen.",
+      "instructions": "Stell dich vor einen Step oder eine Bank, die Langhantel liegt auf dem oberen Rücken. Setz einen Fuß auf den Step und drück dich über die Ferse nach oben, der Rücken bleibt gerade und der Rumpf angespannt. Stell den anderen Fuß neben den ersten, steig dann kontrolliert zurück in die Ausgangsposition und wechsle bei jeder Wiederholung das Bein. Halte die Knie in einer Linie mit den Zehen und schieb sie nicht über die Zehen hinaus.",
+      "accessibility_modifications": null,
+      "source_hash": "9fc886f333f7f605ac6591a504d0fbf9b86eefef1a50686e616d3b5d888b152a",
+      "second_pass": true
+    },
+    {
+      "key": "Dumbbell Step-Up",
+      "name": "Step-up mit Kurzhanteln",
+      "description": "Der Step-up mit Kurzhanteln ist eine Kraftübung für den Unterkörper, die Quadrizeps, Gesäß und Beinbeuger trainiert. Du steigst auf eine erhöhte Fläche und hältst dabei Kurzhanteln. Weil die Muskeln stärker belastet werden können, steigert die Übung die Kraft in jedem Bein einzeln, das Gleichgewicht und die Schnellkraft mehr als Step-ups mit dem eigenen Körpergewicht.",
+      "instructions": "Stell dich vor einen Step oder eine Bank und halte die Kurzhanteln neben dem Körper. Setz einen Fuß auf den Step und drück dich über die Ferse nach oben, der Rücken bleibt gerade und der Rumpf angespannt. Stell den anderen Fuß neben den ersten, steig dann kontrolliert zurück in die Ausgangsposition und wechsle bei jeder Wiederholung das Bein. Halte die Knie in einer Linie mit den Zehen und schieb sie nicht über die Zehen hinaus.",
+      "accessibility_modifications": null,
+      "source_hash": "b2d9cf9036d8a9fd3eff63c9de0a22115f3ee4969fc2fff199c35abc67a1cae6",
+      "second_pass": true
+    },
+    {
+      "key": "Total Fitness Dumbbell Step-Up",
+      "name": "Total Fitness Step-up mit Kurzhanteln",
+      "description": "Der Step-up mit Kurzhanteln ist eine Kraftübung für den Unterkörper, bei der du mit Kurzhanteln in den Händen auf eine erhöhte Fläche steigst. Du drückst dich dabei bewusst über das vordere Bein nach oben, um Kraft und Schnellkraft im Quadrizeps aufzubauen.",
+      "instructions": "Stell dich vor einen Step oder eine Bank und halte die Kurzhanteln neben dem Körper. Setz einen Fuß auf den Step und drück dich über dieses Bein nach oben, der andere Fuß bleibt in der Luft. Stell den anderen Fuß neben den vorderen und steig dann kontrolliert zurück in die Ausgangsposition. Wechsle bei jeder Wiederholung das Bein.",
+      "accessibility_modifications": null,
+      "source_hash": "77d374954cf4b91851a3fc7591bffd86f69ba98ef55ab07b8f94c6f967072e10",
+      "second_pass": true
+    },
+    {
+      "key": "Robertson Sprinter Step-Up",
+      "name": "Robertson Sprinter-Step-up",
+      "description": "Eine einbeinige Übung für den Unterkörper, bei der du auf eine erhöhte Fläche steigst und das andere Knie wie beim Sprint nach oben ziehst. Sie betont Kraft im Quadrizeps, Hüftstoß und Gleichgewicht.",
+      "instructions": "Stell dich mit dem rechten Fuß vor einen Step oder eine Bank. Steig mit dem rechten Fuß auf die Fläche und zieh das linke Knie wie beim Sprint nach oben, der Rücken bleibt gerade. Steig schnell zurück in die Ausgangsposition. Wiederhole die Bewegung, indem du mit dem linken Fuß aufsteigst und das rechte Knie nach oben ziehst. Wechsle bei jeder Wiederholung das Bein.",
+      "accessibility_modifications": null,
+      "source_hash": "6a2bb03eeb8ffe791d92753a5ab18c9602c9f4623fdad39739d0aede5735bb67",
+      "second_pass": true
+    },
+    {
+      "key": "V-up",
+      "name": "V-Up",
+      "description": "Der V-Up ist eine Rumpfübung mit dem eigenen Körpergewicht, bei der du Beine und Oberkörper gleichzeitig anhebst, bis sie in einer V-Position zusammenkommen. Das fordert den geraden Bauchmuskel kräftig. Auch die Hüftbeuger und die stabilisierenden Rumpfmuskeln arbeiten mit.",
+      "instructions": "Leg dich auf den Rücken, die Arme über Kopf ausgestreckt und die Beine gestreckt. Heb Beine und Oberkörper vom Boden ab, sodass sie ein V bilden, Arme und Beine bleiben gestreckt. Spann dabei bewusst den Rumpf an und heb dich kontrolliert hoch. Senk dich zum Abschluss langsam zurück in die Ausgangsposition.",
+      "accessibility_modifications": null,
+      "source_hash": "20615e1759827f6c53011f4f4e5ef715d1b0acfb8b71e83565777a1ab057fd74",
+      "second_pass": true
+    },
+    {
+      "key": "30 V-Up",
+      "name": "30 V-Up",
+      "description": "Eine Rumpfübung mit dem eigenen Körpergewicht, bei der du Oberkörper und Beine gleichzeitig anhebst, sodass sie ein V bilden. Das fordert den geraden Bauchmuskel kräftig. Auch die Hüftbeuger und die stabilisierenden Rumpfmuskeln arbeiten mit.",
+      "instructions": "Leg dich auf den Rücken, die Arme über Kopf ausgestreckt und die Beine gestreckt. Heb Oberkörper und Beine gleichzeitig an, sodass dein Körper ein V bildet. Halte den Rumpf angespannt und bleib am höchsten Punkt einen kurzen Moment in der Position. Senk den Körper zurück in die Ausgangsposition und kontrollier das Absenken, damit die Technik sauber bleibt.",
+      "accessibility_modifications": null,
+      "source_hash": "363e703a178bda1f3644c363c78ac568326aedc5332afcb8605d839d9562075c",
+      "second_pass": true
+    },
+    {
+      "key": "Exercise Ball V-Up",
+      "name": "V-Up mit Gymnastikball",
+      "description": "Der V-Up mit Gymnastikball ist eine mittelschwere Rumpfübung, bei der du während der V-Ups einen Gymnastikball zwischen Händen und Füßen hin- und hergibst. Das fordert den geraden Bauchmuskel und die gesamte Rumpfstabilität kräftig. Du kannst die Übung auf Wiederholungen oder auf Zeit machen, in Bauchzirkeln oder in Zirkeln mit dem eigenen Körpergewicht.",
+      "instructions": "Leg dich auf den Rücken, die Arme über Kopf ausgestreckt und die Beine gestreckt, und halte einen Gymnastikball. Heb Arme und Beine vom Boden ab und halte das Gleichgewicht auf dem Gesäß. Gib den Gymnastikball von den Händen an die Füße und dann schnell zurück an die Hände, während du Oberkörper und Beine in die V-Form hebst. Senk dich zurück in die Ausgangsposition und wiederhole die Übung.",
+      "accessibility_modifications": null,
+      "source_hash": "35aa82bd345b297bc643881884878af8a0ebbfa86b64fec43da03b1eb61dbc27",
+      "second_pass": true
+    },
+    {
+      "key": "X-body V-up",
+      "name": "X-Body V-Up",
+      "description": "Der X-Body V-Up ist eine Rumpfübung mit dem eigenen Körpergewicht. Du liegst auf dem Boden, Arme und Beine sind in X-Form weit ausgestreckt. Aus dieser Position hebst du Arme, Schultern und Beine gleichzeitig an und führst eine Hand und den gegenüberliegenden Fuß zueinander, bevor du in die X-Position zurückkehrst. Die Übung betont den geraden Bauchmuskel. Schräge Bauchmuskeln und Hüftbeuger sorgen für Kontrolle und Stabilität.",
+      "instructions": "Leg dich auf den Boden und streck Arme und Beine in X-Form aus. Heb Arme, Schultern und Beine gleichzeitig an und führ eine Hand und den gegenüberliegenden Fuß zueinander. Halte den Rumpf angespannt und beweg dich die ganze Zeit kontrolliert. Geh zurück in die X-Position und senk Arme und Beine wieder zum Boden.",
+      "accessibility_modifications": null,
+      "source_hash": "89cc901b2faf0e815198d702ddf2ebc196f575133a95775a9bce483f44166018",
+      "second_pass": true
+    },
+    {
+      "key": "Total Fitness V-Up",
+      "name": "Total Fitness V-Up",
+      "description": "Eine Rumpfübung mit dem eigenen Körpergewicht, bei der du Oberkörper und Beine gleichzeitig anhebst, sodass sie ein V bilden. Das fordert den geraden Bauchmuskel kräftig. Auch die Hüftbeuger und die schrägen Bauchmuskeln arbeiten mit.",
+      "instructions": "Leg dich auf den Rücken, die Arme über Kopf ausgestreckt und die Beine gestreckt. Heb Oberkörper und Beine gleichzeitig an, sodass dein Körper ein V bildet. Halte den Rumpf angespannt und bleib am höchsten Punkt einen kurzen Moment in der Position. Senk den Körper langsam und kontrolliert zurück in die Ausgangsposition.",
+      "accessibility_modifications": null,
+      "source_hash": "806ff2d23d88686213a6f0185e9ccd8593ac8581b93a96c3285bbc203ea3e4a5",
+      "second_pass": true
+    },
+    {
+      "key": "Tyler Holt V-Up",
+      "name": "Tyler Holt V-Up",
+      "description": "Leg dich auf den Rücken, die Beine gestreckt und die Arme über Kopf ausgestreckt. Spann den Rumpf an, heb dann Beine und Oberkörper gleichzeitig an und streck die Hände in Richtung Füße, sodass dein Körper ein V bildet. Halte oben kurz an und senk dich dann kontrolliert ab, ohne Füße oder Schultern auf den Boden knallen zu lassen.",
+      "instructions": "Leg dich auf den Rücken, die Beine gestreckt und die Arme über Kopf ausgestreckt. Spann den Rumpf an, heb dann Beine und Oberkörper gleichzeitig an und streck die Hände in Richtung Füße, sodass dein Körper ein V bildet. Halte oben kurz an und senk dich dann kontrolliert ab. Geh zurück in die Ausgangsposition, ohne Füße oder Schultern auf den Boden knallen zu lassen.",
+      "accessibility_modifications": null,
+      "source_hash": "1821134bfd6e23058d9aafe11ac0ae895d582e0b14218dcd6b4ee6fccd435002",
+      "second_pass": true
+    },
+    {
+      "key": "Single-leg V-up",
+      "name": "V-Up einbeinig",
+      "description": "Der einbeinige V-Up ist eine Rumpfübung mit dem eigenen Körpergewicht. Du liegst auf dem Rücken und hebst ein Bein und den Oberkörper gleichzeitig an, bis sie in einer V-Position zusammenkommen. Die Übung trainiert Bauchmuskeln und Hüftbeuger einseitig. Du kannst die Übung im Bauchtraining auf Zeit oder auf Wiederholungen machen.",
+      "instructions": "Leg dich auf den Rücken und streck die Arme über Kopf aus. Heb ein Bein gestreckt in Richtung Decke und heb gleichzeitig den Oberkörper mit gestreckten Armen an, bis er in einer V-Position mit dem Bein zusammenkommt. Senk Bein und Oberkörper zurück in die Ausgangsposition und behalte während der ganzen Bewegung die Kontrolle. Wiederhole die Übung auf der anderen Seite, um beide Beine gleichmäßig zu trainieren.",
+      "accessibility_modifications": null,
+      "source_hash": "4dc9f4ca751c3ac527cbd6c71190890339ee83fe2c18a5702db50cc0cbe6fd31",
+      "second_pass": true
+    },
+    {
+      "key": "Smith Machine V-Up",
+      "name": "V-Up an der Multipresse",
+      "description": "Der V-Up an der Multipresse ist eine Bauchübung mit Gewicht. Du liegst unter der Multipresse und hältst die Stange mit gestreckten Armen. Dann drückst du die Stange nach oben und hebst gleichzeitig Beine und Oberkörper in eine V-Position. Durch die geführte Stange musst du weniger ausbalancieren als mit freien Gewichten und kannst dich bei mittleren bis hohen Wiederholungszahlen auf die kontrollierte Anspannung des Rumpfs konzentrieren.",
+      "instructions": "Leg dich auf eine Flachbank unter die Multipresse, die Stange ist über der Brust. Greif die Stange mit gestreckten Armen und heb die Schultern von der Bank ab. Drück die Stange nach oben und heb dabei Beine und Oberkörper in eine V-Position. Spann die Rumpfmuskeln an. Senk den Körper kontrolliert zurück in die Ausgangsposition.",
+      "accessibility_modifications": null,
+      "source_hash": "df85594e63f9338e32a856567a009c78e9ecde844a73e0b28aeee22f141ffd23",
+      "second_pass": true
+    },
+    {
+      "key": "MetaBurn V-Up",
+      "name": "MetaBurn V-Up",
+      "description": "Leg dich auf den Rücken, die Beine ausgestreckt und die Arme über Kopf. Spann den Rumpf an, heb dann Beine und Oberkörper gleichzeitig an und streck die Hände in Richtung Füße, sodass dein Körper ein V bildet. Senk dich kontrolliert zurück in die Ausgangsposition und halte die Spannung im Bauch die ganze Zeit.",
+      "instructions": "Leg dich auf den Rücken, die Beine ausgestreckt und die Arme über Kopf. Spann den Rumpf an, um dich auf die Bewegung vorzubereiten. Heb Beine und Oberkörper gleichzeitig an und streck die Hände in Richtung Füße, sodass dein Körper ein V bildet. Senk dich zurück in die Ausgangsposition, kontrollier die Bewegung und halte die Spannung im Bauch die ganze Zeit.",
+      "accessibility_modifications": null,
+      "source_hash": "013ffd70bb255a54e9b78967e21c8063d90ee223b67ae5a5b1039edcec9640cc",
+      "second_pass": true
+    },
+    {
+      "key": "MetaBurn Sit-Up To V-Up",
+      "name": "MetaBurn Sit-up zum V-Up",
+      "description": "Beginn auf dem Rücken, die Beine ausgestreckt und die Arme über Kopf. Mach einen vollständigen Sit-up, bring dabei den Oberkörper nach oben und zieh die Knie zur Brust. Streck am höchsten Punkt des Sit-ups die Beine aus und streck die Hände in Richtung Zehen, sodass dein Körper ein V bildet. Der Rumpf bleibt die ganze Zeit angespannt. Führ die Bewegung kontrolliert in umgekehrter Reihenfolge aus, bis du wieder in der Ausgangsposition bist, und wiederhole die Übung.",
+      "instructions": "Leg dich auf den Rücken, die Beine ausgestreckt und die Arme über Kopf. Mach einen vollständigen Sit-up, bring dabei den Oberkörper nach oben und zieh die Knie zur Brust. Streck am höchsten Punkt die Beine aus und streck die Hände in Richtung Zehen, sodass dein Körper ein V bildet. Führ die Bewegung kontrolliert in umgekehrter Reihenfolge aus, bis du wieder in der Ausgangsposition bist.",
+      "accessibility_modifications": null,
+      "source_hash": "1f281f8150801d50d1986ae0154b118ee7f26bc6af5b85c425f5e5182f973d7d",
+      "second_pass": true
+    },
+    {
+      "key": "Rotator Cuff Warm-Up",
+      "name": "Aufwärmen der Rotatorenmanschette",
+      "description": "Das Aufwärmen der Rotatorenmanschette ist eine Außenrotation der Schulter mit einer leichten Kurzhantel. Die Übung bereitet das Schultergelenk auf Sport oder Training vor und unterstützt die Reha. Üblich sind mittlere bis hohe Wiederholungszahlen (8–12+ pro Satz) in kontrolliertem Tempo, mit Fokus auf eine flüssige, schmerzfreie Bewegung.",
+      "instructions": "Halte in jeder Hand eine leichte Kurzhantel, die Arme hängen neben dem Körper und die Handflächen zeigen zu den Oberschenkeln. Beug die Ellenbogen auf 90 Grad und dreh die Hände nach außen, die Oberarme bleiben ruhig. Achte auf eine flüssige Bewegung ohne Schmerzen oder Beschwerden und dreh die Hände kontrolliert zurück in die Ausgangsposition. Mach 8–12 Wiederholungen in gleichmäßigem Tempo.",
+      "accessibility_modifications": null,
+      "source_hash": "f72b4276c755638dd581f8d706efcabc62eece30595b7520b1823840e03221f1",
+      "second_pass": true
+    },
+    {
+      "key": "Butt-Ups",
+      "name": "Gesäßheben mit senkrechten Beinen",
+      "description": "Leg dich auf den Rücken, die Beine gerade zur Decke gestreckt und die Arme neben dem Körper. Spann die Bauchmuskeln an und heb die Hüfte vom Boden ab. Drück dabei die Füße gerade nach oben, sodass sich der untere Rücken leicht vom Boden löst. Halte oben kurz an und senk die Hüfte dann kontrolliert ab, ohne mit den Beinen Schwung zu holen. Mach die gewünschte Anzahl an Wiederholungen und halte die Bauchmuskeln die ganze Zeit unter Spannung.",
+      "instructions": "Leg dich auf den Rücken, die Beine gerade nach oben gestreckt und die Arme neben dem Körper. Spann die Bauchmuskeln an, heb die Hüfte vom Boden ab und drück dabei die Füße gerade nach oben. Halte oben kurz an und senk die Hüfte dann kontrolliert wieder ab. Halte die Bauchmuskeln während der ganzen Bewegung unter Spannung.",
+      "accessibility_modifications": null,
+      "source_hash": "d6651cb7bfdc033029ca3b6805960e2190c184d8bc0e240ac06d05f8a0d15141",
+      "second_pass": true
+    },
+    {
+      "key": "Pull-Ups",
+      "name": "Klimmzüge",
+      "description": "Der Klimmzug ist eine Mehrgelenksübung mit dem eigenen Körpergewicht, die Kraft und Muskeln in oberem Rücken, Latissimus, Bizeps und Rumpf aufbaut. Oft dient die Übung als Test für die Kraft im Verhältnis zum Körpergewicht.",
+      "instructions": "Häng dich an eine Klimmzugstange, die Hände greifen schulterbreit. Spann den Rumpf an, zieh dich hoch, spann dabei den Latissimus an und zieh die Brust zur Stange. Achte auf langsame, kontrollierte Bewegungen, ohne Schwung und ohne ruckartige Bewegungen. Lass dich zurück in die Ausgangsposition ab, bis die Arme ganz gestreckt sind.",
+      "accessibility_modifications": null,
+      "source_hash": "a3819e3be7019dd7133eaaf6a51fdcb9d556fc0da28a00b38a2c6fce7f406b1a",
+      "second_pass": true
+    },
+    {
+      "key": "Roman Chair Side Ups",
+      "name": "Seitliches Rumpfheben am Römischen Stuhl",
+      "description": "Leg dich seitlich auf einen Römischen Stuhl oder eine Hyperextension-Bank, die Hüfte liegt auf und der Oberkörper hängt seitlich über. Verschränk die Arme vor der Brust oder leg die Hände leicht hinter den Kopf. Senk den Oberkörper kontrolliert seitlich in Richtung Boden und spann dann die schrägen Bauchmuskeln an, um ihn zurück in die Ausgangsposition zu heben. Mach deine Wiederholungen und wechsle dann die Seite.",
+      "instructions": "Leg dich seitlich auf einen Römischen Stuhl, die Hüfte liegt auf und der Oberkörper hängt über. Verschränk die Arme vor der Brust oder leg die Hände leicht hinter den Kopf. Senk den Oberkörper kontrolliert seitlich in Richtung Boden und spann dann die schrägen Bauchmuskeln an, um ihn wieder anzuheben. Wechsle die Seite, wenn du die gewünschte Anzahl an Wiederholungen geschafft hast.",
+      "accessibility_modifications": null,
+      "source_hash": "feeb653f374f34ef6dfec7a3c96daaaa5fafe3d2f538fd5a26cdbdb84a5f3191",
+      "second_pass": true
+    },
+    {
+      "key": "Stomach Vacuum",
+      "name": "Stomach Vacuum",
+      "description": "Eine kontrollierte Übung für Atmung und Rumpfspannung, bei der du vollständig ausatmest und den Bauchnabel in Richtung Wirbelsäule ziehst, um die tiefe Bauchmuskulatur zu aktivieren. Du hältst die Spannung und atmest dabei normal weiter.",
+      "instructions": "Stell oder setz dich mit guter Haltung hin. Atme vollständig aus, bis die Lunge leer ist, und zieh dann den Bauchnabel in Richtung Wirbelsäule. Halte die Spannung ein paar Sekunden und atme dabei normal weiter. Lös die Spannung langsam und geh zurück in die Ausgangsposition.",
+      "accessibility_modifications": null,
+      "source_hash": "a61749d11f77d9ff27968be307a9691c1b7d275cf14ab02ce4c0aafd396a2f38",
+      "second_pass": true
+    }
+  ]
+}

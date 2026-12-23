@@ -1,0 +1,322 @@
+{
+  "batch": "056",
+  "notes": [
+    {
+      "en": "Windmill",
+      "note": "Kept in English for the kettlebell exercise and the bodyweight \"Windmills\"; \"Windmühle\" also exists."
+    },
+    {
+      "en": "Wiper",
+      "note": "\"Scheibenwischer\", the usual German name for windshield wipers."
+    },
+    {
+      "en": "Duck Walk",
+      "note": "\"Entengang\", the everyday German name."
+    },
+    {
+      "en": "Band Walk",
+      "note": "\"Vorwärtsgehen / Seitwärtsgehen mit Band\"; \"Lateral Band Walk\" is also heard."
+    },
+    {
+      "en": "Crab / Monster / Plank / Wall / Yoke Walk, Conan's Wheel",
+      "note": "Kept in English as German gyms say them; the yoke itself is \"Joch (Yoke)\" in the text."
+    },
+    {
+      "en": "Crab Walk",
+      "note": "The English moves hand and foot forward but calls it sideways; translated as written."
+    },
+    {
+      "en": "Lateral Band Walk",
+      "note": "\"around your lower legs, just above the ankles or knees\" doesn't fit for the knees; translated as written."
+    },
+    {
+      "en": "Boss Everline Backward Lunge Walk",
+      "note": "The English brings the back leg forward while walking backward; translated as written."
+    },
+    {
+      "en": "Bent Over Shoulder Y",
+      "note": "Tagged bodyweight, but the instructions use light dumbbells; translated as written."
+    }
+  ],
+  "rows": [
+    {
+      "key": "Lower Back Stretch - Yates Variation",
+      "name": "Dehnung des unteren Rückens – Yates-Variante",
+      "description": "Eine Dehnung über Kreuz in Rückenlage, bei der du die Beine von Seite zu Seite drehst, um den unteren Rücken, die Hüfte und den Oberkörper zu mobilisieren. Häufig wird die Übung im dynamischen Aufwärmen oder als allgemeines Mobility-Training für die Wirbelsäule und die umliegenden Muskeln eingesetzt.",
+      "instructions": "Leg dich auf den Rücken, die Arme über Kopf ausgestreckt und die Beine gestreckt. Leg ein Bein über das andere, beide bleiben gestreckt, und dreh den unteren Rücken und die Hüfte sanft zu einer Seite. Halte die Position kurz, dreh dich dann langsam zur anderen Seite und wiederhole die Bewegung kontrolliert und sanft. Halte den Oberkörper locker und konzentrier dich darauf, den unteren Rücken und die Hüfte zu mobilisieren.",
+      "accessibility_modifications": null,
+      "source_hash": "f181a751ab848d9daaa4ce5b071898220fbb772d187cf50a65c0d9fed8fee920",
+      "second_pass": true
+    },
+    {
+      "key": "Forward Band Walk",
+      "name": "Vorwärtsgehen mit Band",
+      "description": "Leg ein Widerstandsband um die unteren Oberschenkel oder die Knöchel, stell dich hüftbreit hin und beug die Knie leicht, sodass du in der sportlichen Grundstellung stehst. Halte das Band ständig unter Spannung und geh Schritt für Schritt nach vorn. Die Knie bleiben dabei über den Zehen und fallen nicht nach innen. Geh weiter nach vorn, bis du die gewünschte Strecke oder Schrittzahl erreicht hast, der Rumpf bleibt angespannt und die Brust aufrecht.",
+      "instructions": "Stell dich hüftbreit hin, die Knie sind leicht gebeugt. Leg ein Widerstandsband um die unteren Oberschenkel oder die Knöchel und halte es ständig unter Spannung. Geh Schritt für Schritt nach vorn, die Knie bleiben über den Zehen und der Rumpf angespannt. Halte die Brust aufrecht, achte auf eine gute Haltung und geh die gewünschte Strecke nach vorn.",
+      "accessibility_modifications": null,
+      "source_hash": "c30ade1f608d05482fa0c8a1b33d243da57fa469f5d7fff72ad0c14ad1b49815",
+      "second_pass": true
+    },
+    {
+      "key": "Lateral Band Walk",
+      "name": "Seitwärtsgehen mit Band",
+      "description": "Leg ein Widerstandsband um die Unterschenkel, knapp über den Knöcheln oder Knien. Beug die Knie leicht, schieb die Hüfte nach hinten und mach einen Schritt zur Seite, das Band bleibt ständig unter Spannung. Halte den Rumpf angespannt und lass die Knie nicht nach innen fallen, während du kontrollierte Seitschritte in beide Richtungen machst.",
+      "instructions": "Leg ein Widerstandsband um die Unterschenkel, knapp über den Knöcheln oder Knien. Stell dich mit leicht gebeugten Knien hin, schieb die Hüfte nach hinten und halte den Rumpf angespannt. Mach einen Schritt zur Seite, das Band bleibt ständig unter Spannung, und zieh dann das andere Bein nach, ohne dass die Knie nach innen fallen. Wiederhole die Übung in beide Richtungen und mach kontrollierte Schritte, um Beine und Gesäß zu trainieren.",
+      "accessibility_modifications": null,
+      "source_hash": "ba2bf3c91d8aea42cbf6b27b5529fe6270fcc9e55fedad2600fb248383a11301",
+      "second_pass": true
+    },
+    {
+      "key": "Crab Walk",
+      "name": "Crab Walk",
+      "description": "Der Crab Walk ist eine Koordinationsübung für den ganzen Körper mit dem eigenen Körpergewicht. Du bewegst dich im umgekehrten Vierfüßlerstand auf Händen und Füßen. Das fordert Rumpf, Schultern und Hüfte und bringt den Puls nach oben. Die Übung eignet sich gut zum Aufwärmen oder für Konditionszirkel.",
+      "instructions": "Beginn im umgekehrten Vierfüßlerstand, Hände und Füße sind auf dem Boden. Heb die Hüfte an, die Knie bleiben leicht gebeugt und der Rücken gerade. Setz die rechte Hand und den linken Fuß nach vorn, dann die linke Hand und den rechten Fuß, wie eine Krabbe, die sich seitwärts bewegt. Setz Hände und Füße weiter im Wechsel, um dich seitwärts zu bewegen, der Rumpf bleibt angespannt und der Körper stabil.",
+      "accessibility_modifications": null,
+      "source_hash": "847a7ff0e5e3ce3b7a456f57094dc4cafefaffe85f72fd1a868ee0ce5eeb5d57",
+      "second_pass": true
+    },
+    {
+      "key": "Single-Leg Deadlift Walk",
+      "name": "Kreuzheben einbeinig im Gehen",
+      "description": "Eine dynamische Variante des einbeinigen Kreuzhebens: Du beugst dich auf einem Bein aus der Hüfte vor, greifst in Richtung Boden und gehst dann mit einem Schritt nach vorn in die nächste Wiederholung. So wechselst du beim Gehen die Beine. Die Übung trainiert Beinbeuger und Gesäß und fordert Gleichgewicht und Hüftstabilität.",
+      "instructions": "Stell dich auf ein Bein, der andere Fuß ist angehoben. Beug dich aus der Hüfte vor und greif mit den Händen in Richtung Boden, der Rücken bleibt gerade und der Rumpf angespannt. Mach mit dem angehobenen Fuß einen Schritt nach vorn, wiederhole die Übung auf dem anderen Bein und wechsle so beim Gehen die Beine. Beweg dich langsam und kontrolliert, um im Gleichgewicht und stabil zu bleiben.",
+      "accessibility_modifications": null,
+      "source_hash": "34e4a5b964e00c3055fc9227d76447a098ecd7598455d124cf16aaeeaab26c7c",
+      "second_pass": true
+    },
+    {
+      "key": "Medicine Ball Duck Walk",
+      "name": "Entengang mit Medizinball",
+      "description": "Der Entengang mit Medizinball ist eine dynamische Übung für den Unterkörper. Du gehst in einer tiefen Kniebeuge und hältst dabei einen Medizinball. Das fordert Beine und Gesäß und bringt den Puls nach oben.",
+      "instructions": "Halte einen Medizinball mit beiden Händen auf Brusthöhe. Senk dich in die Kniebeuge, der Rücken ist gerade und die Knie bleiben hinter den Zehen. Geh in kleinen Schritten nach vorn, bleib dabei in der Kniebeuge und spann Beine und Gesäß an. Halte den Medizinball ruhig und kontrollier deine Bewegungen, um im Gleichgewicht zu bleiben.",
+      "accessibility_modifications": null,
+      "source_hash": "b5add25bd9bf37bb4525364a3b12b5ec6165bb3e4e8aff99e1151c92f9df4732",
+      "second_pass": true
+    },
+    {
+      "key": "Boss Everline Backward Lunge Walk",
+      "name": "Boss Everline Ausfallschritt rückwärts im Gehen",
+      "description": "Mach einen Schritt nach hinten in den Ausfallschritt und senk dich, bis beide Knie etwa 90 Grad gebeugt sind. Drück dich dann über die vordere Ferse ab und führ das hintere Bein nach vorn in den nächsten Ausfallschritt rückwärts. Geh so mit kontrollierten Ausfallschritten im Wechsel weiter rückwärts, der Oberkörper bleibt aufrecht und der Rumpf angespannt.",
+      "instructions": "Stell dich mit geschlossenen Füßen hin und spann den Rumpf an. Mach mit einem Fuß einen Schritt nach hinten in den Ausfallschritt und senk dich, bis beide Knie 90 Grad gebeugt sind. Drück dich über die vordere Ferse ab und führ das hintere Bein nach vorn in den nächsten Ausfallschritt, wechsle dabei die Beine und geh rückwärts. Halte während der ganzen Übung den Oberkörper aufrecht und den Rumpf angespannt.",
+      "accessibility_modifications": null,
+      "source_hash": "a8638580fe387c19bd8aab40e2818920a2f2e44719e66f7e4f8671c2be61f4c9",
+      "second_pass": true
+    },
+    {
+      "key": "Monster Walk",
+      "name": "Monster Walk",
+      "description": "Eine Übung mit Seitschritten in der Teilkniebeuge. Die Übung kräftigt Hüftabduktoren und Gesäß und verbessert die Hüftstabilität.",
+      "instructions": "Stell dich schulterbreit in eine Teilkniebeuge. Mach einen großen Schritt zur Seite, der Rücken bleibt gerade und die Knie gebeugt. Zieh den anderen Fuß nach und bleib dabei in der Kniebeuge. Wiederhole die Bewegung zur anderen Seite und mach die Schritte weiter im Wechsel.",
+      "accessibility_modifications": null,
+      "source_hash": "f65995ef74a76906233181c78d7fd7e67b5800066aa034ad20d4d247f6cd6db4",
+      "second_pass": true
+    },
+    {
+      "key": "HM Monster Walk",
+      "name": "HM Monster Walk",
+      "description": "Eine Gehübung zur Seite und in die Diagonale mit einem Widerstandsband um die Beine. Die Übung kräftigt Gesäß und Hüfte und verbessert die Hüftstabilität.",
+      "instructions": "Stell dich schulterbreit hin, das Widerstandsband liegt knapp über den Knien um die Beine. Halte das Band bei Bedarf mit den Händen fest, damit es gespannt bleibt. Geh in kleinen Schritten zur Seite, die Knie bleiben leicht gebeugt und das Band unter Spannung. Mach auch diagonale Schritte und geh weiter in verschiedene Richtungen, um Gesäß und Hüfte zu trainieren.",
+      "accessibility_modifications": null,
+      "source_hash": "6d79906a3fa543fbdc613a0001e40dc2adcfc8567e842457ccde00e9d7b368fe",
+      "second_pass": true
+    },
+    {
+      "key": "Plank Walk",
+      "name": "Plank Walk",
+      "description": "Geh aus dem hohen Plank mit Händen und Füßen mehrere Schritte zu einer Seite, der Körper bleibt vom Kopf bis zu den Fersen in einer geraden Linie. Wechsle dann die Richtung. Halte die ganze Zeit den Rumpf angespannt und die Hüfte auf einer Höhe, um die Stabilität im Bauch und die Kontrolle in den Schultern zu fordern.",
+      "instructions": "Beginn im hohen Plank, die Hände sind unter den Schultern und die Zehen auf dem Boden. Spann den Rumpf an, halte die Hüfte auf einer Höhe und den Körper vom Kopf bis zu den Fersen in einer geraden Linie. Geh mit Händen und Füßen mehrere Schritte zu einer Seite, der Körper bleibt stabil. Wechsle die Richtung und geh zurück in die Ausgangsposition.",
+      "accessibility_modifications": null,
+      "source_hash": "6a5f9ce769b74648abfaf8a603ea2cc6d660cf48bf53efef09d0738ee04381d1",
+      "second_pass": true
+    },
+    {
+      "key": "Dumbbell Farmer's Walk",
+      "name": "Farmer's Walk mit Kurzhanteln",
+      "description": "Beim Farmer's Walk mit Kurzhanteln gehst du und hältst dabei schwere Kurzhanteln seitlich am Körper. Das baut Griffkraft, Rumpfstabilität und Kondition für den ganzen Körper auf. Oft wird die Übung als Finisher, in Zirkeln zum Fettabbau oder als Zusatzübung zu schweren Übungen wie dem Kreuzheben eingesetzt.",
+      "instructions": null,
+      "accessibility_modifications": null,
+      "source_hash": "75473513e4d32c791d16923630cc1fa67e305672a47596b62a44acdbd26e466f",
+      "second_pass": true
+    },
+    {
+      "key": "Partner Farmer's Walk",
+      "name": "Partner-Farmer's-Walk",
+      "description": "Beim Partner-Farmer's-Walk gehen zwei Partner im Wechsel eine festgelegte Strecke oder Zeit und halten dabei schwere Kurzhanteln oder andere Gewichte seitlich am Körper. Ein Partner geht mit den Gewichten und übergibt sie dann an den anderen, der die gleiche Strecke oder Zeit geht.",
+      "instructions": null,
+      "accessibility_modifications": null,
+      "source_hash": "90a47be4408bfd9c113e841e9fb6e25e35d9229f28d504079318417cb61d4e9e",
+      "second_pass": true
+    },
+    {
+      "key": "Wall Walk",
+      "name": "Wall Walk",
+      "description": "Beginn in der Liegestützposition mit den Füßen an einer Wand. Geh mit den Händen rückwärts in Richtung Wand, während die Füße an der Wand nach oben gehen, bis du fast im Handstand bist. Geh dann auf demselben Weg zurück in die Liegestützposition. Diese fortgeschrittene Übung mit dem eigenen Körpergewicht fordert den ganzen Körper, besonders Schultern und Rumpf.",
+      "instructions": "Beginn in der Liegestützposition mit den Füßen an einer Wand. Geh mit den Händen rückwärts in Richtung Wand, während die Füße nach oben gehen, der Körper bleibt gerade. Geh weiter, bis du fast im Handstand bist, und dann langsam auf demselben Weg zurück in die Liegestützposition. Halte den Rumpf angespannt und kontrollier die ganze Bewegung.",
+      "accessibility_modifications": null,
+      "source_hash": "031a521cd911f65df19ca1762815564de862f8f161971ec0842e0a84a858dc02",
+      "second_pass": true
+    },
+    {
+      "key": "Yoke Walk",
+      "name": "Yoke Walk",
+      "description": "Geh nach vorn und trag dabei ein schweres Joch (Yoke) auf dem oberen Rücken und den Schultern. Der Oberkörper bleibt aufrecht, der Rumpf angespannt, und die Schritte sind gleichmäßig und kontrolliert.",
+      "instructions": "Stell dich schulterbreit unter das Joch. Leg das Joch auf den oberen Rücken und die Schultern und greif die Griffe, falls es welche gibt. Geh mit gleichmäßigen, kontrollierten Schritten nach vorn, der Oberkörper bleibt aufrecht und der Rumpf angespannt. Halte die Schultern unten und die Brust aufrecht und mach kleine Schritte, um im Gleichgewicht zu bleiben.",
+      "accessibility_modifications": null,
+      "source_hash": "45071b3d2b7f8168832a2be411cb8b4a3b9e7ee6593b8a9b4d4584403c3d2cb8",
+      "second_pass": true
+    },
+    {
+      "key": "Trail Running/Walking",
+      "name": "Laufen oder Gehen auf Trails",
+      "description": "Laufen oder zügiges Gehen im Freien auf Naturwegen. Wechselndes Gelände und Höhenunterschiede stehen im Mittelpunkt, um Ausdauer und Kraft im Unterkörper aufzubauen.",
+      "instructions": "Starte am Anfang eines Trails, mit festen Schuhen und bequemer Kleidung. Beginn mit zügigem Gehen oder lockerem Joggen und pass das Tempo an Gelände und Höhenunterschiede an. Setz die Füße auf unebenem Boden bewusst auf und achte auf dein Gleichgewicht. Halte dich aufrecht und spann die Rumpfmuskeln an. Trink genug und hör auf deinen Körper. Werd langsamer oder halte an, wenn es nötig ist, um Verletzungen zu vermeiden.",
+      "accessibility_modifications": null,
+      "source_hash": "b862d682a4d93ed99f84257df56d88914a5dd52ea9321ff857d12250bbfba907",
+      "second_pass": true
+    },
+    {
+      "key": "Treadmill Walking",
+      "name": "Gehen auf dem Laufband",
+      "description": "Gehen auf dem Laufband ist eine Ausdauerübung, bei der du Tempo und Steigung anpassen kannst, um die Intensität zu steuern. Viele Geräte haben Pulsmessung und Timer, mit denen du Anstrengung und Fortschritt über die Zeit verfolgen kannst.",
+      "instructions": "Stell dich schulterbreit auf das Laufband. Halte dich bei Bedarf fürs Gleichgewicht an den Handläufen fest und stell das gewünschte Tempo und die Steigung ein. Geh in angenehmem Tempo los, bleib aufrecht und spann den Rumpf an. Behalte deinen Puls im Blick und pass die Intensität bei Bedarf an, damit das Training sicher und fordernd bleibt.",
+      "accessibility_modifications": null,
+      "source_hash": "f3c5eb9c09e06237c666269d5d0218b63f73934bb0ed4b0a67daa009e9bd5b36",
+      "second_pass": true
+    },
+    {
+      "key": "Calf Stretch Elbows Against Wall",
+      "name": "Wadendehnung mit den Ellenbogen an der Wand",
+      "description": "Stell dich mit dem Gesicht zu einer Wand und stütz die Ellenbogen auf Schulterhöhe daran ab. Setz einen Fuß nach hinten. Das hintere Bein bleibt gestreckt und die Ferse drückt in Richtung Boden, während sich das vordere Knie leicht beugt. Schieb die Hüfte in Richtung Wand, bis du eine Dehnung in der Wade des hinteren Beins spürst. Halte die Position für die gewünschte Zeit und wechsle dann die Seite.",
+      "instructions": "Stell dich mit dem Gesicht zu einer Wand, die Ellenbogen sind auf Schulterhöhe an der Wand. Setz einen Fuß nach hinten, das hintere Bein bleibt gestreckt und die Ferse am Boden. Schieb die Hüfte in Richtung Wand, bis du eine Dehnung in der Wade spürst, und halte die Position für die gewünschte Zeit. Wechsle die Seite, um die andere Wade zu dehnen.",
+      "accessibility_modifications": null,
+      "source_hash": "1e094a0b5614cb9a36bdf412bccea14a9130620a02333ecb0509e4fbebf8e0d9",
+      "second_pass": true
+    },
+    {
+      "key": "HM T-Spine Stretch on Wall",
+      "name": "HM Brustwirbelsäulendehnung an der Wand",
+      "description": "Stell dich hüftbreit mit dem Gesicht zu einer Wand, die Arme sind ausgestreckt und die Hände etwa auf Brusthöhe an der Wand. Schieb die Hüfte nach hinten und senk die Brust in Richtung Boden, die Arme bleiben gestreckt. Oberer und mittlerer Rücken (Brustwirbelsäule) strecken sich dabei sanft. Halte die Dehnung, atme tief und geh dann langsam zurück in die Ausgangsposition.",
+      "instructions": "Stell dich hüftbreit mit dem Gesicht zu einer Wand, die Hände sind auf Brusthöhe an der Wand. Schieb die Hüfte nach hinten und senk die Brust in Richtung Boden, die Arme bleiben gestreckt. Oberer und mittlerer Rücken strecken sich dabei sanft. Halte die Dehnung und atme tief. Geh langsam zurück in die Ausgangsposition.",
+      "accessibility_modifications": null,
+      "source_hash": "9ca144bc5ee5fd88afd486db78487aaa07891b6de4d7a131bb93504fd26775f3",
+      "second_pass": true
+    },
+    {
+      "key": "Conan's Wheel",
+      "name": "Conan's Wheel",
+      "description": "Geh im Kreis und halte dabei ein schweres Gerät auf Brusthöhe vor dem Körper. Der Oberkörper bleibt aufrecht und der Rumpf angespannt, um Kraft und Ausdauer im Unterkörper aufzubauen.",
+      "instructions": null,
+      "accessibility_modifications": null,
+      "source_hash": "5ce13ec5b9cdfcb384ba4145cfcea31cdea36b5a5dfcfcc59bb118c55789401f",
+      "second_pass": true
+    },
+    {
+      "key": "Kettlebell Windmill",
+      "name": "Kettlebell-Windmill",
+      "description": "Der Kettlebell-Windmill ist eine dynamische Übung mit einer Kettlebell, die den Rumpf trainiert und Beweglichkeit und Stabilität in Schultern und Hüfte fordert. Du stehst und hältst die Kettlebell mit durchgestrecktem Arm über Kopf. Dann beugst du dich aus der Hüfte vor und drehst dich dabei, um den Oberkörper in Richtung Boden zu senken, und kommst kontrolliert zurück in den Stand. Am besten eignet sich die Übung für funktionelles Kraft- und Mobility-Training, weniger für stark ermüdendes Konditionstraining.",
+      "instructions": "Stell dich schulterbreit hin und halte eine Kettlebell mit durchgestrecktem Arm über Kopf. Beug dich aus der Hüfte vor und dreh den Oberkörper, um ihn in Richtung Boden zu senken, die Kettlebell bleibt über Kopf. Halte den Rumpf angespannt und kontrollier die Bewegung, während du dich senkst und wieder aufrichtest. Geh zurück in die Ausgangsposition und bleib während der ganzen Übung stabil und im Gleichgewicht.",
+      "accessibility_modifications": null,
+      "source_hash": "77d5de484764b124e16ac5ce0d301bfef73467bd273a8e827d0a6c6c9a8cf737",
+      "second_pass": true
+    },
+    {
+      "key": "Advanced Kettlebell Windmill",
+      "name": "Kettlebell-Windmill für Fortgeschrittene",
+      "description": "Eine Variante des Kettlebell-Windmills, die Rumpf und Schultern trainiert. Du hältst eine Kettlebell über Kopf, beugst dich aus der Hüfte vor und drehst den Oberkörper, um die andere Hand in Richtung Boden zu senken. Die Übung betont die schrägen Bauchmuskeln und die Schulterstabilität.",
+      "instructions": "Halte eine Kettlebell mit einer Hand über Kopf und steh aufrecht, die Füße schulterbreit. Beug dich aus der Hüfte vor, die Kettlebell bleibt über Kopf, und dreh den Oberkörper, um die andere Hand in Richtung Boden zu senken. Halte den Rumpf angespannt und beweg dich kontrolliert, nicht ruckartig. Geh zurück in die Ausgangsposition und spann dabei Rumpf und Schultern an, um stabil zu bleiben.",
+      "accessibility_modifications": null,
+      "source_hash": "0b86101b02532cb612dd4e424e0d9b4777f26a9c7abc4f469240464195dbcb38",
+      "second_pass": true
+    },
+    {
+      "key": "Double-Kettlebell Windmill",
+      "name": "Windmill mit zwei Kettlebells",
+      "description": "Der Windmill mit zwei Kettlebells ist eine fortgeschrittene Übung für Rumpf- und Schulterstabilität. Du hältst eine Kettlebell über Kopf und die andere unter dem Oberkörper, während du dich aus der Hüfte vorbeugst. Im Mittelpunkt stehen kontrollierte Rotation, Schulterstabilität und Hüftbeweglichkeit, nicht Tempo oder Kondition. Mach die Übung am besten konzentriert und ohne Ermüdung.",
+      "instructions": "Halte in jeder Hand eine Kettlebell, ein Arm ist über Kopf gestreckt und der andere nach unten in Richtung Boden. Beug dich aus der Hüfte vor, der Rücken bleibt gerade und der Rumpf angespannt. Dreh den Oberkörper mit gestreckten Armen erst zur einen und dann zur anderen Seite und achte auf Stabilität und eine kontrollierte Bewegung. Schau die ganze Zeit zur Kettlebell über Kopf und beweg dich langsam, um das Gleichgewicht und die Kontrolle zu behalten.",
+      "accessibility_modifications": null,
+      "source_hash": "40fc5802799803f1b2c9e7ac9ca43b6b20860ac7c2a538b4bda18152c01de83e",
+      "second_pass": true
+    },
+    {
+      "key": "Single-Kettlebell Windmill",
+      "name": "Windmill mit einer Kettlebell",
+      "description": "Der Windmill mit einer Kettlebell ist eine dynamische Kraftübung, die den Rumpf trainiert und Stabilität und Beweglichkeit in Schultern und Hüfte fordert. Du stehst und hältst die Kettlebell mit durchgestrecktem Arm über Kopf. Dann beugst du dich aus der Hüfte vor und drehst dich dabei, um den Oberkörper in Richtung Boden zu senken, und kommst kontrolliert zurück in den Stand. Am besten eignet sich die Übung für funktionelles Rumpf- und Schultertraining, weniger für stark ermüdendes Konditionstraining.",
+      "instructions": "Stell dich schulterbreit hin und halte eine Kettlebell mit einem Arm über Kopf. Beug dich aus der Hüfte vor, dreh den Oberkörper und senk ihn in Richtung Boden, der Arm mit der Kettlebell bleibt durchgestreckt. Halte den Rumpf angespannt und kontrollier die Bewegung, während du dich senkst und wieder aufrichtest. Geh zurück in die Ausgangsposition, spann dabei den Rumpf an und halte die Schulter stabil.",
+      "accessibility_modifications": null,
+      "source_hash": "723e35b8badf47a635973ddafcf5554c36ee84a48accf26c909bba312bed1f69",
+      "second_pass": true
+    },
+    {
+      "key": "Windmills",
+      "name": "Windmills",
+      "description": "Stell dich breitbeinig hin und streck die Arme auf Schulterhöhe zu den Seiten aus. Beug dich dann aus der Hüfte vor und dreh den Oberkörper, um mit einer Hand zum gegenüberliegenden Fuß zu greifen. Der andere Arm bleibt senkrecht darüber. Wechsle die Seiten, um Hüfte, Beinbeuger und Oberkörper zu dehnen.",
+      "instructions": "Stell dich breitbeinig hin und streck die Arme auf Schulterhöhe zu den Seiten aus. Beug dich aus der Hüfte vor und dreh den Oberkörper, um mit einer Hand zum gegenüberliegenden Fuß zu greifen. Halte den anderen Arm senkrecht darüber und wechsle dann die Seite, um Hüfte, Beinbeuger und Oberkörper zu dehnen. Wiederhole die Übung auf beiden Seiten und bleib während der ganzen Bewegung kontrolliert und im Gleichgewicht.",
+      "accessibility_modifications": null,
+      "source_hash": "08bbe5a4c9c93ec917e625c21848d85ee24b627e0b722b5096dd464c6a621302",
+      "second_pass": true
+    },
+    {
+      "key": "MetaBurn Plank Wiper",
+      "name": "MetaBurn Scheibenwischer im Plank",
+      "description": "Beginn im hohen Plank, die Hände sind unter den Schultern und der Körper bildet vom Kopf bis zu den Fersen eine gerade Linie. Halte den Rumpf angespannt und die Hüfte auf einer Höhe. Setz die Füße dabei mit Schritten oder leichten Sprüngen auseinander und wieder zusammen, in einer kontrollierten Bewegung zu den Seiten wie ein „Scheibenwischer“. Halte die Wirbelsäule neutral und lass die Hüfte weder durchhängen noch nach oben wandern, während du für die gewünschte Zeit oder Wiederholungszahl im Wechsel weitermachst.",
+      "instructions": "Beginn im hohen Plank, die Hände sind unter den Schultern und der Körper bildet eine gerade Linie. Halte den Rumpf angespannt, die Hüfte auf einer Höhe und die Wirbelsäule neutral. Setz die Füße in einer kontrollierten Bewegung zu den Seiten auseinander und wieder zusammen, mit Schritten oder leichten Sprüngen. Mach für die gewünschte Zeit oder Wiederholungszahl im Wechsel weiter und lass die Hüfte weder durchhängen noch nach oben wandern.",
+      "accessibility_modifications": null,
+      "source_hash": "75a41e376b4fcde2872fe1b2c68d718d77d8196ad9d2a553027424a6150305dd",
+      "second_pass": true
+    },
+    {
+      "key": "Hanging Windshield Wiper",
+      "name": "Scheibenwischer im Hang",
+      "description": "Der Scheibenwischer im Hang ist eine Rumpfübung für Fortgeschrittene. Du hängst an einer Stange und drehst die Beine von Seite zu Seite. Das fordert die geraden und schrägen Bauchmuskeln und die tiefe Rumpfmuskulatur und verlangt auch Latissimus, Bizeps und Griff viel Kraft ab.",
+      "instructions": "Häng dich im Obergriff an eine Stange und spann Latissimus und Rumpf an. Heb die Beine gestreckt vor dir an und dreh sie dann langsam und kontrolliert von Seite zu Seite. Halte den Oberkörper stabil und führ die Bewegung bewusst aus dem Rumpf aus. Senk die Beine zurück in die Ausgangsposition und wiederhole die Übung, der Griff an der Stange bleibt die ganze Zeit fest.",
+      "accessibility_modifications": null,
+      "source_hash": "5b141b785d4c3cead5818de09949b4496ee66f8af561682b586a4dae842e7de0",
+      "second_pass": true
+    },
+    {
+      "key": "Isometric Wipers",
+      "name": "Isometrische Scheibenwischer",
+      "description": "Eine Liegestütz-Variante für Fortgeschrittene mit weiter Handstellung, bei der du den Körper von Seite zu Seite verlagerst und dich abwechselnd zu jeder Hand senkst. Das belastet jeden Arm stärker als normale Liegestütze und sorgt für eine intensive Dehnung und Belastung der Brust.",
+      "instructions": "Beginn in der Liegestützposition mit weiter Handstellung, die Hände stehen weiter als schulterbreit. Senk den Körper zu einer Hand, die Ellenbogen bleiben nah am Körper, und verlagere dich dann zur anderen Seite. Wechsle weiter die Seiten, bleib kontrolliert und halte den Körper vom Kopf bis zu den Fersen in einer geraden Linie. Halte den Rumpf angespannt und lass die Hüfte während der ganzen Bewegung nicht durchhängen.",
+      "accessibility_modifications": null,
+      "source_hash": "8ec0de24ef7b6790585bf197ae2a251c12fb282f8e386cd9ab83873d79282c6f",
+      "second_pass": true
+    },
+    {
+      "key": "Holman Squat Thrust to Push-Up to Super Woman",
+      "name": "Holman Squat Thrust zum Liegestütz und Super Woman",
+      "description": "Geh aus dem Stand in die Hocke und setz die Hände auf den Boden. Spring oder geh dann mit den Füßen nach hinten in den hohen Plank. Mach einen Liegestütz, senk danach den Körper auf den Boden und heb einen Arm und das gegenüberliegende Bein gestreckt vom Boden ab und halte die Super-Woman-Position. Setz die Hände wieder unter die Schultern und drück dich zurück in den Plank. Spring oder geh mit den Füßen zurück in die Hocke und steh auf, um eine Wiederholung abzuschließen. Halte die ganze Zeit den Rumpf angespannt und das Tempo kontrolliert.",
+      "instructions": "Stell dich schulterbreit hin. Geh in die Hocke, setz die Hände auf den Boden und spring oder geh dann nach hinten in den hohen Plank. Mach einen Liegestütz, senk danach den Körper auf den Boden und streck einen Arm und das gegenüberliegende Bein in der Super-Woman-Position aus. Geh zurück in den Plank, spring oder geh mit den Füßen nach vorn und steh auf, um eine Wiederholung abzuschließen.",
+      "accessibility_modifications": null,
+      "source_hash": "5a42bbad61cb560eb2718653ef78dc95ffc5eb58491a9daddad896aa0fe545e2",
+      "second_pass": true
+    },
+    {
+      "key": "Line-Drill Foot Work",
+      "name": "Fußarbeit-Drill an der Linie",
+      "description": "Ein schneller Drill für die Fußarbeit über einer gedachten oder markierten Linie. Im Mittelpunkt stehen schnelle Schritte im Wechsel, um Rumpfstabilität, Koordination und Reaktivkraft im Unterkörper zu verbessern.",
+      "instructions": "Stell dich hüftbreit neben eine gedachte oder markierte Linie. Beginn mit je einem Fuß auf jeder Seite der Linie und setz die Füße dann in schnellen Schritten im Wechsel über die Linie. Halte die Knie leicht gebeugt und den Rumpf angespannt, um im Gleichgewicht und stabil zu bleiben. Mach für die gewünschte Dauer weiter und achte auf schnelle, kontrollierte Fußarbeit.",
+      "accessibility_modifications": null,
+      "source_hash": "2cc02f4eddf8cdeaabc172e2a9b6abb93870e18716cc2ae86277aa3bd865bb02",
+      "second_pass": true
+    },
+    {
+      "key": "Lying Rear Delt Y",
+      "name": "Y-Heben liegend für die hintere Schulter",
+      "description": "Leg dich mit dem Bauch auf eine Bank oder einen Gymnastikball, sodass die Brust aufliegt. Halte leichte Gewichte, die Arme hängen gerade nach unten. Heb die Arme mit nach oben zeigenden Daumen und leicht gebeugten Ellenbogen in einem Winkel von etwa 45 Grad zum Körper nach oben außen, bis sie oben ein Y bilden. Spann dabei die hintere Schulter und den unteren Trapezmuskel an. Senk die Arme kontrolliert und wiederhole die Übung. Achte auf eine flüssige, kontrollierte Bewegung statt auf ein hohes Gewicht.",
+      "instructions": "Leg dich mit dem Bauch auf eine Bank oder einen Gymnastikball, sodass die Brust aufliegt. Halte leichte Gewichte, die Arme hängen gerade nach unten. Heb die Arme in einem Winkel von 45 Grad nach oben außen, bis sie ein Y bilden, die Daumen zeigen nach oben und die Ellenbogen bleiben leicht gebeugt. Spann am höchsten Punkt die hintere Schulter und den unteren Trapezmuskel an. Senk die Arme kontrolliert zurück in die Ausgangsposition und wiederhole die Übung.",
+      "accessibility_modifications": null,
+      "source_hash": "e0a9488fd4aa15af64bcad50c539ed26971789500fbd16b576b36b53f1d91654",
+      "second_pass": true
+    },
+    {
+      "key": "Bent Over Shoulder Y",
+      "name": "Y-Heben vorgebeugt für die Schultern",
+      "description": "Das vorgebeugte Y-Heben trainiert die hintere Schulter. Du hebst die Arme so an, dass sie mit dem Oberkörper ein Y bilden. Die Übung betont die Rückseite der Schultern über einen kontrollierten Bewegungsumfang.",
+      "instructions": "Halte leichte Kurzhanteln mit gestreckten Armen. Beug dich aus der Hüfte vor, der Rücken bleibt gerade und der Rumpf angespannt. Heb die Arme in Y-Form an und führ die Kurzhanteln dabei zu den Seiten nach oben, bis sie in einem Winkel von 45 Grad zum Körper sind. Senk die Arme zurück in die Ausgangsposition und kontrollier die ganze Bewegung.",
+      "accessibility_modifications": null,
+      "source_hash": "dc20908e5e600a1a36ffc30ead319314faa648fa51c77407b59a1f086d36e23e",
+      "second_pass": true
+    }
+  ]
+}
