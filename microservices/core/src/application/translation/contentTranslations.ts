@@ -27,7 +27,7 @@ import {
   type ContentRef,
   contentTranslationQueue,
 } from "./contentTranslationQueue";
-import { hasWords } from "./text";
+import { hasWords, isBareAnswer } from "./text";
 import { translationOn } from "./translationSwitch";
 
 /**
@@ -78,6 +78,13 @@ export const settled = (row: { status: string; createdAt: Date }): boolean =>
   row.status !== "unusable" ||
   row.createdAt.getTime() > Date.now() - RETRY_UNUSABLE_AFTER_MS;
 
+interface Wanted {
+  language: Language;
+  authors: Set<string>;
+  /** Whether a text of theirs has anything to translate. */
+  sends: (text: string) => boolean;
+}
+
 /**
  * Whose words, of these people's, this person gets translated, and into what:
  * the coaches actively coaching them now or, for a coach, the clients they are
@@ -88,7 +95,7 @@ export async function translatedAuthors(
   readerId: string,
   readerIs: "client" | "coach",
   authorIds: string[],
-): Promise<{ language: Language; authors: Set<string> } | null> {
+): Promise<Wanted | null> {
   if (!translationOn() || !languagesOffered() || authorIds.length === 0) {
     return null;
   }
@@ -118,7 +125,18 @@ export async function translatedAuthors(
   const authors = new Set(
     rows.map((r) => r.id).filter((id) => languageOf(id) !== language),
   );
-  return authors.size > 0 ? { language, authors } : null;
+  if (authors.size === 0) return null;
+  if (readerIs === "client") return { language, authors, sends: hasWords };
+  const people = await getDb()
+    .select({ name: profiles.fullName })
+    .from(profiles)
+    .where(inArray(profiles.id, [readerId, ...authors]));
+  const names = people.flatMap((p) => (p.name ? [p.name] : []));
+  return {
+    language,
+    authors,
+    sends: (text) => hasWords(text) && !isBareAnswer(text, names),
+  };
 }
 
 /**
@@ -229,7 +247,9 @@ async function lookUp(
       if (
         texts.some(
           (t) =>
-            t && hasWords(t) && !known.has(Translations.key(id, sourceHash(t))),
+            t &&
+            wanted.sends(t) &&
+            !known.has(Translations.key(id, sourceHash(t))),
         )
       ) {
         missing.set(id, { entity, id });

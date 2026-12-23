@@ -11,7 +11,7 @@ import type {
 import { settled, sourceHash, translatedAuthors } from "./contentTranslations";
 import { metered } from "./metered";
 import { translateText } from "./translator";
-import { hasWords, MAX_TRANSLATABLE_CHARS, TranslationError } from "./text";
+import { MAX_TRANSLATABLE_CHARS, TranslationError } from "./text";
 
 /**
  * Translates what a coach wrote for a client who has just read it, or what a
@@ -155,7 +155,7 @@ export async function translateContent(
     const have = new Set(stored.filter(settled).map((r) => r.sourceHash));
     const todo = [
       ...new Set(
-        originals.texts.filter((t): t is string => !!t && hasWords(t)),
+        originals.texts.filter((t): t is string => !!t && wanted.sends(t)),
       ),
     ].filter((t) => !have.has(sourceHash(t)));
 

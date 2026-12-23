@@ -367,6 +367,38 @@ describe("what a coach reads", () => {
     );
   });
 
+  it("doesn't send an answer that is only a name, a date or a number", async () => {
+    await db
+      .update(schema.profiles)
+      .set({ fullName: "Emma Schmidt" })
+      .where(eq(schema.profiles.id, emma));
+    const says = (short: string, long: string, details: string) =>
+      db
+        .update(schema.coachFormResponses)
+        .set({
+          answers: { short, long, pain: { value: true, details } },
+        } as never)
+        .where(eq(schema.coachFormResponses.id, response.emma));
+    await says("Emma Schmidt", "3. März 2026", "80 kg");
+    const { data } = (await read(answersPath(emma), cora)).body;
+    expect(data[0].answers.short).toBe("Emma Schmidt");
+    expect(data[0]).not.toHaveProperty("translations");
+    expect(jobs).toEqual([]);
+    expect(asked).toEqual([]);
+
+    // A job queued before the answers changed doesn't send them either.
+    await work({
+      readerId: cora,
+      items: [{ entity: "coach_form_response", id: response.emma }],
+    });
+    expect(asked).toEqual([]);
+
+    // With anything more to it, the whole answer goes.
+    await says("Cora", "3. März wieder gesund", "Knie");
+    await read(answersPath(emma), cora);
+    expect(asked.toSorted()).toEqual(["3. März wieder gesund", "Knie"]);
+  });
+
   it("keeps the translations on the answer a review sends back", async () => {
     await read(answersPath(emma), cora);
     const { body } = await call(
