@@ -410,7 +410,7 @@ describe("IOSPurchaseFlowContainer", () => {
     );
     expect(purchases.purchaseCalls).toEqual(["$rc_monthly"]);
     expect(api.syncSubscriptionCalls).toBe(1);
-    // The plan reloads after the push.
+    // A successful purchase reloads the plan, and so does a successful sync.
     await settle();
   });
 
@@ -534,6 +534,8 @@ describe("IOSPurchaseFlowContainer", () => {
       ),
     );
     expect(mockPush).not.toHaveBeenCalled();
+    // A successful purchase reloads the plan, and so does a successful sync.
+    await settle();
   });
 
   it("keeps the activation cover visible while the server reconciliation is pending", async () => {
@@ -577,7 +579,7 @@ describe("IOSPurchaseFlowContainer", () => {
     await waitFor(() =>
       expect(mockPush).toHaveBeenCalledWith("/(auth)/success?tier=premium"),
     );
-    // The plan reloads after the push.
+    // A successful purchase reloads the plan, and so does a successful sync.
     await settle();
   });
 
@@ -634,6 +636,8 @@ describe("IOSPurchaseFlowContainer", () => {
       ),
     );
     expect(mockPush).not.toHaveBeenCalled();
+    // A successful purchase reloads the plan, and so does a successful sync.
+    await settle();
   });
 
   it("does not call a stale device entitlement a scheduled change when the server activated the tier", async () => {
@@ -661,6 +665,8 @@ describe("IOSPurchaseFlowContainer", () => {
       expect.any(String),
     );
     expect(mockPush).not.toHaveBeenCalled();
+    // A successful purchase reloads the plan, and so does a successful sync.
+    await settle();
   });
 
   it("reports activation pending when neither RevenueCat nor the server can confirm the tier", async () => {
@@ -690,6 +696,8 @@ describe("IOSPurchaseFlowContainer", () => {
       expect.any(String),
     );
     expect(mockPush).not.toHaveBeenCalled();
+    // A successful purchase reloads the plan, and so does a successful sync.
+    await settle();
   });
 
   it("handles an offering disappearing between render and selection", async () => {
@@ -748,9 +756,9 @@ describe("IOSPurchaseFlowContainer", () => {
         await waitFor(() =>
           expect(mockPush).toHaveBeenCalledWith(expectedRoute),
         );
-        // The plan reloads after the push.
-        await settle();
       }
+      // The restore succeeds in every row, and that alone reloads the plan.
+      await settle();
     },
   );
 
@@ -764,6 +772,8 @@ describe("IOSPurchaseFlowContainer", () => {
         expect.any(String),
       ),
     );
+    // An empty restore still succeeds, so the plan reloads.
+    await settle();
 
     purchases.nextRestoreResponse = {
       ok: false,
