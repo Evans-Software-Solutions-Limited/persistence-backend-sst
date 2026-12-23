@@ -13,6 +13,7 @@ import {
 import { EXERCISE_TABLES } from "@/adapters/storage";
 import { ExerciseListPresenter } from "@/ui/presenters/ExerciseListPresenter";
 import { useAdapters } from "@/ui/hooks/useAdapters";
+import { useAuth } from "@/ui/hooks/useAuth";
 import { useCacheRevision } from "@/ui/hooks/useCacheRevision";
 import { useDebouncedValue } from "@/ui/hooks/useDebouncedValue";
 import { useExerciseFilters } from "@/ui/hooks/useExerciseFilters";
@@ -23,6 +24,7 @@ const SEARCH_DEBOUNCE_MS = 300;
 
 export function ExerciseListContainer() {
   const { api, storage } = useAdapters();
+  const { session } = useAuth();
   const router = useRouter();
   const {
     search,
@@ -306,6 +308,7 @@ export function ExerciseListContainer() {
   return (
     <ExerciseListPresenter
       exercises={queryResult.exercises}
+      currentUserId={session?.userId ?? null}
       searchInput={search}
       selectedQuickFilters={quickFilters}
       hasAdvancedFilters={hasAdvancedFilters}

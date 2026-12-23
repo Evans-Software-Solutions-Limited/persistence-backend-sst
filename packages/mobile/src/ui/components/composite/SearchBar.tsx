@@ -5,7 +5,8 @@ import { TextInput } from "@/ui/components/foundation/TextInput";
 import { IconSearch, iconDefaults } from "../icons";
 
 /**
- * <SearchBar> — 40pt input with a leading search icon.
+ * <SearchBar> — 40pt input with a leading search icon (44pt with `tall`, the
+ * canvas `.field` on Train › Library).
  * Used by the Train hub Exercises tab + Trainer Clients screen + any future
  * search. Source: prototype-hubs.jsx (Exercises) + extra.jsx (Clients).
  * Implements 01-design-system/design.md § Composite primitives #10.
@@ -20,6 +21,7 @@ export type SearchBarProps = {
   trailing?: ReactNode;
   testID?: string;
   accessibilityLabel?: string;
+  tall?: boolean;
 };
 
 export function SearchBar({
@@ -30,16 +32,17 @@ export function SearchBar({
   trailing,
   testID,
   accessibilityLabel,
+  tall = false,
 }: SearchBarProps) {
   return (
     <View
       testID={testID}
       flexDirection="row"
       alignItems="center"
-      gap={8}
-      height={40}
-      paddingHorizontal={14}
-      borderRadius={10}
+      gap={tall ? 10 : 8}
+      height={tall ? 44 : 40}
+      paddingHorizontal={tall ? 12 : 14}
+      borderRadius={tall ? 12 : 10}
       backgroundColor="$surface2"
       borderColor="$border"
       borderWidth={1}
