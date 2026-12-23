@@ -154,7 +154,9 @@ export function useNewResourceFlow(opts: {
         text: (t) =>
           offline
             ? t("coachTools:resources.uploadNeedsConnection")
-            : e.message || t("coachTools:resources.uploadFailed"),
+            : "kind" in e && e.kind === "file"
+              ? t("coachTools:resources.photoUnreadable")
+              : e.message || t("coachTools:resources.uploadFailed"),
       });
     } finally {
       setBusy(false);

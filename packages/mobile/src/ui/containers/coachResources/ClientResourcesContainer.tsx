@@ -70,7 +70,10 @@ export function ClientResourcesContainer(p: {
   const { session } = useAuth();
   const userId = session?.userId ?? null;
   const online = useOnlineStatus();
-  const firstName = firstNameOf(p.clientName);
+  const { clientName } = p;
+  // For text worked out while rendering. A notice works the name out itself,
+  // because "your client" (no name yet) is translated too.
+  const firstName = firstNameOf(clientName);
   const rows = useCoachClientResources(p.clientId);
   const library = useCoachResourceLibrary();
   const reloadRows = rows.reload;
@@ -134,7 +137,7 @@ export function ClientResourcesContainer(p: {
             text: (t) =>
               t("coachTools:resources.addedFor", {
                 title: resource.title,
-                name: firstName,
+                name: firstNameOf(clientName),
               }),
           });
         } else {
@@ -159,14 +162,14 @@ export function ClientResourcesContainer(p: {
           text: (t) =>
             t("coachTools:resources.sharedNumber", {
               count: picked.length,
-              name: firstName,
+              name: firstNameOf(clientName),
             }),
         });
       }
     } finally {
       setBusy(false);
     }
-  }, [library.data, selected, share, firstName, startSave]);
+  }, [library.data, selected, share, clientName, startSave]);
 
   const onRow = useCallback(
     (row: ClientResource) => {
@@ -198,7 +201,7 @@ export function ClientResourcesContainer(p: {
                 text: (t) =>
                   t("coachTools:resources.removed", {
                     title: row.resource.title,
-                    name: firstName,
+                    name: firstNameOf(clientName),
                   }),
               });
             },
@@ -206,7 +209,7 @@ export function ClientResourcesContainer(p: {
         ],
       );
     },
-    [actions, firstName, online, p.clientId, t],
+    [actions, clientName, firstName, online, p.clientId, t],
   );
 
   const hint = t("coachTools:resources.addHint", { name: firstName });

@@ -16,12 +16,13 @@ import { settleDelay } from "../../../../../__tests__/settle";
 import { CoachResourcesLibraryContainer } from "../CoachResourcesLibraryContainer";
 
 jest.mock("expo-router", () => ({ useFocusEffect: () => {} }));
+const mockRead = jest.fn(async () => ({ size: 10 }));
 jest.mock("expo-image-manipulator", () => ({
   SaveFormat: { JPEG: "jpeg" },
   manipulateAsync: async () => ({ uri: "file:///b.jpg", width: 1, height: 1 }),
 }));
 jest.mock("@/shared/utils/localFile", () => ({
-  readLocalFile: async () => ({ size: 10 }),
+  readLocalFile: () => mockRead(),
 }));
 jest.mock("@/ui/hooks/imagePicker", () => ({
   chooseImageSource: async () => "library",
@@ -67,7 +68,7 @@ describe("sharing resources in German", () => {
     });
   }
 
-  function setupClient() {
+  function setupClient(clientName: string | null = "Sam Patel") {
     const h = setupCoachForms();
     h.api.coachResources = [{ ...PLAN }, { ...PLAN, id: "r2", title: "Liste" }];
     h.api.coachClientResources.set(CLIENT, [
@@ -80,7 +81,7 @@ describe("sharing resources in German", () => {
       },
     ]);
     const view = h.render(
-      <ClientResourcesContainer clientId={CLIENT} clientName="Sam Patel" />,
+      <ClientResourcesContainer clientId={CLIENT} clientName={clientName} />,
     );
     return { ...h, view };
   }
@@ -89,7 +90,7 @@ describe("sharing resources in German", () => {
     expect(firstNameOf(null)).toBe("diese Person");
     expect(
       refusalMessage({ kind: "not_your_client", clientIds: [] }, "Sam"),
-    ).toBe("Sam gehört nicht mehr zu deinen aktiven Kunden.");
+    ).toBe("Zu deinen aktiven Kunden gehört Sam nicht mehr.");
     expect(refusalMessage({ kind: "not_found" }, "Sam")).toMatch(
       /^Dieses Material wurde gelöscht/,
     );
@@ -122,6 +123,61 @@ describe("sharing resources in German", () => {
 
     act(() => setCurrentLanguage("en"));
     expect(view.getByText("Shared 1 resource with Sam.")).toBeTruthy();
+  });
+
+  it("with no client name, every notice on screen still follows the language", async () => {
+    const { view } = setupClient(null);
+    const inBoth = (german: string, english: string) => {
+      expect(view.getByText(german)).toBeTruthy();
+      act(() => setCurrentLanguage("en"));
+      expect(view.getByText(english)).toBeTruthy();
+      act(() => setCurrentLanguage("de"));
+      expect(view.getByText(german)).toBeTruthy();
+    };
+    const press = (id: string) =>
+      act(async () => {
+        fireEvent.press(view.getByTestId(id));
+      });
+    fireEvent.press(await view.findByTestId("client-resource-as-r1"));
+    await pressAlert("Entfernen");
+    inBoth(
+      "Technik für diese Person entfernt.",
+      "Removed Technik from your client.",
+    );
+
+    await press("client-resources-add");
+    fireEvent.press(await view.findByTestId("add-resources-row-r2"));
+    await press("add-resources-add");
+    inBoth(
+      "Material (1) für diese Person geteilt.",
+      "Shared 1 resource with your client.",
+    );
+
+    await press("client-resources-add");
+    await press("add-resources-link");
+    fireEvent.changeText(view.getByTestId("link-resource-title"), "A");
+    fireEvent.changeText(view.getByTestId("link-resource-url"), "https://a.de");
+    await press("link-resource-save");
+    await view.findByText("A für diese Person hinzugefügt.");
+    inBoth("A für diese Person hinzugefügt.", "Added A for your client.");
+  });
+
+  it("an unreadable photo's error follows the language", async () => {
+    const { view } = setupClient();
+    await view.findByTestId("client-resource-as-r1");
+    fireEvent.press(view.getByTestId("client-resources-add"));
+    await act(async () => {
+      fireEvent.press(view.getByTestId("add-resources-upload"));
+    });
+    mockRead.mockRejectedValueOnce(new Error("gone"));
+    await act(async () => {
+      fireEvent.press(view.getByTestId("name-resource-save"));
+    });
+    expect(
+      view.getByText("Dieses Foto konnte nicht gelesen werden."),
+    ).toBeTruthy();
+    act(() => setCurrentLanguage("en"));
+    expect(view.getByText("That photo couldn't be read.")).toBeTruthy();
   });
 
   it("a refusal in the open sheet follows the language", async () => {
@@ -217,7 +273,7 @@ describe("sharing resources in German", () => {
     await share();
     expect(
       view.getByText(
-        "Diese Person gehört nicht mehr zu deinen aktiven Kunden.",
+        "Zu deinen aktiven Kunden gehört diese Person nicht mehr.",
       ),
     ).toBeTruthy();
     await share();

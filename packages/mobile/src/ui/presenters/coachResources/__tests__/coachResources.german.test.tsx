@@ -186,7 +186,7 @@ describe("coach resources screens in German", () => {
     view.check();
     expect(view.getByText("2 hinzufügen")).toBeTruthy();
     expect(
-      view.getByText("Sam hat bereits alles aus deiner Bibliothek."),
+      view.getByText("Für Sam ist schon alles aus deiner Bibliothek geteilt."),
     ).toBeTruthy();
     view.rerender(sheet([], 3, "zzz"));
     view.check();
