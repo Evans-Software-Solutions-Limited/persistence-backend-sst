@@ -76,5 +76,22 @@
     "permissionRequired": "Zugriff erforderlich",
     "cameraForPhoto": "Wir brauchen Zugriff auf die Kamera, um dieses Foto aufzunehmen.",
     "libraryForPhoto": "Wir brauchen Zugriff auf deine Fotos, damit du dieses Foto auswählen kannst."
+  },
+  "api": {
+    "timedOut": "Zeitüberschreitung nach {{milliseconds}} ms",
+    "network": "Netzwerkfehler",
+    "failed": "Anfrage fehlgeschlagen",
+    "failedStatus": "Anfrage fehlgeschlagen ({{status}})",
+    "unexpected": "Unerwartete Antwort",
+    "invalidTogether": "Ungültige Antwort von Together",
+    "badFeed": "Ungültige Mitteilungen",
+    "inviteAccept": "Einladungscode konnte nicht angenommen werden",
+    "inviteLoad": "Einladung konnte nicht geladen werden",
+    "inviteSend": "Einladung konnte nicht gesendet werden",
+    "inviteCancel": "Einladung konnte nicht zurückgezogen werden",
+    "setupCopy": "Einrichtung konnte nicht kopiert werden",
+    "declarationSave": "Erklärung konnte nicht gespeichert werden",
+    "preferencesSave": "Deine Vorlieben konnten nicht gespeichert werden.",
+    "exercisesTruncated": "Die Übungen wurden nach {{pages}} Seiten nicht weiter geladen, obwohl es noch mehr gibt."
   }
 }
