@@ -130,11 +130,9 @@ describe("a claim clears only the food it describes", () => {
   it.each<[string, DietaryPattern]>([
     ["Gluten Free Toast", "gluten_free"],
     ["Gluten-Free Toast", "gluten_free"],
-    ["Free From Toast", "gluten_free"],
     ["Cheese and onion gluten free toastie", "gluten_free"],
     ["Dairy Free Butter", "dairy_free"],
     ["Dairy free feta", "dairy_free"],
-    ["Non-dairy butter", "dairy_free"],
     ["Plant-based feta", "vegan"],
     ["Egg free mayo", "vegan"],
     ["Vegan Mayo", "vegan"],
@@ -175,6 +173,31 @@ describe("a claim clears only the food it describes", () => {
     ["Dairy free Vollmilch", "dairy_free"],
     ["Egg free Rührei", "vegan"],
     ["Meat free Schwein", "vegetarian"],
+    // A claim that doesn't rule out the whole group.
+    ...["Lactose Free", "Lactose-free", "Lactofree", "Laktosefreier"].flatMap(
+      (claim) =>
+        ["Kefir", "Skyr", "Quark", "Feta"].flatMap(
+          (food): Array<[string, DietaryPattern]> => [
+            [`${claim} ${food}`, "vegan"],
+            [`${claim} ${food}`, "dairy_free"],
+          ],
+        ),
+    ),
+    ["Kefir laktosefrei", "dairy_free"],
+    ["Cow's milk free feta", "dairy_free"],
+    ["Non-dairy quark", "dairy_free"],
+    ["Wheat free toast", "gluten_free"],
+    ["Free From Toast", "gluten_free"],
+    ["Free from dairy toast", "gluten_free"],
+    ["Fish free scampi", "kosher"],
+    ["Fish free scampi", "vegetarian"],
+    ["Fat substitute salami", "vegetarian"],
+    ["Meat free feta", "vegan"],
+    ["Meat free mayo", "vegan"],
+    ["Egg free feta", "vegan"],
+    ["Vegetarian feta", "vegan"],
+    ["Vegetarian mayo", "vegan"],
+    ["Halal salami", "vegetarian"],
     // No claim at all.
     ["Non-vegan feta", "vegan"],
     ["Not vegan mayo", "vegan"],
@@ -199,6 +222,8 @@ describe("a claim clears only the food it describes", () => {
         "Egg-free",
         "Meat free",
         "Gluten Free",
+        "Lactose free",
+        "Non-dairy",
         "Free from",
         "Alcohol free",
         "Non-vegan",
@@ -215,7 +240,7 @@ describe("a claim clears only the food it describes", () => {
       GERMAN_NAME_AXES,
     ))
       for (const word of [...anywhere, ...wordStart, ...wholeWord]) {
-        if (SHARED_WORDS[axis]?.includes(word)) continue;
+        if (SHARED_WORDS[axis]?.words.includes(word)) continue;
         for (const shape of shapes)
           for (const pattern of DIETARY_PATTERNS) {
             const name = shape(word);
@@ -237,6 +262,10 @@ describe("English words that only look German", () => {
     ["Crunchy Peanut Butter", "vegan"],
     ["Peanut Butter", "dairy_free"],
     ["Smooth Almond Butter", "vegan"],
+    ["Cocoa Butter", "vegan"],
+    ["Shea Butter", "dairy_free"],
+    ["Apple-Butter", "dairy_free"],
+    ["Almonds Butter", "vegan"],
     ["Peanut-Butter", "vegan"],
     ["Crunchy almond-butter", "dairy_free"],
     ["Cashew nut-butter", "dairy_free"],
