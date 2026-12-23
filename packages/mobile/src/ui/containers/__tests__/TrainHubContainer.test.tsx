@@ -123,6 +123,18 @@ jest.mock("@/ui/hooks/useChat", () => ({
   useChatThreads: () => ({ threads: mockThreads.list }),
 }));
 
+// PER-130: the forms a coach has sent (counted on Train).
+const mockForms: { requests: { id: string; coach: { id: string } }[] | null } =
+  { requests: null };
+const mockUseAthleteForms = jest.fn((_opts?: { enabled?: boolean }) => ({
+  data: mockForms.requests ? {} : null,
+  requests: mockForms.requests ?? [],
+  locals: [],
+}));
+jest.mock("@/ui/hooks/useAthleteForms", () => ({
+  useAthleteForms: (opts?: { enabled?: boolean }) => mockUseAthleteForms(opts),
+}));
+
 // Workouts a partner logged, waiting to be saved (PER-254).
 const mockWaiting = { count: 0 };
 jest.mock("@/ui/hooks/useOnePhoneWaiting", () => ({
@@ -184,6 +196,7 @@ beforeEach(() => {
   homeProgramme.current = null;
   mockCoaches.list = [];
   mockThreads.list = [];
+  mockForms.requests = null;
   mockWaiting.count = 0;
   mockSessions.list = [];
   mockParams = {};
@@ -438,6 +451,20 @@ it("workouts waiting are counted on Together, from any page, apart from Plan's",
   const v = renderWithTheme(<TrainHubContainer />);
   expect(v.getByLabelText("Together, 3 waiting")).toBeTruthy();
   expect(v.getByLabelText("Plan, 2 unread")).toBeTruthy();
+});
+
+it("forms to fill in are counted on Plan, with the unread messages", () => {
+  mockCoaches.list = [JORDAN];
+  mockThreads.list = [thread("jordan", 2)];
+  mockForms.requests = [{ id: "a", coach: { id: "jordan" } }];
+  open("Workouts");
+  const v = renderWithTheme(<TrainHubContainer />);
+  expect(v.getByLabelText("Plan, 2 unread, 1 form to fill in")).toBeTruthy();
+  expect(
+    within(v.getByTestId("train-tab-plan-badge")).getByText("3"),
+  ).toBeTruthy();
+  // The tab bar fetches the list; the hub only reads it.
+  expect(mockUseAthleteForms).toHaveBeenLastCalledWith({ enabled: false });
 });
 
 it("nothing waiting: Together has no count", () => {

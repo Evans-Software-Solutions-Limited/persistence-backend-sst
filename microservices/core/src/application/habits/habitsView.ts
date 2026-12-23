@@ -16,6 +16,8 @@ import { localDateISO, addDaysISO } from "../streaks/period";
 export interface HabitGridRow {
   goalId: string;
   days: boolean[]; // length 7, today last
+  /** Gym only: completed sessions on each of `days`. */
+  sessions?: number[];
 }
 
 export interface CompletionLike {

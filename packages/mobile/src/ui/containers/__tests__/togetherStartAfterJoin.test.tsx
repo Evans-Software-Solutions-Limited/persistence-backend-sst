@@ -437,7 +437,7 @@ async function startWorkout(r: View, connection: "Nearby" | "Online") {
   await visit("start");
   fireEvent.press(r.getByRole("radio", { name: "Choose Push A" }));
   fireEvent.press(r.getByRole("radio", { name: new RegExp(`^${connection}`) }));
-  fireEvent.press(r.getByText("Start workout together"));
+  fireEvent.press(r.getByText("Start the session"));
   await settle();
   // Android asks again for a start the athlete makes.
   answer?.("denied");

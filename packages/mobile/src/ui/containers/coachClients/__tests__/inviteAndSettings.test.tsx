@@ -769,7 +769,7 @@ describe("C3.9b client settings", () => {
     // Five rows: Habits and steps isn't on the board.
     expect(view.queryByTestId("settings-share-habits")).toBeNull();
     expect(
-      within(list).getByText("Only Sam can change this, from their Coach tab."),
+      within(list).getByText("Only Sam can change this, from Train › Plan."),
     ).toBeTruthy();
     // Nothing to change here, and nothing is sent.
     expect(within(list).queryAllByRole("switch")).toHaveLength(0);

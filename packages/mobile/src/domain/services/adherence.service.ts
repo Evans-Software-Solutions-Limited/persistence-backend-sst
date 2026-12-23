@@ -263,7 +263,7 @@ function notSharedRow(key: "training" | "calories", area: string): BandRow {
   return {
     key,
     area,
-    sub: "Set on their Coach tab",
+    sub: "Set in their Train › Plan",
     value: "–",
     status: { text: NOT_SHARED, tone: "idle" },
   };

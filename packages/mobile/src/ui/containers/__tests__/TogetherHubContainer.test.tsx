@@ -135,7 +135,9 @@ it("composes Start and Join without any discovery, and shows partners with their
   expect(r.getByText(/^Training partners\s+2$/)).toBeTruthy();
   expect(r.queryByText("Pending")).toBeNull();
   // Nearby is on: offered in the copy, but the hub itself never searches.
-  expect(r.getByText("Pick a workout, then Nearby or Online")).toBeTruthy();
+  expect(
+    r.getByText("Pick a workout, then how you train together"),
+  ).toBeTruthy();
   expect(
     r.getByText("Scan a QR, enter a code, or find one nearby"),
   ).toBeTruthy();
@@ -164,7 +166,9 @@ it("Nearby off: the hub says nothing about it, and partners still show", async (
   await waitFor(() =>
     expect(r.getByText("Training now · Push A · 2 of 4 · Online")).toBeTruthy(),
   );
-  expect(r.getByText("Pick a workout, then share your code")).toBeTruthy();
+  expect(
+    r.getByText("Pick a workout, then how you train together"),
+  ).toBeTruthy();
   expect(r.getByText("Enter a code or scan a QR")).toBeTruthy();
   expect(r.queryByText(/[Nn]earby/)).toBeNull();
   expect(mockBrowse).not.toHaveBeenCalled();
@@ -285,4 +289,21 @@ it("shows a waiting workout even once Train together has ended, and re-reads on 
   mockOnePhone = undefined;
   mockAllowed = true;
   act(() => useOnePhoneWaitingStore.getState().reset());
+});
+
+it("shows a partner's photo on their row (PER-256)", async () => {
+  const mia = partner("mia", "Mia Osei");
+  mockSocialFriends.mockResolvedValue(
+    page([
+      {
+        ...mia,
+        person: { ...mia.person, avatarUrl: "https://x.test/mia.jpg" },
+      },
+    ]),
+  );
+  const r = renderWithTheme(<TogetherHubContainer />);
+  await waitFor(() => expect(r.getByText("Mia Osei")).toBeTruthy());
+  expect(r.getByTestId("image").props.source.uri).toBe(
+    "https://x.test/mia.jpg",
+  );
 });

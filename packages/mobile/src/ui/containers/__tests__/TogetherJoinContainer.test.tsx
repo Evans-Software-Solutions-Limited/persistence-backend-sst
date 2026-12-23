@@ -1,7 +1,7 @@
 import React from "react";
 import { AppState, Linking, type AppStateStatus } from "react-native";
 import { holdBackground } from "@/adapters/together/promptLifecycle";
-import { act, fireEvent, waitFor } from "@testing-library/react-native";
+import { act, fireEvent, waitFor, within } from "@testing-library/react-native";
 import { renderWithTheme, settle } from "../../../../__tests__/test-utils";
 import {
   CODE_PREVIEW_WAIT_MS,
@@ -9,6 +9,13 @@ import {
   TogetherJoinContainer,
   togetherSearchFailure,
 } from "../TogetherJoinContainer";
+import AsyncStorage from "@react-native-async-storage/async-storage";
+import {
+  redirectSystemPathForDeepLink,
+  resolveNotificationRoute,
+} from "@/application/notifications/deep-link";
+import type { OnePhoneLive } from "@/domain/services/onePhoneSession";
+import { useOnePhoneSessionStore } from "@/state/one-phone-session";
 import { usePendingTogetherJoin } from "@/state/pending-together-join";
 // Nearby is on in the app (TOGETHER_NEARBY_ENABLED). Switching it off is the
 // fallback, so the Online-only flow stays covered: those tests set
@@ -203,6 +210,7 @@ const discovered = (
 beforeEach(() => {
   jest.clearAllMocks();
   usePendingTogetherJoin.getState().reset();
+  useOnePhoneSessionStore.getState().reset();
   mockHasLobby = true;
   mockHasCloud = true;
   jest
@@ -829,6 +837,7 @@ it("an unknown hub session reports instead of joining", async () => {
 it("preserves an existing live workout and gates unpaid access", async () => {
   mockActive = { together: { sessionId: "s" } };
   const r = renderWithTheme(<TogetherJoinContainer />);
+  await act(async () => {});
   expect(r.getByText(/You already have a live session/)).toBeTruthy();
   expect(mockLobby.browse).not.toHaveBeenCalled();
   fireEvent.press(r.getByText("Back to my workout"));
@@ -1601,5 +1610,266 @@ describe("Nearby off: Join is codes, QR, invite links and partners' Online sessi
     await waitFor(() => expect(mockCloud.join).toHaveBeenCalled());
     expect(mockCloud.join.mock.calls[0][0]).toEqual({ sessionId: "s-tom" });
     expect(mockLobby.browse).not.toHaveBeenCalled();
+  });
+});
+
+it("shows the host's photo on the list, the consent card and while joining (PER-256)", async () => {
+  const uri = "https://x.test/tom.jpg";
+  const tom = partner("tom", "Tom Vance");
+  mockSocialFriends.mockResolvedValue(
+    page([{ ...tom, person: { ...tom.person, avatarUrl: uri } }]),
+  );
+  mockFriends.mockResolvedValue(
+    page([
+      {
+        sessionId: "s1",
+        host: { userId: "tom", displayName: "Tom Vance", avatarUrl: uri },
+        occupancy: 2,
+        expiresAt: "x",
+        workoutName: "Push A",
+        startedAt: new Date().toISOString(),
+        plan: [],
+      },
+    ]),
+  );
+  const r = renderWithTheme(<TogetherJoinContainer />);
+  await waitFor(() => expect(r.getByText("Tom Vance")).toBeTruthy());
+  const shown = () => r.getByTestId("image").props.source.uri;
+  expect(shown()).toBe(uri);
+  fireEvent.press(
+    within(r.getByTestId("together-join-row-s1")).getByText("Join"),
+  );
+  await waitFor(() => expect(r.getByText("Join this workout")).toBeTruthy());
+  expect(shown()).toBe(uri);
+  // The request is still on its way: the Joining screen.
+  mockCloud.join.mockImplementationOnce(() => new Promise(() => {}));
+  await act(async () => fireEvent.press(r.getByText("Join and start")));
+  expect(r.getByTestId("together-joining")).toBeTruthy();
+  expect(shown()).toBe(uri);
+});
+it("shows the photo of a host known only from their code (PER-256)", async () => {
+  mockCloud.preview.mockResolvedValue({
+    ok: true,
+    value: {
+      ...preview,
+      host: { ...preview.host, avatarUrl: "https://x.test/kai.jpg" },
+    },
+  });
+  const r = renderWithTheme(<TogetherJoinContainer />);
+  fireEvent.changeText(r.getByLabelText("Session code"), "4KQ928");
+  await act(async () => fireEvent.press(r.getByText("Continue")));
+  await waitFor(() => expect(r.getByText("Kai’s session")).toBeTruthy());
+  expect(r.getByTestId("image").props.source.uri).toBe(
+    "https://x.test/kai.jpg",
+  );
+});
+
+describe("over a one-phone workout (PER-254)", () => {
+  const NOTICE = "You already have a live session. Your workout has been kept.";
+  const live = {
+    localSessionId: "own",
+    partners: [],
+    exercises: [],
+  } as unknown as OnePhoneLive;
+  const kept = (value: OnePhoneLive = live) =>
+    JSON.stringify({ live: value, sent: [], contacts: [] });
+  let read: jest.SpyInstance;
+  afterEach(() => read?.mockRestore());
+  /** The record is on disk, unread until `finish` is called. */
+  const unread = () => {
+    let finish!: () => void;
+    const raw = new Promise<string>((d) => (finish = () => d(kept())));
+    read = jest.spyOn(AsyncStorage, "getItem").mockReturnValue(raw);
+    return () => act(async () => finish());
+  };
+  const known = (userId = "u", value = live) =>
+    useOnePhoneSessionStore.setState({ userId, ready: true, live: value });
+  beforeEach(() => {
+    mockActive = {
+      id: "own",
+      userId: "u",
+      name: "Evening Squats",
+      exercises: [{ exerciseId: "squat", sets: [{ isCompleted: true }] }],
+    };
+    mockRequest.mockResolvedValue({ granted: true });
+    mockCloud.preview.mockResolvedValue({ ok: true, value: preview });
+    mockFriends.mockResolvedValue(
+      page([
+        {
+          sessionId: "s-tom",
+          host: { userId: "tom", displayName: "Tom Vance", avatarUrl: null },
+          occupancy: 2,
+          expiresAt: "x",
+          workoutName: "Push A",
+        },
+      ]),
+    );
+  });
+  function untouched() {
+    for (const call of [
+      mockLobby.join,
+      mockLobby.selectInvite,
+      mockLobby.selectCode,
+      mockLobby.selectDiscovered,
+      mockLobby.workout.promote,
+      mockCloud.join,
+      mockCloud.preview,
+      mockStorage.cacheActiveSession,
+      mockStart,
+      mockRequest,
+      mockReport,
+      mockRouter.replace,
+    ])
+      expect(call).not.toHaveBeenCalled();
+    expect(useOnePhoneSessionStore.getState().live).toEqual(live);
+  }
+  /** Where the app goes for a tapped link, and what the screen then reads. */
+  const paramsOf = (route: string | null) =>
+    Object.fromEntries(new URLSearchParams(route!.split("?")[1]));
+  const NEARBY =
+    "persistencemobile://together/join?connection=local&invitation=signed&transport=nearby";
+  const ONLINE =
+    "persistencemobile://together/join?connection=online&invitation=token";
+
+  it("the join screen says so, starts nothing, and goes back to that workout", async () => {
+    known();
+    const r = renderWithTheme(<TogetherJoinContainer />);
+    await act(async () => {});
+    expect(r.getByText(NOTICE)).toBeTruthy();
+    expect(r.queryByText("Join a session")).toBeNull();
+    expect(mockLobby.browse).not.toHaveBeenCalled();
+    expect(mockFriends).not.toHaveBeenCalled();
+    untouched();
+    fireEvent.press(r.getByText("Back to my workout"));
+    expect(mockRouter.replace).toHaveBeenCalledWith("/(app)/session");
+  });
+
+  describe.each([
+    ["a Nearby link or QR from the camera app", () => redirected(NEARBY)],
+    ["an Online link", () => redirected(ONLINE)],
+    ["a tapped notification", () => notified(ONLINE)],
+    [
+      "a partner's session on the hub",
+      () => ({ session: "s-tom", connection: "online" }),
+    ],
+    ["Scan on the hub", () => ({ scan: "true" })],
+  ])("%s", (_name, params) => {
+    it("is refused", async () => {
+      known();
+      mockParams = params();
+      const r = renderWithTheme(<TogetherJoinContainer />);
+      await act(async () => {});
+      expect(r.getByText(NOTICE)).toBeTruthy();
+      untouched();
+    });
+    it("is refused when it starts the app, before the workout has been read", async () => {
+      const finish = unread();
+      mockParams = params();
+      const r = renderWithTheme(<TogetherJoinContainer />);
+      await act(async () => {});
+      expect(r.queryByText("Join this workout")).toBeNull();
+      await finish();
+      expect(r.getByText(NOTICE)).toBeTruthy();
+      untouched();
+    });
+    it("carries nothing to the next account when they switch before it's read", async () => {
+      const finish = unread();
+      mockParams = params();
+      const r = renderWithTheme(<TogetherJoinContainer />);
+      await act(async () => {});
+      mockUser = "other";
+      mockActive = null;
+      mockParams = {};
+      r.rerender(<TogetherJoinContainer />);
+      await finish();
+      expect(r.getByText("Join a session")).toBeTruthy();
+      expect(r.queryByText(NOTICE)).toBeNull();
+      for (const call of [
+        mockLobby.selectInvite,
+        mockCloud.preview,
+        mockCloud.join,
+        mockRequest,
+      ])
+        expect(call).not.toHaveBeenCalled();
+    });
+  });
+  function redirected(link: string) {
+    return paramsOf(redirectSystemPathForDeepLink(link));
+  }
+  function notified(link: string) {
+    return paramsOf(resolveNotificationRoute(link));
+  }
+
+  it.each([
+    [
+      "a pasted code",
+      async (r: ReturnType<typeof renderWithTheme>) => {
+        fireEvent.changeText(r.getByLabelText("Session code"), "ABC234");
+        fireEvent.press(r.getByText("Continue"));
+      },
+    ],
+    [
+      "Scan",
+      async (r: ReturnType<typeof renderWithTheme>) => {
+        fireEvent.press(r.getByText("Scan a QR code"));
+      },
+    ],
+    [
+      "a Nearby session",
+      async (r: ReturnType<typeof renderWithTheme>) => {
+        findNearby(r);
+        await act(async () => {});
+        publish({ discovered: [discovered("d1", "brad")] });
+        fireEvent.press(r.getByLabelText("Join Brad Evans"));
+      },
+    ],
+    [
+      "a partner's Online session",
+      async (r: ReturnType<typeof renderWithTheme>) => {
+        fireEvent.press(r.getByLabelText("Join Tom Vance"));
+        fireEvent.press(r.getByText("Join and start"));
+      },
+    ],
+  ])("%s is refused on a screen that opened first", async (_name, use) => {
+    const finish = unread();
+    const r = renderWithTheme(<TogetherJoinContainer />);
+    await act(async () => {});
+    await use(r);
+    await act(async () => {});
+    await finish();
+    expect(r.getByText(NOTICE)).toBeTruthy();
+    untouched();
+  });
+
+  it("a host's late yes to an earlier request doesn't replace the workout", async () => {
+    known();
+    mockCloudState = { ...mockCloudState, phase: "pending-approval" };
+    const r = renderWithTheme(<TogetherJoinContainer />);
+    publishCloud({ phase: "active", snapshot: { sessionId: "s" } });
+    await act(async () => {});
+    expect(r.getByText(NOTICE)).toBeTruthy();
+    untouched();
+  });
+
+  it.each([
+    ["an earlier workout", () => known("u", { ...live, localSessionId: "x" })],
+    ["another account", () => known("other")],
+    [
+      "a record that can't be read",
+      () => {
+        read = jest
+          .spyOn(AsyncStorage, "getItem")
+          .mockRejectedValue(new Error("disk"));
+      },
+    ],
+  ])("partners of %s don't stop a join", async (_name, before) => {
+    before();
+    mockParams = redirected(ONLINE);
+    const r = renderWithTheme(<TogetherJoinContainer />);
+    await waitFor(() => expect(r.getByText("Ask Kai and start")).toBeTruthy());
+    await act(
+      async () => void fireEvent.press(r.getByText("Ask Kai and start")),
+    );
+    expect(mockCloud.join).toHaveBeenCalledTimes(1);
   });
 });

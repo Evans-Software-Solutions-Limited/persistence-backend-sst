@@ -63,10 +63,12 @@ export function sleepAreaHelpLine(coachFirstName: string): string {
 
 /**
  * PER-239 PR 2: the line under the area rows, on the invite (C11j) and the
- * Coach tab (consent-copy draft, signed off 8 Dec 2026).
+ * athlete's coach page (consent-copy draft, signed off 8 Dec 2026). PER-242:
+ * the page moved from the Coach tab to Train › Plan. Only its name changed
+ * here, so the consent version stays the same (LEGAL_GUIDANCE.md, decision 3).
  */
 export function sharingAreasNote(coachFirstName: string): string {
-  return `${coachFirstName} sees only what's ticked. Sleep, heart and body data is health data: we share it only with your consent, and you can change this any time on your Coach tab.`;
+  return `${coachFirstName} sees only what's ticked. Sleep, heart and body data is health data: we share it only with your consent, and you can change this any time in Train › Plan.`;
 }
 
 /** The rows the athlete is shown: Sleep only once its flag is on. */
@@ -97,4 +99,25 @@ export function withEveryArea(
   const next = { ...areas };
   for (const r of sharingAreaRows(showSleep)) next[r.area] = on;
   return next;
+}
+
+const SHORT: Record<SharingArea, string> = {
+  workouts: "workouts",
+  food: "food",
+  body: "weight",
+  habits: "habits",
+  photos: "photos",
+  sleep: "sleep",
+};
+
+/** "Workouts, food, weight": what a coach can see now, or "Nothing". */
+export function sharingSummary(
+  areas: SharingAreas,
+  showSleep = SLEEP_AREA_ENABLED,
+): string {
+  const line = sharingAreaRows(showSleep)
+    .filter((r) => areas[r.area])
+    .map((r) => SHORT[r.area])
+    .join(", ");
+  return line ? line[0]!.toUpperCase() + line.slice(1) : "Nothing";
 }

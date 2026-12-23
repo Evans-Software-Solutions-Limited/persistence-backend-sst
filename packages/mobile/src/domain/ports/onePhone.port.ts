@@ -7,7 +7,7 @@ import type {
 } from "./togetherOfflineApi.port";
 
 /**
- * One-phone partner workouts, the partner's side (PER-254). Contract:
+ * One-phone partner workouts, both sides (PER-254). Contract:
  * specs/milestones/TRAIN-TOGETHER/ONE-PHONE-BACKEND-BRIEF.md.
  */
 export type OnePhoneError = TogetherOfflineApiError;
@@ -77,7 +77,43 @@ export interface PreviousNumbersPermission {
   sharesWithMe: boolean;
 }
 
+/** What one partner's half of a one-phone workout is sent as. */
+export interface SendWorkoutBody {
+  recipientId: string;
+  /** One id per workout: with the recipient, it makes a send happen once. */
+  clientWorkoutId: string;
+  startedAt: string;
+  completedAt: string;
+  plan: TogetherRecoveryPlan;
+  execution: TogetherRecoveryExecution;
+  ratings: OnePhoneRatings;
+}
+/** All a sender may know about one partner's half. */
+export interface SenderStatus {
+  id: string;
+  status: SentWorkoutStatus;
+  /** While waiting: when it is removed. */
+  expiresAt: string | null;
+  resolvedAt: string | null;
+}
+export interface PartnerPreviousRow {
+  exerciseId: string;
+  setNumber: number;
+  weightKg: number;
+  reps: number;
+  recordedAt: string;
+}
+
 export interface OnePhoneApi {
+  /** Sends one partner's half; a repeat reads back how the first one stands. */
+  send(key: string, body: SendWorkoutBody): OnePhoneResult<SenderStatus>;
+  /** How each partner's half of one of my workouts stands. */
+  sentStatus(clientWorkoutId: string): OnePhoneResult<SenderStatus[]>;
+  /** A partner's last numbers for these exercises, if they allow it. */
+  previousValues(
+    userId: string,
+    exerciseIds: readonly string[],
+  ): OnePhoneResult<{ ownerId: string; values: PartnerPreviousRow[] }>;
   waiting(): OnePhoneResult<WaitingWorkout[]>;
   read(id: string): OnePhoneResult<SentWorkout>;
   accept(

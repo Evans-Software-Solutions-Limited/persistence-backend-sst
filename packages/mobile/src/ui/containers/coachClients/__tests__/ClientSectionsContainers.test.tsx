@@ -609,7 +609,7 @@ describe("Not shared (PER-193 / PER-212)", () => {
     photos: true,
     sleep: false,
   };
-  const LINE = "Not shared. Only Sam can change this, from their Coach tab.";
+  const LINE = "Not shared. Only Sam can change this, from Train › Plan.";
 
   it("Training: Last 7 days and Records say Not shared when Workouts is off", async () => {
     const { adapters, api } = makeAdapters();

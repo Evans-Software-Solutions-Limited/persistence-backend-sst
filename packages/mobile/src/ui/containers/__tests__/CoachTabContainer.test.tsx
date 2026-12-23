@@ -1,9 +1,10 @@
+import { Alert } from "react-native";
 import { act, fireEvent } from "@testing-library/react-native";
 import { InMemoryApiAdapter } from "@/adapters/api/__tests__/in-memory-api.adapter";
 import { InMemoryStorageAdapter } from "@/adapters/storage/__tests__/in-memory-storage.adapter";
 import type { AuthSession } from "@/domain/ports/auth.port";
 import type { MyCoach } from "@/domain/models/myCoaching";
-import { ok } from "@/shared/errors";
+import { fail, ok } from "@/shared/errors";
 import { InMemoryNetInfoAdapter } from "@/adapters/netInfo/__tests__/InMemoryNetInfoAdapter";
 import type {
   AthleteFormHistory,
@@ -26,7 +27,6 @@ import {
   toCoachTabCoach,
   usePlanCoach,
 } from "@/ui/containers/coachTab/usePlanCoach";
-import { StyleSheet } from "react-native";
 import { notifyChatChanged } from "@/application/commands/chat.command";
 import type { ClientTrainerRelationship } from "@/domain/models/clientRelationship";
 import {
@@ -38,8 +38,6 @@ import type {
   HomePayload,
   TodaysTrainingItem,
 } from "@/domain/models/progress";
-import type { WorkoutSession } from "@/domain/models/session";
-import { noteSessionSynced } from "@/domain/services/programmeOrder.service";
 import { usePlanSheets } from "@/state/plan-sheets";
 
 const mockParams: { coachId?: string; nav?: string; sessionId?: string } = {};
@@ -60,7 +58,7 @@ const mockTraining: { props: Record<string, unknown> | null } = { props: null };
 jest.mock("@/ui/containers/TrainOverviewContainer", () => ({
   TrainOverviewContainer: (props: Record<string, unknown>) => {
     mockTraining.props = props;
-    return null;
+    return props.mealPlan ?? null;
   },
 }));
 
@@ -88,6 +86,11 @@ function coach(id: string, name: string, since: string | null): MyCoach {
 }
 
 const ELLIE = coach("rel-ellie", "Ellie Hart", "2026-08-04T09:00:00Z");
+/** Messages off: the header says how long, and the programme, instead. */
+const quiet = (c: MyCoach): MyCoach => ({
+  ...c,
+  features: { ...c.features, messages: false },
+});
 const MARCUS = coach("rel-marcus", "Marcus Lee", "2026-09-12T09:00:00Z");
 
 /** As the Train hub mounts it. */
@@ -111,8 +114,6 @@ function setup(opts: {
   cachedPlans?: PlanFromCoach[];
   /** PER-170: the cached Home payload (the offline programme fallback). */
   cachedHome?: HomePayload;
-  /** PER-170: workouts finished on this phone (the training log). */
-  log?: WorkoutSession[];
   /**
    * Every API call fails, from the first render: as a lost connection, or
    * (`"server"`) as a 500 while online.
@@ -144,7 +145,6 @@ function setup(opts: {
     });
   }
   if (opts.cachedHome) storage.cacheHome("athlete-1", opts.cachedHome);
-  for (const s of opts.log ?? []) storage.saveTrainingLogEntry("athlete-1", s);
   if (opts.cachedHistory) {
     storage.cacheFormHistory("athlete-1", opts.cachedHistory);
   }
@@ -192,15 +192,17 @@ function setup(opts: {
     notifications: {} as Adapters["notifications"],
     netInfo,
   };
-  const tree = () => (
+  const tree = (visit = 0) => (
     <AdapterProvider adapters={adapters}>
-      <Plan />
+      <Plan key={visit} />
     </AdapterProvider>
   );
   const utils = renderWithTheme(tree());
   /** Re-render as a new navigation to the (still mounted) tab would. */
   const renavigate = () => utils.rerender(tree());
-  return { api, storage, netInfo, renavigate, ...utils };
+  /** Leave the page and come back: everything mounts again. */
+  const reopen = () => utils.rerender(tree(1));
+  return { api, storage, netInfo, renavigate, reopen, ...utils };
 }
 
 /** PER-136: a cached thread with a coach (by their user id). */
@@ -232,10 +234,10 @@ describe("CoachTabContainer", () => {
     delete mockParams.nav;
   });
 
-  it("one coach: C2e header, no chips", async () => {
-    const utils = setup({ server: [ELLIE] });
+  it("one coach: their header, no chips", async () => {
+    const utils = setup({ server: [quiet(ELLIE)] });
     await act(async () => {});
-    expect(utils.getByText("Ellie Hart")).toBeTruthy();
+    expect(utils.getByText("Coaching with Ellie")).toBeTruthy();
     expect(utils.getByText("Coaching you since August")).toBeTruthy();
     expect(utils.queryByTestId("coach-tab-chips")).toBeNull();
     expect(utils.api.getMyCoachingCalls).toBeGreaterThan(0);
@@ -261,7 +263,7 @@ describe("CoachTabContainer", () => {
   });
 
   it("two coaches: one chip each, the first selected, a tap switches coach", async () => {
-    const utils = setup({ server: [ELLIE, MARCUS] });
+    const utils = setup({ server: [ELLIE, quiet(MARCUS)] });
     await act(async () => {});
     expect(utils.getByTestId("coach-tab-chips")).toBeTruthy();
     const ellieChip = utils.getByTestId("coach-tab-chip-rel-ellie");
@@ -332,7 +334,7 @@ describe("CoachTabContainer", () => {
 
     expect(utils.queryByTestId("coach-tab-chip-rel-marcus")).toBeNull();
     expect(utils.queryByTestId("coach-tab-chips")).toBeNull();
-    expect(utils.getByText("Ellie Hart")).toBeTruthy();
+    expect(utils.getByText("Coaching with Ellie")).toBeTruthy();
   });
 
   it("a coach who ended coaching from their side goes on the next focus refresh", async () => {
@@ -363,7 +365,6 @@ describe("CoachTabContainer", () => {
     expect(utils.queryByText(/In development/)).toBeNull();
     expect(utils.queryByText(/Not in this build yet/)).toBeNull();
     expect(utils.queryByTestId("coach-tab-dev-plan")).toBeNull();
-    expect(utils.getByText("Your plan from Ellie")).toBeTruthy();
     // PER-143: Resources is live.
     expect(utils.getByTestId("coach-tab-resources")).toBeTruthy();
   });
@@ -440,10 +441,10 @@ describe("CoachTabContainer — forms (PER-130, C10p/q/r)", () => {
       ],
     });
     await act(async () => {});
-    expect(utils.getByTestId("coach-forms-to-fill")).toBeTruthy();
+    expect(utils.getByText("1 to fill in")).toBeTruthy();
     expect(utils.getByText("Form a")).toBeTruthy();
     expect(utils.queryByText("Form m")).toBeNull();
-    expect(utils.getByText("No due date")).toBeTruthy();
+    expect(utils.getByText("No due date · 1 question")).toBeTruthy();
 
     fireEvent.press(utils.getByTestId("coach-form-fill-a"));
     expect(mockPush).toHaveBeenCalledWith({
@@ -558,31 +559,33 @@ describe("Coach tab messages (PER-136, C2e)", () => {
       },
     });
     await act(async () => notifyChatChanged());
-    expect(utils.getByText("Great week. Add 2.5 kg on Lower A.")).toBeTruthy();
+    expect(
+      utils.getByText("“Great week. Add 2.5 kg on Lower A.”"),
+    ).toBeTruthy();
     expect(utils.getByTestId("coach-tab-messages-unread")).toBeTruthy();
     fireEvent.press(utils.getByTestId("coach-tab-messages"));
     expect(mockPush).toHaveBeenLastCalledWith("/(app)/chat/coach-t-rel-ellie");
-    fireEvent.press(utils.getByTestId("coach-tab-message"));
-    expect(mockPush).toHaveBeenCalledTimes(2);
   });
 
   it("before any message it invites one; with no thread it says it's coming", async () => {
     const utils = setup({ server: [ELLIE] });
     await act(async () => {});
-    expect(utils.getByTestId("coach-tab-messages-pending")).toBeTruthy();
-    expect(utils.queryByTestId("coach-tab-message")).toBeNull();
+    expect(
+      utils.getByText(
+        "Messages with Ellie open here once your conversation is ready.",
+      ),
+    ).toBeTruthy();
+    expect(utils.queryByTestId("coach-tab-messages")).toBeNull();
     seedThread(utils.storage, "t-rel-ellie");
     await act(async () => notifyChatChanged());
     expect(utils.getByText("No messages yet. Say hello.")).toBeTruthy();
   });
 
   it("hidden when the coach switched Messages off", async () => {
-    const off = { ...ELLIE, features: { ...ELLIE.features, messages: false } };
-    const utils = setup({ server: [off] });
+    const utils = setup({ server: [quiet(ELLIE)] });
     seedThread(utils.storage, "t-rel-ellie");
     await act(async () => notifyChatChanged());
     expect(utils.queryByTestId("coach-tab-messages")).toBeNull();
-    expect(utils.queryByTestId("coach-tab-message")).toBeNull();
   });
 
   it("latestFromCoach counts this phone's unsent message", () => {
@@ -670,7 +673,8 @@ describe("Coach tab upcoming sessions (PER-144)", () => {
     ];
     await act(async () => {});
     expect(utils.getByTestId("coach-tab-sessions")).toBeTruthy();
-    expect(utils.getByText("Thu 10 Jan · 07:00")).toBeTruthy();
+    expect(utils.getByText("Thu 10 Jan 07:00 · in person")).toBeTruthy();
+    expect(utils.getAllByText("Studio A · 1 hour")).toHaveLength(3);
     expect(utils.queryByTestId("coach-tab-sessions-row-m4")).toBeNull();
     expect(utils.getByText("Going")).toBeTruthy();
     expect(utils.getByText("Cancelled")).toBeTruthy();
@@ -749,7 +753,7 @@ describe("Coach tab upcoming sessions (PER-144)", () => {
         }),
       ];
       await act(async () => {});
-      expect(utils.getByText("Marcus Lee")).toBeTruthy();
+      expect(utils.getByText("Coaching with Marcus")).toBeTruthy();
       const row = utils.getByTestId("coach-tab-sessions-row-far");
       expect(row.props.accessibilityState).toEqual({ selected: true });
       expect(utils.queryByTestId("coach-tab-sessions-row-m1")).toBeNull();
@@ -765,7 +769,7 @@ describe("Coach tab upcoming sessions (PER-144)", () => {
       const utils = setup({ server: [ELLIE, MARCUS] });
       utils.api.mySessions = [booking()];
       await act(async () => {});
-      expect(utils.getByText("Ellie Hart")).toBeTruthy();
+      expect(utils.getByText("Coaching with Ellie")).toBeTruthy();
       expect(
         utils.getByTestId("coach-tab-sessions-row-m1").props.accessibilityState,
       ).toBeUndefined();
@@ -835,7 +839,6 @@ describe("CoachTabContainer — done and missed (PER-154, C10p/C10r)", () => {
   it("shows the reply, missed and paused rows; the chevron opens the past response", async () => {
     const utils = setup({ server: [ELLIE], history: HISTORY });
     await act(async () => {});
-    expect(utils.getByText("Done and missed")).toBeTruthy();
     expect(utils.getByText(/· Ellie replied$/)).toBeTruthy();
     expect(utils.getByText("Missed. The next one replaced it.")).toBeTruthy();
     expect(utils.getByText("Paused by Ellie")).toBeTruthy();
@@ -988,25 +991,6 @@ function homeWith(programme: ActiveProgramme | null): HomePayload {
   } as HomePayload;
 }
 
-function finishedHere(id: string, workoutId: string): WorkoutSession {
-  const now = new Date().toISOString();
-  return {
-    id,
-    userId: "athlete-1",
-    workoutId,
-    name: "Done",
-    status: "completed",
-    startedAt: now,
-    completedAt: now,
-    exercises: [],
-    notes: null,
-  } as WorkoutSession;
-}
-
-/** Assigned work never names a day (Brad's "no dates" rule). */
-const DAY_WORDS =
-  /\b(today|tomorrow|monday|tuesday|wednesday|thursday|friday|saturday|sunday|mon|tue|wed|thu|fri|sat|sun)\b/i;
-
 /**
  * The relationship read is network-only with an app-lifetime cache (per
  * user), so an offline test first leaves that cache empty, as on a cold
@@ -1018,7 +1002,8 @@ async function withNoRelationshipRead() {
   prime.unmount();
 }
 
-describe("Coach tab: Your plan from <coach> (PER-170, C2e / C11k)", () => {
+describe("Plan: the coach's programme name and meal plan (PER-170)", () => {
+  const NAMED = "Coaching you since August · Lean bulk · Upper / Lower";
   beforeEach(() => {
     delete mockParams.coachId;
     delete mockParams.nav;
@@ -1026,47 +1011,19 @@ describe("Coach tab: Your plan from <coach> (PER-170, C2e / C11k)", () => {
     usePlanSheets.setState({ selectedPlanId: null, fuelSection: null });
   });
 
-  it("shows the programme and meal-plan rows, with Next and no day", async () => {
+  it("the header names the programme, and the meal plan is a row", async () => {
     const utils = setup({
-      server: [ELLIE],
+      server: [quiet(ELLIE)],
       relationships: [relationship(ELLIE, LEAN_BULK)],
       plans: [coachPlan("plan-1", ELLIE)],
     });
     await act(async () => {});
-    expect(utils.getByText("Your plan from Ellie")).toBeTruthy();
-    const programme = utils.getByTestId("coach-tab-plan-programme");
-    expect(utils.getByText("Lean bulk · Upper / Lower")).toBeTruthy();
-    expect(utils.getByText("Week 6 of 12 · Next: Upper B")).toBeTruthy();
-    expect(programme.props.accessibilityLabel).toBe(
-      "Lean bulk · Upper / Lower, Week 6 of 12 · Next: Upper B",
-    );
+    expect(utils.getByText(NAMED)).toBeTruthy();
     expect(utils.getByText("Training day meals")).toBeTruthy();
-    expect(utils.getByText("2,500 kcal · 180 g protein")).toBeTruthy();
-    expect(utils.getByText("Fuel")).toBeTruthy();
+    expect(
+      utils.getByText("2,500 kcal · 180 g protein · opens Fuel"),
+    ).toBeTruthy();
     expect(utils.queryByTestId("coach-tab-plan-note")).toBeNull();
-    expect(programme.props.accessibilityLabel).not.toMatch(DAY_WORDS);
-  });
-
-  it("Next moves on at once for a workout finished on this phone", async () => {
-    const utils = setup({
-      server: [ELLIE],
-      relationships: [relationship(ELLIE, LEAN_BULK)],
-      log: [finishedHere("local-s1", "w-ub")],
-    });
-    await act(async () => {});
-    expect(utils.getByText("Week 6 of 12 · Next: Lower B")).toBeTruthy();
-  });
-
-  it("the programme row opens the whole programme", async () => {
-    const utils = setup({
-      server: [ELLIE],
-      relationships: [relationship(ELLIE, LEAN_BULK)],
-    });
-    await act(async () => {});
-    fireEvent.press(utils.getByTestId("coach-tab-plan-programme"));
-    expect(mockPush).toHaveBeenCalledWith(
-      `/(app)/programs/view/${LEAN_BULK.programId}`,
-    );
   });
 
   it("the meal-plan row opens Fuel's Plan on that plan", async () => {
@@ -1116,22 +1073,22 @@ describe("Coach tab: Your plan from <coach> (PER-170, C2e / C11k)", () => {
 
     // Marcus: no programme, and his waiting plan (it opens C6 in Fuel).
     fireEvent.press(utils.getByTestId("coach-tab-chip-rel-marcus"));
-    expect(utils.getByText("Your plan from Marcus")).toBeTruthy();
-    expect(utils.queryByTestId("coach-tab-plan-programme")).toBeNull();
+    expect(utils.queryByText(/Lean bulk/)).toBeNull();
     expect(utils.getByText("Cut meals")).toBeTruthy();
-    expect(utils.getByText("1,800 kcal · 180 g protein")).toBeTruthy();
+    expect(
+      utils.getByText("1,800 kcal · 180 g protein · opens Fuel"),
+    ).toBeTruthy();
     fireEvent.press(utils.getByTestId("coach-tab-plan-mealPlan"));
     expect(usePlanSheets.getState().selectedPlanId).toBe("m-sent");
   });
 
-  it("C11k: a programme and no meal plan shows just the programme row", async () => {
+  it("a programme and no meal plan: no meal plan section, and no line", async () => {
     const utils = setup({
       server: [ELLIE],
       relationships: [relationship(ELLIE, LEAN_BULK)],
     });
     await act(async () => {});
-    expect(utils.getByTestId("coach-tab-plan-programme")).toBeTruthy();
-    expect(utils.queryByTestId("coach-tab-plan-mealPlan")).toBeNull();
+    expect(utils.queryByTestId("coach-tab-plan")).toBeNull();
     expect(utils.queryByTestId("coach-tab-plan-note")).toBeNull();
   });
 
@@ -1141,87 +1098,10 @@ describe("Coach tab: Your plan from <coach> (PER-170, C2e / C11k)", () => {
       relationships: [relationship(ELLIE, null)],
     });
     await act(async () => {});
-    expect(utils.queryByTestId("coach-tab-plan-programme")).toBeNull();
     expect(utils.queryByTestId("coach-tab-plan-mealPlan")).toBeNull();
     expect(utils.getByTestId("coach-tab-plan-note").props.children).toBe(
       "No programme or meal plan from Ellie yet.",
     );
-  });
-
-  it("every workout done: says so instead of Next", async () => {
-    const utils = setup({
-      server: [ELLIE],
-      relationships: [
-        relationship(ELLIE, { ...LEAN_BULK, nextAssignmentId: null }, []),
-      ],
-    });
-    await act(async () => {});
-    expect(utils.getByText("Week 6 of 12 · All done")).toBeTruthy();
-  });
-
-  it("every workout finished on this phone (offline): all done, though the read still names a Next", async () => {
-    const utils = setup({
-      server: [ELLIE],
-      relationships: [relationship(ELLIE, LEAN_BULK)],
-      log: [
-        finishedHere("local-a", "w-ub"),
-        finishedHere("local-b", "w-lb"),
-        finishedHere("local-c", "w-ua"),
-      ],
-    });
-    await act(async () => {});
-    expect(utils.getByText("Week 6 of 12 · All done")).toBeTruthy();
-  });
-
-  describe("the relationship read is cut off at the server's cap (20 per coach, dated first)", () => {
-    const dated = (n: number): TodaysTrainingItem[] =>
-      Array.from({ length: n }, (_, i) => ({
-        ...seq(i, `w-d${i}`, `Dated ${i}`),
-        assignmentId: `wd-${i}`,
-        dueDate: "2026-12-10",
-        sequenceIndex: undefined,
-      }));
-    const sequence = (n: number): TodaysTrainingItem[] =>
-      Array.from({ length: n }, (_, i) => seq(i, `w-s${i}`, `Seq ${i}`));
-
-    it("20 open dated rows and no sequence rows: not all done", async () => {
-      const utils = setup({
-        server: [ELLIE],
-        relationships: [relationship(ELLIE, LEAN_BULK, dated(20))],
-      });
-      await act(async () => {});
-      expect(utils.getByText("Week 6 of 12")).toBeTruthy();
-      expect(utils.queryByText(/All done/)).toBeNull();
-    });
-
-    it("15 dated plus 5 sequence rows, all 5 finished offline: not all done", async () => {
-      const utils = setup({
-        server: [ELLIE],
-        relationships: [
-          relationship(ELLIE, LEAN_BULK, [...dated(15), ...sequence(5)]),
-        ],
-        log: sequence(5).map((r, i) =>
-          finishedHere(`local-s${i}`, r.workoutId),
-        ),
-      });
-      await act(async () => {});
-      expect(utils.getByText("Week 6 of 12")).toBeTruthy();
-      expect(utils.queryByText(/All done/)).toBeNull();
-    });
-
-    it("under the cap, every sequence row finished offline is still all done", async () => {
-      const utils = setup({
-        server: [ELLIE],
-        relationships: [
-          relationship(ELLIE, LEAN_BULK, [...dated(14), ...sequence(5)]),
-        ],
-        log: sequence(5).map((r, i) =>
-          finishedHere(`local-s${i}`, r.workoutId),
-        ),
-      });
-      await act(async () => {});
-      expect(utils.getByText("Week 6 of 12 · All done")).toBeTruthy();
-    });
   });
 
   it("online and the reads fail: says it couldn't load, not an empty heading", async () => {
@@ -1232,8 +1112,6 @@ describe("Coach tab: Your plan from <coach> (PER-170, C2e / C11k)", () => {
       failApi: "server",
     });
     await act(async () => {});
-    expect(utils.getByText("Your plan from Ellie")).toBeTruthy();
-    expect(utils.queryByTestId("coach-tab-plan-programme")).toBeNull();
     // The plans' first read is still retrying (cold start), so only the
     // programme is named; once its retries fail too, both are.
     expect(utils.getByTestId("coach-tab-plan-note").props.children).toBe(
@@ -1247,38 +1125,6 @@ describe("Coach tab: Your plan from <coach> (PER-170, C2e / C11k)", () => {
     );
   }, 15_000);
 
-  it("a read sent while a finished workout's POST was in flight is read again, once (#598)", async () => {
-    const utils = setup({
-      server: [ELLIE],
-      relationships: [relationship(ELLIE, LEAN_BULK)],
-      log: [
-        {
-          ...finishedHere("local-fly", "w-ub"),
-          completedAt: new Date(Date.now() - 60_000).toISOString(),
-        },
-      ],
-    });
-    const getRelationships = jest.spyOn(utils.api, "getClientRelationships");
-    await act(async () => {});
-    expect(utils.getByText("Week 6 of 12 · Next: Lower B")).toBeTruthy();
-    const reads = getRelationships.mock.calls.length;
-
-    // The shown read went out after the POST left and before it landed.
-    await act(async () => {
-      await new Promise((r) => setTimeout(r, 5));
-      noteSessionSynced("srv-fly", {
-        sentAt: new Date(Date.now() - 60_000).toISOString(),
-        at: new Date().toISOString(),
-      });
-      utils.storage.linkTrainingLogSessionId("local-fly", "srv-fly");
-      utils.storage.emitChange("training_log");
-    });
-    await act(async () => {
-      await new Promise((r) => setTimeout(r, 50));
-    });
-    expect(getRelationships.mock.calls.length).toBe(reads + 1);
-  });
-
   it("offline with nothing read yet: says the plan shows once back online", async () => {
     await withNoRelationshipRead();
     const utils = setup({
@@ -1288,7 +1134,6 @@ describe("Coach tab: Your plan from <coach> (PER-170, C2e / C11k)", () => {
       failApi: true,
     });
     await act(async () => {});
-    expect(utils.queryByTestId("coach-tab-plan-programme")).toBeNull();
     expect(utils.queryByTestId("coach-tab-plan-mealPlan")).toBeNull();
     expect(utils.getByTestId("coach-tab-plan-note").props.children).toBe(
       "Your programme and meal plan show here when you're back online.",
@@ -1299,14 +1144,14 @@ describe("Coach tab: Your plan from <coach> (PER-170, C2e / C11k)", () => {
     await withNoRelationshipRead();
     const utils = setup({
       server: [],
-      cached: [ELLIE],
+      cached: [quiet(ELLIE)],
       online: false,
       failApi: true,
       cachedPlans: [coachPlan("plan-1", ELLIE)],
       cachedHome: homeWith(LEAN_BULK),
     });
     await act(async () => {});
-    expect(utils.getByText("Week 6 of 12 · Next: Upper B")).toBeTruthy();
+    expect(utils.getByText(NAMED)).toBeTruthy();
     expect(utils.getByText("Training day meals")).toBeTruthy();
     expect(utils.queryByTestId("coach-tab-plan-note")).toBeNull();
   });
@@ -1315,14 +1160,14 @@ describe("Coach tab: Your plan from <coach> (PER-170, C2e / C11k)", () => {
     await withNoRelationshipRead();
     const utils = setup({
       server: [],
-      cached: [ELLIE],
+      cached: [quiet(ELLIE)],
       online: false,
       failApi: true,
       cachedPlans: [coachPlan("plan-1", ELLIE)],
       cachedHome: homeWith({ ...LEAN_BULK, assignedByName: "Marcus Lee" }),
     });
     await act(async () => {});
-    expect(utils.queryByTestId("coach-tab-plan-programme")).toBeNull();
+    expect(utils.getByText("Coaching you since August")).toBeTruthy();
     expect(utils.getByText("Training day meals")).toBeTruthy();
     expect(utils.getByTestId("coach-tab-plan-note").props.children).toBe(
       "Your programme shows here when you're back online.",
@@ -1334,7 +1179,7 @@ describe("Coach tab: Your plan from <coach> (PER-170, C2e / C11k)", () => {
     const utils = setup({
       server: [],
       cached: [
-        ELLIE,
+        quiet(ELLIE),
         { ...ELLIE, relationshipId: "rel-9", trainerId: "coach-9" },
       ],
       online: false,
@@ -1342,12 +1187,12 @@ describe("Coach tab: Your plan from <coach> (PER-170, C2e / C11k)", () => {
       cachedHome: homeWith({ ...LEAN_BULK, assignedById: "coach-9" }),
     });
     await act(async () => {});
-    expect(utils.queryByTestId("coach-tab-plan-programme")).toBeNull();
+    expect(utils.getByText("Coaching you since August")).toBeTruthy();
   });
 
   it("focus and pull to refresh re-read the programme and the plans", async () => {
     const utils = setup({
-      server: [ELLIE],
+      server: [quiet(ELLIE)],
       relationships: [relationship(ELLIE, null)],
     });
     await act(async () => {});
@@ -1363,7 +1208,7 @@ describe("Coach tab: Your plan from <coach> (PER-170, C2e / C11k)", () => {
       mockFocus.cb?.();
     });
     await act(async () => {});
-    expect(utils.getByText("Lean bulk · Upper / Lower")).toBeTruthy();
+    expect(utils.getByText(NAMED)).toBeTruthy();
     expect(utils.getByText("Training day meals")).toBeTruthy();
 
     const calls = utils.api.nutritionPlansCalls.length;
@@ -1400,6 +1245,27 @@ describe("CoachTabContainer — what the coach can see (PER-212)", () => {
     delete mockParams.nav;
   });
 
+  const open = (utils: ReturnType<typeof setup>) =>
+    fireEvent.press(utils.getByTestId("coach-tab-sharing-open"));
+
+  it("one row says what they can see; a tap opens and closes the choices (PER-247)", async () => {
+    const utils = setup({ server: [ellie] });
+    await act(async () => {});
+    expect(utils.getByText("Ellie can see")).toBeTruthy();
+    expect(utils.getByText("Workouts, food, habits")).toBeTruthy();
+    expect(utils.queryByTestId("coach-tab-sharing-area-food")).toBeNull();
+    open(utils);
+    expect(utils.getByTestId("coach-tab-sharing-area-food")).toBeTruthy();
+    // An unsaved change keeps them open, and the row still says what's saved.
+    fireEvent.press(utils.getByTestId("coach-tab-sharing-area-food"));
+    open(utils);
+    expect(utils.getByTestId("coach-tab-sharing-save")).toBeTruthy();
+    expect(utils.getByText("Workouts, food, habits")).toBeTruthy();
+    // Put back, they close.
+    fireEvent.press(utils.getByTestId("coach-tab-sharing-area-food"));
+    expect(utils.queryByTestId("coach-tab-sharing-area-food")).toBeNull();
+  });
+
   it("no section when the server sends no sharing (an older backend)", async () => {
     const utils = setup({ server: [ELLIE] });
     await act(async () => {});
@@ -1409,6 +1275,7 @@ describe("CoachTabContainer — what the coach can see (PER-212)", () => {
   it("shows the selected coach's areas as the C11j rows, with no Save until a change", async () => {
     const utils = setup({ server: [ellie] });
     await act(async () => {});
+    open(utils);
     expect(utils.getByText("Ellie can see")).toBeTruthy();
     expect(checked(utils, "workouts")).toBe(true);
     expect(checked(utils, "body")).toBe(false);
@@ -1417,7 +1284,7 @@ describe("CoachTabContainer — what the coach can see (PER-212)", () => {
     expect(checked(utils, "sleep")).toBe(false);
     expect(utils.queryByTestId("coach-tab-sharing-sleep-help")).toBeNull();
     expect(utils.getByTestId("coach-tab-sharing-note").props.children).toBe(
-      "Ellie sees only what's ticked. Sleep, heart and body data is health data: we share it only with your consent, and you can change this any time on your Coach tab.",
+      "Ellie sees only what's ticked. Sleep, heart and body data is health data: we share it only with your consent, and you can change this any time in Train › Plan.",
     );
     expect(utils.queryByTestId("coach-tab-sharing-save")).toBeNull();
   });
@@ -1425,6 +1292,7 @@ describe("CoachTabContainer — what the coach can see (PER-212)", () => {
   it("ticking Sleep shows its help line and saves sleep on (PER-239 PR 2)", async () => {
     const utils = setup({ server: [ellie] });
     await act(async () => {});
+    open(utils);
     fireEvent.press(utils.getByTestId("coach-tab-sharing-area-sleep"));
     expect(checked(utils, "sleep")).toBe(true);
     expect(
@@ -1447,6 +1315,7 @@ describe("CoachTabContainer — what the coach can see (PER-212)", () => {
   it("a change shows Save; saving sends all six areas and refreshes the coach list", async () => {
     const utils = setup({ server: [ellie] });
     await act(async () => {});
+    open(utils);
     fireEvent.press(utils.getByTestId("coach-tab-sharing-area-body"));
     fireEvent.press(utils.getByTestId("coach-tab-sharing-area-food"));
     expect(checked(utils, "body")).toBe(true);
@@ -1472,6 +1341,7 @@ describe("CoachTabContainer — what the coach can see (PER-212)", () => {
   it("Share everything ticks every area and saves them all; again clears them", async () => {
     const utils = setup({ server: [ellie] });
     await act(async () => {});
+    open(utils);
     const all = () =>
       utils.getByTestId("coach-tab-sharing-area-all").props.accessibilityState
         ?.checked;
@@ -1520,12 +1390,15 @@ describe("CoachTabContainer — what the coach can see (PER-212)", () => {
   it("switching coach drops an unsaved change and shows that coach's areas", async () => {
     const utils = setup({ server: [ellie, marcus] });
     await act(async () => {});
+    open(utils);
     fireEvent.press(utils.getByTestId("coach-tab-sharing-area-body"));
     expect(utils.getByTestId("coach-tab-sharing-save")).toBeTruthy();
     await act(async () => {
       fireEvent.press(utils.getByTestId("coach-tab-chip-rel-marcus"));
     });
     expect(utils.getByText("Marcus can see")).toBeTruthy();
+    expect(utils.getByText("Workouts, habits, photos")).toBeTruthy();
+    open(utils);
     expect(checked(utils, "body")).toBe(false);
     expect(checked(utils, "food")).toBe(false);
     expect(checked(utils, "photos")).toBe(true);
@@ -1535,6 +1408,7 @@ describe("CoachTabContainer — what the coach can see (PER-212)", () => {
   it("a failed save says why and keeps the change to try again", async () => {
     const utils = setup({ server: [ellie] });
     await act(async () => {});
+    open(utils);
     utils.api.coachSharingFailures = [
       { kind: "api", code: "not_found", status: 404, message: "gone" },
     ];
@@ -1545,11 +1419,139 @@ describe("CoachTabContainer — what the coach can see (PER-212)", () => {
     expect(utils.getByText("Ellie isn't coaching you any more.")).toBeTruthy();
     expect(checked(utils, "photos")).toBe(true);
     expect(utils.getByTestId("coach-tab-sharing-save")).toBeTruthy();
+    // The row, and the coach list, still say what's really shared.
+    expect(utils.getByText("Workouts, food, habits")).toBeTruthy();
+    expect(cachedSharing(utils)).toEqual(SHARES);
+  });
+
+  // The row used to wait for the coach list to be read again (#718).
+  const cachedSharing = (utils: ReturnType<typeof setup>, coachAt = 0) =>
+    utils.storage.getCachedMyCoaches("athlete-1")!.coaches[coachAt]!.sharing;
+  const pressSave = (utils: ReturnType<typeof setup>) =>
+    act(async () => {
+      fireEvent.press(utils.getByTestId("coach-tab-sharing-save"));
+    });
+  /** Food off, not saved yet. */
+  const foodOff = async (utils: ReturnType<typeof setup>) => {
+    await act(async () => {});
+    open(utils);
+    fireEvent.press(utils.getByTestId("coach-tab-sharing-area-food"));
+  };
+  const SAVED = { ...SHARES, food: false };
+  /** The next coach-list read waits; call the result to answer it. */
+  const holdNextRead = (utils: ReturnType<typeof setup>) => {
+    let answer!: (coaches: MyCoach[]) => void;
+    jest.spyOn(utils.api, "getMyCoaching").mockImplementationOnce(
+      () =>
+        new Promise((resolve) => {
+          answer = (coaches) => resolve(ok({ coaches, asOf: "held" }));
+        }),
+    );
+    return (coaches: MyCoach[]) => act(async () => answer(coaches));
+  };
+
+  it("a save shows at once, while the coach list is still being read", async () => {
+    const utils = setup({ server: [ellie] });
+    await foodOff(utils);
+    const answer = holdNextRead(utils);
+    await pressSave(utils);
+    expect(utils.getByText("Workouts, habits")).toBeTruthy();
+    expect(checked(utils, "food")).toBe(false);
+    expect(utils.queryByTestId("coach-tab-sharing-save")).toBeNull();
+    await answer([{ ...ellie, sharing: SAVED }]);
+    expect(utils.getByText("Workouts, habits")).toBeTruthy();
+  });
+
+  it("shows the areas the server kept, not the ones sent", async () => {
+    const utils = setup({ server: [ellie] });
+    await foodOff(utils);
+    const kept = { ...SAVED, habits: false };
+    jest
+      .spyOn(utils.api, "updateCoachSharing")
+      .mockResolvedValue(ok({ relationshipId: "rel-ellie", areas: kept }));
+    holdNextRead(utils);
+    await pressSave(utils);
+    expect(utils.getByText("Workouts")).toBeTruthy();
+    expect(checked(utils, "habits")).toBe(false);
+  });
+
+  it("a save stays when the read after it fails, and after reopening the page", async () => {
+    const utils = setup({ server: [ellie, marcus] });
+    await foodOff(utils);
+    const real = utils.api.updateCoachSharing.bind(utils.api);
+    jest
+      .spyOn(utils.api, "updateCoachSharing")
+      .mockImplementation(async (...args) => {
+        const result = await real(...args);
+        utils.api.shouldFail = true;
+        return result;
+      });
+    await pressSave(utils);
+    expect(utils.getByText("Workouts, habits")).toBeTruthy();
+    expect(checked(utils, "food")).toBe(false);
+    expect(cachedSharing(utils)).toEqual(SAVED);
+    // Only that coach's.
+    expect(cachedSharing(utils, 1)).toEqual(marcus.sharing);
+
+    utils.reopen();
+    await act(async () => {});
+    expect(utils.getByText("Workouts, habits")).toBeTruthy();
+    open(utils);
+    expect(checked(utils, "food")).toBe(false);
+  });
+
+  it("changed back on another device: the next read wins over the save", async () => {
+    const utils = setup({ server: [ellie] });
+    await foodOff(utils);
+    await pressSave(utils);
+    expect(utils.getByText("Workouts, habits")).toBeTruthy();
+    // Exactly what was shared before the save.
+    utils.api.myCoaching = { coaches: [ellie], asOf: "later" };
+    await act(async () => {
+      mockFocus.cb?.();
+    });
+    expect(utils.getByText("Workouts, food, habits")).toBeTruthy();
+    expect(checked(utils, "food")).toBe(true);
+    expect(utils.queryByTestId("coach-tab-sharing-save")).toBeNull();
+  });
+
+  it("a read sent before the save doesn't bring the old areas back", async () => {
+    const utils = setup({ server: [ellie] });
+    await foodOff(utils);
+    const answer = holdNextRead(utils);
+    await act(async () => {
+      mockFocus.cb?.();
+    });
+    // Held before the save; the one after it fails.
+    await act(async () => {});
+    await pressSave(utils);
+    utils.api.shouldFail = true;
+    await answer([ellie]);
+    expect(utils.getByText("Workouts, habits")).toBeTruthy();
+    expect(checked(utils, "food")).toBe(false);
+    expect(cachedSharing(utils)).toEqual(SAVED);
+  });
+
+  it("a save doesn't follow the athlete to another coach", async () => {
+    const utils = setup({ server: [ellie, marcus] });
+    await foodOff(utils);
+    holdNextRead(utils);
+    await pressSave(utils);
+    // Each coach's form resets once it's shown, so let that land too.
+    const show = (coach: string) =>
+      act(async () => {
+        fireEvent.press(utils.getByTestId(`coach-tab-chip-rel-${coach}`));
+      });
+    await show("marcus");
+    expect(utils.getByText("Workouts, habits, photos")).toBeTruthy();
+    await show("ellie");
+    expect(utils.getByText("Workouts, habits")).toBeTruthy();
   });
 
   it("offline: says saving needs a connection and Save does nothing", async () => {
     const utils = setup({ server: [ellie], cached: [ellie], online: false });
     await act(async () => {});
+    open(utils);
     expect(utils.getByTestId("coach-tab-sharing-offline")).toBeTruthy();
     fireEvent.press(utils.getByTestId("coach-tab-sharing-area-photos"));
     await act(async () => {
@@ -1596,7 +1598,7 @@ describe("withProgramme", () => {
   });
 });
 
-describe("Coach tab order and header (PER-180, C2e / C10p)", () => {
+describe("Plan order and header (PER-247, T1)", () => {
   beforeEach(() => {
     delete mockParams.coachId;
     delete mockParams.nav;
@@ -1665,12 +1667,9 @@ describe("Coach tab order and header (PER-180, C2e / C10p)", () => {
     return out;
   }
 
-  const flat = (style: unknown): Record<string, unknown> =>
-    (StyleSheet.flatten(style as never) ?? {}) as Record<string, unknown>;
-
-  it("the header names the coach's programme (C2e)", async () => {
+  it("the header names the coach's programme with Messages off", async () => {
     const utils = setup({
-      server: [ELLIE],
+      server: [quiet(ELLIE)],
       relationships: [relationship(ELLIE, LEAN_BULK)],
     });
     await act(async () => {});
@@ -1679,36 +1678,26 @@ describe("Coach tab order and header (PER-180, C2e / C10p)", () => {
     ).toBeTruthy();
   });
 
-  it("C10p: To fill in, then the latest message, then Done (not Done and missed)", async () => {
+  it("the coach's message leads, then check-ins, to fill in before done", async () => {
     const utils = setup({
       server: [ELLIE],
       requests: [formRequest("a")],
       history: SENT_ONLY,
+      plans: [coachPlan("plan-1", ELLIE)],
     });
     withLatestMessage(utils.storage);
     await act(async () => notifyChatChanged());
-    const order = testIdsInOrder(utils.toJSON()).filter((id) =>
-      [
-        "coach-tab-header",
-        "coach-forms-to-fill",
-        "coach-tab-messages",
-        "coach-forms-done",
-        "coach-tab-plan",
-      ].includes(id),
-    );
-    expect(order).toEqual([
-      "coach-tab-header",
-      "coach-forms-to-fill",
+    const ORDER = [
       "coach-tab-messages",
-      "coach-forms-done",
+      "coach-forms",
+      "coach-form-card-a",
+      "coach-form-open-done-1",
       "coach-tab-plan",
-    ]);
-    expect(utils.getByText("Done")).toBeTruthy();
-    expect(utils.queryByText("Done and missed")).toBeNull();
-    // The message continues the forms list, and Done's rule closes it.
-    const row = flat(utils.getByTestId("coach-tab-messages-row").props.style);
-    expect(row.borderTopWidth ?? 0).toBe(0);
-    expect(row.borderBottomWidth ?? 0).toBe(0);
+      "coach-tab-resources",
+    ];
+    expect(
+      testIdsInOrder(utils.toJSON()).filter((id) => ORDER.includes(id)),
+    ).toEqual(ORDER);
     // The chevron still opens the past response.
     fireEvent.press(utils.getByTestId("coach-form-open-done-1"));
     expect(mockPush).toHaveBeenCalledWith({
@@ -1717,15 +1706,21 @@ describe("Coach tab order and header (PER-180, C2e / C10p)", () => {
     });
   });
 
-  it("C2e: nothing to fill in, the message sits under the header with its own rule", async () => {
+  it("the athlete's own last message isn't quoted as the coach's", async () => {
     const utils = setup({ server: [ELLIE] });
-    withLatestMessage(utils.storage);
+    seedThread(utils.storage, "t-rel-ellie", {
+      lastMessage: {
+        id: "m",
+        channelId: "coach-t-rel-ellie",
+        userId: "athlete-1",
+        text: "Thanks!",
+        createdAt: new Date().toISOString(),
+        attachments: [],
+      },
+    });
     await act(async () => notifyChatChanged());
-    expect(utils.queryByTestId("coach-forms-to-fill")).toBeNull();
-    expect(utils.queryByTestId("coach-forms-done")).toBeNull();
-    const row = flat(utils.getByTestId("coach-tab-messages-row").props.style);
-    expect(row.borderTopWidth).toBe(1);
-    expect(row.borderBottomWidth).toBe(1);
+    expect(utils.queryByText(/“/)).toBeNull();
+    expect(utils.getByText(/Thanks!$/)).toBeTruthy();
   });
 });
 
@@ -1752,5 +1747,230 @@ describe("toCoachTabCoach with a blank coach name", () => {
     const c = toCoachTabCoach({ ...base, name: "Ellie Hart" }, new Date());
     expect(c.name).toBe("Ellie Hart");
     expect(c.firstName).toBe("Ellie");
+  });
+});
+
+describe("CoachTabContainer — Leave coach (spec 25, AC-4.2)", () => {
+  type Button = { text: string; style?: string; onPress?: () => unknown };
+  let alertSpy: jest.SpyInstance;
+  beforeEach(() => {
+    delete mockParams.coachId;
+    delete mockParams.nav;
+    alertSpy = jest.spyOn(Alert, "alert").mockImplementation(() => {});
+  });
+  afterEach(() => alertSpy.mockRestore());
+
+  const choose = (text: string, call = 0) =>
+    act(async () => {
+      const buttons = alertSpy.mock.calls[call]![2] as Button[];
+      await buttons.find((b) => b.text === text)!.onPress?.();
+    });
+
+  it("asks first, naming the coach shown and what goes", async () => {
+    const utils = setup({ server: [ELLIE, MARCUS] });
+    await act(async () => {});
+    fireEvent.press(utils.getByTestId("coach-tab-chip-rel-marcus"));
+    fireEvent.press(utils.getByTestId("coach-tab-leave"));
+    const [title, body, buttons] = alertSpy.mock.calls[0]!;
+    expect(title).toBe("Leave Marcus Lee?");
+    expect(body).toBe(
+      "Their assigned workouts, programmes, meal plans, resources and check-ins will be removed from your plan. Your upcoming sessions with them will be cancelled, and you'll no longer see your messages with them. You'll keep everything you've logged, and any habits and goals they set. They'll no longer see your data, except past messages and any exit form you answer.",
+    );
+    expect((buttons as Button[]).map((b) => [b.text, b.style])).toEqual([
+      ["Cancel", "cancel"],
+      ["Leave", "destructive"],
+    ]);
+    expect(utils.api.leaveCoachCalls).toEqual([]);
+  });
+
+  it("leaving one of two shows the other and drops the first one's things", async () => {
+    const utils = setup({
+      server: [ELLIE, MARCUS],
+      requests: [
+        formRequest("a"),
+        formRequest("m", { coach: { id: "t-rel-marcus", name: "Marcus" } }),
+      ],
+    });
+    seedThread(utils.storage, ELLIE.trainerId, {
+      relationshipId: "rel-ellie",
+      unread: 3,
+    });
+    await act(async () => {});
+    // The server no longer has their form either.
+    utils.api.formRequests = {
+      requests: [
+        formRequest("m", { coach: { id: "t-rel-marcus", name: "Marcus" } }),
+      ],
+      asOf: "b",
+    };
+    fireEvent.press(utils.getByTestId("coach-tab-leave"));
+    await choose("Leave");
+
+    expect(utils.api.leaveCoachCalls).toEqual(["rel-ellie"]);
+    expect(utils.queryByTestId("coach-tab-chips")).toBeNull();
+    expect(utils.getByText("Form m")).toBeTruthy();
+    expect(
+      utils.storage
+        .getCachedMyCoaches("athlete-1")!
+        .coaches.map((c) => c.relationshipId),
+    ).toEqual(["rel-marcus"]);
+    expect(utils.storage.getCachedChatThreads("athlete-1")).toEqual([]);
+    expect(utils.storage.getUncompletedMutations()).toEqual([]);
+    expect(alertSpy).toHaveBeenCalledTimes(1);
+  });
+
+  it("leaving the only coach closes their page", async () => {
+    const utils = setup({ server: [ELLIE] });
+    await act(async () => {});
+    fireEvent.press(utils.getByTestId("coach-tab-leave"));
+    await choose("Leave");
+    expect(utils.queryByTestId("coach-tab-leave")).toBeNull();
+    expect(utils.storage.getCachedMyCoaches("athlete-1")!.coaches).toEqual([]);
+  });
+
+  it("unlocks the habits they set, straight away", async () => {
+    const utils = setup({ server: [ELLIE] });
+    const water = {
+      category: "water",
+      enabled: true,
+      goalId: "g-1",
+      assignedByCoach: true,
+      assignedByName: "Ellie Hart",
+      locked: true,
+      targetValue: 8,
+      unit: "cups",
+      period: "day",
+      completionRule: "at_least",
+      daysPerWeek: null,
+      tolerancePct: null,
+      pending: null,
+    };
+    utils.api.habitConfigs = [water];
+    await act(async () => {});
+    // The server's lock follows the relationship, so it's off once ended.
+    utils.api.habitConfigs = [
+      { ...water, locked: false },
+      { ...water, category: "from a newer server" },
+    ];
+    fireEvent.press(utils.getByTestId("coach-tab-leave"));
+    await choose("Leave");
+    expect(
+      utils.storage
+        .getHabitConfigs("athlete-1")
+        .map((h) => [h.category, h.locked, h.assignedByName]),
+    ).toEqual([["water", false, "Ellie Hart"]]);
+  });
+
+  it("the connection drops right after leaving: the coach is still gone", async () => {
+    const utils = setup({ server: [ELLIE, MARCUS] });
+    await act(async () => {});
+    const cache = jest.spyOn(utils.storage, "cacheHabitConfigs");
+    const real = utils.api.leaveCoach.bind(utils.api);
+    jest.spyOn(utils.api, "leaveCoach").mockImplementation(async (id) => {
+      const result = await real(id);
+      utils.api.shouldFail = true;
+      return result;
+    });
+    fireEvent.press(utils.getByTestId("coach-tab-leave"));
+    await choose("Leave");
+    expect(utils.queryByTestId("coach-tab-chips")).toBeNull();
+    expect(utils.getByTestId("coach-tab-leave")).toBeTruthy();
+    expect(alertSpy).toHaveBeenCalledTimes(1);
+    // A failed read never wipes the habits on the phone.
+    expect(cache).not.toHaveBeenCalled();
+  });
+
+  it("a double tap asks once and leaves once; the button waits for the server", async () => {
+    const utils = setup({ server: [ELLIE, MARCUS] });
+    await act(async () => {});
+    fireEvent.press(utils.getByTestId("coach-tab-leave"));
+    fireEvent.press(utils.getByTestId("coach-tab-leave"));
+    expect(alertSpy).toHaveBeenCalledTimes(1);
+
+    let answer!: () => void;
+    const real = utils.api.leaveCoach.bind(utils.api);
+    jest.spyOn(utils.api, "leaveCoach").mockImplementation(async (id) => {
+      await new Promise<void>((r) => (answer = r));
+      return real(id);
+    });
+    const buttons = alertSpy.mock.calls[0]![2] as Button[];
+    let done: unknown;
+    act(() => {
+      done = buttons[1]!.onPress!();
+    });
+    expect(
+      utils.getByTestId("coach-tab-leave").props.accessibilityState,
+    ).toEqual({ disabled: true, busy: true });
+    fireEvent.press(utils.getByTestId("coach-tab-leave"));
+    expect(alertSpy).toHaveBeenCalledTimes(1);
+    await act(async () => {
+      answer();
+      await done;
+    });
+    expect(utils.api.leaveCoachCalls).toEqual(["rel-ellie"]);
+    // Marcus's page: its button works again.
+    fireEvent.press(utils.getByTestId("coach-tab-leave"));
+    expect(alertSpy.mock.calls[1]![0]).toBe("Leave Marcus Lee?");
+  });
+
+  it("Cancel, or Android's back, changes nothing and can be asked again", async () => {
+    const utils = setup({ server: [ELLIE] });
+    await act(async () => {});
+    fireEvent.press(utils.getByTestId("coach-tab-leave"));
+    await choose("Cancel");
+    fireEvent.press(utils.getByTestId("coach-tab-leave"));
+    expect(alertSpy).toHaveBeenCalledTimes(2);
+    (alertSpy.mock.calls[1]![3] as { onDismiss(): void }).onDismiss();
+    fireEvent.press(utils.getByTestId("coach-tab-leave"));
+    expect(alertSpy).toHaveBeenCalledTimes(3);
+    expect(utils.api.leaveCoachCalls).toEqual([]);
+  });
+
+  it("offline: says so, keeps the coach and queues nothing", async () => {
+    const utils = setup({ server: [ELLIE], cached: [ELLIE] });
+    await act(async () => {});
+    utils.api.shouldFail = true;
+    utils.api.failError = {
+      kind: "api",
+      code: "network",
+      message: "Network request failed",
+    };
+    fireEvent.press(utils.getByTestId("coach-tab-leave"));
+    await choose("Leave");
+    expect(alertSpy.mock.calls[1]!.slice(0, 2)).toEqual([
+      "Couldn't leave coach",
+      "Network request failed",
+    ]);
+    expect(utils.getByTestId("coach-tab-leave")).toBeTruthy();
+    expect(utils.storage.getCachedMyCoaches("athlete-1")!.coaches).toHaveLength(
+      1,
+    );
+    expect(utils.storage.getUncompletedMutations()).toEqual([]);
+  });
+
+  it("a coach who has just ended it: they go, with no error", async () => {
+    const utils = setup({ server: [ELLIE, MARCUS] });
+    await act(async () => {});
+    jest.spyOn(utils.api, "leaveCoach").mockImplementation(async () => {
+      utils.api.myCoaching = { coaches: [MARCUS], asOf: "b" };
+      return fail({
+        kind: "api",
+        code: "not_found",
+        status: 404,
+        message: "Coach relationship not found",
+      });
+    });
+    fireEvent.press(utils.getByTestId("coach-tab-leave"));
+    await choose("Leave");
+    expect(alertSpy).toHaveBeenCalledTimes(1);
+    expect(utils.queryByTestId("coach-tab-chips")).toBeNull();
+    expect(utils.getByTestId("coach-tab-leave")).toBeTruthy();
+  });
+
+  it('an unnamed coach is "this coach"', async () => {
+    const utils = setup({ server: [{ ...ELLIE, name: " " }] });
+    await act(async () => {});
+    fireEvent.press(utils.getByTestId("coach-tab-leave"));
+    expect(alertSpy.mock.calls[0]![0]).toBe("Leave this coach?");
   });
 });

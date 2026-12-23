@@ -265,6 +265,42 @@ export function PlayButton(p: {
   );
 }
 
+/** Canvas `.pill.soft`: a row's filled button ("Fill in"). */
+export function PillButton(p: {
+  children: string;
+  onPress(): void;
+  accessibilityLabel?: string;
+  testID?: string;
+}) {
+  return (
+    <Pressable
+      onPress={p.onPress}
+      accessibilityRole="button"
+      accessibilityLabel={p.accessibilityLabel}
+      hitSlop={6}
+      testID={p.testID}
+      style={({ pressed }) => ({ opacity: pressed ? 0.7 : 1 })}
+    >
+      <View
+        height={32}
+        paddingHorizontal={14}
+        borderRadius={10}
+        justifyContent="center"
+        style={{ backgroundColor: FILL.trainer }}
+      >
+        <Text
+          fontFamily="$display"
+          fontWeight="600"
+          fontSize={13}
+          color="$accentTrainer"
+        >
+          {p.children}
+        </Text>
+      </View>
+    </Pressable>
+  );
+}
+
 /** Canvas `.more`: "Show all 7 workouts" under a shortened list. */
 export function ShowAllRow(p: {
   children: string;
@@ -323,6 +359,9 @@ export function FlatRow(p: {
   titleTone?: FlatTone;
   detailTone?: "muted" | "warning";
   detailLines?: number;
+  titleLines?: number;
+  /** Set when pressing opens or closes more of the row, in place. */
+  expanded?: boolean;
   onPress?: () => void;
   onLongPress?: () => void;
   disabled?: boolean;
@@ -354,6 +393,7 @@ export function FlatRow(p: {
             fontWeight="600"
             fontSize={14}
             lineHeight={18}
+            numberOfLines={p.titleLines}
             style={{ color: p.titleTone ? INK[p.titleTone] : color.$text }}
           >
             {p.title}
@@ -395,7 +435,7 @@ export function FlatRow(p: {
             p.accessibilityLabel ??
             (p.detail ? `${p.title}. ${p.detail}` : p.title)
           }
-          accessibilityState={{ disabled: !!p.disabled }}
+          accessibilityState={{ disabled: !!p.disabled, expanded: p.expanded }}
           hitSlop={{ top: 12, bottom: 12 }}
           testID={p.testID}
           style={({ pressed }) => ({

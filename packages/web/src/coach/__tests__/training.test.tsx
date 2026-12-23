@@ -635,7 +635,7 @@ describe("Inspector Brad leads (#594)", () => {
     });
     expect(
       await screen.findByText(
-        "Not shared. Only Sam can change this, from their Coach tab.",
+        "Not shared. Only Sam can change this, from Train › Plan.",
       ),
     ).toBeTruthy();
     expect(

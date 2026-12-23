@@ -22,6 +22,7 @@ import { useAdapters } from "@/ui/hooks/useAdapters";
 import { useAuth } from "@/ui/hooks/useAuth";
 import { WorkoutRatingPresenter } from "@/ui/presenters/WorkoutRatingPresenter";
 import type { SummaryTogether } from "@/ui/presenters/SessionSummaryPresenter";
+import { useOwnPerson } from "@/ui/hooks/useOwnPerson";
 import { rosterSeen } from "@/ui/state/togetherRosterSeen";
 import type { Adapters } from "@/shared/types";
 
@@ -45,6 +46,7 @@ export function WorkoutRatingContainer() {
     (activeSession?.id === expectedId ? activeSession : null) ??
     (latest?.together && latest.id === expectedId ? latest : null);
   const confirmDiscard = useDiscardWorkout(userId, session?.id);
+  const own = useOwnPerson(userId);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const submitting = useRef(false);
   const owner = useRef(userId);
@@ -306,6 +308,13 @@ export function WorkoutRatingContainer() {
                   ? "You"
                   : (member.displayName ?? `Athlete ${index + 1}`),
               own: member.userId === userId,
+              avatarUrl:
+                member.userId === userId
+                  ? (own.avatarUrl ?? member.avatarUrl)
+                  : member.avatarUrl,
+              ...(member.userId === userId
+                ? { avatarName: own.name || member.displayName || "" }
+                : {}),
             }))
         : togetherLobby?.getSnapshot().members.map((member, index) => ({
             id: member.userId,
@@ -316,6 +325,9 @@ export function WorkoutRatingContainer() {
                     member.userId
                   ] ?? `Athlete ${index + 1}`),
             own: member.userId === userId,
+            ...(member.userId === userId
+              ? { avatarName: own.name, avatarUrl: own.avatarUrl }
+              : {}),
           }))
       : undefined;
   return (
@@ -349,7 +361,7 @@ export function togetherRoster(
     const others = people.filter((p) => p.userId !== userId);
     if (!others.length) return null;
     return {
-      self: people.find((p) => p.userId === userId)?.displayName ?? "Me",
+      self: people.find((p) => p.userId === userId)?.displayName ?? "",
       names: others.map(
         (p) => p.displayName ?? `Athlete ${people.indexOf(p) + 1}`,
       ),
@@ -363,7 +375,7 @@ export function togetherRoster(
     const others = seen?.filter((p) => p.userId !== userId) ?? [];
     if (!seen || !others.length) return null;
     return {
-      self: seen.find((p) => p.userId === userId)?.displayName ?? "Me",
+      self: seen.find((p) => p.userId === userId)?.displayName ?? "",
       names: others.map(
         (p) => p.displayName ?? `Athlete ${seen.indexOf(p) + 1}`,
       ),
@@ -379,7 +391,7 @@ export function togetherRoster(
     // A disposed engine has no names left; seats still read.
   }
   return {
-    self: profiles[userId] ?? "Me",
+    self: profiles[userId] ?? "",
     names: others.map(
       (m) => profiles[m.userId] ?? `Athlete ${members.indexOf(m) + 1}`,
     ),

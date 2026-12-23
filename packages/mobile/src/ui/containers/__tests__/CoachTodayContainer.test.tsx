@@ -491,6 +491,81 @@ describe("CoachTodayContainer: sessions booked today", () => {
     expect(labels(v)).toEqual(["t1"]);
   });
 
+  describe("the coach's own training is listed, but isn't in Need you", () => {
+    const own = () =>
+      session({
+        id: "own",
+        kind: "own_training",
+        startsAt: at(25, 18),
+        endsAt: at(25, 19),
+        workout: { id: "w-own", name: "Upper A" },
+      });
+    const open = async (
+      sessions: ReturnType<typeof session>[],
+      quiet: boolean,
+    ) => {
+      const h = setUp();
+      if (quiet) {
+        h.api.coachToday = {
+          ...h.api.coachToday!,
+          queue: [],
+          counts: { total: 0, byKind: {} },
+        };
+      }
+      h.api.calendarSessions = sessions;
+      const v = h.render(
+        <CoachTodayContainer
+          now={() => NOW}
+          onShowCalendar={mockShowCalendar}
+        />,
+      );
+      await settle();
+      return v;
+    };
+
+    it("only own training: it shows, and nobody needs the coach", async () => {
+      const v = await open([own()], true);
+      expect(labels(v)).toEqual(["session-own"]);
+      expect(v.getByLabelText("0 Need you")).toBeTruthy();
+      expect(v.getByLabelText("All, 1")).toBeTruthy();
+      expect(v.getByLabelText("Sessions, 1")).toBeTruthy();
+      // There is a row to show, so the page isn't empty either.
+      expect(v.queryByTestId("coach-today-empty")).toBeNull();
+    });
+
+    it("beside client sessions: it keeps its place, and only they count", async () => {
+      const declined = session({
+        id: "sam",
+        startsAt: at(25, 20),
+        endsAt: at(25, 21),
+        attendees: [
+          { ...person("c-sam", "Sam Patel", "invited"), status: "declined" },
+        ],
+      });
+      const v = await open([...today(), own(), declined], true);
+      expect(labels(v)).toEqual([
+        "session-priya",
+        "session-own",
+        "session-sam",
+        "session-tom",
+      ]);
+      expect(v.getByLabelText("3 Need you")).toBeTruthy();
+      expect(v.getByLabelText("All, 4")).toBeTruthy();
+      expect(v.getByLabelText("Sessions, 4")).toBeTruthy();
+    });
+
+    it("All and Sessions each count the rows they list", async () => {
+      const v = await open([...today(), own()], false);
+      expect(v.getByLabelText("9 Need you")).toBeTruthy();
+      expect(v.getByLabelText("All, 10")).toBeTruthy();
+      fireEvent.press(v.getByTestId("coach-today-more"));
+      expect(labels(v)).toHaveLength(10);
+      expect(v.getByLabelText("Sessions, 3")).toBeTruthy();
+      fireEvent.press(v.getByTestId("coach-today-chip-sessions"));
+      expect(labels(v)).toHaveLength(3);
+    });
+  });
+
   it("Open goes to the session in Calendar; Message to who hasn't accepted", async () => {
     mockShowCalendar.mockClear();
     const h = setUp();

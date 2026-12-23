@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { getApiBaseUrl } from "@/adapters/api";
 import { processSyncQueue } from "@/application/commands/sync.command";
 import { withQueuedEntryDeletes } from "@/application/commands/nutrition.command";
+import { withQueuedWater } from "@/application/commands/waterLog.command";
 import type { FuelToday } from "@/domain/models/nutrition";
 import type { StoragePort } from "@/domain/ports/storage.port";
 import type { ApiError } from "@/shared/errors";
@@ -147,7 +148,10 @@ export function useGetFuelToday(date: string, enabled = true): FuelTodayState {
           if (!opts?.settling) rerunRef.current = true;
           return;
         }
-        const day = withQueuedEntryDeletes(storage, result.value);
+        const day = withQueuedWater(
+          storage,
+          withQueuedEntryDeletes(storage, result.value),
+        );
         storage.cacheFuelToday(userId, date, day);
         // Mirror the target into its own cache so the Targets editor reads it
         // offline even if the user never opened that screen online.

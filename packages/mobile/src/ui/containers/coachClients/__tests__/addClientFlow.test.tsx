@@ -579,7 +579,7 @@ describe("C11l–r section pages", () => {
       },
     ];
     expect(
-      view.getByText("Shown on Lena's Coach tab when they accept."),
+      view.getByText("Shown in Lena's Train › Plan when they accept."),
     ).toBeTruthy();
     fireEvent.press(view.getByTestId("resource-picker"));
     await waitFor(() =>

@@ -300,7 +300,7 @@ describe("Overview sections (C3)", () => {
 
     // Sam switches Workouts, Weight and Habits off; the next reads refuse.
     await queryClient.refetchQueries();
-    const LINE = "Not shared. Only Sam can change this, from their Coach tab.";
+    const LINE = "Not shared. Only Sam can change this, from Train › Plan.";
     await waitFor(() =>
       expect(
         within(section(container, "last-7-days")).getByText(LINE),

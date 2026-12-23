@@ -863,7 +863,7 @@ describe("Client → Nutrition (C3.2b, iPhone)", () => {
     expect(await view.findByText("In Sam’s plans · used 9 days")).toBeTruthy();
     expect(
       view.getByText(
-        "Not shared. Only Sam can change this, from their Coach tab.",
+        "Not shared. Only Sam can change this, from Train › Plan.",
       ),
     ).toBeTruthy();
     expect(view.queryByTestId("client-nutrition-days")).toBeNull();

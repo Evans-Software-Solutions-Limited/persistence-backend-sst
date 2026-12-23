@@ -7,7 +7,7 @@ import {
   View,
   type AppStateStatus,
 } from "react-native";
-import { act, fireEvent, waitFor } from "@testing-library/react-native";
+import { act, fireEvent, waitFor, within } from "@testing-library/react-native";
 import { renderWithTheme, settle } from "../../../../__tests__/test-utils";
 import {
   ONLINE_START_FAILED_COPY,
@@ -2637,5 +2637,42 @@ describe("Nearby off: Start is one tap to an Online session (Brad, 13 Dec)", () 
       ),
     );
     expect(h.lobby.host).not.toHaveBeenCalled();
+  });
+});
+
+it("your own Nearby seat is your initials or photo, or a person icon with no name, on the strip and the sheet (PER-256)", async () => {
+  const h = sharingHarness();
+  const members = [
+    { userId: "a", host: true },
+    { userId: "other", host: false },
+  ];
+  const live = (props: Parameters<typeof mountShared>[1]) => {
+    const r = mountShared(h, props);
+    h.publish({
+      phase: "hosting",
+      role: "host",
+      invitation: "signed",
+      members,
+    });
+    h.update("active");
+    return r;
+  };
+  const strip = (r: ReturnType<typeof live>) =>
+    within(r.getByTestId("together-workout-row"));
+  const nameless = live({});
+  expect(strip(nameless).getByTestId("together-avatar-icon")).toBeTruthy();
+  // The one M is Mia, the partner.
+  expect(strip(nameless).getAllByText("M")).toHaveLength(1);
+  nameless.unmount();
+  const r = live({
+    displayName: "Brad Evans",
+    avatarUrl: "https://x.test/b.jpg",
+  });
+  fireEvent(strip(r).getByTestId("image"), "error");
+  expect(strip(r).getByText("BE")).toBeTruthy();
+  await act(async () => fireEvent.press(r.getByText("Invite")));
+  expect(r.getByText("You")).toBeTruthy();
+  expect(r.getByTestId("image").props.source).toEqual({
+    uri: "https://x.test/b.jpg",
   });
 });
