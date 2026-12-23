@@ -67,7 +67,7 @@ export type TranslateOutcome =
   /** Edited while it was being translated; the edit is translated instead. */
   | { status: "changed" }
   | { status: "limit_reached" }
-  /** The model declined, or gave an answer that can't be used. */
+  /** No usable answer from the model, or Stream won't store it. */
   | { status: "unusable" }
   /** The switch is off, or a key is missing. */
   | { status: "not_available" };
@@ -203,7 +203,13 @@ export async function translateChatMessage(
       message.senderId,
       translation,
     );
-    return saved ? { status: "saved", translation } : { status: "not_found" };
+    if (saved === "refused") {
+      console.warn("[chat-translation] Stream refused the save", { messageId });
+      return { status: "unusable" };
+    }
+    return saved === "saved"
+      ? { status: "saved", translation }
+      : { status: "not_found" };
   };
 
   if (message.text.length > MAX_TRANSLATABLE_CHARS) {

@@ -254,7 +254,11 @@ export class FakeStream {
       }
       if (method === "PUT") {
         // Stream's own answer to an invalid request can repeat it.
-        if (Buffer.byteLength(JSON.stringify(body.set)) > 5_000) {
+        if (
+          Buffer.byteLength(
+            JSON.stringify({ ...stored.extra, ...(body.set as object) }),
+          ) > 5_000
+        ) {
           return reply(400, {
             code: 4,
             message: `custom data too large: ${JSON.stringify(body.set)}`,

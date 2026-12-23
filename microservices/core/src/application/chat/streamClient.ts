@@ -436,14 +436,15 @@ export class StreamChatClient {
 
   /**
    * Save a translation beside a message (PER-246): only the custom field
-   * `translation` changes, and nobody gets a push. False when the message is
-   * gone. `user_id`, not `user`: an object would replace the Stream user.
+   * `translation` changes, and nobody gets a push. `refused` is a 400: asking
+   * again can't help. The sender can cause it, by filling Stream's 5 KB of
+   * custom data on their own message. `user_id`, not `user`: an object would replace the Stream user.
    */
   async saveMessageTranslation(
     messageId: string,
     senderId: string,
     translation: object,
-  ): Promise<boolean> {
+  ): Promise<"saved" | "gone" | "refused"> {
     try {
       await this.request("PUT", this.messagePath(messageId), {
         set: { translation },
@@ -451,9 +452,10 @@ export class StreamChatClient {
         skip_push: true,
         skip_enrich_url: true,
       });
-      return true;
+      return "saved";
     } catch (err) {
-      if (isNotFound(err)) return false;
+      if (isNotFound(err)) return "gone";
+      if (err instanceof StreamApiError && err.status === 400) return "refused";
       throw err;
     }
   }

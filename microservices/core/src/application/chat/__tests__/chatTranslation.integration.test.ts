@@ -656,6 +656,18 @@ describe("when it fails", () => {
     expect((await tryAgain("m1", greta)).status).toBe(502);
   });
 
+  it("gives up at once when the sender has left no room on the message", async () => {
+    const m = write({
+      id: "m1",
+      text: "Hello",
+      extra: { padding: "x".repeat(4_950) },
+    });
+    // Not thrown, so it is never retried and never reaches the failed queue.
+    expect(await work("m1")).toEqual({ status: "unusable" });
+    expect(saved(m)).toBeUndefined();
+    expect((await tryAgain("m1", greta)).body.code).toBe("translation_failed");
+  });
+
   it("drops a queue item it can't read", async () => {
     expect(await handleChatTranslationEvent({ Records: [] })).toEqual({
       status: "empty",
@@ -799,7 +811,7 @@ it("never logs, queues or stores what people wrote", async () => {
         init.method === "PUT"
           ? {
               ok: false,
-              status: 400,
+              status: 500,
               text: async () => JSON.stringify({ message: `bad: ${words}` }),
             }
           : real(url, init),
