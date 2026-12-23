@@ -1717,6 +1717,26 @@ describe("over a one-phone workout (PER-254)", () => {
       expect(r.getByText(NOTICE)).toBeTruthy();
       untouched();
     });
+    it("carries nothing to the next account when they switch before it's read", async () => {
+      const finish = unread();
+      mockParams = params();
+      const r = renderWithTheme(<TogetherJoinContainer />);
+      await act(async () => {});
+      mockUser = "other";
+      mockActive = null;
+      mockParams = {};
+      r.rerender(<TogetherJoinContainer />);
+      await finish();
+      expect(r.getByText("Join a session")).toBeTruthy();
+      expect(r.queryByText(NOTICE)).toBeNull();
+      for (const call of [
+        mockLobby.selectInvite,
+        mockCloud.preview,
+        mockCloud.join,
+        mockRequest,
+      ])
+        expect(call).not.toHaveBeenCalled();
+    });
   });
   function redirected(link: string) {
     return paramsOf(redirectSystemPathForDeepLink(link));
