@@ -1,0 +1,399 @@
+{
+  "batch": "050",
+  "notes": [
+    {
+      "en": "Belly touch",
+      "note": "Three different things in English: belly to the floor (both burpees) = \"Bauchkontakt am Boden\", hand to the belly (low jack) = \"Bauchberührung\", hand to a dumbbell near the belly (push-up) = \"Hanteltippen am Bauch\"."
+    },
+    {
+      "en": "Toe-touch / Toe touchers",
+      "note": "\"Zehenberührung\" as in the glossary. The two near-duplicates differ by the start: legs lifted during the rep, or already raised."
+    },
+    {
+      "en": "Wall Ball Toss",
+      "note": "German CrossFit gyms say \"Wall Balls\"; \"Wall-Ball-Wurf\" keeps the toss."
+    },
+    {
+      "en": "knee tuck",
+      "note": "\"Knieanziehen\", as for Knee Pull-In."
+    },
+    {
+      "en": "Shoulder-Elevated One-Leg Hip Thrusts",
+      "note": "English sits on the edge of the bench with the upper back supported, which contradicts itself. Translated as written."
+    },
+    {
+      "en": "BOSU Knee Tuck",
+      "note": "English lifts the hips \"off the BOSU ball\" although only the feet are on it; written as lifting the hips above the ball."
+    },
+    {
+      "en": "ACFT Hanging Leg Tuck",
+      "note": "Description includes a partial pull-up, the instructions don't. Translated as written."
+    },
+    {
+      "en": "Atlas Stone Trainer",
+      "note": "Name is a device, the text describes the lift. Name kept."
+    }
+  ],
+  "rows": [
+    {
+      "key": "Holman Weighted Hook Punch to Squat Thrust",
+      "name": "Holman Boxhaken mit Gewicht zum Squat Thrust",
+      "description": "Du stehst mit Kurzhanteln neben dem Körper und hebst die Hände in die Deckung. Schlag mit einem Arm einen kontrollierten Haken quer vor dem Körper, der Rumpf bleibt dabei angespannt und die Hüfte stabil. Nimm die Hand zurück in die Deckung. Beug dich dann aus der Hüfte vor, stell die Gewichte auf den Boden und spring oder steig mit den Füßen nach hinten in den hohen Plank. Halte eine gerade Linie von den Schultern bis zu den Fersen. Spring oder steig dann mit den Füßen zurück zu den Händen, steh auf und nimm die Hände wieder in die Deckung. Wechsle bei jeder Wiederholung den Schlagarm und beweg dich flüssig und kontrolliert.",
+      "instructions": "Stell dich mit Kurzhanteln neben dem Körper hin und heb die Hände in die Deckung. Schlag mit einem Arm einen kontrollierten Haken quer vor dem Körper, der Rumpf bleibt dabei angespannt und die Hüfte stabil. Beug dich aus der Hüfte vor, stell die Gewichte auf den Boden und spring oder steig nach hinten in den hohen Plank, mit einer geraden Linie von den Schultern bis zu den Fersen. Spring oder steig mit den Füßen zurück zu den Händen und steh auf. Wechsle bei jeder Wiederholung den Schlagarm.",
+      "accessibility_modifications": null,
+      "source_hash": "4f2696c5eeb1ea7aff43eaaed4a8291ddba81089b17d68752d27ea824ac3a3ff",
+      "second_pass": true
+    },
+    {
+      "key": "Holman Towel Squat Thrust",
+      "name": "Holman Squat Thrust mit Handtuch",
+      "description": "Geh aus dem Stand in die Hocke und setz die Hände auf den Boden, unter deinen Füßen liegt ein Handtuch. Schieb die Beine schnell nach hinten in den Plank. Zieh die Füße dann gleitend nach vorn zu den Händen und steh wieder auf. Wiederhole das in einer durchgehenden, explosiven Bewegung.",
+      "instructions": "Stell dich schulterbreit hin, unter deinen Füßen liegt ein Handtuch. Geh in die Hocke, setz die Hände auf den Boden und schieb dann die Beine schnell nach hinten in den Plank. Lass die Füße auf dem Handtuch nach vorn gleiten, bis du wieder in der Hocke bist, und steh auf, um die Bewegung zu wiederholen. Halte während der ganzen Übung den Rumpf angespannt und beweg dich explosiv.",
+      "accessibility_modifications": null,
+      "source_hash": "cae7f3e33b3b40da486815dc196587981d9a7fbd69188af6fe21ca62c0f554e9",
+      "second_pass": true
+    },
+    {
+      "key": "Holman Hands-Elevated Wide Squat Thrust",
+      "name": "Holman Breiter Squat Thrust mit erhöhten Händen",
+      "description": "Setz aus dem aufrechten Stand die Hände auf eine erhöhte Fläche und spring oder steig mit den Füßen nach hinten in den Plank. Spring oder steig dann mit den Füßen breit neben die Hände und komm zurück in den Stand. Diese Variante belastet den Oberkörper weniger und fordert trotzdem Beine und Rumpf.",
+      "instructions": "Stell dich hüftbreit und aufrecht hin. Setz die Hände auf eine erhöhte Fläche und spring oder steig dann mit den Füßen nach hinten in den Plank. Spring oder steig aus dem Plank mit den Füßen breit neben die Hände, der Rumpf bleibt dabei angespannt und der Unterkörper aktiv. Bring die Füße schnell zurück in die Ausgangsposition und stell dich zum Abschluss der Übung aufrecht hin.",
+      "accessibility_modifications": null,
+      "source_hash": "8f2c6572398dfa33ba6e5639b8d65e89c67f8e691bbfd606988b4543a185dfe5",
+      "second_pass": true
+    },
+    {
+      "key": "Holman Wide Squat Thrust",
+      "name": "Holman Breiter Squat Thrust",
+      "description": "Du stehst mehr als schulterbreit. Beug dich aus der Hüfte vor, setz die Hände auf den Boden und spring oder steig dann mit den Füßen nach hinten in den hohen Plank. Der Rumpf bleibt angespannt und der Rücken gerade. Spring oder steig dann mit den Füßen zurück in den breiten Stand und richte dich auf. Wiederhole den Ablauf in einem durchgehenden, kontrollierten Rhythmus.",
+      "instructions": "Stell dich mehr als schulterbreit hin. Beug dich aus der Hüfte vor, setz die Hände auf den Boden und spring oder steig dann nach hinten in den hohen Plank. Halte den Rumpf angespannt und den Rücken gerade, spring oder steig dann mit den Füßen zurück in den breiten Stand und richte dich auf. Wiederhole den Ablauf in einem durchgehenden, kontrollierten Rhythmus.",
+      "accessibility_modifications": null,
+      "source_hash": "4dc9ae2ede1ba182276d586b3e70dd5061c1724fc77839994abe1a0d6be855de",
+      "second_pass": true
+    },
+    {
+      "key": "Barbell Thruster",
+      "name": "Thruster mit Langhantel",
+      "description": "Der Thruster mit Langhantel ist eine Mehrgelenksübung für den ganzen Körper, die eine Frontkniebeuge mit Überkopfdrücken verbindet. Du startest in der Front-Rack-Position, gehst in eine tiefe Kniebeuge und drückst dich dann explosiv nach oben. Die Kraft aus Beinen und Hüfte hilft dabei, die Langhantel über den Kopf zu drücken. Du kannst die Übung mit mittleren bis schweren Gewichten für Kraft oder mit leichteren Gewichten und vielen Wiederholungen für Kondition machen.",
+      "instructions": "Stell dich schulterbreit hin und halte die Langhantel in der Front-Rack-Position. Geh in eine tiefe Kniebeuge, der Rücken bleibt gerade und die Knie bleiben hinter den Zehen. Drück dich explosiv nach oben und streck Beine und Hüfte, um die Langhantel mit dieser Kraft über den Kopf zu drücken. Streck die Arme ganz durch und steh aufrecht. Senk die Langhantel dann zurück in die Front-Rack-Position.",
+      "accessibility_modifications": null,
+      "source_hash": "f03cc2c86640b503564fb45b224a9d3c004999535349546b6303827030a35125",
+      "second_pass": true
+    },
+    {
+      "key": "Dumbbell Thruster",
+      "name": "Thruster mit Kurzhanteln",
+      "description": "Eine Mehrgelenksübung für den ganzen Körper, die eine Frontkniebeuge mit Überkopfdrücken mit Kurzhanteln verbindet. Du startest im Stand mit den Kurzhanteln auf Schulterhöhe und gehst in die Kniebeuge. Dann drückst du dich explosiv nach oben und drückst die Gewichte in einer fließenden Bewegung über den Kopf.",
+      "instructions": "Stell dich schulterbreit hin und halte die Kurzhanteln auf Schulterhöhe. Geh in die Kniebeuge, der Rücken bleibt gerade und die Knie bleiben hinter den Zehen. Drück dich explosiv nach oben, streck Hüfte und Knie und drück die Kurzhanteln in einer fließenden Bewegung gerade über den Kopf. Senk die Kurzhanteln zurück in die Ausgangsposition und kontrollier die Bewegung die ganze Zeit.",
+      "accessibility_modifications": null,
+      "source_hash": "5c9108cedb811b687ecd35ed904908ac36a434859e425b3880cd3b60d7165d2c",
+      "second_pass": true
+    },
+    {
+      "key": "Kettlebell Thruster",
+      "name": "Thruster mit Kettlebell",
+      "description": "Eine Ganzkörperübung mit der Kettlebell, die eine Frontkniebeuge mit Überkopfdrücken verbindet. Du hältst die Kettlebell in der Goblet- oder Bottoms-up-Position, gehst in die Kniebeuge und drückst dich dann kraftvoll nach oben. Der Schwung aus den Beinen hilft beim Drücken über Kopf. Je nach Gewicht und Wiederholungsschema eignet sich die Übung für Kraft, Muskelaufbau oder Kondition.",
+      "instructions": "Halte die Kettlebell mit beiden Händen auf Brusthöhe. Geh in die Kniebeuge, der Rücken bleibt gerade und die Knie bleiben hinter den Zehen. Drück dich aus den Beinen nach oben, streck Hüfte und Knie und drück die Kettlebell gerade über den Kopf. Kehr in die Ausgangsposition zurück und senk die Kettlebell dabei kontrolliert wieder zur Brust.",
+      "accessibility_modifications": null,
+      "source_hash": "8905fd5b6c6222e1ce9d69bba3c10cf17182414010946e1796b6b4e742553297",
+      "second_pass": true
+    },
+    {
+      "key": "Single-arm Kettlebell Thruster",
+      "name": "Thruster einarmig mit Kettlebell",
+      "description": "Der einarmige Thruster verbindet eine Frontkniebeuge und Überkopfdrücken mit einer Kettlebell. Du bringst die Kettlebell mit einem Clean in die Rack-Position, gehst in eine volle Kniebeuge und drückst die Kettlebell dann in einer kraftvollen Bewegung über den Kopf. Diese Mehrgelenksübung eignet sich für Kraft, Muskelaufbau oder Kondition. Die Übung fordert den ganzen Körper und betont Schultern und Beine.",
+      "instructions": "Bring die Kettlebell zuerst mit einem Clean in die Rack-Position. Geh in eine volle Kniebeuge, der Rücken bleibt gerade und die Knie bleiben hinter den Zehen. Drück dich über die Fersen zurück in den Stand und drück gleichzeitig die Kettlebell über den Kopf, bis der Arm gestreckt ist. Senk die Kettlebell zum Abschluss der Übung kontrolliert zurück in die Rack-Position.",
+      "accessibility_modifications": null,
+      "source_hash": "eb40601bfe638b404e1a34d357af07e2a45707ad7531e419c7850a8c1406dfdb",
+      "second_pass": true
+    },
+    {
+      "key": "Shoulder-Elevated One-Leg Hip Thrusts",
+      "name": "Hip Thrusts einbeinig mit erhöhten Schultern",
+      "description": "Ein einbeiniger Hip Thrust, bei dem der obere Rücken erhöht auf einer Bank oder Box liegt. Diese Variante aktiviert das Gesäß stärker und verbessert die Rumpfstabilität, weil immer nur ein Bein belastet wird, während der Oberkörper abgestützt bleibt.",
+      "instructions": "Setz dich auf die Kante einer Bank oder Box, der obere Rücken ist abgestützt. Stell einen Fuß vor dir auf den Boden, der andere Fuß ist vom Boden abgehoben. Beug die Hüfte, um sie nach unten zu senken, und drück sie dann nach oben, spann dabei das Gesäß an und drück über die Ferse. Wechsle das Bein und wiederhole die Übung auf der anderen Seite.",
+      "accessibility_modifications": null,
+      "source_hash": "9447ff5e6ccf72f6859a842c9361c6f8d5e5c8f1841f5b031881e30b267e2681",
+      "second_pass": true
+    },
+    {
+      "key": "Standing Pelvic Tilt",
+      "name": "Beckenkippen stehend",
+      "description": "Stell dich hüftbreit hin, die Knie sind leicht gebeugt. Kipp das Becken sanft nach hinten: Spann die Bauchmuskeln an und mach die natürliche Wölbung im unteren Rücken flach, als würdest du die Gürtelschnalle in Richtung Rippen ziehen. Halte kurz und kehr dann langsam in die neutrale Position zurück. Mach kontrollierte Wiederholungen und achte auf eine fließende Bewegung und einen angenehmen Bewegungsumfang.",
+      "instructions": "Stell dich hüftbreit hin, die Knie sind leicht gebeugt. Spann die Bauchmuskeln an, um das Becken sanft nach hinten zu kippen und die natürliche Wölbung im unteren Rücken flach zu machen. Halte kurz und kehr dann langsam in die neutrale Position zurück. Mach kontrollierte Wiederholungen und achte auf eine fließende Bewegung.",
+      "accessibility_modifications": null,
+      "source_hash": "3a8cb0a50875195d6aa88ae1be87ef37813cd96f2bcc1193a7f7e3bf805cf183",
+      "second_pass": true
+    },
+    {
+      "key": "Hollow-hold Ball Toss",
+      "name": "Ballwurf im Hollow Hold",
+      "description": "Eine mittelschwere Rumpfübung: Du bleibst im Hollow Hold und wirfst dabei einem Trainingspartner einen Medizinball zu. Das fordert Bauchkraft, Stabilität und Koordination.",
+      "instructions": "Beginn im Hollow Hold auf dem Boden, die Arme sind über Kopf und die Beine gestreckt. Halte den Rumpf stabil und spann die Bauchmuskeln an. Wirf einem Trainingspartner einen Medizinball zu, bleib dabei im Hollow Hold und achte auf Stabilität und Kontrolle. Kehr in die Ausgangsposition zurück und wiederhole den Wurf, der Rumpf bleibt während der ganzen Übung angespannt.",
+      "accessibility_modifications": null,
+      "source_hash": "79c687868e5d6ade0490c12fde43a140dc3d3c302b301a5464c50af67d7f6351",
+      "second_pass": true
+    },
+    {
+      "key": "Wall Ball Toss",
+      "name": "Wall-Ball-Wurf",
+      "description": "Der Wall-Ball-Wurf ist eine explosive Ganzkörperübung mit einem Medizinball. Aus der Kniebeuge drückst du dich aus Beinen und Hüfte nach oben und stößt den Ball dabei hoch zu einem Ziel an der Wand. Dann fängst du den zurückkommenden Ball und gehst direkt in die nächste Kniebeuge über. Die Übung ist im CrossFit verbreitet. Du kannst den Wall-Ball-Wurf auf Zeit oder auf Wiederholungen machen, um Schnellkraft, Kondition und Koordination aufzubauen.",
+      "instructions": "Stell dich schulterbreit mit dem Gesicht zu einer Wand mit einem Ziel hin. Halte einen Medizinball auf Brusthöhe und geh dann in die Kniebeuge. Drück dich explosiv aus Beinen und Hüfte ab, stoß den Ball nach oben zum Ziel und fang ihn auf, wenn er zurückkommt. Geh sofort in die nächste Kniebeuge über und wiederhole die Bewegung für die gewünschten Wiederholungen oder die gewünschte Zeit.",
+      "accessibility_modifications": null,
+      "source_hash": "5c91e3d01e39697d27674db7a61ea7e615ed22df17e1f9db14723cd4b4e2b36b",
+      "second_pass": true
+    },
+    {
+      "key": "Holman Weighted Burpee to Belly Touch",
+      "name": "Holman Burpee mit Gewicht und Bauchkontakt am Boden",
+      "description": "Halte im Stand ein Gewicht auf Brusthöhe. Geh in die Hocke, stell das Gewicht auf den Boden und spring oder steig mit den Füßen nach hinten in den hohen Plank. Senk Brust und Bauch, bis sie den Boden leicht berühren, und drück dich dann wieder hoch. Spring oder steig mit den Füßen zurück zu den Händen, greif das Gewicht und drück dich aus den Beinen explosiv hoch in den Stand. Wiederhole die Übung für die gewünschten Wiederholungen, halte den Rumpf stabil und lande kontrolliert.",
+      "instructions": "Stell dich schulterbreit hin und halte ein Gewicht auf Brusthöhe. Geh in die Hocke, stell das Gewicht auf den Boden und spring oder steig dann nach hinten in den hohen Plank. Senk aus dem Plank Brust und Bauch, bis sie den Boden berühren. Drück dich dann wieder hoch und spring oder steig nach vorn, um das Gewicht zu greifen. Drück dich aus den Beinen explosiv hoch in den Stand, der Rumpf bleibt stabil und die Bewegung kontrolliert.",
+      "accessibility_modifications": null,
+      "source_hash": "8c7a75a61d2aff9333e0e369c3d39bec324ffaa93957dd0ef31965f2f662547a",
+      "second_pass": true
+    },
+    {
+      "key": "Holman Traveling Low Jack to Belly Touch",
+      "name": "Holman Tiefer Hampelmann vorwärts mit Bauchberührung",
+      "description": "Steig oder spring aus einer tiefen, sportlichen Kniebeuge mit den Füßen nach außen und wieder nach innen, wie bei einem tiefen Hampelmann, und beweg dich dabei nach vorn. Führ zwischendurch immer wieder eine Hand nach unten und berühr leicht deinen Bauch, um den Rumpf anzuspannen und aufrecht zu bleiben. Bleib die ganze Zeit tief, damit die Beine ständig unter Spannung stehen, und halte ein kontrolliertes, rhythmisches Tempo.",
+      "instructions": "Beginn in einer tiefen, sportlichen Kniebeuge. Steig oder spring mit den Füßen nach außen und wieder nach innen und beweg dich dabei nach vorn. Bleib tief, damit die Beine unter Spannung stehen. Führ zwischendurch immer wieder eine Hand nach unten und berühr leicht deinen Bauch, um den Rumpf anzuspannen und aufrecht zu bleiben. Halte während der ganzen Übung ein kontrolliertes, rhythmisches Tempo.",
+      "accessibility_modifications": null,
+      "source_hash": "f31aa4004e3f6ec0bbe9685d7c78b2a2ecc6b419e2871c321863c3e6c40deb08",
+      "second_pass": true
+    },
+    {
+      "key": "Holman Push-Up to Belly Touch",
+      "name": "Holman Liegestütz mit Hanteltippen am Bauch",
+      "description": "Beginn im hohen Plank, die Hände etwas weiter als schulterbreit, eine Kurzhantel liegt direkt außen neben einer Hand. Mach einen Liegestütz und senk die Brust in Richtung Boden, der Körper bleibt in einer geraden Linie. Führ oben eine Hand quer vor dem Körper zur Kurzhantel und berühr sie leicht in der Nähe des Bauchs, ohne die Hüfte zu drehen. Setz die Hand zurück auf den Boden und wiederhole die Übung. Wechsle bei jeder Wiederholung die Hand, halte den Rumpf angespannt und die Hüfte stabil.",
+      "instructions": "Beginn im hohen Plank, die Hände etwas weiter als schulterbreit, eine Kurzhantel liegt neben einer Hand. Mach einen Liegestütz und senk die Brust, der Körper bleibt gerade. Greif oben mit einer Hand hinüber und berühr die Kurzhantel leicht in der Nähe des Bauchs, ohne die Hüfte zu drehen. Setz die Hand zurück auf den Boden und wiederhole die Übung. Wechsle dabei die Hände und halte den Rumpf angespannt.",
+      "accessibility_modifications": null,
+      "source_hash": "52e4b80c381edc665eaa4eb8eefbe5073d102dd69c55c2b8e7b920727870e1d2",
+      "second_pass": true
+    },
+    {
+      "key": "Holman Burpee with Belly Touch",
+      "name": "Holman Burpee mit Bauchkontakt am Boden",
+      "description": "Geh aus dem Stand in die Hocke und setz die Hände auf den Boden. Spring dann mit den Füßen nach hinten in den Plank und senk den Körper, bis der Bauch leicht den Boden berührt. Drück dich wieder hoch, spring mit den Füßen zu den Händen und spring explosiv senkrecht nach oben. Wiederhole die Übung für die gewünschten Wiederholungen.",
+      "instructions": "Stell dich schulterbreit hin. Geh in die Hocke, setz die Hände auf den Boden und spring dann mit den Füßen nach hinten in den Plank. Senk den Körper, bis der Bauch leicht den Boden berührt. Drück dich dann wieder hoch und spring mit den Füßen nach vorn zu den Händen. Spring explosiv nach oben und lande weich auf den Fußballen, um die Übung zu wiederholen.",
+      "accessibility_modifications": null,
+      "source_hash": "583ca1ae4acc22d4b5def21d96d21af142c3e62d70d22f8c072d419810ae6c8e",
+      "second_pass": true
+    },
+    {
+      "key": "Alternating Heel-Touch",
+      "name": "Fersenberührung im Wechsel",
+      "description": "Die Fersenberührung im Wechsel ist eine Rumpfübung mit dem eigenen Körpergewicht. Du liegst auf dem Rücken, die Knie sind gebeugt und die Füße stehen auf dem Boden. Du führst im Wechsel jede Hand zur Ferse derselben Seite. So entsteht ein Crunch von Seite zu Seite, der die schrägen Bauchmuskeln betont und auch den geraden Bauchmuskel beansprucht.",
+      "instructions": "Leg dich auf den Rücken, die Knie sind gebeugt und die Füße flach auf dem Boden. Heb die Schultern vom Boden ab und spann den Rumpf an. Führ eine Hand zur Ferse derselben Seite und wechsle dann zur anderen Seite, sodass ein Crunch von Seite zu Seite entsteht. Drück den unteren Rücken während der ganzen Übung in den Boden.",
+      "accessibility_modifications": null,
+      "source_hash": "221e624c2a204213837c57731f2838085b27c10a4fbe4a87a3017cf00bc824a6",
+      "second_pass": true
+    },
+    {
+      "key": "Side Lunge Cross-Body Heel-Touch",
+      "name": "Seitlicher Ausfallschritt mit Fersenberührung über Kreuz",
+      "description": "Eine Variante des seitlichen Ausfallschritts: Du machst einen Schritt zur Seite, beugst das arbeitende Bein und führst die gegenüberliegende Hand zur Ferse. Die Übung trainiert Quadrizeps, Gesäß und Beinbeuger und fordert durch die leichte Drehung auch den Rumpf.",
+      "instructions": "Stell dich mit geschlossenen Füßen hin. Mach einen großen Schritt zu einer Seite und senk den Körper, beug dabei das arbeitende Bein und halte das andere Bein gestreckt. Führ die gegenüberliegende Hand zur Ferse des gebeugten Beins und berühr sie leicht. Drück dich zurück in die Ausgangsposition und wiederhole die Übung auf der anderen Seite.",
+      "accessibility_modifications": null,
+      "source_hash": "06c49ac1740145f260026f9d16ceef2bbc3bad778a909b78cb85884a466bbfad",
+      "second_pass": true
+    },
+    {
+      "key": "Toe-touch",
+      "name": "Zehenberührung liegend",
+      "description": "Eine Bauchübung mit dem eigenen Körpergewicht im Liegen auf dem Rücken. Du hebst die Beine und führst die Hände zu den Zehen. Das betont den geraden Bauchmuskel.",
+      "instructions": "Leg dich auf den Rücken, die Arme sind über Kopf gestreckt. Heb die Beine gestreckt in Richtung Decke und heb dann die Schultern vom Boden ab. Führ die Hände zu den Zehen, die Beine bleiben gestreckt und der Rumpf angespannt. Senk Beine und Arme zurück in die Ausgangsposition und kontrollier dabei die Bewegung, um den Rücken nicht zu überlasten.",
+      "accessibility_modifications": null,
+      "source_hash": "1ef95d22553d9ccd01b2cd3a468e2ba2ada71070d2f3cfe8f68a5923eba1e12f",
+      "second_pass": true
+    },
+    {
+      "key": "MetaBurn Alternating Toe-Touch",
+      "name": "MetaBurn Zehenberührung im Wechsel",
+      "description": "Leg dich auf den Rücken, die Beine sind ausgestreckt und die Arme zeigen zur Decke. Spann den Rumpf an, heb dann ein Bein und den gegenüberliegenden Arm und führ die Hand kontrolliert zu den Zehen. Senk Arm und Bein kontrolliert ab und wechsle die Seiten. Drück den unteren Rücken dabei in Richtung Boden und beweg dich die ganze Zeit fließend.",
+      "instructions": "Leg dich auf den Rücken, die Beine sind ausgestreckt und die Arme oben. Spann den Rumpf an, heb ein Bein und den gegenüberliegenden Arm und berühr mit der Hand die Zehen. Senk Arm und Bein langsam ab und wechsle die Seiten, der untere Rücken bleibt dabei in den Boden gedrückt. Beweg dich während der ganzen Übung fließend und kontrolliert.",
+      "accessibility_modifications": null,
+      "source_hash": "8971abdc455308c2c69bfaabd297b38f3ece6dfd7d5b40d8274c402541ea94d8",
+      "second_pass": true
+    },
+    {
+      "key": "MetaBurn Plank With Alternating Toe-Touch",
+      "name": "MetaBurn Plank mit Zehenberührung im Wechsel",
+      "description": "Beginn im hohen Plank, die Hände unter den Schultern und die Füße hüftbreit. Der Rumpf bleibt angespannt und die Hüfte waagerecht. Heb die rechte Hand, greif nach hinten und tipp an den linken Fuß oder Knöchel, heb dabei bei Bedarf kurz die Hüfte in den Pike. Kehr in den Plank zurück und wiederhole die Bewegung mit der linken Hand zum rechten Fuß. Wechsle weiter die Seiten, halte eine gerade Linie von Kopf bis Fersen und vermeide eine zu starke Drehung der Hüfte.",
+      "instructions": "Beginn im hohen Plank, die Hände unter den Schultern und die Füße hüftbreit. Heb die rechte Hand, greif nach hinten und tipp an den linken Fuß oder Knöchel, heb dabei bei Bedarf kurz die Hüfte in den Pike. Kehr in den Plank zurück und wiederhole die Bewegung mit der linken Hand zum rechten Fuß. Wechsle die Seiten und halte dabei eine gerade Linie von Kopf bis Fersen.",
+      "accessibility_modifications": null,
+      "source_hash": "fe5bb7e205a48dffb9ca951b9115cac60973505d7a5b3fcf9c826bfba16ff77c",
+      "second_pass": true
+    },
+    {
+      "key": "Cross-Body Toe-Touch",
+      "name": "Zehenberührung über Kreuz",
+      "description": "Die Zehenberührung über Kreuz ist eine dynamische Variante der Dehnung mit Zehenberührung, bei der immer eine Hand zum gegenüberliegenden Fuß greift. Die Übung wird häufig beim Aufwärmen eingesetzt, um den Rumpf und die hintere Muskelkette zu aktivieren und zugleich Beweglichkeit und Koordination zu verbessern.",
+      "instructions": "Stell dich hüftbreit hin. Beug dich zu einer Seite und führ eine Hand zum gegenüberliegenden Fuß, die Knie bleiben leicht gebeugt. Berühr kurz die Zehen und komm dann zurück in den Stand. Wechsle bei jeder Wiederholung die Seite.",
+      "accessibility_modifications": null,
+      "source_hash": "8ca702acb3af2d279c8e00d63f0709784b2f0dc20253d676f82a495f8d0f64ce",
+      "second_pass": true
+    },
+    {
+      "key": "Crab Toe-Touch",
+      "name": "Crab mit Zehenberührung",
+      "description": "Diese Crab-Variante mit Zehenberührung ist eine Ganzkörperübung mit dem eigenen Körpergewicht. Sie trainiert Gesäß, Beinbeuger, Quadrizeps und Rumpf und fordert zugleich Koordination und Gleichgewicht. Aus der Crab-Position führst du im Wechsel eine Hand zum gegenüberliegenden Fuß. Dabei arbeiten die geraden und schrägen Bauchmuskeln, während du dich über Schultern und Hüfte stabilisierst.",
+      "instructions": "Beginn in der Crab-Position, Hände und Füße sind auf dem Boden. Heb die Hüfte vom Boden ab und spann Rumpf und Gesäß an. Führ im Wechsel eine Hand zum gegenüberliegenden Fuß, Schultern und Hüfte bleiben dabei stabil. Kehr in die Ausgangsposition zurück und wiederhole die Übung mit der anderen Hand und dem anderen Fuß.",
+      "accessibility_modifications": null,
+      "source_hash": "30c4ea65ea6b42633cbb053961e38cf9e81ee9591fe367846381d9fe3345a847",
+      "second_pass": true
+    },
+    {
+      "key": "MetaBurn Dumbbell Toe-Touch",
+      "name": "MetaBurn Zehenberührung mit Kurzhantel",
+      "description": "Leg dich auf den Rücken und halte eine Kurzhantel mit beiden Händen über der Brust, die Beine sind gerade nach oben zur Decke gestreckt. Spann den Rumpf an, roll die Schultern vom Boden ab und führ die Kurzhantel kontrolliert in Richtung Zehen. Halte oben kurz inne und senk dann die Schultern wieder, ohne die Spannung im Rumpf zu verlieren. Die Beine bleiben die ganze Zeit senkrecht.",
+      "instructions": "Leg dich auf den Rücken, halte eine Kurzhantel über der Brust und streck die Beine gerade nach oben. Spann den Rumpf an, roll die Schultern vom Boden ab und führ die Kurzhantel in Richtung Zehen. Halte oben kurz inne und senk dann die Schultern wieder, ohne die Spannung im Rumpf zu verlieren. Halte die Beine während der ganzen Bewegung senkrecht.",
+      "accessibility_modifications": null,
+      "source_hash": "fad1bd7042659c1a633d35f1d1854bc4131830545af679103b736b6f2c7756ac",
+      "second_pass": true
+    },
+    {
+      "key": "Kettlebell Toe-Touch",
+      "name": "Zehenberührung mit Kettlebell",
+      "description": "Eine Bauchübung mit Gewicht: Du liegst auf dem Rücken und hältst eine Kettlebell mit gestreckten Armen über der Brust. Dann hebst du Beine und Oberkörper und berührst mit der Kettlebell die Zehen. Das fordert den Rumpf stärker als die Variante mit dem eigenen Körpergewicht.",
+      "instructions": "Leg dich auf den Rücken, die Knie sind gebeugt und die Füße flach auf dem Boden. Halte eine Kettlebell mit gestreckten Armen über der Brust. Heb Beine und Oberkörper an, die Arme bleiben gestreckt, und berühr mit der Kettlebell die Zehen. Senk Beine und Oberkörper zurück in die Ausgangsposition und kontrollier dabei die Bewegung, um die Rumpfmuskeln zu beanspruchen.",
+      "accessibility_modifications": null,
+      "source_hash": "4c689586565beeb64c281168c8fff5f698b9196be57aad168c28c7e2a2bc4193",
+      "second_pass": true
+    },
+    {
+      "key": "Toe Touchers",
+      "name": "Zehenberührungen mit erhobenen Beinen",
+      "description": "Eine Bauchübung mit dem eigenen Körpergewicht: Du liegst mit erhobenen Beinen auf dem Rücken und führst die Hände zu den Zehen. Das betont den geraden Bauchmuskel. Mach die Übung mit kontrollierten Wiederholungen oder auf Zeit als Teil eines Bauchtrainings.",
+      "instructions": "Leg dich auf den Rücken, die Arme sind über Kopf und die Beine gerade nach oben zur Decke gestreckt. Heb die Schultern vom Boden ab, der untere Rücken bleibt dabei in den Boden gedrückt. Führ die Hände zu den Zehen, roll dich dabei nach oben ein und spann die Bauchmuskeln an. Senk die Schultern zurück in die Ausgangsposition und mach weitere kontrollierte Wiederholungen.",
+      "accessibility_modifications": null,
+      "source_hash": "8c4899c1c0fa9f5abf98dde106f8adabf09469c6fb07435c5766ba72d3a37f69",
+      "second_pass": true
+    },
+    {
+      "key": "Elliptical Trainer",
+      "name": "Crosstrainer",
+      "description": "Der Crosstrainer ist ein gelenkschonendes Cardiogerät, das Ober- und Unterkörper gleichzeitig trainiert. Widerstand und Steigung lassen sich für Ausdauer oder hochintensives Intervalltraining anpassen. Die Gelenke werden dabei weniger belastet als beim Laufen.",
+      "instructions": "Stell dich auf den Crosstrainer, die Füße auf den Pedalen, und halte dich an den Griffen fest. Stell Widerstand und Steigung nach Wunsch ein und beweg dann die Beine kreisförmig, ähnlich wie beim Laufen. Halte den Rumpf angespannt und die Haltung aufrecht und beweg die Arme im Takt der Beine. Achte auf die Intensität und pass sie bei Bedarf an, damit das Tempo fordernd, aber angenehm bleibt.",
+      "accessibility_modifications": null,
+      "source_hash": "9ae8003d77b4f2518e82efeadb75fa7a69c686ca96eb31ec075b26eeab13b546",
+      "second_pass": true
+    },
+    {
+      "key": "Atlas Stone Trainer",
+      "name": "Atlas-Stone-Trainer",
+      "description": "Eine Übung im Strongman-Stil, bei der du übst, einen schweren Gegenstand vom Boden auf den Schoß oder an die Brust zu heben und zu halten. Die Übung ahmt das Heben eines Atlas Stones nach. Im Mittelpunkt stehen das sichere Vorbeugen aus der Hüfte und das richtige Anspannen des Rumpfs.",
+      "instructions": "Stell dich schulterbreit über den Gegenstand. Beug dich aus der Hüfte vor und beug die Knie, um den Körper zu senken, der Rücken bleibt gerade und der Rumpf angespannt. Greif den Gegenstand fest und heb ihn auf den Schoß oder auf Brusthöhe, spann dabei die Bauchmuskeln an und halte eine stabile Haltung. Halte kurz und senk den Gegenstand dann vorsichtig zurück in die Ausgangsposition.",
+      "accessibility_modifications": null,
+      "source_hash": "760ad67d23db735b5ada6977d06d62c118887324d74712aac1042e19af129304",
+      "second_pass": true
+    },
+    {
+      "key": "Shuttle Run Training",
+      "name": "Pendellauf-Training",
+      "description": "Das Pendellauf-Training ist ein sportlicher Konditionsdrill mit wiederholten Sprints zwischen zwei Punkten hin und zurück. Im Mittelpunkt stehen schnelles Beschleunigen, Abbremsen und Richtungswechsel, um Schnelligkeit, Schnellkraft und Kondition aufzubauen.",
+      "instructions": "Beginn an einem Ende einer festgelegten Laufstrecke, zum Beispiel auf einem Spielfeld oder einer Laufbahn. Sprinte zum anderen Ende, dreh dann schnell um und sprinte zurück zum Startpunkt. Wiederhole diesen Ablauf und konzentrier dich auf schnelles Beschleunigen und Abbremsen und auf schnelle Richtungswechsel. Lauf intensiv und halte die Pausen kurz, um den Cardioeffekt möglichst groß zu machen.",
+      "accessibility_modifications": null,
+      "source_hash": "b43ece8c72ce62f205ebfdfdee94e664d4d2fe273d1f2f835c81a1a6f0f6d452",
+      "second_pass": true
+    },
+    {
+      "key": "Holman Kettlebell Swing Transfer",
+      "name": "Holman Kettlebell Swing mit Handwechsel",
+      "description": "Eine dynamische Variante des Kettlebell Swings, bei der du die Kettlebell am höchsten Punkt des Schwungs von einer Hand in die andere übergibst. Das fordert Schnellkraft aus der Hüfte, Griffkraft und Koordination. Die Bewegung kommt dabei immer sauber aus der Hüfte.",
+      "instructions": "Beginn schulterbreit und aus der Hüfte vorgebeugt, die Kettlebell steht auf dem Boden. Schwing die Kettlebell zwischen den Beinen nach hinten und dann bis auf Brusthöhe, die Kraft kommt aus der Hüfte. Übergib die Kettlebell am höchsten Punkt des Schwungs in die andere Hand, die Arme bleiben gestreckt und der Rumpf angespannt. Schwing die Kettlebell sofort wieder nach unten und wiederhole den Ablauf mit der anderen Hand.",
+      "accessibility_modifications": null,
+      "source_hash": "2bf4274b4bbb321b5e654b117720cedfee3afccdb24bac5cbeb88105d293b4f5",
+      "second_pass": true
+    },
+    {
+      "key": "Ball Hamstring Hat Trick",
+      "name": "Beinbeuger-Hattrick auf dem Ball",
+      "description": "Eine Variante des Beinbeuger-Curls mit dem Gymnastikball: Du liegst auf dem Rücken, die Fersen liegen auf dem Ball. Du hebst die Hüfte in die Brücke, beugst dann die Knie und rollst den Ball in Richtung Gesäß. Das betont die Beinbeuger in ihrer Aufgabe, das Knie zu beugen. Auch Gesäß und Rumpf arbeiten für die Stabilität mit.",
+      "instructions": "Leg dich auf den Rücken, die Fersen liegen auf dem Gymnastikball. Heb die Hüfte in Richtung Decke in die Brücke und spann Gesäß und Rumpf an. Beug die Knie, um den Ball in Richtung Gesäß zu rollen, und konzentrier dich auf die Spannung in den Beinbeugern. Kehr langsam in die Ausgangsposition zurück und behalte während der ganzen Bewegung die Kontrolle.",
+      "accessibility_modifications": null,
+      "source_hash": "6e8da642c1b4bf5f77ed573e66fb80bb59370f5b7813e68402cbbd743bb16744",
+      "second_pass": true
+    },
+    {
+      "key": "Total Fitness Ab Tuck",
+      "name": "Total Fitness Knieanziehen für den Bauch",
+      "description": "Ein Knieanziehen am Boden, das einen Hollow Hold mit einem Reverse Crunch verbindet und den geraden Bauchmuskel trainiert. Aus dem Hollow Hold ziehst du gleichzeitig die Knie zur Brust und rollst den Oberkörper ein. Dann streckst du dich kontrolliert wieder aus. Die Übung wird auf Wiederholungen oder auf Zeit im Rumpf- oder Zirkeltraining gemacht.",
+      "instructions": "Beginn im Hollow Hold auf dem Boden, die Arme sind über Kopf und die Beine gestreckt. Spann den Rumpf an, zieh die Knie zur Brust und roll gleichzeitig den Oberkörper ein. Senk Knie und Oberkörper kontrolliert zurück in die Ausgangsposition. Wiederhole die Übung für die gewünschte Anzahl an Wiederholungen oder die gewünschte Zeit.",
+      "accessibility_modifications": null,
+      "source_hash": "382b7c7e9a2fc7c6a4a10ad751b4e77e0e39880f953f4c035792e57873a0e852",
+      "second_pass": true
+    },
+    {
+      "key": "Hollow-body Knee Tuck",
+      "name": "Knieanziehen im Hollow Hold",
+      "description": "Das Knieanziehen im Hollow Hold ist eine Rumpfübung am Boden, die den Hollow Hold mit einer Bewegung der Knie zur Brust verbindet. Du liegst auf dem Rücken und hebst Schultern und Beine leicht vom Boden ab, um in den Hollow Hold zu kommen. Dann ziehst du die Knie zur Brust und hältst dabei den Rumpf angespannt. Die Bewegung betont den geraden Bauchmuskel, und Hüftbeuger und schräge Bauchmuskeln arbeiten für die Stabilität mit. Im Bauch- oder Zirkeltraining kannst du die Übung auf Wiederholungen machen oder auf Zeit halten.",
+      "instructions": "Leg dich auf den Rücken, die Arme sind über Kopf gestreckt. Heb Schultern und Beine leicht vom Boden ab, um in den Hollow Hold zu kommen. Zieh die Knie zur Brust, der Rumpf bleibt dabei angespannt, und kehr dann in den Hollow Hold zurück. Wiederhole die Übung für die gewünschten Wiederholungen oder halte die Position für eine festgelegte Zeit.",
+      "accessibility_modifications": null,
+      "source_hash": "9249aee5a1f36efebb14a445f80e00d7d7fda70d2140b00ca5aed940b0555e73",
+      "second_pass": true
+    },
+    {
+      "key": "BOSU Knee Tuck",
+      "name": "Knieanziehen auf dem BOSU-Ball",
+      "description": "Eine dynamische Rumpfübung, bei der die Hände auf dem Boden und die Füße auf einem BOSU-Ball oder einer ähnlichen instabilen Fläche sind. Du ziehst die Knie zur Brust und trainierst so den geraden Bauchmuskel und die gesamte Rumpfstabilität.",
+      "instructions": "Beginn im Plank, die Hände sind auf dem Boden und die Füße auf dem BOSU-Ball. Spann den Rumpf an und halte den Körper gerade. Zieh die Knie zur Brust und heb dabei die Hüfte über dem BOSU-Ball an. Kehr in die Ausgangsposition zurück und kontrollier die Bewegung, um im Gleichgewicht und stabil zu bleiben.",
+      "accessibility_modifications": null,
+      "source_hash": "85a16a911078564973d958e6c95aa9889a55b9d2b7aa6a172445a08c467df44c",
+      "second_pass": true
+    },
+    {
+      "key": "ACFT Hanging Leg Tuck",
+      "name": "ACFT Beinanziehen im Hang",
+      "description": "Das ACFT Beinanziehen im Hang ist eine Kraftübung für den ganzen Körper an der Klimmzugstange. Es verbindet einen teilweisen Klimmzug mit Beinheben und trainiert Bauchmuskeln und Hüftbeuger. Auch Arme, Schultern und oberer Rücken arbeiten mit. Im Army Combat Fitness Test wird die Übung häufig eingesetzt. Sie fordert Rumpfkraft, Griffkraft und Körperbeherrschung.",
+      "instructions": "Häng dich schulterbreit an eine Klimmzugstange. Heb die Beine in Richtung Brust, sie bleiben dabei gestreckt oder leicht gebeugt. Halte am höchsten Punkt der Bewegung einen kurzen Moment inne und senk die Beine dann langsam zurück in die Ausgangsposition. Kontrollier die ganze Bewegung, um den Rumpf zu beanspruchen und sauber zu arbeiten.",
+      "accessibility_modifications": null,
+      "source_hash": "78c83c106c46ecd7097ed73ac406fc4ce47c4985114b59478906cd6dc4464ffb",
+      "second_pass": true
+    },
+    {
+      "key": "Incline Dumbbell Flyes - With A Twist",
+      "name": "Kurzhantel-Fliegende auf der Schrägbank mit Drehung",
+      "description": "Leg dich auf eine Schrägbank mit einer Neigung von etwa 30–45 Grad. Halte zwei Kurzhanteln direkt über der Brust, die Ellenbogen sind leicht gebeugt und die Handflächen zeigen zueinander. Senk die Kurzhanteln in einem weiten Bogen zu den Seiten, bis du eine Dehnung in der Brust spürst, die Ellenbogen bleiben dabei leicht gebeugt und die Schultern stabil. Dreh die Kurzhanteln auf dem Weg nach oben leicht, sodass die Handflächen oben zu den Füßen zeigen, und spann die Brust an, bevor du in die Ausgangsposition zurückkehrst. Kontrollier die Bewegung die ganze Zeit, lass die Gewichte nicht zu tief sinken und federe unten nicht nach.",
+      "instructions": "Leg dich auf eine Schrägbank, die Kurzhanteln sind über der Brust, die Ellenbogen leicht gebeugt, und die Handflächen zeigen zueinander. Senk die Kurzhanteln in einem weiten Bogen zu den Seiten, die Ellenbogen bleiben dabei leicht gebeugt und die Schultern stabil. Führ die Kurzhanteln mit einer Drehung wieder nach oben, sodass die Handflächen oben zu den Füßen zeigen, und spann die Brust an. Kontrollier die Bewegung die ganze Zeit, vermeide ruckartige Bewegungen und federe unten nicht nach.",
+      "accessibility_modifications": null,
+      "source_hash": "f2934b002b05f8706de2e9936c07bdb6d5387f609d4696c4bb63c8bff1a32a0a",
+      "second_pass": true
+    },
+    {
+      "key": "Exercise Ball Squat and Twist",
+      "name": "Kniebeuge mit Drehung und Gymnastikball",
+      "description": "Eine Kombinationsübung für Unterkörper und Rumpf: Du hältst einen Gymnastikball nah an der Brust, machst eine Kniebeuge und drehst oben den Oberkörper, um die schrägen Bauchmuskeln zu beanspruchen. Die Übung wird meist mit höheren Wiederholungszahlen oder auf Zeit in einem Zirkel mit Körpergewicht und Gymnastikball gemacht.",
+      "instructions": "Stell dich schulterbreit hin und halte einen Gymnastikball nah an der Brust. Geh in die Kniebeuge, der Rücken bleibt gerade und die Knie bleiben hinter den Zehen. Dreh beim Aufstehen den Oberkörper zu einer Seite, der Gymnastikball bleibt dabei nah an der Brust, und wiederhole die Übung dann auf der anderen Seite. Mach die gewünschte Anzahl an Wiederholungen und achte auf kontrollierte Bewegungen und saubere Ausführung.",
+      "accessibility_modifications": null,
+      "source_hash": "575304a95d7cabac8ae7a1226aec7685338169a662de689c9f1ceed73e96c4eb",
+      "second_pass": true
+    },
+    {
+      "key": "Medicine Ball Twist",
+      "name": "Twist mit Medizinball",
+      "description": "Der Twist mit Medizinball trainiert die Bauchmuskeln, vor allem die schrägen. Du hältst einen Medizinball nah an der Brust und drehst den Oberkörper auf Wiederholungen oder auf Zeit von Seite zu Seite, ähnlich wie beim Russian Twist.",
+      "instructions": "Setz dich auf den Boden, die Knie sind gebeugt und die Füße flach auf dem Boden. Halte einen Medizinball mit beiden Händen nah an der Brust. Dreh den Oberkörper von Seite zu Seite und berühr mit dem Ball jedes Mal den Boden neben dir. Halte während der ganzen Übung den Rücken gerade und den Rumpf angespannt.",
+      "accessibility_modifications": null,
+      "source_hash": "bf3f2b553e875a2e9c166d6174c19678f13a9124bd22dacfba97e28d89ef57d6",
+      "second_pass": true
+    },
+    {
+      "key": "Seated Bar Twist",
+      "name": "Twist sitzend mit Stange",
+      "description": "Der Twist mit Stange im Sitzen ist eine Rumpfübung für die schrägen Bauchmuskeln. Du drehst den Oberkörper und hältst dabei eine leichte Stange quer auf den Schultern. Mit höheren Wiederholungszahlen und einer leeren Langhantel oder leichten Stange hilft die Übung, Rotationskraft und Belastbarkeit im Rumpf aufzubauen. Du kannst den Twist während des Trainings oder am Ende einbauen.",
+      "instructions": "Setz dich auf den Boden, die Füße stehen flach auf dem Boden, und halte eine leichte Stange quer auf den Schultern. Dreh den Oberkörper nach links, Füße und Hüfte zeigen dabei weiter nach vorn, und kehr dann zur Mitte zurück. Wiederhole die Bewegung auf der rechten Seite, dreh den Oberkörper nach rechts und bleib bei sauberer Ausführung. Wechsle weiter die Seiten, bis du die gewünschte Anzahl an Wiederholungen erreicht hast.",
+      "accessibility_modifications": null,
+      "source_hash": "a0658eb6171c96d158b6ad6e7076602180b56de899d7ddd249360ea65c1bdaef",
+      "second_pass": true
+    },
+    {
+      "key": "Standing Cable Twist",
+      "name": "Twist stehend am Kabelzug",
+      "description": "Der Twist am Kabelzug im Stehen ist eine Rumpfübung für die Bauchmuskeln, vor allem die schrägen. Du stehst seitlich zum Kabelzug, fasst den Griff mit beiden Händen und drehst den Oberkörper kontrolliert gegen den Zug des Gewichts. Dreh dich fließend und bewusst statt schnell oder ruckartig, um den unteren Rücken zu schützen. Die Übung wird meist mit mittleren bis hohen Wiederholungszahlen, zum Beispiel 8–15 pro Seite, im Rumpftraining gemacht.",
+      "instructions": "Stell dich schulterbreit seitlich zum Kabelzug hin. Fass den Griff mit beiden Händen auf Brusthöhe. Dreh den Oberkörper vom Kabelzug weg zu einer Seite und kehr dann langsam und kontrolliert in die Ausgangsposition zurück. Wiederhole die Übung auf der anderen Seite und konzentrier dich auf fließende Drehbewegungen, um die Rumpfmuskeln zu trainieren.",
+      "accessibility_modifications": null,
+      "source_hash": "2d6f89238002f1f46699a933a08ea6b6fd1767535cefd41a9b3748cefec08abc",
+      "second_pass": true
+    }
+  ]
+}
