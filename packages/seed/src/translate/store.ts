@@ -419,6 +419,8 @@ function readExceptions(kit: Kit, file: string) {
     });
 }
 
+const LIBRARY_PROPERTIES = ["key", ...FIELD_NAMES, "source_hash", "status"];
+
 /**
  * The merged file, which is corrected by hand once the batches are gone. What
  * the seed would refuse or show in English is a problem here too.
@@ -450,7 +452,15 @@ export function assessLibrary(
       continue;
     }
     const { source_hash } = raw as TranslationEntry;
-    const texts = parseRow(raw, where, ["source_hash", "status"]);
+    const extra = Object.keys(raw as object).filter(
+      (name) => !LIBRARY_PROPERTIES.includes(name),
+    );
+    const texts = parseRow(raw, where, ["source_hash", "status", ...extra]);
+    if (extra.length)
+      problems.push({
+        check: "row",
+        message: `${texts.key} · unknown ${extra.map((name) => `"${name}"`).join(", ")}`,
+      });
     const row = {
       key: texts.key,
       source_hash,

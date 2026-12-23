@@ -43,6 +43,18 @@ describe("check-library", () => {
     expect(check()).toEqual({ ok: true, lines: ["8 rows. No problems."] });
   });
 
+  it("still checks every row when one has an unknown property", () => {
+    Object.assign(rows[0]!, { note: "x" });
+    rows[0]!.source_hash = "0".repeat(64);
+    row("Side Plank").description += " Der Ellenbogen bleibt unten.";
+    const { ok, lines } = check();
+    expect(ok).toBe(false);
+    const text = lines.join("\n");
+    expect(text).toContain(`row · ${rows[0]!.key} · unknown "note"`);
+    expect(text).toContain(`changed · ${rows[0]!.key} ·`);
+    expect(text).toContain(`spelling · Side Plank ·`);
+  });
+
   it.each<[string, () => void, string]>([
     [
       "a group with two names",
@@ -122,6 +134,11 @@ describe("check-library", () => {
       "a blank name",
       () => (row("Side Plank").name = " "),
       `  row · Side Plank · the seed can't use its name`,
+    ],
+    [
+      "a property the file doesn't have",
+      () => Object.assign(row("Side Plank"), { note: "x", exceptions: "y" }),
+      `  row · Side Plank · unknown "note", "exceptions"`,
     ],
     [
       "something that isn't a row",
