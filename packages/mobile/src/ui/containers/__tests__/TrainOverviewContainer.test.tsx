@@ -55,6 +55,7 @@ jest.mock("@/ui/hooks/useWorkoutTotalCapGate", () => ({
 
 /* eslint-disable import/first */
 import { TrainOverviewContainer } from "@/ui/containers/TrainOverviewContainer";
+import { settle } from "../../../../__tests__/settle";
 /* eslint-enable import/first */
 
 const USER = "u-1";
@@ -159,6 +160,7 @@ describe("<TrainOverviewContainer>", () => {
 
     props().onOpenWorkout("w-9");
     expect(mockPush).toHaveBeenCalledWith("/(app)/workouts/w-9");
+    await settle();
   });
 
   it("onOpenProgramme routes to the athlete programme view (not the coach editor)", async () => {
@@ -459,6 +461,7 @@ describe("<TrainOverviewContainer> PER-140 programme order", () => {
     props().onStartWorkout?.("w-a");
     expect(mockCapGate.onLocked).toHaveBeenCalledTimes(1);
     expect(mockPush).not.toHaveBeenCalled();
+    await settle();
   });
 
   it("keeps Next moved on when a refresh sent before the sync is answered after it (Inspector Brad, #598)", async () => {

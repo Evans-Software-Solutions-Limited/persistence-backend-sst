@@ -705,14 +705,30 @@ describe("SupabaseAuthAdapter", () => {
 
     it("returns null (never throws) on malformed JSON", async () => {
       getItem.mockResolvedValue("{not json");
+      const logged = jest
+        .spyOn(console, "error")
+        .mockImplementation(() => undefined);
 
       expect(await adapter.getPersistedSession()).toBeNull();
+      expect(logged).toHaveBeenCalledWith(
+        "[SupabaseAuthAdapter] getPersistedSession failed:",
+        expect.any(SyntaxError),
+      );
+      logged.mockRestore();
     });
 
     it("returns null (never throws) when storage read rejects", async () => {
       getItem.mockRejectedValue(new Error("storage unavailable"));
+      const logged = jest
+        .spyOn(console, "error")
+        .mockImplementation(() => undefined);
 
       expect(await adapter.getPersistedSession()).toBeNull();
+      expect(logged).toHaveBeenCalledWith(
+        "[SupabaseAuthAdapter] getPersistedSession failed:",
+        new Error("storage unavailable"),
+      );
+      logged.mockRestore();
     });
   });
 

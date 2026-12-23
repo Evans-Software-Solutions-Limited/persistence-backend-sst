@@ -14,6 +14,7 @@ import type { MealDetailPresenterProps } from "@/ui/presenters/MealDetailPresent
 import type { LogMealSheetProps } from "@/ui/presenters/fuel/LogMealSheetPresenter";
 import type { AddToPlanSheetProps } from "@/ui/presenters/fuel/AddToPlanSheetPresenter";
 import { MealDetailContainer } from "../MealDetailContainer";
+import { settle } from "../../../../__tests__/test-utils";
 
 const mockProbe: { last: MealDetailPresenterProps | null } = { last: null };
 jest.mock("@/ui/presenters/MealDetailPresenter", () => ({
@@ -675,7 +676,7 @@ describe("MealDetailContainer", () => {
     expect(mockProbe.last?.error).toBeNull();
   });
 
-  it("shows the loading state on a cold cache before the meal list resolves", () => {
+  it("shows the loading state on a cold cache before the meal list resolves", async () => {
     const { adapters, api } = makeAdapters();
     // Never-resolving fetch keeps the read stale + refresh in flight, so the
     // meal isn't cached yet: the presenter must show loading, not "not found".
@@ -687,6 +688,7 @@ describe("MealDetailContainer", () => {
     );
     expect(mockProbe.last?.isLoading).toBe(true);
     expect(mockProbe.last?.found).toBe(false);
+    await settle();
   });
 
   it("onRetry re-fetches the meal", async () => {

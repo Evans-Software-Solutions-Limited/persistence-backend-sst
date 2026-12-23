@@ -1,4 +1,4 @@
-import { render } from "@testing-library/react-native";
+import { act, render } from "@testing-library/react-native";
 import { Text } from "react-native";
 import { useUserMode } from "@/state/user-mode";
 
@@ -42,7 +42,8 @@ import ClientDetailScreen from "../index";
 
 describe("ClientDetailScreen coach-mode gate", () => {
   afterEach(() => {
-    useUserMode.setState({ mode: "athlete" });
+    // The screen is still mounted here.
+    act(() => useUserMode.setState({ mode: "athlete" }));
     mockParams.id = "client-9";
   });
 

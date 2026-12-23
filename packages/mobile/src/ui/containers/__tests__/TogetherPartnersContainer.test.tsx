@@ -4,7 +4,7 @@ import { AppState, Share } from "react-native";
 import * as Clipboard from "expo-clipboard";
 import { act, fireEvent, waitFor } from "@testing-library/react-native";
 import AsyncStorage from "@react-native-async-storage/async-storage";
-import { renderWithTheme } from "../../../../__tests__/test-utils";
+import { renderWithTheme, settle } from "../../../../__tests__/test-utils";
 import {
   TogetherPartnersContainer,
   TRANSIENT_RETRY_MS,
@@ -557,6 +557,7 @@ it("opens the camera after Android's permission dialog backgrounds the app", asy
   act(() => onChange("background"));
   expect(props(r).scanner).toBeUndefined();
   listener.mockRestore();
+  await settle();
 });
 it("closes the scanner sheet when it is dismissed", async () => {
   setup();

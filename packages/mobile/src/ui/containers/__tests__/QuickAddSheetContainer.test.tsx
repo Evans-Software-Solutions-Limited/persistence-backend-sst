@@ -25,6 +25,7 @@ import {
   QuickAddSheetContainer,
   pastDayLabel,
 } from "../QuickAddSheetContainer";
+import { settle } from "../../../../__tests__/settle";
 
 const mockProbe: { last: QuickAddSheetProps | null } = { last: null };
 
@@ -253,7 +254,7 @@ describe("QuickAddSheetContainer", () => {
   // Launch fan-out reduction: this sheet is root-mounted always, so the AI
   // gate's subscription fetch must wait for `visible` rather than firing on
   // every cold launch.
-  it("gates useNutritionAiGate on `visible` (derived from the fuel-sheets store)", () => {
+  it("gates useNutritionAiGate on `visible` (derived from the fuel-sheets store)", async () => {
     const { adapters } = makeAdapters();
     render(
       <Wrapper adapters={adapters}>
@@ -263,9 +264,10 @@ describe("QuickAddSheetContainer", () => {
     expect(mockUseNutritionAiGate).toHaveBeenLastCalledWith(false);
     act(() => useFuelSheets.getState().openQuickAdd("lunch"));
     expect(mockUseNutritionAiGate).toHaveBeenLastCalledWith(true);
+    await settle();
   });
 
-  it("is hidden until opened, then shows the menu for the slot", () => {
+  it("is hidden until opened, then shows the menu for the slot", async () => {
     const { adapters, storage } = makeAdapters();
     storage.cacheMeals(USER, [meal]);
     render(
@@ -279,6 +281,7 @@ describe("QuickAddSheetContainer", () => {
     expect(mockProbe.last?.mealLabel).toBe("Lunch");
     expect(mockProbe.last?.stage).toBe("menu");
     expect(mockProbe.last?.aiLocked).toBe(true);
+    await settle();
   });
 
   // Launch fan-out reduction: this sheet is root-mounted always (fuel-sheets),
@@ -518,7 +521,7 @@ describe("QuickAddSheetContainer", () => {
     expect(entry?.kcal).toBe(287);
   });
 
-  it("hands off to the scan sheet", () => {
+  it("hands off to the scan sheet", async () => {
     const { adapters, storage } = makeAdapters();
     storage.cacheMeals(USER, [meal]);
     render(
@@ -529,6 +532,7 @@ describe("QuickAddSheetContainer", () => {
     act(() => useFuelSheets.getState().openQuickAdd("breakfast"));
     act(() => mockProbe.last!.onScan());
     expect(useFuelSheets.getState().sheet).toBe("scan");
+    await settle();
   });
 
   it("History lists what was logged recently; picks re-log into the drawer's meal (PER-174)", async () => {
@@ -651,7 +655,7 @@ describe("QuickAddSheetContainer", () => {
       ).toBe(0);
     });
 
-    it("surfaces a day-context line only when the active day isn't today", () => {
+    it("surfaces a day-context line only when the active day isn't today", async () => {
       const { adapters } = makeAdapters();
       render(
         <Wrapper adapters={adapters}>
@@ -666,6 +670,7 @@ describe("QuickAddSheetContainer", () => {
       );
       expect(mockProbe.last?.dayContext).toEqual(expect.any(String));
       expect(mockProbe.last?.dayContext).not.toBe("Today");
+      await settle();
     });
 
     it("History reads back from the ACTIVE day, and picks land on it", async () => {
@@ -707,7 +712,7 @@ describe("QuickAddSheetContainer", () => {
     });
   });
 
-  it("onClose is a no-op when the sheet is already hidden (handoff guard)", () => {
+  it("onClose is a no-op when the sheet is already hidden (handoff guard)", async () => {
     const { adapters } = makeAdapters();
     render(
       <Wrapper adapters={adapters}>
@@ -718,9 +723,10 @@ describe("QuickAddSheetContainer", () => {
     // to clear a store slot another sheet might have just claimed.
     act(() => mockProbe.last!.onClose());
     expect(useFuelSheets.getState().sheet).toBeNull();
+    await settle();
   });
 
-  it("toggles between search and menu and clears a selection", () => {
+  it("toggles between search and menu and clears a selection", async () => {
     const { adapters, storage } = makeAdapters();
     storage.cacheMeals(USER, [meal]);
     render(
@@ -737,6 +743,7 @@ describe("QuickAddSheetContainer", () => {
     act(() => mockProbe.last!.onBackToMenu());
     expect(mockProbe.last?.stage).toBe("menu");
     act(() => mockProbe.last!.onSnap());
+    await settle();
   });
 
   it("Quick log hands off to the Quick log sheet for the same meal (PER-174)", async () => {
@@ -757,7 +764,7 @@ describe("QuickAddSheetContainer", () => {
     expect(s.userMealId).toBe("um-1");
   });
 
-  it("onSnap routes to the upgrade prompt when the AI gate denies", () => {
+  it("onSnap routes to the upgrade prompt when the AI gate denies", async () => {
     const { adapters } = makeAdapters();
     mockAiGate.allowed = false;
     const choice = jest.spyOn(ActionSheetIOS, "showActionSheetWithOptions");
@@ -773,6 +780,7 @@ describe("QuickAddSheetContainer", () => {
     expect(choice).not.toHaveBeenCalled();
     expect(mockedPicker.launchCameraAsync).not.toHaveBeenCalled();
     expect(mockedPicker.launchImageLibraryAsync).not.toHaveBeenCalled();
+    await settle();
   });
 
   it("onSnap (PER-165): one tap → Take photo → camera → the Snap sheet with the photo, slot and meal", async () => {
@@ -955,7 +963,7 @@ describe("QuickAddSheetContainer", () => {
     expect(useFuelSheets.getState().sheet).toBeNull();
   });
 
-  it("onSnap does nothing when offline, even if the AI gate allows", () => {
+  it("onSnap does nothing when offline, even if the AI gate allows", async () => {
     const { adapters } = makeAdapters();
     mockAiGate.allowed = true;
     (adapters as { netInfo: unknown }).netInfo = {
@@ -978,6 +986,7 @@ describe("QuickAddSheetContainer", () => {
     expect(choice).not.toHaveBeenCalled();
     expect(mockedPicker.launchCameraAsync).not.toHaveBeenCalled();
     expect(mockedPicker.launchImageLibraryAsync).not.toHaveBeenCalled();
+    await settle();
   });
 
   it("passes aiOffline=true to the presenter when offline", async () => {
@@ -1003,7 +1012,7 @@ describe("QuickAddSheetContainer", () => {
       mockAiGate.allowed = true;
     });
 
-    it("routes onDescribe to the describe stage", () => {
+    it("routes onDescribe to the describe stage", async () => {
       const { adapters } = makeAdapters();
       render(
         <Wrapper adapters={adapters}>
@@ -1013,6 +1022,7 @@ describe("QuickAddSheetContainer", () => {
       act(() => useFuelSheets.getState().openQuickAdd("breakfast"));
       act(() => mockProbe.last!.onDescribe());
       expect(mockProbe.last?.stage).toBe("describe");
+      await settle();
     });
 
     it("submits a description, gets a draft, and confirms N entries", async () => {

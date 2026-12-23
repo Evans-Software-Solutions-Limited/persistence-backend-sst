@@ -14,7 +14,7 @@ import { ClientNotesActions } from "@/ui/presenters/coach/ClientNotesTabPresente
 import { ClientHabitsContainer } from "@/ui/containers/coachClients/ClientHabitsContainer";
 import { act, fireEvent, render, waitFor } from "@testing-library/react-native";
 import type { ReactElement, ReactNode } from "react";
-import { renderWithTheme } from "../../../../__tests__/test-utils";
+import { renderWithTheme, settle } from "../../../../__tests__/test-utils";
 import { Alert } from "react-native";
 import { InMemoryApiAdapter } from "@/adapters/api/__tests__/in-memory-api.adapter";
 import { InMemoryAuthAdapter } from "@/adapters/auth/__tests__/in-memory-auth.adapter";
@@ -487,11 +487,12 @@ describe("ClientDetailContainer — AI summary (PER-128)", () => {
     api.weeklySummaries.set("client-1", READY_SUMMARY);
     renderWith(adapters);
     await waitFor(() => expect(props().detail).not.toBeNull());
-    slot().props.onAsk?.();
+    act(() => slot().props.onAsk?.());
     expect(mockPush).toHaveBeenCalledWith(
       expect.objectContaining({ pathname: "/(app)/chat/[channelId]" }),
     );
-    slot().props.onRetry();
+    act(() => slot().props.onRetry());
+    await settle();
   });
 
   it("PER-190: the client's first week (C10n) reaches the page", async () => {
@@ -615,6 +616,7 @@ describe("ClientDetailContainer — degraded", () => {
     // No client: no schedule button, no tab body.
     expect(p.onSchedule).toBeUndefined();
     expect(p.tabBody).toBeNull();
+    await settle();
   });
 
   it("still passes a degraded (null-goal) aggregate through", async () => {
@@ -830,6 +832,7 @@ describe("ClientDetailContainer — C3 tab strip (PER-129)", () => {
       (props().tabBody as ReactElement<{ refreshKey: number }>).props
         .refreshKey,
     ).toBe(1);
+    await settle();
   });
 
   it("PER-189: a Habits deep link opens the C3.5d tab inside the client", async () => {
@@ -1020,6 +1023,7 @@ describe("ClientDetailContainer — C3 tab strip (PER-129)", () => {
           .refreshKey,
       ).toBeGreaterThan(before),
     );
+    await settle();
   });
 
   it("PER-159: the Overview gets its Last 7 days, check-in and photos slots", async () => {
@@ -1092,6 +1096,7 @@ describe("ClientDetailContainer — C3 tab strip (PER-129)", () => {
         }),
       }),
     );
+    await settle();
   });
 
   it("PER-214: the Next hero's Quick edit opens Quick edit for that programme", async () => {
@@ -1130,6 +1135,7 @@ describe("ClientDetailContainer — C3 tab strip (PER-129)", () => {
     const { adapters } = makeAdapters();
     renderWith(adapters);
     await waitFor(() => expect(props().tabBody).not.toBeNull());
+    await settle();
   });
 
   it("PER-144: the header calendar button opens the C4c sheet for this client", async () => {
@@ -1326,6 +1332,7 @@ describe("ClientDetailContainer — actions that keep a way in (PER-190)", () =>
     });
     act(() => s.onSwapped?.());
     expect(slot().props.refreshKey).toBe(before + 1);
+    await settle();
   });
 });
 
@@ -1374,6 +1381,7 @@ describe("ClientDetailContainer — Body and Notes tabs (PER-213)", () => {
     act(() => focusCallbacks[0]?.());
     act(() => focusCallbacks[0]?.());
     expect(body().props.refreshKey).toBe(3);
+    await settle();
   });
 
   it("Body is reachable in the client's first week (no Weight row there)", async () => {
@@ -1446,6 +1454,7 @@ describe("ClientDetailContainer — Body and Notes tabs (PER-213)", () => {
     // A sent brief reads the timeline again.
     act(() => brief.onSent?.());
     expect(body().props.refreshKey).toBe(2);
+    await settle();
   });
 
   it("a refused notes read (coaching ended) hides Add note and Send brief", async () => {
@@ -1518,6 +1527,7 @@ describe("ClientDetailContainer — tabs and fallbacks (PER-190)", () => {
     // Back to Overview: the single scroll again.
     fireEvent.press(strip().getByTestId("client-tab-overview"));
     expect(props().tabBody).toBeNull();
+    await settle();
   });
 
   it("before the aggregate lands, the route's name stands in", async () => {

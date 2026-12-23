@@ -11,6 +11,7 @@ import {
   grantMetaAttributionConsent,
   getMetaAttributionConsent,
 } from "@/application/analytics/metaAttribution";
+import { settle } from "../../../../__tests__/test-utils";
 
 // Capture the props handed to the (mocked) presenter so we can drive the
 // container's handlers directly. `mock`-prefixed so jest's hoist allows it.
@@ -348,7 +349,7 @@ describe("PrivacySettingsContainer — delete account", () => {
     expect(Alert.alert).not.toHaveBeenCalled();
   });
 
-  it("optimistically persists the template-workout preference", () => {
+  it("optimistically persists the template-workout preference", async () => {
     render(<PrivacySettingsContainer />);
 
     act(() => {
@@ -369,6 +370,7 @@ describe("PrivacySettingsContainer — delete account", () => {
         payload: { showTemplateWorkouts: false },
       }),
     );
+    await settle();
   });
 
   it("keeps attribution visibly enabled when withdrawal cannot be guaranteed", async () => {

@@ -17,6 +17,7 @@ import { useFuelSheets } from "@/state/fuel-sheets";
 import { AdapterProvider } from "@/ui/hooks/useAdapters";
 import type { FoodViewSheetProps } from "@/ui/presenters/fuel/FoodViewPresenter";
 import { FoodViewSheetContainer } from "../FoodViewSheetContainer";
+import { settle } from "../../../../__tests__/settle";
 
 const mockProbe: { last: FoodViewSheetProps | null; renders: number } = {
   last: null,
@@ -192,9 +193,10 @@ describe("FoodViewSheetContainer (canvas N3)", () => {
     );
   });
 
-  it("renders nothing until an entry is opened", () => {
+  it("renders nothing until an entry is opened", async () => {
     setup([entry()]);
     expect(mockProbe.renders).toBe(0);
+    await settle();
   });
 
   it("closes and says so for an entry that's no longer on the day", async () => {

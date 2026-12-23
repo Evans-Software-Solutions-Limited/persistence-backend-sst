@@ -26,6 +26,7 @@ import {
   assignErrorCopy,
 } from "@/ui/presenters/coach/AssignProgramSheet";
 import { makeTrainerClients } from "@/ui/presenters/coach/__tests__/trainerClients.fixture";
+import { settle } from "../../../../../__tests__/settle";
 
 const mockFetch = jest.fn(async () => ({
   ok: true,
@@ -132,7 +133,7 @@ describe("assignErrorCopy", () => {
 });
 
 describe("AssignProgramSheet", () => {
-  it("renders nothing (sheet hidden) when the store is closed", () => {
+  it("renders nothing (sheet hidden) when the store is closed", async () => {
     const { adapters } = makeAdapters();
     render(
       <Wrapper adapters={adapters} queryClient={makeQueryClient()}>
@@ -140,6 +141,7 @@ describe("AssignProgramSheet", () => {
       </Wrapper>,
     );
     expect(screen.queryByTestId("assign-program-sheet")).toBeNull();
+    await settle();
   });
 
   it("lists only active clients from the roster", async () => {
@@ -312,6 +314,7 @@ describe("AssignProgramSheet", () => {
     expect(
       screen.getByTestId("assign-submit").props.accessibilityState,
     ).toMatchObject({ disabled: true });
+    await settle();
   });
 
   it("maps a 409 already_assigned failure to friendly inline copy without closing", async () => {
@@ -484,6 +487,7 @@ describe("AssignProgramSheet", () => {
     expect(
       screen.getByTestId("assign-submit").props.accessibilityState,
     ).toMatchObject({ disabled: true });
+    await settle();
   });
 
   // Role gating (launch fan-out reduction): this sheet is root-mounted always

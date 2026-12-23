@@ -115,8 +115,10 @@ function renderScan(
 }
 
 function openScan() {
-  useLoadoutFlow.getState().open("w-1", "Upper Body");
-  useLoadoutFlow.getState().goToStep("scan");
+  act(() => {
+    useLoadoutFlow.getState().open("w-1", "Upper Body");
+    useLoadoutFlow.getState().goToStep("scan");
+  });
 }
 
 /** A captured photo the picker would return. */

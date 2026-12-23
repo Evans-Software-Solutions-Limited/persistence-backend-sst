@@ -18,6 +18,7 @@ import { useHomeSheets } from "@/state/home-sheets";
 import { useUserMode } from "@/state/user-mode";
 import { useTrainSegment } from "@/ui/hooks/useTrainSegment";
 import { HomeContainer } from "../HomeContainer";
+import { settle } from "../../../../__tests__/test-utils";
 
 // jest hoists jest.mock factories above imports — captured refs must be
 // `mock*`-prefixed to satisfy the hoist guard.
@@ -493,6 +494,7 @@ describe("HomeContainer (V2)", () => {
       </Wrapper>,
     );
     expect(mockProbe.last?.onRefresh).toBe(first);
+    await settle();
   });
 
   it("routes to the You tab via onOpenTab", async () => {
@@ -505,6 +507,7 @@ describe("HomeContainer (V2)", () => {
     await waitFor(() => expect(mockProbe.last).not.toBeNull());
     act(() => mockProbe.last?.onOpenTab("you"));
     expect(mockPush).toHaveBeenCalledWith("/(app)/(tabs)/you");
+    await settle();
   });
 
   it("read-only grid: exposes habits and passes NO toggle handler", async () => {
@@ -992,6 +995,7 @@ describe("HomeContainer (V2)", () => {
     expect(useTrainSegment.getState().segment).toBe("Training");
     act(() => mockProbe.last?.onFillInForm("f1"));
     expect(mockPush).toHaveBeenLastCalledWith("/(app)/forms/f1");
+    await settle();
   });
 
   it("without the relationship read, the cached programme names the Next, for its coach only", async () => {
@@ -1159,6 +1163,7 @@ describe("HomeContainer (V2)", () => {
     expect(mockPush).toHaveBeenLastCalledWith("/(app)/(tabs)/train");
     act(() => mockProbe.last?.onManageHabits());
     expect(mockPush).toHaveBeenLastCalledWith("/(app)/habits-setup");
+    await settle();
   });
 
   it("PER-254: Waiting for you shows for an athlete, not a coach, and pulls fresh", async () => {

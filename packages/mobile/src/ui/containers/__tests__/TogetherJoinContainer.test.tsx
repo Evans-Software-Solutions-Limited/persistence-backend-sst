@@ -2,7 +2,7 @@ import React from "react";
 import { AppState, Linking, type AppStateStatus } from "react-native";
 import { holdBackground } from "@/adapters/together/promptLifecycle";
 import { act, fireEvent, waitFor, within } from "@testing-library/react-native";
-import { renderWithTheme } from "../../../../__tests__/test-utils";
+import { renderWithTheme, settle } from "../../../../__tests__/test-utils";
 import {
   CODE_PREVIEW_WAIT_MS,
   NEARBY_CODE_WAIT_MS,
@@ -49,11 +49,11 @@ const mockStorage = {
   ],
 };
 const listeners = new Set<() => void>();
-const publish = (change: any) =>
-  act(() => {
-    mockState = { ...mockState, ...change };
-    listeners.forEach((l) => l());
-  });
+const emit = (change: any) => {
+  mockState = { ...mockState, ...change };
+  listeners.forEach((l) => l());
+};
+const publish = (change: any) => act(() => emit(change));
 const cloudListeners = new Set<() => void>();
 const publishCloud = (change: any) =>
   act(() => {
@@ -231,26 +231,28 @@ beforeEach(() => {
     previous: {},
     pendingCount: 0,
   };
+  // `emit`, not `publish`: the screen calls these from effects and handlers,
+  // where a second `act` breaks the outer flush.
   mockLobby.browse.mockImplementation(async () => {
-    publish({ phase: "browsing", searching: true, discovered: [] });
+    emit({ phase: "browsing", searching: true, discovered: [] });
   });
   mockLobby.selectDiscovered.mockImplementation(async (id: string) => {
     const row = (mockState.discovered ?? []).find(
       (d: any) => d.sessionId === id,
     );
-    publish({
+    emit({
       phase: "selected",
       selection: { hostUserId: row.hostUserId, workoutName: row.workoutName },
     });
   });
   mockLobby.selectInvite.mockImplementation(async () => {
-    publish({
+    emit({
       phase: "selected",
       selection: { hostUserId: "brad", workoutName: "Lower Body B" },
     });
   });
   mockLobby.cancel.mockImplementation(async () => {
-    publish({
+    emit({
       phase: "idle",
       discovered: undefined,
       selection: undefined,
@@ -304,6 +306,7 @@ it("opening lists partners' Online sessions and touches no radio, so no Nearby p
   findNearby(r);
   expect(mockLobby.browse).toHaveBeenCalledTimes(1);
   expect(r.queryByText("Find an open lobby nearby")).toBeNull();
+  await settle();
 });
 it("a scanned Nearby QR goes straight to Join this workout without a search, and Back leaves the radio off", async () => {
   mockRequest.mockResolvedValue({ granted: true });
@@ -439,6 +442,7 @@ it("says nothing found after a search with no results and can't search when the 
     /offline access has expired/,
   );
   expect(togetherSearchFailure("discovery_failed")).toMatch(/Wi-Fi is off/);
+  await settle();
 });
 it("joins a verified partner's nearby session: consent → connecting → admitted → plan adopted → workout", async () => {
   const r = renderWithTheme(<TogetherJoinContainer />);
@@ -1157,7 +1161,7 @@ describe("a typed code nobody asked to search for (Inspector, #701)", () => {
     async (error, copy) => {
       miss("not_found");
       mockLobby.browse.mockImplementation(async () =>
-        publish({ phase: "unavailable", error }),
+        emit({ phase: "unavailable", error }),
       );
       const r = renderWithTheme(<TogetherJoinContainer />);
       type(r);

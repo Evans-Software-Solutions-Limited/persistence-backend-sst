@@ -1,4 +1,4 @@
-import { renderHook, waitFor } from "@testing-library/react-native";
+import { act, renderHook, waitFor } from "@testing-library/react-native";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import type { ReactNode } from "react";
 import { InMemoryApiAdapter } from "@/adapters/api/__tests__/in-memory-api.adapter";
@@ -47,9 +47,11 @@ describe("useCancelSubscription", () => {
     const { result } = renderHook(() => useCancelSubscription(), {
       wrapper: wrapper(adapters, makeQueryClient()),
     });
-    await result.current.mutateAsync({
-      subscriptionId: "us_42",
-      input: { cancelImmediately: false },
+    await act(async () => {
+      await result.current.mutateAsync({
+        subscriptionId: "us_42",
+        input: { cancelImmediately: false },
+      });
     });
     expect(api.cancelSubscriptionCalls).toBe(1);
     expect(api.lastCancelSubscription).toEqual({
@@ -65,11 +67,14 @@ describe("useCancelSubscription", () => {
     const { result } = renderHook(() => useCancelSubscription(), {
       wrapper: wrapper(adapters, makeQueryClient()),
     });
-    await result.current.mutateAsync({ subscriptionId: "us_99" });
+    await act(async () => {
+      await result.current.mutateAsync({ subscriptionId: "us_99" });
+    });
     expect(api.lastCancelSubscription).toEqual({
       subscriptionId: "us_99",
       input: {},
     });
+    await waitFor(() => expect(result.current.isSuccess).toBe(true));
   });
 
   it("invalidates the documented cache keys on success", async () => {
@@ -79,7 +84,9 @@ describe("useCancelSubscription", () => {
     const { result } = renderHook(() => useCancelSubscription(), {
       wrapper: wrapper(adapters, queryClient),
     });
-    await result.current.mutateAsync({ subscriptionId: "us_42" });
+    await act(async () => {
+      await result.current.mutateAsync({ subscriptionId: "us_42" });
+    });
     const keys = spy.mock.calls.map((call) => call[0]?.queryKey);
     expect(keys).toEqual(
       expect.arrayContaining([
@@ -88,6 +95,7 @@ describe("useCancelSubscription", () => {
         ["profile-data"],
       ]),
     );
+    await waitFor(() => expect(result.current.isSuccess).toBe(true));
   });
 
   it("surfaces an api error when the call rejects", async () => {
@@ -96,9 +104,11 @@ describe("useCancelSubscription", () => {
     const { result } = renderHook(() => useCancelSubscription(), {
       wrapper: wrapper(adapters, makeQueryClient()),
     });
-    await expect(
-      result.current.mutateAsync({ subscriptionId: "us_42" }),
-    ).rejects.toMatchObject({ kind: "api" });
+    await act(() =>
+      expect(
+        result.current.mutateAsync({ subscriptionId: "us_42" }),
+      ).rejects.toMatchObject({ kind: "api" }),
+    );
     await waitFor(() => expect(result.current.isError).toBe(true));
   });
 });

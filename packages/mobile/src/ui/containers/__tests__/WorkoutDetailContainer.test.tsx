@@ -14,6 +14,7 @@ import { useLoadoutFlow } from "@/state/loadout-flow";
 import { WorkoutDetailPresenter } from "@/ui/presenters/WorkoutDetailPresenter";
 import { WorkoutDetailContainer } from "@/ui/containers/WorkoutDetailContainer";
 import { renderWithTheme } from "../../../../__tests__/test-utils";
+import { settle } from "../../../../__tests__/settle";
 // Nearby is on in the app (TOGETHER_NEARBY_ENABLED). Switching it off is the
 // fallback, so the Online-only flow stays covered: those tests set
 // mockNearby.enabled = false.
@@ -207,6 +208,7 @@ describe("WorkoutDetailContainer", () => {
     await findByText("Bench Press");
     fireEvent.press(getByTestId("workout-detail-back"));
     expect(mockRouterBack).toHaveBeenCalledTimes(1);
+    await settle();
   });
 
   it("tapping an exercise pushes the exercise detail route", async () => {
@@ -221,6 +223,7 @@ describe("WorkoutDetailContainer", () => {
     await findByText("Bench Press");
     fireEvent.press(getByTestId("workout-detail-exercise-ex-bench"));
     expect(mockRouterPush).toHaveBeenCalledWith("/(app)/exercises/ex-bench");
+    await settle();
   });
 
   it.each([false, true])(
@@ -283,6 +286,7 @@ describe("WorkoutDetailContainer", () => {
         "/(app)/together/start?workoutId=w-1",
       );
       expect(storage.getActiveSession("user-1")).toEqual(active);
+      await settle();
     },
   );
 
@@ -304,14 +308,15 @@ describe("WorkoutDetailContainer", () => {
     await act(async () => {});
     // Exercise the container's action boundary even if a late UI event arrives
     // while auth is unresolved/signed out; the visible detail is loading.
-    void act(() =>
-      r
+    await act(async () => {
+      await r
         .UNSAFE_getByType(WorkoutDetailPresenter)
-        .props.onStartWorkout("w-1", "invite-only"),
-    );
+        .props.onStartWorkout("w-1", "invite-only");
+    });
     expect(mockRouterPush).not.toHaveBeenCalled();
     expect(adapters.togetherLobby.host).not.toHaveBeenCalled();
     expect(storage.getActiveSession("user-1")).toBeNull();
+    await settle();
   });
 
   it("Start Workout opens the active-session modal seeded from the workout id (M3)", async () => {
@@ -326,6 +331,7 @@ describe("WorkoutDetailContainer", () => {
     await findByText("Bench Press");
     fireEvent.press(getByTestId("workout-detail-start"));
     expect(mockRouterPush).toHaveBeenCalledWith("/(app)/session?workoutId=w-1");
+    await settle();
   });
 
   it("routes to the workout-limit-locked screen instead of starting a session when the caller is over the free workout-total limit", async () => {
@@ -417,9 +423,10 @@ describe("WorkoutDetailContainer", () => {
     await waitFor(() =>
       expect(getByTestId("workout-detail-loading")).toBeTruthy(),
     );
+    await settle();
   });
 
-  it("renders empty placeholder when route param `id` is missing", () => {
+  it("renders empty placeholder when route param `id` is missing", async () => {
     mockUseLocalSearchParams.mockReturnValue({});
     const api = new InMemoryApiAdapter();
     const storage = new InMemoryStorageAdapter();
@@ -430,6 +437,7 @@ describe("WorkoutDetailContainer", () => {
     expect(getByText("Workout")).toBeTruthy();
     // No Bench Press content because the workout id never resolved.
     expect(queryByText("Bench Press")).toBeNull();
+    await settle();
   });
 
   it("renders the error state when fetch fails and no cache exists", async () => {
@@ -550,6 +558,7 @@ describe("WorkoutDetailContainer", () => {
       // And tapping must not sell the feature to someone who may already own it.
       expect(useLoadoutFlow.getState().upsellOpen).toBe(false);
       expect(useLoadoutFlow.getState().step).toBeNull();
+      await settle();
     });
 
     it("opens the UPSELL — not the flow — when the user isn't entitled", async () => {
@@ -739,6 +748,7 @@ describe("WorkoutDetailContainer", () => {
 
       fireEvent.press(await findByTestId("workout-detail-edit"));
       expect(mockRouterPush).toHaveBeenCalledWith("/(app)/workouts/w-1/edit");
+      await settle();
     });
 
     it("shows Loadout on any readable workout, not only an owned one", async () => {
@@ -859,6 +869,7 @@ describe("WorkoutDetailContainer", () => {
       expect(await findByTestId("adaptive-suite-route-pending")).toBeTruthy();
       expect(queryByText("Private adapted plan")).toBeNull();
       expect(mockRedirect).not.toHaveBeenCalled();
+      await settle();
     });
   });
 });
@@ -883,6 +894,7 @@ it("offers online partner discovery and explains local joining without a managem
   expect(r.queryByText("Start the session")).toBeNull();
   expect(r.queryByText("Add or manage training partners")).toBeNull();
   expect(storage.getActiveSession("user-1")).toBeNull();
+  await settle();
 });
 
 it("Nearby off: the Train together row says Online only", async () => {
@@ -904,6 +916,7 @@ it("Nearby off: the Train together row says Online only", async () => {
   expect(mockRouterPush).toHaveBeenLastCalledWith(
     "/(app)/together/start?workoutId=w-1",
   );
+  await settle();
 });
 
 it.each(["locked", "pending", "unavailable"] as const)(
@@ -927,6 +940,7 @@ it.each(["locked", "pending", "unavailable"] as const)(
     fireEvent.press(r.getByText("Start workout"));
     expect(mockRouterPush).toHaveBeenCalledWith("/(app)/session?workoutId=w-1");
     expect(adapters.togetherLobby.host).not.toHaveBeenCalled();
+    await settle();
   },
 );
 

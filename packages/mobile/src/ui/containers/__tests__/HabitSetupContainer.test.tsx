@@ -42,6 +42,8 @@ jest.mock("@/adapters/api", () => ({
 import { HabitSetupContainer } from "@/ui/containers/HabitSetupContainer";
 // eslint-disable-next-line import/first
 import { useFuelSheets } from "@/state/fuel-sheets";
+// eslint-disable-next-line import/first
+import { settle } from "../../../../__tests__/test-utils";
 
 const USER = "user-1";
 
@@ -367,6 +369,7 @@ describe("HabitSetupContainer (self)", () => {
     });
     await waitFor(() => expect(captured.props).not.toBeNull());
     expect(props().deferredChangesPending).toBe(false);
+    await settle();
   });
 
   it("no server streak: falls back to the offline deriveCollectionStreak mirror", async () => {
@@ -635,6 +638,7 @@ describe("HabitSetupContainer (coach)", () => {
     );
     await waitFor(() => expect(props().isCoach).toBe(true));
     expect(props().title).toBe("Alex's habits");
+    await settle();
   });
 
   it("falls back to a generic client title when no name is supplied", async () => {
@@ -643,6 +647,7 @@ describe("HabitSetupContainer (coach)", () => {
     });
     await waitFor(() => expect(props().isCoach).toBe(true));
     expect(props().title).toBe("Client's habits");
+    await settle();
   });
 
   it("coach edit updates the draft, then Save routes to the trainer endpoint + refreshes", async () => {

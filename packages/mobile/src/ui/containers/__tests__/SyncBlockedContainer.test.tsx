@@ -5,6 +5,7 @@ import {
   waitFor,
 } from "@testing-library/react-native";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { settle } from "../../../../__tests__/settle";
 import type { ReactNode } from "react";
 import { Alert } from "react-native";
 
@@ -150,6 +151,7 @@ describe("SyncBlockedContainer", () => {
     await waitFor(() =>
       expect(screen.getByTestId("sync-blocked-empty")).toBeTruthy(),
     );
+    await settle();
   });
 
   it("groups entries by upgrade target and renders one card per group", async () => {
@@ -168,6 +170,7 @@ describe("SyncBlockedContainer", () => {
     expect(
       screen.getByTestId("sync-blocked-group-individual_trainer"),
     ).toBeTruthy();
+    await settle();
   });
 
   it("Upgrade CTA pushes to /(auth)/subscription-selection with the right tier + cycle", async () => {
@@ -210,6 +213,7 @@ describe("SyncBlockedContainer", () => {
     expect(mockPush).toHaveBeenCalledWith(
       "/(auth)/subscription-selection?tier=premium&cycle=monthly",
     );
+    await settle();
   });
 
   it("Discard CTA shows confirmation Alert and deletes on confirm", async () => {
@@ -242,6 +246,7 @@ describe("SyncBlockedContainer", () => {
       expect(storage.getBlockedEntries()).toHaveLength(0);
     });
     alertSpy.mockRestore();
+    await settle();
   });
 
   it("Discard CTA's Cancel button does NOT delete entries", async () => {
@@ -265,6 +270,7 @@ describe("SyncBlockedContainer", () => {
 
     expect(storage.getBlockedEntries()).toHaveLength(1);
     alertSpy.mockRestore();
+    await settle();
   });
 
   it("Contact support CTA fires Alert when upgradeTo is null", async () => {
@@ -286,5 +292,6 @@ describe("SyncBlockedContainer", () => {
       expect.stringContaining("admin@evans-software-solutions.com"),
     );
     alertSpy.mockRestore();
+    await settle();
   });
 });

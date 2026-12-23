@@ -22,6 +22,7 @@ import { ProfilePresenter } from "@/ui/presenters/ProfilePresenter";
 import { AdapterProvider } from "@/ui/hooks/useAdapters";
 import config from "../../../../tamagui.config";
 import { ProfileContainer } from "../ProfileContainer";
+import { settle } from "../../../../__tests__/test-utils";
 
 // Native modules pulled in by useAvatarUpload — Jest can't load the real
 // expo-modules-core glue, so stub the surface that the hook touches.
@@ -739,6 +740,7 @@ describe("ProfileContainer", () => {
     expect(mockPush).toHaveBeenCalledWith("/(app)/profile/contact");
     expect(mockPush).toHaveBeenCalledWith("/(app)/profile/terms");
     expect(mockPush).toHaveBeenCalledWith("/(app)/profile/privacy");
+    await settle();
   });
 
   it("routes subscription + become-trainer handlers to the unified Selection screen (legacy parity)", async () => {
@@ -765,6 +767,7 @@ describe("ProfileContainer", () => {
       pathname: "/(auth)/subscription-selection",
       params: { role: "personal_trainer" },
     });
+    await settle();
   });
 
   describe("badge sourcing (M10.5 Wave 2)", () => {
@@ -784,6 +787,7 @@ describe("ProfileContainer", () => {
       });
       expect(getByTestId("stub-badge-tier").props.children).toBe("none");
       expect(getByTestId("stub-badge-status").props.children).toBe("none");
+      await settle();
     });
 
     it("threads the typed tier + payment status from useMySubscription onto the presenter", async () => {

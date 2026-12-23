@@ -21,6 +21,7 @@ import { AdapterProvider } from "@/ui/hooks/useAdapters";
 import { COACH, setupCoachForms } from "../../__tests__/coachFormsTestKit";
 import { FOOD, RECIPE } from "../../plans/__tests__/planFixtures";
 import { CoachPlanViewContainer } from "../CoachPlanViewContainer";
+import { settle } from "../../../../../__tests__/test-utils";
 
 const mockRouter = { push: jest.fn(), back: jest.fn() };
 let mockParams: Record<string, string> = {};
@@ -204,7 +205,7 @@ describe("Coach meal plan page (read-only, iPhone)", () => {
     expect(mockRouter.back).toHaveBeenCalledTimes(1);
   });
 
-  it("closed sheets do nothing; Send closes without sending", () => {
+  it("closed sheets do nothing; Send closes without sending", async () => {
     const h = setupCoachForms();
     const view = h.render(<CoachPlanViewContainer />);
     const sheet = (testID: string) =>
@@ -229,6 +230,7 @@ describe("Coach meal plan page (read-only, iPhone)", () => {
     });
     expect(view.queryByTestId("send-plan-submit")).toBeNull();
     expect(h.api.coachMealPlanCalls).toEqual([]);
+    await settle();
   });
 
   it("offline: the plan still shows, Assign is off and says why", async () => {

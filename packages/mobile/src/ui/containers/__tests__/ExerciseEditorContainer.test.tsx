@@ -12,7 +12,7 @@ import { AdapterProvider } from "@/ui/hooks/useAdapters";
 import { useExerciseLibrary } from "@/ui/hooks/useExerciseLibrary";
 import * as updateExerciseCommandModule from "@/application/commands/update-exercise.command";
 import { ExerciseEditorContainer } from "@/ui/containers/ExerciseEditorContainer";
-import { renderWithTheme } from "../../../../__tests__/test-utils";
+import { renderWithTheme, settle } from "../../../../__tests__/test-utils";
 
 const buildExercise = (overrides: Partial<Exercise> = {}): Exercise => ({
   id: "ex-1",
@@ -336,9 +336,10 @@ describe("ExerciseEditorContainer", () => {
     expect(getByTestId("exercise-editor-readonly")).toBeTruthy();
     expect(queryByTestId("exercise-editor-save")).toBeNull();
     expect(storage.getPendingMutations()).toHaveLength(0);
+    await settle();
   });
 
-  it("renders the not-found state when the route has no id", () => {
+  it("renders the not-found state when the route has no id", async () => {
     mockUseLocalSearchParams.mockReturnValue({});
     const api = new InMemoryApiAdapter();
     const storage = new InMemoryStorageAdapter();
@@ -347,6 +348,7 @@ describe("ExerciseEditorContainer", () => {
       withAdapters(makeAdapters(api, storage), <ExerciseEditorContainer />),
     );
     expect(getByTestId("exercise-editor-empty")).toBeTruthy();
+    await settle();
   });
 
   it("falls back to a generic message when the validation error carries no fields", async () => {

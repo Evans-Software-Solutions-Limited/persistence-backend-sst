@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { fireEvent, waitFor } from "@testing-library/react-native";
 import { View } from "react-native";
-import { renderWithTheme } from "../../../../../__tests__/test-utils";
+import { renderWithTheme, settle } from "../../../../../__tests__/test-utils";
 import { InMemoryApiAdapter } from "@/adapters/api/__tests__/in-memory-api.adapter";
 import { InMemoryAuthAdapter } from "@/adapters/auth/__tests__/in-memory-auth.adapter";
 import { InMemoryStorageAdapter } from "@/adapters/storage/__tests__/in-memory-storage.adapter";
@@ -633,6 +633,7 @@ describe("Not shared (PER-193 / PER-212)", () => {
     expect(r.getByTestId("section-training-records-not-shared")).toBeTruthy();
     expect(r.getAllByText(LINE)).toHaveLength(2);
     expect(r.queryByText("Wed 21 · Lower A")).toBeNull();
+    await settle();
   });
 
   it("Overview: Last 7 days says Not shared when Workouts is off", async () => {
@@ -652,5 +653,6 @@ describe("Not shared (PER-193 / PER-212)", () => {
     expect(await r.findByTestId("section-last-7-days-not-shared")).toBeTruthy();
     expect(r.getByText(LINE)).toBeTruthy();
     expect(r.queryByText("Lower A")).toBeNull();
+    await settle();
   });
 });

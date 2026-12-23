@@ -26,6 +26,7 @@ import { makeTrainerClients } from "@/ui/presenters/coach/__tests__/trainerClien
 import {
   expectOneVisibleGlow,
   inScreenLayout,
+  settle,
 } from "../../../../__tests__/test-utils";
 
 const mockFetch = jest.fn(async () => ({
@@ -182,7 +183,7 @@ beforeEach(() => {
 });
 
 describe("ClientsContainer", () => {
-  it("renders a loading spinner while the subscription cache is resolving", () => {
+  it("renders a loading spinner while the subscription cache is resolving", async () => {
     // No subscription set on the adapter AND auth in place means the
     // hook fires the query but it has not yet settled — `isPending` is
     // true on the first synchronous render before the in-memory adapter
@@ -194,9 +195,10 @@ describe("ClientsContainer", () => {
       </Wrapper>,
     );
     expect(screen.getByTestId("clients-loading")).toBeTruthy();
+    await settle();
   });
 
-  it("shows the shared violet glow through its loading root (PER-167)", () => {
+  it("shows the shared violet glow through its loading root (PER-167)", async () => {
     useUserMode.setState({ mode: "coach", isTrainerEligible: true });
     const { adapters } = makeAdapters(null);
     const view = render(
@@ -206,6 +208,7 @@ describe("ClientsContainer", () => {
     );
     expect(view.getByTestId("clients-loading")).toBeTruthy();
     expectOneVisibleGlow(view, "coach");
+    await settle();
   });
 
   describe("PER-77: athlete escape while the coach subscription is unavailable", () => {
@@ -515,6 +518,7 @@ describe("ClientsContainer", () => {
       pathname: "/(app)/chat/[channelId]",
       params: { channelId: "client-c-priya", back: "Clients" },
     });
+    await settle();
   });
 
   it("PER-128: the expanded row reads and shows the client's AI summary", async () => {

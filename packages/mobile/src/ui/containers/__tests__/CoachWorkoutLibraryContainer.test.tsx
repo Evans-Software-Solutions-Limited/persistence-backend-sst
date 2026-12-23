@@ -1,4 +1,5 @@
 import { fireEvent, waitFor } from "@testing-library/react-native";
+import { settle } from "../../../../__tests__/settle";
 import React from "react";
 import type { AuthSession } from "@/domain/ports/auth.port";
 import type { Workout } from "@/domain/models/workout";
@@ -121,6 +122,7 @@ describe("CoachWorkoutLibraryContainer", () => {
     await waitFor(() =>
       expect(mockReplace).toHaveBeenCalledWith("/(app)/(tabs)"),
     );
+    await settle();
   });
 
   it("lists the coach's authored workouts UNFILTERED (owner-visible or not)", async () => {

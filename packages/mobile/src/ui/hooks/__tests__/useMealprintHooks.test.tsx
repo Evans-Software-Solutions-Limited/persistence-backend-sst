@@ -21,6 +21,7 @@ import {
 import { useMealprintPreferences } from "@/ui/hooks/useMealprintPreferences";
 import { useSetMealprintPreferences } from "@/ui/hooks/useSetMealprintPreferences";
 import { useMealSuggest } from "@/ui/hooks/useMealSuggest";
+import { settle } from "../../../../__tests__/settle";
 
 /**
  * Same convention as every other heavy hook/container suite here: these mount a
@@ -245,12 +246,13 @@ describe("computeMealprintVerdict", () => {
 describe("useMealprintGate", () => {
   beforeEach(() => jest.clearAllMocks());
 
-  it("reports unresolved while /subscriptions/me is in flight", () => {
+  it("reports unresolved while /subscriptions/me is in flight", async () => {
     const api = new InMemoryApiAdapter();
     jest.spyOn(api, "getMySubscription").mockReturnValue(new Promise(() => {}));
     const { latest } = harness(api, useMealprintGate);
     expect(latest().isResolved).toBe(false);
     expect(latest().allowed).toBe(false);
+    await settle();
   });
 
   it("counts an ERRORED query as resolved, so consumers fall through to locked", async () => {
@@ -381,6 +383,7 @@ describe("useMealprintGate", () => {
 
     await waitFor(() => expect(subSpy.mock.calls.length).toBeGreaterThan(1));
     expect(tiersSpy.mock.calls.length).toBeGreaterThan(tiersBefore);
+    await settle();
   });
 });
 
