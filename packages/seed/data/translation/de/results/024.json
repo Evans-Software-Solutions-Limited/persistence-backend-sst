@@ -1,0 +1,411 @@
+{
+  "batch": "024",
+  "notes": [
+    {
+      "en": "forward / lateral lunge",
+      "note": "\"Ausfallschritt vorwärts\" and \"Seitlicher Ausfallschritt\"; side lunge is named the same."
+    },
+    {
+      "en": "prisoner lunge",
+      "note": "\"Prisoner-Ausfallschritt\"; hands behind the head."
+    },
+    {
+      "en": "Bodyweight Reverse Lunge",
+      "note": "The same exercise as Reverse Lunge, so \"mit Körpergewicht\" tells them apart."
+    },
+    {
+      "en": "step-down reverse lunge",
+      "note": "\"Ausfallschritt rückwärts vom Step\": the front foot stands on the step."
+    },
+    {
+      "en": "Holman Left Leg Hop to Left Reverse Lunge",
+      "note": "English looks wrong: you stand on the left leg and step the same leg back. Translated as it is."
+    },
+    {
+      "en": "Holman Right Leg Hop to Right Reverse Lunge",
+      "note": "English looks wrong: the name says right reverse lunge, but the left leg steps back. Translated as it is."
+    },
+    {
+      "en": "Holman Left Split Lunge / Holman Right Split Lunge",
+      "note": "English is inconsistent: in \"Left\" the left leg is in front, in \"Right\" the right leg is at the back, so both train the left leg in front. Translated as it is."
+    },
+    {
+      "en": "Holman Towel Alternating Prisoner Reverse Lunge",
+      "note": "English looks odd: the towel is overhead while the hands are behind the head. Translated as it is."
+    },
+    {
+      "en": "Kettlebell Front Rack Lunge",
+      "note": "English looks odd: one kettlebell in the front rack is held with both hands. Translated as it is."
+    },
+    {
+      "en": "Running Lunge",
+      "note": "\"Ausfallschritt mit Laufbewegung\"; \"im Gehen\" stays free for walking lunges."
+    },
+    {
+      "en": "Seesaw Lunge",
+      "note": "\"Ausfallschritt vor und zurück\"; the image of a seesaw isn't used in German."
+    }
+  ],
+  "rows": [
+    {
+      "key": "Forward Lunge",
+      "name": "Ausfallschritt vorwärts",
+      "description": "Der Ausfallschritt vorwärts ist eine Unterkörperübung, die den Quadrizeps betont. Gesäß und Beinbeuger arbeiten mit. Du kannst die Übung nur mit dem eigenen Körpergewicht oder mit Kurzhanteln oder anderen Gewichten ausführen. Häufig wird der Ausfallschritt im Unterkörpertraining auf Wiederholungen oder auf Zeit eingesetzt.",
+      "instructions": "Stell dich hüftbreit hin. Mach mit einem Fuß einen großen Schritt nach vorn, das hintere Knie berührt fast den Boden. Senk den Körper, bis der vordere Oberschenkel parallel zum Boden ist, der Rücken bleibt gerade und das vordere Knie hinter den Zehen. Drück dich zurück in die Ausgangsposition und wiederhole die Übung mit dem anderen Bein.",
+      "accessibility_modifications": null,
+      "source_hash": "1df8030b9302cf22dace2c898de27e2c14f4a666aed8a1dbab40d3c7732ef540",
+      "second_pass": true
+    },
+    {
+      "key": "Holman Alternating Forward Lunge",
+      "name": "Holman Ausfallschritt vorwärts im Wechsel",
+      "description": "Mach aus dem Stand mit einem Fuß einen Schritt nach vorn und senk die Hüfte, bis beide Knie um etwa 90 Grad gebeugt sind. Der Oberkörper bleibt aufrecht und das vordere Knie über den Zehen. Drück dich über die vordere Ferse zurück in die Ausgangsposition und wechsle bei jeder Wiederholung das Bein.",
+      "instructions": "Stell dich hüftbreit hin. Mach mit einem Fuß einen Schritt nach vorn und senk die Hüfte, bis beide Knie um 90 Grad gebeugt sind, der Oberkörper bleibt aufrecht. Drück dich über die vordere Ferse zurück in die Ausgangsposition. Wechsle bei jeder Wiederholung das Bein.",
+      "accessibility_modifications": null,
+      "source_hash": "11f4e4f40b601e8ab953ac39caf873b475e99fbe52ee431737cd676d001f2aed",
+      "second_pass": true
+    },
+    {
+      "key": "Barbell Forward Lunge",
+      "name": "Ausfallschritt vorwärts mit Langhantel",
+      "description": "Der Ausfallschritt vorwärts mit Langhantel ist eine Kraftübung für den Unterkörper. Du machst einen Schritt nach vorn und senkst dich in den Ausfallschritt, während die Langhantel auf dem oberen Rücken liegt. Die Übung trainiert vor allem den Quadrizeps. Gesäß und Beinbeuger arbeiten mit. Auch Gleichgewicht und Rumpfstabilität sind gefordert. Du kannst die Übung für den Kraftaufbau mit schwerem Gewicht oder für den Muskelaufbau mit mittleren Wiederholungszahlen ausführen, entweder einzeln oder als Teil eines Langhantel-Complex oder Zirkels.",
+      "instructions": "Stell dich schulterbreit hin, die Langhantel liegt auf dem oberen Rücken. Mach mit einem Fuß einen großen Schritt nach vorn und senk den Körper in den Ausfallschritt, das hintere Knie berührt dabei fast den Boden. Halte das vordere Knie hinter den Zehen und dein Gewicht auf der Ferse und drück dich dann zurück in die Ausgangsposition. Wechsle bei jeder Wiederholung das Bein.",
+      "accessibility_modifications": null,
+      "source_hash": "70fe14cbdbada4ee5ecfae6d82ce83892d5a9eee2d7061fbf1287cf355919fd7",
+      "second_pass": true
+    },
+    {
+      "key": "Holman Burpee to Forward Lunge",
+      "name": "Holman Burpee zum Ausfallschritt vorwärts",
+      "description": "Geh aus dem Stand in die Hocke, setz die Hände auf den Boden und spring mit den Füßen nach hinten in den hohen Plank. Mach einen kontrollierten Burpee, indem du mit den Füßen wieder zu den Händen springst und explosiv aufstehst. Mach beim Aufrichten mit einem Bein einen Ausfallschritt vorwärts und senk dich, bis beide Knie um etwa 90 Grad gebeugt sind. Drück dich zurück in den Stand und wiederhole den Burpee. Wechsle bei jeder Wiederholung das Bein für den Ausfallschritt und halte den Rumpf durchgehend angespannt.",
+      "instructions": "Stell dich schulterbreit hin. Geh in die Hocke, setz die Hände auf den Boden und spring mit den Füßen nach hinten in den hohen Plank. Spring mit den Füßen nach vorn und steh auf. Mach dabei mit einem Bein einen Ausfallschritt vorwärts und senk dich, bis die Knie um 90 Grad gebeugt sind. Drück dich zurück in den Stand, wiederhole den Ablauf und wechsle bei jeder Wiederholung das Bein für den Ausfallschritt.",
+      "accessibility_modifications": null,
+      "source_hash": "214cbcc73150fb0f7dc67dd7da070cceb472717c53132c88460b57e60a9d5acd",
+      "second_pass": true
+    },
+    {
+      "key": "Jump Lunge",
+      "name": "Ausfallschrittsprung",
+      "description": "Der Ausfallschrittsprung ist eine explosive Unterkörperübung mit dem eigenen Körpergewicht. Du springst kraftvoll aus dem Ausfallschritt hoch und wechselst in der Luft die Beine, bevor du landest. Du trainierst Quadrizeps, Gesäß und Beinbeuger. Häufig wird die Übung im Training für Schnellkraft, Athletik und Fettabbau eingesetzt, auf Zeit oder auf Wiederholungen.",
+      "instructions": "Beginn im Ausfallschritt, ein Fuß ist vorn und der andere hinten. Senk den Körper, bis das hintere Knie fast den Boden berührt, und spring dann explosiv hoch. Wechsle in der Luft die Beine und lande im Ausfallschritt mit dem anderen Fuß vorn. Halte den Rumpf angespannt und lande kontrolliert, um im Gleichgewicht zu bleiben.",
+      "accessibility_modifications": null,
+      "source_hash": "d632ee8c59980cccc63fbdabbc39cef1ea228ed47f778a231667603e06a55917",
+      "second_pass": true
+    },
+    {
+      "key": "Lateral Lunge",
+      "name": "Seitlicher Ausfallschritt",
+      "description": "Der seitliche Ausfallschritt ist eine Unterkörperübung, bei der du einen Schritt zur Seite machst und dieses Bein beugst, während das andere Bein gestreckt bleibt. Dann drückst du dich in die Ausgangsposition zurück. Die Übung trainiert Quadrizeps, Gesäß und Beinbeuger und lässt sich mit dem eigenen Körpergewicht oder mit zusätzlichem Widerstand wie Kurzhanteln ausführen. Häufig wird der Ausfallschritt beim dynamischen Aufwärmen, im Mobility-Training oder in Kraftzirkeln eingesetzt.",
+      "instructions": "Stell dich mit geschlossenen Füßen hin. Mach einen großen Schritt zur Seite und beug dieses Bein, das andere Bein bleibt gestreckt. Senk den Körper, der Rücken bleibt gerade und das vordere Knie hinter den Zehen. Drück dich zurück in die Ausgangsposition und wiederhole die Übung auf der anderen Seite.",
+      "accessibility_modifications": null,
+      "source_hash": "c9e69a2ef35a8ce6a7856581ee4ed234b6482446478cb16956347b16c8b08119",
+      "second_pass": true
+    },
+    {
+      "key": "Holman Towel Alternating Lateral Lunge",
+      "name": "Holman Seitlicher Ausfallschritt mit Handtuch im Wechsel",
+      "description": "Stell dich hüftbreit auf eine glatte Fläche und leg ein Handtuch unter einen Fuß. Verlagere dein Gewicht auf das Standbein und schieb den Fuß auf dem Handtuch zur Seite in einen seitlichen Ausfallschritt. Das Knie des Standbeins bleibt über den Zehen und die Hüfte ist nach hinten geschoben. Drück dich über die Ferse des Standbeins hoch, um den Fuß auf dem Handtuch in die Ausgangsposition zurückzuziehen, und wechsle dann die Seite. Halte durchgehend den Oberkörper aufrecht und den Rumpf angespannt.",
+      "instructions": "Stell dich hüftbreit auf eine glatte Fläche und leg ein Handtuch unter einen Fuß. Verlagere das Gewicht auf das Standbein und schieb den Fuß auf dem Handtuch zur Seite in einen seitlichen Ausfallschritt. Halte das Knie des Standbeins über den Zehen und die Hüfte nach hinten geschoben. Drück dich dann über die Ferse in die Ausgangsposition zurück. Wechsle die Seiten und halte während der ganzen Übung den Oberkörper aufrecht und den Rumpf angespannt.",
+      "accessibility_modifications": null,
+      "source_hash": "b1967eafd52d8a41dc8c0ade58bc06bf194045e975827d4642c52587f979b496",
+      "second_pass": true
+    },
+    {
+      "key": "Total Fitness Lateral Lunge",
+      "name": "Total Fitness Seitlicher Ausfallschritt",
+      "description": "Der seitliche Ausfallschritt ist eine Unterkörperübung, bei der du einen Schritt zur Seite machst und dieses Bein beugst, während das andere Bein gestreckt bleibt. Dann drückst du dich in die Ausgangsposition zurück. Die Übung trainiert Quadrizeps, Gesäß und Beinbeuger. Du kannst sie mit dem eigenen Körpergewicht oder mit zusätzlichem Widerstand im Krafttraining, beim Aufwärmen oder im Mobility-Training machen.",
+      "instructions": "Stell dich mit geschlossenen Füßen hin und spann für die Stabilität den Rumpf an. Mach einen großen Schritt zur Seite, das hintere Bein bleibt gestreckt, und beug das vordere Knie, um den Körper zu senken. Drück dich mit dem vorderen Bein zurück in die Ausgangsposition, bis du wieder stehst. Wechsle die Seite, um die Übung abzuschließen.",
+      "accessibility_modifications": null,
+      "source_hash": "f81a9f3e140f7f25830427c7a8408b826ad05b9cc3754b15cb2239191e8a0a3a",
+      "second_pass": true
+    },
+    {
+      "key": "Holman Alternating Reverse Prisoner Lunge",
+      "name": "Holman Prisoner-Ausfallschritt rückwärts im Wechsel",
+      "description": "Stell dich aufrecht und hüftbreit hin, die Hände liegen leicht am Hinterkopf und die Ellenbogen zeigen nach außen. Mach mit einem Fuß einen Ausfallschritt rückwärts und senk dich, bis beide Knie um etwa 90 Grad gebeugt sind, die Brust bleibt aufrecht und der Rumpf angespannt. Drück dich über die vordere Ferse zurück in den Stand. Wechsle bei jeder Wiederholung das Bein, lass die Hände in der Prisoner-Position und halte kontrolliert das Gleichgewicht.",
+      "instructions": "Stell dich aufrecht und hüftbreit hin, die Hände sind hinter dem Kopf. Mach mit einem Fuß einen Ausfallschritt rückwärts und senk dich, bis beide Knie um 90 Grad gebeugt sind. Halte die Brust aufrecht und den Rumpf angespannt und drück dich dann über die vordere Ferse zurück in den Stand. Wechsle bei jeder Wiederholung das Bein und bleib während der ganzen Übung kontrolliert und im Gleichgewicht.",
+      "accessibility_modifications": null,
+      "source_hash": "77f71eace4b528ecca951c4fa9402c79716aa593beb4ecc639b31ca5b03896dd",
+      "second_pass": true
+    },
+    {
+      "key": "Kettlebell Front Rack Lunge",
+      "name": "Ausfallschritt in Front-Rack-Position mit Kettlebell",
+      "description": "Der Ausfallschritt in der Front-Rack-Position mit Kettlebell ist eine einseitige Übung für Unterkörper und Rumpf. Du hältst eine Kettlebell in der Front-Rack-Position und machst Ausfallschritte im Wechsel oder im Gehen. Das Gewicht vor dem Körper fordert den Rumpf stärker und erschwert das Gleichgewicht. Der Ausfallschritt trainiert Quadrizeps, Gesäß und Beinbeuger. Schultern und oberer Rücken stabilisieren zusätzlich.",
+      "instructions": "Halte eine Kettlebell mit beiden Händen in der Front-Rack-Position. Mach mit einem Fuß einen Schritt nach vorn und senk den Körper in den Ausfallschritt, das hintere Knie berührt dabei fast den Boden. Halte den Rumpf angespannt und das vordere Knie hinter den Zehen. Drück dich dann zurück in den Stand und wechsle zum anderen Bein. Bleib während der ganzen Bewegung kontrolliert und im Gleichgewicht.",
+      "accessibility_modifications": null,
+      "source_hash": "3993615e4adef221d8b148f4a90410b729f7101731b84a6215b541f8e19bbe16",
+      "second_pass": true
+    },
+    {
+      "key": "Double-Kettlebell Front Rack Lunge",
+      "name": "Ausfallschritt in Front-Rack-Position mit zwei Kettlebells",
+      "description": "Bring aus dem Stand zwei Kettlebells mit einem Clean in die Front-Rack-Position auf Schulterhöhe, die Ellenbogen sind am Körper und der Rumpf ist angespannt. Mach einen Ausfallschritt nach vorn und senk dich, bis das hintere Knie nah am Boden ist. Der Oberkörper bleibt aufrecht und die Knie über den Zehen. Drück dich über die vordere Ferse zurück in den Stand und wiederhole die Bewegung. Wechsle dabei die Beine und halte durchgehend die Front-Rack-Position.",
+      "instructions": "Stell dich hüftbreit hin und bring zwei Kettlebells mit einem Clean in die Front-Rack-Position auf Schulterhöhe. Mach einen Ausfallschritt nach vorn und senk dich, bis das hintere Knie fast den Boden berührt, der Oberkörper bleibt aufrecht und die Knie über den Zehen. Drück dich über die vordere Ferse zurück in den Stand und halte dabei die Front-Rack-Position. Wechsle bei jeder Wiederholung das Bein, der Rumpf bleibt angespannt und die Kettlebells liegen sicher.",
+      "accessibility_modifications": null,
+      "source_hash": "252ea0bf98e7ed252404f81b7333611e3c19ad537f81d6e53848a5ab92df9ca0",
+      "second_pass": true
+    },
+    {
+      "key": "Reverse Lunge",
+      "name": "Ausfallschritt rückwärts",
+      "description": "Der Ausfallschritt rückwärts ist eine Unterkörperübung für Quadrizeps, Gesäß und Beinbeuger. Im Vergleich zu Varianten des Ausfallschritts vorwärts betont die Übung das Gesäß etwas stärker.",
+      "instructions": "Stell dich hüftbreit hin. Mach mit einem Fuß einen großen Schritt nach hinten und senk den Körper, bis das hintere Knie fast den Boden berührt. Halte den vorderen Oberschenkel parallel zum Boden und das vordere Knie hinter den Zehen. Drück dich über die vordere Ferse zurück in die Ausgangsposition.",
+      "accessibility_modifications": null,
+      "source_hash": "aed26d84fcea3c159cc727da76a10169c8b1ca698848c6dfc81c881f3a277dd3",
+      "second_pass": true
+    },
+    {
+      "key": "Dumbbell Alternating Reverse Lunge",
+      "name": "Ausfallschritt rückwärts mit Kurzhanteln im Wechsel",
+      "description": "Stell dich aufrecht hin und halte in jeder Hand eine Kurzhantel seitlich am Körper. Mach mit einem Fuß einen Ausfallschritt rückwärts und senk dich, bis beide Knie um etwa 90 Grad gebeugt sind. Der Oberkörper bleibt aufrecht und das vordere Knie über dem Mittelfuß. Drück dich über die vordere Ferse zurück in den Stand. Wechsle bei jeder Wiederholung das Bein und bleib kontrolliert und im Gleichgewicht.",
+      "instructions": "Stell dich aufrecht hin, die Kurzhanteln sind seitlich am Körper. Mach mit einem Fuß einen Ausfallschritt rückwärts und senk dich, bis beide Knie um 90 Grad gebeugt sind. Drück dich über die vordere Ferse zurück in den Stand. Wechsle bei jeder Wiederholung das Bein und bleib während der ganzen Übung kontrolliert und im Gleichgewicht.",
+      "accessibility_modifications": null,
+      "source_hash": "cb2046df3fd53b123c63fa5d2affdc132a0f7f509781f7ca8dcb44a08ce51ab5",
+      "second_pass": true
+    },
+    {
+      "key": "Holman Weighted Burpee to Overhead Alternating Reverse Lunge",
+      "name": "Holman Burpee mit Gewicht zum Ausfallschritt rückwärts über Kopf im Wechsel",
+      "description": "Halte im Stand eine Kurzhantel mit beiden Händen auf Brusthöhe. Geh in die Hocke, leg die Kurzhantel auf den Boden und spring oder geh mit den Füßen nach hinten in den hohen Plank, der Rumpf bleibt angespannt. Spring oder geh mit den Füßen wieder zu den Händen, nimm die Kurzhantel und steh auf. Drück das Gewicht dabei über den Kopf, bis die Arme gestreckt sind. Mach aus dieser Überkopfposition mit einem Bein einen Ausfallschritt rückwärts und senk dich, bis beide Knie um etwa 90 Grad gebeugt sind. Die Kurzhantel bleibt stabil über dem Kopf und der Oberkörper aufrecht. Kehr in den Stand zurück und wechsle für den nächsten Ausfallschritt rückwärts das Bein. Wiederhole den ganzen Ablauf für die gewünschte Zahl an Wiederholungen, bleib dabei kontrolliert und halte den Rumpf durchgehend fest angespannt.",
+      "instructions": "Halte eine Kurzhantel auf Brusthöhe, geh in die Hocke und leg die Kurzhantel auf den Boden. Spring oder geh nach hinten in den hohen Plank und bring dann die Füße wieder zur Kurzhantel. Steh auf und drück die Kurzhantel über den Kopf, bis die Arme gestreckt sind. Mach mit einem Bein einen Ausfallschritt rückwärts und senk dich, bis beide Knie um etwa 90 Grad gebeugt sind, die Kurzhantel bleibt stabil und der Oberkörper aufrecht. Wechsle das Bein und wiederhole den Ablauf. Halte durchgehend den Rumpf fest angespannt und bleib kontrolliert.",
+      "accessibility_modifications": null,
+      "source_hash": "7c7c7760ac4e47356580476e5a1cb560cf0c20cbc271e1064d9d7cf0328a61eb",
+      "second_pass": true
+    },
+    {
+      "key": "Barbell Reverse Lunge",
+      "name": "Ausfallschritt rückwärts mit Langhantel",
+      "description": "Der Ausfallschritt rückwärts mit Langhantel ist eine Kraftübung für den Unterkörper, die Quadrizeps, Gesäß und Beinbeuger trainiert. Du machst einen Schritt nach hinten in den Ausfallschritt, während die Langhantel auf dem oberen Rücken liegt. So kannst du die Belastung über das Körpergewicht hinaus schrittweise steigern. Die Übung passt in Wiederholungsbereiche für Kraft oder Muskelaufbau, entweder einzeln oder als Teil eines Langhantel-Complex oder Zirkels.",
+      "instructions": "Stell dich schulterbreit hin und halte eine Langhantel, die Hände sind etwas weiter als schulterbreit. Mach mit einem Fuß einen großen Schritt nach hinten und senk den Körper, bis das hintere Knie fast den Boden berührt. Halte den vorderen Oberschenkel parallel zum Boden und drück dich über die vordere Ferse zurück in die Ausgangsposition. Wechsle bei jeder Wiederholung das Bein.",
+      "accessibility_modifications": null,
+      "source_hash": "6be293779879510692e2a362e9f9bfa419f0e384631be05b81e163df63a197d3",
+      "second_pass": true
+    },
+    {
+      "key": "Bodyweight Reverse Lunge",
+      "name": "Ausfallschritt rückwärts mit Körpergewicht",
+      "description": "Der Ausfallschritt rückwärts ist eine Unterkörperübung für Quadrizeps, Gesäß und Beinbeuger. Im Vergleich zu Varianten des Ausfallschritts vorwärts betont die Übung das Gesäß etwas stärker.",
+      "instructions": null,
+      "accessibility_modifications": null,
+      "source_hash": "224be81db732629e7c3b57ab82bd2903fc334fab294e095687f6d5cbdee429c5",
+      "second_pass": true
+    },
+    {
+      "key": "Crossover Reverse Lunge",
+      "name": "Ausfallschritt rückwärts über Kreuz",
+      "description": "Setz aus dem Stand ein Bein über Kreuz hinter das vordere Bein in einen Ausfallschritt rückwärts, der Oberkörper bleibt aufrecht und der Rumpf angespannt. Senk dich, bis beide Knie gebeugt sind, drück dich dann über die vordere Ferse zurück in den Stand und wiederhole die Übung auf der anderen Seite. Durch die Rotation und die höheren Anforderungen an die Stabilität fordert diese Variante Hüfte und Unterkörper zusätzlich.",
+      "instructions": "Stell dich mit geschlossenen Füßen hin und spann den Rumpf an. Setz ein Bein über Kreuz hinter das andere und senk dich in den Ausfallschritt, beide Knie sind gebeugt. Halte den Oberkörper aufrecht und drück dich über die vordere Ferse zurück in den Stand. Wechsle bei jeder Wiederholung das Bein.",
+      "accessibility_modifications": null,
+      "source_hash": "5020d11445352c05c26468fecf3be65bd3d31c9d3ae7d368ccdd1573335e0f44",
+      "second_pass": true
+    },
+    {
+      "key": "Barbell Step-Down Reverse Lunge",
+      "name": "Ausfallschritt rückwärts vom Step mit Langhantel",
+      "description": "Der Ausfallschritt rückwärts vom Step mit Langhantel ist eine Kraftübung für den Unterkörper. Du hältst eine Langhantel und machst den Ausfallschritt rückwärts mit leicht erhöhtem vorderem Fuß. Das vergrößert den Bewegungsumfang und betont neben dem Quadrizeps auch Gesäß und Beinbeuger.",
+      "instructions": "Stell dich mit dem rechten Fuß auf einen Step oder ein Podest und halte eine Langhantel mit schulterbreitem Griff. Mach mit dem linken Fuß einen Schritt nach hinten und senk den Körper in den Ausfallschritt, der Rücken bleibt gerade und das vordere Knie hinter den Zehen. Senk dich, bis das hintere Knie fast den Boden berührt, und drück dich dann über die vordere Ferse zurück in die Ausgangsposition. Wechsle bei jeder Wiederholung das Bein.",
+      "accessibility_modifications": null,
+      "source_hash": "49f766dbe0d8505d4c8fcd695016d407c13b27a3dd85645dd15a0df87fe2f962",
+      "second_pass": true
+    },
+    {
+      "key": "Dumbbell Step-Down Reverse Lunge",
+      "name": "Ausfallschritt rückwärts vom Step mit Kurzhanteln",
+      "description": "Der Ausfallschritt rückwärts vom Step mit Kurzhanteln ist eine Kraftübung für den Unterkörper. Du hältst die Kurzhanteln seitlich am Körper und stellst den vorderen Fuß auf eine kleine Erhöhung. Aus dieser Position machst du mit dem hinteren Bein einen Ausfallschritt rückwärts und drückst dich dann über die vordere Ferse zurück in die erhöhte Position. Die Erhöhung vergrößert den Bewegungsumfang und betont Gesäß und Beinbeuger, während auch der Quadrizeps weiterhin stark arbeitet.",
+      "instructions": null,
+      "accessibility_modifications": null,
+      "source_hash": "3872a9028855cf8c7f20b15a3fa52bef5b0511ca195b5df8566e8ae60eaf7acf",
+      "second_pass": true
+    },
+    {
+      "key": "Dumbbell Reverse Lunge",
+      "name": "Ausfallschritt rückwärts mit Kurzhanteln",
+      "description": "Der Ausfallschritt rückwärts mit Kurzhanteln ist eine Kraftübung für den Unterkörper. Du setzt ein Bein nach hinten in den Ausfallschritt und hältst dabei die Kurzhanteln seitlich am Körper. Die Übung trainiert vor allem Quadrizeps, Gesäß und Beinbeuger, während Rumpf und oberer Rücken für eine aufrechte Haltung sorgen. Typisch sind mittlere bis hohe Wiederholungszahlen pro Bein. Im Unterkörpertraining für Kraft und Muskelaufbau gehört die Übung zu den Standardübungen.",
+      "instructions": "Stell dich hüftbreit hin und halte die Kurzhanteln seitlich am Körper. Mach mit einem Fuß einen großen Schritt nach hinten und senk den Körper, bis das hintere Knie fast den Boden berührt. Halte das vordere Knie hinter den Zehen und den Rücken gerade und drück dich über die vordere Ferse zurück in den Stand. Wechsle bei jeder Wiederholung das Bein und bleib während der ganzen Bewegung kontrolliert und im Gleichgewicht.",
+      "accessibility_modifications": null,
+      "source_hash": "1a7d0bfdad160503ca2a4f698100d07c7c979c126f379024d6cbbe3bad04787d",
+      "second_pass": true
+    },
+    {
+      "key": "Total Fitness Dumbbell Reverse Lunge",
+      "name": "Total Fitness Ausfallschritt rückwärts mit Kurzhanteln",
+      "description": "Der Ausfallschritt rückwärts mit Kurzhanteln ist eine einbeinige Kraftübung, bei der du mit Kurzhanteln in den Händen einen Schritt nach hinten in den Ausfallschritt machst. Trainiert werden Quadrizeps, Beinbeuger und Gesäß.",
+      "instructions": "Stell dich schulterbreit hin und halte die Kurzhanteln seitlich am Körper. Mach mit einem Fuß einen großen Schritt nach hinten und senk den Körper, bis das hintere Knie fast den Boden berührt. Halte das vordere Knie hinter den Zehen und das hintere Knie um 90 Grad gebeugt. Drück dich über die vordere Ferse zurück in die Ausgangsposition.",
+      "accessibility_modifications": null,
+      "source_hash": "706e9060df46f87a6d432120d82c1b5901aa40c7f7a4318c3d110a0dc1f146d0",
+      "second_pass": true
+    },
+    {
+      "key": "Holman Left Reverse Lunge",
+      "name": "Holman Ausfallschritt rückwärts links",
+      "description": "Setz aus dem Stand das linke Bein gerade nach hinten in einen Ausfallschritt und senk dich, bis beide Knie um etwa 90 Grad gebeugt sind. Der Oberkörper bleibt aufrecht und das vordere Knie über den Zehen. Drück dich über die vordere Ferse zurück in den Stand und bleib während der ganzen Bewegung kontrolliert und im Gleichgewicht.",
+      "instructions": "Stell dich mit geschlossenen Füßen hin. Setz das linke Bein gerade nach hinten in einen Ausfallschritt und senk dich, bis beide Knie um 90 Grad gebeugt sind. Halte den Oberkörper aufrecht und das vordere Knie über den Zehen. Drück dich über die vordere Ferse zurück in den Stand und bleib während der ganzen Bewegung kontrolliert und im Gleichgewicht.",
+      "accessibility_modifications": null,
+      "source_hash": "5e9a22be9112971b07a5954145acda47d7cc473dc9345cd0640dfa199941db49",
+      "second_pass": true
+    },
+    {
+      "key": "Holman Left Leg Hop to Left Reverse Lunge",
+      "name": "Holman Einbeinsprung links zum Ausfallschritt rückwärts links",
+      "description": "Du stehst auf dem linken Bein. Mach einen kleinen Sprung nach vorn oder auf der Stelle und lande weich auf demselben Bein, das Knie ist leicht gebeugt. Setz sofort das linke Bein nach hinten in einen Ausfallschritt rückwärts und senk dich, bis beide Knie um etwa 90 Grad gebeugt sind, der Oberkörper bleibt aufrecht und der Rumpf angespannt. Drück dich über die vordere (rechte) Ferse zurück in den Stand auf dem linken Bein. Mach die gewünschten Wiederholungen und achte auf kontrollierte Landungen und eine stabile Knieachse.",
+      "instructions": "Stell dich auf das linke Bein. Spring ein kleines Stück nach vorn und lande weich auf demselben Bein, das Knie ist leicht gebeugt. Setz sofort das linke Bein nach hinten in einen Ausfallschritt rückwärts und senk dich, bis beide Knie um 90 Grad gebeugt sind. Drück dich über die rechte Ferse zurück in den Stand auf dem linken Bein.",
+      "accessibility_modifications": null,
+      "source_hash": "f8475cf1ea1a1d5bf04269f301bc9dc0e15a436de0bd62352bf8f971eb17622e",
+      "second_pass": true
+    },
+    {
+      "key": "Holman Towel Alternating Prisoner Reverse Lunge",
+      "name": "Holman Prisoner-Ausfallschritt rückwärts mit Handtuch im Wechsel",
+      "description": "Stell dich aufrecht und hüftbreit hin. Halte ein Handtuch mit gebeugten Armen über dem Kopf, die Hände sind in der Prisoner-Position hinter dem Kopf. Mach mit einem Bein einen Ausfallschritt rückwärts und senk dich, bis beide Knie um etwa 90 Grad gebeugt sind, die Brust bleibt aufrecht und der Rumpf angespannt. Drück dich über die vordere Ferse zurück in den Stand. Wechsle bei jeder Wiederholung das Bein und lass die Arme in der Prisoner-Position, um Haltung und Rumpfstabilität zu fordern.",
+      "instructions": "Stell dich aufrecht und hüftbreit hin und halte ein Handtuch mit gebeugten Armen über dem Kopf, die Hände sind hinter dem Kopf. Mach mit einem Bein einen Ausfallschritt rückwärts und senk dich, bis beide Knie um 90 Grad gebeugt sind, die Brust bleibt aufrecht und der Rumpf angespannt. Drück dich über die vordere Ferse zurück in den Stand. Wechsle bei jeder Wiederholung das Bein und lass die Arme in der Prisoner-Position, um Haltung und Rumpfstabilität zu fordern.",
+      "accessibility_modifications": null,
+      "source_hash": "2fb344b10226f7f2385f4a43eaf93fb7097b79673a5628530b3ad1da1fcbd019",
+      "second_pass": true
+    },
+    {
+      "key": "Holman Prisoner Reverse Lunge",
+      "name": "Holman Prisoner-Ausfallschritt rückwärts",
+      "description": "Stell dich aufrecht und hüftbreit hin, die Hände liegen in der Prisoner-Position leicht am Hinterkopf, die Brust ist aufrecht und der Rumpf angespannt. Mach mit einem Fuß einen Ausfallschritt rückwärts und senk dich, bis beide Knie um etwa 90 Grad gebeugt sind, das vordere Knie bleibt genau über dem Sprunggelenk. Drück dich über die Ferse des vorderen Fußes zurück in die Ausgangsposition und wiederhole die Bewegung auf der anderen Seite. Mach die gewünschte Zahl an Wiederholungen mit beiden Beinen im Wechsel.",
+      "instructions": "Stell dich aufrecht und hüftbreit hin, die Hände sind hinter dem Kopf. Mach mit einem Fuß einen Ausfallschritt rückwärts und senk dich, bis beide Knie um 90 Grad gebeugt sind. Halte das vordere Knie über dem Sprunggelenk und drück dich über die vordere Ferse zurück in die Ausgangsposition. Mach die gewünschte Zahl an Wiederholungen mit beiden Beinen im Wechsel.",
+      "accessibility_modifications": null,
+      "source_hash": "3a2ca68f3dae060c5c65540ad4ab925211ced0624b036b827a4e3834a9a0de64",
+      "second_pass": true
+    },
+    {
+      "key": "Dumbbell Racked Reverse Lunge",
+      "name": "Ausfallschritt rückwärts in Rack-Position mit Kurzhanteln",
+      "description": "Eine Variante des Ausfallschritts für den Unterkörper, bei der du einen Schritt nach hinten machst und die Kurzhanteln in der Rack-Position an den Schultern hältst. Sie trainiert Quadrizeps, Gesäß und Beinbeuger und fordert Rumpf und oberen Rücken, damit die Haltung aufrecht bleibt. Typisch sind mittlere bis hohe Wiederholungszahlen pro Bein im Unterkörpertraining.",
+      "instructions": "Halte die Kurzhanteln in der Rack-Position an den Schultern. Mach mit einem Fuß einen Schritt nach hinten und senk den Körper, bis das hintere Knie fast den Boden berührt. Halte das vordere Knie im 90-Grad-Winkel und den Rücken gerade und spann für das Gleichgewicht den Rumpf an. Drück dich über die vordere Ferse zurück in den Stand und wechsle bei jeder Wiederholung das Bein.",
+      "accessibility_modifications": null,
+      "source_hash": "e5c21a9c5b3340342c7414304502ba9249e9cbb6beacb6f312e5380a546cba34",
+      "second_pass": true
+    },
+    {
+      "key": "Holman Right Reverse Lunge",
+      "name": "Holman Ausfallschritt rückwärts rechts",
+      "description": "Setz aus dem Stand den rechten Fuß nach hinten in einen Ausfallschritt rückwärts und senk dich, bis beide Knie um etwa 90 Grad gebeugt sind. Der Oberkörper bleibt aufrecht und das vordere Knie über den Zehen. Drück dich über die vordere Ferse zurück in den Stand und bleib während der ganzen Bewegung kontrolliert und im Gleichgewicht.",
+      "instructions": "Stell dich mit geschlossenen Füßen hin. Setz den rechten Fuß nach hinten in einen Ausfallschritt rückwärts und senk dich, bis beide Knie um 90 Grad gebeugt sind. Halte den Oberkörper aufrecht und das vordere Knie über den Zehen. Drück dich über die vordere Ferse zurück in den Stand.",
+      "accessibility_modifications": null,
+      "source_hash": "b23138445f308787f65be5f7d0aa3bc5f64230b9caba8be85a7bac316e418013",
+      "second_pass": true
+    },
+    {
+      "key": "Holman Right Leg Hop to Right Reverse Lunge",
+      "name": "Holman Einbeinsprung rechts zum Ausfallschritt rückwärts rechts",
+      "description": "Du stehst auf dem rechten Bein. Mach einen kleinen Sprung nach rechts und lande weich auf dem rechten Fuß. Setz dann sofort das linke Bein nach hinten in einen Ausfallschritt rückwärts und senk dich, bis beide Knie um etwa 90 Grad gebeugt sind. Drück dich über die rechte Ferse zurück in den Stand auf dem rechten Bein. Wiederhole die Übung und achte auf Kontrolle, Gleichgewicht und weiche Landungen.",
+      "instructions": "Stell dich auf das rechte Bein. Spring nach rechts und lande weich auf dem rechten Fuß. Setz sofort das linke Bein nach hinten in einen Ausfallschritt rückwärts und senk dich, bis beide Knie um etwa 90 Grad gebeugt sind. Drück dich über die rechte Ferse zurück in den Stand auf dem rechten Bein.",
+      "accessibility_modifications": null,
+      "source_hash": "2f25af89721af0ef5ae7e5d1d1ad28d8c5271f7c6a96e1868eeb8f85d40ab15e",
+      "second_pass": true
+    },
+    {
+      "key": "Holman Forward Lunge to Reverse Lunge",
+      "name": "Holman Ausfallschritt vorwärts zum Ausfallschritt rückwärts",
+      "description": "Mach aus dem Stand mit einem Fuß einen kontrollierten Ausfallschritt vorwärts und senk dich, bis beide Knie um etwa 90 Grad gebeugt sind. Der Oberkörper bleibt aufrecht und das vordere Knie über den Zehen. Drück dich über die vordere Ferse zurück in den Stand. Setz dann sofort dasselbe Bein nach hinten in einen Ausfallschritt rückwärts und senk dich wieder kontrolliert. Mach mit einem Bein die gewünschten Wiederholungen, immer im Wechsel vorwärts und rückwärts, und wechsle dann die Seite. Achte auf Gleichgewicht und flüssige Übergänge und halte den Rumpf durchgehend angespannt.",
+      "instructions": "Stell dich mit geschlossenen Füßen hin und mach dann mit einem Fuß einen Ausfallschritt vorwärts. Senk dich, bis beide Knie um etwa 90 Grad gebeugt sind, der Oberkörper bleibt aufrecht und das vordere Knie über den Zehen. Drück dich über die vordere Ferse zurück in den Stand, setz dann dasselbe Bein nach hinten in einen Ausfallschritt rückwärts und senk dich kontrolliert. Mach mit einem Bein Ausfallschritte vorwärts und rückwärts im Wechsel und wechsle dann die Seite.",
+      "accessibility_modifications": null,
+      "source_hash": "9e86878583b0ef81e0cba97bd5c1393c68ad676142f99b00e16da7ae71bcf456",
+      "second_pass": true
+    },
+    {
+      "key": "Holman Slow Weighted Reverse Lunge",
+      "name": "Holman Langsamer Ausfallschritt rückwärts mit Gewicht",
+      "description": "Ein kontrollierter Ausfallschritt rückwärts mit Kurzhanteln. Das langsame Tempo verlängert die Zeit unter Spannung und baut Kraft und Stabilität in Quadrizeps und Gesäß auf.",
+      "instructions": "Stell dich hüftbreit hin und halte die Kurzhanteln seitlich am Körper. Mach mit einem Fuß einen langsamen Schritt nach hinten und senk den Körper, bis das hintere Knie fast den Boden berührt. Halte das vordere Knie hinter den Zehen und dein Gewicht auf der vorderen Ferse und drück dich im selben langsamen Tempo zurück in die Ausgangsposition. Wechsle bei jeder Wiederholung das Bein und bleib während der ganzen Bewegung kontrolliert und im Gleichgewicht.",
+      "accessibility_modifications": null,
+      "source_hash": "50a4293c650fcecc89314df5d05d48eb53f8e53bc3abc2cde96001f7ed5efa0b",
+      "second_pass": true
+    },
+    {
+      "key": "Running Lunge",
+      "name": "Ausfallschritt mit Laufbewegung",
+      "description": "Der Ausfallschritt mit Laufbewegung ist eine dynamische, plyometrische Unterkörperübung. Sie verbindet einen Ausfallschritt rückwärts mit einem kraftvollen Abdruck aus dem vorderen Bein, bei dem du das hintere Knie vor den Körper hochziehst. Die Übung trainiert vor allem Quadrizeps, Gesäß und Beinbeuger und fordert Gleichgewicht, Koordination und Ausdauer. Du kannst sie auf Zeit oder auf Wiederholungen in Zirkeln für Unterkörper, Fettabbau oder Athletik machen.",
+      "instructions": "Stell dich mit geschlossenen Füßen hin. Mach mit einem Fuß einen großen Schritt nach hinten und senk den Körper in den Ausfallschritt, das vordere Knie bleibt hinter den Zehen. Drück dich schnell aus dem vorderen Bein hoch, zieh das hintere Knie vor den Körper und lande weich auf dem Ballen des vorderen Fußes. Wechsle bei jeder Wiederholung das Bein, wie bei einer Laufbewegung.",
+      "accessibility_modifications": null,
+      "source_hash": "283e20bfb45d8697a87219210008d115bd73fa2a8fd3bd842c5506d3ba46530b",
+      "second_pass": true
+    },
+    {
+      "key": "Seesaw Lunge",
+      "name": "Ausfallschritt vor und zurück",
+      "description": "Der Ausfallschritt vor und zurück ist eine Unterkörperübung, bei der du mit demselben Bein Ausfallschritte vorwärts und rückwärts im Wechsel machst. Das fordert Kraft, Kontrolle und Stabilität. Die Übung lässt sich mit dem eigenen Körpergewicht oder mit Kurzhanteln ausführen, meist auf Wiederholungen oder auf Zeit im Unterkörperteil eines Workouts.",
+      "instructions": "Stell dich mit geschlossenen Füßen hin und halte bei Bedarf Kurzhanteln. Mach mit einem Fuß einen Schritt nach vorn und senk den Körper in den Ausfallschritt, das hintere Knie berührt dabei fast den Boden. Drück dich zurück in den Stand und geh dann sofort mit demselben Fuß nach hinten in einen Ausfallschritt rückwärts, das vordere Knie bleibt um 90 Grad gebeugt. Mach mit demselben Bein Ausfallschritte vorwärts und rückwärts im Wechsel und wechsle dann zum anderen Bein.",
+      "accessibility_modifications": null,
+      "source_hash": "979793a0496aa83f18a22a19bcb425780aa5de5482f2d851309618d31547ac39",
+      "second_pass": true
+    },
+    {
+      "key": "Dumbbell Side Lunge",
+      "name": "Seitlicher Ausfallschritt mit Kurzhanteln",
+      "description": "Halte im Stand die Kurzhanteln seitlich am Körper. Mach mit einem Bein einen Schritt zur Seite, beug dieses Knie und schieb die Hüfte nach hinten, das andere Bein bleibt gestreckt. Senk dich, bis der Oberschenkel des arbeitenden Beins etwa parallel zum Boden ist, und drück dich dann über die Ferse zurück in die Ausgangsposition. Wechsle die Seiten oder mach erst alle Wiederholungen auf einer Seite, bevor du wechselst.",
+      "instructions": "Stell dich mit geschlossenen Füßen hin und halte die Kurzhanteln seitlich am Körper. Mach mit einem Bein einen Schritt zur Seite und senk den Körper, indem du das Knie beugst, das andere Bein bleibt gestreckt. Senk dich, bis der Oberschenkel parallel zum Boden ist, und drück dich dann über die Ferse zurück in die Ausgangsposition. Wechsle bei jeder Wiederholung das Bein und halte den Rücken gerade und den Rumpf angespannt.",
+      "accessibility_modifications": null,
+      "source_hash": "8cb42271a506bbc0620e5bc9e7964a2aea7c185f8fa17574fe2ea1ae829f66f9",
+      "second_pass": true
+    },
+    {
+      "key": "MetaBurn Side-To-Side Lunge",
+      "name": "MetaBurn Ausfallschritt von Seite zu Seite",
+      "description": "Stell dich aufrecht und breiter als schulterbreit hin, die Zehen zeigen leicht nach außen. Verlagere dein Gewicht auf eine Seite, beug das Knie und schieb die Hüfte nach hinten, das andere Bein bleibt gestreckt. Senk dich, bis der Oberschenkel des arbeitenden Beins etwa parallel zum Boden ist, die Brust bleibt aufrecht und der Rumpf angespannt. Drück dich über die Ferse des gebeugten Beins zurück in die Ausgangsposition und wiederhole die Bewegung zur anderen Seite. Mach die Wiederholungen kontrolliert im Wechsel.",
+      "instructions": "Stell dich breiter als schulterbreit hin, die Zehen zeigen leicht nach außen. Verlagere das Gewicht auf eine Seite, beug das Knie und schieb die Hüfte nach hinten, das andere Bein bleibt gestreckt. Senk dich, bis der Oberschenkel des arbeitenden Beins etwa parallel zum Boden ist, die Brust bleibt aufrecht und der Rumpf angespannt. Drück dich über die Ferse zurück in die Ausgangsposition und wiederhole die Bewegung auf der anderen Seite.",
+      "accessibility_modifications": null,
+      "source_hash": "78527b3d1a4874a3a8a8c9ac000b06e3491ca48d3e04b6c459e5c138f2f86dd9",
+      "second_pass": true
+    },
+    {
+      "key": "Holman Split Lunge",
+      "name": "Holman Split-Ausfallschritt",
+      "description": "Eine einseitige Unterkörperübung, bei der du mit einem Fuß nach vorn trittst und dich in den Ausfallschritt senkst. Die Übung betont das vordere Bein, um Kraft und Stabilität in Quadrizeps und Gesäß aufzubauen.",
+      "instructions": "Stell dich mit geschlossenen Füßen hin. Mach mit einem Fuß einen großen Schritt nach vorn, der hintere Fuß bleibt an seinem Platz. Senk den Körper in den Ausfallschritt, das vordere Knie bleibt hinter den Zehen und das hintere Knie berührt fast den Boden. Belaste dabei vor allem das vordere Bein, um Kraft aufzubauen. Drück dich über die vordere Ferse zurück in die Ausgangsposition.",
+      "accessibility_modifications": null,
+      "source_hash": "4d3985c7c0130bf4106c3ee21770bcc88e0fdddb320c5cc95e287646a82c68d8",
+      "second_pass": true
+    },
+    {
+      "key": "Holman Left Split Lunge",
+      "name": "Holman Split-Ausfallschritt links",
+      "description": "Du stehst in Schrittstellung, das linke Bein ist vorn und das rechte hinten. Senk das hintere Knie in Richtung Boden, indem du beide Knie beugst, der Oberkörper bleibt aufrecht und der Rumpf angespannt. Drück dich über die linke Ferse zurück in die Ausgangsposition und achte während der ganzen Bewegung auf Kontrolle und Gleichgewicht.",
+      "instructions": "Stell dich in Schrittstellung hin, das linke Bein ist vorn und das rechte hinten. Senk das hintere Knie in Richtung Boden, indem du beide Knie beugst, der Oberkörper bleibt aufrecht und der Rumpf angespannt. Drück dich über die linke Ferse zurück in die Ausgangsposition. Bleib während der ganzen Bewegung kontrolliert und im Gleichgewicht.",
+      "accessibility_modifications": null,
+      "source_hash": "d8d383478fc099c62e8d01b33021baa6f335256ea279b4beeea7ac54582a9371",
+      "second_pass": true
+    },
+    {
+      "key": "Holman Right Split Lunge",
+      "name": "Holman Split-Ausfallschritt rechts",
+      "description": "Setz aus dem Stand den rechten Fuß nach hinten in die Schrittstellung, der linke Fuß ist vorn. Halte den Oberkörper aufrecht und den Rumpf angespannt. Senk das hintere Knie in Richtung Boden, indem du beide Knie beugst, bis der vordere Oberschenkel fast parallel zum Boden ist. Drück dich über die Ferse des vorderen (linken) Fußes zurück in die Ausgangsposition, der größte Teil der Last bleibt auf dem vorderen Bein. Mach alle Wiederholungen auf einer Seite, bevor du bei Bedarf das Bein wechselst.",
+      "instructions": "Stell dich mit geschlossenen Füßen hin und setz dann den rechten Fuß nach hinten in die Schrittstellung. Senk das hintere Knie in Richtung Boden, indem du beide Knie beugst, der Oberkörper bleibt aufrecht und der Rumpf angespannt. Drück dich über die Ferse des vorderen Fußes zurück in die Ausgangsposition, die Last bleibt auf dem vorderen Bein. Mach alle Wiederholungen auf derselben Seite, bevor du das Bein wechselst.",
+      "accessibility_modifications": null,
+      "source_hash": "c1a8a98648c8effde3f9ef6f66a4128b62b93fcfffd5f530a8347538242c7f5f",
+      "second_pass": true
+    },
+    {
+      "key": "Kettlebell Pass-Through Lunge",
+      "name": "Ausfallschritt mit Kettlebell-Übergabe unter dem Bein",
+      "description": "Der Ausfallschritt mit Kettlebell-Übergabe unter dem Bein ist eine dynamische Übung für Unterkörper und Rumpf. Du machst einen Ausfallschritt vorwärts oder rückwärts und gibst dabei eine Kettlebell unter dem vorderen Bein von einer Hand in die andere. Das fordert Beinkraft, Rumpfstabilität und Koordination. Auch Schultern und oberer Rücken arbeiten mit. Häufig wird die Übung in Zirkeln oder in zeitsparenden Ganzkörperworkouts eingesetzt.",
+      "instructions": "Stell dich hüftbreit hin und halte eine Kettlebell in einer Hand. Mach mit einem Fuß einen Ausfallschritt nach vorn, das hintere Knie berührt dabei fast den Boden. Gib die Kettlebell unter dem vorderen Bein in die andere Hand, der Rumpf bleibt angespannt und der Rücken gerade. Drück dich zurück in den Stand und wiederhole die Übung mit dem anderen Bein.",
+      "accessibility_modifications": null,
+      "source_hash": "6bfa04f6d4d80cf5125c73404da03402613f0a5d2bdd8186050cd2bc0374650b",
+      "second_pass": true
+    },
+    {
+      "key": "Holman 180 Jump to Lunge",
+      "name": "Holman 180-Grad-Sprung zum Ausfallschritt",
+      "description": "Spring aus dem Stand in einen Ausfallschritt vorwärts. Spring dann explosiv hoch, dreh dich in der Luft um 180 Grad und lande im Ausfallschritt mit Blick in die entgegengesetzte Richtung. Wechsle bei jeder Wiederholung das Bein und achte auf Kontrolle und eine saubere Knieachse.",
+      "instructions": "Stell dich mit geschlossenen Füßen hin und spring dann in einen Ausfallschritt vorwärts. Spring explosiv hoch, dreh dich in der Luft um 180 Grad und lande im Ausfallschritt mit Blick in die entgegengesetzte Richtung. Wechsle bei jeder Wiederholung das Bein, die Knie bleiben hinter den Zehen und das Gewicht auf den Fersen. Achte während der ganzen Bewegung auf Kontrolle und eine saubere Knieachse.",
+      "accessibility_modifications": null,
+      "source_hash": "4c4e4b9a8fccb899efd9afe492697a02baf2ba7641235d45201505b5276362f6",
+      "second_pass": true
+    },
+    {
+      "key": "Holman Foot-Elevated Step-To-Lunge",
+      "name": "Holman Schritt zum Ausfallschritt mit erhöhtem Fuß",
+      "description": "Stell dich mit dem Rücken zu einer niedrigen Box oder einem Step und leg einen Fuß leicht auf der Erhöhung hinter dir ab. Mach mit dem vorderen Bein einen Schritt nach vorn und senk dich in den Ausfallschritt, das vordere Knie bleibt über dem Mittelfuß und der Oberkörper aufrecht. Drück dich über die vordere Ferse zurück in die Ausgangsposition und bleib durchgehend kontrolliert und im Gleichgewicht. Wechsle die Beine oder mach erst alle Wiederholungen auf einer Seite, bevor du wechselst.",
+      "instructions": "Stell dich mit dem Rücken zu einer niedrigen Box oder einem Step, ein Fuß liegt leicht auf der Erhöhung hinter dir. Mach mit dem vorderen Bein einen Schritt nach vorn und senk dich in den Ausfallschritt, das vordere Knie bleibt über dem Mittelfuß und der Oberkörper aufrecht. Drück dich über die vordere Ferse zurück in die Ausgangsposition und bleib kontrolliert und im Gleichgewicht. Wechsle die Beine, um die Übung auf beiden Seiten auszuführen.",
+      "accessibility_modifications": null,
+      "source_hash": "f267ec79f8e75191e033703e9e0d0462bd635b3cf66687c22a154c9140a1e33d",
+      "second_pass": true
+    }
+  ]
+}
