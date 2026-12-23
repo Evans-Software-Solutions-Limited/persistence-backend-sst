@@ -26,6 +26,7 @@ import { SafeAreaInsetsContext } from "react-native-safe-area-context";
 import { scheduleOnRN } from "react-native-worklets";
 
 import { useReducedMotionGate } from "@/ui/hooks/useReducedMotionGate";
+import { useT } from "@/ui/hooks/useT";
 
 /**
  * <SideMenu> — a panel that slides in from the left over a dimmed page
@@ -64,6 +65,7 @@ export function SideMenu({
   children,
   testID,
 }: SideMenuProps) {
+  const t = useT();
   const insets = useContext(SafeAreaInsetsContext);
   const width = sideMenuWidth(useWindowDimensions().width);
   const { reduced } = useReducedMotionGate();
@@ -155,7 +157,7 @@ export function SideMenu({
           style={{ flex: 1 }}
           onPress={onClose}
           accessibilityRole="button"
-          accessibilityLabel="Close menu"
+          accessibilityLabel={t("closeMenu")}
           testID="side-menu-scrim"
         />
       </Animated.View>

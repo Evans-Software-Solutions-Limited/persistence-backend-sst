@@ -1,4 +1,22 @@
 {
   "Deutsch": "The name of the language, for the Language setting.",
-  "English": "The name of the language, for the Language setting."
+  "English": "The name of the language, for the Language setting.",
+  "English (UK)": "PER-246: the Language setting (canvas L1–L4).",
+  "German": "PER-246: the Language setting (canvas L1–L4).",
+  "Messages and notes from people who write in another language are translated for you. You can always see the original.": "PER-246: the Language setting (canvas L1–L4).",
+  "Notifications and emails follow this language too. Your phone’s language is used until you pick one.": "PER-246: the Language setting (canvas L1–L4).",
+  "Notifications and emails now come in English too.": "PER-246: the Language setting (canvas L1–L4).",
+  "Persistence is now in English": "PER-246: the Language setting (canvas L1–L4).",
+  "You're offline. The app is already in English. Exercise names follow when you're back online.": "PER-246: the Language setting (canvas L1–L4).",
+  "Persistence needs access to your health data to track your fitness progress, including steps, workouts, and activity levels.": "The iPhone permission prompts, as in packages/mobile/app.json.",
+  "Persistence saves the weigh-ins and sleep you log in the app to Health, so your other apps stay in sync. Nothing is written unless you log it.": "The iPhone permission prompts, as in packages/mobile/app.json.",
+  "Persistence needs access to your photos so you can choose a profile picture, snap a photo of your meals for AI food logging, or use a photo of your gym so Loadout can read the equipment.": "The iPhone permission prompts, as in packages/mobile/app.json.",
+  "Persistence uses the camera to scan Together lobby QR codes and food barcodes, take a profile picture, snap photos of your meals for AI food logging, and photograph your gym so Loadout can read the equipment.": "The iPhone permission prompts, as in packages/mobile/app.json.",
+  "Allow Persistence to measure app installs from our advertising. Your workouts, health data and activity are never shared.": "The iPhone permission prompts, as in packages/mobile/app.json.",
+  "Language": "PER-246: the Language setting (canvas L1).",
+  "Your account": "PER-246: the coach web's account menu (canvas W2).",
+  "Account settings": "PER-246: the coach web's account menu (canvas W2).",
+  "Billing": "PER-246: the coach web's account menu (canvas W2).",
+  "We couldn't save your language. Try again.": "PER-246: the coach web's account menu (canvas W2).",
+  "Back": "The page header's own label, a default the check couldn't see before."
 }

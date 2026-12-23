@@ -2,6 +2,7 @@ import { Text, View } from "@tamagui/core";
 import { Modal, Pressable } from "react-native";
 
 import { Btn } from "@/ui/components/foundation";
+import { useT } from "@/ui/hooks/useT";
 
 /**
  * <SignOutConfirmDialog> — centred confirm modal for the ProfileDrawer's
@@ -29,6 +30,7 @@ export function SignOutConfirmDialog({
   isProcessing = false,
   testID = "sign-out-confirm",
 }: SignOutConfirmDialogProps) {
+  const t = useT();
   return (
     <Modal
       visible
@@ -39,7 +41,7 @@ export function SignOutConfirmDialog({
     >
       <Pressable
         onPress={isProcessing ? undefined : onCancel}
-        accessibilityLabel="Dismiss sign-out confirmation"
+        accessibilityLabel={t("account:signOut.dismiss")}
         style={{
           flex: 1,
           backgroundColor: "rgba(0,0,0,0.7)",
@@ -69,7 +71,7 @@ export function SignOutConfirmDialog({
               color="$text"
               marginBottom={8}
             >
-              Sign out?
+              {t("account:signOut.title")}
             </Text>
             <Text
               fontFamily="$body"
@@ -77,7 +79,7 @@ export function SignOutConfirmDialog({
               color="$text2"
               marginBottom={16}
             >
-              You&apos;ll need to sign back in to access your workouts.
+              {t("account:signOut.body")}
             </Text>
             <View flexDirection="row" gap={10}>
               <View flex={1}>
@@ -90,7 +92,7 @@ export function SignOutConfirmDialog({
                   disabled={isProcessing}
                   testID={`${testID}-cancel`}
                 >
-                  Cancel
+                  {t("cancel")}
                 </Btn>
               </View>
               <View flex={1}>
@@ -103,7 +105,9 @@ export function SignOutConfirmDialog({
                   disabled={isProcessing}
                   testID={`${testID}-confirm`}
                 >
-                  {isProcessing ? "Signing out…" : "Sign out"}
+                  {isProcessing
+                    ? t("account:signOut.working")
+                    : t("account:signOut.action")}
                 </Btn>
               </View>
             </View>

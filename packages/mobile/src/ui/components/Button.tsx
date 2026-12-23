@@ -1,6 +1,7 @@
 import { styled, View, Text as TamaguiText } from "@tamagui/core";
 import type { ReactNode } from "react";
 import { LoadingSpinner } from "./LoadingSpinner";
+import { useT } from "@/ui/hooks/useT";
 
 const ButtonFrame = styled(View, {
   flexDirection: "row",
@@ -134,6 +135,7 @@ export function Button({
   leftIcon,
   testID,
 }: ButtonProps) {
+  const t = useT();
   const textColor =
     variant === "primary" || variant === "danger" ? "#FFFFFF" : undefined;
 
@@ -154,7 +156,7 @@ export function Button({
           size="sm"
           color={textColor ?? "#00D4FF"}
           testID={testID ? `${testID}-spinner` : undefined}
-          accessibilityLabel={`${label} in progress`}
+          accessibilityLabel={t("inProgress", { label })}
         />
       ) : (
         <>

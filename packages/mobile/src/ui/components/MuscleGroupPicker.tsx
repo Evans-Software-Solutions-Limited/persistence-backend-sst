@@ -8,6 +8,7 @@ import {
 import { Column } from "./Column";
 import { Row } from "./Row";
 import { Text } from "./Text";
+import { useT } from "@/ui/hooks/useT";
 
 const MuscleChip = styled(View, {
   paddingHorizontal: "$base",
@@ -63,10 +64,11 @@ export function MuscleGroupPicker({
   onToggle,
   testID,
 }: MuscleGroupPickerProps) {
+  const t = useT();
   return (
     <Column gap="sm" testID={testID}>
       <Text variant="label" secondary>
-        MUSCLE GROUPS
+        {t("muscleGroups")}
       </Text>
       <Row gap="sm" wrap>
         {MUSCLE_GROUPS.map((group) => {
@@ -77,7 +79,9 @@ export function MuscleGroupPicker({
               active={active}
               onPress={() => onToggle(group)}
               accessibilityRole="button"
-              accessibilityLabel={`${MUSCLE_GROUP_LABELS[group]} muscle group`}
+              accessibilityLabel={t("muscleGroupLabel", {
+                group: MUSCLE_GROUP_LABELS[group],
+              })}
               accessibilityState={{ selected: active }}
               testID={`muscle-group-${group}`}
             >

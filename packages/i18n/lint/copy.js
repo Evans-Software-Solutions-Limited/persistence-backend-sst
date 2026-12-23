@@ -65,7 +65,12 @@ const unique = (texts) => [...new Set(texts)];
 const combine = (heads, tails) =>
   unique(heads.flatMap((h) => tails.map((t) => h + t))).slice(0, 64);
 
-const words = (text) => LETTER.test(text.replaceAll("{}", ""));
+/** A colour or a measure, such as `#F4F4F8` or `0.16em`: letters, not words. */
+const NOT_WORDS = /^(#[\da-f]{3,8}|-?[\d.]+(em|rem|px|ms|s|vh|vw|fr|deg))$/i;
+const words = (text) => {
+  const written = text.replaceAll("{}", "").trim();
+  return LETTER.test(written) && !NOT_WORDS.test(written);
+};
 const reads = (text) => READS_AS_COPY.test(text.replaceAll("{}", "").trim());
 
 /** JSX drops line breaks with the spaces around them, and blank lines. */
@@ -107,6 +112,7 @@ export const COPY_NODES = [
   "JSXFragment",
   "JSXAttribute",
   "Property",
+  "AssignmentPattern",
   "CallExpression",
 ];
 
@@ -123,6 +129,9 @@ export function copyAt(node) {
       return runsIn(node).filter((run) => run.some(words));
     case "JSXAttribute":
       return named(nameOf(node.name), node.value);
+    // A default: `function Back({ label = "Back" })`.
+    case "AssignmentPattern":
+      return named(nameOf(node.left), node.right);
     case "Property":
       return node.computed ? [] : named(nameOf(node.key), node.value);
     case "CallExpression":

@@ -10,6 +10,7 @@ import {
   TouchableOpacity,
   View,
 } from "react-native";
+import { useT } from "@/ui/hooks/useT";
 
 interface PopoverProps {
   readonly visible: boolean;
@@ -34,6 +35,7 @@ export function Popover({
   maxHeight = "90%",
   minHeight = "60%",
 }: PopoverProps) {
+  const t = useT();
   if (!visible) return null;
 
   return (
@@ -59,7 +61,7 @@ export function Popover({
                   onPress={onClose}
                   testID="close-button"
                   accessibilityRole="button"
-                  accessibilityLabel="Close"
+                  accessibilityLabel={t("close")}
                   hitSlop={8}
                 >
                   <Ionicons name="close" size={24} color={color.$text} />

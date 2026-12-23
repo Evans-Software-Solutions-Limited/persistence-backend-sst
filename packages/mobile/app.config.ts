@@ -1,6 +1,8 @@
 import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
 import type { ConfigContext, ExpoConfig } from "expo/config";
+import germanAccount from "../i18n/catalogues/de/account.json";
+import release from "../i18n/src/release.json";
 
 /**
  * Per-variant overrides layered on top of `app.json`. Selecting a variant
@@ -290,6 +292,12 @@ export default ({ config }: ConfigContext): ExpoConfig => {
     // project.
     slug: config.slug ?? "persistence",
     scheme: variant.scheme,
+    // The iPhone permission prompts in German (PER-246). They are built into the
+    // app, so an over-the-air update can't add them: once German is released,
+    // they arrive with the next build.
+    ...(environment !== "production" || release.germanInProduction
+      ? { locales: { de: { ios: { ...germanAccount.permissions } } } }
+      : {}),
     ios: {
       ...config.ios,
       bundleIdentifier: variant.bundleId,

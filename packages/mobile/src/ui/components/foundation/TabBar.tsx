@@ -16,6 +16,7 @@ import Animated, {
 import Svg, { Path } from "react-native-svg";
 import { useReducedMotionGate } from "@/ui/hooks/useReducedMotionGate";
 import { TAB_BAR_CONTENT_HEIGHT } from "@/ui/navigation/tabBarGeometry";
+import { useT } from "@/ui/hooks/useT";
 
 /**
  * <TabBar> — bottom tab bar, accent recolours the active state.
@@ -244,6 +245,7 @@ export function TabBar({
   mode = "athlete",
   testID,
 }: TabBarProps) {
+  const t = useT();
   const gate = useReducedMotionGate();
   const reduceMotion = gate.reduced;
   const progress = useSharedValue(MODE_PROGRESS[mode]);
@@ -356,7 +358,7 @@ export function TabBar({
               color={isCoach ? "$bg" : "$primaryInk"}
               allowFontScaling={false}
             >
-              {isCoach ? "COACH" : "ATHLETE"}
+              {isCoach ? t("coachMode") : t("athleteMode")}
             </Text>
           </View>
         </View>

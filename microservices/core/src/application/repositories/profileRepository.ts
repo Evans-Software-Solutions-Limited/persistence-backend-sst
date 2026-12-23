@@ -107,6 +107,8 @@ export interface ProfilePageProfileSlice {
    * in the DB; anything unexpected collapses to null in the slice.
    */
   gender: "male" | "female" | "other" | null;
+  /** PER-246: the app's language, or null when it isn't known yet. */
+  language: "en" | "de" | null;
   heightCm: number | null;
   weightKg: number | null;
   /** Independent per-field display-unit preferences (users routinely mix
@@ -316,6 +318,7 @@ export class ProfileRepository {
         fitnessLevel: profiles.fitnessLevel,
         dateOfBirth: profiles.dateOfBirth,
         gender: profiles.gender,
+        language: profiles.language,
         heightCm: profiles.heightCm,
         weightKg: profiles.weightKg,
         weightUnit: profiles.weightUnit,
@@ -358,6 +361,8 @@ export class ProfileRepository {
         row.gender === "other"
           ? row.gender
           : null,
+      language:
+        row.language === "en" || row.language === "de" ? row.language : null,
       heightCm: coerceDecimal(row.heightCm),
       weightKg: coerceDecimal(row.weightKg),
       weightUnit: row.weightUnit === "lb" ? "lb" : "kg",

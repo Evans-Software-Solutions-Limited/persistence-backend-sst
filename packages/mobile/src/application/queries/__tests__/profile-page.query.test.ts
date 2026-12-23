@@ -290,4 +290,16 @@ describe("offline profile intent reconciliation", () => {
     const result = await refreshProfilePage(api, storage, "user-1");
     expect(result.ok && result.value).toEqual(PROFILE_PAGE_FIXTURE);
   });
+
+  it("keeps a language chosen offline over the server's older one (PER-246)", async () => {
+    const api = new InMemoryApiAdapter();
+    const storage = new InMemoryStorageAdapter();
+    api.profilePage = {
+      ...PROFILE_PAGE_FIXTURE,
+      profile: { ...PROFILE_PAGE_FIXTURE.profile, language: "en" },
+    };
+    updateProfileCommand({ storage, userId: "user-1" }, { language: "de" });
+    const result = await refreshProfilePage(api, storage, "user-1");
+    expect(result.ok && result.value.profile.language).toBe("de");
+  });
 });

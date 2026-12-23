@@ -4,6 +4,7 @@ import { type LayoutChangeEvent, Pressable, ScrollView } from "react-native";
 
 import { IconChevronD, IconChevronL, IconX } from "../icons";
 import { NEUTRAL_HEX } from "./tones";
+import { useT } from "@/ui/hooks/useT";
 
 type HeaderIcon = ComponentType<{
   size?: number;
@@ -416,11 +417,12 @@ export function HeaderAvatar({
   onPress: () => void;
   testID?: string;
 }) {
+  const t = useT();
   return (
     <Pressable
       onPress={onPress}
       accessibilityRole="button"
-      accessibilityLabel="Your menu"
+      accessibilityLabel={t("yourMenu")}
       testID={testID}
       style={({ pressed }) => ({ opacity: pressed ? 0.7 : 1 })}
     >
@@ -505,7 +507,7 @@ const BACK_ICONS = {
 /** The pushed page's back button: 44pt, bordered, chevron (or a cross). */
 export function HeaderBackButton({
   onPress,
-  label = "Back",
+  label,
   kind = "back",
   disabled = false,
   testID,
@@ -517,13 +519,14 @@ export function HeaderBackButton({
   disabled?: boolean;
   testID?: string;
 }) {
+  const t = useT();
   const Icon = BACK_ICONS[kind];
   return (
     <Pressable
       onPress={onPress}
       disabled={disabled}
       accessibilityRole="button"
-      accessibilityLabel={label}
+      accessibilityLabel={label ?? t("back")}
       accessibilityState={{ disabled }}
       testID={testID}
       style={({ pressed }) => ({
