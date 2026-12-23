@@ -32,7 +32,7 @@ import { translationOn } from "./translationSwitch";
 
 /**
  * Finds translations of coach-written text for the client reading it
- * (PER-246, L9). Callers have already read the originals through their own
+ * (PER-246, L9), and of client-written text for their coach. Callers have already read the originals through their own
  * access rules and pass them in: this never decides what someone may read, it
  * only adds to it. The original is never replaced.
  *
@@ -54,6 +54,17 @@ export interface CoachText extends ContentRef {
   texts: (string | null | undefined)[];
 }
 
+/** The same for a client's words. */
+export interface ClientText extends ContentRef {
+  clientId: string;
+  texts: string[];
+}
+
+interface WrittenText extends ContentRef {
+  authorId: string | null;
+  texts: (string | null | undefined)[];
+}
+
 /** A failed text is tried again after this long, if someone still reads it. */
 export const RETRY_UNUSABLE_AFTER_MS = 24 * 60 * 60 * 1000;
 /** Parent rows queued by one read. A later read queues the rest. */
@@ -68,28 +79,33 @@ export const settled = (row: { status: string; createdAt: Date }): boolean =>
   row.createdAt.getTime() > Date.now() - RETRY_UNUSABLE_AFTER_MS;
 
 /**
- * Which of these coaches' words this person gets translated, and into what:
- * coaches actively coaching them now, whose account isn't being deleted and
- * who use another language. Ending coaching therefore stops it at once.
+ * Whose words, of these people's, this person gets translated, and into what:
+ * the coaches actively coaching them now or, for a coach, the clients they are
+ * coaching now, whose account isn't being deleted and who use another language.
+ * Ending coaching therefore stops it at once.
  */
-export async function translatedCoaches(
+export async function translatedAuthors(
   readerId: string,
-  trainerIds: string[],
-): Promise<{ language: Language; coaches: Set<string> } | null> {
-  if (!translationOn() || !languagesOffered() || trainerIds.length === 0) {
+  readerIs: "client" | "coach",
+  authorIds: string[],
+): Promise<{ language: Language; authors: Set<string> } | null> {
+  if (!translationOn() || !languagesOffered() || authorIds.length === 0) {
     return null;
   }
+  const { trainerId, clientId } = ptClientRelationships;
+  const [reader, author] =
+    readerIs === "client" ? [clientId, trainerId] : [trainerId, clientId];
   const rows = await getDb()
-    .select({ id: ptClientRelationships.trainerId })
+    .select({ id: author })
     .from(ptClientRelationships)
-    .innerJoin(profiles, eq(profiles.id, ptClientRelationships.trainerId))
+    .innerJoin(profiles, eq(profiles.id, author))
     .where(
       and(
-        eq(ptClientRelationships.clientId, readerId),
-        inArray(ptClientRelationships.trainerId, [...new Set(trainerIds)]),
+        eq(reader, readerId),
+        inArray(author, [...new Set(authorIds)]),
         eq(ptClientRelationships.status, "active"),
         eq(ptClientRelationships.isAiTrainer, false),
-        ne(ptClientRelationships.trainerId, readerId),
+        ne(author, readerId),
         isNull(profiles.deletedAt),
       ),
     );
@@ -99,10 +115,10 @@ export async function translatedCoaches(
     ...rows.map((r) => r.id),
   ]);
   const language = languageOf(readerId);
-  const coaches = new Set(
+  const authors = new Set(
     rows.map((r) => r.id).filter((id) => languageOf(id) !== language),
   );
-  return coaches.size > 0 ? { language, coaches } : null;
+  return authors.size > 0 ? { language, authors } : null;
 }
 
 /**
@@ -145,18 +161,43 @@ export class Translations {
   }
 }
 
-export async function translationsFor(
+/** What coaches wrote, for a client. */
+export const translationsFor = (
   readerId: string,
   items: CoachText[],
+): Promise<Translations> =>
+  lookUp(readerId, "client", async () =>
+    items.map(({ trainerId, ...i }) => ({ ...i, authorId: trainerId })),
+  );
+
+/**
+ * What clients wrote, for their coach. `load` runs only while translation is
+ * on, and may fail without the originals failing with it.
+ */
+export const clientTextTranslationsFor = (
+  coachId: string,
+  load: () => Promise<ClientText[]>,
+): Promise<Translations> =>
+  lookUp(coachId, "coach", async () =>
+    (await load()).map(({ clientId, ...i }) => ({ ...i, authorId: clientId })),
+  );
+
+async function lookUp(
+  readerId: string,
+  readerIs: "client" | "coach",
+  load: () => Promise<WrittenText[]>,
 ): Promise<Translations> {
+  if (!translationOn() || !languagesOffered()) return new Translations();
   try {
-    const wanted = await translatedCoaches(
+    const items = await load();
+    const wanted = await translatedAuthors(
       readerId,
-      items.flatMap((i) => (i.trainerId ? [i.trainerId] : [])),
+      readerIs,
+      items.flatMap((i) => (i.authorId ? [i.authorId] : [])),
     );
     if (!wanted) return new Translations();
     const theirs = items.filter(
-      (i) => i.trainerId && wanted.coaches.has(i.trainerId),
+      (i) => i.authorId && wanted.authors.has(i.authorId),
     );
     if (theirs.length === 0) return new Translations();
     const rows = await getDb()

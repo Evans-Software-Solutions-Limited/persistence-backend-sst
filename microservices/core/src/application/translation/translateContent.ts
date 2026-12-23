@@ -8,17 +8,18 @@ import type {
   ContentRef,
   ContentTranslationJob,
 } from "./contentTranslationQueue";
-import { settled, sourceHash, translatedCoaches } from "./contentTranslations";
+import { settled, sourceHash, translatedAuthors } from "./contentTranslations";
 import { metered } from "./metered";
 import { translateText } from "./translator";
 import { hasWords, MAX_TRANSLATABLE_CHARS, TranslationError } from "./text";
 
 /**
- * Translates coach-written text for a client who has just read it (PER-246).
+ * Translates what a coach wrote for a client who has just read it, or what a
+ * client wrote for their coach (PER-246).
  *
  * Everything is checked again here, because things change while a job waits:
- * the switch, both languages, that they still work together, and the text
- * itself. Text is held in memory only and never logged.
+ * the switch, both languages, that they still work together, what the client
+ * still shares, and the text itself. Text is held in memory only and never logged.
  */
 
 export const CONTENT_TRANSLATION_ENDPOINT =
@@ -131,8 +132,14 @@ export async function translateContent(
     ) {
       continue;
     }
-    const trainerId = originals.authorId;
-    const wanted = await translatedCoaches(job.readerId, [trainerId]);
+    const { authorId, byClient } = originals;
+    // The coach's daily limit counts either way: a client never pays.
+    const trainerId = byClient ? job.readerId : authorId;
+    const wanted = await translatedAuthors(
+      job.readerId,
+      byClient ? "coach" : "client",
+      [authorId],
+    );
     if (!wanted) continue;
     worked = true;
     const { language } = wanted;

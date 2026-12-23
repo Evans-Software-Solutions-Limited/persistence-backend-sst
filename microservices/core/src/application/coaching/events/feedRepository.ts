@@ -24,6 +24,11 @@ import {
 import { getDb } from "@persistence/db/client";
 import { DEFAULT_LANGUAGE, type Language } from "@persistence/i18n";
 import { translatedNames } from "../../repositories/exerciseRepository";
+import { withEventTranslations } from "../../translation/clientTextReads";
+import {
+  type ShownTranslation,
+  translatedSince,
+} from "../../translation/contentTranslations";
 import { hhmm } from "../forms/scheduleRepository";
 import { loadCoachPrefs } from "./coachEvents";
 import { emailAvailable, publicPayload } from "./coachEmail";
@@ -135,6 +140,8 @@ export interface CoachEventDTO {
   actionedAt: string | null;
   /** True when Today offers an action for this kind. */
   actionable: boolean;
+  /** PER-246: of `payload.note`, in the coach's language. */
+  translations?: { note?: ShownTranslation };
 }
 
 /**
@@ -260,7 +267,14 @@ export async function listFeed(
     filters.push(inArray(coachEvents.kind, q.kinds));
   }
   if (q.clientId) filters.push(eq(coachEvents.clientId, q.clientId));
-  if (q.since) filters.push(gt(coachEvents.updatedAt, q.since));
+  if (q.since) {
+    filters.push(
+      or(
+        gt(coachEvents.updatedAt, q.since),
+        translatedSince(q.since, coachEvents.id),
+      )!,
+    );
+  }
   if (q.cursor) {
     filters.push(
       or(
@@ -289,9 +303,12 @@ export async function listFeed(
     .leftJoin(clientProfile, eq(clientProfile.id, coachEvents.clientId))
     .where(and(visible(trainerId), isNull(coachEvents.readAt)));
   const out: FeedPage = {
-    data: await withExerciseNames(
-      page.map((r) => dto(r, sharing)),
-      q.language ?? DEFAULT_LANGUAGE,
+    data: await withEventTranslations(
+      trainerId,
+      await withExerciseNames(
+        page.map((r) => dto(r, sharing)),
+        q.language ?? DEFAULT_LANGUAGE,
+      ),
     ),
     nextCursor: rows.length > q.limit && last ? encodeCursor(last.event) : null,
     unreadCount: Number(unread[0]?.n ?? 0),

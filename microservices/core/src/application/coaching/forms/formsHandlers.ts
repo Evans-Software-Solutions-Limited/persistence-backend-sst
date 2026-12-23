@@ -37,6 +37,7 @@ import {
   type AthleteStatus,
   type CoachView,
 } from "./requestsRepository";
+import { withAnswerTranslations } from "../../translation/clientTextReads";
 import {
   withFormHistoryTranslations,
   withFormRequestTranslations,
@@ -551,7 +552,14 @@ export const coachClientFormsHandler = authed()
         cursor: ctx.query.cursor,
         limit: ctx.query.limit,
       });
-      return { data: page.responses, nextCursor: page.nextCursor };
+      return {
+        data: await withAnswerTranslations(
+          scoped.view.trainerId,
+          scoped.view.clientId,
+          page.responses,
+        ),
+        nextCursor: page.nextCursor,
+      };
     },
     {
       params: t.Object({ clientId: uuid }),
@@ -583,7 +591,12 @@ export const coachClientFormsHandler = authed()
         ctx.set.status = 404;
         return { code: "response_not_found", message: "Response not found" };
       }
-      return { data: response };
+      const [data] = await withAnswerTranslations(
+        scoped.view.trainerId,
+        scoped.view.clientId,
+        [response],
+      );
+      return { data };
     },
     {
       params: t.Object({ clientId: uuid, id: uuid }),
