@@ -19,8 +19,8 @@ import { CoachSharingSection } from "@/ui/presenters/coaching/CoachSharingSectio
  * <CoachSharingContainer> — the Coach tab's "<coach> can see" rows (PER-212).
  * A react-hook-form over the six areas, seeded from the coach's current
  * sharing (`GET /users/me/coaching`), saved with
- * `PUT /clients/me/relationships/:id/sharing`. A save refreshes the coach
- * list so every screen reads the new choice; switching to another coach
+ * `PUT /clients/me/relationships/:id/sharing`. A save goes into the coach
+ * list, so every screen reads the new choice at once; switching to another coach
  * resets the rows to theirs. PER-239: every save sends `CONSENT_VERSION`,
  * the consent copy this build shows; the server logs it and stores Sleep
  * only from `v2-2026-12` or later.
@@ -29,8 +29,8 @@ export function CoachSharingContainer(p: {
   relationshipId: string;
   firstName: string;
   sharing: SharingAreas;
-  /** After a save, so the cached coach list carries the new areas. */
-  onSaved(): void;
+  /** After a save, with the areas the server kept, for the coach list. */
+  onSaved(areas: SharingAreas): void;
 }) {
   const { api } = useAdapters();
   const online = useOnlineStatus();
@@ -80,7 +80,7 @@ export function CoachSharingContainer(p: {
       setIsSaving(false);
       if (result.ok) {
         form.reset({ areas: { ...result.value.areas } });
-        p.onSaved();
+        p.onSaved(result.value.areas);
         return;
       }
       setError(saveErrorCopy(result.error, p.firstName));
@@ -91,6 +91,7 @@ export function CoachSharingContainer(p: {
   return (
     <CoachSharingSection
       firstName={p.firstName}
+      saved={p.sharing}
       areas={areas}
       onToggle={onToggle}
       onToggleAll={onToggleAll}
