@@ -10,7 +10,7 @@ import {
 import { nextSession } from "../lib/adherence";
 import { firstName } from "./chatModel";
 import {
-  COULD_NOT_LOAD,
+  couldNotLoad,
   latestCheckIn,
   weekRows,
   weekSessionLine,
@@ -75,7 +75,7 @@ export function ClientWeekPanelContainer({ client }: { client: RosterClient }) {
     const s = nextSession(sessions.data.sessions, client.id, now);
     next = s ? weekSessionLine(s) : null;
   } else if (sessions.isError) {
-    next = COULD_NOT_LOAD;
+    next = couldNotLoad();
   }
   return (
     <ClientWeekPanel

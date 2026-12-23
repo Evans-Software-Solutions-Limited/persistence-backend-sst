@@ -1,3 +1,4 @@
+import { t } from "@persistence/i18n";
 import { isCoachApiError } from "../api/coachApi";
 import type { SharingAreas } from "../api/types";
 
@@ -15,14 +16,39 @@ export type SharingArea = keyof SharingAreas;
  * on the board; a refused habits read still says "Not shared".
  */
 export const SHARE_ROWS: readonly { area: SharingArea; label: string }[] = [
-  { area: "workouts", label: "Workouts and records" },
-  { area: "food", label: "Food and calories" },
-  { area: "body", label: "Weight and body" },
-  { area: "photos", label: "Progress photos" },
-  { area: "sleep", label: "Sleep and heart data" },
+  {
+    area: "workouts",
+    get label() {
+      return t("webCoachTools:sharing.workouts");
+    },
+  },
+  {
+    area: "food",
+    get label() {
+      return t("webCoachTools:sharing.food");
+    },
+  },
+  {
+    area: "body",
+    get label() {
+      return t("webCoachTools:sharing.body");
+    },
+  },
+  {
+    area: "photos",
+    get label() {
+      return t("webCoachTools:say.progressPhotos");
+    },
+  },
+  {
+    area: "sleep",
+    get label() {
+      return t("webCoachTools:sharing.sleep");
+    },
+  },
 ];
 
-export const NOT_SHARED = "Not shared";
+export const notShared = () => t("webCoachTools:say.notShared");
 
 /** How many of the five rows are shared ("4 of 5 shared"). */
 export function sharedCount(sharing: SharingAreas): number {
@@ -44,5 +70,5 @@ export function isNotShared(e: unknown): boolean {
 
 /** "Only Sam can change this, from Train › Plan." */
 export function onlyTheyCanChange(clientFirst: string): string {
-  return `Only ${clientFirst} can change this, from Train › Plan.`;
+  return t("webCoachTools:sharing.onlyTheyCanChange", { name: clientFirst });
 }

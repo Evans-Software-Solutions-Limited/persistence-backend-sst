@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
+import { useT } from "@/lib/useT";
 import { isCoachApiError } from "../api/coachApi";
 import type { CoachRecipe, RosterClient } from "../api/types";
 import {
@@ -32,6 +33,7 @@ export function ShareRecipeContainer({
   onDone: (message: string) => void;
   onClose: () => void;
 }) {
+  const t = useT();
   const api = useCoachApi();
   const online = useOnline();
   const recipes = useQuery({
@@ -75,18 +77,24 @@ export function ShareRecipeContainer({
           const first = firstName(chosenClient.name);
           onDone(
             shared.created
-              ? `${chosenRecipe.name} shared with ${first}`
-              : `${first} already has ${chosenRecipe.name}`,
+              ? t("webCoachTools:shareRecipe.shared", {
+                  recipe: chosenRecipe.name,
+                  name: first,
+                })
+              : t("webCoachTools:shareRecipe.already", {
+                  name: first,
+                  recipe: chosenRecipe.name,
+                }),
           );
         } catch (e) {
           setError(
             isCoachApiError(e) && e.offline
-              ? "You’re offline. Try again when you’re back online."
+              ? t("webCoachTools:shareRecipe.retryOffline")
               : isCoachApiError(e) && e.status === 404
-                ? "This recipe or client isn’t available any more."
+                ? t("webCoachTools:shareRecipe.gone")
                 : isCoachApiError(e)
                   ? e.message
-                  : "We couldn’t share that recipe. Try again.",
+                  : t("webCoachTools:shareRecipe.failed"),
           );
         } finally {
           setBusy(false);
@@ -111,10 +119,15 @@ export function ShareRecipeDialog(p: {
   onShare: () => void;
   onClose: () => void;
 }) {
+  const t = useT();
   const first = p.clientName ? firstName(p.clientName) : null;
   return (
     <Dialog
-      title={first ? `Share a recipe with ${first}` : "Share a recipe"}
+      title={
+        first
+          ? t("webCoachTools:shareRecipe.titleNamed", { name: first })
+          : t("webCoachTools:shareRecipe.title")
+      }
       onClose={p.onClose}
     >
       <div style={{ display: "grid", gap: 14 }}>
@@ -122,20 +135,24 @@ export function ShareRecipeDialog(p: {
           <div>
             <b>{p.recipe.name}</b>
             <div className="hint">
-              {kcalText(recipePortion(p.recipe).kcal)} kcal a portion
+              {t("webCoachTools:shareRecipe.kcalPortion", {
+                kcal: kcalText(recipePortion(p.recipe).kcal),
+              })}
             </div>
           </div>
         )}
         {p.recipes && (
           <label className="fl">
-            Recipe
+            {t("webCoachTools:shareRecipe.recipe")}
             <select
               className="fld"
               value={p.recipeId ?? ""}
               onChange={(e) => p.onRecipe(e.target.value)}
             >
               <option value="" disabled>
-                {p.recipes.length === 0 ? "No recipes yet" : "Choose a recipe"}
+                {p.recipes.length === 0
+                  ? t("webCoachTools:shareRecipe.noRecipes")
+                  : t("webCoachTools:shareRecipe.chooseRecipe")}
               </option>
               {p.recipes.map((r) => (
                 <option key={r.id} value={r.id}>
@@ -147,14 +164,14 @@ export function ShareRecipeDialog(p: {
         )}
         {p.clients && (
           <label className="fl">
-            Share with
+            {t("webCoachTools:shareRecipe.shareWith")}
             <select
               className="fld"
               value={p.clientId ?? ""}
               onChange={(e) => p.onClient(e.target.value)}
             >
               <option value="" disabled>
-                Choose a client
+                {t("webCoachTools:shareRecipe.chooseClient")}
               </option>
               {p.clients.map((c) => (
                 <option key={c.id} value={c.id}>
@@ -165,18 +182,17 @@ export function ShareRecipeDialog(p: {
           </label>
         )}
         <p className="hint" style={{ margin: 0 }}>
-          {first ?? "Your client"} gets their own copy in their recipes. Changes
-          you make later stay in yours.
+          {first
+            ? t("webCoachTools:shareRecipe.copyNamed", { name: first })
+            : t("webCoachTools:shareRecipe.copy")}
         </p>
         {p.offline && (
-          <Notice tone="info">
-            You’re offline. Sharing needs a connection.
-          </Notice>
+          <Notice tone="info">{t("webCoachTools:shareRecipe.offline")}</Notice>
         )}
         {p.error && <Notice tone="error">{p.error}</Notice>}
         <div style={{ display: "flex", gap: 8, justifyContent: "flex-end" }}>
           <button type="button" className="btn ghost sm" onClick={p.onClose}>
-            Cancel
+            {t("common:cancel")}
           </button>
           <button
             type="button"
@@ -189,7 +205,9 @@ export function ShareRecipeDialog(p: {
             }
             onClick={p.onShare}
           >
-            {p.busy ? "Sharing…" : "Share"}
+            {p.busy
+              ? t("webCoachTools:shareRecipe.sharing")
+              : t("webCoachTools:shareRecipe.share")}
           </button>
         </div>
       </div>

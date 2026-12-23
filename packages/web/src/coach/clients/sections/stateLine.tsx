@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { Link } from "react-router";
-import { NOT_SHARED, onlyTheyCanChange } from "../../lib/sharing";
+import { notShared, onlyTheyCanChange } from "../../lib/sharing";
 import { SectionLine, type SectionState } from "./parts";
 
 /** PER-159: a section's non-ready states, worded for it; null when ready. */
@@ -37,7 +37,7 @@ export function stateLine<T>(
     case "notShared":
       return (
         <SectionLine>
-          {`${NOT_SHARED}. ${onlyTheyCanChange(words.clientFirst)}`}
+          {`${notShared()}. ${onlyTheyCanChange(words.clientFirst)}`}
         </SectionLine>
       );
     case "error":

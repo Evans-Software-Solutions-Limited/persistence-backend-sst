@@ -14,7 +14,7 @@ import { applyServerErrors, applyValues, fieldMessages } from "@/lib/form";
 import { CONFLICT_NOTICE, stillEditable } from "../lib/draft";
 import {
   EMPTY,
-  WHO_SERVER_FIELDS,
+  whoServerFields,
   changedFields,
   toInput,
   valuesFrom,
@@ -134,7 +134,7 @@ function WhoForm({ existing: loaded }: { existing: ClientProfile | null }) {
           form.reset(valuesFrom(latest));
         }
         setNotice(CONFLICT_NOTICE);
-      } else if (!applyServerErrors(e, form.setError, WHO_SERVER_FIELDS)) {
+      } else if (!applyServerErrors(e, form.setError, whoServerFields())) {
         setError(
           isCoachApiError(e) && e.offline
             ? "You're offline. Adding a client needs a connection."

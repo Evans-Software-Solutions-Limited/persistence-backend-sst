@@ -14,12 +14,13 @@ import {
   useOnline,
 } from "../hooks/coachQueries";
 import {
-  NOT_TRACKED,
   areaFigures,
   areaLabel,
+  areaName,
   bandCells,
   nextSession,
   nextSessionLine,
+  notTracked,
   weightLine,
   type BandCell,
 } from "../lib/adherence";
@@ -46,14 +47,14 @@ export function AdherenceCell({
   const figures = areaFigures(byArea);
   if (figures === null) return <span className="hint">–</span>;
   if (figures.length === 0) {
-    return <span className="hint">{NOT_TRACKED}</span>;
+    return <span className="hint">{notTracked()}</span>;
   }
   const tones = areaTones(byArea);
   return (
     <span className="adh" aria-label={areaLabel(figures)}>
       {figures.map((f) => (
         <span key={f.area} aria-hidden="true">
-          {f.area}{" "}
+          {areaName(f.area)}{" "}
           <b className="mono" data-tone={tones[f.area] ?? undefined}>
             {f.value}
           </b>
@@ -107,7 +108,7 @@ export function ThisWeekBand(p: ThisWeekBandProps) {
         </p>
       ) : cells.length === 0 ? (
         <p className="hint" style={{ margin: "2px 0 6px" }}>
-          {NOT_TRACKED}. Choose what to track in{" "}
+          {notTracked()}. Choose what to track in{" "}
           <Link className="lk" to={p.settingsHref}>
             Settings
           </Link>

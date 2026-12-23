@@ -1,9 +1,10 @@
 import {
-  NOT_SHARED,
+  notShared,
   SHARE_ROWS,
   onlyTheyCanChange,
   type SharingAreas,
 } from "../lib/sharing";
+import { useT } from "@/lib/useT";
 
 /**
  * C3.9a "Sam shares with you" (PER-225): Workouts, Food, Weight, Photos and
@@ -18,7 +19,10 @@ export function SharesWithYou({
   clientFirst: string;
   sharing: SharingAreas;
 }) {
-  const title = `${clientFirst} shares with you`;
+  const t = useT();
+  const title = t("webCoachTools:coachSettings.sharesWithYou", {
+    name: clientFirst,
+  });
   return (
     <section aria-label={title} style={{ marginBottom: 16 }}>
       <div
@@ -32,7 +36,9 @@ export function SharesWithYou({
         <h2 className="eb" style={{ flex: 1, margin: 0 }}>
           {title}
         </h2>
-        <span className="pl plC">Set by {clientFirst}</span>
+        <span className="pl plC">
+          {t("webCoachTools:coachSettings.setBy", { name: clientFirst })}
+        </span>
       </div>
       <dl style={{ margin: 0 }}>
         {SHARE_ROWS.map((row) => {
@@ -60,7 +66,7 @@ export function SharesWithYou({
                   color: on ? "var(--green)" : "var(--muted)",
                 }}
               >
-                {on ? "Shared" : NOT_SHARED}
+                {on ? t("webCoachTools:coachSettings.shared") : notShared()}
               </dd>
             </div>
           );

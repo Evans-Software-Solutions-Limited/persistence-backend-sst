@@ -1,3 +1,4 @@
+import { useT } from "@/lib/useT";
 import type { CalorieAdherence, ClientPlanAssignment } from "../api/types";
 import { calorieFigure, dayRows } from "../lib/adherence";
 import type { NutritionWeek } from "./nutritionTypes";
@@ -27,13 +28,15 @@ export function WhatTheyAte({
   assignments?: Pick<ClientPlanAssignment, "id" | "plan">[];
   planMeals?: { logged: number; expected: number } | null;
 }) {
+  const t = useT();
   const days = week?.days ?? calories?.perDay ?? [];
   const rows = dayRows(days);
   const planName = new Map(assignments.map((a) => [a.id, a.plan.name]));
   const followed = week
     ? week.days.map((d) =>
         d.followedAssignmentId
-          ? (planName.get(d.followedAssignmentId) ?? "A plan")
+          ? (planName.get(d.followedAssignmentId) ??
+            t("webCoachTools:ate.aPlan"))
           : null,
       )
     : null;
@@ -48,22 +51,22 @@ export function WhatTheyAte({
   return (
     <section aria-labelledby="ate-h" className="sec-block">
       <h2 id="ate-h" className="st" style={{ margin: 0 }}>
-        What {clientFirst} ate · 7 days
+        {t("webCoachTools:ate.title", { name: clientFirst })}
       </h2>
       {rows.length > 0 && (
         <table className="ate">
           <thead>
             <tr>
               <th scope="col">
-                <span className="sr-only">Day</span>
+                <span className="sr-only">{t("webCoachTools:ate.day")}</span>
               </th>
               {followed && (
                 <th scope="col" className="ate-plan">
-                  Followed
+                  {t("webCoachTools:ate.followed")}
                 </th>
               )}
-              <th scope="col">kcal</th>
-              <th scope="col">vs target</th>
+              <th scope="col">{t("webCoachTools:ate.kcal")}</th>
+              <th scope="col">{t("webCoachTools:ate.vsTarget")}</th>
             </tr>
           </thead>
           <tbody>
@@ -75,7 +78,7 @@ export function WhatTheyAte({
                     className="ate-plan"
                     data-plan={followed[i] ? "yes" : "no"}
                   >
-                    {followed[i] ?? "No plan"}
+                    {followed[i] ?? t("webCoachTools:ate.noPlan")}
                   </td>
                 )}
                 <td className="mono ate-kcal">{r.kcal}</td>
@@ -85,10 +88,10 @@ export function WhatTheyAte({
           </tbody>
         </table>
       )}
-      <div className="ate-strip" aria-label="This week">
+      <div className="ate-strip" aria-label={t("webCoachTools:ate.thisWeek")}>
         <div>
           <b className="mono ate-ok">{figure(onTarget)}</b>
-          <span>On target</span>
+          <span>{t("webCoachTools:ate.onTarget")}</span>
         </div>
         {week && (
           <div>
@@ -100,7 +103,7 @@ export function WhatTheyAte({
                 }),
               )}
             </b>
-            <span>Protein hit</span>
+            <span>{t("webCoachTools:ate.proteinHit")}</span>
           </div>
         )}
         {planMeals && (
@@ -112,14 +115,14 @@ export function WhatTheyAte({
                   : `${planMeals.logged}/${planMeals.expected}`,
               )}
             </b>
-            <span>Plan meals</span>
+            <span>{t("webCoachTools:ate.planMeals")}</span>
           </div>
         )}
       </div>
       <p className="hint" style={{ margin: "8px 0 0" }}>
         {week
-          ? `Each day is measured against the plan ${clientFirst} followed that day, or their own target.`
-          : `Each day is measured against ${clientFirst}’s target that day.`}
+          ? t("webCoachTools:ate.measuredWeek", { name: clientFirst })
+          : t("webCoachTools:ate.measuredOwn", { name: clientFirst })}
       </p>
     </section>
   );

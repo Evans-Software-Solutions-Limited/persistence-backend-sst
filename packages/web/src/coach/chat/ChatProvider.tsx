@@ -10,6 +10,7 @@ import {
   type ReactNode,
 } from "react";
 import { useQuery } from "@tanstack/react-query";
+import { t } from "@persistence/i18n";
 import { isCoachApiError, newIdempotencyKey } from "../api/coachApi";
 import type { ChatChannel } from "../api/types";
 import {
@@ -88,7 +89,7 @@ function reducer(s: State, a: Action): State {
     case "summaries":
       return {
         ...s,
-        summaries: Object.fromEntries(a.list.map((t) => [t.channelId, t])),
+        summaries: Object.fromEntries(a.list.map((x) => [x.channelId, x])),
       };
     case "loaded":
       return {
@@ -310,9 +311,9 @@ export function ChatProvider({ children }: { children: ReactNode }) {
         let initial: string | null = first.token;
         await transport.connect(first.apiKey, first.userId, async () => {
           if (initial) {
-            const t = initial;
+            const token = initial;
             initial = null;
-            return t;
+            return token;
           }
           return (await api.chatToken()).token;
         });
@@ -409,7 +410,7 @@ export function ChatProvider({ children }: { children: ReactNode }) {
             status: "failed",
             error:
               sendErrorKind(failure) === "retry"
-                ? "Not sent. Check your connection."
+                ? t("webCoachTools:chat.notSentConnection")
                 : sendErrorCopy(failure),
           },
         });
