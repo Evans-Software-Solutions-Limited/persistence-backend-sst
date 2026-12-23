@@ -7,7 +7,11 @@
  * name, so this runs after those rules and can only add blocks.
  */
 
-import { singularise, type NameAxis } from "../preferences/vocabulary";
+import {
+  NAME_TOKENS,
+  singularise,
+  type NameAxis,
+} from "../preferences/vocabulary";
 import { DENYING_WORDS, nameWords, type NameWord } from "./germanMarket";
 
 interface UntaggedWord {
@@ -81,6 +85,13 @@ const VEGETABLE_FILLINGS = [
   "vegetable",
 ];
 
+/** "trout pate", "sweetcorn kebab". Fish is left to the seafood group. */
+const FILLINGS_WITHOUT_MEAT = [
+  ...VEGETABLE_FILLINGS,
+  ...NAME_TOKENS.seafood,
+  "sweetcorn",
+];
+
 /** "burger buns", "hot dog relish": sold for a burger, not a burger. */
 const BURGER_EXTRAS = [
   "bun",
@@ -129,15 +140,15 @@ const UNTAGGED_AXES: Readonly<Record<string, UntaggedAxis>> = {
       { word: "blanket", onlyAfter: ["in"] },
       {
         word: "burger",
-        notAfter: VEGETABLE_FILLINGS,
+        notAfter: FILLINGS_WITHOUT_MEAT,
         notBefore: BURGER_EXTRAS,
       },
-      { word: "kebab", notAfter: VEGETABLE_FILLINGS },
-      { word: "kofta", notAfter: VEGETABLE_FILLINGS },
-      { word: "pate", notAfter: VEGETABLE_FILLINGS },
-      { word: "wing", notAfter: VEGETABLE_FILLINGS },
+      { word: "kebab", notAfter: FILLINGS_WITHOUT_MEAT },
+      { word: "kofta", notAfter: FILLINGS_WITHOUT_MEAT },
+      { word: "pate", notAfter: FILLINGS_WITHOUT_MEAT },
+      { word: "wing", notAfter: FILLINGS_WITHOUT_MEAT },
       "biltong",
-      { word: "bolognese", notAfter: VEGETABLE_FILLINGS },
+      { word: "bolognese", notAfter: FILLINGS_WITHOUT_MEAT },
       "bratwurst",
       "bresaola",
       "boeuf",
@@ -153,12 +164,12 @@ const UNTAGGED_AXES: Readonly<Record<string, UntaggedAxis>> = {
       { word: "hamburger", notBefore: BURGER_EXTRAS },
       { word: "hotdog", notBefore: BURGER_EXTRAS },
       { word: "iberico", notBefore: ["cheese"] },
-      { word: "jerky", notAfter: VEGETABLE_FILLINGS },
-      { word: "kiev", notAfter: [...VEGETABLE_FILLINGS, "cod", "salmon"] },
+      { word: "jerky", notAfter: FILLINGS_WITHOUT_MEAT },
+      { word: "kiev", notAfter: FILLINGS_WITHOUT_MEAT },
       "meatloaf",
       "mortadella",
       "nduja",
-      { word: "nugget", notAfter: [...VEGETABLE_FILLINGS, "cod", "salmon"] },
+      { word: "nugget", notAfter: FILLINGS_WITHOUT_MEAT },
       "oxtail",
       "pastrami",
       "peperami",
@@ -166,8 +177,8 @@ const UNTAGGED_AXES: Readonly<Record<string, UntaggedAxis>> = {
       "pollo",
       "poulet",
       "poultry",
-      { word: "ragu", notAfter: VEGETABLE_FILLINGS },
-      { word: "rasher", notAfter: VEGETABLE_FILLINGS },
+      { word: "ragu", notAfter: FILLINGS_WITHOUT_MEAT },
+      { word: "rasher", notAfter: FILLINGS_WITHOUT_MEAT },
       "rib",
       "rump",
       { word: "serrano", notBefore: ["chilli", "pepper"] },

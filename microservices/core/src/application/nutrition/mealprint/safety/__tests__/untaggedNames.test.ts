@@ -178,6 +178,8 @@ describe("a claim excuses only the food beside it", () => {
     ["Wafer thin turkey", "gluten_free"],
     ["Burger sauce", "vegetarian"],
     ["Mushroom burger", "vegetarian"],
+    ["Trout pate", "pescatarian"],
+    ["Fish burger", "pescatarian"],
     ["Chicken burrito bowl", "gluten_free"],
     ["Alcohol free lager", "halal"],
   ])("%s is allowed for %s", (name, diet) => {
