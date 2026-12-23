@@ -38,6 +38,7 @@ import { notificationsListHandler } from "../../notifications/list/notifications
 import { nutritionMealPlansHandlers } from "../../nutrition/mealPlans/mealPlansHandlers";
 import { programGetHandler } from "../../programs/programGetHandler";
 import { endCoachClientRelationship } from "../../relationships/endCoachClientRelationship";
+import { NutritionPlanRepository } from "../../repositories/nutritionPlanRepository";
 import { WorkoutRepository } from "../../repositories/workoutRepository";
 import { trainersClientRelationshipsListHandler } from "../../trainers/relationships/trainersClientRelationshipsListHandler";
 import { workoutsGetHandler } from "../../workouts/get/workoutsGetHandler";
@@ -180,6 +181,8 @@ const texts = (t: Json) =>
   Object.fromEntries(
     Object.entries(t ?? {}).map(([k, v]) => [k, (v as Json).text]),
   );
+const moves = [randomUUID(), randomUUID()] as const;
+
 const insert = (table: PgTable, values: object | object[]) =>
   db.insert(table).values(values as never);
 
@@ -299,7 +302,7 @@ beforeEach(async () => {
     createdBy: cora,
     visibility: "private",
   });
-  const [lunge, plank] = [randomUUID(), randomUUID()];
+  const [lunge, plank] = moves;
   await insert(schema.exercises, [
     { id: lunge, name: "Lunge", createdBy: cora },
     { id: plank, name: "Plank", createdBy: cora },
@@ -762,13 +765,86 @@ describe("when the original changes", () => {
     expect(await rowsOf(id.workout)).toHaveLength(3);
   });
 
-  it("goes with the exercise rows a coach's save replaces", async () => {
+  const plan = (notes: (string | null)[]) =>
+    notes.map((n, sortOrder) => ({
+      exerciseId: moves[sortOrder % 2]!,
+      sortOrder,
+      targetSets: 4,
+      notes: n,
+    }));
+  const saveWorkout = (notes: (string | null)[], name?: string) =>
+    new WorkoutRepository().update(id.workout, cora, {
+      ...(name && { name }),
+      exercises: plan(notes),
+    });
+  const kept = async (entityId: string) =>
+    (await rowsOf(entityId)).map((r) => r.text).toSorted();
+
+  it("keeps what a coach's save puts back unchanged, and pays for nothing", async () => {
     await read(`/workouts/${id.workout}`);
-    await db.delete(schema.workoutExercises);
-    expect((await rowsOf(id.workout)).map((r) => r.text).toSorted()).toEqual([
+    const before = await rowsOf(id.workout);
+    const oldRows = await db.select().from(schema.workoutExercises);
+    await saveWorkout(["Langsam ablassen", null]);
+    const newRows = await db.select().from(schema.workoutExercises);
+    // The save really did replace every row.
+    expect(newRows.map((r) => r.id)).not.toContain(oldRows[0]!.id);
+    expect(await rowsOf(id.workout)).toEqual(before);
+    asked = [];
+    await read(`/workouts/${id.workout}`);
+    expect(asked).toEqual([]);
+  });
+
+  it("does the same for a meal plan, down to the meal that changed", async () => {
+    await read(`/nutrition/meal-plans/${id.plan}`);
+    const before = await kept(id.plan);
+    const save = (meals: string[]) =>
+      new NutritionPlanRepository().replace(cora, id.plan, {
+        name: "Aufbauplan",
+        notes: "Viel trinken",
+        meals: meals.map((name) => ({
+          name,
+          logSlot: "breakfast" as const,
+          items: [],
+        })),
+      });
+    expect(await save(["Frühstück"])).toMatchObject({ ok: true });
+    expect(await kept(id.plan)).toEqual(before);
+    expect(await save(["Abendessen"])).toMatchObject({ ok: true });
+    expect(await kept(id.plan)).toEqual(
+      before.filter((t) => t !== "EN(Frühstück)"),
+    );
+  });
+
+  it("goes with a note a coach's save really changes or drops", async () => {
+    await read(`/workouts/${id.workout}`);
+    await saveWorkout(["Schnell ablassen", null]);
+    expect(await kept(id.workout)).toEqual([
       "EN(Beintag)",
       "EN(Schwer, aber sauber.)",
     ]);
+    await read(`/workouts/${id.workout}`);
+    expect(await kept(id.workout)).toContain("EN(Schnell ablassen)");
+    await saveWorkout([]);
+    expect(await kept(id.workout)).not.toContain("EN(Schnell ablassen)");
+  });
+
+  it("stays while another row, or the name, still says the same", async () => {
+    await saveWorkout(["Langsam", "Langsam"]);
+    await read(`/workouts/${id.workout}`);
+    await pg.exec(
+      "update workout_exercises set notes = 'X' where sort_order = 0",
+    );
+    expect(await kept(id.workout)).toContain("EN(Langsam)");
+    await pg.exec("delete from workout_exercises where sort_order = 1");
+    expect(await kept(id.workout)).not.toContain("EN(Langsam)");
+
+    await saveWorkout(["Beintag"]);
+    await saveWorkout([]);
+    expect(await kept(id.workout)).toContain("EN(Beintag)");
+    await saveWorkout(["Beintag"], "Rückentag");
+    expect(await kept(id.workout)).toContain("EN(Beintag)");
+    await saveWorkout([]);
+    expect(await kept(id.workout)).not.toContain("EN(Beintag)");
   });
 
   it("saves nothing for a text edited or deleted while Claude was working", async () => {

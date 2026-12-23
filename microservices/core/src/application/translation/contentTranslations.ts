@@ -106,9 +106,11 @@ export async function translatedCoaches(
 }
 
 export class Translations {
-  constructor(
-    private readonly found: Map<string, ShownTranslation> = new Map(),
-  ) {}
+  private readonly found: Map<string, ShownTranslation>;
+
+  constructor(found: Map<string, ShownTranslation> = new Map()) {
+    this.found = found;
+  }
 
   static key = (id: string, hash: string) => `${id}|${hash}`;
 
