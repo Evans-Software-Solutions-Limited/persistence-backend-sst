@@ -220,9 +220,8 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: unit-${{ matrix.name }}
-          path: |
-            microservices/core/.vitest/blob/*.json
-            packages/mobile/coverage/coverage-final.json
+          # One path, so the file sits at the top of the artifact.
+          path: ${{ matrix.suite == 'core' && 'microservices/core/.vitest/blob/*.json' || 'packages/mobile/coverage/coverage-final.json' }}
           include-hidden-files: true
           if-no-files-found: error
           retention-days: 1
