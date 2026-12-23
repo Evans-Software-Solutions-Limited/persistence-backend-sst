@@ -8,6 +8,7 @@ import {
 import { useAdapters } from "@/ui/hooks/useAdapters";
 import { useAuth } from "@/ui/hooks/useAuth";
 import { useCacheRevision } from "@/ui/hooks/useCacheRevision";
+import { useLanguage } from "@/ui/hooks/useT";
 
 /**
  * Last time's weights for the set editor (PER-139): "Last time 92.5 kg × 8,
@@ -30,10 +31,12 @@ export function useLastTimeHints(
   const { storage } = useAdapters();
   const { session } = useAuth();
   const userId = session?.userId ?? null;
+  const language = useLanguage();
   const revision = useCacheRevision(RECENT_SETS_TABLES);
   const key = [...new Set(exerciseIds)].sort().join(",");
 
   return useMemo(() => {
+    void language; // `lastTimeHint` writes in it.
     const hints: Record<string, string> = {};
     if (!enabled || !userId || key === "") return hints;
     const ids = key.split(",");
@@ -46,5 +49,5 @@ export function useLastTimeHints(
     }
     return hints;
     // eslint-disable-next-line react-hooks/exhaustive-deps -- revision is the cache-change key for getRecentSetRows, not a value read inside.
-  }, [enabled, storage, userId, key, revision]);
+  }, [enabled, storage, userId, key, revision, language]);
 }

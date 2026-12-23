@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { Link } from "react-router";
+import { useT } from "@/lib/useT";
 
 /**
  * PER-151: the shared pieces of the C3 / C3.1 / C8 frames (K · Balanced
@@ -12,9 +13,6 @@ import { Link } from "react-router";
  * heading as the canvas does (for example "AI weekly summary · 21–27 Oct").
  * An empty slot shows the section's title and a neutral line.
  */
-
-/** The neutral line in a section that isn't built on the web yet. */
-export const NOT_YET = "Not on the web yet.";
 
 export interface SectionLink {
   label: string;
@@ -59,7 +57,10 @@ export function FrameSection({
   );
 }
 
-/** A slot: the filled content, or the titled section with {@link NOT_YET}. */
+/** The neutral line in a section that isn't built on the web yet. */
+export const NOT_YET_KEY = "webCoach:clientPage.notOnWeb";
+
+/** A slot: the filled content, or the titled section with {@link NOT_YET_KEY}. */
 export function Slot({
   id,
   title,
@@ -71,11 +72,12 @@ export function Slot({
   link?: SectionLink;
   content: ReactNode | undefined;
 }) {
+  const t = useT();
   if (content != null) return <>{content}</>;
   return (
     <FrameSection id={id} title={title} link={link}>
       <p className="hint" style={{ margin: "2px 0 6px" }}>
-        {NOT_YET}
+        {t(NOT_YET_KEY)}
       </p>
     </FrameSection>
   );

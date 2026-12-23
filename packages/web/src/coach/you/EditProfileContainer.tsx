@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { useQueryClient } from "@tanstack/react-query";
+import { t } from "@persistence/i18n";
 import { applyServerErrors } from "@/lib/form";
 import { isCoachApiError } from "../api/coachApi";
 import type { CoachProfile } from "../api/types";
@@ -51,8 +52,8 @@ export function EditProfileContainer({
       }
       setError(
         isCoachApiError(e) && e.offline
-          ? "You're offline. Saving needs a connection; your change is still here."
-          : "We couldn't save your profile. Try again.",
+          ? t("webCoachTools:you.saveOffline")
+          : t("webCoachTools:you.saveFailed"),
       );
     } finally {
       setBusy(false);

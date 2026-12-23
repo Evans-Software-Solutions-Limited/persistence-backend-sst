@@ -3,6 +3,7 @@ import { Pressable } from "react-native";
 
 import { toneHex, toneTokens } from "../foundation/tones";
 import { IconCheck, IconPlus } from "../icons";
+import { useT as useText } from "../../hooks/useT";
 
 /**
  * <HabitTile> — 36x36 daily-check cell.
@@ -63,6 +64,7 @@ export function HabitTile({
   testID,
   accessibilityLabel,
 }: HabitTileProps) {
+  const text = useText();
   const t = toneTokens(tone);
 
   // Scale the radius + check glyph to the cell so a dense (≈18pt) grid keeps
@@ -146,7 +148,12 @@ export function HabitTile({
     </View>
   );
 
-  const a11yLabel = accessibilityLabel ?? `${label ?? "Habit"}: ${state}`;
+  const a11yLabel =
+    accessibilityLabel ??
+    text("train:home.habitTile.label", {
+      label: label ?? text("train:home.habitTile.habit"),
+      state: text(`train:home.habitTile.${state}`),
+    });
 
   if (!interactive) {
     return (

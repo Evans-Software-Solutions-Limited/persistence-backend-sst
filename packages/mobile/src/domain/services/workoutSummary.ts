@@ -7,6 +7,7 @@
  * render what comes out.
  */
 
+import { currentLanguage, t } from "@persistence/i18n";
 import type { MuscleGroup } from "@/domain/models/exercise";
 import { MUSCLE_GROUPS, MUSCLE_GROUP_LABELS } from "@/domain/models/exercise";
 import type { RecordType } from "@/domain/models/record";
@@ -129,11 +130,23 @@ export function muscleShare(inputs: readonly MuscleInput[]): MuscleShare {
       slug,
       intensity,
     })),
-    accessibilityLabel: top.length
-      ? `Muscles worked: ${top
-          .map((m) => `${m.label.toLowerCase()} ${m.share}%`)
-          .join(", ")}`
-      : "No muscles worked",
+    // Read when shown, so it follows the language.
+    get accessibilityLabel() {
+      if (!top.length) return t("train:sessionSummary.noMuscles");
+      return t("train:sessionSummary.spoken", {
+        list: top
+          .map((m) => {
+            const muscle = t(`reference:muscle.${m.muscle}`);
+            return t("train:sessionSummary.spokenItem", {
+              // German nouns keep their capital.
+              muscle:
+                currentLanguage() === "en" ? muscle.toLowerCase() : muscle,
+              share: m.share,
+            });
+          })
+          .join(", "),
+      });
+    },
   };
 }
 
@@ -292,10 +305,12 @@ export function buildWorkoutSummary(
       notes: exercise.notes?.trim() ? exercise.notes.trim() : null,
       sets: rows,
       volumeKg: exerciseVolume,
-      setsLabel:
-        firstReps != null
+      // Read when shown, so it follows the language.
+      get setsLabel() {
+        return firstReps != null
           ? `${done.length}×${firstReps}`
-          : `${done.length} ${done.length === 1 ? "set" : "sets"}`,
+          : t("train:count.sets", { count: done.length });
+      },
     });
   }
   return {

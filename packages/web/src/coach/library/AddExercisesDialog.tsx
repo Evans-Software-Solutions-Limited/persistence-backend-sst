@@ -1,6 +1,7 @@
+import { useT } from "@/lib/useT";
 import { IconSearch } from "../ui/icons";
 import { Dialog, Notice } from "../ui/parts";
-import { MUSCLE_CHIPS, type MuscleChip } from "./exercises";
+import { MUSCLE_CHIPS, chipLabel, type MuscleChip } from "./exercises";
 
 export interface ExerciseRow {
   id: string;
@@ -26,21 +27,26 @@ export interface AddExercisesDialogProps {
 
 /** C12g Add exercises: the iPhone list as a dialog. */
 export function AddExercisesDialog(p: AddExercisesDialogProps) {
+  const t = useT();
   const n = p.selected.length;
   return (
-    <Dialog title="Add exercises" onClose={p.onClose}>
+    <Dialog title={t("webCoachTools:exercises.addTitle")} onClose={p.onClose}>
       <label className="search-field">
         <IconSearch size={16} />
-        <span className="sr-only">Search exercises</span>
+        <span className="sr-only">{t("webCoachTools:exercises.search")}</span>
         <input
           type="search"
           className="fld"
-          placeholder="Search exercises..."
+          placeholder={t("webCoachTools:exercises.searchPlaceholder")}
           value={p.query}
           onChange={(e) => p.onQuery(e.target.value)}
         />
       </label>
-      <div className="lib-chips" role="radiogroup" aria-label="Muscle">
+      <div
+        className="lib-chips"
+        role="radiogroup"
+        aria-label={t("webCoachTools:exercises.muscle")}
+      >
         {MUSCLE_CHIPS.map((c) => (
           <button
             key={c}
@@ -50,18 +56,22 @@ export function AddExercisesDialog(p: AddExercisesDialogProps) {
             className={p.chip === c ? "chip on" : "chip"}
             onClick={() => p.onChip(c)}
           >
-            {c}
+            {chipLabel(c)}
           </button>
         ))}
       </div>
       {p.error && <Notice tone="error">{p.error}</Notice>}
-      <div className="lib-dlg-list" role="group" aria-label="Exercises">
+      <div
+        className="lib-dlg-list"
+        role="group"
+        aria-label={t("webCoachTools:exercises.list")}
+      >
         {p.rows === null ? (
           <p className="sub" role="status">
-            Loading…
+            {t("common:loadingEllipsis")}
           </p>
         ) : p.rows.length === 0 ? (
-          <p className="hint">No exercises match.</p>
+          <p className="hint">{t("webCoachTools:exercises.noMatch")}</p>
         ) : (
           p.rows.map((r) => (
             <label
@@ -79,7 +89,10 @@ export function AddExercisesDialog(p: AddExercisesDialogProps) {
               <span className="tx" style={{ flex: 1 }}>
                 <span className="n">{r.name}</span>
                 <span className="s">
-                  {[r.detail, r.inWorkout ? "Already in this workout" : ""]
+                  {[
+                    r.detail,
+                    r.inWorkout ? t("webCoachTools:exercises.alreadyIn") : "",
+                  ]
                     .filter(Boolean)
                     .join(" · ")}
                 </span>
@@ -89,7 +102,9 @@ export function AddExercisesDialog(p: AddExercisesDialogProps) {
         )}
       </div>
       <div className="footer-bar" style={{ justifyContent: "space-between" }}>
-        <span className="sub">{n} selected</span>
+        <span className="sub">
+          {t("webCoachTools:exercises.selected", { count: n })}
+        </span>
         <span style={{ display: "flex", gap: 8 }}>
           <button
             type="button"
@@ -97,7 +112,7 @@ export function AddExercisesDialog(p: AddExercisesDialogProps) {
             disabled={n < 2}
             onClick={p.onSuperset}
           >
-            Superset
+            {t("webCoachTools:exercises.superset")}
           </button>
           <button
             type="button"
@@ -105,7 +120,7 @@ export function AddExercisesDialog(p: AddExercisesDialogProps) {
             disabled={n === 0}
             onClick={p.onAdd}
           >
-            Add
+            {t("webCoachTools:exercises.add")}
           </button>
         </span>
       </div>

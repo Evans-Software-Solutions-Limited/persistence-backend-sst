@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router";
+import { useT } from "@/lib/useT";
 import type { RosterClient } from "../api/types";
 import { IconClock } from "../ui/icons";
 import { dayKey, weekStart } from "./lib";
@@ -13,6 +14,7 @@ const NOTICE_MS = 6_000;
  * the calendar.
  */
 export function ScheduleFromClient({ client }: { client: RosterClient }) {
+  const t = useT();
   const [open, setOpen] = useState(false);
   const [saved, setSaved] = useState<{ text: string; week: string } | null>(
     null,
@@ -20,8 +22,8 @@ export function ScheduleFromClient({ client }: { client: RosterClient }) {
 
   useEffect(() => {
     if (!saved) return;
-    const t = setTimeout(() => setSaved(null), NOTICE_MS);
-    return () => clearTimeout(t);
+    const timer = setTimeout(() => setSaved(null), NOTICE_MS);
+    return () => clearTimeout(timer);
   }, [saved]);
 
   return (
@@ -35,13 +37,13 @@ export function ScheduleFromClient({ client }: { client: RosterClient }) {
         }}
       >
         <IconClock size={16} />
-        Schedule
+        {t("webCoach:schedule.title")}
       </button>
       {saved && (
         <div className="toast" role="status">
           {saved.text} ·{" "}
           <Link to={`/coach/today/calendar?week=${saved.week}`}>
-            See calendar
+            {t("webCoach:schedule.seeCalendar")}
           </Link>
         </div>
       )}

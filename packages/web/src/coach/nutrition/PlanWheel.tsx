@@ -1,3 +1,4 @@
+import { useT } from "@/lib/useT";
 import {
   MACRO_COLOURS,
   RING_C,
@@ -22,6 +23,7 @@ export function PlanWheel({
    */
   stacked?: boolean;
 }) {
+  const t = useT();
   const tone =
     view.centreTone === "ok"
       ? "var(--ok, #34d399)"
@@ -96,7 +98,13 @@ export function PlanWheel({
                 <span style={{ color: MACRO_COLOURS[m.key] }}>{m.label}</span>
                 <span className="mono">
                   <b>{m.planned}</b>
-                  <small>{m.target !== null ? `/${m.target}g` : "g"}</small>
+                  <small>
+                    {m.target !== null
+                      ? t("webCoachTools:planWheel.ofGrams", {
+                          target: m.target,
+                        })
+                      : t("webCoachTools:planWheel.grams")}
+                  </small>
                 </span>
               </div>
             ) : (
@@ -109,8 +117,14 @@ export function PlanWheel({
               >
                 <span style={{ color: MACRO_COLOURS[m.key] }}>{m.label}</span>
                 <span className="mono">
-                  {m.planned}
-                  {m.target !== null ? ` / ${m.target}g` : "g"}
+                  {m.target !== null
+                    ? t("webCoachTools:planWheel.plannedOfGrams", {
+                        planned: m.planned,
+                        target: m.target,
+                      })
+                    : t("webCoachTools:planWheel.plannedGrams", {
+                        planned: m.planned,
+                      })}
                 </span>
               </div>
             )}
@@ -153,15 +167,16 @@ export function TargetStrip({
   plannedKcal: string;
   view: PlanVsTarget;
 }) {
+  const t = useT();
   return (
-    <div className="strip" aria-label="Plan against target">
+    <div className="strip" aria-label={t("webCoachTools:planWheel.stripLabel")}>
       <div>
         <b className="mono">{targetKcal ?? "—"}</b>
         <span>{targetLabel}</span>
       </div>
       <div>
         <b className="mono">{plannedKcal}</b>
-        <span>Planned</span>
+        <span>{t("webCoachTools:planWheel.planned")}</span>
       </div>
       <div>
         <b

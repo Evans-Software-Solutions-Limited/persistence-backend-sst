@@ -1,3 +1,4 @@
+import { t } from "@persistence/i18n";
 import { Type } from "@sinclair/typebox";
 import { schemaResolver, trimmed } from "@/lib/form";
 
@@ -18,8 +19,9 @@ export const profileSchema = Type.Object({
     minLength: 1,
     maxLength: NAME_MAX,
     errorMessage: {
-      StringMinLength: "Add your name. Clients see it.",
-      StringMaxLength: `Keep your name under ${NAME_MAX} characters.`,
+      StringMinLength: () => t("webCoachTools:you.addName"),
+      StringMaxLength: () =>
+        t("webCoachTools:you.nameTooLong", { max: NAME_MAX }),
     },
   }),
 });

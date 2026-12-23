@@ -1,6 +1,8 @@
 import { act, renderHook, waitFor } from "@testing-library/react-native";
 import type { ReactNode } from "react";
+import { type Language, setCurrentLanguage } from "@persistence/i18n";
 
+import { EXERCISE_TABLES } from "@/adapters/storage";
 import { InMemoryApiAdapter } from "@/adapters/api/__tests__/in-memory-api.adapter";
 import { InMemoryAuthAdapter } from "@/adapters/auth/__tests__/in-memory-auth.adapter";
 import { InMemoryNetInfoAdapter } from "@/adapters/netInfo/__tests__/InMemoryNetInfoAdapter";
@@ -10,11 +12,15 @@ import type { AuthSession } from "@/domain/ports/auth.port";
 import type { SyncResult } from "@/application/commands/sync.command";
 import { fail, ok } from "@/shared/errors";
 import type { Adapters } from "@/shared/types";
+import { AddExerciseToSupersetPopover } from "@/ui/components/workouts/AddExerciseToSupersetPopover/AddExerciseToSupersetPopover";
 import { AdapterProvider } from "@/ui/hooks/useAdapters";
+import { useExercise } from "@/ui/hooks/useExercise";
+import { useExerciseLibrary } from "@/ui/hooks/useExerciseLibrary";
 import {
   useOfflineDataBootstrap,
   warmOfflineData,
 } from "@/ui/hooks/useOfflineDataBootstrap";
+import { renderWithTheme } from "../../../../__tests__/test-utils";
 
 const EMPTY_SYNC_RESULT: SyncResult = {
   processed: 0,
@@ -505,5 +511,182 @@ describe("useOfflineDataBootstrap", () => {
     act(() => netInfo.setConnected(true));
 
     await waitFor(() => expect(fuelSpy).toHaveBeenCalledTimes(1));
+  });
+});
+
+describe("changing the language (PER-246)", () => {
+  beforeEach(() => {
+    mockProcessSyncQueue.mockReset();
+    mockProcessSyncQueue.mockResolvedValue(EMPTY_SYNC_RESULT);
+  });
+  afterEach(() => act(() => setCurrentLanguage("en")));
+
+  /** A server with one exercise, named after the language asked for. */
+  function open(connected = true, session: AuthSession | null = SESSION) {
+    const made = makeAdapters(connected, session);
+    const asked: (Language | undefined)[] = [];
+    jest
+      .spyOn(made.api, "getExercises")
+      .mockImplementation(async (_filters, _offset, _limit, language) => {
+        asked.push(language);
+        return ok({
+          data: [{ ...exercise(), name: `Squat ${language}` }],
+          cursor: null,
+          hasMore: false,
+        });
+      });
+    const hook = renderHook(() => useOfflineDataBootstrap(), {
+      wrapper: wrapper(made.adapters),
+    });
+    const name = () => made.storage.getCachedExercise("exercise-1")?.name;
+    return { ...made, asked, name, hook };
+  }
+  /** Long enough for any second refresh to show. */
+  const settle = () =>
+    act(() => new Promise<void>((resolve) => setTimeout(resolve, 50)));
+
+  it("fetches the exercises again once, and not for the same language", async () => {
+    const { adapters, asked, name } = open();
+    await waitFor(() => expect(name()).toBe("Squat en"));
+    // A detail screen left open behind the language page.
+    const { result: detail } = renderHook(() => useExercise("exercise-1"), {
+      wrapper: wrapper(adapters),
+    });
+    act(() => setCurrentLanguage("de"));
+    expect(detail.current.exercise?.name).toBe("Squat en");
+    await waitFor(() => expect(detail.current.exercise?.name).toBe("Squat de"));
+    await settle();
+    expect(asked).toEqual(["en", "de"]);
+  });
+
+  it("ends in the last language chosen", async () => {
+    const { asked, name } = open();
+    await waitFor(() => expect(name()).toBe("Squat en"));
+    act(() => setCurrentLanguage("de"));
+    act(() => setCurrentLanguage("en"));
+    await settle();
+    expect(name()).toBe("Squat en");
+    expect(asked.length).toBeLessThanOrEqual(3);
+  });
+
+  it("keeps the old names offline, then catches up on reconnect", async () => {
+    const { asked, name, netInfo } = open();
+    await waitFor(() => expect(name()).toBe("Squat en"));
+    await settle();
+    act(() => netInfo.setConnected(false));
+    act(() => setCurrentLanguage("de"));
+    await settle();
+    expect(name()).toBe("Squat en");
+    act(() => netInfo.setConnected(true));
+    await waitFor(() => expect(name()).toBe("Squat de"));
+    await settle();
+    expect(asked).toEqual(["en", "de"]);
+  });
+
+  it("an open exercise changes when the launch refresh does the switch", async () => {
+    const made = makeAdapters(true);
+    made.storage.cacheExercises([{ ...exercise(), name: "Squat en" }]);
+    let release!: () => void;
+    const held = new Promise<void>((resolve) => (release = resolve));
+    const asked: (Language | undefined)[] = [];
+    jest
+      .spyOn(made.api, "getExercises")
+      .mockImplementation(async (_filters, _offset, _limit, language) => {
+        asked.push(language);
+        if (language === "en") await held;
+        return ok({
+          data: [{ ...exercise(), name: `Squat ${language}` }],
+          cursor: null,
+          hasMore: false,
+        });
+      });
+    renderHook(() => useOfflineDataBootstrap(), {
+      wrapper: wrapper(made.adapters),
+    });
+    const { result: detail } = renderHook(() => useExercise("exercise-1"), {
+      wrapper: wrapper(made.adapters),
+    });
+    await waitFor(() => expect(asked).toEqual(["en"]));
+    act(() => setCurrentLanguage("de"));
+    release();
+    await waitFor(() => expect(detail.current.exercise?.name).toBe("Squat de"));
+    expect(asked).toEqual(["en", "de"]);
+  });
+
+  it("an open exercise changes on reconnect after a switch made offline", async () => {
+    const { adapters, name, netInfo } = open();
+    await waitFor(() => expect(name()).toBe("Squat en"));
+    const { result: detail } = renderHook(() => useExercise("exercise-1"), {
+      wrapper: wrapper(adapters),
+    });
+    await settle();
+    act(() => netInfo.setConnected(false));
+    act(() => setCurrentLanguage("de"));
+    await settle();
+    expect(detail.current.exercise?.name).toBe("Squat en");
+    act(() => netInfo.setConnected(true));
+    await waitFor(() => expect(detail.current.exercise?.name).toBe("Squat de"));
+  });
+
+  it("an open exercise changes when a picker's refresh does the switch", async () => {
+    const { adapters, api, asked, name, storage } = open();
+    await waitFor(() => expect(name()).toBe("Squat en"));
+    const { result: detail } = renderHook(() => useExercise("exercise-1"), {
+      wrapper: wrapper(adapters),
+    });
+    await settle();
+    // The switch's own refresh fails, so the old names stay for now.
+    jest
+      .spyOn(api, "getExercises")
+      .mockImplementationOnce(async () =>
+        fail({ kind: "api", code: "server", message: "down" }),
+      );
+    act(() => setCurrentLanguage("de"));
+    await settle();
+    expect(detail.current.exercise?.name).toBe("Squat en");
+
+    renderWithTheme(
+      <AdapterProvider adapters={adapters}>
+        <AddExerciseToSupersetPopover
+          visible
+          onClose={jest.fn()}
+          onAddExercise={jest.fn()}
+        />
+      </AdapterProvider>,
+    );
+    await waitFor(() => expect(name()).toBe("Squat de"));
+    // The database's own change signal, which this storage doesn't send.
+    act(() => storage.emitChange(...EXERCISE_TABLES));
+    expect(detail.current.exercise?.name).toBe("Squat de");
+    expect(asked).toEqual(["en", "de"]);
+
+    // Later refreshes in the same language don't redraw it.
+    const { revision } = useExerciseLibrary.getState();
+    act(() => storage.emitChange(...EXERCISE_TABLES));
+    expect(useExerciseLibrary.getState().revision).toBe(revision);
+  });
+
+  it("an ordinary start doesn't mark the exercises as changed", async () => {
+    const { revision } = useExerciseLibrary.getState();
+    const { name, storage } = open();
+    await waitFor(() => expect(name()).toBe("Squat en"));
+    act(() => storage.emitChange(...EXERCISE_TABLES));
+    await settle();
+    expect(useExerciseLibrary.getState().revision).toBe(revision);
+  });
+
+  it("asks for nothing when signed out, or after leaving", async () => {
+    const signedOut = open(true, null);
+    act(() => setCurrentLanguage("de"));
+    await settle();
+    expect(signedOut.asked).toEqual([]);
+
+    const left = open();
+    await waitFor(() => expect(left.name()).toBe("Squat de"));
+    await settle();
+    act(() => setCurrentLanguage("en"));
+    left.hook.unmount();
+    await settle();
+    expect(left.asked).toEqual(["de"]);
   });
 });

@@ -1,3 +1,4 @@
+import { t as translate } from "@persistence/i18n";
 import { router, useLocalSearchParams } from "expo-router";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Alert } from "react-native";
@@ -31,6 +32,7 @@ import {
 import { WorkoutEditorPresenter } from "@/ui/presenters/WorkoutEditorPresenter";
 import { useLoadoutGate } from "@/ui/hooks/useLoadoutGate";
 import { AdaptiveSuiteRouteGuard } from "@/ui/components/subscription/AdaptiveSuiteRouteGuard";
+import { useLanguage, useT } from "@/ui/hooks/useT";
 
 /**
  * Editor container — async-loads the workout via `useWorkout(id)`,
@@ -47,6 +49,8 @@ import { AdaptiveSuiteRouteGuard } from "@/ui/components/subscription/AdaptiveSu
  *       4.1, 4.2, 4.3, 4.4, 4.5, 4.6, 4.7; STORY-006 AC 6.5
  */
 export function WorkoutEditorContainer() {
+  const t = useT();
+  const language = useLanguage();
   const { id: workoutIdParam, ctx } = useLocalSearchParams<{
     id: string;
     ctx?: string;
@@ -75,7 +79,10 @@ export function WorkoutEditorContainer() {
     resolver: workoutSaveResolver,
     context: form.state,
   });
-  const saveErrors = useMemo(() => workoutSaveErrors(form.state), [form.state]);
+  const saveErrors = useMemo(() => {
+    void language; // the messages are read in the language on screen
+    return workoutSaveErrors(form.state);
+  }, [form.state, language]);
   // Last time's weights are the signed-in user's own lifts, so they're
   // hidden while a coach builds for a client (`?ctx=coach`, create-and-assign):
   // the phone has no client-scoped source.
@@ -140,7 +147,7 @@ export function WorkoutEditorContainer() {
   const save = useCallback(() => {
     if (!workoutId) return;
     if (!userId) {
-      setSubmitError("Sign in to save changes");
+      setSubmitError(t("train:workoutErrors.signInToSaveChanges"));
       return;
     }
 
@@ -158,7 +165,8 @@ export function WorkoutEditorContainer() {
       );
       if (!result.ok) {
         const firstFieldMessage =
-          Object.values(result.error.fields)[0] ?? "Failed to save changes";
+          Object.values(result.error.fields)[0] ??
+          t("train:workoutErrors.saveChangesFailed");
         setSubmitError(firstFieldMessage);
         return;
       }
@@ -175,6 +183,7 @@ export function WorkoutEditorContainer() {
     isCoachContext,
     form.state,
     markWorkoutsChanged,
+    t,
   ]);
 
   const onSubmit = useCallback(() => {
@@ -190,18 +199,18 @@ export function WorkoutEditorContainer() {
       return;
     }
     Alert.alert(
-      "Discard Changes",
-      "Are you sure you want to discard your changes?",
+      t("train:workoutForm.discard.title"),
+      t("train:workoutForm.discard.body"),
       [
-        { text: "Keep Editing", style: "cancel" },
+        { text: t("train:workoutForm.discard.keep"), style: "cancel" },
         {
-          text: "Discard",
+          text: t("train:workoutForm.discard.confirm"),
           style: "destructive",
           onPress: () => router.back(),
         },
       ],
     );
-  }, [form.isDirty]);
+  }, [form.isDirty, t]);
 
   const onGoBackFromError = useCallback(() => router.back(), []);
 
@@ -278,7 +287,8 @@ function toFormExercise(ex: WorkoutExercise): WorkoutFormExercise {
   return {
     id: ex.id,
     exercise_id: ex.exerciseId,
-    exercise_name: ex.exercise?.name ?? "Exercise",
+    exercise_name:
+      ex.exercise?.name ?? translate("train:workout.exerciseFallback"),
     sort_order: ex.sortOrder,
     target_sets: ex.targetSets ?? 3,
     target_reps_min: ex.targetRepsMin,

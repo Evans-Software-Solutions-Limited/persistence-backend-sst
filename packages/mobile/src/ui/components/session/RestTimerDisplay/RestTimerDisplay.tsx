@@ -21,6 +21,7 @@ import { Ionicons } from "@expo/vector-icons";
 import React from "react";
 import { Text, TouchableOpacity, View } from "react-native";
 import { styles } from "./styles";
+import { useT } from "@/ui/hooks/useT";
 import { color } from "@/ui/theme/tokens";
 
 export type RestTimerDisplayProps = {
@@ -46,6 +47,7 @@ const formatTime = (seconds: number): string => {
 };
 
 export function RestTimerDisplay(props: RestTimerDisplayProps) {
+  const t = useT();
   if (!props.isActive) return null;
 
   return (
@@ -56,7 +58,7 @@ export function RestTimerDisplay(props: RestTimerDisplayProps) {
           <Text style={styles.timerText}>
             {formatTime(props.remainingSeconds)}
           </Text>
-          <Text style={styles.timerLabel}>Rest Time</Text>
+          <Text style={styles.timerLabel}>{t("train:session.rest.label")}</Text>
         </View>
 
         <View style={styles.buttonContainer}>
@@ -64,9 +66,11 @@ export function RestTimerDisplay(props: RestTimerDisplayProps) {
             onPress={props.onSkip}
             style={styles.stopButton}
             testID="rest-timer-skip"
-            accessibilityLabel="Stop rest timer"
+            accessibilityLabel={t("train:session.rest.stopSpoken")}
           >
-            <Text style={styles.stopButtonText}>Stop Timer</Text>
+            <Text style={styles.stopButtonText}>
+              {t("train:session.rest.stop")}
+            </Text>
           </TouchableOpacity>
         </View>
       </View>

@@ -1,3 +1,4 @@
+import { useT } from "@/lib/useT";
 import { IconChat, IconEye, IconForm } from "../ui/icons";
 import { Avatar, Loading } from "../ui/parts";
 
@@ -25,6 +26,7 @@ export function PreviewPanel({
   loading: boolean;
   onClose: () => void;
 }) {
+  const t = useT();
   const coachFirst = model.coachName.split(/\s+/)[0] ?? model.coachName;
   return (
     <div
@@ -36,7 +38,9 @@ export function PreviewPanel({
       }}
       role="dialog"
       aria-modal="true"
-      aria-label={`Preview: what ${model.clientFirstName} sees when they accept`}
+      aria-label={t("webCoach:preview.title", {
+        name: model.clientFirstName,
+      })}
       onKeyDown={(e) => {
         if (e.key === "Escape") onClose();
       }}
@@ -67,7 +71,7 @@ export function PreviewPanel({
               color: "var(--violet-soft)",
             }}
           >
-            Preview: what {model.clientFirstName} sees when they accept
+            {t("webCoach:preview.title", { name: model.clientFirstName })}
           </span>
           <button
             type="button"
@@ -76,7 +80,7 @@ export function PreviewPanel({
             onClick={onClose}
             autoFocus
           >
-            Close
+            {t("common:close")}
           </button>
         </div>
         <div className="ph">
@@ -85,7 +89,7 @@ export function PreviewPanel({
           ) : (
             <>
               <span style={{ fontSize: 13, color: "var(--muted)" }}>
-                Your coach
+                {t("webCoach:preview.yourCoach")}
               </span>
               <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
                 <Avatar initials={model.coachInitials} size={52} />
@@ -101,7 +105,7 @@ export function PreviewPanel({
                     {model.coachName}
                   </b>
                   <span style={{ fontSize: 12.5, color: "var(--muted)" }}>
-                    Your coach from today
+                    {t("webCoach:preview.coachFromToday")}
                   </span>
                 </div>
               </div>
@@ -150,7 +154,7 @@ export function PreviewPanel({
                         color: i === 0 ? "var(--violet)" : "var(--muted)",
                       }}
                     >
-                      Before you start
+                      {t("webCoach:preview.beforeYouStart")}
                     </span>
                     <b
                       style={{
@@ -167,7 +171,7 @@ export function PreviewPanel({
                   </span>
                   {i === 0 && (
                     <span className="btn v xs" aria-hidden="true">
-                      Fill in
+                      {t("webCoach:preview.fillIn")}
                     </span>
                   )}
                 </div>
@@ -176,14 +180,14 @@ export function PreviewPanel({
                 <div className="row" key={p}>
                   <span className="tx">
                     <span className="n">{p}</span>
-                    <span className="s">Meal plan</span>
+                    <span className="s">{t("webCoach:say.mealPlan")}</span>
                   </span>
                 </div>
               ))}
               {model.targets && (
                 <div className="row">
                   <span className="tx">
-                    <span className="n">Targets</span>
+                    <span className="n">{t("webCoach:preview.targets")}</span>
                     <span className="s">{model.targets}</span>
                   </span>
                 </div>
@@ -191,11 +195,11 @@ export function PreviewPanel({
             </>
           )}
           <div className="tabbar" aria-hidden="true">
-            <span>Home</span>
-            <span>Train</span>
-            <span>Fuel</span>
-            <span className="on">Coach</span>
-            <span>You</span>
+            <span>{t("webCoach:preview.tabs.home")}</span>
+            <span>{t("webCoach:preview.tabs.train")}</span>
+            <span>{t("webCoach:preview.tabs.fuel")}</span>
+            <span className="on">{t("webCoach:preview.tabs.coach")}</span>
+            <span>{t("webCoach:preview.tabs.you")}</span>
           </div>
         </div>
       </div>

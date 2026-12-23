@@ -1426,9 +1426,9 @@ describe("DashboardRepository sub-query composition", () => {
       expect(profileSpy).toHaveBeenCalledTimes(1);
       expect(profileSpy).toHaveBeenCalledWith("user-1");
       expect(subSpy).toHaveBeenCalledWith("user-1");
-      expect(workoutsSpy).toHaveBeenCalledWith("user-1");
+      expect(workoutsSpy).toHaveBeenCalledWith("user-1", undefined, "en");
       expect(activitySpy).toHaveBeenCalledWith("user-1");
-      expect(prSpy).toHaveBeenCalledWith("user-1");
+      expect(prSpy).toHaveBeenCalledWith("user-1", undefined, "en");
       expect(progressSpy).toHaveBeenCalledWith("user-1");
       expect(measurementSpy).toHaveBeenCalledWith("user-1");
 

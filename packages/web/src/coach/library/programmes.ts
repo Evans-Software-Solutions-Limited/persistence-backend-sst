@@ -1,4 +1,6 @@
 import { PROGRAM_LIMITS } from "@persistence/form-limits";
+import { t } from "@persistence/i18n";
+import { displayLocale } from "@/lib/locale";
 import { firstName } from "../lib/people";
 import type {
   CoachWorkout,
@@ -19,31 +21,34 @@ export const LIVE_STATUSES = new Set(["assigned", "started"]);
 export const isLive = (a: Pick<ProgramAssignmentEntry, "status">) =>
   LIVE_STATUSES.has(a.status);
 
-export const BUILDER_NOTE =
-  "Changes apply to each client's next workout onward. Workouts they've already done stay as they are.";
+export const builderNote = () => t("webCoachTools:programmes.copyNote");
 
 /** "Beth starts at workout 1 and does them in order…" (C12d). */
 export function startsLine(names: string[]): string {
-  const tail =
-    "does them in order. Next moves on each time they finish one. No start date.";
   if (names.length === 1) {
-    return `${firstName(names[0]!)} starts at workout 1 and ${tail}`;
+    return t("webCoachTools:programmes.startsOne", {
+      name: firstName(names[0]!),
+    });
   }
-  return `Each client starts at workout 1 and ${tail}`;
+  return t("webCoachTools:programmes.startsEach");
 }
 
-export const REMOVE_NOTE =
-  "Removing a client stops the programme for them. Workouts they have done stay in their history.";
+export const removeNote = () => t("webCoachTools:programmes.removeNote");
 
-const plural = (n: number, one: string, many: string) =>
-  `${n} ${n === 1 ? one : many}`;
+const workoutCount = (count: number) =>
+  t("webCoachTools:programmes.workoutCount", { count });
+const clientCount = (count: number) =>
+  t("webCoachTools:programmes.clientCount", { count });
 
 /** "12 wk · 4 a week" / "Ongoing · 3 a week" (C12a Length). */
 export function lengthLabel(
   p: Pick<ProgramSummary, "durationWeeks" | "daysPerWeek">,
 ): string {
-  const length = p.durationWeeks === null ? "Ongoing" : `${p.durationWeeks} wk`;
-  return `${length} · ${p.daysPerWeek} a week`;
+  const length =
+    p.durationWeeks === null
+      ? t("webCoachTools:say.ongoing")
+      : t("webCoachTools:programmes.weeksShort", { weeks: p.durationWeeks });
+  return `${length} · ${t("webCoachTools:programmes.aWeek", { days: p.daysPerWeek })}`;
 }
 
 /** Workouts a client does in all; null when ongoing. */
@@ -62,16 +67,19 @@ export function cycleLine(
   cycleLength: number,
 ): string {
   const total = totalWorkouts(p);
+  const inAll = (count: number) =>
+    t("webCoachTools:programmes.inAll", { count });
   if (cycleLength <= 1) {
     return total === null
-      ? "Repeats · no end"
-      : `Repeats · ${plural(total, "workout", "workouts")} in all`;
+      ? t("webCoachTools:programmes.repeatsNoEnd")
+      : t("webCoachTools:programmes.repeats", { total: inAll(total) });
   }
-  if (total === null) return "Repeats as a cycle · no end";
+  if (total === null) return t("webCoachTools:programmes.cycleNoEnd");
   const rounds = total / cycleLength;
+  const cycle = t("webCoachTools:programmes.cycle");
   return Number.isInteger(rounds)
-    ? `Repeats as a cycle · ${plural(rounds, "round", "rounds")} · ${plural(total, "workout", "workouts")} in all`
-    : `Repeats as a cycle · ${plural(total, "workout", "workouts")} in all`;
+    ? `${cycle} · ${t("webCoachTools:programmes.roundCount", { count: rounds })} · ${inAll(total)}`
+    : `${cycle} · ${inAll(total)}`;
 }
 
 /** "Then repeats · 48 workouts over 12 weeks" (C12c How it runs). */
@@ -79,8 +87,13 @@ export function runsLine(
   durationWeeks: number | null,
   daysPerWeek: number,
 ): string {
-  if (durationWeeks === null) return "Then repeats · no end";
-  return `Then repeats · ${plural(durationWeeks * daysPerWeek, "workout", "workouts")} over ${plural(durationWeeks, "week", "weeks")}`;
+  if (durationWeeks === null) {
+    return t("webCoachTools:programmes.thenRepeatsNoEnd");
+  }
+  return t("webCoachTools:programmes.thenRepeats", {
+    workouts: workoutCount(durationWeeks * daysPerWeek),
+    weeks: t("webCoachTools:programmes.weekCount", { count: durationWeeks }),
+  });
 }
 
 /** "Edited 20 Oct" (C12a, C12e Updated). */
@@ -90,19 +103,27 @@ export function editedLabel(iso: string | null, now = new Date()): string {
   if (Number.isNaN(d.getTime())) return "";
   const opts: Intl.DateTimeFormatOptions = { day: "numeric", month: "short" };
   if (d.getFullYear() !== now.getFullYear()) opts.year = "numeric";
-  return `Edited ${d.toLocaleDateString("en-GB", opts)}`;
+  return t("webCoachTools:programmes.edited", {
+    date: d.toLocaleDateString(displayLocale("en-GB"), opts),
+  });
 }
 
 /** Where a client is up to (C12b, S16). */
 export function progressLine(a: ProgramAssignmentEntry): string {
   if (a.next) {
-    const of = a.next.of === null ? "" : ` of ${a.next.of}`;
-    return `Next ${a.next.workoutName} · workout ${a.next.number}${of}`;
+    const { workoutName: workout, number, of: total } = a.next;
+    return total === null
+      ? t("webCoachTools:programmes.nextUp", { workout, number })
+      : t("webCoachTools:programmes.nextUpOf", { workout, number, total });
   }
-  if (a.scheduleMode === "sequence") return "All workouts done";
+  if (a.scheduleMode === "sequence") {
+    return t("webCoachTools:programmes.allDone");
+  }
   // A programme assigned with dates from a 1.2.0 phone.
   const w = a.weekOfProgramme ?? { week: a.currentWeek, of: null };
-  return w.of === null ? `Week ${w.week}` : `Week ${w.week} of ${w.of}`;
+  return w.of === null
+    ? t("webCoachTools:programmes.week", { week: w.week })
+    : t("webCoachTools:programmes.weekOf", { week: w.week, total: w.of });
 }
 
 export type ProgrammeFilter = "active" | "drafts";
@@ -135,9 +156,13 @@ export function workoutLine(
 ): string {
   const parts: string[] = [];
   if (exerciseCount !== null) {
-    parts.push(plural(exerciseCount, "exercise", "exercises"));
+    parts.push(
+      t("webCoachTools:programmes.exerciseCount", { count: exerciseCount }),
+    );
   }
-  if (minutes) parts.push(`about ${minutes} min`);
+  if (minutes) {
+    parts.push(t("webCoachTools:programmes.aboutMinutes", { minutes }));
+  }
   return parts.join(" · ");
 }
 
@@ -173,7 +198,11 @@ export function programmesUsing(
 
 /** "Workout 1 of 4 · 5 clients". */
 export function usageLine(u: WorkoutUse): string {
-  return `Workout ${u.position} of ${u.cycleLength} · ${plural(u.clients, "client", "clients")}`;
+  return t("webCoachTools:programmes.usage", {
+    position: u.position,
+    total: u.cycleLength,
+    clients: clientCount(u.clients),
+  });
 }
 
 /** Workouts by id, from the coach's workout list. */
@@ -187,10 +216,12 @@ export function workoutsById(
 export function whoIsOn(assignments: ProgramAssignmentEntry[]): string {
   const live = assignments.filter(isLive);
   if (live.length === 0) return "";
-  const first = live[0]!.clientName || "A client";
-  if (live.length === 1) return `${first} is on this programme.`;
-  const rest = live.length - 1;
-  return `${first} and ${plural(rest, "other", "others")} are on this programme.`;
+  const name = live[0]!.clientName || t("webCoachTools:programmes.aClient");
+  if (live.length === 1) return t("webCoachTools:programmes.onIt", { name });
+  return t("webCoachTools:programmes.andOthersOnIt", {
+    name,
+    count: live.length - 1,
+  });
 }
 
 /**
@@ -207,5 +238,5 @@ export function progressShare(next: {
 
 /** C12f "In programmes": "5 clients". */
 export function clientsLabel(n: number): string {
-  return plural(n, "client", "clients");
+  return clientCount(n);
 }

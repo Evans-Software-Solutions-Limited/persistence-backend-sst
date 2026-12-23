@@ -37,7 +37,13 @@ import {
   sentByRangeAwareClient,
   type SetTarget,
 } from "../workouts/shared/setTargets";
-import type { AdaptationCandidate } from "./exerciseRepository";
+import { DEFAULT_LANGUAGE, type Language } from "@persistence/i18n";
+import {
+  exerciseName,
+  withTranslations,
+  type AdaptationCandidate,
+} from "./exerciseRepository";
+import { builtInText } from "../workouts/shared/builtInWorkouts";
 import {
   estimateWorkoutDurationMinutes,
   resolveEstimatedDurationMinutes,
@@ -51,6 +57,8 @@ import {
 export type WorkoutListType = "mine" | "assigned" | "default";
 
 export interface ListWorkoutsFilters {
+  /** Of the exercise names and the built-in workouts. English when absent. */
+  language?: Language;
   type?: WorkoutListType;
   limit?: number;
   offset?: number;
@@ -340,15 +348,16 @@ export class WorkoutRepository {
 
     const total = totalRows[0].value;
 
+    const language = filters.language ?? DEFAULT_LANGUAGE;
     const exercisesByWorkoutId = await this.fetchExercisesForWorkouts(
       db,
       rows.map((w) => w.id),
+      language,
     );
 
-    const result: WorkoutWithExercises[] = rows.map((w) => ({
-      ...w,
-      exercises: exercisesByWorkoutId.get(w.id) ?? [],
-    }));
+    const result: WorkoutWithExercises[] = rows.map((w) =>
+      this.inLanguage(w, exercisesByWorkoutId.get(w.id) ?? [], language),
+    );
 
     const out: ListWorkoutsResult = { workouts: result, total };
     if (type === "mine") {
@@ -361,6 +370,7 @@ export class WorkoutRepository {
   async getById(
     id: string,
     userId: string,
+    language: Language = DEFAULT_LANGUAGE,
   ): Promise<WorkoutWithExercises | null> {
     const db = getDb();
 
@@ -379,7 +389,7 @@ export class WorkoutRepository {
       return null;
     }
 
-    return this.fetchWorkoutWithExercises(db, workout);
+    return this.fetchWorkoutWithExercises(db, workout, language);
   }
 
   async getQuota(userId: string): Promise<WorkoutQuota> {
@@ -655,6 +665,7 @@ export class WorkoutRepository {
   async findByClientRequestId(
     userId: string,
     clientRequestId: string,
+    language: Language = DEFAULT_LANGUAGE,
   ): Promise<WorkoutWithExercises | null> {
     const db = getDb();
     const [existing] = await db
@@ -668,13 +679,14 @@ export class WorkoutRepository {
       )
       .limit(1);
     if (!existing) return null;
-    return this.fetchWorkoutWithExercises(db, existing);
+    return this.fetchWorkoutWithExercises(db, existing, language);
   }
 
   async createWithExercises(
     userId: string,
     input: CreateWorkoutInput,
     clientRequestId?: string | null,
+    language: Language = DEFAULT_LANGUAGE,
   ): Promise<WorkoutWithExercises> {
     const db = getDb();
     const key = clientRequestId ?? null;
@@ -727,7 +739,7 @@ export class WorkoutRepository {
             )
             .limit(1);
           if (existing[0]) {
-            return this.fetchWorkoutWithExercises(tx, existing[0]);
+            return this.fetchWorkoutWithExercises(tx, existing[0], language);
           }
           // Should be unreachable while the index is scoped to created_by; fall
           // back to a keyless insert rather than returning undefined.
@@ -750,7 +762,7 @@ export class WorkoutRepository {
         );
       }
 
-      return this.fetchWorkoutWithExercises(tx, workout!);
+      return this.fetchWorkoutWithExercises(tx, workout!, language);
     });
   }
 
@@ -758,6 +770,7 @@ export class WorkoutRepository {
     id: string,
     userId: string,
     data: UpdateWorkoutInput,
+    language: Language = DEFAULT_LANGUAGE,
   ): Promise<WorkoutWithExercises | null> {
     const db = getDb();
     const planned = data.exercises?.map((ex) => this.withDerivedTargets(ex));
@@ -848,7 +861,7 @@ export class WorkoutRepository {
         }
       }
 
-      return this.fetchWorkoutWithExercises(tx, updated);
+      return this.fetchWorkoutWithExercises(tx, updated, language);
     });
   }
 
@@ -1060,6 +1073,7 @@ export class WorkoutRepository {
     userId: string,
     parentId: string,
     input: CreateVariationInput,
+    language: Language = DEFAULT_LANGUAGE,
   ): Promise<WorkoutWithExercises> {
     const db = getDb();
     const planned = input.exercises.map((ex) => this.withDerivedTargets(ex));
@@ -1091,7 +1105,7 @@ export class WorkoutRepository {
         );
       }
 
-      return this.fetchWorkoutWithExercises(tx, variation);
+      return this.fetchWorkoutWithExercises(tx, variation, language);
     });
   }
 
@@ -1370,55 +1384,80 @@ export class WorkoutRepository {
   private async fetchWorkoutWithExercises(
     db: DbOrTx,
     workout: Workout,
+    language: Language,
   ): Promise<WorkoutWithExercises> {
     // Routes through the batch helper so the select clause + join shape
     // live in exactly one place. Avoids drift between single-workout
     // and list responses if a column is added or renamed later.
-    const grouped = await this.fetchExercisesForWorkouts(db, [workout.id]);
-    return { ...workout, exercises: grouped.get(workout.id) ?? [] };
+    const grouped = await this.fetchExercisesForWorkouts(
+      db,
+      [workout.id],
+      language,
+    );
+    return this.inLanguage(workout, grouped.get(workout.id) ?? [], language);
+  }
+
+  /** The built-in workouts' own text; everyone else's stays as they wrote it. */
+  private inLanguage(
+    workout: Workout,
+    rows: WorkoutExerciseRow[],
+    language: Language,
+  ): WorkoutWithExercises {
+    const text = <T extends string | null>(value: T) =>
+      builtInText(value, workout.createdBy, language);
+    return {
+      ...workout,
+      name: text(workout.name),
+      description: text(workout.description),
+      exercises: rows.map((row) => ({ ...row, notes: text(row.notes) })),
+    };
   }
 
   private async fetchExercisesForWorkouts(
     db: DbOrTx,
     workoutIds: string[],
+    language: Language,
   ): Promise<Map<string, WorkoutExerciseRow[]>> {
     const grouped = new Map<string, WorkoutExerciseRow[]>();
     if (workoutIds.length === 0) return grouped;
 
-    const rows = await db
-      .select({
-        workoutId: workoutExercises.workoutId,
-        id: workoutExercises.id,
-        exerciseId: workoutExercises.exerciseId,
-        sortOrder: workoutExercises.sortOrder,
-        supersetGroup: workoutExercises.supersetGroup,
-        targetSets: workoutExercises.targetSets,
-        targetRepsMin: workoutExercises.targetRepsMin,
-        targetRepsMax: workoutExercises.targetRepsMax,
-        targetDurationSeconds: workoutExercises.targetDurationSeconds,
-        restSeconds: workoutExercises.restSeconds,
-        notes: workoutExercises.notes,
-        // Loadout provenance (spec-21 AC-3.3). This is the ONE projection behind
-        // GET /workouts/:id, the list response and createVariation's own 201
-        // body, so omitting these would make the reason write-only.
-        substitutedFromExerciseId: workoutExercises.substitutedFromExerciseId,
-        substitutionReason: workoutExercises.substitutionReason,
-        isUserOverride: workoutExercises.isUserOverride,
-        // PER-111 — see `setTargetsJson`.
-        setTargets: setTargetsJson,
-        exercise: {
-          id: exercises.id,
-          name: exercises.name,
-          // eslint-disable-next-line @typescript-eslint/no-explicit-any
-          category: exercises.category as any,
-          // eslint-disable-next-line @typescript-eslint/no-explicit-any
-          difficultyLevel: exercises.difficultyLevel as any,
-          videoUrl: exercises.videoUrl,
-          thumbnailUrl: exercises.thumbnailUrl,
-        },
-      })
-      .from(workoutExercises)
-      .leftJoin(exercises, eq(workoutExercises.exerciseId, exercises.id))
+    const rows = await withTranslations(
+      db
+        .select({
+          workoutId: workoutExercises.workoutId,
+          id: workoutExercises.id,
+          exerciseId: workoutExercises.exerciseId,
+          sortOrder: workoutExercises.sortOrder,
+          supersetGroup: workoutExercises.supersetGroup,
+          targetSets: workoutExercises.targetSets,
+          targetRepsMin: workoutExercises.targetRepsMin,
+          targetRepsMax: workoutExercises.targetRepsMax,
+          targetDurationSeconds: workoutExercises.targetDurationSeconds,
+          restSeconds: workoutExercises.restSeconds,
+          notes: workoutExercises.notes,
+          // Loadout provenance (spec-21 AC-3.3). This is the ONE projection behind
+          // GET /workouts/:id, the list response and createVariation's own 201
+          // body, so omitting these would make the reason write-only.
+          substitutedFromExerciseId: workoutExercises.substitutedFromExerciseId,
+          substitutionReason: workoutExercises.substitutionReason,
+          isUserOverride: workoutExercises.isUserOverride,
+          // PER-111 — see `setTargetsJson`.
+          setTargets: setTargetsJson,
+          exercise: {
+            id: exercises.id,
+            name: exerciseName(language),
+            // eslint-disable-next-line @typescript-eslint/no-explicit-any
+            category: exercises.category as any,
+            // eslint-disable-next-line @typescript-eslint/no-explicit-any
+            difficultyLevel: exercises.difficultyLevel as any,
+            videoUrl: exercises.videoUrl,
+            thumbnailUrl: exercises.thumbnailUrl,
+          },
+        })
+        .from(workoutExercises)
+        .leftJoin(exercises, eq(workoutExercises.exerciseId, exercises.id)),
+      language,
+    )
       .where(inArray(workoutExercises.workoutId, workoutIds))
       .orderBy(workoutExercises.workoutId, workoutExercises.sortOrder);
 

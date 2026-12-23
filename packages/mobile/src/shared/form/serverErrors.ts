@@ -1,3 +1,4 @@
+import { t } from "@persistence/i18n";
 import type { FieldValues, Path, UseFormSetError } from "react-hook-form";
 
 /**
@@ -61,7 +62,7 @@ export function serverFieldIssues(
       if (typeof v?.path !== "string") continue;
       out.push({
         path: dotted(v.path),
-        message: text(v.message, text(v.summary, "Check this.")),
+        message: text(v.message, text(v.summary, t("train:formError.check"))),
       });
     }
   }

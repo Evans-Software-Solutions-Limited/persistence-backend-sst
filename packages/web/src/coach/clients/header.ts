@@ -1,3 +1,5 @@
+import { currentLanguage, t } from "@persistence/i18n";
+import { displayLocale } from "@/lib/locale";
 import type { FormResponse } from "../api/types";
 
 /**
@@ -29,7 +31,13 @@ export function programmePhrase(label: string | null): string | null {
   if (!label) return null;
   const m = /^(.+) · Wk (\d+)(?: \/ (\d+))?$/.exec(label);
   if (!m) return label;
-  return m[3] ? `${m[1]} week ${m[2]} of ${m[3]}` : `${m[1]} week ${m[2]}`;
+  return m[3]
+    ? t("webCoach:clientPage.programmeWeekOf", {
+        name: m[1],
+        week: m[2],
+        weeks: m[3],
+      })
+    : t("webCoach:clientPage.programmeWeek", { name: m[1], week: m[2] });
 }
 
 /** "client since Aug"; a start in an earlier year adds it: "since Aug 2025". */
@@ -40,10 +48,15 @@ export function clientSince(
   if (!iso) return null;
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return null;
-  const month = MONTHS[d.getMonth()]!;
-  return d.getFullYear() === new Date(now).getFullYear()
-    ? `client since ${month}`
-    : `client since ${month} ${d.getFullYear()}`;
+  const month =
+    currentLanguage() === "en"
+      ? MONTHS[d.getMonth()]!
+      : d.toLocaleDateString(displayLocale(), { month: "short" });
+  const date =
+    d.getFullYear() === new Date(now).getFullYear()
+      ? month
+      : `${month} ${d.getFullYear()}`;
+  return t("webCoach:clientPage.since", { date });
 }
 
 export interface HeaderFacts {
@@ -60,11 +73,13 @@ export function headerMeta(
   now: number = Date.now(),
 ): string {
   return [
-    facts?.ageYears != null ? `Age ${facts.ageYears}` : null,
+    facts?.ageYears != null
+      ? t("webCoach:clientPage.age", { age: facts.ageYears })
+      : null,
     facts?.heightCm != null ? `${Math.round(facts.heightCm)} cm` : null,
     programmePhrase(programLabel),
     clientSince(facts?.clientSince, now),
-    active ? `active ${active} ago` : null,
+    active ? t("webCoach:clientPage.activeAgo", { time: active }) : null,
   ]
     .filter(Boolean)
     .join(" · ");

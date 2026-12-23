@@ -3,6 +3,7 @@
  * meal in plan mode. Presenters are probes; hooks are mocked at their
  * module boundary so each test drives the real container logic.
  */
+import { setCurrentLanguage } from "@persistence/i18n";
 import { act, render } from "@testing-library/react-native";
 import type {
   FuelToday,
@@ -711,6 +712,28 @@ describe("PlanEditContainer + builder (N34, N31)", () => {
     act(() => probe.amount!.onClose());
   });
 
+  it.each([
+    ["en", "de", "1.25", "1,25"],
+    ["de", "en", "1,25", "1.25"],
+  ] as const)(
+    "keeps an open amount when %s changes to %s (PER-246)",
+    async (from, to, before, after) => {
+      setCurrentLanguage(from);
+      try {
+        open();
+        act(() => probe.builder!.onItem("pm-b", "it-1"));
+        act(() => probe.amount!.onAmount(before));
+        act(() => setCurrentLanguage(to));
+        expect(probe.amount!.amount).toBe(after);
+        act(() => probe.amount!.onMeal("pm-l"));
+        await act(async () => probe.amount!.onSave());
+        expect(draft().meals[1].items[0].servings).toBe(1.25);
+      } finally {
+        act(() => setCurrentLanguage("en"));
+      }
+    },
+  );
+
   it("adds to a meal on its own page and copies a past day into a meal", async () => {
     open();
     act(() => probe.builder!.onAddToMeal("pm-l"));
@@ -1001,6 +1024,56 @@ describe("PlanAddFoodContainer (N30)", () => {
     });
     expect(mockBack).toHaveBeenCalled();
   });
+
+  it.each([
+    ["en", "de", "1.25", "1,25"],
+    ["de", "en", "1,25", "1.25"],
+  ] as const)(
+    "adds the same amount when %s changes to %s (PER-246)",
+    async (from, to, before, after) => {
+      setCurrentLanguage(from);
+      try {
+        start();
+        render(<PlanAddFoodContainer />);
+        act(() => probe.add!.onTab("recipes"));
+        act(() => probe.add!.onRow("r:r1"));
+        act(() => probe.amount!.onAmount(before));
+        act(() => setCurrentLanguage(to));
+        expect(probe.amount!.amount).toBe(after);
+        act(() => probe.amount!.onMeal("pm-l"));
+        await act(async () => probe.amount!.onSave());
+        expect(draft().meals[1].items[0].servings).toBe(1.25);
+      } finally {
+        act(() => setCurrentLanguage("en"));
+      }
+    },
+  );
+
+  it.each([
+    ["en", "de", "1,500"],
+    ["de", "en", "1.500"],
+  ] as const)(
+    "keeps a quick item's calories when %s changes to %s (PER-246)",
+    async (from, to, typed) => {
+      setCurrentLanguage(from);
+      try {
+        start();
+        render(<PlanAddFoodContainer />);
+        act(() => probe.add!.onQuickLog());
+        act(() => probe.quick!.onChange("kcal", typed));
+        act(() => probe.quick!.onChange("name", "1.500"));
+        act(() => setCurrentLanguage(to));
+        act(() => probe.quick!.onChange("protein", "40"));
+        await act(async () => probe.quick!.onAdd());
+        expect(draft().meals[0].items[1]).toMatchObject({
+          name: "1.500",
+          kcal: 1500,
+        });
+      } finally {
+        act(() => setCurrentLanguage("en"));
+      }
+    },
+  );
 
   it("Quick log adds a one-off item, never logs", async () => {
     start();

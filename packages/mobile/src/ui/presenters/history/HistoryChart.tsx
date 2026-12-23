@@ -31,6 +31,7 @@ import {
   type YDomain,
 } from "@/domain/services/historyChart";
 import { color } from "@/ui/theme/tokens";
+import { useT } from "@/ui/hooks/useT";
 
 export type HistoryBar = {
   from: number;
@@ -82,6 +83,7 @@ export const SCRUB_HOLD_MS = 250;
  * local UI state; the maths lives in `historyChart.ts`.
  */
 export function HistoryChart(p: HistoryChartProps) {
+  const t = useT();
   const [width, setWidth] = useState(320);
   const onLayout = (e: LayoutChangeEvent) => {
     const w = Math.round(e.nativeEvent.layout.width);
@@ -96,7 +98,7 @@ export function HistoryChart(p: HistoryChartProps) {
     width: Math.max(1, width - gutter - RIGHT),
     height: HISTORY_CHART_HEIGHT - TOP - X_AXIS,
   };
-  const x = (t: number) => scaleX(t, p.window.start, p.window.end, plot);
+  const x = (at: number) => scaleX(at, p.window.start, p.window.end, plot);
   const y = (v: number) => scaleY(v, p.domain, plot);
   const baseY = plot.top + plot.height;
 
@@ -176,8 +178,11 @@ export function HistoryChart(p: HistoryChartProps) {
         accessibilityActions={
           targets.length
             ? [
-                { name: "previous", label: "Previous reading" },
-                { name: "next", label: "Next reading" },
+                {
+                  name: "previous",
+                  label: t("train:history.previousReading"),
+                },
+                { name: "next", label: t("train:history.nextReading") },
               ]
             : undefined
         }
@@ -372,7 +377,9 @@ export function HistoryChart(p: HistoryChartProps) {
             color="$text3"
             testID="history-chart-goal-label"
           >
-            {`Goal ${axisLabel(p.goal, p.unit)}`}
+            {t("train:history.goalLine", {
+              value: axisLabel(p.goal, p.unit),
+            })}
           </Text>
         ) : null}
         {tip ? (

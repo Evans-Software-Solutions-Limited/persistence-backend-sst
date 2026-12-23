@@ -26,7 +26,13 @@ import { color } from "@/ui/theme/tokens";
 import type { ApiError } from "@/shared/errors";
 import type { PersonalRecord } from "@/domain/models/record";
 import { PRHistoryPresenter } from "@/ui/presenters/PRHistoryPresenter";
-import { weightInUnit, type WeightUnit } from "@/shared/utils";
+import {
+  fixedNumber,
+  referenceName,
+  weightInUnit,
+  type WeightUnit,
+} from "@/shared/utils";
+import { useT } from "@/ui/hooks/useT";
 
 /**
  * <ExerciseDetailPresenter> — full-screen exercise detail.
@@ -56,10 +62,6 @@ const DIFFICULTY_TONE: Record<ExerciseDifficulty, PillTone> = {
   advanced: "error",
   expert: "error",
 };
-
-function difficultyLabel(difficulty: ExerciseDifficulty): string {
-  return difficulty.charAt(0).toUpperCase() + difficulty.slice(1);
-}
 
 /** Drop the adapter's empty-string placeholders for ids it couldn't resolve
  * (partial reference-cache hydration) so we never render ghost pills. */
@@ -95,10 +97,11 @@ export function ExerciseDetailPresenter({
   weightUnit = "kg",
   personalRecords = [],
 }: ExerciseDetailProps) {
+  const t = useT();
   return (
     <ScreenShell
       template="pushed"
-      title="Exercise"
+      title={t("train:exercise.detail.title")}
       bottomInset
       onBack={onClose}
       action={
@@ -106,7 +109,7 @@ export function ExerciseDetailPresenter({
           <HeaderIconButton
             icon={IconEdit}
             onPress={onEdit}
-            label="Edit exercise"
+            label={t("train:exercise.detail.edit")}
             testID="exercise-detail-edit"
           />
         ) : null
@@ -123,7 +126,7 @@ export function ExerciseDetailPresenter({
         >
           <IconDumbbell size={24} color={color.$text3} />
           <Text fontFamily="$body" fontSize={13} color="$text3">
-            Loading exercise…
+            {t("train:exercise.detail.loading")}
           </Text>
         </View>
       ) : error && !exercise ? (
@@ -142,7 +145,7 @@ export function ExerciseDetailPresenter({
             fontSize={16}
             color="$text"
           >
-            Couldn’t load exercise
+            {t("train:exercise.detail.loadError")}
           </Text>
           <Text
             fontFamily="$body"
@@ -159,7 +162,7 @@ export function ExerciseDetailPresenter({
             onPress={onRetry}
             testID="exercise-detail-retry"
           >
-            Try again
+            {t("tryAgain")}
           </Btn>
         </View>
       ) : exercise ? (
@@ -183,7 +186,7 @@ export function ExerciseDetailPresenter({
           ) : null}
 
           {personalRecords.length > 0 ? (
-            <Section label="PERSONAL RECORDS">
+            <Section label={t("train:exercise.detail.records")}>
               <PRHistoryPresenter
                 prs={personalRecords}
                 weightUnit={weightUnit}
@@ -205,12 +208,12 @@ export function ExerciseDetailPresenter({
               {exercise.name}
             </Text>
             <Pill tone={DIFFICULTY_TONE[exercise.difficulty]} size="sm">
-              {difficultyLabel(exercise.difficulty)}
+              {t(`reference:difficulty.${exercise.difficulty}`)}
             </Pill>
           </View>
 
           {exercise.description ? (
-            <Section label="DESCRIPTION">
+            <Section label={t("train:exercise.detail.description")}>
               <Text
                 fontFamily="$body"
                 fontSize={14}
@@ -223,26 +226,32 @@ export function ExerciseDetailPresenter({
           ) : null}
 
           <MusclePills
-            label="PRIMARY MUSCLES"
-            labels={resolvedLabels(exercise.primaryMuscleGroupLabels)}
+            label={t("train:exercise.detail.primary")}
+            labels={resolvedLabels(exercise.primaryMuscleGroupLabels).map((l) =>
+              referenceName("muscleGroup", l),
+            )}
             tone="primary"
             testID="exercise-detail-primary"
           />
           <MusclePills
-            label="SECONDARY MUSCLES"
-            labels={resolvedLabels(exercise.secondaryMuscleGroupLabels)}
+            label={t("train:exercise.detail.secondary")}
+            labels={resolvedLabels(exercise.secondaryMuscleGroupLabels).map(
+              (l) => referenceName("muscleGroup", l),
+            )}
             tone="neutral"
             testID="exercise-detail-secondary"
           />
           <MusclePills
-            label="EQUIPMENT"
-            labels={resolvedLabels(exercise.equipmentLabels)}
+            label={t("train:exercise.detail.equipment")}
+            labels={resolvedLabels(exercise.equipmentLabels).map((l) =>
+              referenceName("equipment", l),
+            )}
             tone="gold"
             testID="exercise-detail-equipment"
           />
 
           {exercise.instructions ? (
-            <Section label="INSTRUCTIONS">
+            <Section label={t("train:exercise.detail.instructions")}>
               <Text
                 fontFamily="$body"
                 fontSize={14}
@@ -270,7 +279,7 @@ export function ExerciseDetailPresenter({
             fontSize={16}
             color="$text"
           >
-            Exercise not found
+            {t("train:exercise.detail.notFound")}
           </Text>
           <Text
             fontFamily="$body"
@@ -278,7 +287,7 @@ export function ExerciseDetailPresenter({
             color="$text3"
             textAlign="center"
           >
-            This exercise may have been removed or isn’t accessible.
+            {t("train:exercise.detail.notFoundBody")}
           </Text>
         </View>
       )}
@@ -293,6 +302,7 @@ function EstimatedOneRepMaxBanner({
   value: PerformanceEstimate;
   weightUnit: WeightUnit;
 }) {
+  const t = useT();
   const estimate = weightInUnit(value.estimateKg, weightUnit);
   const sourceWeight = weightInUnit(value.source.weightKg, weightUnit);
   return (
@@ -301,7 +311,12 @@ function EstimatedOneRepMaxBanner({
       radius={14}
       accent="primary"
       testID="exercise-estimated-1rm"
-      accessibilityLabel={`Estimated one rep max ${estimate.toFixed(1)} ${weightUnit}, from ${sourceWeight.toFixed(1)} ${weightUnit} for ${value.source.reps} reps`}
+      accessibilityLabel={t("train:exercise.detail.estimateLabel", {
+        count: value.source.reps,
+        estimate: fixedNumber(estimate, 1),
+        weight: fixedNumber(sourceWeight, 1),
+        unit: weightUnit,
+      })}
     >
       <View
         flexDirection="row"
@@ -317,15 +332,19 @@ function EstimatedOneRepMaxBanner({
             letterSpacing={1.5}
             color="$primary"
           >
-            ESTIMATED 1RM
+            {t("train:exercise.detail.estimate")}
           </Text>
           <Text fontFamily="$body" fontSize={12} color="$text3" marginTop={3}>
-            From {sourceWeight.toFixed(1)} {weightUnit} × {value.source.reps}
+            {t("train:exercise.detail.estimateFrom", {
+              weight: fixedNumber(sourceWeight, 1),
+              unit: weightUnit,
+              reps: value.source.reps,
+            })}
           </Text>
         </View>
         <View flexDirection="row" alignItems="baseline" gap={4}>
           <Text fontFamily="$mono" fontSize={24} fontWeight="700" color="$text">
-            {estimate.toFixed(1)}
+            {fixedNumber(estimate, 1)}
           </Text>
           <Text fontFamily="$mono" fontSize={12} color="$text3">
             {weightUnit}
@@ -351,6 +370,7 @@ function Demonstration({
   name: string;
   onOpenVideo: () => void;
 }) {
+  const t = useT();
   const { imageUrl, videoUrl } = media;
   if (!imageUrl && !videoUrl) {
     return (
@@ -368,7 +388,7 @@ function Demonstration({
       >
         <IconDumbbell size={16} color={color.$text3} />
         <Text fontFamily="$body" fontSize={13} color="$text3" flex={1}>
-          No demonstration for this exercise yet.
+          {t("train:exercise.detail.noDemo")}
         </Text>
       </View>
     );
@@ -380,7 +400,7 @@ function Demonstration({
       contentFit="cover"
       transition={200}
       cachePolicy="memory-disk"
-      accessibilityLabel={`${name} demonstration`}
+      accessibilityLabel={t("train:exercise.detail.demo", { name })}
       testID="exercise-detail-photo"
     />
   ) : null;
@@ -389,7 +409,7 @@ function Demonstration({
     <Pressable
       onPress={onOpenVideo}
       accessibilityRole="button"
-      accessibilityLabel={`Watch ${name} demonstration`}
+      accessibilityLabel={t("train:exercise.detail.watchNamed", { name })}
       testID="exercise-detail-video"
       style={({ pressed }) => ({ opacity: pressed ? 0.85 : 1 })}
     >
@@ -431,7 +451,7 @@ function Demonstration({
             color="$text2"
             marginTop={10}
           >
-            Watch demonstration
+            {t("train:exercise.detail.watch")}
           </Text>
         )}
       </View>

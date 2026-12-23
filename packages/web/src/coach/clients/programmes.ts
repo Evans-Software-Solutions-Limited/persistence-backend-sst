@@ -1,3 +1,5 @@
+import { t } from "@persistence/i18n";
+import { displayLocale } from "@/lib/locale";
 import type {
   CoachClientAssignment,
   ProgramAssignmentEntry,
@@ -43,8 +45,13 @@ export interface ClientProgramme {
   workouts: ClientProgrammeWorkout[];
 }
 
-const plural = (n: number, one: string, many: string) =>
-  `${n} ${n === 1 ? one : many}`;
+const weekText = ({ week, of }: { week: number; of: number | null }) =>
+  of === null
+    ? t("webCoach:clientProgrammes.week", { week })
+    : t("webCoach:clientProgrammes.weekOf", { week, weeks: of });
+
+const workoutCount = (count: number) =>
+  t("webCoach:clientProgrammes.workouts", { count });
 
 export function clientAssignment(
   detail: ProgramDetail,
@@ -68,19 +75,24 @@ export function programmeLine(
     of: detail.durationWeeks,
   };
   const parts = [
-    w.of === null ? `Week ${w.week}` : `Week ${w.week} of ${w.of}`,
-    `${detail.daysPerWeek} a week`,
+    weekText(w),
+    t("webCoach:clientProgrammes.perWeek", { count: detail.daysPerWeek }),
   ];
   if (sequence && a.next) {
     parts.push(
       a.next.of === null
-        ? `workout ${a.next.number}`
-        : `workout ${a.next.number} of ${a.next.of}`,
+        ? t("webCoach:clientProgrammes.workoutNumber", {
+            number: a.next.number,
+          })
+        : t("webCoach:clientProgrammes.workoutNumberOf", {
+            number: a.next.number,
+            total: a.next.of,
+          }),
     );
   } else if (sequence) {
-    parts.push("all workouts done");
+    parts.push(t("webCoach:clientProgrammes.allDone"));
   } else {
-    parts.push(plural(detail.workouts.length, "workout", "workouts"));
+    parts.push(workoutCount(detail.workouts.length));
   }
   return parts.join(" · ");
 }
@@ -140,21 +152,23 @@ export function singleWorkouts(
 
 /** "about 50 min" for a workout, or "". */
 export function minutesLine(minutes: number | null): string {
-  return minutes ? `about ${minutes} min` : "";
+  return minutes
+    ? t("webCoach:clientProgrammes.about", { count: minutes })
+    : "";
 }
 
 /** "Single workout · Any time"; an older dated one keeps its date. */
 export function singleWorkoutMeta(a: CoachClientAssignment): string {
-  if (!a.dueDate) return "Single workout · Any time";
+  if (!a.dueDate) return t("webCoach:clientProgrammes.singleAnyTime");
   const d = new Date(`${a.dueDate}T00:00:00Z`);
   const label = Number.isNaN(d.getTime())
     ? a.dueDate
-    : d.toLocaleDateString("en-GB", {
+    : d.toLocaleDateString(displayLocale("en-GB"), {
         day: "numeric",
         month: "short",
         timeZone: "UTC",
       });
-  return `Single workout · due ${label}`;
+  return t("webCoach:clientProgrammes.singleDue", { date: label });
 }
 
 /**
@@ -163,13 +177,12 @@ export function singleWorkoutMeta(a: CoachClientAssignment): string {
  * names the workout only.
  */
 export function overviewProgrammeLine(p: ClientProgramme): string {
-  const week =
-    p.week.of === null
-      ? `Week ${p.week.week}`
-      : `Week ${p.week.week} of ${p.week.of}`;
+  const week = weekText(p.week);
   if (!p.sequence) return week;
   const next = p.workouts.find((w) => w.state === "next");
-  return next ? `${week} · next ${next.name}` : `${week} · all workouts done`;
+  return next
+    ? t("webCoach:clientProgrammes.weekNextNamed", { week, name: next.name })
+    : t("webCoach:clientProgrammes.weekAllDone", { week });
 }
 
 /** How far through its weeks a programme is, 0–1; null with no set length. */
@@ -184,15 +197,14 @@ export function programmeProgress(p: ClientProgramme): number | null {
  * (product rule), so Next names the workout only.
  */
 export function collapsedProgrammeLine(p: ClientProgramme): string {
-  const parts = [
-    p.week.of === null
-      ? `Week ${p.week.week}`
-      : `Week ${p.week.week} of ${p.week.of}`,
-    plural(p.workouts.length, "workout", "workouts"),
-  ];
+  const parts = [weekText(p.week), workoutCount(p.workouts.length)];
   if (p.sequence) {
     const next = p.workouts.find((w) => w.state === "next");
-    parts.push(next ? `next: ${next.name}` : "all workouts done");
+    parts.push(
+      next
+        ? t("webCoach:clientProgrammes.nextNamed", { name: next.name })
+        : t("webCoach:clientProgrammes.allDone"),
+    );
   }
   return parts.join(" · ");
 }
@@ -210,9 +222,11 @@ export function programmeWorkoutLine(
 ): string {
   const parts: string[] = [];
   if (exerciseCount !== null)
-    parts.push(plural(exerciseCount, "exercise", "exercises"));
+    parts.push(
+      t("webCoach:clientProgrammes.exercises", { count: exerciseCount }),
+    );
   else if (minutes) parts.push(minutesLine(minutes));
-  if (state === "next") parts.push("Next");
-  else if (state === "done") parts.push("Done");
+  if (state === "next") parts.push(t("webCoach:clientProgrammes.next"));
+  else if (state === "done") parts.push(t("webCoach:say.done"));
   return parts.join(" · ");
 }

@@ -1,3 +1,4 @@
+import { t } from "@persistence/i18n";
 import {
   coachLabel,
   firstName,
@@ -25,7 +26,7 @@ export type WorkoutLibrary = {
 export function workoutLine(workout: Workout): string {
   const n = workout.exercises.length;
   const minutes = minutesLabel(workout.estimatedDurationMinutes);
-  return [`${n} ${n === 1 ? "exercise" : "exercises"}`, minutes]
+  return [t("train:count.exercises", { count: n }), minutes]
     .filter(Boolean)
     .join(" · ");
 }
@@ -59,7 +60,12 @@ export function workoutLibrary(input: {
       if (row.sequenceIndex === undefined || place.has(row.workoutId)) return;
       place.set(row.workoutId, {
         at: place.size,
-        detail: i === 0 ? `${plan.programmeName} · next` : plan.programmeName,
+        detail:
+          i === 0
+            ? t("train:workout.library.nextInProgramme", {
+                name: plan.programmeName,
+              })
+            : plan.programmeName,
       });
     });
   }
@@ -82,7 +88,9 @@ export function workoutLibrary(input: {
       })),
     assignedFrom:
       only && allTheirs && only.name.trim()
-        ? `from ${coachLabel(firstName(only.name))}`
+        ? t("train:workout.library.from", {
+            name: coachLabel(firstName(only.name)),
+          })
         : null,
     mine: [...input.mine, ...own].map((workout) => ({
       workout,

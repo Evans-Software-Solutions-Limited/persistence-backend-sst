@@ -135,13 +135,16 @@ export function unionShortlist(
 /**
  * The display slice of a candidate, shared by the preview's rows and the
  * substitute picker so the two surfaces cannot drift into different shapes.
+ * `names` are the reader's translated names by exercise id; ranking and the
+ * model only ever see the English.
  */
 export function toExerciseDisplay(
   candidate: AdaptationCandidate,
+  names: ReadonlyMap<string, string> = new Map(),
 ): NonNullable<AdaptedRow["exercise"]> {
   return {
     id: candidate.id,
-    name: candidate.name,
+    name: names.get(candidate.id) ?? candidate.name,
     category: candidate.category,
     difficultyLevel: candidate.difficultyLevel,
     thumbnailUrl: candidate.thumbnailUrl,
@@ -220,6 +223,8 @@ export function assembleAdaptedPlan(input: {
   candidateCount: number;
   candidatePoolTruncated: boolean;
   modelId: string | null;
+  /** Shown in the plan only; see `toExerciseDisplay`. */
+  names?: ReadonlyMap<string, string>;
 }): AdaptedPlan {
   const available = new Set(input.equipmentTypeIds);
   const offered = new Map<string, AdaptationCandidate>();
@@ -276,7 +281,7 @@ export function assembleAdaptedPlan(input: {
         exerciseId: row.source.id,
         substitutedFromExerciseId: null,
         reason: keptReason(),
-        exercise: toExerciseDisplay(row.source),
+        exercise: toExerciseDisplay(row.source, input.names),
       });
       continue;
     }
@@ -388,7 +393,7 @@ export function assembleAdaptedPlan(input: {
         note: selectedBy === "model" ? note : null,
         selectedBy,
       }),
-      exercise: toExerciseDisplay(chosen),
+      exercise: toExerciseDisplay(chosen, input.names),
     });
   }
 
