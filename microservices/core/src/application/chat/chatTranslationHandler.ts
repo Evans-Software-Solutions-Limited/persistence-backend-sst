@@ -1,0 +1,103 @@
+import Elysia from "elysia";
+import {
+  getAuthUser,
+  getUser,
+  requireAuth,
+} from "@persistence/api-utils/auth/supabaseAuth";
+import { rateLimitExceeded } from "../leads/rateLimit";
+import { getStreamClient } from "./chatChannels";
+import { safeTranslationFailure } from "./chatTranslationWorker";
+import { translateChatMessage } from "./translateChatMessage";
+
+/**
+ * "Try again" on a chat message (PER-246). Only the two people in the chat can
+ * ask, and the translation is always into the language of the person the
+ * message was sent to.
+ *
+ *   POST /chat/channels/:channelId/messages/:messageId/translation
+ *     → { data: { status, translation } }
+ *
+ * `status` is `translated`, `not_needed` or `too_long`. It is also saved on
+ * the Stream message, so the apps get it from there too.
+ *
+ * At most 30 asks a minute each, as every ask reads the message from Stream,
+ * whose limit is shared by everyone.
+ *
+ * Errors: 404 `message_not_found` (also for someone else's chat), 409
+ * `message_changed`, 429 `rate_limited` or
+ * `translation_limit_reached`, 502 `translation_failed`,
+ * 503 `translation_not_available`.
+ */
+export const TRY_AGAIN_PER_MINUTE = 30;
+
+const ERRORS = {
+  not_found: [404, "message_not_found", "We couldn't find that message."],
+  changed: [409, "message_changed", "That message has just been edited."],
+  limit_reached: [
+    429,
+    "translation_limit_reached",
+    "You've reached today's limit for translations. Try again tomorrow.",
+  ],
+  too_fast: [429, "rate_limited", "Too many tries. Wait a minute."],
+  unusable: [502, "translation_failed", "We couldn't translate that message."],
+  not_available: [
+    503,
+    "translation_not_available",
+    "Translation isn't available right now.",
+  ],
+} as const;
+
+export const chatTranslationRoutes = new Elysia()
+  .derive(async ({ headers }) => ({
+    user: await getAuthUser(headers.authorization),
+  }))
+  .onBeforeHandle(requireAuth)
+  .post(
+    "/chat/channels/:channelId/messages/:messageId/translation",
+    async (ctx) => {
+      const fail = (kind: keyof typeof ERRORS) => {
+        const [status, code, message] = ERRORS[kind];
+        ctx.set.status = status;
+        return { code, message };
+      };
+      const userId = getUser(ctx).sub;
+      if (
+        rateLimitExceeded(
+          `chat-translation:${userId}`,
+          TRY_AGAIN_PER_MINUTE,
+          60_000,
+        )
+      ) {
+        return fail("too_fast");
+      }
+      try {
+        const outcome = await translateChatMessage(
+          getStreamClient(),
+          ctx.params.messageId,
+          {
+            userId,
+            channelId: ctx.params.channelId,
+          },
+        );
+        switch (outcome.status) {
+          case "saved":
+          case "already":
+            return {
+              data: {
+                status: outcome.translation.status,
+                translation: outcome.translation,
+              },
+            };
+          case "not_needed":
+            return { data: { status: "not_needed", translation: null } };
+          default:
+            return fail(outcome.status);
+        }
+      } catch (err) {
+        console.error(
+          `[chat-translation] try again failed: ${safeTranslationFailure(err)}`,
+        );
+        return fail("unusable");
+      }
+    },
+  );

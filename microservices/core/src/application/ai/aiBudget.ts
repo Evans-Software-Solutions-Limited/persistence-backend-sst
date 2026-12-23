@@ -1,11 +1,14 @@
-import { and, count, desc, eq, gte, sum } from "drizzle-orm";
+import { and, count, desc, eq, gte, ne, sum } from "drizzle-orm";
 import {
   aiUsageLog,
   subscriptionTiers,
   userSubscriptions,
 } from "@persistence/db";
 import { getDb } from "@persistence/db/client";
-import { costPerUsageEndpoint } from "@persistence/subscription-catalog/ai-costs";
+import {
+  AI_COSTS,
+  costPerUsageEndpoint,
+} from "@persistence/subscription-catalog/ai-costs";
 import {
   classifySubscriptionStatus,
   parsePriceDecimal,
@@ -154,7 +157,11 @@ async function loadTierBudget(
   return rows.length === 0 ? undefined : rows[0].budget;
 }
 
-/** USD the user's AI calls have cost over the rolling window ending `now`. */
+/**
+ * USD the user's AI calls have cost over the rolling window ending `now`. Chat
+ * translation is left out (PER-246): it runs by itself and has its own daily
+ * limit, so writing to someone must not use up the AI features a person pays for.
+ */
 export async function spentInWindowUsd(
   userId: string,
   now: Date = new Date(),
@@ -170,7 +177,13 @@ export async function spentInWindowUsd(
       costUsd: sum(aiUsageLog.costUsd),
     })
     .from(aiUsageLog)
-    .where(and(eq(aiUsageLog.userId, userId), gte(aiUsageLog.createdAt, since)))
+    .where(
+      and(
+        eq(aiUsageLog.userId, userId),
+        gte(aiUsageLog.createdAt, since),
+        ne(aiUsageLog.endpoint, AI_COSTS.chat_translation.usageEndpoint),
+      ),
+    )
     .groupBy(aiUsageLog.endpoint);
   return priceUsage(rows);
 }
