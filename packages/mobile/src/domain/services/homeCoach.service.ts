@@ -66,14 +66,14 @@ export type HomeCoachSection = {
 /** The coach's programme on this phone, if any. */
 export type HomeCoachPlan = HomePlan & { trainerId: string };
 
-/** True when the athlete's programme was set by this coach. */
+/** True when a programme or workout was set by this coach. */
 export function isFromCoach(
-  programme: Pick<ActiveProgramme, "assignedById" | "assignedByName">,
+  work: Pick<ActiveProgramme, "assignedById" | "assignedByName">,
   coach: Pick<MyCoach, "trainerId" | "name">,
 ): boolean {
-  return programme.assignedById
-    ? programme.assignedById === coach.trainerId
-    : !!programme.assignedByName && programme.assignedByName === coach.name;
+  return work.assignedById
+    ? work.assignedById === coach.trainerId
+    : !!work.assignedByName && work.assignedByName === coach.name;
 }
 
 /**
@@ -93,16 +93,13 @@ export function homeWorkFromCoach(
   ) => (!!p.assignedById || nameIsTheirs) && isFromCoach(p, coach);
   const active = home?.activeProgramme ?? null;
   const programme = active && theirs(active) ? active : null;
-  // Rows carry no id for who set them, or for their programme; only a
-  // `sequence` programme names one of them, its Next. So a dated programme
-  // known by id can show here without its workouts, when the coach has no name
-  // or shares it. That's deliberate: showing someone else's work is worse, and
-  // the relationship read puts it right once online.
+  // A row says who set it. One from an older API or cache doesn't: then a
+  // `sequence` programme's Next goes with its programme, and the rest by name.
   const nextId = active?.nextAssignmentId ?? null;
   const rows = (home?.todaysTraining ?? []).filter((row) =>
-    nextId !== null && row.assignmentId === nextId
+    !row.assignedById && nextId !== null && row.assignmentId === nextId
       ? programme !== null
-      : theirs({ assignedByName: row.assignedByName }),
+      : theirs(row),
   );
   return { programme, rows };
 }
