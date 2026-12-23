@@ -1,0 +1,412 @@
+{
+  "batch": "030",
+  "notes": [
+    {
+      "en": "neck press",
+      "note": "\"Bankdrücken zum Hals\": \"Nackendrücken\" is the German name for the press behind the neck, a different exercise."
+    },
+    {
+      "en": "behind-the-neck press",
+      "note": "\"Nackendrücken\"."
+    },
+    {
+      "en": "leg-over floor press",
+      "note": "\"mit übergeschlagenem Bein\"; the English text never mentions the leg position."
+    },
+    {
+      "en": "extended range one-arm kettlebell floor press",
+      "note": "The English text doesn't say what extends the range; only the name shows it."
+    },
+    {
+      "en": "smith machine leg press",
+      "note": "The description has the feet on the bar, the instructions describe a platform. Translated as written."
+    },
+    {
+      "en": "dumbbell hollow-body floor press",
+      "note": "The instructions keep the feet on the floor, which isn't a hollow hold. Translated as written."
+    },
+    {
+      "en": "one arm floor press",
+      "note": "Done with a barbell; the name stays \"Bodendrücken einarmig\" beside the dumbbell and kettlebell versions."
+    },
+    {
+      "en": "single-leg press / single-leg leg press",
+      "note": "Same exercise in English; told apart by word order: \"Einbeinige Beinpresse\" / \"Beinpresse einbeinig\"."
+    },
+    {
+      "en": "pop squat",
+      "note": "Kept in English."
+    },
+    {
+      "en": "feet-high / narrow-stance leg press",
+      "note": "\"mit hoher / enger Fußstellung\"."
+    }
+  ],
+  "rows": [
+    {
+      "key": "Smith Machine Decline Press",
+      "name": "Drücken auf der Negativbank an der Multipresse",
+      "description": "Drücken auf der Negativbank an der Multipresse ist eine geführte Variante des Negativ-Bankdrückens für den unteren Teil der Brust. Die feste Bahn der Stange gibt zusätzliche Stabilität. So können sich Einsteiger auf die Drücktechnik und einen kontrollierten Bewegungsumfang konzentrieren und die Brust sicher mit mittleren bis hohen Wiederholungszahlen belasten.",
+      "instructions": "Stell die Bank an der Multipresse negativ ein und setz dich hin, die Füße stehen flach auf dem Boden. Fass die Stange mit mittlerer Griffweite und leg dich auf die Bank zurück, sodass die Schultern unter der Stange sind. Drück die Stange nach oben, bis die Arme ganz gestreckt sind. Senk sie dann zurück in die Ausgangsposition und spann die Brustmuskeln an. Behalte über den gesamten Bewegungsumfang die Kontrolle.",
+      "accessibility_modifications": null,
+      "source_hash": "a58e8bef8383de097f07748cd4626ea77704bf973d3e1f54da5ed5dcb40fbc01",
+      "second_pass": true
+    },
+    {
+      "key": "Total Fitness Close-Grip Dumbbell Press",
+      "name": "Total Fitness Enges Kurzhanteldrücken",
+      "description": "Enges Kurzhanteldrücken ist eine Variante des Kurzhantel-Bankdrückens. Du hältst die Kurzhanteln dabei näher zusammen, um den Trizeps zu betonen. Brust und Schultern arbeiten weiterhin mit. Du liegst auf einer Bank und drückst die Kurzhanteln mit engem Griff von Brusthöhe nach oben. Die Ellenbogen bleiben nah am Körper, damit der Trizeps stärker arbeitet.",
+      "instructions": "Leg dich auf eine Bank und halte die Kurzhanteln eng zusammen über der Brust. Die Hände sind nah beieinander und die Ellenbogen bleiben nah am Körper. Drück die Kurzhanteln nach oben, bis die Arme ganz gestreckt sind. Senk sie dann kontrolliert zurück in die Ausgangsposition. Halte den Rumpf angespannt und spann während der ganzen Bewegung bewusst den Trizeps an.",
+      "accessibility_modifications": null,
+      "source_hash": "9935005aa6d723902a1edc9a3924516bfeaf79bdf2a60c164b2208caf71187ed",
+      "second_pass": true
+    },
+    {
+      "key": "Seated Dumbbell Press",
+      "name": "Kurzhanteldrücken sitzend",
+      "description": "Kurzhanteldrücken im Sitzen ist eine Kraftübung für die Schultern. Du drückst die Kurzhanteln über den Kopf und baust so Muskeln und Kraft in den Schultern auf. Der Trizeps hilft dabei mit.",
+      "instructions": "Setz dich auf eine Flachbank und stell die Füße fest auf den Boden. Halte in jeder Hand eine Kurzhantel auf Schulterhöhe, die Handflächen zeigen nach vorn. Drück die Kurzhanteln gerade nach oben über den Kopf, bis die Arme ganz gestreckt sind. Senk die Kurzhanteln zurück in die Ausgangsposition und kontrollier die Bewegung, um Verletzungen zu vermeiden.",
+      "accessibility_modifications": null,
+      "source_hash": "6bad7085c176e6880f3b46b82be86e910ed73307017db78125d5a1a118b9598e",
+      "second_pass": true
+    },
+    {
+      "key": "Floor Press",
+      "name": "Bodendrücken",
+      "description": "Bodendrücken ist eine Drückübung mit der Langhantel, bei der du auf dem Boden liegst. Der Bewegungsumfang ist kleiner als beim klassischen Bankdrücken. Das betont den Trizeps und die Kraft in der Streckung und begrenzt die Belastung der Schultern.",
+      "instructions": "Leg dich auf den Boden, die Knie sind gebeugt und die Füße stehen flach auf. Fass die Langhantel etwas weiter als schulterbreit. Senk die Langhantel zur Brust. Drück sie dann nach oben, bis die Arme ganz gestreckt sind, und spann oben den Trizeps an. Kontrollier die Langhantel während der ganzen Bewegung und vermeide ein Hohlkreuz.",
+      "accessibility_modifications": null,
+      "source_hash": "2761edcac5a1b748dc3f1699fb4f04773f786ec7c83b8e5cfa18cb2750007f4a",
+      "second_pass": true
+    },
+    {
+      "key": "Kettlebell Alternating Floor Press",
+      "name": "Bodendrücken mit Kettlebells im Wechsel",
+      "description": "Eine Drückübung in Rückenlage auf dem Boden. Du drückst die Kettlebells im Wechsel nach oben und trainierst Brust, Trizeps und Schultern. Der kleinere Bewegungsumfang betont die Kraft in der Streckung und die Stabilität der Schultern.",
+      "instructions": "Leg dich auf den Rücken, die Knie sind gebeugt und die Füße stehen flach auf dem Boden. Halte in jeder Hand eine Kettlebell. Die Arme sind gebeugt und die Kettlebells über der Brust. Drück eine Kettlebell nach oben, bis der Arm gestreckt ist. Senk sie dann wieder und wiederhole die Bewegung mit der anderen Kettlebell. Wechsle nach jedem Drücken den Arm. Halte während der ganzen Übung den Rumpf angespannt und die Schultern stabil.",
+      "accessibility_modifications": null,
+      "source_hash": "a872e2685f611cfa9ab0d4bf2c2ee49c38b4dbaf29ad4d810b705cc3c5adb685",
+      "second_pass": true
+    },
+    {
+      "key": "One Arm Floor Press",
+      "name": "Bodendrücken einarmig",
+      "description": "Einarmiges Drücken mit der Langhantel, bei dem du auf dem Boden liegst. Die Übung trainiert Trizeps und Brust. Der Bewegungsumfang der Schulter ist begrenzt, das sorgt für mehr Stabilität und Sicherheit.",
+      "instructions": "Leg dich auf den Boden, die Knie sind gebeugt und die Füße stehen flach auf. Halte eine Langhantel mit einer Hand und gestrecktem Arm über der Brust. Senk die Langhantel zur Brust, der Ellenbogen bleibt dabei nah am Körper. Drück sie dann wieder nach oben in die Ausgangsposition. Wechsle den Arm, um die Übung auf beiden Seiten zu machen.",
+      "accessibility_modifications": null,
+      "source_hash": "cb899305b2557913210e4dfd8550a5f79338a5ee13e126d925fc0be14afd54a6",
+      "second_pass": true
+    },
+    {
+      "key": "Dumbbell Hollow-Body Floor Press",
+      "name": "Bodendrücken im Hollow Hold mit Kurzhanteln",
+      "description": "Diese Übung verbindet Bodendrücken mit Kurzhanteln und den Hollow Hold. Sie baut Druckkraft im Oberkörper auf und fordert zugleich Stabilität und Kontrolle im Rumpf.",
+      "instructions": "Leg dich auf den Rücken, die Knie sind gebeugt und die Füße stehen flach auf dem Boden. Halte in jeder Hand eine Kurzhantel über der Brust, die Arme sind gestreckt und die Handflächen zeigen nach vorn. Spann den Rumpf an und drück die Kurzhanteln nach oben, bis die Arme ganz gestreckt sind. Senk sie dann zurück in die Ausgangsposition. Drück den unteren Rücken während der ganzen Übung in den Boden.",
+      "accessibility_modifications": null,
+      "source_hash": "75bcb7f115d3e7d9c1b4cc9a1da0c5b5db50a3d25dbb2289fde2bd1e15642818",
+      "second_pass": true
+    },
+    {
+      "key": "Dumbbell Floor Press",
+      "name": "Bodendrücken mit Kurzhanteln",
+      "description": "Bodendrücken mit Kurzhanteln ist eine Mehrgelenksübung, bei der du auf dem Boden liegst, meist mit gebeugten Knien oder flach liegenden Beinen. Der Bewegungsumfang ist kleiner als beim normalen Kurzhantel-Bankdrücken. Das betont Brust und Trizeps und belastet die Schultern oft weniger.",
+      "instructions": "Leg dich auf den Boden, die Knie sind gebeugt und die Füße stehen flach auf. Halte die Kurzhanteln mit gestreckten Armen über der Brust. Beug die Ellenbogen und senk die Kurzhanteln seitlich neben die Brust. Drück sie dann nach oben in die Ausgangsposition. Halte den Rumpf angespannt und kontrollier die Bewegung während der ganzen Übung.",
+      "accessibility_modifications": null,
+      "source_hash": "ac6c6ba4f57362b61bf23919474355c99f6036cc5cbc0c37a1c7d56fb61072f2",
+      "second_pass": true
+    },
+    {
+      "key": "Single-arm Dumbbell Floor Press",
+      "name": "Bodendrücken einarmig mit Kurzhantel",
+      "description": "Einarmiges Bodendrücken mit Kurzhantel ist eine Mehrgelenksübung, bei der du auf dem Boden liegst. Der Bewegungsumfang ist kleiner als beim Bankdrücken, und die Übung betont Brust, Trizeps und Schultern. Weil du nur mit einem Arm drückst, muss der Rumpf mehr stabilisieren. Außerdem hilft das, Kraftunterschiede zwischen den Seiten auszugleichen.",
+      "instructions": "Leg dich auf den Boden, die Knie sind gebeugt und die Füße stehen flach auf. Halte eine Kurzhantel in einer Hand und streck den Arm nach oben. Der andere Arm liegt zur Unterstützung neben dem Körper. Beug den Ellenbogen und senk die Kurzhantel zur Brust. Drück sie dann wieder nach oben in die Ausgangsposition. Wechsle bei jeder Wiederholung den Arm, damit die Belastung ausgewogen bleibt und du beide Seiten gleichmäßig trainierst.",
+      "accessibility_modifications": null,
+      "source_hash": "9eb5e22665b12fadb7120218e08fee60765dd53871209f17a0832cdc109b992b",
+      "second_pass": true
+    },
+    {
+      "key": "One-Arm Kettlebell Floor Press",
+      "name": "Bodendrücken einarmig mit Kettlebell",
+      "description": "Leg dich mit dem Rücken auf den Boden und halte eine Kettlebell in einer Hand. Der Ellenbogen ist gebeugt, der Winkel zum Oberkörper beträgt etwa 45 Grad. Spann den Rumpf an und drück die Kettlebell gerade nach oben, bis der Arm ganz gestreckt ist. Die Schulter bleibt dabei stabil am Boden. Senk die Kettlebell kontrolliert, bis der Oberarm leicht den Boden berührt. Mach so die gewünschten Wiederholungen und wechsle dann die Seite.",
+      "instructions": "Leg dich mit dem Rücken auf den Boden, halte eine Kettlebell in einer Hand und beug den Ellenbogen. Drück die Kettlebell gerade nach oben, bis der Arm ganz gestreckt ist, und halte die Schulter dabei stabil. Senk die Kettlebell kontrolliert, bis der Oberarm leicht den Boden berührt. Mach die gewünschten Wiederholungen und wechsle dann die Seite.",
+      "accessibility_modifications": null,
+      "source_hash": "c0b3840357eacd148595a7f00fc7cca4e6ef6bf9fee07e1f75127f5158ae45fc",
+      "second_pass": true
+    },
+    {
+      "key": "Extended Range One-Arm Kettlebell Floor Press",
+      "name": "Bodendrücken einarmig mit Kettlebell (mehr Bewegungsumfang)",
+      "description": "Leg dich mit dem Rücken auf den Boden und halte eine Kettlebell in einer Hand, der Arm ist über der Brust gestreckt. Senk die Kettlebell kontrolliert, bis der Oberarm leicht den Boden berührt. Drück sie dann wieder nach oben, bis der Arm ganz gestreckt ist. Halte dabei den Rumpf angespannt und die Schulter stabil. Mach alle Wiederholungen auf einer Seite und wechsle dann den Arm.",
+      "instructions": "Leg dich mit dem Rücken auf den Boden und halte eine Kettlebell in einer Hand, der Arm ist über der Brust gestreckt. Senk die Kettlebell in einer kontrollierten Bewegung, bis der Oberarm leicht den Boden berührt. Drück die Kettlebell wieder nach oben, bis der Arm ganz gestreckt ist, und halte dabei den Rumpf angespannt und die Schulter stabil. Mach alle Wiederholungen auf einer Seite und wechsle dann den Arm.",
+      "accessibility_modifications": null,
+      "source_hash": "a0bc0664c6d0d3579d5431eb8ee7bebadd59a11703653ea1f01c59be4d5df352",
+      "second_pass": true
+    },
+    {
+      "key": "Leg-Over Floor Press",
+      "name": "Bodendrücken mit übergeschlagenem Bein",
+      "description": "Leg dich mit dem Rücken auf den Boden und halte eine Kettlebell in einer Hand. Die Knie sind gebeugt und die Füße stehen auf dem Boden. Drück die Kettlebell gerade nach oben über die Brust. Das Handgelenk bleibt dabei neutral und der Ellenbogen unter dem Gewicht. Senk die Kettlebell, bis der Oberarm leicht den Boden berührt, und drück sie dann wieder nach oben. Halte durchgehend den Rumpf angespannt und die Schultern stabil.",
+      "instructions": "Leg dich mit dem Rücken auf den Boden, die Knie sind gebeugt und die Füße stehen auf dem Boden. Halte eine Kettlebell in einer Hand. Drück die Kettlebell gerade nach oben über die Brust. Das Handgelenk bleibt dabei neutral und der Ellenbogen unter dem Gewicht. Senk die Kettlebell, bis der Oberarm leicht den Boden berührt. Halte den Rumpf angespannt und die Schultern stabil, während du die Kettlebell wieder nach oben in die Ausgangsposition drückst.",
+      "accessibility_modifications": null,
+      "source_hash": "4d99e8b68a6d2ca9eca160d857322fa8a85fd5e59aaf91c2192411aea049a5b2",
+      "second_pass": true
+    },
+    {
+      "key": "JM Press",
+      "name": "JM Press",
+      "description": "Die JM Press ist eine Mischung aus engem Bankdrücken und Trizepsstrecken. Du liegst auf einer Bank und senkst die Stange mit eng geführten Ellenbogen in Richtung obere Brust oder Hals. Dann drückst du sie wieder nach oben. Die Übung betont den Trizeps und beansprucht die Schultern möglichst wenig.",
+      "instructions": "Leg dich auf eine Flachbank und stell die Füße fest auf den Boden. Fass die Stange im engen Griff, die Hände sind etwa 6–8 Zoll voneinander entfernt. Senk die Stange mit eng geführten Ellenbogen in Richtung obere Brust. Drück sie dann wieder nach oben in die Ausgangsposition, streck die Arme und arbeite dabei vor allem aus dem Trizeps. Senk und heb die Stange kontrolliert und vermeide ruckartige Bewegungen.",
+      "accessibility_modifications": null,
+      "source_hash": "6f9dbcee223b7e1d5b65b40a1563ce597cf9e682980c0965263498820aa51090",
+      "second_pass": true
+    },
+    {
+      "key": "Alternating Kettlebell Press",
+      "name": "Kettlebell-Drücken im Wechsel",
+      "description": "Drück immer eine Kettlebell über den Kopf, während die andere auf Schulterhöhe bleibt. Die Seiten wechseln sich ab. So baust du Kraft und Stabilität in den Schultern auf.",
+      "instructions": "Halte in jeder Hand eine Kettlebell auf Schulterhöhe. Drück eine Kettlebell gerade nach oben über die Schulter, bis der Arm ganz gestreckt ist. Senk die Kettlebell zurück in die Ausgangsposition und drück sofort die andere Kettlebell über den Kopf. Wechsle bei jeder Wiederholung die Seite. Halte während der ganzen Übung den Rumpf angespannt und die Bewegung kontrolliert.",
+      "accessibility_modifications": null,
+      "source_hash": "e0eabf8d81cddb1140251da9fcfa349c4ddd02d418c76d2b1442809fb23b5a5f",
+      "second_pass": true
+    },
+    {
+      "key": "Single-arm Landmine Press",
+      "name": "Landmine-Drücken einarmig",
+      "description": "Einarmiges Landmine-Drücken ist eine Drückübung im schrägen Winkel, bei der ein Ende der Langhantel am Boden verankert ist. Du drückst die Stange entlang ihrer bogenförmigen Bahn. Das trainiert vor allem die Schultern, aber auch die obere Brust und den Rumpf, der den Körper stabilisiert. Meist macht man die Übung mit mittleren bis höheren Wiederholungszahlen, um Kraft und Muskeln in den Schultern aufzubauen.",
+      "instructions": "Stell dich schulterbreit mit dem Gesicht zur Landmine hin. Halte das Ende der Langhantel mit einer Hand, der Arm ist in einem Winkel von 45 Grad zum Körper. Drück die Stange von dir weg, streck den Arm und spann die Schulter an. Senk die Stange dann kontrolliert zurück in die Ausgangsposition. Wechsle bei jeder Wiederholung den Arm, um im Gleichgewicht zu bleiben und den Rumpf zu fordern.",
+      "accessibility_modifications": null,
+      "source_hash": "e0fca45ccdb26637c8dae85cbb98d990fc5207206313fa8e81c2e6ce404d8fa8",
+      "second_pass": true
+    },
+    {
+      "key": "Single-arm banded landmine press",
+      "name": "Landmine-Drücken einarmig mit Band",
+      "description": "Einarmiges Landmine-Drücken mit Band ist eine Drückübung für den Oberkörper. Die Langhantel steckt dabei in einer Landmine und ein Widerstandsband sorgt für zusätzliche Spannung. Die Übung trainiert vor allem die Schultern, aber auch Trizeps, obere Brust und den Rumpf, der den Körper stabilisiert. Meist macht man die Übung mit mittleren Wiederholungszahlen, um Kraft und Muskeln in den Schultern aufzubauen.",
+      "instructions": "Stell dich mit dem Gesicht zur Landmine hin, die Langhantel ist auf Schulterhöhe. Halte die Langhantel mit einer Hand und spann den Rumpf an, um stabil zu bleiben. Drück die Langhantel vom Körper weg, bis der Arm ganz gestreckt ist. Führ sie dann kontrolliert zurück in die Ausgangsposition. Wiederhole die Übung auf der anderen Seite, damit du beide Seiten ausgeglichen trainierst.",
+      "accessibility_modifications": null,
+      "source_hash": "1bdc2b84dcd090656b0f5f949c1d1afc99713d3403c7fe36a3a094a211ed6cbe",
+      "second_pass": true
+    },
+    {
+      "key": "Robertson Half-Kneeling Landmine Press",
+      "name": "Robertson Landmine-Drücken halbkniend",
+      "description": "Einarmiges Drücken an der Landmine im halben Kniestand. Die Übung baut Kraft in Schultern und oberem Rücken auf. Gleichzeitig fordert sie die Stabilität im Rumpf und die Kontrolle gegen Rotation.",
+      "instructions": "Beginn im halben Kniestand, ein Knie ist auf dem Boden. Halte den Griff der Landmine mit einer Hand, der Arm ist auf Schulterhöhe. Drück den Griff vom Körper weg, bis der Arm ganz gestreckt ist. Führ ihn dann kontrolliert zurück in die Ausgangsposition. Wechsle den Arm, um beide Seiten gleichmäßig zu trainieren.",
+      "accessibility_modifications": null,
+      "source_hash": "cf286240e2dad3c7e7ff9a24532fe54a8ddcf7ba9da7311a1033e84efa126c55",
+      "second_pass": true
+    },
+    {
+      "key": "Leg Press",
+      "name": "Beinpresse",
+      "description": "Die Beinpresse ist eine Maschinenübung im Sitzen für den Unterkörper. Sie trainiert vor allem den Quadrizeps, aber auch Gesäß und Beinbeuger. Häufig dient sie als Zusatzübung, um Kraft und Muskeln für Kniebeugen und Kreuzheben aufzubauen, oder als zentrale Mehrgelenksübung für die Beine. Meist macht man die Übung mit mittleren bis hohen Wiederholungszahlen. Sie erlaubt schwere Gewichte, ohne die Wirbelsäule direkt zu belasten.",
+      "instructions": "Setz dich in die Beinpresse und stell die Füße schulterbreit auf die Plattform. Drück die Plattform von dir weg und streck die Beine. Senk sie dann zurück in die Ausgangsposition. Während der ganzen Bewegung bleibt der Rücken am Polster und die Knie bleiben in einer Linie mit den Zehen. Führ das Gewicht langsam und kontrolliert zurück in die Ausgangsposition.",
+      "accessibility_modifications": null,
+      "source_hash": "29c0e34983b2960c6f1b1a2a72184b0bbcf0d0891ea7616ba78dc4a50ad3c1b5",
+      "second_pass": true
+    },
+    {
+      "key": "30 Legs Feet-High Leg Press",
+      "name": "30 Legs Beinpresse mit hoher Fußstellung",
+      "description": "Stell die Füße an der Beinpresse weit oben auf die Plattform. Das betont Gesäß und Beinbeuger. Der Quadrizeps arbeitet weiterhin mit. Kontrollier das Gewicht über den vollen Bewegungsumfang, ohne die Knie ganz durchzudrücken.",
+      "instructions": "Setz dich in die Beinpresse und stell die Füße weit oben auf die Plattform. Drück die Plattform von dir weg und streck die Beine, ohne die Knie durchzudrücken. Senk die Plattform zurück in die Ausgangsposition und kontrollier das Gewicht über den gesamten Bewegungsumfang. Halte den Rumpf angespannt und spann bewusst Gesäß und Beinbeuger an.",
+      "accessibility_modifications": null,
+      "source_hash": "40eaca7552237a62960e5d849d906fe33e8e7c914b36ca31170a2f5ee351ce0f",
+      "second_pass": true
+    },
+    {
+      "key": "Single-Leg Leg Press",
+      "name": "Beinpresse einbeinig",
+      "description": "Die einbeinige Beinpresse ist eine Kraftübung an der Maschine für den Unterkörper. Du trainierst jeweils ein Bein und betonst den Quadrizeps. Auch Gesäß und Beinbeuger arbeiten mit. Häufig dient die Übung als Ergänzung zu Kniebeugen oder Kreuzheben oder als Hauptübung für den Unterkörper, meist mit mittleren bis hohen Wiederholungszahlen.",
+      "instructions": "Setz dich in die Beinpresse und stell einen Fuß auf die Plattform. Drück die Plattform von dir weg und streck das Bein, das Knie bleibt dabei in einer Linie mit den Zehen. Senk die Plattform zurück in die Ausgangsposition und kontrollier die Bewegung über den gesamten Bewegungsumfang. Wiederhole die Übung mit dem anderen Bein und wechsle bei jeder Wiederholung das Bein.",
+      "accessibility_modifications": null,
+      "source_hash": "76e55e9f03683f4370b1ef47277c30da6afe5837b945795d3714a3c0d499ae4b",
+      "second_pass": true
+    },
+    {
+      "key": "30 Legs Leg Press",
+      "name": "30 Legs Beinpresse",
+      "description": "Eine Variante der Beinpresse für Kraft und Muskelaufbau im Quadrizeps, die auch Gesäß und Beinbeuger trainiert. Du drückst eine beladene Plattform mit den Füßen vom Körper weg und führst sie dann kontrolliert zurück in die Ausgangsposition.",
+      "instructions": "Setz dich in die Beinpresse und stell die Füße schulterbreit auf die Plattform. Drück die Plattform mit den Füßen von dir weg und streck die Beine. Senk die Plattform langsam zurück in die Ausgangsposition und behalte während der ganzen Bewegung die Kontrolle. Halte die Knie in einer Linie mit den Zehen, damit deine Technik sauber bleibt.",
+      "accessibility_modifications": null,
+      "source_hash": "88f21a5ed6d95b4f5c7fc9868e32ddcbe95b0be88af8629c8239e794f662fd78",
+      "second_pass": true
+    },
+    {
+      "key": "Smith Machine Leg Press",
+      "name": "Beinpresse an der Multipresse",
+      "description": "Die Beinpresse an der Multipresse ist eine Kraftübung für den Unterkörper, die eine klassische Beinpresse nachahmt. Der Rücken liegt auf einer Bank oder auf dem Boden und die Füße sind an der Stange. Du drückst das Gewicht weg, indem du Knie und Hüfte streckst. Das trainiert vor allem den Quadrizeps, aber auch Gesäß und Beinbeuger. Meist macht man die Übung mit mittleren bis hohen Wiederholungszahlen, zum Beispiel 8–12 oder mehr pro Satz. Im Beintraining kann sie die normale Beinpresse ersetzen.",
+      "instructions": "Setz dich auf die Bank an der Multipresse, der Rücken liegt am Polster an. Stell die Füße schulterbreit auf die Plattform, die Zehen zeigen nach oben. Drück die Plattform von dir weg, indem du Knie und Hüfte streckst. Geh dann langsam zurück in die Ausgangsposition. Halte den Rumpf angespannt und kontrollier die Bewegung während der ganzen Übung.",
+      "accessibility_modifications": null,
+      "source_hash": "7c5c1e49bb6308341a7f466b8f8a788d907156ae736e84dd66529111da77b6d6",
+      "second_pass": true
+    },
+    {
+      "key": "Pop Squat on Leg Press",
+      "name": "Pop Squat an der Beinpresse",
+      "description": "Eine mittelschwere Kraftübung für den Unterkörper an der Beinpresse. Du drückst explosiv wie bei einer Kniebeuge. Das trainiert vor allem den Quadrizeps, aber auch Gesäß und Beinbeuger.",
+      "instructions": "Setz dich in die Beinpresse und stell die Füße auf die Plattform. Drück die Plattform von dir weg, bis die Beine gestreckt sind. Senk sie dann langsam in die Position einer Kniebeuge. Drück die Plattform explosiv wieder nach oben in die Ausgangsposition, bis die Beine ganz gestreckt sind. Kontrollier die ganze Bewegung, damit deine Technik sauber bleibt.",
+      "accessibility_modifications": null,
+      "source_hash": "be915e8b15ce25efa24fb93a57c0a7e4ff85ccac8aa54b7ac6aefca38d31463e",
+      "second_pass": true,
+      "exceptions": {
+        "name": {
+          "term": "Pop Squat is the name German gyms use for this explosive squat; Kniebeuge would hide it"
+        }
+      }
+    },
+    {
+      "key": "Seated Leg Press",
+      "name": "Beinpresse sitzend",
+      "description": "Die Beinpresse im Sitzen ist eine Kraftübung an der Maschine für den Unterkörper. Sie trainiert vor allem den Quadrizeps, aber auch Gesäß und Beinbeuger.",
+      "instructions": "Setz dich in die Beinpresse und stell die Füße schulterbreit auf die Plattform. Drück die Plattform von dir weg, indem du die Beine streckst. Die Knie bleiben dabei in einer Linie mit den Zehen. Senk die Plattform langsam zurück in die Ausgangsposition und kontrollier die Bewegung während der ganzen Übung. Halte den Rücken am Polster und spann den Rumpf an, damit deine Technik sauber bleibt.",
+      "accessibility_modifications": null,
+      "source_hash": "10d72864e6467dddd0f114c4a3199e07cf188cefb4479c991980ba4b1a23216e",
+      "second_pass": true
+    },
+    {
+      "key": "Single-Leg Press",
+      "name": "Einbeinige Beinpresse",
+      "description": "Die einbeinige Beinpresse ist eine Maschinenübung für den Unterkörper, bei der du jeweils ein Bein trainierst. Sie betont den Quadrizeps. Auch Gesäß und Beinbeuger arbeiten mit. Die Übung erlaubt schwere Gewichte und belastet die Wirbelsäule weniger als Kniebeugen.",
+      "instructions": "Setz dich in die einbeinige Beinpresse, der Rücken liegt am Polster an. Stell einen Fuß auf die Plattform, die Zehen zeigen nach oben. Drück die Plattform von dir weg, bis das Bein gestreckt ist. Senk die Plattform zurück in die Ausgangsposition und kontrollier die ganze Bewegung. Wiederhole die Übung mit dem anderen Bein und wechsle bei jeder Wiederholung das Bein.",
+      "accessibility_modifications": null,
+      "source_hash": "915e8bdc37fc911c757ccb9eda23136f37b0a6faeb4d1f7d7e266e3b90805d60",
+      "second_pass": true
+    },
+    {
+      "key": "Narrow-stance Leg Press",
+      "name": "Beinpresse mit enger Fußstellung",
+      "description": "Eine Maschinenübung für den Unterkörper, bei der die Füße eng zusammen auf der Plattform stehen. Das betont den Quadrizeps, vor allem seinen äußeren Teil, und die Hüfte. Häufig dient die Übung als Ergänzung zu Kniebeugen oder als Hauptübung für den Muskelaufbau der Beine, meist mit mittleren bis hohen Wiederholungszahlen.",
+      "instructions": "Setz dich in die Beinpresse und stell die Füße eng zusammen auf die Plattform. Die Füße stehen in der Mitte, die Zehen zeigen gerade nach vorn oder leicht nach außen. Drück die Plattform von dir weg und streck die Beine. Geh dann langsam zurück in die Ausgangsposition. Halte während der ganzen Bewegung den Rücken am Polster und den Rumpf angespannt.",
+      "accessibility_modifications": null,
+      "source_hash": "be6bec15a950ea67776fbf14912b7fa032ccea69dc5dfcce36e54e171b1f516e",
+      "second_pass": true
+    },
+    {
+      "key": "Military Press",
+      "name": "Military Press",
+      "description": "Die Military Press ist eine Mehrgelenksübung, bei der du die Langhantel über den Kopf drückst. Sie trainiert vor allem die Schultern und baut dort Muskeln und Kraft auf. Du stehst und drückst die Langhantel von der oberen Brust bis zur vollständigen Streckung über den Kopf. Im Ganzkörper- oder Oberkörpertraining eignet sich die Übung mit schweren Gewichten für die Kraft oder mit mittleren Wiederholungszahlen für den Muskelaufbau.",
+      "instructions": "Stell dich schulterbreit hin und halte die Langhantel auf Schulterhöhe. Drück die Langhantel gerade nach oben über den Kopf, bis die Arme ganz gestreckt sind. Senk die Langhantel zurück in die Ausgangsposition und behalte während der ganzen Bewegung die Kontrolle. Halte während der ganzen Übung den Rumpf angespannt und den Rücken gerade.",
+      "accessibility_modifications": null,
+      "source_hash": "ce30eb46068804e1d89fc102d9525f81714a48ac8844edab3d6f61eacfcb07b3",
+      "second_pass": true
+    },
+    {
+      "key": "Dumbbell Military Press",
+      "name": "Military Press mit Kurzhanteln",
+      "description": "Drück die Kurzhanteln im Sitzen oder Stehen von Schulterhöhe über den Kopf. Der Rumpf bleibt dabei angespannt und die Handgelenke bleiben über den Ellenbogen. So trainierst du gezielt die Schultern.",
+      "instructions": "Setz oder stell dich hin und halte die Kurzhanteln auf Schulterhöhe. Halte den Rumpf angespannt und die Handgelenke über den Ellenbogen. Drück die Kurzhanteln gerade nach oben über den Kopf, bis die Arme ganz gestreckt sind. Senk die Kurzhanteln zurück in die Ausgangsposition und kontrollier die ganze Bewegung.",
+      "accessibility_modifications": null,
+      "source_hash": "10d6c1a201d3c3aed10067296e97e8b58ad2b5b7ee4a0d5120b3aa2e4b17fbec",
+      "second_pass": true
+    },
+    {
+      "key": "Two-Arm Kettlebell Military Press",
+      "name": "Military Press beidarmig mit Kettlebells",
+      "description": "Stell dich aufrecht hin und halte in jeder Hand eine Kettlebell auf Schulterhöhe. Die Handflächen zeigen nach vorn und der Rumpf ist angespannt. Drück beide Kettlebells über den Kopf, bis die Arme ganz gestreckt sind, ohne im unteren Rücken ins Hohlkreuz zu gehen. Senk sie dann kontrolliert zurück auf Schulterhöhe und wiederhole die Übung.",
+      "instructions": "Stell dich aufrecht hin und halte in jeder Hand eine Kettlebell auf Schulterhöhe. Die Handflächen zeigen nach vorn und der Rumpf ist angespannt. Drück beide Kettlebells gerade nach oben über den Kopf, bis die Arme ganz gestreckt sind. Geh beim Drücken im unteren Rücken nicht ins Hohlkreuz. Senk die Kettlebells kontrolliert zurück auf Schulterhöhe und wiederhole die Übung.",
+      "accessibility_modifications": null,
+      "source_hash": "c80a0fd46e86b8c68285b2698eca7054218c9e167c9374796b6b85ffecbcb9f9",
+      "second_pass": true
+    },
+    {
+      "key": "Machine Shoulder (Military) Press",
+      "name": "Schulterdrücken (Military Press) an der Maschine",
+      "description": "Schulterdrücken an der Maschine ist eine Kraftübung für den Oberkörper. Du drückst das Gewicht auf einer geführten Bahn über den Kopf und trainierst vor allem die Schultermuskeln.",
+      "instructions": "Setz dich an die Maschine, die Füße stehen auf dem Boden, und fass die Griffe auf Schulterhöhe. Drück das Gewicht gerade nach oben über den Kopf, bis die Arme ganz gestreckt sind. Senk das Gewicht zurück in die Ausgangsposition und kontrollier die ganze Bewegung. Halte während der Übung den Rumpf angespannt und vermeide ein Hohlkreuz.",
+      "accessibility_modifications": null,
+      "source_hash": "2745acdaa5726852336f7c8803399dc7736876d020cb8ce35e523ce9d9573720",
+      "second_pass": true
+    },
+    {
+      "key": "Neck Press",
+      "name": "Bankdrücken zum Hals",
+      "description": "Leg dich auf eine Flachbank und halte eine Langhantel mit weitem Griff. Senk die Stange kontrolliert in Richtung Halsansatz. Die Ellenbogen zeigen dabei nach außen und die Schulterblätter bleiben zusammengezogen. Drück die Stange dann wieder nach oben, bis die Arme gestreckt sind. Achte auf ein leichtes Gewicht und eine gleichmäßige, kontrollierte Bewegung, um die Brust zu trainieren und die Schultern möglichst wenig zu belasten.",
+      "instructions": "Leg dich auf eine Flachbank und halte eine Langhantel mit weitem Griff. Senk die Stange kontrolliert in Richtung Halsansatz. Die Ellenbogen zeigen dabei nach außen und die Schulterblätter bleiben zusammengezogen. Drück die Stange mit leichtem Gewicht und einer gleichmäßigen Bewegung wieder nach oben, bis die Arme gestreckt sind. Achte auf eine kontrollierte Bewegung, um die Brust zu trainieren und die Schultern möglichst wenig zu belasten.",
+      "accessibility_modifications": null,
+      "source_hash": "0f27e2e12bde7a86c6e219de63c94ef571b5e84aa286d6d3a0a03a6f8a5a2ede",
+      "second_pass": true
+    },
+    {
+      "key": "Smith Machine Behind-the-Neck Press",
+      "name": "Nackendrücken an der Multipresse",
+      "description": "Nackendrücken an der Multipresse ist eine Drückübung für die Schultern mit geführter Stange. Die feste Bahn der Multipresse gibt mehr Stabilität als eine freie Langhantel. So kannst du dich darauf konzentrieren, die Stange mit den Schultermuskeln nach oben zu drücken. Im Sitzen oder Stehen senkst du die Stange hinter dem Kopf bis etwa auf Ohrhöhe und drückst sie dann über den Kopf. Meist macht man die Übung im Schulter- oder Oberkörpertraining mit mittleren bis hohen Wiederholungszahlen, zum Beispiel 8–12 pro Satz. Das Ziel sind Muskelaufbau und Kraftausdauer in den Schultern und im oberen Rücken.",
+      "instructions": "Setz oder stell dich in die Multipresse, die Stange ist auf Schulterhöhe. Senk die Stange hinter dem Kopf bis etwa auf Ohrhöhe. Halte dabei den Rumpf angespannt und den Rücken gerade. Drück die Stange nach oben, bis die Arme ganz gestreckt sind. Führ sie dann kontrolliert zurück in die Ausgangsposition. Beweg dich langsam und bewusst, damit deine Technik sauber bleibt.",
+      "accessibility_modifications": null,
+      "source_hash": "43b001c1c0310348dfcc2a622a8435d646ca598c175ab04770e836d852eae9c5",
+      "second_pass": true
+    },
+    {
+      "key": "Holman Seated Killer Abs Overhead Press",
+      "name": "Holman Killer-Bauchtraining sitzend mit Überkopfdrücken",
+      "description": "Eine Variante des Überkopfdrückens im Sitzen, die den Rumpf betont. Der Oberkörper bleibt aufrecht und angespannt, während du das Gewicht über den Kopf drückst. Das trainiert den Bauch zusammen mit den Schultern und dem Oberkörper.",
+      "instructions": "Setz dich auf eine Bank und stell die Füße fest auf den Boden. Halte ein Gewicht oder eine Langhantel auf Schulterhöhe, die Handflächen zeigen nach vorn. Drück das Gewicht gerade nach oben über den Kopf und halte dabei den Oberkörper aufrecht und den Rumpf angespannt. Senk das Gewicht zurück in die Ausgangsposition und kontrollier die ganze Bewegung.",
+      "accessibility_modifications": null,
+      "source_hash": "badb9beddc5f35050f4201cc60ab0b5a0139ce97c86a5fe910760198e3ad15ff",
+      "second_pass": true
+    },
+    {
+      "key": "Holman Boat with Feet Push-Out and Overhead Press",
+      "name": "Holman Bootshaltung mit Beinstrecken und Überkopfdrücken",
+      "description": "Setz dich auf den Boden und halte eine Kurzhantel auf Brusthöhe. Lehn dich leicht zurück und heb die Füße vom Boden ab in die Bootshaltung. Drück die Kurzhantel über den Kopf und schieb gleichzeitig die Füße nach vorn, um die Beine zu strecken. Der Rumpf bleibt dabei angespannt und die Brust angehoben. Führ die Kurzhantel zurück auf Brusthöhe und zieh die Füße wieder heran. Halte während der ganzen Bewegung das Gleichgewicht und die Kontrolle.",
+      "instructions": "Setz dich mit einer Kurzhantel auf Brusthöhe auf den Boden und lehn dich leicht zurück. Heb die Füße vom Boden ab in die Bootshaltung und spann den Rumpf an. Drück die Kurzhantel über den Kopf und schieb dabei die Füße nach vorn, um die Beine zu strecken. Die Brust bleibt angehoben. Geh zurück in die Ausgangsposition: Senk die Kurzhantel und zieh die Füße wieder heran. Halte dabei das Gleichgewicht und die Kontrolle.",
+      "accessibility_modifications": null,
+      "source_hash": "769d7b9a7f1197ba00024b82406a2ce9bf62e809262bd3f04c6d7fa66115d3e7",
+      "second_pass": true
+    },
+    {
+      "key": "Holman Heavy Left Arm Overhead Press",
+      "name": "Holman Schweres Überkopfdrücken links",
+      "description": "Einarmiges Überkopfdrücken mit Kurzhantel, ausgeführt mit dem linken Arm. Die Übung baut einseitig Kraft und Stabilität in der Schulter auf. Drück die Kurzhantel von Schulterhöhe über den Kopf, bis der Arm ganz gestreckt ist. Halte dabei den Rumpf angespannt und den Oberkörper aufrecht.",
+      "instructions": "Stell dich schulterbreit hin. Halte eine Kurzhantel in der linken Hand auf Schulterhöhe, die Handfläche zeigt nach vorn. Drück die Kurzhantel gerade nach oben über den Kopf, bis der Arm ganz gestreckt ist. Halte dabei den Rumpf angespannt und den Oberkörper aufrecht. Senk die Kurzhantel zurück in die Ausgangsposition und kontrollier die ganze Bewegung.",
+      "accessibility_modifications": null,
+      "source_hash": "c5181ee228cebb8a34d99967147b9e1d04643bb9a19399f160058f6f85859749",
+      "second_pass": true
+    },
+    {
+      "key": "Holman Squat to Left-Arm Overhead Press",
+      "name": "Holman Kniebeuge zum Überkopfdrücken links",
+      "description": "Mach eine Kniebeuge und halte dabei eine Kurzhantel in der linken Hand auf Schulterhöhe. Drück dich über die Fersen nach oben und drück die Kurzhantel beim Aufstehen über den Kopf. Beine, Rumpf und Schulter arbeiten in einer fließenden Bewegung zusammen.",
+      "instructions": "Halte eine Kurzhantel in der linken Hand auf Schulterhöhe. Mach eine Kniebeuge, der Rücken bleibt dabei gerade und die Knie bleiben hinter den Zehen. Drück dich über die Fersen nach oben in den Stand und drück die Kurzhantel dabei mit dem linken Arm über den Kopf. Halte den Rumpf angespannt und kontrollier die Bewegung während der ganzen Übung.",
+      "accessibility_modifications": null,
+      "source_hash": "5527f3e791381e0cb410888b5e58e7915d02eb54924158a863bbb36beafb64f5",
+      "second_pass": true
+    },
+    {
+      "key": "Holman Heavy Right Arm Overhead Press",
+      "name": "Holman Schweres Überkopfdrücken rechts",
+      "description": "Einarmiges Überkopfdrücken mit Kurzhantel, ausgeführt mit dem rechten Arm. Die Übung baut Kraft und Stabilität in der Schulter auf. Drück die Kurzhantel von Schulterhöhe über den Kopf, bis der Arm ganz gestreckt ist. Halte dabei den Rumpf angespannt und den Oberkörper aufrecht.",
+      "instructions": "Stell dich schulterbreit hin. Halte eine Kurzhantel mit der rechten Hand auf Schulterhöhe, die Handfläche zeigt nach vorn. Drück die Kurzhantel gerade nach oben über den Kopf, bis der Arm ganz gestreckt ist. Halte dabei den Rumpf angespannt und den Oberkörper aufrecht. Senk die Kurzhantel zurück in die Ausgangsposition und kontrollier die ganze Bewegung.",
+      "accessibility_modifications": null,
+      "source_hash": "6b3b15cf57f6a62ea94927d90ec6886eee07411706a6f6179f2ed96d3ea4a6c7",
+      "second_pass": true
+    },
+    {
+      "key": "Holman Squat to Right-Arm Overhead Press",
+      "name": "Holman Kniebeuge zum Überkopfdrücken rechts",
+      "description": "Mach eine Kniebeuge und halte dabei eine Kurzhantel in der rechten Hand auf Schulterhöhe. Drück dich über die Fersen nach oben in den Stand und drück die Kurzhantel über den Kopf. Senk das Gewicht zurück auf Schulterhöhe, während du in die nächste Kniebeuge gehst. Halte durchgehend den Rumpf fest angespannt und den Oberkörper aufrecht.",
+      "instructions": "Halte eine Kurzhantel in der rechten Hand auf Schulterhöhe. Mach eine Kniebeuge und halte dabei den Rumpf fest angespannt und den Oberkörper aufrecht. Drück dich über die Fersen nach oben in den Stand und drück die Kurzhantel dabei mit dem rechten Arm über den Kopf. Senk das Gewicht zurück auf Schulterhöhe, während du in die nächste Kniebeuge gehst.",
+      "accessibility_modifications": null,
+      "source_hash": "68c5cfb8775417e3215e34e6fa61ac9a76f51ec9de907a1f2f0024cafa1f62f3",
+      "second_pass": true
+    },
+    {
+      "key": "MetaBurn Dumbbell Overhead Press",
+      "name": "MetaBurn Überkopfdrücken mit Kurzhanteln",
+      "description": "Drück die Kurzhanteln im Stehen oder Sitzen von Schulterhöhe über den Kopf. Der Rumpf bleibt dabei angespannt und die Handgelenke bleiben über den Ellenbogen. So trainierst du gezielt die Schultern.",
+      "instructions": "Stell oder setz dich hin, die Füße sind schulterbreit auseinander. Halte die Kurzhanteln auf Schulterhöhe, die Handgelenke sind über den Ellenbogen. Drück die Kurzhanteln gerade nach oben über den Kopf. Halte dabei den Rumpf angespannt und die ganze Bewegung kontrolliert. Senk die Kurzhanteln zurück in die Ausgangsposition und spann die Schultern am obersten Punkt der Bewegung an.",
+      "accessibility_modifications": null,
+      "source_hash": "fc04a6ae45293cb60276942d88b2e0330226b6e29b3253a2480b664ebeeecb24",
+      "second_pass": true
+    },
+    {
+      "key": "Holman Left Arm Heavy Overhead Press",
+      "name": "Holman Schweres Überkopfdrücken mit dem linken Arm",
+      "description": "Einarmiges Überkopfdrücken mit Kurzhantel, ausgeführt mit dem linken Arm. Die Übung baut Kraft und Stabilität in der Schulter auf. Drück die Kurzhantel von Schulterhöhe über den Kopf, bis der Arm ganz gestreckt ist. Halte dabei den Rumpf angespannt und den Oberkörper aufrecht.",
+      "instructions": "Stell dich schulterbreit hin. Halte eine Kurzhantel in der linken Hand auf Schulterhöhe. Drück die Kurzhantel gerade nach oben über den Kopf, bis der Arm ganz gestreckt ist, und halte den Rumpf dabei angespannt. Senk die Kurzhantel zurück in die Ausgangsposition und kontrollier die ganze Bewegung.",
+      "accessibility_modifications": null,
+      "source_hash": "5a14d1698609dae022df9ac4339426b3283c0178e2722a31100da4049ed85714",
+      "second_pass": true
+    }
+  ]
+}
