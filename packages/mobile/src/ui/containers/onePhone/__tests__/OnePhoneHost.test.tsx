@@ -18,7 +18,7 @@ import { ONE_PHONE_RETRY_MS } from "@/ui/hooks/useOnePhoneSession";
 import { useOnePhoneWaitingStore } from "@/state/one-phone-waiting";
 import { usePartnerRequests } from "@/state/partner-requests";
 import { PARTNER_REQUEST_POLL_MS } from "@/ui/hooks/usePartnerRequestOffer";
-import { useTrainSegment } from "@/ui/hooks/useTrainSegment";
+import { useActiveWorkout } from "@/state/active-workout";
 import {
   at,
   fakeApi,
@@ -41,11 +41,23 @@ const mockListeners = new Set<(info?: { type: string | null }) => void>();
 const mockNet = new Set<(online: boolean) => void>();
 let mockOnline = true;
 let mockActive: { id: string } | null = null;
+const mockActiveReads = jest.fn();
+const pointer = {
+  sessionId: "local-1",
+  workoutId: null,
+  name: "Push",
+  startedAt: "2026-12-23T10:00:00Z",
+};
 const mockAdapters = {
   auth: {
     getSession: async () => ({ ok: true, value: { userId: mockUser } }),
   },
-  storage: { getActiveSession: () => mockActive },
+  storage: {
+    getActiveSession: (id: string) => {
+      mockActiveReads(id);
+      return mockActive;
+    },
+  },
   netInfo: {
     isConnected: async () => mockOnline,
     subscribe: (l: (online: boolean) => void) => {
@@ -136,6 +148,7 @@ beforeEach(async () => {
   useOnePhoneSessionStore.getState().reset();
   mockOnline = true;
   mockActive = null;
+  useActiveWorkout.setState({ active: null, expanded: false });
   mockUser = ME;
   mockSegments = ["(app)", "together", "partners"];
   mockSocial.requests.mockReset().mockResolvedValue(page([request()]));
@@ -294,12 +307,47 @@ it("survives an unreadable list of requests already shown", async () => {
   expect(visible(await mount())).toBe(true);
 });
 
-it("waits for a Together screen before it opens", async () => {
-  mockSegments = ["(app)", "(tabs)", "train"];
-  useTrainSegment.getState().setSegment("Workouts");
+it.each([
+  ["(tabs)", "home"],
+  ["(tabs)", "train"],
+  ["profile", "edit"],
+  ["together", "partners"],
+  ["session", "summary"],
+])("opens on any screen outside a workout: %s/%s", async (...screen) => {
+  mockSegments = ["(app)", ...screen];
+  expect(visible(await mount())).toBe(true);
+});
+
+it.each([["session"], ["session", "rate"], ["session", "together-review"]])(
+  "never opens while logging, rating or reviewing: %s %s",
+  async (...screen) => {
+    // A coach's or past workout may keep no session of its own.
+    mockSegments = ["(app)", ...screen];
+    expect(visible(await mount())).toBe(false);
+  },
+);
+
+it("waits for a minimised workout to end, then opens without a change of screen", async () => {
+  mockActive = { id: "local-1" };
   const r = await mount();
   expect(visible(r)).toBe(false);
-  await act(async () => useTrainSegment.getState().setSegment("Together"));
+  await showQr(true);
+  await tick();
+  expect(visible(r)).toBe(false);
+  expect(mockActiveReads).toHaveBeenLastCalledWith(ME);
+  mockActive = null;
+  await act(async () => useActiveWorkout.getState().end());
+  expect(visible(r)).toBe(true);
+});
+
+it("hides when a workout starts under it, and that isn't Not now", async () => {
+  const r = await mount();
+  expect(visible(r)).toBe(true);
+  mockActive = { id: "local-1" };
+  await act(async () => useActiveWorkout.getState().start(pointer));
+  expect(visible(r)).toBe(false);
+  mockActive = null;
+  await act(async () => useActiveWorkout.getState().end());
   expect(visible(r)).toBe(true);
 });
 
@@ -408,10 +456,10 @@ describe("how the request sheet closes", () => {
     r.rerender(<OnePhoneHost />);
     await tick(0);
   };
-  const leave = (r: View) => go(r, "(app)", "(tabs)", "home");
+  const leave = (r: View) => go(r, "(app)", "session");
   const comeBack = (r: View) => go(r, "(app)", "together", "partners");
 
-  it("leaving the Together screens isn't Not now: it's offered again on return", async () => {
+  it("opening a workout isn't Not now: it's offered again afterwards", async () => {
     const r = await mount();
     await leave(r);
     await tick(SHEET_SLIDE_MS * 2);

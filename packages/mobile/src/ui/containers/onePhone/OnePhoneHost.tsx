@@ -1,37 +1,37 @@
 import { useCallback, useEffect, useRef } from "react";
 import { useSegments } from "expo-router";
+import { useActiveWorkout } from "@/state/active-workout";
 import { useAdapters } from "@/ui/hooks/useAdapters";
 import { useAppForeground } from "@/ui/hooks/useAppForeground";
 import { useAuth } from "@/ui/hooks/useAuth";
 import { useOnePhoneSender } from "@/ui/hooks/useOnePhoneSession";
 import { usePartnerRequestOffer } from "@/ui/hooks/usePartnerRequestOffer";
 import { useRefreshOnePhoneWaiting } from "@/ui/hooks/useOnePhoneWaiting";
-import { useTrainSegment } from "@/ui/hooks/useTrainSegment";
 import { PartnerRequestSheet } from "@/ui/presenters/onePhone/PartnerRequestSheet";
 
 /**
- * Where a partner request may open its sheet: on the Together screens, or on
- * "any" screen. Open with Brad; this is the only thing to change.
+ * A workout is open (minimised too), or being logged, rated or reviewed. The
+ * summary comes after it. Read on each render, so it follows every start, end
+ * and change of screen.
  */
-export const PARTNER_REQUEST_SCREENS: "together" | "any" = "together";
-
-/** On a Together route, or the Train tab with Together showing. */
-function useOnTogetherScreen(): boolean {
+function useDuringWorkout(userId: string): boolean {
+  const { storage } = useAdapters();
   const segments = useSegments() as readonly string[];
-  const together = useTrainSegment((s) => s.segment === "Together");
+  // The whole store: ending a workout it never heard of must still re-render.
+  useActiveWorkout();
   return (
-    segments[1] === "together" ||
-    (segments[1] === "(tabs)" && segments[2] === "train" && together)
+    (segments[1] === "session" && segments[2] !== "summary") ||
+    storage.getActiveSession(userId) != null
   );
 }
 
+/** On any screen, but never during a workout (Brad, 23 Dec 2026). */
 function PartnerRequests({ userId }: { userId: string }) {
   const { offer, busy, failed, accept, dismiss, check } =
     usePartnerRequestOffer(userId);
-  const here = useOnTogetherScreen();
-  const show = PARTNER_REQUEST_SCREENS === "any" || here;
-  // Back on a Together screen, a request hidden by leaving is offered again,
-  // unless it was answered or withdrawn meanwhile.
+  const show = !useDuringWorkout(userId);
+  // After the workout, a request it hid is offered again, unless it was
+  // answered or withdrawn meanwhile.
   const shown = useRef(show);
   useEffect(() => {
     if (show && !shown.current) void check();

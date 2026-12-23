@@ -20,7 +20,7 @@ export function PartnerRequestSheet(p: {
   const last = useRef(p.offer);
   if (p.offer) last.current = p.offer;
   const person = last.current;
-  // Leaving the Together screens hides it too: that isn't "Not now".
+  // A workout starting hides it too: that isn't "Not now".
   const dismissed = useSheetDismiss(!!p.offer, p.onNotNow);
   return (
     <BottomSheet
