@@ -143,25 +143,56 @@ describe("resolveIngredientFood", () => {
   });
 });
 
-it("names the new food in its owner's language (PER-246)", async () => {
-  const estimate = vi.fn(async () => ({
-    name: "Rote Linsen",
-    kcal: 350,
-    proteinG: 24,
-    carbsG: 60,
-    fatG: 1,
-    confidence: 0.9,
-  }));
-  const create = vi.fn(async (_userId: string, food: { name: string }) => food);
-  const foodRepo = { create } as never;
-  await resolveIngredientFood("red lentils", "u", {
-    foodRepo,
-    estimate,
-    language: "de",
-  });
-  expect(estimate).toHaveBeenCalledWith(
-    { name: "red lentils", language: "de" },
-    { client: undefined },
+describe("the new food's name (PER-246)", () => {
+  /** Finds foods as `GET /foods` does: by part of the name. */
+  const library = () => {
+    const names: string[] = [];
+    return {
+      search: (typed: string) =>
+        names.filter((n) => n.toLowerCase().includes(typed.toLowerCase())),
+      create: vi.fn(async (_userId: string, food: { name: string }) => {
+        names.push(food.name);
+        return food;
+      }),
+    };
+  };
+  const answering = (name: string) =>
+    vi.fn(async () => ({
+      name,
+      kcal: 165,
+      proteinG: 31,
+      carbsG: 0,
+      fatG: 4,
+      confidence: 0.9,
+    }));
+
+  it.each([
+    ["chicken breast", "Hähnchenbrust"],
+    ["Hähnchenbrust", "chicken breast"],
+  ])(
+    "a German reader's next search for %s finds it, whatever the model called it",
+    async (typed, answered) => {
+      const foods = library();
+      const estimate = answering(answered);
+      await resolveIngredientFood(typed, "u", {
+        foodRepo: foods as never,
+        estimate,
+        language: "de",
+      });
+      expect(foods.search(typed)).toEqual([typed]);
+      expect(estimate).toHaveBeenCalledWith(
+        { name: typed },
+        { client: undefined },
+      );
+    },
   );
-  expect(create.mock.calls[0][1].name).toBe("Rote Linsen");
+
+  it("an English reader's food is still named as the model answers", async () => {
+    const foods = library();
+    await resolveIngredientFood("chiken breast", "u", {
+      foodRepo: foods as never,
+      estimate: answering("chicken breast"),
+    });
+    expect(foods.search("breast")).toEqual(["chicken breast"]);
+  });
 });

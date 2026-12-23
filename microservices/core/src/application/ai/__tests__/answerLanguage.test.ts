@@ -31,15 +31,14 @@ const recorded = JSON.parse(
   ),
 ) as Record<string, unknown>;
 
-/** Numbers only, or copied word for word from the web page. */
-const NEVER_TRANSLATED = ["recipeMacros", "recipeImport"];
+/** Numbers only, or words kept as the person or the web page wrote them. */
+const NEVER_TRANSLATED = ["foodMacros", "recipeMacros", "recipeImport"];
 
 /** The words each answer puts in front of a person. */
 const READ_BY_A_PERSON: Record<string, string[]> = {
   photoEstimate: ["`name`", "`unit`", "`notes`"],
   textEstimate: ["`name`", "`unit`", "`notes`"],
   recipePhoto: ["`notes`"],
-  foodMacros: ["`name`"],
   equipmentScan: ["`label`", "`notes`"],
   loadoutRemap: ["`reason`"],
   mealSuggestion: ["`name`", "`reason`"],

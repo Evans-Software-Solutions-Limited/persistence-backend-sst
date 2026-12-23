@@ -240,7 +240,7 @@ export async function extractRecipeFromPhoto(
 }
 
 export async function estimateFoodMacros(
-  input: { name: string; language?: Language },
+  input: { name: string },
   deps: { client?: MinimalBedrockClient } = {},
 ): Promise<EstimatedFoodMacros> {
   const client = deps.client ?? getDefaultClient();
@@ -248,7 +248,7 @@ export async function estimateFoodMacros(
   const content: ContentBlockParam[] = [
     {
       type: "text",
-      text: `${answerIn(input.language, FOOD_MACROS_INSTRUCTIONS, "`name`")}\n\nFood name: "${input.name}"`,
+      text: `${FOOD_MACROS_INSTRUCTIONS}\n\nFood name: "${input.name}"`,
     },
   ];
 

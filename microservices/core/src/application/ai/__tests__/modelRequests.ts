@@ -105,7 +105,7 @@ export const MODEL_CALLS: Record<
   textEstimate: (r, d) =>
     estimateFromText({ description: "two eggs on toast", ...r }, d),
   recipePhoto: (r, d) => extractRecipeFromPhoto({ ...IMAGE, ...r }, d),
-  foodMacros: (r, d) => estimateFoodMacros({ name: "lentils", ...r }, d),
+  foodMacros: (_r, d) => estimateFoodMacros({ name: "lentils" }, d),
   recipeMacros: (_r, d) =>
     estimateRecipeMacros(
       { name: "Dal", ingredients: ["200 g lentils"], servings: 4 },

@@ -264,7 +264,7 @@ describe("nutritionAiResolveIngredientHandler", () => {
     );
   });
 
-  it("asks for the answer in the reader's own language (PER-246)", async () => {
+  it("passes on the reader's own language (PER-246)", async () => {
     reader.language.mockResolvedValueOnce("de");
     const { nutritionAiResolveIngredientHandler } =
       await import("../nutritionAiResolveIngredientHandler");
