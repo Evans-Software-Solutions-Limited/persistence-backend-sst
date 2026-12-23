@@ -7,11 +7,9 @@ import { TogetherAthleteAvatar } from "../TogetherAthleteAvatar";
 import { TogetherBtn } from "../TogetherBtn";
 import { TogetherEyebrow } from "../TogetherEyebrow";
 import { GhostBtn, Lead, Notice } from "./onePhoneKit";
-import { useT } from "@/ui/hooks/useT";
 
 /** Canvas P0: someone just scanned my QR. */
 export function PartnerRequestSheet(p: PartnerRequestSheetState) {
-  const t = useT();
   // Keeps its words while the sheet slides away.
   const last = useRef(p.offer);
   if (p.offer) last.current = p.offer;
@@ -35,9 +33,7 @@ export function PartnerRequestSheet(p: PartnerRequestSheetState) {
               size={52}
             />
             <View flex={1} gap={2}>
-              {person.justNow && (
-                <TogetherEyebrow>{t("coach:partner.now")}</TogetherEyebrow>
-              )}
+              {person.justNow && <TogetherEyebrow>Just now</TogetherEyebrow>}
               <Text
                 fontFamily="$display"
                 fontWeight="600"
@@ -46,18 +42,25 @@ export function PartnerRequestSheet(p: PartnerRequestSheetState) {
                 color="$text"
                 accessibilityRole="header"
               >
-                {t("coach:partner.wants", { name: person.name })}
+                {`${person.name} wants to be your training partner`}
               </Text>
             </View>
           </View>
-          <Lead>{t("coach:partner.body")}</Lead>
-          {p.failed && <Notice>{t("coach:partner.failed")}</Notice>}
+          <Lead>
+            Training partners can invite you to sessions and log workouts with
+            you on one phone. You choose what you share.
+          </Lead>
+          {p.failed && (
+            <Notice>
+              Could not accept. Check your connection and try again.
+            </Notice>
+          )}
           <View gap={6}>
             <TogetherBtn onPress={p.onAccept} disabled={p.busy}>
-              {t("coach:requests.accept")}
+              Accept
             </TogetherBtn>
             <GhostBtn onPress={p.onNotNow} disabled={p.busy}>
-              {t("coach:join.notNow")}
+              Not now
             </GhostBtn>
           </View>
         </View>

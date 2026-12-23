@@ -1334,16 +1334,6 @@
     "none": "Keine offenen Anfragen",
     "noneBody": "Wenn dich ein Coach zum Verbinden einlädt, erscheint die Anfrage hier."
   },
-  "together": {
-    "qrOnly": "{{mode}} · nur Personen mit diesem QR-Code",
-    "partners": "{{mode}} · Trainingspartner treten direkt bei",
-    "invite": "Leute einladen",
-    "qr": "QR-Code der Einheit",
-    "code": "Code der Einheit {{code}}",
-    "waiting_one": "{{count}} Person wartet darauf, dass du sie hereinlässt",
-    "waiting_other": "{{count}} Personen warten darauf, dass du sie hereinlässt",
-    "share": "Code teilen"
-  },
   "bodyTab": {
     "measure": "Messwert",
     "now": "Jetzt",
@@ -1534,11 +1524,5 @@
     "notes": "Private Notizen, optional",
     "notesHint": "Notiz, die nur du siehst",
     "next": "Weiter: einrichten"
-  },
-  "partner": {
-    "now": "Gerade eben",
-    "wants": "{{name}} möchte mit dir trainieren",
-    "body": "Trainingspartner können dich zu Einheiten einladen und auf einem Handy mit dir zusammen Workouts eintragen. Du entscheidest, was du teilst.",
-    "failed": "Annehmen fehlgeschlagen. Prüfe deine Verbindung und versuche es noch einmal."
   }
 }

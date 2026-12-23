@@ -8,6 +8,8 @@ import { toneHex } from "@/ui/components/foundation/tones";
 import { IconCheck, IconMinus, IconPlus } from "@/ui/components/icons";
 import { KG_PER_LB } from "@/shared/utils";
 import { parseTypedNumber } from "@/shared/utils/typed-number";
+import { fixedNumber } from "@/shared/utils/locale";
+import { useRewriteNumbers } from "@/ui/hooks/useRewriteNumbers";
 import { useNumberText } from "@/ui/hooks/useNumberText";
 import { useT } from "@/ui/hooks/useT";
 
@@ -54,7 +56,7 @@ export function LogClientWeightPresenter({
   defaultUnit = "kg",
 }: LogClientWeightProps) {
   const t = useT();
-  const fmt = (v: number) => v.toFixed(1);
+  const fmt = (v: number) => fixedNumber(v, 1);
   const toDisplay = (kgValue: number, u: Unit) =>
     u === "kg" ? kgValue : kgValue / KG_PER_LB;
 
@@ -69,6 +71,8 @@ export function LogClientWeightPresenter({
   const [weightText, setWeightText] = useState<string>(() =>
     fmt(toDisplay(80, defaultUnit)),
   );
+  // An open field is written again when the language changes.
+  useRewriteNumbers(setWeightText);
   const [bodyFat, setBodyFat] = useState<number | null>(null);
 
   const display = toDisplay(kg, unit);

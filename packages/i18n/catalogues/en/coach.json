@@ -1334,16 +1334,6 @@
     "none": "No pending requests",
     "noneBody": "When a coach invites you to connect, it will show up here."
   },
-  "together": {
-    "qrOnly": "{{mode}} · only people with this QR",
-    "partners": "{{mode}} · training partners join straight in",
-    "invite": "Invite people",
-    "qr": "Session QR code",
-    "code": "Session code {{code}}",
-    "waiting_one": "{{count}} person is waiting for you to let them in",
-    "waiting_other": "{{count}} people are waiting for you to let them in",
-    "share": "Share code"
-  },
   "bodyTab": {
     "measure": "Measure",
     "now": "Now",
@@ -1534,11 +1524,5 @@
     "notes": "Private notes, optional",
     "notesHint": "Add a note only you see",
     "next": "Next: set up"
-  },
-  "partner": {
-    "now": "Just now",
-    "wants": "{{name}} wants to be your training partner",
-    "body": "Training partners can invite you to sessions and log workouts with you on one phone. You choose what you share.",
-    "failed": "Could not accept. Check your connection and try again."
   }
 }
