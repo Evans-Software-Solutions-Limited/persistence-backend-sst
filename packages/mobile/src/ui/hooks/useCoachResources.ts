@@ -1,3 +1,4 @@
+import { t } from "@persistence/i18n";
 import type { UploadFile } from "@/domain/models/uploadFile";
 import { useCallback, useRef } from "react";
 import { getApiBaseUrl } from "@/adapters/api";
@@ -174,7 +175,11 @@ export function useCoachResourceActions(
       if (!userId) {
         return {
           ok: false,
-          error: { kind: "api", code: "unauthorized", message: "Signed out" },
+          error: {
+            kind: "api",
+            code: "unauthorized",
+            message: t("coachTools:common.signedOut"),
+          },
         };
       }
       const deps = { storage, userId };
@@ -281,11 +286,15 @@ export function useCoachResourceActions(
 
   const remove = useCallback(
     async (clientId: string, row: ClientResource) => {
-      if (!userId) return { ok: false as const, message: "Signed out" };
+      if (!userId)
+        return {
+          ok: false as const,
+          message: t("coachTools:common.signedOut"),
+        };
       if (isLocalResourceId(row.assignmentId)) {
         return {
           ok: false as const,
-          message: "This is still being shared. Try again in a moment.",
+          message: t("coachTools:resources.stillSharing"),
         };
       }
       const result = await api.removeCoachClientResource(
@@ -307,11 +316,15 @@ export function useCoachResourceActions(
 
   const archive = useCallback(
     async (resource: CoachResource) => {
-      if (!userId) return { ok: false as const, message: "Signed out" };
+      if (!userId)
+        return {
+          ok: false as const,
+          message: t("coachTools:common.signedOut"),
+        };
       if (isLocalResourceId(resource.id)) {
         return {
           ok: false as const,
-          message: "This link is still saving. Try again in a moment.",
+          message: t("coachTools:resources.stillSaving"),
         };
       }
       const result = await api.archiveCoachResource(resource.id);
@@ -329,7 +342,11 @@ export function useCoachResourceActions(
       if (!userId) {
         return {
           ok: false,
-          error: { kind: "api", code: "unauthorized", message: "Signed out" },
+          error: {
+            kind: "api",
+            code: "unauthorized",
+            message: t("coachTools:common.signedOut"),
+          },
         };
       }
       let file: UploadFile;
@@ -338,7 +355,10 @@ export function useCoachResourceActions(
       } catch {
         return {
           ok: false,
-          error: { kind: "file", message: "That photo couldn't be read." },
+          error: {
+            kind: "file",
+            message: t("coachTools:resources.photoUnreadable"),
+          },
         };
       }
       const media = await api.createCoachResourceUpload(

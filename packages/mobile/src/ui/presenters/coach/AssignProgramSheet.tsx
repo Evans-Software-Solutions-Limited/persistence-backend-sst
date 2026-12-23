@@ -1,3 +1,4 @@
+import { t, translator } from "@persistence/i18n";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Pressable, Switch } from "react-native";
 import { Text, View } from "@tamagui/core";
@@ -34,12 +35,14 @@ import {
   type AssignClientFilter,
   type AssignProgramValues,
 } from "@/ui/forms/assignProgramForms";
+import { useT } from "@/ui/hooks/useT";
 
 /** Concrete track colour for the visibility Switches (RN consumer, not Tamagui). */
 const SWITCH_ON = toneHex("trainer").base;
 
 /** C2d row line for an assignment waiting in the offline queue. */
-export const WAITING_LINE = "Waiting to send · assigns when you're back online";
+/** The English of a waiting row, for tests. */
+export const WAITING_LINE = translator("en")("coachTools:assign.waiting");
 
 /**
  * <AssignProgramSheet> — root-mounted coach assign flow (specs/19-programs
@@ -75,20 +78,20 @@ export function assignErrorCopy(
   switch (programCode) {
     case "already_assigned":
       return forMe
-        ? "You already have this programme live."
-        : "This client already has this programme active.";
+        ? t("coachTools:assign.error.haveIt")
+        : t("coachTools:assign.error.clientHasIt");
     case "PROGRAM_EMPTY":
-      return "Add workouts to this programme before assigning it.";
+      return t("coachTools:assign.error.empty");
     case "not_your_client":
-      return "You can only assign programmes to your active clients.";
+      return t("coachTools:assign.error.notYourClient");
     case "not_found":
-      return "This programme no longer exists.";
+      return t("coachTools:assign.error.gone");
     case "planning_not_available":
-      return "Planning your own training needs a coach account.";
+      return t("coachTools:assign.error.needsCoach");
     case "coach_subscription_required":
-      return "Planning your own training needs an active coach plan.";
+      return t("coachTools:assign.error.needsPlan");
     default:
-      return "Couldn't assign the programme. Please try again.";
+      return t("coachTools:assign.error.other");
   }
 }
 
@@ -191,6 +194,7 @@ function CheckRow({
   locked: boolean;
   onPress: () => void;
 }) {
+  const t = useT();
   const tone = avatarTone(id);
   const on = checked || locked;
   return (
@@ -198,7 +202,7 @@ function CheckRow({
       onPress={onPress}
       disabled={locked}
       accessibilityRole="checkbox"
-      accessibilityLabel={me ? "Me" : name}
+      accessibilityLabel={me ? t("coachTools:assign.me") : name}
       accessibilityHint={line}
       accessibilityState={{ checked: on, disabled: locked }}
       testID={`assign-client-${id}`}
@@ -259,7 +263,7 @@ function CheckRow({
                   fontSize={11}
                   color="$primaryBright"
                 >
-                  You
+                  {t("coachTools:assign.you")}
                 </Text>
               </View>
             ) : null}
@@ -322,10 +326,18 @@ function rowLine(
   forMe: boolean,
 ): { line: string; tone: LineTone; locked: boolean } {
   if (outcome?.kind === "assigned") {
-    return { line: "Assigned", tone: "success", locked: true };
+    return {
+      line: t("coachTools:assign.assigned"),
+      tone: "success",
+      locked: true,
+    };
   }
   if (outcome?.kind === "queued" || waiting) {
-    return { line: WAITING_LINE, tone: "muted", locked: true };
+    return {
+      line: t("coachTools:assign.waiting"),
+      tone: "muted",
+      locked: true,
+    };
   }
   if (outcome?.kind === "failed") {
     return {
@@ -338,6 +350,9 @@ function rowLine(
 }
 
 export function AssignProgramSheet() {
+  const t = useT();
+  const daysAWeek = (p: ProgramSummary) =>
+    t("coachTools:programmes.daysAWeek", { count: p.daysPerWeek });
   const open = useAssignProgramSheet((s) => s.open);
   const anchoredProgramId = useAssignProgramSheet((s) => s.programId);
   const anchoredClientId = useAssignProgramSheet((s) => s.clientId);
@@ -418,9 +433,9 @@ export function AssignProgramSheet() {
   const nameOf = useCallback(
     (id: string) => {
       const c = clientById.get(id);
-      return c ? firstName(c.name) : "your client";
+      return c ? firstName(c.name) : t("coachTools:assign.yourClient");
     },
-    [clientById],
+    [clientById, t],
   );
 
   const programmeName = programmes.find(
@@ -428,8 +443,8 @@ export function AssignProgramSheet() {
   )?.name;
   const title =
     !clientAnchored && programmeName
-      ? `Assign ${programmeName}`
-      : "Assign programme";
+      ? t("coachTools:assign.titleNamed", { name: programmeName })
+      : t("coachTools:assign.title");
 
   const counts = assignFilterCounts(activeClients);
   const shownClients = filterAssignClients(activeClients, query, filter);
@@ -444,7 +459,7 @@ export function AssignProgramSheet() {
       setValue(
         "targets",
         current.includes(target)
-          ? current.filter((t) => t !== target)
+          ? current.filter((id) => id !== target)
           : [...current, target],
         { shouldValidate: true },
       );
@@ -475,8 +490,8 @@ export function AssignProgramSheet() {
       const scoped = clientAnchored
         ? { send: v.targets, refused: [] }
         : scopeAssignTargets(v.targets, (id) => clientById.has(id));
-      const refused: ProgramAssignOutcome[] = scoped.refused.map((t) => ({
-        target: t,
+      const refused: ProgramAssignOutcome[] = scoped.refused.map((target) => ({
+        target,
         kind: "failed",
         programCode: "not_your_client",
       }));
@@ -536,11 +551,11 @@ export function AssignProgramSheet() {
       : null;
 
   const buttonLabel = submitting
-    ? "Assigning…"
+    ? t("coachTools:assign.assigning")
     : finished
-      ? "Done"
+      ? t("done")
       : clientAnchored
-        ? "Assign programme"
+        ? t("coachTools:assign.title")
         : assignButtonLabel(values.targets, nameOf);
 
   return (
@@ -582,10 +597,10 @@ export function AssignProgramSheet() {
       <View gap={16} testID="assign-program-sheet">
         {clientAnchored ? (
           <View gap={8}>
-            <SectionLabel>Programme</SectionLabel>
+            <SectionLabel>{t("coachTools:programme.title")}</SectionLabel>
             {programmes.length === 0 ? (
               <Text fontFamily="$body" fontSize={13} color="$text3">
-                No programmes yet — create one from the Programmes tab.
+                {t("coachTools:assign.noProgrammes")}
               </Text>
             ) : (
               programmes.map((p: ProgramSummary) => (
@@ -594,8 +609,13 @@ export function AssignProgramSheet() {
                   title={p.name}
                   subtitle={
                     p.durationWeeks !== null
-                      ? `${p.durationWeeks} wks · ${p.daysPerWeek} days/wk`
-                      : `Ongoing · ${p.daysPerWeek} days/wk`
+                      ? t("coachTools:assign.weeksDays", {
+                          number: p.durationWeeks,
+                          days: daysAWeek(p),
+                        })
+                      : t("coachTools:assign.ongoingDays", {
+                          days: daysAWeek(p),
+                        })
                   }
                   selected={p.id === values.programId}
                   onPress={() => pickProgramme(p.id)}
@@ -612,11 +632,13 @@ export function AssignProgramSheet() {
               lineHeight={18}
               color="$text3"
             >
-              Pick yourself, clients, or both.
+              {t("coachTools:assign.pickWho")}
             </Text>
             <View marginTop={8} marginBottom={2}>
               <SearchBar
-                placeholder={`Search ${counts.all} clients`}
+                placeholder={t("coachTools:assign.search", {
+                  number: counts.all,
+                })}
                 value={query}
                 onChangeText={setQuery}
                 testID="assign-search"
@@ -624,14 +646,14 @@ export function AssignProgramSheet() {
             </View>
             <View flexDirection="row" gap={8} marginVertical={4}>
               <Chip
-                label="All"
+                label={t("coachTools:assign.all")}
                 count={counts.all}
                 on={filter === "all"}
                 onPress={() => setFilter("all")}
                 testID="assign-filter-all"
               />
               <Chip
-                label="No programme"
+                label={t("coachTools:assign.noProgramme")}
                 count={counts.noProgramme}
                 on={filter === "noProgramme"}
                 onPress={() => setFilter("noProgramme")}
@@ -641,7 +663,7 @@ export function AssignProgramSheet() {
             {/* C2d: "Me" always first, in cyan; clients follow. */}
             {(() => {
               const r = rowLine(
-                "Your own training · in athlete mode",
+                t("coachTools:assign.ownTraining"),
                 outcomes[ME],
                 waiting.has(ME),
                 true,
@@ -650,8 +672,8 @@ export function AssignProgramSheet() {
                 <CheckRow
                   me
                   id={ME}
-                  name="Me"
-                  initials="ME"
+                  name={t("coachTools:assign.me")}
+                  initials={t("coachTools:assign.meInitials")}
                   line={r.line}
                   lineTone={r.tone}
                   locked={r.locked}
@@ -667,7 +689,7 @@ export function AssignProgramSheet() {
                 color="$text3"
                 paddingVertical={12}
               >
-                No active clients yet — invite one from the Clients tab.
+                {t("coachTools:assign.noClients")}
               </Text>
             ) : shownClients.length === 0 ? (
               <Text
@@ -677,7 +699,7 @@ export function AssignProgramSheet() {
                 paddingVertical={12}
                 testID="assign-no-match"
               >
-                No clients match.
+                {t("coachTools:assign.noMatch")}
               </Text>
             ) : (
               shownClients.map((c: TrainerClient) => {
@@ -707,13 +729,13 @@ export function AssignProgramSheet() {
 
         {/* Visibility toggles. */}
         <ToggleRow
-          label="Show in training plan"
+          label={t("coachTools:assign.showInPlan")}
           value={values.showInPlan}
           onValueChange={(v) => setValue("showInPlan", v)}
           testID="assign-toggle-plan"
         />
         <ToggleRow
-          label="Show in workouts library"
+          label={t("coachTools:assign.showInLibrary")}
           value={values.showInLibrary}
           onValueChange={(v) => setValue("showInLibrary", v)}
           testID="assign-toggle-library"

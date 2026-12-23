@@ -1,3 +1,4 @@
+import type { Translate } from "@persistence/i18n";
 import { ScreenShell } from "@/ui/components/ScreenShell";
 import { useState } from "react";
 import { Pressable } from "react-native";
@@ -20,6 +21,7 @@ import { ErrorState, PLogoDrawLoader } from "@/ui/components";
 import type { ApiError } from "@/shared/errors";
 import type { ProgramAssignmentEntry } from "@/domain/models/program";
 import { parseTypedInteger } from "@/shared/utils/typed-number";
+import { useT } from "@/ui/hooks/useT";
 
 /**
  * <ProgramEditorPresenter> — create/edit a programme (specs/19-programs
@@ -164,12 +166,17 @@ function StepBtn({
   onPress: () => void;
   testID?: string;
 }) {
+  const t = useT();
   return (
     <Pressable
       onPress={disabled ? undefined : onPress}
       disabled={disabled}
       accessibilityRole="button"
-      accessibilityLabel={label === "+" ? "Increase" : "Decrease"}
+      accessibilityLabel={
+        label === "+"
+          ? t("coachTools:programmeEditor.increase")
+          : t("coachTools:programmeEditor.decrease")
+      }
       testID={testID}
       style={({ pressed }) => ({
         opacity: disabled ? 0.35 : pressed ? 0.6 : 1,
@@ -198,7 +205,21 @@ function StepBtn({
   );
 }
 
+/** A stored assignment status, as the pill shows it. */
+function statusLabel(status: string, t: Translate): string {
+  switch (status) {
+    case "assigned":
+    case "started":
+    case "completed":
+    case "skipped":
+      return t(`coachTools:programmeEditor.status.${status}`);
+    default:
+      return status.toUpperCase();
+  }
+}
+
 export function ProgramEditorPresenter(props: ProgramEditorPresenterProps) {
+  const t = useT();
   const {
     mode,
     name,
@@ -235,7 +256,10 @@ export function ProgramEditorPresenter(props: ProgramEditorPresenterProps) {
 
   const shell = {
     template: "pushed",
-    title: mode === "create" ? "New programme" : "Edit programme",
+    title:
+      mode === "create"
+        ? t("coachTools:library.newProgramme")
+        : t("coachTools:programmeEditor.edit"),
     onBack,
     backTestID: "program-editor-back",
   } as const;
@@ -253,7 +277,7 @@ export function ProgramEditorPresenter(props: ProgramEditorPresenterProps) {
     return (
       <ScreenShell {...shell} testID="program-editor-error">
         <ErrorState
-          message="Couldn't load this programme."
+          message={t("coachTools:programme.couldntLoadOne")}
           onRetry={onRetryLoad ?? onBack}
         />
       </ScreenShell>
@@ -274,11 +298,11 @@ export function ProgramEditorPresenter(props: ProgramEditorPresenterProps) {
         <View gap={16}>
           {/* Metadata. */}
           <View gap={8}>
-            <SectionLabel>Name</SectionLabel>
+            <SectionLabel>{t("coachTools:programmeEditor.name")}</SectionLabel>
             <TextInput
               value={name}
               onChangeText={onNameChange}
-              placeholder="e.g. Strength Foundations"
+              placeholder={t("coachTools:programmeEditor.namePlaceholder")}
               placeholderTextColor="#8A8A98"
               testID="program-name"
               style={INPUT_STYLE}
@@ -286,11 +310,15 @@ export function ProgramEditorPresenter(props: ProgramEditorPresenterProps) {
           </View>
 
           <View gap={8}>
-            <SectionLabel>Description</SectionLabel>
+            <SectionLabel>
+              {t("coachTools:programmeEditor.description")}
+            </SectionLabel>
             <TextInput
               value={description}
               onChangeText={onDescriptionChange}
-              placeholder="Optional — a short line clients will see"
+              placeholder={t(
+                "coachTools:programmeEditor.descriptionPlaceholder",
+              )}
               placeholderTextColor="#8A8A98"
               multiline
               testID="program-description"
@@ -299,9 +327,17 @@ export function ProgramEditorPresenter(props: ProgramEditorPresenterProps) {
           </View>
 
           <View gap={8}>
-            <SectionLabel>Duration</SectionLabel>
+            <SectionLabel>
+              {t("coachTools:programmeEditor.duration")}
+            </SectionLabel>
             <Segmented
-              options={["Fixed weeks", "Ongoing"]}
+              options={[
+                {
+                  value: "Fixed weeks",
+                  label: t("coachTools:programmeEditor.fixedWeeks"),
+                },
+                { value: "Ongoing", label: t("coachTools:library.ongoing") },
+              ]}
               value={durationMode === "fixed" ? "Fixed weeks" : "Ongoing"}
               onChange={(v) =>
                 onDurationModeChange(v === "Fixed weeks" ? "fixed" : "ongoing")
@@ -318,8 +354,8 @@ export function ProgramEditorPresenter(props: ProgramEditorPresenterProps) {
               >
                 <TextInput
                   value={String(durationWeeks)}
-                  onChangeText={(t) => {
-                    const digits = t.replace(/[^0-9.,]/g, "");
+                  onChangeText={(text) => {
+                    const digits = text.replace(/[^0-9.,]/g, "");
                     onDurationWeeksChange(parseTypedInteger(digits) ?? 0);
                   }}
                   keyboardType="number-pad"
@@ -327,7 +363,7 @@ export function ProgramEditorPresenter(props: ProgramEditorPresenterProps) {
                   style={{ ...INPUT_STYLE, width: 80, textAlign: "center" }}
                 />
                 <Text fontFamily="$body" fontSize={13} color="$text3">
-                  weeks
+                  {t("coachTools:programmeEditor.weeks")}
                 </Text>
               </View>
             ) : (
@@ -337,7 +373,7 @@ export function ProgramEditorPresenter(props: ProgramEditorPresenterProps) {
                 color="$text3"
                 marginTop={2}
               >
-                Runs indefinitely — sessions roll forward automatically.
+                {t("coachTools:programmeEditor.ongoingNote")}
               </Text>
             )}
           </View>
@@ -347,7 +383,9 @@ export function ProgramEditorPresenter(props: ProgramEditorPresenterProps) {
             alignItems="center"
             justifyContent="space-between"
           >
-            <SectionLabel>Days per week</SectionLabel>
+            <SectionLabel>
+              {t("coachTools:programmeEditor.daysPerWeek")}
+            </SectionLabel>
             <Stepper
               value={daysPerWeek}
               min={1}
@@ -364,15 +402,15 @@ export function ProgramEditorPresenter(props: ProgramEditorPresenterProps) {
               alignItems="center"
               justifyContent="space-between"
             >
-              <SectionLabel>Workouts</SectionLabel>
+              <SectionLabel>{t("coachTools:library.workouts")}</SectionLabel>
               <Text fontFamily="$body" fontSize={11} color="$text3">
-                Repeats as a cycle
+                {t("coachTools:programmeEditor.cycle")}
               </Text>
             </View>
 
             {workouts.length === 0 ? (
               <Text fontFamily="$body" fontSize={13} color="$text3">
-                No workouts yet — add at least one to assign this programme.
+                {t("coachTools:programmeEditor.noWorkouts")}
               </Text>
             ) : (
               <View gap={8}>
@@ -408,7 +446,7 @@ export function ProgramEditorPresenter(props: ProgramEditorPresenterProps) {
                         size={30}
                         disabled={i === 0}
                         onPress={() => onMoveWorkout(i, -1)}
-                        accessibilityLabel="Move up"
+                        accessibilityLabel={t("coachTools:editor.moveUp")}
                         testID={`editor-workout-${i}-up`}
                       />
                       <IconBtn
@@ -417,7 +455,7 @@ export function ProgramEditorPresenter(props: ProgramEditorPresenterProps) {
                         size={30}
                         disabled={i === workouts.length - 1}
                         onPress={() => onMoveWorkout(i, 1)}
-                        accessibilityLabel="Move down"
+                        accessibilityLabel={t("coachTools:editor.moveDown")}
                         testID={`editor-workout-${i}-down`}
                       />
                       <IconBtn
@@ -425,7 +463,9 @@ export function ProgramEditorPresenter(props: ProgramEditorPresenterProps) {
                         tone="ghost"
                         size={30}
                         onPress={() => onRemoveWorkout(i)}
-                        accessibilityLabel="Remove workout"
+                        accessibilityLabel={t(
+                          "coachTools:programmeEditor.removeWorkout",
+                        )}
                         testID={`editor-workout-${i}-remove`}
                       />
                     </View>
@@ -437,7 +477,7 @@ export function ProgramEditorPresenter(props: ProgramEditorPresenterProps) {
             <Pressable
               onPress={() => setPickerOpen(true)}
               accessibilityRole="button"
-              accessibilityLabel="Add workout"
+              accessibilityLabel={t("coachTools:programmeEditor.addWorkout")}
               testID="editor-add-workout"
               style={({ pressed }) => ({ opacity: pressed ? 0.7 : 1 })}
             >
@@ -459,24 +499,25 @@ export function ProgramEditorPresenter(props: ProgramEditorPresenterProps) {
                   fontSize={13}
                   color="$accentTrainer"
                 >
-                  Add workout
+                  {t("coachTools:programmeEditor.addWorkout")}
                 </Text>
               </View>
             </Pressable>
 
             <Text fontFamily="$body" fontSize={11} color="$text3">
-              Changes apply to future weeks only — already-scheduled sessions
-              stay as they are.
+              {t("coachTools:programmeEditor.futureOnly")}
             </Text>
           </View>
 
           {/* Assignments (edit mode). */}
           {mode === "edit" ? (
             <View gap={8}>
-              <SectionLabel>Clients</SectionLabel>
+              <SectionLabel>
+                {t("coachTools:programmeEditor.clients")}
+              </SectionLabel>
               {assignments.length === 0 ? (
                 <Text fontFamily="$body" fontSize={13} color="$text3">
-                  Not assigned to anyone yet.
+                  {t("coachTools:programmeEditor.notAssigned")}
                 </Text>
               ) : (
                 <View gap={8}>
@@ -500,8 +541,12 @@ export function ProgramEditorPresenter(props: ProgramEditorPresenterProps) {
                         </Text>
                         <Text fontFamily="$mono" fontSize={12} color="$text3">
                           {a.endDate
-                            ? `Wk ${a.currentWeek}`
-                            : `Wk ${a.currentWeek} · Ongoing`}
+                            ? t("coachTools:programmeEditor.week", {
+                                week: a.currentWeek,
+                              })
+                            : t("coachTools:programmeEditor.weekOngoing", {
+                                week: a.currentWeek,
+                              })}
                         </Text>
                         <Pill
                           tone={
@@ -511,7 +556,7 @@ export function ProgramEditorPresenter(props: ProgramEditorPresenterProps) {
                           }
                           size="xs"
                         >
-                          {a.status.toUpperCase()}
+                          {statusLabel(a.status, t)}
                         </Pill>
                       </View>
                     </Card>
@@ -524,7 +569,7 @@ export function ProgramEditorPresenter(props: ProgramEditorPresenterProps) {
                 onPress={onAssignClient ?? (() => {})}
                 testID="editor-assign-client"
               >
-                Assign to client
+                {t("coachTools:programmeEditor.assignClient")}
               </Btn>
             </View>
           ) : null}
@@ -548,10 +593,10 @@ export function ProgramEditorPresenter(props: ProgramEditorPresenterProps) {
             testID="program-save"
           >
             {saving
-              ? "Saving…"
+              ? t("coachTools:programmeEditor.saving")
               : mode === "create"
-                ? "Create programme"
-                : "Save changes"}
+                ? t("coachTools:programmeEditor.create")
+                : t("coachTools:programmeEditor.save")}
           </Btn>
 
           {mode === "edit" && onDelete ? (
@@ -562,7 +607,9 @@ export function ProgramEditorPresenter(props: ProgramEditorPresenterProps) {
               onPress={onDelete}
               testID="program-delete"
             >
-              {deleting ? "Deleting…" : "Delete programme"}
+              {deleting
+                ? t("coachTools:programmeEditor.deleting")
+                : t("coachTools:programmeEditor.delete")}
             </Btn>
           ) : null}
         </View>
@@ -572,14 +619,14 @@ export function ProgramEditorPresenter(props: ProgramEditorPresenterProps) {
       <BottomSheet
         visible={pickerOpen}
         onClose={() => setPickerOpen(false)}
-        title="Add a workout"
+        title={t("coachTools:programmeEditor.addAWorkout")}
         accent="trainer"
         height="default"
       >
         <View gap={8} testID="editor-workout-picker">
           {availableWorkouts.length === 0 ? (
             <Text fontFamily="$body" fontSize={13} color="$text3">
-              No workouts to add — create one from the Train tab first.
+              {t("coachTools:programmeEditor.noneToAdd")}
             </Text>
           ) : (
             availableWorkouts.map((w) => (

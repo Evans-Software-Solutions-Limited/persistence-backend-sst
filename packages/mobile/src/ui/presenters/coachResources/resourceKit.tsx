@@ -12,6 +12,7 @@ import {
   IconVideo,
 } from "@/ui/components/icons";
 import type { ResourceKind } from "@/domain/models/coachResources";
+import { useT } from "@/ui/hooks/useT";
 
 /**
  * PER-143 pieces shared by the resources screens (C3.7b/c, Library →
@@ -129,6 +130,7 @@ export function OpenedPill(p: {
   label?: string;
   testID?: string;
 }) {
+  const t = useT();
   return (
     <View
       height={22}
@@ -148,7 +150,10 @@ export function OpenedPill(p: {
         fontSize={11}
         color={p.opened ? "#C2C2CE" : "#FBBF24"}
       >
-        {p.label ?? (p.opened ? "Opened" : "Not opened")}
+        {p.label ??
+          (p.opened
+            ? t("coachTools:resources.opened")
+            : t("coachTools:resources.notOpened"))}
       </Text>
     </View>
   );

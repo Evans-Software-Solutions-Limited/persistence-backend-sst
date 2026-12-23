@@ -6,6 +6,7 @@ import { typeLabel } from "@/domain/services/coachResources.service";
 import { LoadingSpinner } from "@/ui/components/LoadingSpinner";
 import { FlatRow, RowIcon, SectionHeading } from "@/ui/components/composite";
 import { IconLink, IconVideo } from "@/ui/components/icons";
+import { useT } from "@/ui/hooks/useT";
 
 function iconFor(r: Pick<AthleteResource, "kind" | "mime">) {
   if (r.kind === "link") return IconLink;
@@ -24,13 +25,17 @@ export function CoachTabResources(p: {
   rows: AthleteResource[] | null;
   onOpen: (assignmentId: string) => void;
 }) {
+  const t = useT();
   return (
     <View gap={6} testID="coach-tab-resources">
-      <SectionHeading title="Resources" meta={p.rows?.length || null} />
+      <SectionHeading
+        title={t("coachTools:tabs.resources")}
+        meta={p.rows?.length || null}
+      />
       {p.rows === null ? (
         <View alignItems="center" paddingVertical={8}>
           <LoadingSpinner
-            accessibilityLabel="Loading resources"
+            accessibilityLabel={t("coachTools:resources.loadingLabel")}
             testID="coach-tab-resources-loading"
           />
         </View>
@@ -43,7 +48,7 @@ export function CoachTabResources(p: {
           paddingVertical={8}
           testID="coach-tab-resources-empty"
         >
-          {`Nothing from ${p.firstName} yet. Files and links ${p.firstName} shares show here.`}
+          {t("coachTools:resources.nothingFrom", { name: p.firstName })}
         </Text>
       ) : (
         <View>
@@ -52,10 +57,12 @@ export function CoachTabResources(p: {
               key={r.assignmentId}
               first={i === 0}
               title={r.title}
-              detail={`${typeLabel(r)} · ${r.openedAt ? "opened" : "new"}`}
+              detail={`${typeLabel(r)} · ${r.openedAt ? t("coachTools:resources.openedLower") : t("coachTools:resources.newLower")}`}
               leading={<RowIcon icon={iconFor(r)} tone="neutral" />}
               onPress={() => p.onOpen(r.assignmentId)}
-              accessibilityLabel={`Open ${r.title}`}
+              accessibilityLabel={t("coachTools:programme.open", {
+                name: r.title,
+              })}
               testID={`coach-tab-resource-${r.assignmentId}`}
             />
           ))}
