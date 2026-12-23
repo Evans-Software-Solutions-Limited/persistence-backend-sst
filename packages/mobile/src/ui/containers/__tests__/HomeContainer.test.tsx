@@ -1,3 +1,4 @@
+import { setCurrentLanguage } from "@persistence/i18n";
 import { act, render, waitFor } from "@testing-library/react-native";
 import type { ReactNode } from "react";
 import { InMemoryApiAdapter } from "@/adapters/api/__tests__/in-memory-api.adapter";
@@ -852,6 +853,34 @@ describe("HomeContainer (V2)", () => {
         answer: "accepted",
       }),
     );
+  });
+
+  it("the coach section follows a language change while Home is open (PER-246)", async () => {
+    const { adapters, api } = makeAdapters();
+    api.myCoaching = coaching;
+    api.mySessions = [session()];
+    // One minute throughout, so only the language can rebuild the section.
+    const clock = jest.spyOn(Date, "now").mockReturnValue(Date.now());
+    try {
+      render(
+        <Wrapper adapters={adapters}>
+          <HomeContainer />
+        </Wrapper>,
+      );
+      await waitFor(() =>
+        expect(mockProbe.last?.coachSections[0]?.items).toHaveLength(1),
+      );
+      expect(mockProbe.last?.coachSections[0]?.title).toBe("From Ellie");
+      act(() => setCurrentLanguage("de"));
+      expect(mockProbe.last?.coachSections[0]).toMatchObject({
+        title: "Von Ellie",
+        due: "1 heute fällig",
+        items: [{ title: "Einheit heute · 23:59" }],
+      });
+    } finally {
+      act(() => setCurrentLanguage("en"));
+      clock.mockRestore();
+    }
   });
 
   it("has no coach section without a coach", async () => {
