@@ -8,6 +8,7 @@ import {
   IconEye,
 } from "../ui/icons";
 import { Notice, OfflineBanner, Steps, Toast } from "../ui/parts";
+import { useT } from "@/lib/useT";
 
 /**
  * Add client · 2 Set up (C11b): checklist on the left, the chosen section on
@@ -47,6 +48,7 @@ export interface SetupStepViewProps {
 }
 
 export function SetupStepView(p: SetupStepViewProps) {
+  const t = useT();
   const offline = p.offlineAsOf !== null;
   const blocked = p.saving || (offline && p.dirty);
   return (
@@ -63,9 +65,11 @@ export function SetupStepView(p: SetupStepViewProps) {
         {p.backTo.label}
       </button>
       <header>
-        <h1 className="h1">Set up {p.clientFirst}</h1>
+        <h1 className="h1">
+          {t("webCoach:setup.title", { name: p.clientFirst })}
+        </h1>
         <span className="sub">
-          Nothing reaches {p.clientFirst} until they accept.
+          {t("webCoach:setup.nothingReaches", { name: p.clientFirst })}
         </span>
       </header>
       <div
@@ -85,7 +89,7 @@ export function SetupStepView(p: SetupStepViewProps) {
           disabled={blocked}
         >
           <IconEye size={16} />
-          Preview as {p.clientFirst}
+          {t("webCoach:preview.as", { name: p.clientFirst })}
         </button>
       </div>
       {offline && (
@@ -94,18 +98,21 @@ export function SetupStepView(p: SetupStepViewProps) {
       {p.notice && <Notice tone="info">{p.notice}</Notice>}
       {p.error && <Notice tone="error">{p.error}</Notice>}
       <div className="divider setup" style={{ flex: 1 }}>
-        <nav aria-label="Set up checklist">
+        <nav aria-label={t("webCoach:setup.checklistLabel")}>
           <div
             style={{ display: "flex", alignItems: "baseline", marginBottom: 6 }}
           >
             <span className="st" style={{ flex: 1 }}>
-              Checklist
+              {t("webCoach:setup.checklist")}
             </span>
             <span
               className="mono"
               style={{ fontSize: 12.5, color: "var(--muted)" }}
             >
-              {p.count.done} of {p.count.total}
+              {t("webCoach:setup.progress", {
+                done: p.count.done,
+                total: p.count.total,
+              })}
             </span>
           </div>
           {p.rows.map((r) => (
@@ -118,11 +125,17 @@ export function SetupStepView(p: SetupStepViewProps) {
               onClick={() => r.section !== p.current && p.onSelect(r.section)}
             >
               {r.done ? (
-                <span className="check done" aria-label="Added">
+                <span
+                  className="check done"
+                  aria-label={t("webCoach:setup.added")}
+                >
                   <IconCheck size={14} />
                 </span>
               ) : (
-                <span className="check todo" aria-label="Not added" />
+                <span
+                  className="check todo"
+                  aria-label={t("webCoach:setup.notAdded")}
+                />
               )}
               <span className="tx">
                 <span className="n" style={{ fontSize: 14 }}>
@@ -141,7 +154,7 @@ export function SetupStepView(p: SetupStepViewProps) {
             disabled={offline || p.saving}
           >
             <IconCopy size={16} />
-            Copy setup from a client
+            {t("webCoach:copyFrom.title")}
           </button>
         </nav>
         <div className="pane">
@@ -155,7 +168,7 @@ export function SetupStepView(p: SetupStepViewProps) {
             }}
           >
             <span style={{ fontSize: 12.5, color: "var(--muted)", flex: 1 }}>
-              Changes save when you move on. Cancel drops them.
+              {t("webCoach:setup.changesSave")}
             </span>
             <button
               type="button"
@@ -164,7 +177,7 @@ export function SetupStepView(p: SetupStepViewProps) {
               disabled={!p.dirty || p.saving}
               onClick={p.onCancel}
             >
-              Cancel
+              {t("common:cancel")}
             </button>
           </div>
           <div className="pane-body">{p.children}</div>
@@ -177,7 +190,7 @@ export function SetupStepView(p: SetupStepViewProps) {
           onClick={p.onBack}
           disabled={blocked}
         >
-          Back
+          {t("webCoach:setup.back")}
         </button>
         {!p.editing && (
           <>
@@ -187,7 +200,7 @@ export function SetupStepView(p: SetupStepViewProps) {
               onClick={p.onSkip}
               disabled={blocked}
             >
-              Skip, set up later
+              {t("webCoach:setup.skip")}
             </button>
             <button
               type="button"
@@ -195,7 +208,9 @@ export function SetupStepView(p: SetupStepViewProps) {
               onClick={p.onNext}
               disabled={blocked}
             >
-              {p.saving ? "Saving…" : "Next: invite"}
+              {p.saving
+                ? t("webCoach:say.saving")
+                : t("webCoach:setup.nextInvite")}
             </button>
           </>
         )}

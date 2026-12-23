@@ -1,3 +1,4 @@
+import { t } from "@persistence/i18n";
 import type { SetupItem, SetupSection } from "../api/types";
 import { setupProblem } from "./setupForm";
 
@@ -8,8 +9,9 @@ import { setupProblem } from "./setupForm";
  */
 
 /** The 409 state (design A D6): the server copy replaces ours. */
-export const CONFLICT_NOTICE =
-  "Updated on another device. You're seeing the latest.";
+export function conflictNotice(): string {
+  return t("webCoach:setup.conflict");
+}
 
 function canonical(items: SetupItem[]): string {
   return JSON.stringify(

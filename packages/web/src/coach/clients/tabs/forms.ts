@@ -1,5 +1,7 @@
+import { t } from "@persistence/i18n";
 import { Type } from "@sinclair/typebox";
 import { schemaResolver, trimmed, type ServerFieldMap } from "@/lib/form";
+import { displayLocale } from "@/lib/locale";
 import { HABIT_CHOICES } from "./lib";
 import type { MeasurementInput } from "./types";
 import { parseTypedNumber } from "@/lib/typedNumber";
@@ -14,15 +16,78 @@ import { parseTypedNumber } from "@/lib/typedNumber";
 
 /** The measurement fields, in the form's order, with sane limits. */
 export const MEASUREMENT_FIELDS = [
-  { name: "weightKg", label: "Weight", unit: "kg", min: 20, max: 400 },
-  { name: "bodyFatPercentage", label: "Body fat", unit: "%", min: 1, max: 75 },
-  { name: "waistCm", label: "Waist", unit: "cm", min: 30, max: 250 },
-  { name: "chestCm", label: "Chest", unit: "cm", min: 30, max: 250 },
-  { name: "hipsCm", label: "Hips", unit: "cm", min: 30, max: 250 },
-  { name: "leftArmCm", label: "Left arm", unit: "cm", min: 10, max: 100 },
-  { name: "rightArmCm", label: "Right arm", unit: "cm", min: 10, max: 100 },
-  { name: "leftThighCm", label: "Left thigh", unit: "cm", min: 20, max: 150 },
-  { name: "rightThighCm", label: "Right thigh", unit: "cm", min: 20, max: 150 },
+  {
+    name: "weightKg",
+    labelKey: "webCoach:say.weight",
+    checkKey: "webCoach:body.check.weight",
+    unit: "kg",
+    min: 20,
+    max: 400,
+  },
+  {
+    name: "bodyFatPercentage",
+    labelKey: "webCoach:body.field.bodyFat",
+    checkKey: "webCoach:body.check.bodyFat",
+    unit: "%",
+    min: 1,
+    max: 75,
+  },
+  {
+    name: "waistCm",
+    labelKey: "webCoach:body.field.waist",
+    checkKey: "webCoach:body.check.waist",
+    unit: "cm",
+    min: 30,
+    max: 250,
+  },
+  {
+    name: "chestCm",
+    labelKey: "webCoach:body.field.chest",
+    checkKey: "webCoach:body.check.chest",
+    unit: "cm",
+    min: 30,
+    max: 250,
+  },
+  {
+    name: "hipsCm",
+    labelKey: "webCoach:body.field.hips",
+    checkKey: "webCoach:body.check.hips",
+    unit: "cm",
+    min: 30,
+    max: 250,
+  },
+  {
+    name: "leftArmCm",
+    labelKey: "webCoach:body.field.leftArm",
+    checkKey: "webCoach:body.check.leftArm",
+    unit: "cm",
+    min: 10,
+    max: 100,
+  },
+  {
+    name: "rightArmCm",
+    labelKey: "webCoach:body.field.rightArm",
+    checkKey: "webCoach:body.check.rightArm",
+    unit: "cm",
+    min: 10,
+    max: 100,
+  },
+  {
+    name: "leftThighCm",
+    labelKey: "webCoach:body.field.leftThigh",
+    checkKey: "webCoach:body.check.leftThigh",
+    unit: "cm",
+    min: 20,
+    max: 150,
+  },
+  {
+    name: "rightThighCm",
+    labelKey: "webCoach:body.field.rightThigh",
+    checkKey: "webCoach:body.check.rightThigh",
+    unit: "cm",
+    min: 20,
+    max: 150,
+  },
 ] as const;
 
 export type MeasurementField = (typeof MEASUREMENT_FIELDS)[number]["name"];
@@ -49,11 +114,18 @@ function checkMeasurement(
     if (n == null) continue;
     any = true;
     if (!Number.isFinite(n) || n < f.min || n > f.max)
-      errors[f.name] = `${f.label}: enter ${f.min}–${f.max} ${f.unit}.`;
+      errors[f.name] = t("webCoach:body.enterRange", {
+        field: t(f.labelKey),
+        min: f.min,
+        max: f.max,
+        unit: f.unit,
+      });
   }
   if (!any)
     errors[only[0]!] =
-      only.length === 1 ? "Enter a weight." : "Enter at least one measurement.";
+      only.length === 1
+        ? t("webCoach:body.enterWeight")
+        : t("webCoach:body.enterOne");
   return errors;
 }
 
@@ -93,13 +165,14 @@ export function measurementInput(v: MeasurementFormValues): MeasurementInput {
   return out;
 }
 
-export const MEASUREMENT_SERVER_FIELDS: ServerFieldMap<MeasurementFormValues> =
-  Object.fromEntries(
-    MEASUREMENT_FIELDS.map((f) => [
-      f.name,
-      { field: f.name, message: `Check the ${f.label.toLowerCase()}.` },
-    ]),
-  );
+export const measurementServerFields =
+  (): ServerFieldMap<MeasurementFormValues> =>
+    Object.fromEntries(
+      MEASUREMENT_FIELDS.map((f) => [
+        f.name,
+        { field: f.name, message: t(f.checkKey) },
+      ]),
+    );
 
 // ─── Habits: Add habit (C3.5c) ───────────────────────────────────────────────
 
@@ -109,7 +182,10 @@ export interface HabitFormValues {
 }
 
 const habitSchema = Type.Object({
-  category: Type.String({ minLength: 1, errorMessage: "Pick a habit." }),
+  category: Type.String({
+    minLength: 1,
+    errorMessage: () => t("webCoach:habits.pick"),
+  }),
   target: Type.String(),
 });
 
@@ -121,7 +197,11 @@ export const habitResolver = schemaResolver<HabitFormValues>(habitSchema, {
     const n = parse(v.target);
     if (n == null || !Number.isFinite(n) || n < choice.min || n > choice.max)
       return {
-        target: `Enter ${choice.min.toLocaleString("en-GB")}–${choice.max.toLocaleString("en-GB")} ${choice.unit}.`,
+        target: t("webCoach:habits.enterRange", {
+          min: choice.min.toLocaleString(displayLocale("en-GB")),
+          max: choice.max.toLocaleString(displayLocale("en-GB")),
+          unit: t(choice.unitKey),
+        }),
       };
     return {};
   },
@@ -132,9 +212,9 @@ export function typedTarget(v: HabitFormValues): number {
   return parse(v.target)!;
 }
 
-export const HABIT_SERVER_FIELDS: ServerFieldMap<HabitFormValues> = {
-  targetValue: { field: "target", message: "Check the target." },
-};
+export const habitServerFields = (): ServerFieldMap<HabitFormValues> => ({
+  targetValue: { field: "target", message: t("webCoach:habits.checkTarget") },
+});
 
 // ─── Notes: New note (C3.8a) ─────────────────────────────────────────────────
 
@@ -154,7 +234,7 @@ const noteSchema = Type.Object({
   mode: Type.Union([Type.Literal("private"), Type.Literal("brief")]),
   text: Type.String({
     minLength: 1,
-    errorMessage: { StringMinLength: "Write something first." },
+    errorMessage: { StringMinLength: () => t("webCoach:notes.writeFirst") },
   }),
 });
 
@@ -162,13 +242,13 @@ export const noteResolver = schemaResolver<NoteFormValues>(noteSchema, {
   prepare: trimmed,
   refine: (v: NoteFormValues) =>
     v.mode === "brief" && v.text.length > BRIEF_MAX
-      ? { text: "Keep a brief under 500 characters." }
+      ? { text: t("webCoach:notes.briefTooLong") }
       : v.mode === "private" && v.text.length > NOTE_MAX
-        ? { text: "Keep a note under 4,000 characters." }
+        ? { text: t("webCoach:notes.noteTooLong") }
         : {},
 });
 
-export const NOTE_SERVER_FIELDS: ServerFieldMap<NoteFormValues> = {
-  content: { field: "text", message: "Check the note." },
-  message: { field: "text", message: "Check the brief." },
-};
+export const noteServerFields = (): ServerFieldMap<NoteFormValues> => ({
+  content: { field: "text", message: t("webCoach:notes.checkNote") },
+  message: { field: "text", message: t("webCoach:notes.checkBrief") },
+});

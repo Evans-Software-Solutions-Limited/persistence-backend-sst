@@ -24,7 +24,7 @@ import {
   useRoster,
 } from "../hooks/coachQueries";
 import {
-  CONFLICT_NOTICE,
+  conflictNotice,
   draftError,
   itemsToSave,
   sameItems,
@@ -38,7 +38,7 @@ import {
   type SetupFormValues,
 } from "../lib/setupForm";
 import {
-  SECTION_TITLE,
+  sectionTitle,
   WEB_SECTIONS,
   buildLibrary,
   checklistCount,
@@ -48,6 +48,7 @@ import {
   setItems,
 } from "../lib/setup";
 import { LoadError, Loading } from "../ui/parts";
+import { useT } from "@/lib/useT";
 import { CopyFromDialog, type CopySource } from "./CopyFromDialog";
 import { usePreview } from "./usePreview";
 import {
@@ -77,9 +78,6 @@ function sendable(
     : items;
 }
 
-const NOT_EDITABLE =
-  "This client has already accepted or the invite was cancelled, so the set-up can't change here.";
-
 /**
  * A section's unsaved edits, with the items and revision they started from.
  * A background refetch must not move that baseline: the save sends the
@@ -99,6 +97,7 @@ export function SetupContainer() {
   const [search] = useSearchParams();
   const editing = search.get("from") === "invited";
   const navigate = useNavigate();
+  const t = useT();
   const api = useCoachApi();
   const queryClient = useQueryClient();
   const online = useOnline();
@@ -192,8 +191,8 @@ export function SetupContainer() {
 
   useEffect(() => {
     if (!toast) return;
-    const t = setTimeout(() => setToast(null), 2000);
-    return () => clearTimeout(t);
+    const timer = setTimeout(() => setToast(null), 2000);
+    return () => clearTimeout(timer);
   }, [toast]);
 
   const lib = useMemo(
@@ -243,10 +242,10 @@ export function SetupContainer() {
       <LoadError
         message={
           isCoachApiError(detailQ.error) && detailQ.error.status === 404
-            ? "This client isn't in your list."
+            ? t("webCoach:setup.notInList")
             : online
-              ? "We couldn't load this client."
-              : "You're offline. This client loads when you're back online."
+              ? t("webCoach:say.clientLoadFailed")
+              : t("webCoach:setup.offlineClient")
         }
         onRetry={() => detailQ.refetch()}
       />
@@ -331,7 +330,7 @@ export function SetupContainer() {
         }
         return rest;
       });
-      setToast("Saved");
+      setToast(t("webCoach:setup.saved"));
       void queryClient.invalidateQueries({ queryKey: coachKeys.roster });
       return true;
     } catch (e) {
@@ -340,7 +339,7 @@ export function SetupContainer() {
         if (latest) queryClient.setQueryData(detailKey, latest);
         else void detailQ.refetch();
         dropDraft(current);
-        setNotice(CONFLICT_NOTICE);
+        setNotice(conflictNotice());
         return false;
       }
       if (isCoachApiError(e) && e.code === "section_unavailable") {
@@ -349,7 +348,7 @@ export function SetupContainer() {
         return true;
       }
       if (isCoachApiError(e) && e.code === "profile_not_editable") {
-        setError(NOT_EDITABLE);
+        setError(t("webCoach:setup.notEditable"));
         return false;
       }
       if (applyServerErrors(e, form.setError, setupServerFields(current))) {
@@ -357,10 +356,10 @@ export function SetupContainer() {
       }
       setError(
         isCoachApiError(e) && e.offline
-          ? "You're offline. Your changes save when you're back online."
+          ? t("webCoach:setup.offlineSave")
           : isCoachApiError(e)
             ? e.message
-            : "We couldn't save that. Try again.",
+            : t("webCoach:say.saveThatFailed"),
       );
       return false;
     } finally {
@@ -448,7 +447,7 @@ export function SetupContainer() {
         id: c.id,
         name: c.name,
         initials: c.initials || initials(c.name),
-        detail: c.programLabel ?? "Active client",
+        detail: c.programLabel ?? t("webCoach:setup.activeClient"),
       })),
     ...(roster.data?.invited ?? [])
       .filter((p) => p.profileId !== profileId && p.readyCount > 0)
@@ -457,13 +456,13 @@ export function SetupContainer() {
         id: p.profileId,
         name: p.displayName,
         initials: initials(p.displayName),
-        detail: "Invited",
+        detail: t("webCoach:setup.invited"),
       })),
   ];
 
   const backTo = editing
     ? { to: base, label: detail.displayName }
-    : { to: "/coach/clients", label: "Clients" };
+    : { to: "/coach/clients", label: t("webCoach:say.clients") };
 
   return (
     <>
@@ -476,7 +475,7 @@ export function SetupContainer() {
           const list = s === current ? items : itemsOf(detail, s);
           return {
             section: s,
-            title: SECTION_TITLE[s],
+            title: sectionTitle(s),
             summary: checklistSummary(s, list, lib, detail.displayName),
             done: setItems(s, list, lib).length > 0,
           };
@@ -484,7 +483,7 @@ export function SetupContainer() {
         current={current}
         count={checklistCount(detail, visible, lib)}
         offlineAsOf={online ? null : clockTime(detailQ.dataUpdatedAt)}
-        notice={notice ?? (editable ? null : NOT_EDITABLE)}
+        notice={notice ?? (editable ? null : t("webCoach:setup.notEditable"))}
         error={error ?? formError ?? failureNotice}
         toast={toast}
         saving={saving}
@@ -517,7 +516,7 @@ export function SetupContainer() {
           onClose={() => setCopyOpen(false)}
           onCopy={async (source) => {
             if (!online) {
-              setCopyError("You're offline. Copying needs a connection.");
+              setCopyError(t("webCoach:copyFrom.offline"));
               return;
             }
             setCopyBusy(true);
@@ -545,17 +544,17 @@ export function SetupContainer() {
                 return kept;
               });
               setCopyOpen(false);
-              setToast(`Copied from ${source.name}`);
+              setToast(t("webCoach:copyFrom.copied", { name: source.name }));
               void queryClient.invalidateQueries({
                 queryKey: coachKeys.roster,
               });
             } catch (e) {
               setCopyError(
                 isCoachApiError(e) && e.offline
-                  ? "You're offline. Copying needs a connection."
+                  ? t("webCoach:copyFrom.offline")
                   : isCoachApiError(e)
                     ? e.message
-                    : "We couldn't copy that set-up.",
+                    : t("webCoach:copyFrom.failed"),
               );
             } finally {
               setCopyBusy(false);

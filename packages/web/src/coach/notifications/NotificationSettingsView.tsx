@@ -1,4 +1,5 @@
 import { Link } from "react-router";
+import { useT } from "@/lib/useT";
 import { Notice, OfflineBanner, Toggle } from "../ui/parts";
 import { Dropdown } from "./Dropdown";
 import type { Channel } from "./types";
@@ -85,26 +86,33 @@ function TimeField({
 }
 
 export function NotificationSettingsView(p: NotificationSettingsViewProps) {
+  const t = useT();
   const offline = p.offlineAsOf !== null;
   // Not disabled while a save runs: saves queue in order (Inspector Brad, #578).
   const off = offline;
   return (
     <div className="nt-setpage">
       <header className="nt-sethead">
-        <p className="eb">You · settings</p>
-        <h1 className="h1">Notifications</h1>
+        <p className="eb">{t("webCoach:notificationSettings.eyebrow")}</p>
+        <h1 className="h1">{t("webCoach:notificationSettings.title")}</h1>
         <span className="nt-setsub">
-          Choose how each client event reaches you.
+          {t("webCoach:notificationSettings.intro")}
         </span>
       </header>
       {offline && (
-        <OfflineBanner subject="your settings" asOf={p.offlineAsOf} />
+        <OfflineBanner
+          subject={t("webCoach:notificationSettings.subject")}
+          asOf={p.offlineAsOf}
+        />
       )}
       {p.notice && <Notice tone="info">{p.notice}</Notice>}
       {p.error && <Notice tone="error">{p.error}</Notice>}
 
       <div className="nt-settings">
-        <section aria-label="Client events" className="nt-events">
+        <section
+          aria-label={t("webCoach:notificationSettings.events")}
+          className="nt-events"
+        >
           {p.rows.map((r) => (
             <div className="nt-setrow" key={r.kind}>
               <span id={`ch-${r.kind}-label`} className="nt-setlabel">
@@ -127,19 +135,21 @@ export function NotificationSettingsView(p: NotificationSettingsViewProps) {
         <div className="nt-setside">
           <section aria-labelledby="quiet-h">
             <h2 id="quiet-h" className="eb nt-sideh">
-              Quiet hours
+              {t("webCoach:notificationSettings.quietHours")}
             </h2>
             <p className="nt-sidep">
-              Notifications wait until quiet hours end.
-              {p.emailAvailable ? " Emails still arrive." : ""}
+              {t("webCoach:notificationSettings.quietWait")}
+              {p.emailAvailable
+                ? ` ${t("webCoach:notificationSettings.emailsArrive")}`
+                : ""}
             </p>
             <div className="nt-quietrow">
               <span className="nt-setlabel" id="quiet-use">
-                Use quiet hours
+                {t("webCoach:notificationSettings.useQuiet")}
               </span>
               <Toggle
                 checked={p.quietEnabled}
-                label="Use quiet hours"
+                label={t("webCoach:notificationSettings.useQuiet")}
                 disabled={off}
                 onChange={p.onQuietEnabled}
               />
@@ -148,7 +158,7 @@ export function NotificationSettingsView(p: NotificationSettingsViewProps) {
               <div className="nt-times">
                 <TimeField
                   id="quiet-from"
-                  label="From"
+                  label={t("webCoach:notificationSettings.from")}
                   value={p.quietFrom}
                   error={p.errors.quietFrom}
                   disabled={offline}
@@ -158,7 +168,7 @@ export function NotificationSettingsView(p: NotificationSettingsViewProps) {
                 />
                 <TimeField
                   id="quiet-until"
-                  label="Until"
+                  label={t("webCoach:notificationSettings.until")}
                   value={p.quietUntil}
                   error={p.errors.quietUntil}
                   disabled={offline}
@@ -168,17 +178,21 @@ export function NotificationSettingsView(p: NotificationSettingsViewProps) {
                 />
               </div>
             )}
-            <span className="hint">In your time zone ({p.timeZone}).</span>
+            <span className="hint">
+              {t("webCoach:notificationSettings.timeZone", {
+                zone: p.timeZone,
+              })}
+            </span>
           </section>
 
           <section aria-labelledby="per-client-h" className="nt-perclient">
             <h2 id="per-client-h" className="eb nt-sideh">
-              Per client
+              {t("webCoach:notificationSettings.perClient")}
             </h2>
             <p className="nt-sidep">
-              Mute a client, or get everything for one, from their{" "}
+              {t("webCoach:notificationSettings.perClientBefore")}{" "}
               <Link to="/coach/clients" className="nt-inline">
-                Settings tab
+                {t("webCoach:notificationSettings.settingsTab")}
               </Link>
               .
             </p>

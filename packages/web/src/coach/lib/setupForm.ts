@@ -1,4 +1,5 @@
 import { CLIENT_SETUP_LIMITS } from "@persistence/form-limits";
+import { t } from "@persistence/i18n";
 import { Type, type TObject } from "@sinclair/typebox";
 import { Value } from "@sinclair/typebox/value";
 import type { Resolver } from "react-hook-form";
@@ -22,15 +23,15 @@ export interface SetupFormValues {
   items: SetupItem[];
 }
 
-export const TARGETS_MESSAGE =
-  "Enter calories and all three macros, or choose who sets them.";
-export const WELCOME_MESSAGE = "Keep the message under 1,000 characters.";
+// Called when a message is shown, so it is in the language in use then.
+export const targetsMessage = () => t("webCoach:setup.targetsNeeded");
+export const welcomeMessage = () => t("webCoach:setup.welcomeTooLong");
 
 const MAX_KCAL = CLIENT_SETUP_LIMITS.maxKcal;
 const MAX_MACRO_G = CLIENT_SETUP_LIMITS.maxMacroG;
 
 const amount = (maximum: number) =>
-  Type.Number({ minimum: 0, maximum, errorMessage: TARGETS_MESSAGE });
+  Type.Number({ minimum: 0, maximum, errorMessage: targetsMessage });
 
 const item = (config: TObject = Type.Object({})) =>
   Type.Object({
@@ -76,7 +77,7 @@ export const SETUP_SCHEMAS: Record<SetupSection, TObject> = {
         Type.Object({
           text: Type.String({
             maxLength: CLIENT_SETUP_LIMITS.welcomeMessageMax,
-            errorMessage: WELCOME_MESSAGE,
+            errorMessage: welcomeMessage,
           }),
         }),
       ),
@@ -145,10 +146,10 @@ export function setupServerFields(
   section: SetupSection,
 ): ServerFieldMap<SetupFormValues> {
   if (section === "nutrition_target") {
-    return { items: { field: "items", message: TARGETS_MESSAGE } };
+    return { items: { field: "items", message: targetsMessage() } };
   }
   if (section === "welcome_message") {
-    return { items: { field: "items", message: WELCOME_MESSAGE } };
+    return { items: { field: "items", message: welcomeMessage() } };
   }
   return {};
 }
