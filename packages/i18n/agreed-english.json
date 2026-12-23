@@ -18,5 +18,6 @@
   "Account settings": "PER-246: the coach web's account menu (canvas W2).",
   "Billing": "PER-246: the coach web's account menu (canvas W2).",
   "We couldn't save your language. Try again.": "PER-246: the coach web's account menu (canvas W2).",
-  "Back": "The page header's own label, a default the check couldn't see before."
+  "Back": "The page header's own label, a default the check couldn't see before.",
+  "Sign out": "The coach web's account menu (canvas W2): its own copy, so the web needn't carry the app's account text."
 }

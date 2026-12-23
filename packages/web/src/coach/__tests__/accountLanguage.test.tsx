@@ -1,12 +1,27 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import {
+  afterEach,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  onTestFinished,
+  vi,
+} from "vitest";
 import { act, fireEvent, screen, waitFor } from "@testing-library/react";
-import { currentLanguage, setCurrentLanguage } from "@persistence/i18n";
+import {
+  currentLanguage,
+  onLanguageChange,
+  setCurrentLanguage,
+} from "@persistence/i18n";
+// Not for apps to call, so the package does not export it.
+import { downloadWhenLoaded } from "../../../../i18n/src/translate";
 import { COACH_PLANS_PATH } from "@/lib/coachPlans";
 import { MarketingFooter } from "@/marketing/MarketingFooter";
 import { languagesOffered, restoreLanguage } from "@/lib/language";
 import { renderPage } from "@/test-utils";
 import { saveSession } from "../api/coachAuth";
 import type { CoachProfile } from "../api/types";
+import { coachKeys } from "../hooks/coachQueries";
 import { CoachLayout } from "../shell/CoachLayout";
 import { YouApiContext, type YouApi } from "../you/api";
 import { currentPath, fakeApi, renderCoach, setOnline } from "./helpers";
@@ -30,7 +45,7 @@ function open({
   management?: ReturnType<typeof vi.fn>;
   language?: CoachProfile["language"];
 } = {}) {
-  renderCoach(
+  const { queryClient } = renderCoach(
     <YouApiContext.Provider
       value={{ updateProfile, management } as unknown as YouApi}
     >
@@ -44,7 +59,7 @@ function open({
       }),
     },
   );
-  return { updateProfile, management };
+  return { updateProfile, management, queryClient };
 }
 const openMenu = async () => {
   const button = await screen.findByRole("button", { name: /Ellie Hart/ });
@@ -79,7 +94,7 @@ describe("in production, while German is hidden", () => {
   it("stays in English with no menu, and saves nothing", async () => {
     browser("de-DE");
     localStorage.setItem("persistence.language", "de");
-    restoreLanguage();
+    await restoreLanguage();
     const { updateProfile } = open({ language: null });
     expect(await screen.findByText("Ellie Hart")).toBeTruthy();
     expect(languagesOffered()).toEqual(["en"]);
@@ -97,27 +112,27 @@ describe("in production, while German is hidden", () => {
 });
 
 describe("the page's language", () => {
-  it("starts from the browser, then from the last one used", () => {
+  it("starts from the browser, then from the last one used", async () => {
     browser("de-DE");
-    restoreLanguage();
+    await restoreLanguage();
     expect(currentLanguage()).toBe("de");
     expect(document.documentElement.lang).toBe("de");
     localStorage.setItem("persistence.language", "en");
-    restoreLanguage();
+    await restoreLanguage();
     expect(currentLanguage()).toBe("en");
   });
 
-  it("still opens and switches when storage is blocked", () => {
+  it("still opens and switches when storage is blocked", async () => {
     renderPage(<MarketingFooter />);
     const blocked = () => {
       throw new Error("blocked");
     };
     vi.spyOn(Storage.prototype, "getItem").mockImplementation(blocked);
     vi.spyOn(Storage.prototype, "setItem").mockImplementation(blocked);
-    restoreLanguage();
+    await restoreLanguage();
     expect(currentLanguage()).toBe("en");
     fireEvent.click(screen.getByRole("button", { name: "Deutsch" }));
-    expect(screen.getByText("Sprache")).toBeTruthy();
+    expect(await screen.findByText("Sprache")).toBeTruthy();
     expect(currentLanguage()).toBe("de");
   });
 
@@ -176,11 +191,11 @@ describe("the account menu (canvas W2)", () => {
     await waitFor(() => expect(currentPath()).toBe("/coach/login"));
   });
 
-  it("switches at once and saves", async () => {
+  it("switches and saves", async () => {
     const { updateProfile } = open();
     await openMenu();
     fireEvent.click(screen.getByRole("menuitemradio", { name: /Deutsch/ }));
-    expect(screen.getByText("Kunden")).toBeTruthy();
+    expect(await screen.findByText("Kunden")).toBeTruthy();
     expect(localStorage.getItem("persistence.language")).toBe("de");
     await waitFor(() =>
       expect(updateProfile).toHaveBeenCalledWith({ language: "de" }),
@@ -196,6 +211,10 @@ describe("the account menu (canvas W2)", () => {
     expect((await screen.findByRole("alert")).textContent).toBe(
       "We couldn't save your language. Try again.",
     );
+    expect(screen.getByText("Clients")).toBeTruthy();
+    // Nothing brings the German back afterwards.
+    await act(() => new Promise((resolve) => setTimeout(resolve, 50)));
+    expect(currentLanguage()).toBe("en");
     expect(screen.getByText("Clients")).toBeTruthy();
   });
 
@@ -231,5 +250,254 @@ describe("the account menu (canvas W2)", () => {
     await openMenu();
     fireEvent.keyDown(screen.getByRole("menu"), { key: "Tab" });
     expect(screen.queryByRole("menu")).toBeNull();
+  });
+});
+
+const settle = () =>
+  act(() => new Promise<void>((resolve) => setTimeout(resolve, 30)));
+
+/** A server whose saves end when told to, and what it holds. */
+async function start({
+  held = null,
+  germanLoads = false,
+}: { held?: CoachProfile["language"]; germanLoads?: boolean } = {}) {
+  browser("de-DE");
+  let arrive = () => {};
+  if (germanLoads) {
+    const text = new Promise<object>((resolve) => (arrive = () => resolve({})));
+    downloadWhenLoaded("de", () => text);
+  }
+  const account = { language: held };
+  const sent: { language: string; end: (ok: boolean) => Promise<void> }[] = [];
+  const updateProfile = vi.fn(
+    ({ language }: { language: "en" | "de" }) =>
+      new Promise((resolve, reject) => {
+        sent.push({
+          language,
+          end: async (ok) => {
+            if (ok) account.language = language;
+            if (ok) resolve(COACH);
+            else reject(new Error("down"));
+            await settle();
+          },
+        });
+      }),
+  );
+  const { queryClient } = open({ language: held, updateProfile });
+  expect(
+    await screen.findByText(germanLoads ? "Clients" : "Kunden"),
+  ).toBeTruthy();
+  await openMenu();
+  const shown: string[] = [];
+  const stop = onLanguageChange(() => shown.push(currentLanguage()));
+  onTestFinished(stop);
+  const pick = async (name: RegExp) => {
+    fireEvent.click(screen.getByRole("menuitemradio", { name }));
+    await settle();
+  };
+  const cached = () =>
+    queryClient.getQueryData<CoachProfile>(coachKeys.profile)?.language;
+  const german = async () => {
+    arrive();
+    await settle();
+  };
+  return { account, sent, shown, pick, cached, german, queryClient };
+}
+
+/**
+ * A coach with no saved language and a German browser: the workspace saves
+ * "de" by itself, and the coach picks English. The menu's save waits for the
+ * browser's, so these are the only orders of the four outcomes that can happen:
+ *
+ * 1. browser's ends, then the pick, then the pick's save ends (2 x 2)
+ * 2. the pick, then the browser's ends, then the pick's save ends (2 x 2)
+ *
+ * The pick's save ending first can't happen: it hasn't been sent.
+ */
+describe("the browser's language and a choice in the menu", () => {
+  const ORDERS = [true, false].flatMap((pickedFirst) =>
+    [true, false].flatMap((browserOk) =>
+      [true, false].map((menuOk) => ({ pickedFirst, browserOk, menuOk })),
+    ),
+  );
+  it.each(ORDERS)(
+    "agree at the end: picked first $pickedFirst, browser's saved $browserOk, choice saved $menuOk",
+    async ({ pickedFirst, browserOk, menuOk }) => {
+      const { account, sent, shown, pick, cached } = await start();
+      if (pickedFirst) {
+        await pick(/English/);
+        expect(screen.getByText("Clients")).toBeTruthy();
+        // Not sent until the browser's has ended.
+        expect(sent.map((s) => s.language)).toEqual(["de"]);
+        await sent[0].end(browserOk);
+        // The browser's changed neither the page nor the cache.
+        expect(currentLanguage()).toBe("en");
+        expect(cached()).toBeNull();
+      } else {
+        await sent[0].end(browserOk);
+        expect(cached()).toBe(browserOk ? "de" : null);
+        await pick(/English/);
+      }
+      expect(sent.map((s) => s.language)).toEqual(["de", "en"]);
+      await sent[1].end(menuOk);
+
+      const held = menuOk ? "en" : browserOk ? "de" : null;
+      expect(account.language).toBe(held);
+      expect(cached()).toBe(held);
+      // With none saved, the page is back in the browser's language.
+      expect(currentLanguage()).toBe(held ?? "de");
+      expect(shown).toEqual(menuOk ? ["en"] : ["en", "de"]);
+      expect(screen.queryByRole("alert") !== null).toBe(!menuOk);
+      expect(sent).toHaveLength(2);
+    },
+  );
+
+  it("keeps the last of several quick choices, and sends no other", async () => {
+    const { account, sent, shown, pick, cached } = await start();
+    await pick(/English/);
+    await pick(/Deutsch/);
+    await pick(/English/);
+    await sent[0].end(true);
+    expect(sent.map((s) => s.language)).toEqual(["de", "en"]);
+    await sent[1].end(true);
+    expect([account.language, cached(), currentLanguage()]).toEqual([
+      "en",
+      "en",
+      "en",
+    ]);
+    expect(shown).toEqual(["en", "de", "en"]);
+  });
+
+  it("goes back to an earlier choice that was saved", async () => {
+    const { account, sent, pick, cached } = await start();
+    await sent[0].end(false);
+    await pick(/English/);
+    await pick(/Deutsch/);
+    await sent[1].end(true);
+    await sent[2].end(false);
+    expect([account.language, cached(), currentLanguage()]).toEqual([
+      "en",
+      "en",
+      "en",
+    ]);
+  });
+
+  it("isn't undone by a read of the profile while it's being saved", async () => {
+    const { sent, shown, pick, cached, queryClient } = await start();
+    await pick(/English/);
+    await sent[0].end(true);
+    act(() => {
+      queryClient.setQueryData<CoachProfile>(coachKeys.profile, {
+        ...COACH,
+        language: "de",
+      });
+    });
+    await settle();
+    expect(currentLanguage()).toBe("en");
+    await sent[1].end(true);
+    expect(cached()).toBe("en");
+    expect(shown).toEqual(["en"]);
+  });
+});
+
+/** What to compare is the language on its way, not only the one on screen. */
+describe("a click while something is under way", () => {
+  const NAMES = { en: /English/, de: /Deutsch/ };
+  const tick = () =>
+    screen.getAllByRole("menuitemradio", { checked: true })[0].textContent;
+
+  const STATES = [
+    { state: "the browser's language loads", held: null, germanLoads: true },
+    { state: "the account's language loads", held: "de", germanLoads: true },
+    { state: "the automatic save runs", held: null, germanLoads: false },
+  ] as const;
+  const CLICKS = STATES.flatMap((s) =>
+    (["en", "de"] as const).flatMap((clicked) =>
+      (s.germanLoads ? [true, false] : [true]).map((textFirst) => ({
+        ...s,
+        clicked,
+        textFirst,
+        ticked: (clicked === "en") === s.germanLoads,
+      })),
+    ),
+  );
+  it.each(CLICKS)(
+    "keeps $clicked (ticked: $ticked) while $state, text first: $textFirst",
+    async ({ held, germanLoads, clicked, textFirst, ticked }) => {
+      const { account, sent, shown, pick, cached, german } = await start({
+        held,
+        germanLoads,
+      });
+      expect(NAMES[clicked].test(tick() ?? "")).toBe(ticked);
+      await pick(NAMES[clicked]);
+      let ended = 0;
+      const endSaves = async () => {
+        while (ended < sent.length) await sent[ended++].end(true);
+      };
+      if (!textFirst) await endSaves();
+      await german();
+      await endSaves();
+
+      expect([account.language, cached(), currentLanguage()]).toEqual([
+        clicked,
+        clicked,
+        clicked,
+      ]);
+      // The page went straight there, or stayed.
+      expect(shown).toEqual(ticked ? [] : [clicked]);
+      expect(sent.map((s) => s.language)).toEqual(
+        held ? [clicked] : ["de", clicked],
+      );
+      expect(screen.queryByRole("alert")).toBeNull();
+
+      // All settled: the ticked one asks for nothing more.
+      await pick(NAMES[clicked]);
+      expect(sent).toHaveLength(ended);
+    },
+  );
+
+  it("follows the account when the ticked language can't be saved", async () => {
+    const { account, sent, pick, cached, german } = await start({
+      germanLoads: true,
+    });
+    await pick(/English/);
+    await sent[0].end(true);
+    await sent[1].end(false);
+    await german();
+    expect([account.language, cached(), currentLanguage()]).toEqual([
+      "de",
+      "de",
+      "de",
+    ]);
+    expect(screen.getByRole("alert")).toBeTruthy();
+  });
+
+  it("saves the ticked language to an account that still has none", async () => {
+    const { account, sent, pick, cached } = await start();
+    await sent[0].end(false);
+    await pick(/Deutsch/);
+    await sent[1].end(true);
+    expect([account.language, cached()]).toEqual(["de", "de"]);
+  });
+
+  it("sends nothing for the ticked language when the server didn't say", async () => {
+    const { updateProfile } = open({ language: undefined });
+    await openMenu();
+    fireEvent.click(screen.getByRole("menuitemradio", { name: /English/ }));
+    await settle();
+    expect(updateProfile).not.toHaveBeenCalled();
+  });
+
+  it("keeps the footer's ticked language too", async () => {
+    let arrive = () => {};
+    const text = new Promise<object>((resolve) => (arrive = () => resolve({})));
+    downloadWhenLoaded("de", () => text);
+    renderPage(<MarketingFooter />);
+    fireEvent.click(screen.getByRole("button", { name: "Deutsch" }));
+    fireEvent.click(screen.getByRole("button", { name: "English" }));
+    arrive();
+    await settle();
+    expect(currentLanguage()).toBe("en");
+    expect(localStorage.getItem("persistence.language")).toBe("en");
   });
 });

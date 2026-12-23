@@ -4,8 +4,19 @@
   "private": true,
   "type": "module",
   "exports": {
-    ".": "./src/index.ts"
+    ".": "./src/index.ts",
+    "./mobile": "./src/mobile.ts",
+    "./server": "./src/server.ts",
+    "./web": "./src/web.ts",
+    "./web-coach": "./src/webCoach.ts",
+    "./bundled-text": "./tools/bundledText.ts"
   },
+  "sideEffects": [
+    "./src/mobile.ts",
+    "./src/server.ts",
+    "./src/web.ts",
+    "./src/webCoach.ts"
+  ],
   "scripts": {
     "typecheck": "tsc --noEmit",
     "test:unit": "vitest run --coverage",

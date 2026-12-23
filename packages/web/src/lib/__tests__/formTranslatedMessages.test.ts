@@ -1,6 +1,6 @@
-import { setCurrentLanguage, t } from "@persistence/i18n";
+import { loadLanguage, setCurrentLanguage, t } from "@persistence/i18n";
 import { Type } from "@sinclair/typebox";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 
 import { firstMessage, messageAt, schemaResolver } from "../form";
 
@@ -14,6 +14,8 @@ const opts = {
 const done = () => t("done");
 const cancel = () => t("cancel");
 
+// The web fetches a language before it shows it.
+beforeAll(() => loadLanguage("de"));
 afterEach(() => setCurrentLanguage("en"));
 
 describe("a message given as a function (PER-246)", () => {

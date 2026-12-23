@@ -37,35 +37,13 @@ import reviewedMarketing from "../reviewed/de/marketing.json";
 import reviewedNotifications from "../reviewed/de/notifications.json";
 import reviewedErrors from "../reviewed/de/errors.json";
 import reviewedReference from "../reviewed/de/reference.json";
-import type { Language } from "./languages";
-
-/** Text by key, nested as the screens are. Plurals are `key_one` and `key_other`. */
-export interface Catalogue {
-  readonly [key: string]: string | Catalogue;
-}
+import type { Catalogue, Namespace } from "./areas";
+import type { Language, OtherLanguage } from "./languages";
 
 /**
- * One namespace per area of the product, all listed from the start, so two
- * branches moving different areas never edit the same file.
+ * Every language and area at once, for the tools and tests. Never import this
+ * from an app: each has its own entry (`web`, `webCoach`, `mobile`, `server`).
  */
-export const NAMESPACES = [
-  "common",
-  "account",
-  "train",
-  "fuel",
-  "together",
-  "coach",
-  "coachTools",
-  "webCoach",
-  "webCoachTools",
-  "marketing",
-  "notifications",
-  "errors",
-  "reference",
-] as const;
-export type Namespace = (typeof NAMESPACES)[number];
-
-/** The shape `i18next` takes as `resources`. */
 export const catalogues = {
   en: {
     common: enCommon,
@@ -100,18 +78,23 @@ export const catalogues = {
 } satisfies Record<Language, Record<Namespace, Catalogue>>;
 
 /** What a native speaker has approved: key → `reviewStamp` of the two texts. */
-export const reviewed: Record<Namespace, Readonly<Record<string, string>>> = {
-  common: reviewedCommon,
-  account: reviewedAccount,
-  train: reviewedTrain,
-  fuel: reviewedFuel,
-  together: reviewedTogether,
-  coach: reviewedCoach,
-  coachTools: reviewedCoachTools,
-  webCoach: reviewedWebCoach,
-  webCoachTools: reviewedWebCoachTools,
-  marketing: reviewedMarketing,
-  notifications: reviewedNotifications,
-  errors: reviewedErrors,
-  reference: reviewedReference,
+export const reviewed: Record<
+  OtherLanguage,
+  Record<Namespace, Readonly<Record<string, string>>>
+> = {
+  de: {
+    common: reviewedCommon,
+    account: reviewedAccount,
+    train: reviewedTrain,
+    fuel: reviewedFuel,
+    together: reviewedTogether,
+    coach: reviewedCoach,
+    coachTools: reviewedCoachTools,
+    webCoach: reviewedWebCoach,
+    webCoachTools: reviewedWebCoachTools,
+    marketing: reviewedMarketing,
+    notifications: reviewedNotifications,
+    errors: reviewedErrors,
+    reference: reviewedReference,
+  },
 };

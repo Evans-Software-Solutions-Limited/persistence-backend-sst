@@ -10,6 +10,9 @@
     "label": "Dein Konto",
     "settings": "Kontoeinstellungen",
     "billing": "Abrechnung",
-    "saveFailed": "Wir konnten deine Sprache nicht speichern. Versuche es noch einmal."
+    "saveFailed": "Wir konnten deine Sprache nicht speichern. Versuche es noch einmal.",
+    "englishSub": "Englisch (UK)",
+    "germanSub": "Deutsch",
+    "signOut": "Abmelden"
   }
 }

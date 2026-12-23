@@ -7,6 +7,7 @@ import {
   offeredLanguages,
   setCurrentLanguage,
 } from "@persistence/i18n";
+import "@persistence/i18n/mobile";
 import Constants from "expo-constants";
 import { getLocales } from "expo-localization";
 
