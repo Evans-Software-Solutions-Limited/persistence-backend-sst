@@ -25,6 +25,7 @@ import {
   planInputFromMealprint,
 } from "./fromMealprint";
 import { clientUpdateAssignment } from "./assignments";
+import { translatedInto } from "../../translation/contentTranslations";
 import {
   withPlanTranslations,
   withSentPlanTranslations,
@@ -292,6 +293,7 @@ export const nutritionMealPlansHandlers = authed()
           deletedIds: [...new Set([...mine.deletedIds, ...coaches.deletedIds])],
           asOf,
           clientCounts,
+          ...(await translatedInto(userId)),
         },
       };
     },

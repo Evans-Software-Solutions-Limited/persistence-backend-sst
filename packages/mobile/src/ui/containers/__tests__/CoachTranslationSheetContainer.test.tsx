@@ -87,7 +87,7 @@ describe.each(SCREENS)("$name", (screen) => {
     await act(async () => {
       fireEvent.press(v.getByText("Report translation"));
     });
-    expect(api.translationReports).toEqual(screen.ids);
+    expect(api.translationReports).toEqual([screen.ids]);
     expect(alert).toHaveBeenLastCalledWith(
       "Report sent privately to the Persistence team.",
     );
@@ -179,7 +179,7 @@ describe("the options", () => {
     ).toBeTruthy();
   });
 
-  it("say so when a copy or any part of a report fails", async () => {
+  it("say so when a copy or a report fails", async () => {
     const { api, v, menu } = open(named("Form question"));
     copy.mockRejectedValueOnce(new Error("no clipboard"));
     menu();

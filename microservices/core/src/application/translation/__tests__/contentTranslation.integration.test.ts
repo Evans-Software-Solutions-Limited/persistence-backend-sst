@@ -58,6 +58,7 @@ import {
   translateContent,
 } from "../translateContent";
 import {
+  MAX_IDS_PER_REPORT,
   REPORTS_PER_MINUTE,
   translationReportRoutes,
 } from "../translationReportHandler";
@@ -150,11 +151,15 @@ const app = new Elysia()
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type Json = any;
-async function call(path: string, user: string, method = "GET") {
+async function call(path: string, user: string, method = "GET", body?: object) {
   const res = await app.handle(
     new Request(`http://localhost${path}`, {
       method,
-      headers: { authorization: `Bearer ${user}` },
+      headers: {
+        authorization: `Bearer ${user}`,
+        ...(body ? { "content-type": "application/json" } : {}),
+      },
+      ...(body ? { body: JSON.stringify(body) } : {}),
     }),
   );
   const raw = await res.text();
@@ -553,6 +558,20 @@ describe("what a client reads", () => {
     expect(one.assignment.translations.note.text).toBe("EN(Für dich, Emma)");
   });
 
+  it("says which language a kept list of plans was translated into, and nothing while off", async () => {
+    const into = async () =>
+      (await call("/nutrition/meal-plans?since=2026-06-01T00:00:00.000Z", emma))
+        .body.data;
+    expect((await into()).translatedInto).toBe("en");
+    await db
+      .update(schema.profiles)
+      .set({ language: "de" })
+      .where(eq(schema.profiles.id, emma));
+    expect((await into()).translatedInto).toBe("de");
+    vi.stubEnv("TRANSLATION_ENABLED", "");
+    expect(await into()).not.toHaveProperty("translatedInto");
+  });
+
   it("covers resource titles", async () => {
     const { data } = (await read("/users/me/resources")).body;
     expect(data.resources[0]).toMatchObject({ title: "Dehnübungen" });
@@ -936,7 +955,9 @@ describe("when the original, the account or the coaching goes", () => {
     const [{ translations }] = (
       await call("/notifications", emma)
     ).body.rows.filter((n: Json) => n.translations);
-    await call(`/translations/${translations.message.id}/report`, emma, "POST");
+    await call("/translations/report", emma, "POST", {
+      ids: [translations.message.id],
+    });
     await db
       .update(schema.profiles)
       .set({ deletedAt: new Date("2026-01-01") })
@@ -1173,8 +1194,8 @@ describe("the switch, the limit and failures", () => {
 });
 
 describe("reporting a translation", () => {
-  const report = (translationId: string, user: string) =>
-    call(`/translations/${translationId}/report`, user, "POST");
+  const report = (ids: string | string[], user: string) =>
+    call("/translations/report", user, "POST", { ids: [ids].flat() });
   const reports = () => db.select().from(schema.contentTranslationReports);
 
   it("records who and which, once, and changes nothing else", async () => {
@@ -1199,12 +1220,33 @@ describe("reporting a translation", () => {
     });
     expect(await reports()).toEqual([]);
     const res = await app.handle(
-      new Request(`http://localhost/translations/${randomUUID()}/report`, {
+      new Request("http://localhost/translations/report", {
         method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ ids: [randomUUID()] }),
       }),
     );
     expect(res.status).toBe(401);
     expect((await report("not-an-id", emma)).status).toBe(422);
+    expect((await report([], emma)).status).toBe(422);
+    const tooMany = Array.from({ length: MAX_IDS_PER_REPORT + 1 }, randomUUID);
+    expect((await report(tooMany, emma)).status).toBe(422);
+  });
+
+  it("takes everything one line stands for as one report", async () => {
+    const { body } = await read(`/workouts/${id.workout}`);
+    const { name, description } = body.data.translations;
+    const ids = [name.id, description.id];
+    // One already reported, one repeated, one edited away since.
+    await report(name.id, emma);
+    for (let i = 1; i < REPORTS_PER_MINUTE; i++)
+      expect((await report([...ids, name.id, randomUUID()], emma)).status).toBe(
+        204,
+      );
+    expect((await reports()).map((r) => r.translationId).sort()).toEqual(
+      ids.sort(),
+    );
+    expect((await report(ids, emma)).status).toBe(429);
   });
 
   it("limits how fast one person can report", async () => {

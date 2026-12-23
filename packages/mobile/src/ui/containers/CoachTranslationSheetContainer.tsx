@@ -33,15 +33,10 @@ function Sheet({ options }: { options: CoachTranslationOptions }) {
     }
   };
 
-  /** One line can stand for a question, its help and its choices. */
   const report = async () => {
-    const sent = await Promise.all(
-      line.ids.map((id) => api.reportTranslation(id)),
-    );
+    const sent = await api.reportTranslation(line.ids);
     Alert.alert(
-      sent.every((r) => r.ok)
-        ? t("together:partners.done.reported")
-        : t("somethingWentWrong"),
+      sent.ok ? t("together:partners.done.reported") : t("somethingWentWrong"),
     );
   };
 

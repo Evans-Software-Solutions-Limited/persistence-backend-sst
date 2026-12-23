@@ -4844,10 +4844,12 @@ export class InMemoryApiAdapter implements ApiPort {
 
   /** Answers for `reportTranslation`, in order; then success. */
   public translationReportResults: Result<void, ApiError>[] = [];
-  public translationReports: string[] = [];
+  public translationReports: string[][] = [];
 
-  async reportTranslation(id: string): Promise<Result<void, ApiError>> {
-    this.translationReports.push(id);
+  async reportTranslation(
+    ids: readonly string[],
+  ): Promise<Result<void, ApiError>> {
+    this.translationReports.push([...ids]);
     return this.translationReportResults.shift() ?? ok(undefined);
   }
 

@@ -105,6 +105,18 @@ export async function translatedCoaches(
   return coaches.size > 0 ? { language, coaches } : null;
 }
 
+/**
+ * `{ translatedInto }` for a list an app keeps and refreshes with `?since=`:
+ * when it changes, what the app saved may be missing translations, or hold
+ * ones no longer offered, so it reads everything again. `{}` while off.
+ */
+export async function translatedInto(
+  readerId: string,
+): Promise<{ translatedInto?: Language }> {
+  if (!translationOn() || !languagesOffered()) return {};
+  return { translatedInto: (await recipientLanguages([readerId]))(readerId) };
+}
+
 export class Translations {
   private readonly found: Map<string, ShownTranslation>;
 

@@ -131,6 +131,11 @@ export type NutritionPlansResponse = {
    * Always in full, even on a `?since=` read. Absent from older servers.
    */
   clientCounts?: Record<string, number>;
+  /**
+   * PER-246: the language coaches' text was translated into for this read.
+   * Absent while translation is off.
+   */
+  translatedInto?: string;
 };
 
 /** The phone's copy of the person's plans (one row per user). */
@@ -139,6 +144,8 @@ export type NutritionPlansCache = {
   fromCoaches: PlanFromCoach[];
   /** The last full or delta read's `asOf`; null until read once. */
   asOf: string | null;
+  /** The last read's `translatedInto`. */
+  translatedInto?: string;
   /**
    * Plans whose queued edit lost a revision race (409): the server's copy
    * was kept. The Plan screen says so once, then forgets.

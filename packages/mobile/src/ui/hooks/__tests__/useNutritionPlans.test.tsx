@@ -184,6 +184,59 @@ describe("useNutritionPlans", () => {
     expect(api.nutritionPlansCalls.slice(0, -1).every((c) => !c)).toBe(true);
   });
 
+  it("reads in full once when translation comes on, goes off or changes language (PER-246)", async () => {
+    const { api, wrapper } = setup();
+    const answer = (asOf: string, translatedInto?: string) => {
+      api.nutritionPlans = {
+        mine: [],
+        fromCoaches: [fromCoach(plan("c1", "coach-1"))],
+        deletedIds: [],
+        asOf,
+        ...(translatedInto ? { translatedInto } : {}),
+      };
+    };
+    const hook = renderHook(() => useNutritionPlans(false), { wrapper });
+    const calls = async () => {
+      api.nutritionPlansCalls = [];
+      await act(async () => void (await hook.result.current.refresh()));
+      return api.nutritionPlansCalls;
+    };
+    // Cached before translation came on.
+    answer("t1");
+    expect(await calls()).toEqual([null]);
+    answer("t2");
+    expect(await calls()).toEqual(["t1"]);
+    // On: the full read is what has the server translate an unchanged plan.
+    answer("t3", "en");
+    expect(await calls()).toEqual(["t2", null]);
+    answer("t4", "en");
+    expect(await calls()).toEqual(["t3"]);
+    // The app's language changes.
+    answer("t5", "de");
+    expect(await calls()).toEqual(["t4", null]);
+    // Off.
+    answer("t6");
+    expect(await calls()).toEqual(["t5", null]);
+    answer("t7");
+    expect(await calls()).toEqual(["t6"]);
+
+    // The full read fails: what was saved stays, and it is tried again.
+    answer("t8", "en");
+    const real = api.getNutritionPlans.bind(api);
+    const read = jest
+      .spyOn(api, "getNutritionPlans")
+      .mockImplementation(async (since) => {
+        api.shouldFail = since === null;
+        return real(since);
+      });
+    expect(await calls()).toEqual(["t7", null]);
+    expect(hook.result.current.cache.asOf).toBe("t7");
+    read.mockRestore();
+    api.shouldFail = false;
+    expect(await calls()).toEqual(["t7", null]);
+    expect(hook.result.current.cache.translatedInto).toBe("en");
+  });
+
   it("a plan created offline survives a read that doesn't have it yet", async () => {
     const { wrapper } = setup();
     const hook = renderHook(() => useNutritionPlans(false), { wrapper });

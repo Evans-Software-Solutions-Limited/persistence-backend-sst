@@ -5,6 +5,8 @@
  * Everything here is deterministic and side-effect free, so the commands,
  * hooks and presenters share one calculation.
  */
+import type { ApiPort } from "@/domain/ports/api.port";
+import { type ApiError, ok, type Result } from "@/shared/errors";
 import type {
   Food,
   FuelToday,
@@ -283,12 +285,10 @@ export function newCoachPlans(cache: NutritionPlansCache): PlanFromCoach[] {
 
 /**
  * What to send as `?since=`. A changes-only read can't say that a translation
- * stopped being offered (translation switched off, coaching ended, or the
- * reader changed language), so while any are saved everything is read again.
+ * stopped being offered (coaching ended), so while any are saved everything is
+ * read again.
  */
-export function plansReadSince(
-  cache: NutritionPlansCache | null,
-): string | null {
+function plansReadSince(cache: NutritionPlansCache | null): string | null {
   const translated = cache?.fromCoaches.some(
     (c) =>
       c.translations ||
@@ -296,6 +296,32 @@ export function plansReadSince(
       c.plan.meals.some((m) => m.translations),
   );
   return translated ? null : (cache?.asOf ?? null);
+}
+
+/**
+ * Read the plans, only what changed where that is enough. Translation switched
+ * on or off, or into another language, doesn't change a plan, so an unchanged
+ * one would keep what it was saved with: then everything is read again. That
+ * full read is also what has the server translate it.
+ */
+export async function readPlans(
+  api: Pick<ApiPort, "getNutritionPlans">,
+  cache: NutritionPlansCache | null,
+): Promise<
+  Result<{ response: NutritionPlansResponse; isDelta: boolean }, ApiError>
+> {
+  const since = plansReadSince(cache);
+  let isDelta = since !== null;
+  let result = await api.getNutritionPlans(since);
+  if (
+    isDelta &&
+    result.ok &&
+    result.value.translatedInto !== cache?.translatedInto
+  ) {
+    isDelta = false;
+    result = await api.getNutritionPlans(null);
+  }
+  return result.ok ? ok({ response: result.value, isDelta }) : result;
 }
 
 /**
@@ -316,6 +342,9 @@ export function mergePlansResponse(
     ...(cache?.aliases ? { aliases: cache.aliases } : {}),
     ...(cache?.ownRevisions ? { ownRevisions: cache.ownRevisions } : {}),
     ...(clientCounts ? { clientCounts } : {}),
+    ...(response.translatedInto
+      ? { translatedInto: response.translatedInto }
+      : {}),
   };
   if (!isDelta || !cache) {
     return {

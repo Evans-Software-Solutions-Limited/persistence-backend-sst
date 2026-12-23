@@ -3831,12 +3831,12 @@ export class SSTApiAdapter implements ApiPort {
   }
 
   async reportTranslation(
-    translationId: string,
+    ids: readonly string[],
   ): Promise<Result<void, ApiError>> {
-    return this.request<void>(
-      `/translations/${encodeURIComponent(translationId)}/report`,
-      { method: "POST" },
-    );
+    return this.request<void>("/translations/report", {
+      method: "POST",
+      body: { ids },
+    });
   }
 
   async getChatChannels(): Promise<Result<ChatChannel[], ApiError>> {

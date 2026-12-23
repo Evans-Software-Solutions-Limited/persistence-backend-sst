@@ -24,7 +24,7 @@ import { liveUserMealEdits } from "./useUserMeals";
 import { livePlanEdits } from "@/application/commands/nutritionPlans.command";
 import {
   mergePlansResponse,
-  plansReadSince,
+  readPlans,
 } from "@/domain/services/nutritionPlans.service";
 
 type WarmOfflineDataDeps = {
@@ -139,15 +139,17 @@ export async function warmOfflineData({
   await run(async () => {
     const before = JSON.stringify(storage.getCachedNutritionPlans(userId));
     if (livePlanEdits(storage).length > 0) return;
-    const since = plansReadSince(storage.getCachedNutritionPlans(userId));
-    const result = await api.getNutritionPlans(since);
+    const result = await readPlans(
+      api,
+      storage.getCachedNutritionPlans(userId),
+    );
     if (!result.ok || shouldStop()) return;
     const current = storage.getCachedNutritionPlans(userId);
     if (JSON.stringify(current) !== before) return;
     if (livePlanEdits(storage).length > 0) return;
     storage.cacheNutritionPlans(
       userId,
-      mergePlansResponse(current, result.value, since !== null),
+      mergePlansResponse(current, result.value.response, result.value.isDelta),
     );
   });
 
