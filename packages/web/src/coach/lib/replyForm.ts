@@ -1,4 +1,5 @@
 import { FORM_REPLY_MAX } from "@persistence/form-limits";
+import { t } from "@persistence/i18n";
 import { Type } from "@sinclair/typebox";
 import { schemaResolver, trimmed } from "@/lib/form";
 
@@ -17,8 +18,8 @@ export const replySchema = Type.Object({
     minLength: 1,
     maxLength: REPLY_MAX,
     errorMessage: {
-      StringMinLength: "Write a reply.",
-      StringMaxLength: "Keep the reply under 2,000 characters.",
+      StringMinLength: () => t("webCoach:checkins.writeReply"),
+      StringMaxLength: () => t("webCoach:checkins.replyTooLong"),
     },
   }),
 });

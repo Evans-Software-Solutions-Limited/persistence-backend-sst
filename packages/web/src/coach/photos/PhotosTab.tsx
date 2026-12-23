@@ -1,8 +1,10 @@
 import { Link } from "react-router";
+import { t } from "@persistence/i18n";
+import { useT } from "@/lib/useT";
 import { OfflineBanner } from "../ui/parts";
 import { cadenceLabel, compareStats, dateLabel, photoFor } from "./lib";
 import {
-  POSE_LABEL,
+  POSE_KEY,
   POSES,
   type ClientPhoto,
   type ClientPhotoSet,
@@ -62,17 +64,21 @@ export interface PhotosTabProps {
 }
 
 export function PhotosTab(p: PhotosTabProps) {
+  const t = useT();
   const pairIds = new Set(p.pair?.map((s) => s.id) ?? []);
   return (
     <>
       {p.offlineAsOf !== null && (
         <OfflineBanner
-          subject={`${p.clientFirst}'s photos`}
+          subject={t("webCoach:photos.subject", { name: p.clientFirst })}
           asOf={p.offlineAsOf}
         />
       )}
       <div className="photos-grid">
-        <section className="photos-sets" aria-label="Photo sets">
+        <section
+          className="photos-sets"
+          aria-label={t("webCoach:photos.setsLabel")}
+        >
           <div
             style={{
               display: "flex",
@@ -94,7 +100,7 @@ export function PhotosTab(p: PhotosTabProps) {
                   type="button"
                   className="photo-set"
                   aria-pressed={pairIds.has(set.id)}
-                  aria-label={`${date}: compare`}
+                  aria-label={t("webCoach:photos.compareDate", { date })}
                   onClick={() => p.onPickSet(set.id)}
                 >
                   <span>{date}</span>
@@ -103,7 +109,7 @@ export function PhotosTab(p: PhotosTabProps) {
                       <PhotoTile
                         key={pose}
                         photo={photoFor(set, pose)}
-                        label={POSE_LABEL[pose]}
+                        label={t(POSE_KEY[pose])}
                         width={62}
                         height={82}
                         radius={8}
@@ -115,12 +121,19 @@ export function PhotosTab(p: PhotosTabProps) {
             })}
           </div>
         </section>
-        <section className="photos-compare" aria-label="Compare">
+        <section
+          className="photos-compare"
+          aria-label={t("webCoach:photos.compare")}
+        >
           <div className="photos-compare-head">
             <span className="eb" style={{ flex: 1 }}>
-              Compare
+              {t("webCoach:photos.compare")}
             </span>
-            <span className="pose-tabs" role="tablist" aria-label="Pose">
+            <span
+              className="pose-tabs"
+              role="tablist"
+              aria-label={t("webCoach:photos.poseLabel")}
+            >
               {POSES.map((pose) => (
                 <button
                   key={pose}
@@ -129,7 +142,7 @@ export function PhotosTab(p: PhotosTabProps) {
                   aria-selected={pose === p.pose}
                   onClick={() => p.onPose(pose)}
                 >
-                  {POSE_LABEL[pose]}
+                  {t(POSE_KEY[pose])}
                 </button>
               ))}
             </span>
@@ -140,13 +153,13 @@ export function PhotosTab(p: PhotosTabProps) {
             <>
               <PhotoTile
                 photo={photoFor(p.sets[0], p.pose)}
-                label={`${POSE_LABEL[p.pose]} · ${dateLabel(p.sets[0]!.takenOn)}`}
+                label={`${t(POSE_KEY[p.pose])} · ${dateLabel(p.sets[0]!.takenOn)}`}
                 width={230}
                 height={320}
                 radius={12}
               />
               <p className="hint" style={{ marginTop: 12 }}>
-                Compare needs two dates. {p.clientFirst} has one set so far.
+                {t("webCoach:photos.needsTwo", { name: p.clientFirst })}
               </p>
             </>
           )}
@@ -159,8 +172,9 @@ export function PhotosTab(p: PhotosTabProps) {
 function Compare(
   p: PhotosTabProps & { pair: [ClientPhotoSet, ClientPhotoSet] },
 ) {
+  const t = useT();
   const [older, newer] = p.pair;
-  const pose = POSE_LABEL[p.pose];
+  const pose = t(POSE_KEY[p.pose]);
   const olderLabel = `${pose} · ${dateLabel(older.takenOn)}`;
   const newerLabel = `${pose} · ${dateLabel(newer.takenOn)}`;
   const stats = compareStats(older, newer);
@@ -189,21 +203,25 @@ function Compare(
               {stats.weight.from}
               <i>→{stats.weight.to}</i>
             </b>
-            <span>Weight kg</span>
+            <span>{t("webCoach:photos.weightKg")}</span>
           </div>
           <div>
             <b>
               {stats.bodyFat.from}
               <i>→{stats.bodyFat.to}</i>
             </b>
-            <span>Body fat %</span>
+            <span>{t("webCoach:photos.bodyFatPercent")}</span>
           </div>
           <div>
             <b>
               {stats.apart.value}
-              <i>{stats.apart.unit}</i>
+              <i>
+                {stats.apart.unit === "d"
+                  ? t("webCoach:photos.apartDays")
+                  : t("webCoach:photos.apartWeeks")}
+              </i>
             </b>
-            <span>Apart</span>
+            <span>{t("webCoach:photos.apart")}</span>
           </div>
         </div>
       </div>
@@ -215,21 +233,21 @@ const STATE_COPY: Record<
   PhotosDenial | "empty",
   (first: string) => { title: string; body: string }
 > = {
-  empty: (first) => ({
-    title: "No photos yet",
-    body: `${first}'s front, side and back photos show here by date once they add some.`,
+  empty: (name) => ({
+    title: t("webCoach:photos.emptyTitle"),
+    body: t("webCoach:photos.emptyBody", { name }),
   }),
-  not_shared: (first) => ({
-    title: `${first} hasn't shared photos with you`,
-    body: `${first} chooses whether their coaches see their progress photos. They show here once ${first} shares them.`,
+  not_shared: (name) => ({
+    title: t("webCoach:photos.notSharedTitle", { name }),
+    body: t("webCoach:photos.notSharedBody", { name }),
   }),
-  photos_off: (first) => ({
-    title: `Photos are off for ${first}`,
-    body: `Turn on Photos in ${first}'s settings to see their progress photos.`,
+  photos_off: (name) => ({
+    title: t("webCoach:photos.offTitle", { name }),
+    body: t("webCoach:photos.offBody", { name }),
   }),
-  ended: (first) => ({
-    title: "Coaching has ended",
-    body: `You can no longer see ${first}'s photos.`,
+  ended: (name) => ({
+    title: t("webCoach:photos.endedTitle"),
+    body: t("webCoach:photos.endedBody", { name }),
   }),
 };
 
@@ -243,6 +261,7 @@ export function PhotosState({
   clientFirst: string;
   settingsHref: string;
 }) {
+  const t = useT();
   const copy = STATE_COPY[kind](clientFirst);
   return (
     <div className="photos-empty" role="status" data-state={kind}>
@@ -250,7 +269,7 @@ export function PhotosState({
       <span className="sub">{copy.body}</span>
       {kind === "photos_off" && (
         <Link to={settingsHref} className="lk" style={{ alignSelf: "start" }}>
-          Open settings
+          {t("webCoach:photos.openSettings")}
         </Link>
       )}
     </div>

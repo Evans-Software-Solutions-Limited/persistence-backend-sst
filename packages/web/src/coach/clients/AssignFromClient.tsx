@@ -1,8 +1,10 @@
 import { useState, type ReactNode } from "react";
+import { t } from "@persistence/i18n";
 import { useForm } from "react-hook-form";
 import { Type } from "@sinclair/typebox";
 import { useQueries, useQueryClient } from "@tanstack/react-query";
 import { messageAt, schemaResolver } from "@/lib/form";
+import { useLanguage } from "@/lib/useT";
 import type { RosterClient } from "../api/types";
 import { isCoachApiError } from "../api/coachApi";
 import { COACH_NETWORK_MODE } from "../hooks/coachQueries";
@@ -23,15 +25,16 @@ import "../library/library.css";
  * already picked (no start date, in order with Next).
  */
 
-const PICK_PROGRAMME = "Pick a programme.";
-
 interface PickValues {
   programmeId: string;
 }
 
 const pickResolver = schemaResolver<PickValues>(
   Type.Object({
-    programmeId: Type.String({ minLength: 1, errorMessage: PICK_PROGRAMME }),
+    programmeId: Type.String({
+      minLength: 1,
+      errorMessage: () => t("webCoach:clientProgrammes.pickProgramme"),
+    }),
   }),
 );
 
@@ -114,6 +117,8 @@ export function useClientProgrammes(
   programmes: ClientProgramme[];
   retry: () => void;
 } {
+  // The programmes' lines are made here, so callers render with the language.
+  useLanguage();
   const api = useLibraryApi();
   const list = useProgrammes(fetch);
   const liveIds = (list.data ?? [])
