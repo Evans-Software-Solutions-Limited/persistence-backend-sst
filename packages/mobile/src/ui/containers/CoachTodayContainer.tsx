@@ -102,7 +102,12 @@ export function CoachTodayContainer({
 
   const data = today.data;
   const booked = data ? sessionsForToday(booking, data.schedule, at) : [];
-  const total = (data?.counts.total ?? 0) + booked.length;
+  const queued = data?.counts.total ?? 0;
+  // All and Sessions count the rows they list. The coach's own training is
+  // listed too, but nobody is waiting on it (Brad, 23 Dec).
+  const total = queued + booked.length;
+  const needYou =
+    queued + booked.filter((s) => s.kind !== "own_training").length;
   const filters = data
     ? todayFilterCounts(data.counts.byKind, total, booked.length)
     : [];
@@ -195,7 +200,7 @@ export function CoachTodayContainer({
     <CoachTodayPresenter
       dateLabel={shortDate(at)}
       cells={
-        data ? stripCells(total, activeClients, data.strip, clientLimit) : []
+        data ? stripCells(needYou, activeClients, data.strip, clientLimit) : []
       }
       filters={filters}
       filter={shown}
