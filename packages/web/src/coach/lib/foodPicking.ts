@@ -1,3 +1,4 @@
+import { t } from "@persistence/i18n";
 import { Type } from "@sinclair/typebox";
 import { schemaResolver } from "@/lib/form";
 import type { FoodResult, Macros } from "../api/types";
@@ -112,13 +113,15 @@ export interface AmountValues {
   amount: string;
 }
 
-export const AMOUNT_MESSAGE = `Enter an amount more than 0 and up to ${PORTION_MAX}.`;
+/** Called when shown, so it is in the language in use then. */
+export const amountMessage = () =>
+  t("webCoachTools:foodLibrary.amountRange", { max: PORTION_MAX });
 
 export const amountSchema = Type.Object({
   amount: Type.Number({
     exclusiveMinimum: 0,
     maximum: PORTION_MAX,
-    errorMessage: AMOUNT_MESSAGE,
+    errorMessage: amountMessage,
   }),
 });
 

@@ -21,14 +21,12 @@ import {
   liveResourceItems,
   readyLines,
   resourceTitle,
+  libraryFailedText,
+  libraryLoading,
+  resourceStale,
 } from "../lib/setup";
 import { saveFailureKey, saveFailureMessage } from "../setup/saveFailure";
-import {
-  LIBRARY_FAILED,
-  LIBRARY_LOADING,
-  RESOURCE_SETUP_MAX,
-  RESOURCE_STALE,
-} from "../setup/SectionEditors";
+import { RESOURCE_SETUP_MAX } from "../setup/SectionEditors";
 import { SetupContainer } from "../setup/SetupContainer";
 import {
   LIBRARY,
@@ -262,7 +260,7 @@ describe("Add client · 2 Set up · Resources (C11b)", () => {
       path: SETUP,
       api,
     });
-    expect(await screen.findByText(RESOURCE_STALE)).toBeTruthy();
+    expect(await screen.findByText(resourceStale())).toBeTruthy();
     expect(
       screen.getByRole("button", { name: "Remove Resource" }),
     ).toBeTruthy();
@@ -419,7 +417,7 @@ describe("stale resources are never sent (lead 1)", () => {
       api,
     });
     // Both stale rows say so, and can be removed.
-    expect(await screen.findAllByText(RESOURCE_STALE)).toHaveLength(2);
+    expect(await screen.findAllByText(resourceStale())).toHaveLength(2);
     expect(
       screen.getByRole("button", { name: "Remove Old plan" }),
     ).toBeTruthy();
@@ -606,8 +604,8 @@ describe("library loading and failed (lead 2)", () => {
       await screen.findByRole("heading", { name: "Resources" }),
     ).toBeTruthy();
     // On the row and in place of the picker.
-    expect(screen.getAllByText(LIBRARY_LOADING)).toHaveLength(2);
-    expect(screen.queryByText(RESOURCE_STALE)).toBeNull();
+    expect(screen.getAllByText(libraryLoading())).toHaveLength(2);
+    expect(screen.queryByText(resourceStale())).toBeNull();
     expect(screen.queryByText("No resources in your Library yet.")).toBeNull();
     expect(
       screen.queryByRole("button", {
@@ -633,8 +631,8 @@ describe("library loading and failed (lead 2)", () => {
       api,
     });
     // On the row and in place of the picker.
-    expect(await screen.findAllByText(LIBRARY_FAILED)).toHaveLength(2);
-    expect(screen.queryByText(RESOURCE_STALE)).toBeNull();
+    expect(await screen.findAllByText(libraryFailedText())).toHaveLength(2);
+    expect(screen.queryByText(resourceStale())).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Try again" }));
     expect(await screen.findByText("PDF · 2.4 MB")).toBeTruthy();
     expect(resources).toHaveBeenCalledTimes(2);

@@ -4,6 +4,7 @@ import {
   getUser,
   requireAuth,
 } from "@persistence/api-utils/auth/supabaseAuth";
+import { exerciseLanguage, langQuery } from "../exercises/shared/langQuery";
 import { OnePhoneRepository } from "./onePhoneRepository";
 import { SentWorkoutRepository } from "./sentWorkoutRepository";
 import { enforceRateLimit, TogetherError, withActors } from "./shared";
@@ -85,8 +86,14 @@ export const sentWorkoutRoutes = new Elysia({ name: "sentWorkoutRoutes" })
   )
   .get(
     "/together/sent-workouts/:id",
-    async (c) => ({ data: await workouts.read(getUser(c).sub, c.params.id) }),
-    { params },
+    async (c) => ({
+      data: await workouts.read(
+        getUser(c).sub,
+        c.params.id,
+        exerciseLanguage(c.query.lang),
+      ),
+    }),
+    { params, query: t.Object({ lang: langQuery }) },
   )
   .post(
     "/together/sent-workouts/:id/accept",

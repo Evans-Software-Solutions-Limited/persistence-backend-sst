@@ -1,4 +1,5 @@
 import { useRef, useState } from "react";
+import { t } from "@persistence/i18n";
 import { useQueryClient } from "@tanstack/react-query";
 import { isCoachApiError } from "../api/coachApi";
 import { useLibraryApi } from "./api";
@@ -45,8 +46,8 @@ export function useDuplicateProgramme() {
     } catch (e) {
       setError(
         isCoachApiError(e) && e.offline
-          ? "You’re offline. Duplicating needs a connection."
-          : "We couldn’t duplicate that programme. Try again.",
+          ? t("webCoachTools:programmes.offlineDuplicate")
+          : t("webCoachTools:programmes.duplicateFailed"),
       );
       return null;
     } finally {

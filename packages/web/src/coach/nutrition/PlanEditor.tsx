@@ -1,5 +1,6 @@
+import { useT } from "@/lib/useT";
 import {
-  ASSIGNED,
+  assignedLabel,
   kcalText,
   mealTotals,
   portionText,
@@ -58,25 +59,30 @@ export interface PlanEditorProps {
  * one Save, in the header beside Cancel, as the web builders have it (C12f).
  */
 export function PlanEditor(p: PlanEditorProps) {
+  const t = useT();
   const first = p.clientName ? firstName(p.clientName) : null;
   const saveLabel = p.busy
-    ? "Saving…"
+    ? t("webCoachTools:say.saving")
     : first && !p.isNew
-      ? `Save changes for ${first}`
-      : "Save plan";
+      ? t("webCoachTools:planEditor.saveChangesFor", { name: first })
+      : t("webCoachTools:planEditor.savePlan");
   const saveDisabled = p.busy || p.offline || !p.dirty;
   return (
     <>
       <BackLink to={p.backTo} label={p.backLabel} />
       <header className="lib-head">
         <div>
-          <h1 className="h1">{p.isNew ? "New meal plan" : "Edit meal plan"}</h1>
+          <h1 className="h1">
+            {p.isNew
+              ? t("webCoachTools:planEditor.newTitle")
+              : t("webCoachTools:planEditor.editTitle")}
+          </h1>
           {first && (
             <span className="sub">
               {[
                 p.clientName,
-                p.assigned ? ASSIGNED : null,
-                `edits reach ${first} automatically`,
+                p.assigned ? assignedLabel() : null,
+                t("webCoachTools:planEditor.editsReach", { name: first }),
               ]
                 .filter(Boolean)
                 .join(" · ")}
@@ -84,7 +90,7 @@ export function PlanEditor(p: PlanEditorProps) {
           )}
         </div>
         <button type="button" className="btn ghost sm" onClick={p.onCancel}>
-          Cancel
+          {t("common:cancel")}
         </button>
         <button
           type="button"
@@ -96,21 +102,19 @@ export function PlanEditor(p: PlanEditorProps) {
         </button>
       </header>
       {p.offline && (
-        <Notice tone="info">
-          You’re offline. Your changes stay here; save when you’re back online.
-        </Notice>
+        <Notice tone="info">{t("webCoachTools:planEditor.offline")}</Notice>
       )}
       {p.notice && <Notice tone="info">{p.notice}</Notice>}
       {p.error && <Notice tone="error">{p.error}</Notice>}
       <div className="editor-grid">
         <div style={{ display: "grid", gap: 16, alignContent: "start" }}>
           <label className="fl">
-            Plan name
+            {t("webCoachTools:planEditor.planName")}
             <input
               className="fld"
               value={p.values.name}
               maxLength={PLAN_NAME_MAX * 2}
-              placeholder="e.g. Lean bulk · Training day"
+              placeholder={t("webCoachTools:planEditor.namePlaceholder")}
               aria-invalid={p.nameError ? "true" : undefined}
               onChange={(e) => p.onName(e.target.value)}
             />
@@ -123,14 +127,17 @@ export function PlanEditor(p: PlanEditorProps) {
           <PlanWheel view={p.view} />
           <TargetStrip
             targetKcal={p.targetKcal}
-            targetLabel={first ? `${first}’s target` : "Target"}
+            targetLabel={
+              first
+                ? t("webCoachTools:planEditor.clientTarget", { name: first })
+                : t("webCoachTools:planEditor.target")
+            }
             plannedKcal={p.plannedKcal}
             view={p.view}
           />
           {!first && (
             <p className="hint" style={{ margin: 0 }}>
-              Open this plan from a client’s Nutrition tab to see it against
-              their target.
+              {t("webCoachTools:planEditor.openFromClient")}
             </p>
           )}
         </div>
@@ -138,18 +145,31 @@ export function PlanEditor(p: PlanEditorProps) {
           {p.values.meals.map((meal, mi) => {
             const open = p.openMeal === mi;
             const kcal = kcalText(mealTotals(meal).kcal);
+            // Shown in place of a blank name; nothing saves these.
+            const number = { number: mi + 1 };
+            const named =
+              meal.name ||
+              t("webCoachTools:planEditor.mealNumberInline", number);
             return (
               <section
                 key={meal.key}
                 className="sec-block"
-                aria-label={meal.name || `Meal ${mi + 1}`}
+                aria-label={
+                  meal.name || t("webCoachTools:planEditor.mealNumber", number)
+                }
               >
                 <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
                   <button
                     type="button"
                     className="ibtn"
                     aria-expanded={open}
-                    aria-label={`${open ? "Collapse" : "Expand"} ${meal.name || `meal ${mi + 1}`}`}
+                    aria-label={
+                      open
+                        ? t("webCoachTools:planEditor.collapse", {
+                            name: named,
+                          })
+                        : t("webCoachTools:planEditor.expand", { name: named })
+                    }
                     onClick={() => p.onToggleMeal(mi)}
                   >
                     {open ? (
@@ -162,7 +182,7 @@ export function PlanEditor(p: PlanEditorProps) {
                     <input
                       className="fld"
                       style={{ flex: 1 }}
-                      aria-label="Meal name"
+                      aria-label={t("webCoachTools:planEditor.mealName")}
                       value={meal.name}
                       maxLength={PLAN_MEAL_NAME_MAX * 2}
                       aria-invalid={p.mealErrors[mi] ? "true" : undefined}
@@ -170,15 +190,20 @@ export function PlanEditor(p: PlanEditorProps) {
                     />
                   ) : (
                     <b style={{ flex: 1 }}>
-                      {meal.name.trim() || `Meal ${mi + 1}`}
+                      {meal.name.trim() ||
+                        t("webCoachTools:planEditor.mealNumber", number)}
                     </b>
                   )}
-                  <span className="mono">{kcal} kcal</span>
+                  <span className="mono">
+                    {t("webCoachTools:mealPlans.kcal", { kcal })}
+                  </span>
                   {open && p.values.meals.length > 1 && (
                     <button
                       type="button"
                       className="ibtn danger"
-                      aria-label={`Remove ${meal.name || `meal ${mi + 1}`}`}
+                      aria-label={t("webCoachTools:planEditor.remove", {
+                        name: named,
+                      })}
                       onClick={() => p.onRemoveMeal(mi)}
                     >
                       <IconTrash size={16} />
@@ -199,7 +224,7 @@ export function PlanEditor(p: PlanEditorProps) {
                   <div style={{ display: "grid", gap: 6, marginTop: 8 }}>
                     {meal.items.length === 0 && (
                       <p className="hint" style={{ margin: 0 }}>
-                        Nothing in this meal yet.
+                        {t("webCoachTools:planEditor.emptyMeal")}
                       </p>
                     )}
                     {meal.items.map((item, ii) => (
@@ -210,7 +235,9 @@ export function PlanEditor(p: PlanEditorProps) {
                         </div>
                         <div
                           role="group"
-                          aria-label={`Portion of ${item.name}`}
+                          aria-label={t("webCoachTools:planEditor.portionOf", {
+                            name: item.name,
+                          })}
                           style={{
                             display: "flex",
                             alignItems: "center",
@@ -220,7 +247,9 @@ export function PlanEditor(p: PlanEditorProps) {
                           <button
                             type="button"
                             className="btn xs ghost"
-                            aria-label={`Less ${item.name}`}
+                            aria-label={t("webCoachTools:planEditor.less", {
+                              name: item.name,
+                            })}
                             onClick={() => p.onPortion(mi, ii, -1)}
                           >
                             −
@@ -234,7 +263,9 @@ export function PlanEditor(p: PlanEditorProps) {
                           <button
                             type="button"
                             className="btn xs ghost"
-                            aria-label={`More ${item.name}`}
+                            aria-label={t("webCoachTools:planEditor.more", {
+                              name: item.name,
+                            })}
                             onClick={() => p.onPortion(mi, ii, 1)}
                           >
                             +
@@ -249,7 +280,9 @@ export function PlanEditor(p: PlanEditorProps) {
                         <button
                           type="button"
                           className="ibtn danger"
-                          aria-label={`Remove ${item.name}`}
+                          aria-label={t("webCoachTools:planEditor.remove", {
+                            name: item.name,
+                          })}
                           onClick={() => p.onRemoveItem(mi, ii)}
                         >
                           <IconTrash size={14} />
@@ -265,10 +298,12 @@ export function PlanEditor(p: PlanEditorProps) {
                       type="button"
                       className="lk"
                       style={{ justifySelf: "start" }}
-                      aria-label={`Add to ${meal.name || `meal ${mi + 1}`}`}
+                      aria-label={t("webCoachTools:planEditor.addTo", {
+                        name: named,
+                      })}
                       onClick={() => p.onAddTo(mi)}
                     >
-                      + Add food
+                      {t("webCoachTools:planEditor.addFood")}
                     </button>
                   </div>
                 )}
@@ -282,7 +317,7 @@ export function PlanEditor(p: PlanEditorProps) {
             onClick={p.onAddMeal}
           >
             <IconPlus size={16} />
-            Add a meal
+            {t("webCoachTools:planEditor.addMeal")}
           </button>
           {p.formError && (
             <span className="err" role="alert">
@@ -292,9 +327,12 @@ export function PlanEditor(p: PlanEditorProps) {
         </div>
       </div>
       {p.discardAsk && (
-        <Dialog title="Discard your changes?" onClose={p.onKeepEditing}>
+        <Dialog
+          title={t("webCoachTools:planEditor.discardTitle")}
+          onClose={p.onKeepEditing}
+        >
           <p className="sub" style={{ margin: 0 }}>
-            Your edits to this plan won’t be saved.
+            {t("webCoachTools:planEditor.discardBody")}
           </p>
           <div className="footer-bar">
             <button
@@ -302,10 +340,10 @@ export function PlanEditor(p: PlanEditorProps) {
               className="btn ghost sm"
               onClick={p.onKeepEditing}
             >
-              Keep editing
+              {t("webCoachTools:planEditor.keepEditing")}
             </button>
             <button type="button" className="btn dang sm" onClick={p.onDiscard}>
-              Discard
+              {t("webCoachTools:planEditor.discard")}
             </button>
           </div>
         </Dialog>

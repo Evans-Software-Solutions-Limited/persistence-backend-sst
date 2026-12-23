@@ -1,4 +1,5 @@
 import { useId } from "react";
+import { useT } from "@/lib/useT";
 import { IconPlus, IconTrash } from "../ui/icons";
 
 /**
@@ -31,6 +32,7 @@ export interface PickSearchProps {
 }
 
 export function PickSearch(p: PickSearchProps) {
+  const t = useT();
   return (
     <div style={{ display: "grid", gap: 8 }}>
       <input
@@ -42,7 +44,11 @@ export function PickSearch(p: PickSearchProps) {
         onChange={(e) => p.onQuery(e.target.value)}
       />
       {p.tabs && (
-        <div className="seg" role="radiogroup" aria-label="Add from">
+        <div
+          className="seg"
+          role="radiogroup"
+          aria-label={t("webCoachTools:foodLibrary.addFrom")}
+        >
           {p.tabs.options.map(([key, label]) => (
             <button
               key={key}
@@ -58,11 +64,11 @@ export function PickSearch(p: PickSearchProps) {
       )}
       <div
         role="group"
-        aria-label="Search results"
+        aria-label={t("webCoachTools:foodLibrary.searchResults")}
         style={{ display: "grid", gap: 4, maxHeight: 220, overflow: "auto" }}
       >
         {p.rows === null ? (
-          <p className="sub">Searching…</p>
+          <p className="sub">{t("webCoachTools:foodLibrary.searching")}</p>
         ) : p.rows.length === 0 ? (
           <p className="hint" style={{ margin: 0 }}>
             {p.empty}
@@ -73,7 +79,9 @@ export function PickSearch(p: PickSearchProps) {
               key={r.id}
               type="button"
               className="row"
-              aria-label={`Add ${r.name}`}
+              aria-label={t("webCoachTools:foodLibrary.addName", {
+                name: r.name,
+              })}
               onClick={() => p.onPick(r.id)}
             >
               <span aria-hidden="true" className="check todo">
@@ -120,6 +128,7 @@ export function PickedList({
   onRemove: (key: string) => void;
 }) {
   const id = useId();
+  const t = useT();
   return (
     <div
       role="group"
@@ -148,7 +157,10 @@ export function PickedList({
             className="fld mono"
             style={{ width: 72 }}
             inputMode="decimal"
-            aria-label={`${amountLabel} of ${r.name}`}
+            aria-label={t("webCoachTools:foodLibrary.amountOf", {
+              label: amountLabel,
+              name: r.name,
+            })}
             aria-invalid={r.error ? "true" : undefined}
             value={r.amount}
             onChange={(e) => onAmount(r.key, e.target.value)}
@@ -162,7 +174,9 @@ export function PickedList({
           <button
             type="button"
             className="ibtn danger"
-            aria-label={`Remove ${r.name}`}
+            aria-label={t("webCoachTools:foodLibrary.removeName", {
+              name: r.name,
+            })}
             onClick={() => onRemove(r.key)}
           >
             <IconTrash size={14} />

@@ -1,3 +1,4 @@
+import { t } from "@persistence/i18n";
 import type {
   CalorieDay,
   CalorieDayResult,
@@ -41,14 +42,14 @@ export interface NutritionBar {
   label: string;
 }
 
-const RESULT_WORDS: Record<CalorieDayResult, string> = {
-  on: "on target",
-  over: "over",
-  under: "under",
-  notLogged: "not logged",
-  noTarget: "no target",
-  beforeCoaching: "before coaching",
-};
+const RESULT_KEY = {
+  on: "webCoach:nutritionSection.result.on",
+  over: "webCoach:nutritionSection.result.over",
+  under: "webCoach:nutritionSection.result.under",
+  notLogged: "webCoach:nutritionSection.result.notLogged",
+  noTarget: "webCoach:nutritionSection.result.noTarget",
+  beforeCoaching: "webCoach:nutritionSection.result.beforeCoaching",
+} as const satisfies Record<CalorieDayResult, string>;
 
 /** Each day's calories against that day's own target, oldest first. */
 export function nutritionBars(perDay: readonly CalorieDay[]): NutritionBar[] {
@@ -63,10 +64,13 @@ export function nutritionBars(perDay: readonly CalorieDay[]): NutritionBar[] {
     const day = weekday(d.date);
     const amount =
       d.kcal == null
-        ? "nothing logged"
+        ? t("webCoach:nutritionSection.nothingLogged")
         : d.targetKcal == null
-          ? `${kcalText(d.kcal)} kcal`
-          : `${kcalText(d.kcal)} of ${kcalText(d.targetKcal)} kcal`;
+          ? t("webCoach:nutritionSection.kcal", { kcal: kcalText(d.kcal) })
+          : t("webCoach:nutritionSection.kcalOf", {
+              kcal: kcalText(d.kcal),
+              target: kcalText(d.targetKcal),
+            });
     const tone =
       d.result === "on"
         ? "on"
@@ -84,7 +88,7 @@ export function nutritionBars(perDay: readonly CalorieDay[]): NutritionBar[] {
           ? null
           : r1(c.base - (d.targetKcal / top) * c.plot),
       tone,
-      label: `${day}, ${amount}, ${RESULT_WORDS[d.result]}`,
+      label: `${day}, ${amount}, ${t(RESULT_KEY[d.result])}`,
     };
   });
 }
@@ -107,7 +111,12 @@ export function plansLine(
   const parts = livePlans(assignments).map(
     (a) => `${a.plan.name} ${kcalText(a.plan.totals.kcal)}`,
   );
-  if (target) parts.push(`own ${kcalText(target.dailyKcal)}`);
+  if (target)
+    parts.push(
+      t("webCoach:nutritionSection.ownTarget", {
+        kcal: kcalText(target.dailyKcal),
+      }),
+    );
   return parts.length > 0 ? parts.join(" · ") : null;
 }
 
@@ -137,8 +146,8 @@ export function planMealsLogged(
     return {
       logged,
       expected,
-      text: "None this week",
-      label: "No plan meals logged this week",
+      text: t("webCoach:nutritionSection.noneThisWeek"),
+      label: t("webCoach:nutritionSection.noMealsThisWeek"),
       tone: null,
     };
   }
@@ -146,7 +155,10 @@ export function planMealsLogged(
     logged,
     expected,
     text: `${logged} / ${expected}`,
-    label: `${logged} of ${expected} plan meals logged`,
+    label: t("webCoach:nutritionSection.mealsOf", {
+      logged,
+      count: expected,
+    }),
     tone: logged >= expected ? "good" : "low",
   };
 }

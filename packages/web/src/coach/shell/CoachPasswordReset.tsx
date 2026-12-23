@@ -1,8 +1,10 @@
 import { useState, type FormEvent } from "react";
+import { t } from "@persistence/i18n";
 import { Type } from "@sinclair/typebox";
 import { useForm } from "react-hook-form";
 import { Link, Navigate, useLocation, useNavigate } from "react-router";
 import { messageAt, schemaResolver, trimmed } from "@/lib/form";
+import { useT } from "@/lib/useT";
 import {
   CoachAuthError,
   getAccessToken,
@@ -41,6 +43,7 @@ export function CoachForgotPasswordView({
   emailError,
   error,
 }: CoachForgotPasswordViewProps) {
+  const t = useT();
   return (
     <AuthPage
       onSubmit={(e: FormEvent) => {
@@ -49,33 +52,33 @@ export function CoachForgotPasswordView({
       }}
     >
       <AuthBrand />
-      <h1 className="h1">Reset password</h1>
+      <h1 className="h1">{t("webCoach:auth.resetTitle")}</h1>
       <p className="sub">
         {sent
-          ? "Check your email for a reset link"
-          : "Enter your email and we’ll send you a reset link"}
+          ? t("webCoach:auth.checkEmailReset")
+          : t("webCoach:auth.enterEmailForReset")}
       </p>
       {sent ? (
         <>
           <p className="sub" role="status">
-            We&apos;ve sent a password reset link to your email address.
+            {t("webCoach:auth.resetSent")}
           </p>
           <Link className="btn ghost sm" to="/coach/login" style={linkButton}>
-            Back to sign in
+            {t("webCoach:auth.backToSignIn")}
           </Link>
         </>
       ) : (
         <>
           <div>
             <label className="fl" htmlFor="coach-reset-email">
-              Email
+              {t("webCoach:auth.email")}
             </label>
             <input
               id="coach-reset-email"
               className="fld"
               type="email"
               autoComplete="email"
-              placeholder="your@email.com"
+              placeholder={t("webCoach:auth.emailPlaceholder")}
               aria-invalid={emailError ? true : undefined}
               aria-describedby={
                 emailError ? "coach-reset-email-err" : undefined
@@ -89,14 +92,16 @@ export function CoachForgotPasswordView({
           </div>
           {error && <Notice tone="error">{error}</Notice>}
           <button className="btn v sm" type="submit" disabled={sending}>
-            {sending ? "Sending..." : "Send reset link"}
+            {sending
+              ? t("webCoach:auth.sendingReset")
+              : t("webCoach:auth.sendResetLink")}
           </button>
           <Link
             className="lk"
             to="/coach/login"
             style={{ alignSelf: "center" }}
           >
-            ← Back to sign in
+            {t("webCoach:auth.backToSignInArrow")}
           </Link>
         </>
       )}
@@ -117,13 +122,14 @@ const forgotResolver = schemaResolver<{ email: string }>(
     email: Type.String({
       pattern: String.raw`^[^\s@]+@[^\s@]+\.[^\s@]+$`,
       maxLength: 320,
-      errorMessage: "Please enter your email address",
+      errorMessage: () => t("webCoach:auth.enterYourEmail"),
     }),
   }),
   { prepare: trimmed },
 );
 
 export function CoachForgotPassword() {
+  const t = useT();
   const location = useLocation();
   const typed = (location.state as { email?: unknown } | null)?.email;
   const form = useForm<{ email: string }>({
@@ -147,7 +153,9 @@ export function CoachForgotPassword() {
       if (e instanceof CoachAuthError && e.field === "email") {
         form.setError("email", { type: "server", message: e.message });
       } else {
-        setError(e instanceof Error ? e.message : "Failed to send reset link");
+        setError(
+          e instanceof Error ? e.message : t("webCoach:auth.resetFailed"),
+        );
       }
     } finally {
       setSending(false);
@@ -193,10 +201,11 @@ export function CoachSetPasswordView({
   confirmError,
   error,
 }: CoachSetPasswordViewProps) {
+  const t = useT();
   // As on the app: the confirm field says whether the two match as you type.
   const mismatch = confirmPassword.length > 0 && password !== confirmPassword;
   const confirmMessage =
-    confirmError ?? (mismatch ? "Passwords do not match" : null);
+    confirmError ?? (mismatch ? t("webCoach:auth.passwordsDontMatch") : null);
   return (
     <AuthPage
       onSubmit={(e: FormEvent) => {
@@ -205,23 +214,23 @@ export function CoachSetPasswordView({
       }}
     >
       <AuthBrand />
-      <h1 className="h1">Set a new password</h1>
+      <h1 className="h1">{t("webCoach:auth.setPasswordTitle")}</h1>
       <p className="sub" role={saved ? "status" : undefined}>
         {saved
-          ? "Password updated — signing you in"
-          : "Choose a new password for your account"}
+          ? t("webCoach:auth.passwordUpdated")
+          : t("webCoach:auth.choosePassword")}
       </p>
       {error && <Notice tone="error">{error}</Notice>}
       <div>
         <label className="fl" htmlFor="coach-new-password">
-          New password
+          {t("webCoach:auth.newPassword")}
         </label>
         <input
           id="coach-new-password"
           className="fld"
           type="password"
           autoComplete="new-password"
-          placeholder="Enter a new password"
+          placeholder={t("webCoach:auth.newPasswordPlaceholder")}
           aria-invalid={passwordError ? true : undefined}
           aria-describedby={
             passwordError ? "coach-new-password-err" : undefined
@@ -235,14 +244,14 @@ export function CoachSetPasswordView({
       </div>
       <div>
         <label className="fl" htmlFor="coach-confirm-password">
-          Confirm password
+          {t("webCoach:auth.confirmPassword")}
         </label>
         <input
           id="coach-confirm-password"
           className="fld"
           type="password"
           autoComplete="new-password"
-          placeholder="Re-enter your new password"
+          placeholder={t("webCoach:auth.confirmPasswordPlaceholder")}
           aria-invalid={confirmMessage ? true : undefined}
           aria-describedby={
             confirmMessage ? "coach-confirm-password-err" : undefined
@@ -256,12 +265,14 @@ export function CoachSetPasswordView({
           </FieldError>
         ) : (
           confirmPassword.length > 0 && (
-            <span className="hint">Passwords match</span>
+            <span className="hint">{t("webCoach:auth.passwordsMatch")}</span>
           )
         )}
       </div>
       <button className="btn v sm" type="submit" disabled={saving || saved}>
-        {saving ? "Saving..." : "Save password"}
+        {saving
+          ? t("webCoach:auth.savingPassword")
+          : t("webCoach:auth.savePassword")}
       </button>
     </AuthPage>
   );
@@ -279,24 +290,27 @@ const setPasswordResolver = schemaResolver<SetPasswordValues>(
       minLength: 6,
       pattern: String.raw`\S`,
       errorMessage: {
-        StringMinLength: "Password must be at least 6 characters",
-        StringPattern: "Please fill in both fields",
+        StringMinLength: () => t("webCoach:auth.passwordTooShort"),
+        StringPattern: () => t("webCoach:auth.fillBothFields"),
       },
     }),
     confirmPassword: Type.String({
       pattern: String.raw`\S`,
-      errorMessage: "Please fill in both fields",
+      errorMessage: () => t("webCoach:auth.fillBothFields"),
     }),
   }),
   {
     refine: (v: SetPasswordValues) => ({
       confirmPassword:
-        v.password !== v.confirmPassword ? "Passwords do not match" : undefined,
+        v.password !== v.confirmPassword
+          ? t("webCoach:auth.passwordsDontMatch")
+          : undefined,
     }),
   },
 );
 
 export function CoachSetPassword() {
+  const t = useT();
   const navigate = useNavigate();
   const form = useForm<SetPasswordValues>({
     resolver: setPasswordResolver,
@@ -326,7 +340,9 @@ export function CoachSetPassword() {
       if (e instanceof CoachAuthError && e.field === "password") {
         form.setError("password", { type: "server", message: e.message });
       } else {
-        setError(e instanceof Error ? e.message : "Failed to set new password");
+        setError(
+          e instanceof Error ? e.message : t("webCoach:auth.newPasswordFailed"),
+        );
       }
     } finally {
       setSaving(false);

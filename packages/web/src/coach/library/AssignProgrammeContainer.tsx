@@ -2,6 +2,7 @@ import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { useQueryClient } from "@tanstack/react-query";
 import { messageAt } from "@/lib/form";
+import { useT } from "@/lib/useT";
 import { isCoachApiError } from "../api/coachApi";
 import { useOnline, useRoster } from "../hooks/coachQueries";
 import { useLibraryApi } from "./api";
@@ -36,6 +37,7 @@ export function AssignProgrammeContainer({
   onDone: (message: string) => void;
   onClose: () => void;
 }) {
+  const t = useT();
   const api = useLibraryApi();
   const queryClient = useQueryClient();
   const online = useOnline();
@@ -93,14 +95,12 @@ export function AssignProgrammeContainer({
       } catch (e) {
         if (isCoachApiError(e) && e.offline) {
           failedIds.push(clientId);
-          setError(
-            "You’re offline. Assigning needs a connection; try again when you’re back online.",
-          );
+          setError(t("webCoachTools:assign.offline"));
           continue;
         }
         failedIds.push(clientId);
         failed.push({
-          name: names.get(clientId) ?? "A client",
+          name: names.get(clientId) ?? t("webCoachTools:programmes.aClient"),
           message: assignProgrammeError(isCoachApiError(e) ? e.code : null),
         });
       }
@@ -108,9 +108,11 @@ export function AssignProgrammeContainer({
     if (done > 0) await refreshProgrammes(queryClient);
     if (failedIds.length === 0) {
       onDone(
-        done === 1
-          ? `Assigned to ${names.get(v.clientIds[0]!) ?? "1 client"}`
-          : `Assigned to ${done} clients`,
+        done === 1 && names.has(v.clientIds[0]!)
+          ? t("webCoachTools:assign.assignedTo", {
+              name: names.get(v.clientIds[0]!)!,
+            })
+          : t("webCoachTools:assign.assignedToCount", { count: done }),
       );
       return;
     }
@@ -120,12 +122,12 @@ export function AssignProgrammeContainer({
 
   return (
     <AssignProgrammeDialog
-      programmeName={detail.data?.name ?? "Programme"}
+      programmeName={detail.data?.name ?? t("webCoachTools:say.programme")}
       workoutsLine={
         detail.data
           ? total === null
-            ? "Ongoing"
-            : `${total} ${total === 1 ? "workout" : "workouts"}`
+            ? t("webCoachTools:say.ongoing")
+            : t("webCoachTools:programmes.workoutCount", { count: total })
           : null
       }
       query={query}
