@@ -2,6 +2,8 @@ import { useId, useMemo, useState } from "react";
 import { useForm } from "react-hook-form";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { applyServerErrors, messageAt } from "@/lib/form";
+import { plainNumber } from "@/lib/locale";
+import { useRewriteNumbers } from "@/lib/useRewriteNumbers";
 import { isCoachApiError } from "../api/coachApi";
 import type { CoachRecipe } from "../api/types";
 import {
@@ -23,6 +25,7 @@ import {
   toRecipeInput,
   toRecipeUpdate,
   type RecipeFormValues,
+  rewriteAmount,
 } from "../lib/libraryNutritionForm";
 import { kcalText, macroLine } from "../lib/mealPlans";
 import { Dialog, Notice } from "../ui/parts";
@@ -213,7 +216,7 @@ export function RecipeBuilderContainer({
   const values0 = useMemo<RecipeFormValues>(
     () => ({
       name: recipe?.name ?? "",
-      portions: String(recipe?.servings ?? 1),
+      portions: plainNumber(recipe?.servings ?? 1),
       instructions: detail.data?.instructions ?? "",
       ingredients: (detail.data?.ingredients ?? []).map(ingredientFromDetail),
     }),
@@ -228,6 +231,14 @@ export function RecipeBuilderContainer({
   const values = form.watch();
   const errors = form.formState.errors;
   const submitted = form.formState.isSubmitted;
+  useRewriteNumbers((inNewLanguage) => {
+    const v = form.getValues();
+    form.setValue("portions", inNewLanguage(v.portions));
+    form.setValue(
+      "ingredients",
+      v.ingredients.map((i) => rewriteAmount(i, inNewLanguage)),
+    );
+  });
   const [query, setQuery] = useState("");
   const search = useFoodSearch(query, true);
   const [busy, setBusy] = useState(false);

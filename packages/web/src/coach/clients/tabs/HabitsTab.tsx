@@ -1,6 +1,8 @@
 import { useEffect, useState } from "react";
 import { useForm, useWatch } from "react-hook-form";
 import { applyServerErrors } from "@/lib/form";
+import { plainNumber } from "@/lib/locale";
+import { useRewriteNumbers } from "@/lib/useRewriteNumbers";
 import { isCoachApiError } from "../../api/coachApi";
 import { Notice } from "../../ui/parts";
 import { habitTarget } from "../sections/lib";
@@ -171,8 +173,14 @@ function AddHabitForm({
   const first = choices[0]!;
   const form = useForm<HabitFormValues>({
     resolver: habitResolver,
-    defaultValues: { category: first.category, target: String(first.default) },
+    defaultValues: {
+      category: first.category,
+      target: plainNumber(first.default),
+    },
   });
+  useRewriteNumbers((inNewLanguage) =>
+    form.setValue("target", inNewLanguage(form.getValues("target"))),
+  );
   const { errors, isSubmitting } = form.formState;
   const category = useWatch({ control: form.control, name: "category" });
   // A background refetch can take the picked habit off the list (it was
@@ -183,7 +191,7 @@ function AddHabitForm({
   useEffect(() => {
     if (picked) return;
     form.setValue("category", first.category);
-    form.setValue("target", String(first.default));
+    form.setValue("target", plainNumber(first.default));
   }, [picked, first, form]);
 
   const submit = form.handleSubmit(async (values) => {
@@ -228,7 +236,7 @@ function AddHabitForm({
             {...form.register("category", {
               onChange: (e: { target: { value: string } }) => {
                 const next = choices.find((c) => c.category === e.target.value);
-                if (next) form.setValue("target", String(next.default));
+                if (next) form.setValue("target", plainNumber(next.default));
               },
             })}
           >

@@ -19,7 +19,7 @@ import { applyServerErrors, applyValues, firstMessage } from "@/lib/form";
 import { clientOverride, clientRule, defaultRule } from "../lib/forms";
 import { clockTime, firstName } from "../lib/people";
 import { replyResolver, type ReplyValues } from "../lib/replyForm";
-import { RULE_SERVER_FIELDS, clientRuleResolver } from "../lib/ruleForm";
+import { ruleServerFields, clientRuleResolver } from "../lib/ruleForm";
 import type { EffectiveRule } from "../lib/schedule";
 import { notificationKeys } from "../notifications/queries";
 import { LoadError, Loading } from "../ui/parts";
@@ -222,7 +222,7 @@ export function CheckinsContainer({ client }: { client: RosterClient }) {
       }
       if (
         fromRuleForm &&
-        applyServerErrors(e, ruleForm.setError, RULE_SERVER_FIELDS, {
+        applyServerErrors(e, ruleForm.setError, ruleServerFields(), {
           fieldsInMessage: RULE_FIELD_WORDS,
         })
       ) {
