@@ -15,12 +15,14 @@ import { useAdapters } from "@/ui/hooks/useAdapters";
 import { useAuth } from "@/ui/hooks/useAuth";
 import { useNow } from "@/ui/hooks/useNow";
 import { useProfilePage } from "@/ui/hooks/useProfilePage";
+import { useRewriteNumbers } from "@/ui/hooks/useRewriteNumbers";
 import { useTogetherGate } from "@/ui/hooks/useTogetherGate";
 import { useLeaveAfterSave } from "@/ui/hooks/useLeaveAfterSave";
 import { openTogether } from "@/ui/navigation/openTogether";
 import type { WeightUnit } from "@/shared/utils/units";
 import {
   effortOf,
+  mapWeights,
   reviewedExecution,
   reviewResolver,
   reviewValues,
@@ -190,12 +192,30 @@ function SentWorkoutReview(p: {
 
   // The content the form was built from; a later read never resets edits.
   const [content] = useState(detail.workout);
+  const defaults = useRef<ReviewValues>(
+    content ? reviewValues(content, unit) : { exercises: [], effort: null },
+  );
   const form = useForm<ReviewValues>({
     resolver: reviewResolver(unit),
-    defaultValues: content
-      ? reviewValues(content, unit)
-      : { exercises: [], effort: null },
+    defaultValues: defaults.current,
     mode: "onTouched",
+  });
+  // What the form started from is rewritten too, so a weight nobody touched
+  // isn't marked as edited.
+  useRewriteNumbers((again) => {
+    const values = mapWeights(form.getValues(), again);
+    defaults.current = mapWeights(defaults.current, again);
+    form.reset(defaults.current, {
+      keepValues: true,
+      keepDirty: true,
+      keepTouched: true,
+      keepErrors: true,
+    });
+    values.exercises.forEach((e, i) =>
+      e.sets.forEach((s, j) =>
+        form.setValue(`exercises.${i}.sets.${j}.weight`, s.weight),
+      ),
+    );
   });
   const senderName = detail.sender?.displayName;
 
