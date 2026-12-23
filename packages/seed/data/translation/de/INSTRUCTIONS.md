@@ -1,5 +1,14 @@
 # Translating the exercise library into German
 
+**All 2,281 exercises are translated.** To correct one, edit its text directly in
+`packages/seed/data/exercises.de.json`, and follow "How to write the German"
+below. Don't run `kit todo` or `kit merge` for corrections. The batch results have
+been deleted, so the tool would see every exercise as untranslated. It also can't
+check a direct edit: if you change a name, change it for the whole group in
+`shared-names.json`, and make sure no other exercise has it.
+
+The rest of this page is how the first translation was done.
+
 You are translating the text of 2,281 exercises for PER-246, file by file. A
 small tool hands out the work, checks it and merges it. This page is the whole
 job, from start to finish.
@@ -69,22 +78,6 @@ sub-agents, so that the second one reads the German fresh.
    that were handed out. A row that already passes is refused: from then on it
    changes only through the second pass.
 
-**Rows that are open for their name only.** Some exercises must share one German
-name (see "Names" below). If theirs differ, `kit todo` hands those rows out with
-`"only": "name"` and a `sharedName`: the group's other names, their batches and a
-suggested name.
-
-- Write only `key` and `name`, plus `exceptions` for the name if it needs one.
-  The description, instructions and second pass stay as they are, and a row that
-  changes them is refused.
-- Take the suggested name, or a better one for the whole group. If you choose a
-  better one, the other rows are handed out next, so give them the same name.
-- If a row already has the suggested name and you're keeping it, leave it out.
-- `"suggested": null` means none of the names passes the checks for every
-  exercise in the group. Choose one that does.
-- If the description or instructions still use the old name, leave them and tell
-  Brad which exercise it is.
-
 **Second agent: compare**
 
 1. `kit review <batch>` writes `work/<batch>.review.json`, English beside German.
@@ -130,10 +123,6 @@ Don't start the other batches until Brad says so in this session. Correct the
 pilot first if Brad asks for changes. If a change belongs in the glossary, wait
 until the glossary has been updated on your branch's base, and merge it in.
 
-**When the glossary or `shared-names.json` changes,** merge it in and run
-`kit status`. Finished rows stay finished unless they break a new rule. Only those
-are `failed`, and `kit todo` hands them out with the reason.
-
 `shared-names.json` already has the 119 groups Brad has agreed. If Brad agrees to
 another, add it with the exact English names:
 
@@ -152,8 +141,7 @@ another, add it with the exact English names:
    `data/exercises.de.json`, or lists what is wrong and writes nothing.
 4. If the merge lists one German name for two different exercises, give them
    names that tell them apart. If they really are the same exercise, ask Brad.
-   If it lists a `shared-name`, the names in an agreed group still differ: run
-   `kit todo` for those batches.
+   If it lists a `shared-name`, the names in an agreed group still differ.
 5. Commit, push and mark the pull request ready.
 
 ## 5. Commit and open the pull request

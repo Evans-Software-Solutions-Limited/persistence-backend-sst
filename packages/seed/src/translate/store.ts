@@ -261,64 +261,18 @@ export type RowState =
   /** Passes, but nobody has compared it with the English yet. */
   | "second-pass"
   | "done";
-/** What the rest of an agreed group is called, for a row that must match. */
-export interface Shared {
-  /** Null if no name used so far passes the checks for the whole group. */
-  suggested: string | null;
-  others: { key: string; name: string; batch: string }[];
-}
 export interface RowReport {
   key: string;
   batch: string;
   state: RowState;
   problems: Problem[];
   excused: (Problem & { reason: string })[];
-  shared?: Shared;
 }
 export interface Report {
   rows: RowReport[];
   clashes: Clash[];
   /** Wrong with the files themselves rather than with one translation. */
   structure: string[];
-}
-
-/**
- * One name to suggest for each agreed group: the most common of those that pass
- * the checks for every exercise in it, or the first of them if they are level.
- */
-function suggestNames(
-  { agreed, english, glossary }: Kit,
-  german: Map<string, ResultRow>,
-): Map<string, { suggested: string | null; keys: string[]; differ: boolean }> {
-  const blank = Object.fromEntries(FIELDS.map((f) => [f, null])) as Texts;
-  const groups = new Map<
-    string,
-    { suggested: string | null; keys: string[]; differ: boolean }
-  >();
-  for (const group of agreed) {
-    const keys = group.filter((key) => german.get(key)?.name);
-    const count = new Map<string, number>();
-    for (const key of keys) {
-      const name = german.get(key)!.name!;
-      count.set(name, (count.get(name) ?? 0) + 1);
-    }
-    const fits = (name: string) =>
-      group.every(
-        (key) =>
-          !checkRow(
-            { ...blank, name: english.get(key)!.name },
-            { ...blank, name },
-            glossary,
-          ).length,
-      );
-    const differ = count.size > 1;
-    const [best] = [...count]
-      .filter(([name]) => !differ || fits(name))
-      .sort(([, a], [, b]) => b - a);
-    for (const key of group)
-      groups.set(key, { suggested: best?.[0] ?? null, keys, differ });
-  }
-  return groups;
 }
 
 /** Rows in a batch's file that have no English any more or no place in it. */
@@ -358,7 +312,7 @@ export function assess(kit: Kit): Report {
   const clashes = findClashes([...german.values()], kit.agreed);
   const clashOf = new Map(clashes.flatMap((c) => c.keys.map((k) => [k, c])));
 
-  const groups = suggestNames(kit, german);
+  const groupOf = new Map(kit.agreed.flatMap((g) => g.map((k) => [k, g])));
 
   const rows = kit.batches.flatMap((batch) =>
     batch.keys
@@ -366,28 +320,11 @@ export function assess(kit: Kit): Report {
       .map((key): RowReport => {
         const english = kit.english.get(key)!;
         const row = german.get(key);
-        const group = groups.get(key);
-        const others = (group?.keys ?? [])
-          .filter((other) => other !== key)
-          .map((other) => ({
-            key: other,
-            name: german.get(other)!.name!,
-            batch: home.get(other)!,
-          }));
-        const shared = group &&
-          others.length > 0 && { suggested: group.suggested, others };
         const report = (
           state: RowState,
           problems: Problem[] = [],
           excused: RowReport["excused"] = [],
-        ) => ({
-          key,
-          batch: batch.id,
-          state,
-          problems,
-          excused,
-          ...(shared && { shared }),
-        });
+        ) => ({ key, batch: batch.id, state, problems, excused });
         if (!row) return report("missing");
         if (row.source_hash !== sourceHash(english)) return report("changed");
         const problems: Problem[] = [];
@@ -413,19 +350,17 @@ export function assess(kit: Kit): Report {
               .map((other) => `"${other}"`)
               .join(", ")}`,
           });
-        if (shared && group.differ && row.name)
+        const differ = (groupOf.get(key) ?? []).filter((other) => {
+          const name = german.get(other)?.name;
+          return row.name && name && name !== row.name;
+        });
+        if (differ.length)
           problems.push({
             check: "shared-name",
             field: "name",
-            message: `shares one German name with ${others
-              .map((other) => `"${other.key}" ("${other.name}")`)
-              .join(", ")}. ${
-              shared.suggested === null
-                ? "None of these names passes the checks for all of them: choose one that does, or give a reason"
-                : row.name === shared.suggested
-                  ? "It has the suggested name, so leave it out unless you have a better one"
-                  : `Suggested: "${shared.suggested}"`
-            }`,
+            message: `must have the same German name as ${differ
+              .map((other) => `"${other}" ("${german.get(other)!.name}")`)
+              .join(", ")}`,
           });
         if (problems.length) return report("failed", problems, excused);
         if (clash) return report("decision", [], excused);

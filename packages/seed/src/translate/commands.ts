@@ -2,7 +2,7 @@
 
 import { existsSync, rmSync } from "node:fs";
 import { join } from "node:path";
-import { checkRow, EXCUSABLE, isExcusable } from "./checks";
+import { EXCUSABLE } from "./checks";
 import {
   englishTexts,
   FIELDS,
@@ -182,12 +182,6 @@ function reasonsFor(
 
 const needsGerman = (row: RowReport) =>
   ["missing", "changed", "failed"].includes(row.state);
-/** Nothing is wrong but the name, which has to match others in its group. */
-const needsOnlyName = (row: RowReport) =>
-  row.problems.some((p) => p.check === "shared-name") &&
-  row.problems.every(
-    (p) => p.check === "shared-name" || p.check === "name-clash",
-  );
 
 /** Hands out only the rows of a batch that still need German. */
 export function todo(where: Paths, id: string): Outcome {
@@ -212,8 +206,6 @@ export function todo(where: Paths, id: string): Outcome {
         source_hash: sourceHash(row),
         english: english(row),
         context: context(row),
-        ...(needsOnlyName(report) && { only: "name" }),
-        ...(report.shared && { sharedName: report.shared }),
         ...(before && {
           why:
             report.state === "changed"
@@ -225,16 +217,10 @@ export function todo(where: Paths, id: string): Outcome {
       };
     }),
   });
-  const names = rows.filter(needsOnlyName).length;
   return {
     ok: true,
     lines: [
       `${id}: ${rows.length} rows to translate in ${file}`,
-      ...(names
-        ? [
-            `${names} of them say "only": "name". Write just their "key" and "name"; the rest of the row stays as it is. Take the suggested name if there is one, or a better one for the whole group.`,
-          ]
-        : []),
       `Write them to ${join(paths(where).work, `${id}.german.json`)}, then run "save ${id}".`,
     ],
   };
@@ -288,40 +274,6 @@ function outcomeOf(where: Paths, id: string, saved: string): Outcome {
   };
 }
 
-/** A finished row with a new name: its other fields and second pass stay. */
-function renamed(
-  kit: Kit,
-  last: ResultRow | undefined,
-  row: ReturnType<typeof parseRow>,
-): ResultRow {
-  const { key, name, exceptions, ...rest } = row;
-  if (!last || !name) throw new KitError(`"${key}" needs a "name"`);
-  if (
-    FIELDS.some((f) => f !== "name" && f in rest && rest[f] !== last[f]) ||
-    Object.keys(exceptions ?? {}).some((field) => field !== "name")
-  )
-    throw new KitError(
-      `only the name of "${key}" is open: leave its other fields out`,
-    );
-  const texts: Texts = { ...last, name };
-  const reasons = reasonsFor(texts, exceptions, last);
-  const [wrong] = checkRow(
-    englishTexts(kit.english.get(key)!),
-    texts,
-    kit.glossary,
-  ).filter(
-    (p) =>
-      p.field === "name" &&
-      !(isExcusable(p.check) && reasons.exceptions?.name?.[p.check]),
-  );
-  if (wrong)
-    throw new KitError(
-      `"${name}" doesn't fit "${key}", so nothing was saved: ${wrong.message}`,
-    );
-  const { exceptions: _, ...kept } = last;
-  return { ...kept, name, ...reasons };
-}
-
 /** Takes in a first translation. Rows not in the draft stay as they were. */
 export function save(where: Paths, id: string): Outcome {
   const kit = loadKit(where);
@@ -330,14 +282,10 @@ export function save(where: Paths, id: string): Outcome {
   const handed = join(at.work, `${id}.todo.json`);
   if (!existsSync(handed)) throw new KitError(`run "todo ${id}" first`);
   // The hash comes from what the translator read, not from what is there now.
-  const given = (
-    readJson(handed) as {
-      rows: { key: string; source_hash: string; only?: string }[];
-    }
-  ).rows;
-  const hashes = new Map(given.map((row) => [row.key, row.source_hash]));
-  const onlyName = new Set(
-    given.filter((row) => row.only === "name").map((row) => row.key),
+  const hashes = new Map(
+    (
+      readJson(handed) as { rows: { key: string; source_hash: string }[] }
+    ).rows.map((row) => [row.key, row.source_hash]),
   );
   const draft = readDraft(join(at.work, `${id}.german.json`));
   const rows = draftRows(
@@ -346,28 +294,16 @@ export function save(where: Paths, id: string): Outcome {
     id,
   );
   refuseStrays(kit, id);
-  const before = kit.results.get(id);
-  const have = new Map(before?.rows.map((row) => [row.key, row]));
   const settled = assess(kit).rows.find(
-    (row) =>
-      row.batch === id &&
-      rows.has(row.key) &&
-      !needsGerman(row) &&
-      // The rest of its group may have taken this very name in the meantime.
-      !(
-        onlyName.has(row.key) &&
-        rows.get(row.key)!.name === have.get(row.key)?.name
-      ),
+    (row) => row.batch === id && rows.has(row.key) && !needsGerman(row),
   );
   if (settled)
     throw new KitError(
       `"${settled.key}" already passes, so nothing was saved: run "todo ${id}" for the rows that still need German. Corrections go through "review ${id}"`,
     );
+  const before = kit.results.get(id);
+  const have = new Map(before?.rows.map((row) => [row.key, row]));
   for (const [key, row] of rows) {
-    if (onlyName.has(key)) {
-      have.set(key, renamed(kit, have.get(key), row));
-      continue;
-    }
     const source_hash = hashes.get(key)!;
     const last = have.get(key);
     const texts: Texts = {
@@ -404,8 +340,7 @@ export function review(where: Paths, id: string): Outcome {
   batchOf(kit, id);
   refuseStrays(kit, id);
   const waiting = assess(kit).rows.filter((row) => row.batch === id);
-  // A name can wait for another batch, which mustn't hold up this one.
-  if (waiting.some((row) => needsGerman(row) && !needsOnlyName(row)))
+  if (waiting.some(needsGerman))
     return {
       ok: false,
       lines: [`${id}: some rows still need German. Run "todo ${id}" first.`],
@@ -413,7 +348,6 @@ export function review(where: Paths, id: string): Outcome {
   const rows = (kit.results.get(id)?.rows ?? []).filter((r) => !r.second_pass);
   if (!rows.length)
     return { ok: true, lines: [`${id}: every row has had its second pass.`] };
-  const shared = new Map(waiting.map((row) => [row.key, row.shared]));
   const file = join(paths(where).work, `${id}.review.json`);
   writeJson(file, {
     batch: id,
@@ -422,7 +356,6 @@ export function review(where: Paths, id: string): Outcome {
       context: context(kit.english.get(row.key)!),
       english: english(kit.english.get(row.key)!),
       german: german(row),
-      ...(shared.get(row.key) && { sharedName: shared.get(row.key) }),
       ...(row.exceptions && { exceptions: row.exceptions }),
     })),
   });

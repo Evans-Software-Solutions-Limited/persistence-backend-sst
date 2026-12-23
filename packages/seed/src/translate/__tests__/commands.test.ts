@@ -6,7 +6,7 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { run } from "../commands";
 import { sourceHash, type CatalogueRow, type Texts } from "../source";
 import { paths, readJson, writeJson, type ResultFile } from "../store";
-import { english, glossary, GOOD, makeKit } from "./fixtures";
+import { english, GOOD, makeKit } from "./fixtures";
 
 const KEYS = Object.keys(GOOD);
 let data: string;
@@ -492,174 +492,31 @@ describe("one German name for two exercises", () => {
   });
 });
 
-describe("a glossary that changes", () => {
-  it("hands out only the rows it affects and keeps the finished ones", () => {
-    finish("001", KEYS.slice(0, 3));
-    const before = result("001");
-    writeJson(at().glossary, {
-      ...glossary,
-      spellings: [
-        ...glossary.spellings,
-        { not: "Seitstütz", use: "Side Plank" },
-      ],
-    });
-    expect(text("status")).toContain("001: 1 failed, 2 done");
-    expect(result("001")).toEqual(before);
-    go("todo", "001");
-    const handed = readJson(join(at().work, "001.todo.json")) as {
-      rows: Record<string, unknown>[];
-    };
-    expect(handed.rows).toMatchObject([
-      {
-        key: "Side Plank",
-        why: expect.arrayContaining([expect.stringContaining("Side Plank")]),
-      },
-    ]);
-    // The text itself is wrong here, so the whole row is open.
-    expect(handed.rows[0]).not.toHaveProperty("only");
-  });
-});
-
 describe("a group that shares one German name", () => {
-  const [A, B, C] = ["Side Plank", "Side Plank Hold", "Side Planks"] as const;
-  const row = (key: string, name: string): Draft => ({
-    ...GOOD["Side Plank"]!,
-    key,
-    name,
-  });
-  /** An agreed group, with each exercise finished in a batch of its own. */
-  const group = (...rows: [string, string][]) => {
-    setCatalogue(rows.map(([name]) => ({ ...english("Side Plank"), name })));
-    plan(...rows.map(([key], i): [string, string[]] => [`00${i + 1}`, [key]]));
-    writeJson(at().shared, [rows.map(([key]) => key)]);
-    rows.forEach(([key, name], i) => {
-      translate(`00${i + 1}`, [row(key, name)]);
-      secondPass(`00${i + 1}`, [{ key, ok: true }]);
-    });
+  const [A, B] = ["Side Plank", "Side Plank Hold"] as const;
+  /** Two exercises Brad agreed are the same, each in a batch of its own. */
+  const group = (nameOfB: string) => {
+    setCatalogue([A, B].map((name) => ({ ...english("Side Plank"), name })));
+    plan(["001", [A]], ["002", [B]]);
+    writeJson(at().shared, [[A, B]]);
+    finish("001", [A]);
+    translate("002", [{ ...GOOD["Side Plank"]!, key: B, name: nameOfB }]);
   };
-  const todo = (id: string) => {
-    go("todo", id);
-    return (
-      readJson(join(at().work, `${id}.todo.json`)) as {
-        rows: Record<string, unknown>[];
-      }
-    ).rows[0]!;
-  };
-  const rename = (id: string, answer: Draft) => {
-    go("todo", id);
-    write(`${id}.german.json`, [answer]);
-    return go("save", id);
-  };
-  const usual = (): void =>
-    group([A, "Seitlicher Plank"], [B, "Seitstütz"], [C, "Seitstütz"]);
 
-  it("refuses the merge until the names match", () => {
-    usual();
+  it("refuses the merge while the names differ, and says which", () => {
+    group("Seitlicher Plank");
     expect(go("merge").ok).toBe(false);
     expect(text("merge")).toContain(`${A} · name · shared-name`);
+    expect(text("merge")).toContain(
+      `must have the same German name as "${B}" ("Seitlicher Plank")`,
+    );
     expect(existsSync(at().merged)).toBe(false);
-    expect(rename("001", { key: A, name: "Seitstütz" }).ok).toBe(true);
+  });
+
+  it("merges once they match", () => {
+    group("Seitstütz");
+    secondPass("002", [{ key: B, ok: true }]);
     expect(go("merge").ok).toBe(true);
-  });
-
-  it("hands out the name with the others and the most common one", () => {
-    usual();
-    expect(todo("001")).toMatchObject({
-      key: A,
-      only: "name",
-      previous: { name: "Seitlicher Plank" },
-      sharedName: {
-        suggested: "Seitstütz",
-        others: [
-          { key: B, name: "Seitstütz", batch: "002" },
-          { key: C, name: "Seitstütz", batch: "003" },
-        ],
-      },
-    });
-    expect(text("todo", "001")).toContain('1 of them say "only": "name"');
-  });
-
-  it("reopens only the name: the other text and the second pass stay", () => {
-    usual();
-    const before = result("001").rows[0]!;
-    rename("001", { key: A, name: "Seitstütz" });
-    expect(result("001").rows[0]).toEqual({ ...before, name: "Seitstütz" });
-    expect(before.second_pass).toBe(true);
-    expect(text("status")).toContain("3 done");
-  });
-
-  it.each([
-    ["changes other text", { instructions: "Kurz." }, "only the name of"],
-    [
-      "excuses another field",
-      { exceptions: { description: { length: "Long, but it reads well" } } },
-      "only the name of",
-    ],
-    ["has no name", { name: undefined }, 'needs a "name"'],
-    ["breaks a check", { name: "Brettposition" }, "nothing was saved"],
-  ])("refuses an answer that %s", (_, over, message) => {
-    usual();
-    const before = result("001");
-    expect(() => rename("001", { key: A, name: "Seitstütz", ...over })).toThrow(
-      message,
-    );
-    expect(result("001")).toEqual(before);
-  });
-
-  it("takes a better name, then asks the rest of the group to match it", () => {
-    group([A, "Seitlicher Plank"], [B, "Seitstütz"]);
-    const better = "Seitstütz halten";
-    expect(rename("001", { key: A, name: better }).ok).toBe(false);
-    expect(todo("002")).toMatchObject({
-      only: "name",
-      sharedName: { others: [{ key: A, name: better, batch: "001" }] },
-    });
-    expect(rename("002", { key: B, name: better }).ok).toBe(true);
-    expect(go("merge").ok).toBe(true);
-  });
-
-  it("accepts a name its group has taken since it was handed out", () => {
-    group([A, "Seitlicher Plank"], [B, "Seitstütz"]);
-    go("todo", "002");
-    rename("001", { key: A, name: "Seitstütz" });
-    write("002.german.json", [{ key: B, name: "Seitstütz" }]);
-    expect(go("save", "002").ok).toBe(true);
-  });
-
-  it("suggests nothing if no name passes the checks for all of them", () => {
-    group(
-      ["Kneeling Cable Crunch", "Crunch kniend am Kabelzug"],
-      ["Cable Rope Crunch", "Crunch am Kabelzug mit Seil"],
-    );
-    const handed = todo("002");
-    expect(handed.sharedName).toMatchObject({ suggested: null });
-    expect(handed.why).toEqual([
-      expect.stringContaining("None of these names passes the checks"),
-    ]);
-    const name = "Crunch kniend am Kabelzug mit Seil";
-    rename("001", { key: "Kneeling Cable Crunch", name });
-    expect(todo("002").sharedName).toMatchObject({ suggested: name });
-  });
-
-  it("doesn't hold up the second pass of a batch waiting only for a name", () => {
-    group([A, "Seitlicher Plank"], [B, "Seitstütz"]);
-    const file = result("001");
-    file.rows[0]!.second_pass = false;
-    writeJson(join(at().results, "001.json"), file);
-    expect(go("review", "001").ok).toBe(true);
-    expect(readJson(join(at().work, "001.review.json"))).toMatchObject({
-      rows: [{ sharedName: { others: [{ key: B }] } }],
-    });
-  });
-
-  it("hands out the whole row if more than the name is wrong", () => {
-    usual();
-    const file = result("001");
-    file.rows[0]!.instructions = "Kurz.";
-    writeJson(join(at().results, "001.json"), file);
-    const handed = todo("001");
-    expect(handed).not.toHaveProperty("only");
-    expect(handed.sharedName).toMatchObject({ suggested: "Seitstütz" });
   });
 
   it("leaves a group alone while only one of its exercises is translated", () => {
@@ -667,10 +524,6 @@ describe("a group that shares one German name", () => {
     plan(["001", [A]], ["002", [B]]);
     writeJson(at().shared, [[A, B]]);
     expect(finish("001", [A]).ok).toBe(true);
-    expect(todo("002")).toMatchObject({
-      key: B,
-      sharedName: { suggested: "Seitstütz", others: [{ key: A }] },
-    });
   });
 });
 
