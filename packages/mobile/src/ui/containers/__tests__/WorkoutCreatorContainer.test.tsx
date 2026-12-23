@@ -10,6 +10,7 @@ import type { Adapters } from "@/shared/types";
 import { AdapterProvider } from "@/ui/hooks/useAdapters";
 import { WorkoutCreatorContainer } from "@/ui/containers/WorkoutCreatorContainer";
 import { renderWithTheme } from "../../../../__tests__/test-utils";
+import { settleDelay } from "../../../../__tests__/settle";
 
 const buildExercise = (overrides: Partial<Exercise> = {}): Exercise => ({
   id: overrides.id ?? "ex-1",
@@ -506,6 +507,34 @@ describe("WorkoutCreatorContainer", () => {
     expect(assignedClient).toBe("client-1");
     await waitFor(() => expect(mockRouterBack).toHaveBeenCalled());
   }, 30_000);
+
+  it("create-and-assign, left while saving: doesn't leave the page opened next", async () => {
+    mockUseLocalSearchParams.mockReturnValue({
+      ctx: "coach",
+      assignClientId: "client-1",
+    });
+    const api = new InMemoryApiAdapter();
+    const storage = new InMemoryStorageAdapter();
+    storage.cacheExercises([buildExercise({ id: "ex-1", name: "Bench" })]);
+    const assignSpy = jest
+      .spyOn(api, "assignWorkout")
+      .mockResolvedValue(ok({ id: "asg-1" } as never));
+    const view = renderWithTheme(
+      withAdapters(makeAdapters(api, storage), <WorkoutCreatorContainer />),
+    );
+    await view.findByText("Create Workout");
+    fireEvent.changeText(view.getByTestId("workout-name-input"), "Client Push");
+    fireEvent.press(view.getByTestId("add-exercise-button"));
+    fireEvent.press(await view.findByText("Bench"));
+    fireEvent.press(view.getByTestId("add-exercises-button"));
+    await waitFor(() => expect(view.getByText("Bench")).toBeTruthy());
+    mockRouterBack.mockClear();
+    fireEvent.press(view.getByTestId("save-workout-button"));
+    view.unmount();
+    await settleDelay(50);
+    expect(assignSpy).toHaveBeenCalledTimes(1);
+    expect(mockRouterBack).not.toHaveBeenCalled();
+  });
 
   it("create-and-assign: a name the server refuses goes on the name field", async () => {
     mockUseLocalSearchParams.mockReturnValue({

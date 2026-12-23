@@ -4,6 +4,7 @@ import * as Clipboard from "expo-clipboard";
 import { parseIngredientLine } from "@/domain/services/recipeIngredientLine";
 import { useRecipeDraft } from "@/state/recipe-draft";
 import { useImportRecipeUrl } from "@/ui/hooks/useImportRecipeUrl";
+import { useLeaveAfterSave } from "@/ui/hooks/useLeaveAfterSave";
 import {
   RecipeImportPresenter,
   type ImportStage,
@@ -115,6 +116,7 @@ export function RecipeImportContainer() {
 
   const onRetry = useCallback(() => setStage("input"), []);
 
+  const leaveAfterSave = useLeaveAfterSave();
   const onImport = useCallback(async () => {
     const trimmed = url.trim();
     if (!trimmed) return;
@@ -122,18 +124,20 @@ export function RecipeImportContainer() {
     const result = await importRecipeUrl.mutate(trimmed);
     if (result.status === "ok") {
       const recipe = result.recipe;
-      setSeed({
-        title: recipe.name,
-        servings: recipe.servings,
-        instructions: recipe.instructions,
-        // PER-78 — keep each line's stated amount (see parseIngredientLine).
-        ingredients: recipe.ingredients.map(toIngredientSeed),
-        source: "import",
-        extractionMethod: recipe.extractionMethod,
-        nutrition: recipe.nutrition,
-        sourceUrl: recipe.sourceUrl,
+      leaveAfterSave(() => {
+        setSeed({
+          title: recipe.name,
+          servings: recipe.servings,
+          instructions: recipe.instructions,
+          // PER-78 — keep each line's stated amount (see parseIngredientLine).
+          ingredients: recipe.ingredients.map(toIngredientSeed),
+          source: "import",
+          extractionMethod: recipe.extractionMethod,
+          nutrition: recipe.nutrition,
+          sourceUrl: recipe.sourceUrl,
+        });
+        router.replace("/(app)/fuel/recipe-create" as never);
       });
-      router.replace("/(app)/fuel/recipe-create" as never);
       return;
     }
     if (result.status === "no-microdata") {
@@ -141,7 +145,7 @@ export function RecipeImportContainer() {
       return;
     }
     setStage("error");
-  }, [url, importRecipeUrl, setSeed]);
+  }, [url, importRecipeUrl, setSeed, leaveAfterSave]);
 
   return (
     <RecipeImportPresenter

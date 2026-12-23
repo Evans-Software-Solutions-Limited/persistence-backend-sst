@@ -122,6 +122,18 @@ describe("C11h Invite", () => {
     );
   });
 
+  it("left while the share sheet is up: doesn't replace the page opened next", async () => {
+    const h = open();
+    const view = h.render(<InviteStepContainer />);
+    await waitFor(() => expect(view.getByTestId("invite-code")).toBeTruthy());
+    let done!: (v: { action: "sharedAction" }) => void;
+    share.mockReturnValueOnce(new Promise((d) => (done = d)) as never);
+    fireEvent.press(view.getByTestId("invite-share"));
+    view.unmount();
+    await act(async () => done({ action: "sharedAction" }));
+    expect(mockRouter.replace).not.toHaveBeenCalled();
+  });
+
   it("Done leaves the flow for Clients", async () => {
     const h = open();
     const view = h.render(<InviteStepContainer />);

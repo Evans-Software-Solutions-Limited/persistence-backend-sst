@@ -1,4 +1,4 @@
-import { renderHook, waitFor } from "@testing-library/react-native";
+import { act, renderHook, waitFor } from "@testing-library/react-native";
 import type { ReactNode } from "react";
 import { InMemoryApiAdapter } from "@/adapters/api/__tests__/in-memory-api.adapter";
 import { InMemoryAuthAdapter } from "@/adapters/auth/__tests__/in-memory-auth.adapter";
@@ -90,7 +90,10 @@ function setup(clientId: string | undefined) {
   return {
     api,
     adapters,
-    ...renderHook(() => useGetClientDetail(clientId), { wrapper }),
+    ...renderHook(
+      ({ id }: { id: string | undefined }) => useGetClientDetail(id),
+      { wrapper, initialProps: { id: clientId } },
+    ),
   };
 }
 
@@ -132,5 +135,35 @@ describe("useGetClientDetail", () => {
     expect(result.current.data).toBeNull();
     expect(api.getClientDetailCalls).toHaveLength(0);
     await settle();
+  });
+
+  it.each([undefined, { silent: true }, { waitForInFlight: true }])(
+    "refresh(%p) with no clientId settles without a request or an error",
+    async (opts) => {
+      const { result, api } = setup(undefined);
+      await settle(); // signed in, so only the missing id stops it
+      let performed: boolean | undefined;
+      await act(async () => {
+        performed = await result.current.refresh(opts);
+      });
+      expect(performed).toBe(false);
+      expect(api.getClientDetailCalls).toEqual([]);
+      expect(result.current.error).toBeNull();
+      expect(result.current.isRefreshing).toBe(false);
+    },
+  );
+
+  it("loads the client when the id arrives after the first render", async () => {
+    const { result, rerender, api, adapters } = setup(undefined);
+    await settle();
+    rerender({ id: "c-1" });
+    await waitFor(() => expect(result.current.data).not.toBeNull());
+    await act(async () => {
+      expect(await result.current.refresh()).toBe(true);
+    });
+    expect(api.getClientDetailCalls).toEqual(["c-1", "c-1"]);
+    expect(
+      adapters.storage.getCachedClientDetail("trainer-1", "c-1"),
+    ).not.toBeNull();
   });
 });

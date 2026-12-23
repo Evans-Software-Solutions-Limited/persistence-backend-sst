@@ -1,7 +1,9 @@
+import { useCallback, useRef } from "react";
 import type { ClientDetail } from "@/domain/models/clientDetail";
 import {
   useCachedResource,
   type CachedResourceState,
+  type RefreshOpts,
 } from "./useCachedResource";
 
 /** Cache is considered stale after 5 minutes (matches the dashboard TTL). */
@@ -27,11 +29,20 @@ export function isClientDetailStale(
  * `clientId` is folded into the `read`/`write` closures so the per-client cache
  * slot is addressed by BOTH ids even though `useCachedResource` only threads
  * the authed userId.
+ *
+ * With no `clientId` nothing is requested: the automatic load waits for one, and
+ * `refresh()` resolves `false` without touching the spinner or the error.
  */
 export function useGetClientDetail(
   clientId: string | undefined,
 ): CachedResourceState<ClientDetail> {
-  return useCachedResource<ClientDetail>({
+  // `useCachedResource` keeps the first render's `fetcher` and `write`, so an id
+  // that arrives later has to reach them through a ref.
+  const idRef = useRef(clientId);
+  idRef.current ||= clientId;
+
+  const resource = useCachedResource<ClientDetail>({
+    enabled: Boolean(clientId),
     read: (storage, userId) => {
       if (!clientId) return { value: null, isStale: true };
       return {
@@ -42,10 +53,16 @@ export function useGetClientDetail(
         ),
       };
     },
-    fetcher: (api) => api.getClientDetail(clientId ?? ""),
-    write: (storage, userId, value) => {
-      if (!clientId) return;
-      storage.cacheClientDetail(userId, clientId, value);
-    },
+    // Only reached with an id: `enabled` and `refresh` both check for one.
+    fetcher: (api) => api.getClientDetail(idRef.current!),
+    write: (storage, userId, value) =>
+      storage.cacheClientDetail(userId, idRef.current!, value),
   });
+
+  const load = resource.refresh;
+  const refresh = useCallback(
+    async (opts?: RefreshOpts) => (clientId ? load(opts) : false),
+    [clientId, load],
+  );
+  return { ...resource, refresh };
 }

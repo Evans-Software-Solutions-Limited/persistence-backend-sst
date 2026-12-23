@@ -23,6 +23,7 @@ import { useOnePhoneContacts } from "@/ui/hooks/useOnePhoneContacts";
 import { useTogetherGate } from "@/ui/hooks/useTogetherGate";
 import { useTogetherToast } from "@/ui/hooks/useTogetherToast";
 import { useWorkouts } from "@/ui/hooks/useWorkouts";
+import { useLeaveAfterSave } from "@/ui/hooks/useLeaveAfterSave";
 import { personNames } from "@/ui/presenters/onePhone/onePhoneCopy";
 import {
   AddPartnerSheet,
@@ -129,6 +130,7 @@ function PickPartners({ userId }: { userId: string }) {
     return result.ok ? result.value : null;
   };
   const toWorkout = () => router.replace("/(app)/session" as never);
+  const leaveAfterSave = useLeaveAfterSave();
   const start = async () => {
     if (starting.current || !chosen.length) return;
     const store = useOnePhoneSessionStore.getState();
@@ -141,14 +143,14 @@ function PickPartners({ userId }: { userId: string }) {
         await store.update(userId, live.localSessionId, (l) =>
           choosePartners(l, chosen, randomUUID),
         );
-        router.back();
+        leaveAfterSave(() => router.back());
         return;
       }
       if (!list.stored) return setNotice(START_FAILED);
       const session = openWorkout();
       if (!session) return setNotice(START_FAILED);
       await store.begin(userId, startOnePhone(session, chosen, randomUUID));
-      toWorkout();
+      leaveAfterSave(toWorkout);
     } finally {
       starting.current = false;
       setBusy(false);

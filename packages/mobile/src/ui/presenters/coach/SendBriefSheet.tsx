@@ -5,6 +5,7 @@ import { BottomSheet } from "@/ui/components/foundation/BottomSheet";
 import { Btn } from "@/ui/components/foundation/Btn";
 import { useSendBriefSheet } from "@/state/send-brief-sheet";
 import { useAdapters } from "@/ui/hooks/useAdapters";
+import { useCloseAfterSave } from "@/ui/hooks/useCloseAfterSave";
 
 /**
  * <SendBriefSheet> — coach sends a client a short free-text brief (M17).
@@ -24,6 +25,7 @@ export function SendBriefSheet() {
   const clientId = useSendBriefSheet((s) => s.clientId);
   const clientName = useSendBriefSheet((s) => s.clientName);
   const closeSheet = useSendBriefSheet((s) => s.closeSheet);
+  const startSave = useCloseAfterSave(open, closeSheet);
   const onSent = useSendBriefSheet((s) => s.onSent);
 
   const { api } = useAdapters();
@@ -46,15 +48,16 @@ export function SendBriefSheet() {
     if (!canSend || clientId === null) return;
     setError(null);
     setSubmitting(true);
+    const save = startSave();
     const result = await api.sendClientBrief(clientId, { message: trimmed });
     setSubmitting(false);
     if (result.ok) {
-      closeSheet();
+      save.close();
       onSent?.();
       return;
     }
     setError("Couldn’t send the brief. Please try again.");
-  }, [api, canSend, clientId, trimmed, closeSheet, onSent]);
+  }, [api, canSend, clientId, trimmed, startSave, onSent]);
 
   return (
     <BottomSheet

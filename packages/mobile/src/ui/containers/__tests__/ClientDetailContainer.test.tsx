@@ -85,6 +85,7 @@ jest.mock("@/ui/containers/coachCalendar/ScheduleSheetContainer", () => ({
 // jest.mock calls.
 /* eslint-disable import/first */
 import { ClientDetailContainer } from "@/ui/containers/ClientDetailContainer";
+import { ScheduleSheetContainer } from "@/ui/containers/coachCalendar/ScheduleSheetContainer";
 import { useAssignProgramSheet } from "@/state/assign-program-sheet";
 import { useAssignWorkoutSheet } from "@/state/assign-workout-sheet";
 import { useAssignGoalSheet } from "@/state/assign-goal-sheet";
@@ -92,6 +93,7 @@ import { useEditNutritionTargetsSheet } from "@/state/edit-nutrition-targets-she
 import { useSendBriefSheet } from "@/state/send-brief-sheet";
 import { useCoachNoteSheet } from "@/state/coach-note-sheet";
 import { useSwapWorkoutSheet } from "@/state/swap-workout-sheet";
+import { settleDelay } from "../../../../__tests__/settle";
 /* eslint-enable import/first */
 
 function props(): ClientDetailProps {
@@ -619,6 +621,48 @@ describe("ClientDetailContainer — degraded", () => {
     await settle();
   });
 
+  it.each([
+    ["pull", () => props().onRefresh()],
+    [
+      "re-focus",
+      () => {
+        focusCallbacks[0]?.(); // the first focus is the mount, and is skipped
+        focusCallbacks[0]?.();
+      },
+    ],
+  ])("asks for no client when the route has no id: %s", async (_, refresh) => {
+    mockParams.id = undefined;
+    const { adapters, api } = makeAdapters();
+    const trend = jest.spyOn(api, "getClientBodyTrend");
+    const programme = jest.spyOn(api, "getClientActiveProgramme");
+    renderWith(adapters);
+    await settle();
+    await act(async () => refresh());
+    await settle();
+    expect(api.getClientDetailCalls).toEqual([]);
+    expect(trend).not.toHaveBeenCalled();
+    expect(programme).not.toHaveBeenCalled();
+    expect(props().error).toBeNull();
+    expect(props().isRefreshing).toBe(false);
+    expect(props().isLoading).toBe(false);
+  });
+
+  it("a sheet that saves after the route loses its id asks for no empty client", async () => {
+    mockParams.id = "client-1";
+    const { adapters, api } = makeAdapters();
+    api.clientDetails["client-1"] = fullDetail();
+    const view = renderWith(adapters);
+    await waitFor(() => expect(props().detail).not.toBeNull());
+    act(() => props().onAssignWorkout());
+    mockParams.id = undefined;
+    view.rerender(<ClientDetailContainer />);
+    await act(async () => useAssignWorkoutSheet.getState().onAssigned?.());
+    await settle();
+    expect(api.getClientDetailCalls).not.toContain("");
+    expect(props().error).toBeNull();
+    expect(props().isRefreshing).toBe(false);
+  });
+
   it("still passes a degraded (null-goal) aggregate through", async () => {
     const { adapters, api } = makeAdapters();
     api.clientDetails["client-1"] = fullDetail({
@@ -686,6 +730,19 @@ describe("ClientDetailContainer — degraded", () => {
       expect(mockBack).toHaveBeenCalled();
       expect(storage.getCachedTrainerClients("trainer-1")).toBeNull();
       expect(storage.getCachedClientDetail("trainer-1", "client-1")).toBeNull();
+    });
+
+    it("left while saving: doesn't leave the page opened next", async () => {
+      const { adapters, api } = makeAdapters();
+      api.clientDetails["client-1"] = fullDetail();
+      const view = renderWith(adapters);
+      await waitFor(() => expect(props().detail).not.toBeNull());
+      props().onRemoveClient();
+      act(() => void destructiveButton()?.onPress?.());
+      view.unmount();
+      await settleDelay(50);
+      expect(api.removeClientCalls).toEqual(["client-1"]);
+      expect(mockBack).not.toHaveBeenCalled();
     });
 
     it("shows an error alert and does not navigate back when the API call fails", async () => {
@@ -1143,7 +1200,7 @@ describe("ClientDetailContainer — C3 tab strip (PER-129)", () => {
     const alert = jest.spyOn(Alert, "alert").mockImplementation(() => {});
     const { adapters, api } = makeAdapters();
     api.clientDetails["client-1"] = fullDetail();
-    renderWith(adapters);
+    const view = renderWith(adapters);
     await waitFor(() => expect(props().detail).not.toBeNull());
     mockSchedule.props = null;
     act(() => props().onSchedule!());
@@ -1153,8 +1210,16 @@ describe("ClientDetailContainer — C3 tab strip (PER-129)", () => {
         client: { id: "client-1", name: "Jordan Blake" },
       },
     });
-    act(() => (mockSchedule.props!.onSaved as (m: string) => void)("Done"));
+    // The sheet closes itself, then says it saved. If it was closed and opened
+    // again meanwhile it only says so, and the new one stays open.
+    const saved = (m: string) =>
+      act(() => (mockSchedule.props!.onSaved as (m: string) => void)(m));
+    saved("Done");
     expect(alert).toHaveBeenCalledWith("Done");
+    const sheet = () => view.UNSAFE_queryByType(ScheduleSheetContainer);
+    expect(sheet()).not.toBeNull();
+    act(() => (mockSchedule.props!.onClose as () => void)());
+    expect(sheet()).toBeNull();
     mockSchedule.props = null;
     act(() => props().onSchedule!());
     act(() => (mockSchedule.props!.onClose as () => void)());

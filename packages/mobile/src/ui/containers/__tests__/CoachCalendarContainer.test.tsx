@@ -16,6 +16,9 @@ import {
   sessionRows,
 } from "@/ui/containers/CoachCalendarContainer";
 import { ME, harness } from "./coachNotificationsKit";
+import { holdCall } from "../../../../__tests__/holdCall";
+import { SessionSheetPresenter } from "@/ui/presenters/coachCalendar/SessionSheetPresenter";
+import { ScheduleSheetContainer } from "@/ui/containers/coachCalendar/ScheduleSheetContainer";
 
 const mockPush = jest.fn();
 const mockBack = jest.fn();
@@ -255,6 +258,45 @@ describe("CoachCalendarContainer (C4b)", () => {
     fireEvent.press(v.getByTestId("calendar-toast-dismiss"));
     expect(v.queryByTestId("calendar-toast")).toBeNull();
     expect(v.getByText("Cancelled")).toBeTruthy();
+  });
+
+  it("another session opened while one is cancelling stays open", async () => {
+    const h = setUp();
+    const v = h.render(
+      <CoachCalendarContainer now={now} onShowQueue={mockShowQueue} />,
+    );
+    await settle();
+    fireEvent.press(v.getByTestId("calendar-row-next"));
+    fireEvent.press(v.getByTestId("session-cancel"));
+    const held = holdCall(h.api, "cancelCoachSession");
+    fireEvent.press(v.getByTestId("session-cancel-confirm"));
+    await settle();
+    expect(held.calls).toHaveLength(1);
+    act(() => void v.UNSAFE_getByType(SessionSheetPresenter).props.onClose());
+    fireEvent.press(v.getByTestId("calendar-row-rep"));
+    await held.release();
+    expect(v.getByTestId("session-sheet")).toBeTruthy();
+    expect(v.getByText("Session cancelled.")).toBeTruthy();
+  });
+
+  it("a session opened to edit while another booking saves stays open", async () => {
+    const h = setUp();
+    const v = h.render(
+      <CoachCalendarContainer now={now} onShowQueue={mockShowQueue} />,
+    );
+    await settle();
+    fireEvent.press(v.getByTestId("calendar-row-next"));
+    fireEvent.press(v.getByTestId("session-edit"));
+    fireEvent.changeText(v.getByTestId("schedule-video"), "https://x.example");
+    const held = holdCall(h.api, "updateCoachSession");
+    fireEvent.press(v.getByTestId("schedule-submit"));
+    await settle();
+    expect(held.calls).toHaveLength(1);
+    act(() => void v.UNSAFE_getByType(ScheduleSheetContainer).props.onClose());
+    fireEvent.press(v.getByTestId("calendar-row-rep"));
+    fireEvent.press(v.getByTestId("session-edit"));
+    await held.release();
+    expect(v.getByTestId("schedule-submit")).toBeTruthy();
   });
 
   it("cancels this and later on a repeating session, and says when it fails", async () => {

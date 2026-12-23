@@ -5,6 +5,7 @@ import { BottomSheet } from "@/ui/components/foundation/BottomSheet";
 import { Btn } from "@/ui/components/foundation/Btn";
 import { useCoachNoteSheet } from "@/state/coach-note-sheet";
 import { useAdapters } from "@/ui/hooks/useAdapters";
+import { useCloseAfterSave } from "@/ui/hooks/useCloseAfterSave";
 
 /**
  * <CoachNoteSheet> — add / edit / delete a private coach note for a client
@@ -24,6 +25,7 @@ export function CoachNoteSheet() {
   const editNote = useCoachNoteSheet((s) => s.editNote);
   const onSaved = useCoachNoteSheet((s) => s.onSaved);
   const closeSheet = useCoachNoteSheet((s) => s.closeSheet);
+  const startSave = useCloseAfterSave(open, closeSheet);
 
   const { api } = useAdapters();
 
@@ -56,6 +58,7 @@ export function CoachNoteSheet() {
     if (!canSave || clientId === null) return;
     setError(null);
     setSubmitting(true);
+    const save = startSave();
     const result =
       isEdit && editNote
         ? await api.updateClientNote(clientId, editNote.noteId, {
@@ -65,25 +68,26 @@ export function CoachNoteSheet() {
     setSubmitting(false);
     if (result.ok) {
       onSaved?.();
-      closeSheet();
+      save.close();
       return;
     }
     setError("Couldn’t save the note. Please try again.");
-  }, [api, canSave, clientId, isEdit, editNote, trimmed, onSaved, closeSheet]);
+  }, [api, canSave, clientId, isEdit, editNote, trimmed, onSaved, startSave]);
 
   const handleDelete = useCallback(async () => {
     if (clientId === null || !editNote || busy) return;
     setError(null);
     setDeleting(true);
+    const save = startSave();
     const result = await api.deleteClientNote(clientId, editNote.noteId);
     setDeleting(false);
     if (result.ok) {
       onSaved?.();
-      closeSheet();
+      save.close();
       return;
     }
     setError("Couldn’t delete the note. Please try again.");
-  }, [api, clientId, editNote, busy, onSaved, closeSheet]);
+  }, [api, clientId, editNote, busy, onSaved, startSave]);
 
   return (
     <BottomSheet
