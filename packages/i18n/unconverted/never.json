@@ -5,5 +5,17 @@
   "packages/mobile/src/lib/sentry.ts": "Error reports, which only the team reads.",
   "packages/mobile/src/application/commands/bootstrap.command.ts": "Error reports, which only the team reads.",
   "packages/mobile/src/ui/theme/tokens.ts": "Colours and spacing, not words.",
-  "packages/mobile/src/ui/components/foundation/Avatar.tsx": "The one match is a colour. The initials come from the caller."
+  "packages/mobile/src/ui/components/foundation/Avatar.tsx": "The one match is a colour. The initials come from the caller.",
+  "packages/web/src/founding": "The founding member offer is sold in English only.",
+  "packages/web/src/marketing/FoundingBanner.tsx": "The founding member offer is sold in English only.",
+  "packages/web/src/marketing/FoundingPlans.tsx": "The founding member offer is sold in English only.",
+  "packages/web/src/marketing/foundingOffer.ts": "The founding member offer is sold in English only.",
+  "packages/web/src/pages/Founding.tsx": "The founding member offer is sold in English only.",
+  "packages/web/src/pages/FoundingThanks.tsx": "The founding member offer is sold in English only.",
+  "packages/web/src/marketing/blc": "The Blue Light Card offer is for the UK, in English only.",
+  "packages/web/src/pages/BlueLightCard.tsx": "The Blue Light Card offer is for the UK, in English only.",
+  "packages/web/src/pages/BlueLightCardThanks.tsx": "The Blue Light Card offer is for the UK, in English only.",
+  "packages/web/src/pages/Privacy.tsx": "The legal pages stay in English.",
+  "packages/web/src/pages/Terms.tsx": "The legal pages stay in English.",
+  "packages/web/src/components/component-example.tsx": "A leftover example that no page uses."
 }

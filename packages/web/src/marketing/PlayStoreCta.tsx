@@ -1,3 +1,5 @@
+import { type Language, translator } from "@persistence/i18n";
+import { useLanguage } from "@/lib/useT";
 import { GooglePlayIcon } from "./icons";
 import { playStoreLive, playStoreUrl } from "./config";
 import { useCampaign } from "./campaign";
@@ -37,10 +39,15 @@ import { reportStoreClick } from "@/lib/storeClick";
 export function PlayStoreCta({
   className,
   variant = "store",
+  language,
 }: {
   className?: string;
   variant?: "hero" | "store";
+  /** Set on English-only pages. Otherwise the visitor's language. */
+  language?: Language;
 }) {
+  const visitorLanguage = useLanguage();
+  const t = translator(language ?? visitorLanguage);
   const campaign = useCampaign();
   const href = playStoreUrl(campaign);
   const extra = className ? ` ${className}` : "";
@@ -51,15 +58,15 @@ export function PlayStoreCta({
       <a
         href={href!}
         className={`btn btn-fill${extra}`}
-        aria-label="Get it on Google Play"
+        aria-label={t("marketing:store.getGoogle")}
         onClick={() => reportStoreClick("android", campaign)}
       >
         <GooglePlayIcon />
-        Get it on Google Play
+        {t("marketing:store.getGoogle")}
       </a>
     ) : (
       <span className={`btn btn-fill cta-soon${extra}`} aria-disabled="true">
-        Coming to Google Play
+        {t("marketing:store.comingGoogle")}
       </span>
     );
   }
@@ -68,20 +75,20 @@ export function PlayStoreCta({
     <a
       href={href!}
       className={`store-btn${extra}`}
-      aria-label="Get it on Google Play"
+      aria-label={t("marketing:store.getGoogle")}
       onClick={() => reportStoreClick("android", campaign)}
     >
       <GooglePlayIcon />
       <div className="store-btn-text">
-        <span className="small">Get it on</span>
-        <span className="big">Google Play</span>
+        <span className="small">{t("marketing:store.getItOn")}</span>
+        <span className="big">{t("marketing:store.google")}</span>
       </div>
     </a>
   ) : (
     <span className={`store-btn disabled${extra}`} aria-disabled="true">
       <div className="store-btn-text">
-        <span className="small">Coming soon to</span>
-        <span className="big">Google Play</span>
+        <span className="small">{t("marketing:store.comingToGoogle")}</span>
+        <span className="big">{t("marketing:store.google")}</span>
       </div>
     </span>
   );
