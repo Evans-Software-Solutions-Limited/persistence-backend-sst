@@ -20,6 +20,10 @@ import type { Adapters } from "@/shared/types";
 import { AdapterProvider } from "@/ui/hooks/useAdapters";
 import { useCoachNoteSheet } from "@/state/coach-note-sheet";
 import { CoachNoteSheet } from "@/ui/presenters/coach/CoachNoteSheet";
+import {
+  backToEnglish,
+  leftAfterGerman,
+} from "../../../../../__tests__/coachLeftInEnglish";
 
 jest.mock("@/adapters/api", () => ({
   ...jest.requireActual("@/adapters/api"),
@@ -232,4 +236,33 @@ describe("CoachNoteSheet — edit mode", () => {
     });
     expect(useCoachNoteSheet.getState().open).toBe(false);
   });
+});
+
+describe("CoachNoteSheet in German (PER-246)", () => {
+  afterEach(backToEnglish);
+
+  it.each(["submit", "delete"])(
+    "a failed %s already on screen changes with the language",
+    async (action) => {
+      const { adapters, api } = makeAdapters();
+      const view = render(
+        <Wrapper adapters={adapters}>
+          <CoachNoteSheet />
+        </Wrapper>,
+      );
+      act(() => {
+        useCoachNoteSheet
+          .getState()
+          .openForEdit("client-9", { noteId: "note-1", content: "Knie" });
+      });
+      await view.findByTestId("coach-note-delete");
+      api.shouldFail = true;
+      api.failError = { kind: "api", code: "server", message: "boom" };
+      await act(async () => {
+        fireEvent.press(view.getByTestId(`coach-note-${action}`));
+      });
+      await view.findByTestId("coach-note-error");
+      expect(leftAfterGerman(view)).toEqual([]);
+    },
+  );
 });

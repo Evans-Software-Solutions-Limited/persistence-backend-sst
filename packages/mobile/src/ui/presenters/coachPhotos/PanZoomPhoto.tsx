@@ -15,6 +15,7 @@ import {
 } from "@/domain/services/photoPanZoom";
 import { PhotoImage } from "@/ui/presenters/progressPhotos/PhotoTile";
 import { CoachPhotoTile, type CoachPhotoView } from "./kit";
+import { useT } from "@/ui/hooks/useT";
 
 /** Most progress photos are portrait 3:4 until the real size has loaded. */
 const PORTRAIT = 3 / 4;
@@ -33,6 +34,7 @@ export function PanZoomPhoto(p: {
   height: number;
   testID?: string;
 }) {
+  const t = useT();
   const [aspect, setAspect] = useState(PORTRAIT);
   const frame = { width: p.width, height: p.height };
   const fitted = coverSize(frame, aspect);
@@ -116,7 +118,7 @@ export function PanZoomPhoto(p: {
         accessible
         accessibilityRole="image"
         accessibilityLabel={p.label}
-        accessibilityHint="Drag to move the photo, pinch to zoom, double tap to reset"
+        accessibilityHint={t("coach:photos.panHint")}
         testID={p.testID}
       >
         <LinearGradient

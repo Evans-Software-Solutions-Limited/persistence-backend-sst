@@ -6,10 +6,8 @@
  * rules (`packages/web/src/coach/training/review.ts`).
  */
 
-import {
-  MUSCLE_DISPLAY_LABELS,
-  type MuscleDisplayGroup,
-} from "@persistence/training-metrics";
+import { currentLanguage, t } from "@persistence/i18n";
+import type { MuscleDisplayGroup } from "@persistence/training-metrics";
 import type {
   CoachPrHit,
   CoachStrengthRow,
@@ -19,6 +17,8 @@ import type {
 import { RECORD_TYPES, type RecordType } from "@/domain/models/record";
 import { GROUP_SLUGS } from "./youPage";
 import type { BodyMapSlug } from "./workoutSummary";
+import { displayLocale, fixedNumber } from "@/shared/utils/locale";
+import { listOf } from "./coachCalendar.service";
 
 /** Canvas colours: coach violet, gold for a PR, green / red / grey change. */
 export const REVIEW_COLORS = {
@@ -49,10 +49,14 @@ export function topRows(worked: readonly CoachWorkedRow[], n: number) {
 }
 
 /** "14 sets", "1 set". */
-export const setsText = (n: number) => `${n} ${n === 1 ? "set" : "sets"}`;
+export const setsText = (n: number) => t("coach:words.sets", { count: n });
+
+/** "Quads": a muscle group's name, in the language on screen. */
+export const muscleName = (group: MuscleDisplayGroup) =>
+  t(`coach:muscles.group.${group}`);
 
 const num = (n: number) =>
-  n.toLocaleString("en-GB", { maximumFractionDigits: 1 });
+  n.toLocaleString(displayLocale("en-GB"), { maximumFractionDigits: 1 });
 
 const LB_PER_KG = 1 / 0.45359237;
 
@@ -61,11 +65,11 @@ const LB_PER_KG = 1 / 0.45359237;
  * "bodyweight" when nothing was lifted.
  */
 export function liftedText(kg: number, unit: "kg" | "lb" = "kg"): string {
-  if (!(kg > 0)) return "bodyweight";
+  if (!(kg > 0)) return t("coach:muscles.bodyweight");
   if (unit === "lb")
-    return `${Math.round(kg * LB_PER_KG).toLocaleString("en-GB")} lb`;
+    return `${Math.round(kg * LB_PER_KG).toLocaleString(displayLocale("en-GB"))} lb`;
   if (kg < 1000) return `${Math.round(kg)} kg`;
-  return `${(kg / 1000).toFixed(1)} t`;
+  return `${fixedNumber(kg / 1000, 1)} t`;
 }
 
 /** A weight in the coach's unit: "142.5 kg", "314.2 lb". */
@@ -136,7 +140,7 @@ export function strengthRegions(
 /** "+4.2%", "−2.0%", "0.0%"; "–" with only one workout to go on. */
 export function changeText(pct: number | null): string {
   if (pct == null) return "–";
-  const abs = Math.abs(pct).toFixed(1);
+  const abs = fixedNumber(Math.abs(pct), 1);
   if (pct > 0) return `+${abs}%`;
   if (pct < 0) return `−${abs}%`;
   return `${abs}%`;
@@ -190,14 +194,14 @@ export function recordResult(
 ): string {
   switch (type) {
     case "max_reps":
-      return `${Math.round(value)} reps`;
+      return t("coach:muscles.reps", { number: Math.round(value) });
     case "best_time":
       return clock(value);
     case "longest_distance":
       return `${num(value)} m`;
     case "max_volume": {
       const v = unit === "lb" ? value * LB_PER_KG : value;
-      return `${Math.round(v).toLocaleString("en-GB")} ${unit}`;
+      return `${Math.round(v).toLocaleString(displayLocale("en-GB"))} ${unit}`;
     }
     default: {
       const reps = REP_MAX[type];
@@ -216,22 +220,23 @@ export function prDate(iso: string, timeZone: string): string {
   };
   const d = new Date(iso);
   try {
-    return d.toLocaleDateString("en-GB", { ...opts, timeZone });
+    return d.toLocaleDateString(displayLocale("en-GB"), { ...opts, timeZone });
   } catch {
-    return d.toLocaleDateString("en-GB", opts);
+    return d.toLocaleDateString(displayLocale("en-GB"), opts);
   }
+}
+
+/** A muscle inside a sentence: lower case in English, a noun in German. */
+function midSentence(group: MuscleDisplayGroup): string {
+  const name = muscleName(group);
+  return currentLanguage() === "en" ? name.toLowerCase() : name;
 }
 
 /** "Quads · glutes". */
 export function musclesText(muscles: readonly MuscleDisplayGroup[]): string {
   return muscles
-    .map((m, i) => (i === 0 ? MUSCLE_DISPLAY_LABELS[m] : m))
+    .map((m, i) => (i === 0 ? muscleName(m) : midSentence(m)))
     .join(" · ");
-}
-
-function listNames(names: readonly string[]): string {
-  if (names.length <= 1) return names[0] ?? "";
-  return `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}`;
 }
 
 /**
@@ -239,34 +244,31 @@ function listNames(names: readonly string[]): string {
  * 14 sets, back 13, chest 12. Gold: PRs on Squat and Hip thrust."
  */
 export function workedLabel(review: CoachTrainingReview): string {
-  if (review.worked.length === 0)
-    return "No muscles worked in the last 7 days.";
+  if (review.worked.length === 0) return t("coach:muscles.none");
   const most = review.worked
     .slice(0, 3)
     .map((r, i) =>
       i === 0
-        ? `${r.label.toLowerCase()} ${setsText(r.hardSets)}`
-        : `${r.label.toLowerCase()} ${r.hardSets}`,
+        ? `${midSentence(r.muscle)} ${setsText(r.hardSets)}`
+        : `${midSentence(r.muscle)} ${r.hardSets}`,
     )
     .join(", ");
   const prs = prCards(review.prsHit).map((p) => p.exerciseName);
-  return `Muscles hit in the last 7 days. Most: ${most}.${
-    prs.length ? ` Gold: PRs on ${listNames(prs)}.` : ""
-  }`;
+  return prs.length
+    ? t("coach:muscles.mostGold", { most, lifts: listOf(prs) })
+    : t("coach:muscles.most", { most });
 }
 
 /** The Strength map's label, one clause per group. */
 export function strengthLabel(strength: readonly CoachStrengthRow[]): string {
-  if (strength.length === 0)
-    return "No lifts to compare over the last 4 weeks.";
-  return `Strength over 4 weeks. ${strength
-    .map(
-      (r) =>
-        `${MUSCLE_DISPLAY_LABELS[r.muscle]} ${changeText(r.change1RmPct)}${
-          r.record ? ", record" : ""
-        }`,
-    )
-    .join("; ")}.`;
+  if (strength.length === 0) return t("coach:muscles.noLifts");
+  const rows = strength
+    .map((r) => {
+      const row = `${muscleName(r.muscle)} ${changeText(r.change1RmPct)}`;
+      return r.record ? t("coach:muscles.rowRecord", { row }) : row;
+    })
+    .join("; ");
+  return t("coach:muscles.strengthLabel", { rows });
 }
 
 /** The drawer's subtitle (C3.1e): "Sam · 4 sessions · 18.6 t lifted". */
@@ -278,9 +280,11 @@ export function drawerSubtitle(
   const n = review.totals.workouts;
   return [
     first,
-    `${n} ${n === 1 ? "session" : "sessions"}`,
+    t("coach:muscles.sessions", { count: n }),
     review.totals.volumeKg > 0
-      ? `${liftedText(review.totals.volumeKg, unit)} lifted`
+      ? t("coach:muscles.lifted", {
+          weight: liftedText(review.totals.volumeKg, unit),
+        })
       : null,
   ]
     .filter(Boolean)

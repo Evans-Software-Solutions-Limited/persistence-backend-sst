@@ -35,6 +35,7 @@ import {
   QuickActionsRow,
   WeightRow,
 } from "@/ui/presenters/coach/ClientOverviewRowsPresenter";
+import { useT } from "@/ui/hooks/useT";
 
 /**
  * <ClientDetailPresenter> — the Client Detail screen (M8 Coach Phase 5).
@@ -168,6 +169,7 @@ export type ClientOverviewSlots = {
 };
 
 export function ClientDetailPresenter(props: ClientDetailProps) {
+  const t = useT();
   const {
     detail,
     clientName,
@@ -194,7 +196,7 @@ export function ClientDetailPresenter(props: ClientDetailProps) {
   };
   const clientFirst =
     (detail?.client.name ?? clientName)?.trim().split(/\s+/)[0] ||
-    "Your client";
+    t("coach:words.yourClientStart");
   // PER-185: with the tab bar pinned, the footer and the scroll's end clear it.
   const barHeight = props.bottomBar ? tabBarHeight(insets.bottom) : 0;
   const scrollEnd = props.bottomBar ? barHeight + BAR_SCROLL_GAP : 100;
@@ -207,9 +209,9 @@ export function ClientDetailPresenter(props: ClientDetailProps) {
     return (
       <ScreenShell
         template="pushed"
-        title="Client"
+        title={t("coach:calendar.client")}
         onBack={onBack}
-        backLabel="Back to clients"
+        backLabel={t("coach:clientPage.back")}
         backTestID="client-detail-back"
         testID="client-detail-loader"
       >
@@ -224,13 +226,16 @@ export function ClientDetailPresenter(props: ClientDetailProps) {
     return (
       <ScreenShell
         template="pushed"
-        title="Client"
+        title={t("coach:calendar.client")}
         onBack={onBack}
-        backLabel="Back to clients"
+        backLabel={t("coach:clientPage.back")}
         backTestID="client-detail-back"
         testID="client-detail-error-state"
       >
-        <ErrorState message="Couldn't load this client." onRetry={onRefresh} />
+        <ErrorState
+          message={t("coach:clientPage.failed")}
+          onRetry={onRefresh}
+        />
         {props.bottomBar}
       </ScreenShell>
     );
@@ -239,37 +244,37 @@ export function ClientDetailPresenter(props: ClientDetailProps) {
   const messageName = (
     detail?.client.name?.trim() ||
     clientName?.trim() ||
-    "New client"
+    t("coach:clients.newClient")
   ).split(/\s+/)[0];
 
   return (
     <SheetPresenceContext.Provider value={sheets.register}>
       <ScreenShell
         template="pushed"
-        title="Client"
+        title={t("coach:calendar.client")}
         onBack={onBack}
-        backLabel="Back to clients"
+        backLabel={t("coach:clientPage.back")}
         backTestID="client-detail-back"
         action={
           <>
             {!props.tabBody && props.onSchedule ? (
               <HeaderIconButton
                 icon={IconCalendar}
-                label="Schedule a session"
+                label={t("coach:quick.schedule")}
                 onPress={props.onSchedule}
                 testID="client-detail-schedule"
               />
             ) : null}
             <HeaderIconButton
               icon={IconMessage}
-              label={`Message ${messageName}`}
+              label={t("coach:clientPage.message", { name: messageName })}
               onPress={() => props.onMessage?.()}
               testID="client-detail-message"
             />
             {!props.tabBody ? (
               <HeaderIconButton
                 icon={IconChevronD}
-                label="More: remove client"
+                label={t("coach:clientPage.more")}
                 onPress={onRemoveClient}
                 testID="client-detail-more"
               />
@@ -337,14 +342,14 @@ export function ClientDetailPresenter(props: ClientDetailProps) {
               <View gap={20}>
                 <FrameSlot
                   id="this-week"
-                  title="This week"
+                  title={t("coach:adherence.thisWeek")}
                   ticket="PER-127"
                   content={slots.thisWeek}
                 />
 
                 <FrameSlot
                   id="ai-summary"
-                  title="AI weekly summary"
+                  title={t("coach:summary.title")}
                   ticket="PER-128"
                   content={slots.aiSummary}
                 />
@@ -355,13 +360,13 @@ export function ClientDetailPresenter(props: ClientDetailProps) {
                   <>
                     <FrameSlot
                       id="last-7-days"
-                      title="Last 7 days · training"
+                      title={t("coach:week.trainingTitle")}
                       content={slots.lastSevenDays}
                     />
 
                     <FrameSlot
                       id="muscles"
-                      title="Muscles · last 7 days"
+                      title={t("coach:muscles.title")}
                       ticket="PER-142"
                       content={slots.muscles}
                     />
@@ -381,13 +386,13 @@ export function ClientDetailPresenter(props: ClientDetailProps) {
 
                     <FrameSlot
                       id="check-in"
-                      title="Weekly check-in"
+                      title={t("coach:adherence.weeklyCheckIn")}
                       content={slots.checkIn}
                     />
 
                     <FrameSlot
                       id="photos"
-                      title="Photos"
+                      title={t("coach:photos.photos")}
                       content={slots.photos}
                     />
                   </>
@@ -503,11 +508,14 @@ function ClientHeader({
   view: ClientHeaderView;
   compact: boolean;
 }) {
+  const t = useT();
   // QA-15 (device-QA batch, BRIEF-7): a `??` chain doesn't catch an empty
   // string (onboarding may not have set a name yet), so fall back explicitly
   // — mirrors ClientRow's "New client" fallback.
   const name =
-    detail?.client.name?.trim() || fallbackName?.trim() || "New client";
+    detail?.client.name?.trim() ||
+    fallbackName?.trim() ||
+    t("coach:clients.newClient");
   // Same empty-string guard as `name`: `??` would let a stored "" through and
   // render a blank avatar (QA-15).
   const initials =

@@ -20,6 +20,7 @@ import {
 } from "@/ui/presenters/coachForms/ClientTabStrip";
 import { ListRow, Note } from "@/ui/presenters/coachForms/kit";
 import { ErrorLine, GhostButton, PrimaryButton, UpdatedElsewhere } from "./kit";
+import { useT } from "@/ui/hooks/useT";
 
 /**
  * C11i — the invited client. It looks like their client page, but only
@@ -70,6 +71,7 @@ const ICON: Partial<Record<SetupSection, ReactNode>> = {
 };
 
 function LockedTabs() {
+  const t = useT();
   return (
     <ScrollView
       horizontal
@@ -100,7 +102,7 @@ function LockedTabs() {
             accessibilityLabel={
               open
                 ? CLIENT_TAB_LABELS[tab]
-                : `${CLIENT_TAB_LABELS[tab]}, opens when they accept`
+                : t("coach:invited.locked", { tab: CLIENT_TAB_LABELS[tab] })
             }
             testID={`invited-tab-${tab}`}
           >
@@ -121,12 +123,13 @@ function LockedTabs() {
 }
 
 export function InvitedClientPresenter(p: InvitedClientPresenterProps) {
+  const t = useT();
   return (
     <ScreenShell
       template="pushed"
-      title="Client"
+      title={t("coach:calendar.client")}
       onBack={p.onBack}
-      backLabel="Back to Clients"
+      backLabel={t("coach:clients.back")}
       backTestID="invited-back"
       testID="invited-client"
     >
@@ -163,7 +166,9 @@ export function InvitedClientPresenter(p: InvitedClientPresenterProps) {
           <Pressable
             onPress={p.onEditDetails}
             accessibilityRole="button"
-            accessibilityLabel={`Edit ${p.name}'s details`}
+            accessibilityLabel={t("coach:invited.editDetails", {
+              name: p.name,
+            })}
             style={{ flex: 1 }}
             testID="invited-details"
           >
@@ -199,7 +204,9 @@ export function InvitedClientPresenter(p: InvitedClientPresenterProps) {
               fontSize={11}
               color="$text2"
             >
-              {p.cancelled ? "Cancelled" : "Invited"}
+              {p.cancelled
+                ? t("coach:invited.cancelled")
+                : t("coach:invited.invited")}
             </Text>
           </View>
         </View>
@@ -213,22 +220,27 @@ export function InvitedClientPresenter(p: InvitedClientPresenterProps) {
           />
         ) : null}
         {p.offline ? (
-          <Note testID="invited-offline">
-            You&apos;re offline. Changes are saved on this phone; Resend, Copy
-            link and Cancel invite wait for a connection.
-          </Note>
+          <Note testID="invited-offline">{t("coach:invited.offline")}</Note>
         ) : null}
         <View flexDirection="row" gap={8} marginTop={12}>
           <View flex={1}>
             <PrimaryButton
-              label={p.cancelled ? "Send a new invite" : "Resend invite"}
+              label={
+                p.cancelled
+                  ? t("coach:invited.sendNew")
+                  : t("coach:invited.resend")
+              }
               onPress={p.onResend}
               disabled={p.busy || p.offline}
               testID="invited-resend"
             />
           </View>
           <GhostButton
-            label={p.linkCopied ? "Copied" : "Copy link"}
+            label={
+              p.linkCopied
+                ? t("coach:invite.copied")
+                : t("coach:invited.copyLink")
+            }
             onPress={p.onCopyLink}
             disabled={p.busy || p.offline || p.cancelled}
             height={52}
@@ -263,7 +275,7 @@ export function InvitedClientPresenter(p: InvitedClientPresenterProps) {
             fontSize={14.5}
             color="$text"
           >
-            {`Ready when ${p.clientFirst} accepts`}
+            {t("coach:invited.ready", { name: p.clientFirst })}
           </Text>
         </View>
         {p.rows.length === 0 ? (
@@ -274,7 +286,7 @@ export function InvitedClientPresenter(p: InvitedClientPresenterProps) {
             marginTop={8}
             testID="invited-empty"
           >
-            Nothing set up yet.
+            {t("coach:invited.nothing")}
           </Text>
         ) : null}
         {p.rows.map((r) => (
@@ -284,7 +296,7 @@ export function InvitedClientPresenter(p: InvitedClientPresenterProps) {
             subtitle={r.sub}
             leading={ICON[r.section]}
             onPress={() => p.onOpen(r.section)}
-            accessibilityLabel={`Change ${r.title}`}
+            accessibilityLabel={t("coach:invited.change", { title: r.title })}
             testID={`invited-row-${r.section}`}
           />
         ))}
@@ -301,7 +313,7 @@ export function InvitedClientPresenter(p: InvitedClientPresenterProps) {
               fontSize={13}
               color="$accentTrainer"
             >
-              + Add to the set-up
+              {t("coach:invited.addMore")}
             </Text>
           </Pressable>
         ) : null}
@@ -319,7 +331,7 @@ export function InvitedClientPresenter(p: InvitedClientPresenterProps) {
               fontSize={13}
               color="#FCA5A5"
             >
-              Cancel invite
+              {t("coach:invite.cancel")}
             </Text>
           </Pressable>
         ) : null}

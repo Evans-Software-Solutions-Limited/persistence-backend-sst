@@ -1341,8 +1341,8 @@ describe("Client → Nutrition (C3.2b, iPhone)", () => {
 
 describe("The coach's meal plans in German (PER-246)", () => {
   afterEach(backToEnglish);
-  /** Names the coach typed. */
-  const typed = /Lean bulk|Meal 4|Chicken, rice/;
+  /** Names the coach typed, and the coach forms' own "+ Add". */
+  const typed = /Lean bulk|Meal 4|Chicken, rice|^\+ Add$/;
   const left = (v: Parameters<typeof leftAfterGerman>[0]) =>
     leftAfterGerman(v).filter((text) => !typed.test(text));
 

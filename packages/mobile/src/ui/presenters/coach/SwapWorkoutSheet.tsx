@@ -1,3 +1,4 @@
+import { t } from "@persistence/i18n";
 import { useCallback, useEffect, useState } from "react";
 import { Pressable } from "react-native";
 import { Text, View } from "@tamagui/core";
@@ -7,6 +8,8 @@ import { IconCheck } from "@/ui/components/icons";
 import { useSwapWorkoutSheet } from "@/state/swap-workout-sheet";
 import { useAdapters } from "@/ui/hooks/useAdapters";
 import { useCloseAfterSave } from "@/ui/hooks/useCloseAfterSave";
+import { useT } from "@/ui/hooks/useT";
+import { aroundPlaceholder } from "@/shared/utils/aroundPlaceholder";
 
 /**
  * <SwapWorkoutSheet> — coach replaces the workout on an open assignment (M18).
@@ -20,21 +23,22 @@ import { useCloseAfterSave } from "@/ui/hooks/useCloseAfterSave";
 export function swapWorkoutErrorCopy(programCode: string | undefined): string {
   switch (programCode) {
     case "invalid_workout":
-      return "That workout must be your own or a public one.";
+      return t("coach:swap.notYours");
     case "same_workout":
-      return "That's the workout already assigned — pick a different one.";
+      return t("coach:swap.same");
     case "not_swappable":
-      return "This session can no longer be swapped (already started or done).";
+      return t("coach:swap.started");
     case "not_found":
-      return "That assignment no longer exists.";
+      return t("coach:swap.gone");
     case "not_your_client":
-      return "You can only swap workouts for your active clients.";
+      return t("coach:swap.notClient");
     default:
-      return "Couldn't swap the workout. Please try again.";
+      return t("coach:swap.failed");
   }
 }
 
 export function SwapWorkoutSheet() {
+  const t = useT();
   const open = useSwapWorkoutSheet((s) => s.open);
   const clientId = useSwapWorkoutSheet((s) => s.clientId);
   const assignmentId = useSwapWorkoutSheet((s) => s.assignmentId);
@@ -47,7 +51,9 @@ export function SwapWorkoutSheet() {
 
   const [workouts, setWorkouts] = useState<{ id: string; name: string }[]>([]);
   const [workoutId, setWorkoutId] = useState<string | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<{
+    code: Parameters<typeof swapWorkoutErrorCopy>[0];
+  } | null>(null);
   const [submitting, setSubmitting] = useState(false);
 
   useEffect(() => {
@@ -94,21 +100,28 @@ export function SwapWorkoutSheet() {
       save.close();
       return;
     }
-    setError(swapWorkoutErrorCopy(result.error.programCode));
+    setError({ code: result.error.programCode });
   }, [api, clientId, assignmentId, workoutId, onSwapped, startSave]);
+
+  const replacing = aroundPlaceholder(
+    (name) => t("coach:swap.replacingWith", { name }),
+    currentName ?? "",
+  );
 
   return (
     <BottomSheet
       visible={open}
       onClose={closeSheet}
-      title="Swap workout"
+      title={t("coach:swap.title")}
       accent="trainer"
       height="default"
     >
       <View gap={16} testID="swap-workout-sheet">
         {currentName ? (
           <Text fontFamily="$body" fontSize={13} color="$text3">
-            Replacing <Text color="$text">{currentName}</Text> with:
+            {replacing.before}
+            <Text color="$text">{currentName}</Text>
+            {replacing.after}
           </Text>
         ) : null}
 
@@ -121,11 +134,11 @@ export function SwapWorkoutSheet() {
             textTransform="uppercase"
             color="$text3"
           >
-            Workout
+            {t("coach:calendar.workout")}
           </Text>
           {workouts.length === 0 ? (
             <Text fontFamily="$body" fontSize={13} color="$text3">
-              No workouts to swap in — create one from the Train tab first.
+              {t("coach:swap.none")}
             </Text>
           ) : (
             workouts.map((w) => {
@@ -176,7 +189,7 @@ export function SwapWorkoutSheet() {
             color="$error"
             testID="swap-workout-error"
           >
-            {error}
+            {swapWorkoutErrorCopy(error.code)}
           </Text>
         ) : null}
 
@@ -187,7 +200,7 @@ export function SwapWorkoutSheet() {
           onPress={handleSwap}
           testID="swap-workout-submit"
         >
-          {submitting ? "Swapping…" : "Swap workout"}
+          {submitting ? t("coach:swap.swapping") : t("coach:swap.title")}
         </Btn>
       </View>
     </BottomSheet>

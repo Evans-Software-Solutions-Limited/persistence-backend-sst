@@ -11,6 +11,7 @@ import {
 } from "@/domain/models/sharingAreas";
 import { WarnNote } from "./coachingKit";
 import { SharingAreaRows } from "./SharingAreaRows";
+import { useT } from "@/ui/hooks/useT";
 
 /**
  * "<coach> can see" in Train › Plan (PER-212; PER-247, canvas T3): one row
@@ -36,16 +37,17 @@ export function CoachSharingSection(p: {
   errorMessage: string;
   onSave(): void;
 }) {
+  const t = useT();
   const [opened, setOpened] = useState(false);
   // An unsaved change stays in sight, with its Save.
   const open = opened || p.dirty;
   return (
     <View gap={6} testID="coach-tab-sharing">
-      <SectionHeading title={`${p.firstName} can see`} />
+      <SectionHeading title={t("coach:share.canSee", { name: p.firstName })} />
       <FlatRow
         first
         title={sharingSummary(p.saved)}
-        detail="Change what you share"
+        detail={t("coach:share.change")}
         leading={<RowIcon icon={IconEye} tone="neutral" />}
         expanded={open}
         onPress={() => setOpened(!open)}
@@ -57,6 +59,7 @@ export function CoachSharingSection(p: {
 }
 
 function Choices(p: Parameters<typeof CoachSharingSection>[0]) {
+  const t = useT();
   return (
     <View>
       <View>
@@ -72,7 +75,7 @@ function Choices(p: Parameters<typeof CoachSharingSection>[0]) {
       {p.isOffline ? (
         <View marginTop={10}>
           <WarnNote testID="coach-tab-sharing-offline">
-            {"You're offline. Saving needs a connection."}
+            {t("coach:share.saveOffline")}
           </WarnNote>
         </View>
       ) : p.errorMessage !== "" ? (
@@ -90,7 +93,9 @@ function Choices(p: Parameters<typeof CoachSharingSection>[0]) {
             onPress={p.onSave}
             testID="coach-tab-sharing-save"
           >
-            {p.isSaving ? "Saving…" : "Save"}
+            {p.isSaving
+              ? t("coach:quickEdit.saving")
+              : t("coach:schedule.save")}
           </Btn>
         </View>
       ) : (

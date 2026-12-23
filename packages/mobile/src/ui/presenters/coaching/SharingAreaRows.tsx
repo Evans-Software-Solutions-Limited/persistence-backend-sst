@@ -8,6 +8,7 @@ import {
   type SharingArea,
   type SharingAreas,
 } from "@/domain/models/sharingAreas";
+import { useT } from "@/ui/hooks/useT";
 
 /**
  * <SharingAreaRows> — canvas C11j's "<coach> can see" rows (PER-212): one
@@ -34,6 +35,7 @@ export function SharingAreaRows(p: {
   /** "Share everything": `true` ticks every row, `false` clears them. */
   onToggleAll?(on: boolean): void;
 }) {
+  const t = useT();
   const all = sharesEverything(p.areas, p.showSleep);
   const onToggleAll = p.onToggleAll;
   return (
@@ -44,7 +46,7 @@ export function SharingAreaRows(p: {
           disabled={p.disabled}
           accessibilityRole="checkbox"
           accessibilityState={{ checked: all, disabled: p.disabled }}
-          accessibilityLabel="Share everything"
+          accessibilityLabel={t("coach:share.everything")}
           testID={`${p.testIDPrefix}-area-all`}
         >
           <View
@@ -64,7 +66,7 @@ export function SharingAreaRows(p: {
               lineHeight={20}
               color="$text"
             >
-              Share everything
+              {t("coach:share.everything")}
             </Text>
             <CheckBox checked={all} />
           </View>

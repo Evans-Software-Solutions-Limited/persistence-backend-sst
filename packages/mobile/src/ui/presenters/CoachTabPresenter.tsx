@@ -9,6 +9,7 @@ import {
   CoachPlanHeader,
   type CoachPlanHeaderProps,
 } from "./plan/CoachPlanHeader";
+import { useT } from "@/ui/hooks/useT";
 
 /**
  * <CoachTabPresenter> — the body of Train › Plan while someone coaches the
@@ -66,6 +67,7 @@ export type CoachTabPresenterProps = {
 };
 
 export function CoachTabPresenter(p: CoachTabPresenterProps) {
+  const t = useT();
   if (!p.selected) {
     return (
       <View
@@ -75,7 +77,7 @@ export function CoachTabPresenter(p: CoachTabPresenterProps) {
         testID="coach-tab-loading"
       >
         {p.isLoading ? (
-          <LoadingSpinner accessibilityLabel="Loading your coach" />
+          <LoadingSpinner accessibilityLabel={t("coach:coachTab.loading")} />
         ) : null}
       </View>
     );
@@ -137,7 +139,7 @@ export function CoachTabPresenter(p: CoachTabPresenterProps) {
         onPress={p.onLeave}
         disabled={p.isLeaving}
         accessibilityRole="button"
-        accessibilityLabel="Leave coach"
+        accessibilityLabel={t("coach:coachTab.leave")}
         accessibilityState={{ disabled: p.isLeaving, busy: p.isLeaving }}
         style={({ pressed }) => ({
           minHeight: 44,
@@ -153,7 +155,7 @@ export function CoachTabPresenter(p: CoachTabPresenterProps) {
           fontSize={13.5}
           color="$error"
         >
-          Leave coach
+          {t("coach:coachTab.leave")}
         </Text>
       </Pressable>
     </ScrollView>

@@ -1,3 +1,4 @@
+import { t, translator } from "@persistence/i18n";
 import {
   CLIENT_PROFILE_LIMITS,
   CLIENT_SETTINGS_LIMITS,
@@ -55,13 +56,24 @@ export const EMPTY_WHO: WhoValues = {
 };
 
 export const NAME_MAX = CLIENT_PROFILE_LIMITS.displayNameMax;
-export const CONTACT_MESSAGE = "Enter an email address.";
-export const NAME_MESSAGE = `Keep the name to ${NAME_MAX} characters.`;
-const GOAL_MESSAGE = "Keep the goal under 200 characters.";
-const NOTES_MESSAGE = "Keep the notes under 4,000 characters.";
+const contactMessage = () => t("coach:forms.email");
+const nameMessage = () => t("coach:forms.nameMax", { max: NAME_MAX });
+const goalMessage = () => t("coach:forms.goalMax");
+const notesMessage = () => t("coach:forms.notesMax");
+
+// The English wording, for the tests.
+const english = translator("en");
+export const CONTACT_MESSAGE = english("coach:forms.email");
+export const NAME_MESSAGE = english("coach:forms.nameMax", { max: NAME_MAX });
+export const TARGETS_MESSAGE = english("coach:forms.targets");
+export const WELCOME_MESSAGE = english("coach:forms.welcomeMax");
+export const SESSIONS_MESSAGE = english("coach:forms.sessions");
 
 export const whoSchema = Type.Object({
-  first: Type.String({ minLength: 1, errorMessage: "Add a first name." }),
+  first: Type.String({
+    minLength: 1,
+    errorMessage: () => t("coach:forms.firstName"),
+  }),
   last: Type.String(),
   contact: Type.Union(
     [
@@ -71,22 +83,22 @@ export const whoSchema = Type.Object({
         maxLength: CLIENT_PROFILE_LIMITS.contactEmailMax,
       }),
     ],
-    { errorMessage: CONTACT_MESSAGE },
+    { errorMessage: contactMessage },
   ),
   goal: Type.String({
     maxLength: CLIENT_PROFILE_LIMITS.goalMax,
-    errorMessage: GOAL_MESSAGE,
+    errorMessage: goalMessage,
   }),
   notes: Type.String({
     maxLength: CLIENT_PROFILE_LIMITS.privateNotesMax,
-    errorMessage: NOTES_MESSAGE,
+    errorMessage: notesMessage,
   }),
 });
 
 /** The name is checked as the API sees it: first and last joined. */
 export function whoNameRule(v: WhoValues): Record<string, string> {
   return joinName(v.first, v.last).length > NAME_MAX
-    ? { [v.last ? "last" : "first"]: NAME_MESSAGE }
+    ? { [v.last ? "last" : "first"]: nameMessage() }
     : {};
 }
 
@@ -96,10 +108,30 @@ export const whoResolver = schemaResolver<WhoValues>(whoSchema, {
 });
 
 export const WHO_SERVER_FIELDS: ServerFieldMap<WhoValues> = {
-  displayName: { field: "first", message: NAME_MESSAGE },
-  contactEmail: { field: "contact", message: CONTACT_MESSAGE },
-  goal: { field: "goal", message: GOAL_MESSAGE },
-  privateNotes: { field: "notes", message: NOTES_MESSAGE },
+  displayName: {
+    field: "first",
+    get message() {
+      return nameMessage();
+    },
+  },
+  contactEmail: {
+    field: "contact",
+    get message() {
+      return contactMessage();
+    },
+  },
+  goal: {
+    field: "goal",
+    get message() {
+      return goalMessage();
+    },
+  },
+  privateNotes: {
+    field: "notes",
+    get message() {
+      return notesMessage();
+    },
+  },
 };
 
 export function whoValuesFrom(p: ClientProfile): WhoValues {
@@ -156,13 +188,14 @@ export interface SetupFormValues {
   items: SetupItem[];
 }
 
-export const TARGETS_MESSAGE =
-  "Enter calories and all three macros, or choose who sets them.";
-export const WELCOME_MESSAGE = "Keep the message under 1,000 characters.";
-const TOO_MANY = "That's more than this section can hold.";
+const tooMany = () => t("coach:forms.tooMany");
 
 const amount = (maximum: number) =>
-  Type.Number({ minimum: 0, maximum, errorMessage: TARGETS_MESSAGE });
+  Type.Number({
+    minimum: 0,
+    maximum,
+    errorMessage: () => t("coach:forms.targets"),
+  });
 
 const item = (config: TObject = Type.Object({})) =>
   Type.Object({
@@ -175,7 +208,7 @@ const item = (config: TObject = Type.Object({})) =>
 const picker = (maxItems: number) =>
   Type.Object({
     section: Type.String(),
-    items: Type.Array(item(), { maxItems, errorMessage: TOO_MANY }),
+    items: Type.Array(item(), { maxItems, errorMessage: tooMany }),
   });
 
 export const SETUP_SCHEMAS: Record<SetupSection, TObject> = {
@@ -188,7 +221,7 @@ export const SETUP_SCHEMAS: Record<SetupSection, TObject> = {
           override: Type.Optional(Type.Partial(ruleFieldsSchema)),
         }),
       ),
-      { maxItems: 20, errorMessage: TOO_MANY },
+      { maxItems: 20, errorMessage: tooMany },
     ),
   }),
   programme: picker(50),
@@ -215,7 +248,7 @@ export const SETUP_SCHEMAS: Record<SetupSection, TObject> = {
         Type.Object({
           text: Type.String({
             maxLength: CLIENT_SETUP_LIMITS.welcomeMessageMax,
-            errorMessage: WELCOME_MESSAGE,
+            errorMessage: () => t("coach:forms.welcomeMax"),
           }),
         }),
       ),
@@ -274,8 +307,6 @@ export interface SettingsFormValues {
   features: Features;
 }
 
-export const SESSIONS_MESSAGE = "Choose 1 to 14 sessions a week.";
-
 export const settingsSchema = Type.Object({
   trackTraining: Type.Boolean(),
   trackCalories: Type.Boolean(),
@@ -287,7 +318,7 @@ export const settingsSchema = Type.Object({
       }),
       Type.Null(),
     ],
-    { errorMessage: SESSIONS_MESSAGE },
+    { errorMessage: () => t("coach:forms.sessions") },
   ),
   alertMode: Type.Union([
     Type.Literal("default"),
@@ -316,10 +347,10 @@ export interface DeclarationValues {
   agreed: boolean;
 }
 
-export const DECLARATION_TICK_MESSAGE = "Tick the box to confirm.";
-
 export const declarationSchema = Type.Object({
-  agreed: Type.Literal(true, { errorMessage: DECLARATION_TICK_MESSAGE }),
+  agreed: Type.Literal(true, {
+    errorMessage: () => t("coach:declaration.tickBox"),
+  }),
 });
 
 export const declarationResolver =
@@ -328,6 +359,8 @@ export const declarationResolver =
 export const DECLARATION_SERVER_FIELDS: ServerFieldMap<DeclarationValues> = {
   statementVersion: {
     field: "agreed",
-    message: "The declaration has changed. Close this and try again.",
+    get message() {
+      return t("coach:declaration.changed");
+    },
   },
 };

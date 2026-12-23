@@ -18,6 +18,10 @@ import {
   setupClients,
 } from "./kit";
 import { settle } from "../../../../../__tests__/test-utils";
+import {
+  backToEnglish,
+  leftAfterGerman,
+} from "../../../../../__tests__/coachLeftInEnglish";
 
 const mockRouter = { push: jest.fn(), back: jest.fn(), replace: jest.fn() };
 let mockParams: Record<string, string> = {};
@@ -665,5 +669,61 @@ describe("C11s preview", () => {
     expect(view.queryByText("Fill in")).toBeNull();
     expect(Text).toBeTruthy();
     await settle();
+  });
+});
+
+describe("Adding a client in German (PER-246)", () => {
+  afterEach(backToEnglish);
+
+  it("Who, with its first-name error", async () => {
+    const h = setupClients({ online: false });
+    const view = h.render(<AddClientWhoContainer />);
+    expect(leftAfterGerman(view)).toEqual([]);
+    fireEvent.press(view.getByTestId("who-next"));
+    expect(await view.findByText("Gib einen Vornamen ein.")).toBeTruthy();
+  });
+
+  it("the checklist's summaries", async () => {
+    const h = setupClients({ online: false });
+    h.storage.cacheCoachClientProfile(
+      COACH,
+      profile("p-lena", { setup: FULL_SETUP }),
+    );
+    mockParams = { profileId: "p-lena", flow: "add" };
+    const view = h.render(<SetupChecklistContainer />);
+    await settle();
+    expect(leftAfterGerman(view)).toEqual([]);
+    expect(view.getByTestId("setup-count").props.children).toBe(
+      "6 von 7 eingerichtet",
+    );
+    expect(view.getByText("2.100 kcal · 150 g Eiweiß")).toBeTruthy();
+    expect(
+      view.getByText("Wöchentlich · So 09:00 · 2 Erinnerungen"),
+    ).toBeTruthy();
+  });
+
+  /** Form titles the coach typed, and the rule editor's words (#742). */
+  const typed =
+    /goals and health|Lifestyle and schedule|Weekly check-in|^(Time|Due|if not done|Remove reminder .*)$/;
+  it.each([
+    "starter_form",
+    "repeating_form",
+    "programme",
+    "nutrition_target",
+    "meal_plan",
+    "resource",
+    "welcome_message",
+  ])("the %s page", async (section) => {
+    const h = setupClients();
+    h.storage.cacheCoachClientProfile(
+      COACH,
+      profile("p-lena", { setup: FULL_SETUP }),
+    );
+    mockParams = { profileId: "p-lena", section };
+    const view = h.render(<SetupSectionContainer />);
+    await settle();
+    expect(leftAfterGerman(view).filter((text) => !typed.test(text))).toEqual(
+      [],
+    );
   });
 });

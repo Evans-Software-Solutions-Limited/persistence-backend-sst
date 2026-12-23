@@ -1,3 +1,4 @@
+import { t } from "@persistence/i18n";
 import { ScreenShell } from "@/ui/components/ScreenShell";
 import type { TextInputInstance } from "react-native";
 import {
@@ -12,6 +13,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import type { WhoValues } from "@/ui/forms/clientProfileForms";
 import { FieldInput, FieldLabel } from "@/ui/presenters/coachForms/kit";
 import { ErrorLine, PrimaryButton, Steps, UpdatedElsewhere } from "./kit";
+import { useT } from "@/ui/hooks/useT";
 
 /**
  * C11f — Add client · 1 Who. Only the first name is needed; the rest is
@@ -46,26 +48,51 @@ const FIELDS: readonly {
   autoComplete?: "email";
   textContentType?: "emailAddress";
 }[] = [
-  { key: "first", label: "First name", placeholder: "" },
-  { key: "last", label: "Last name", placeholder: "" },
+  {
+    key: "first",
+    get label() {
+      return t("coach:who.first");
+    },
+    placeholder: "",
+  },
+  {
+    key: "last",
+    get label() {
+      return t("coach:who.last");
+    },
+    placeholder: "",
+  },
   {
     key: "contact",
-    label: "Email",
+    get label() {
+      return t("coach:settings.email");
+    },
     placeholder: "",
     email: true,
     autoComplete: "email",
     textContentType: "emailAddress",
   },
-  { key: "goal", label: "Goal, optional", placeholder: "" },
+  {
+    key: "goal",
+    get label() {
+      return t("coach:who.goal");
+    },
+    placeholder: "",
+  },
   {
     key: "notes",
-    label: "Private notes, optional",
-    placeholder: "Add a note only you see",
+    get label() {
+      return t("coach:who.notes");
+    },
+    get placeholder() {
+      return t("coach:who.notesHint");
+    },
     multiline: true,
   },
 ];
 
 export function WhoStepPresenter(p: WhoStepPresenterProps) {
+  const t = useT();
   const insets = useSafeAreaInsets();
   const inputs = useRef<(TextInputInstance | null)[]>([]);
   return (
@@ -74,7 +101,11 @@ export function WhoStepPresenter(p: WhoStepPresenterProps) {
         template="pushed"
         title={p.title}
         onBack={p.onBack}
-        backLabel={p.backLabel === "Back" ? "Back" : `Back to ${p.backLabel}`}
+        backLabel={
+          p.backLabel === t("back")
+            ? t("back")
+            : t("coach:plans.backTo", { name: p.backLabel })
+        }
         backTestID="who-back"
         testID="who-step"
       >
@@ -138,7 +169,9 @@ export function WhoStepPresenter(p: WhoStepPresenterProps) {
           paddingBottom={Math.max(insets.bottom, 16) + 8}
         >
           <PrimaryButton
-            label={p.mode === "add" ? "Next: set up" : "Save"}
+            label={
+              p.mode === "add" ? t("coach:who.next") : t("coach:schedule.save")
+            }
             onPress={p.onNext}
             testID="who-next"
           />

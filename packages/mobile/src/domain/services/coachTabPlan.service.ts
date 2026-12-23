@@ -1,9 +1,11 @@
+import { t } from "@persistence/i18n";
 import type {
   NutritionPlansCache,
   PlanFromCoach,
 } from "@/domain/models/nutritionPlans";
 import { coachMention } from "@/domain/models/myCoaching";
 import { visibleCoachPlans } from "./nutritionPlans.service";
+import { displayLocale } from "@/shared/utils/locale";
 
 /**
  * What Train › Plan knows of the programme this coach set (PER-140) and their
@@ -56,10 +58,13 @@ export function mealPlanFromCoach(
 
 /** "Training day meals" · "2,500 kcal · 180 g protein". */
 export function mealPlanRow(fromCoach: PlanFromCoach): CoachPlanRow {
-  const t = fromCoach.plan.totals;
+  const { totals } = fromCoach.plan;
   return {
     title: fromCoach.plan.name,
-    meta: `${Math.round(t.kcal).toLocaleString("en-GB")} kcal · ${Math.round(t.proteinG)} g protein`,
+    meta: t("coach:setup.targetLine", {
+      kcal: Math.round(totals.kcal).toLocaleString(displayLocale("en-GB")),
+      protein: Math.round(totals.proteinG),
+    }),
   };
 }
 
@@ -78,36 +83,47 @@ export function coachTabPlanVM(input: {
   const value = <T>(k: Known<T>) => (k.state === "known" ? k.value : null);
   const programme = value(input.programme);
   const mealPlan = value(input.mealPlan);
-  const missing = [
-    input.programme.state === "unknown" ? "programme" : null,
-    input.mealPlan.state === "unknown" ? "meal plan" : null,
-  ].filter((m): m is string => m !== null);
-  const failed = [
-    input.programme.state === "unknown" && input.programme.failed
-      ? "programme"
-      : null,
-    input.mealPlan.state === "unknown" && input.mealPlan.failed
-      ? "meal plan"
-      : null,
-  ].filter((m): m is string => m !== null);
+  const { programme: prog, mealPlan: meal } = input;
+  const missing = {
+    programme: prog.state === "unknown",
+    mealPlan: meal.state === "unknown",
+  };
+  const failed = {
+    programme: prog.state === "unknown" && prog.failed === true,
+    mealPlan: meal.state === "unknown" && meal.failed === true,
+  };
   let note: string | null = null;
-  if (input.online && failed.length > 0) {
-    note = `Couldn't load your ${failed.join(" and ")}. Pull to try again.`;
-  } else if (!input.online && missing.length > 0) {
-    note =
-      missing.length === 2
-        ? "Your programme and meal plan show here when you're back online."
-        : `Your ${missing[0]} shows here when you're back online.`;
-  } else if (missing.length === 0 && !programme && !mealPlan) {
-    note = `No programme or meal plan from ${coachMention(input.coachFirstName)} yet.`;
+  // Whether the line is about the programme, on its own or with the plan.
+  let saysProgramme = false;
+  if (input.online && (failed.programme || failed.mealPlan)) {
+    saysProgramme = failed.programme;
+    note = !failed.programme
+      ? t("coach:planTab.failedMealPlan")
+      : failed.mealPlan
+        ? t("coach:planTab.failedBoth")
+        : t("coach:planTab.failedProgramme");
+  } else if (!input.online && (missing.programme || missing.mealPlan)) {
+    saysProgramme = missing.programme;
+    note = !missing.programme
+      ? t("coach:planTab.offlineMealPlan")
+      : missing.mealPlan
+        ? t("coach:planTab.offlineBoth")
+        : t("coach:planTab.offlineProgramme");
+  } else if (
+    !missing.programme &&
+    !missing.mealPlan &&
+    !programme &&
+    !mealPlan
+  ) {
+    saysProgramme = true;
+    note = t("coach:planTab.none", {
+      name: coachMention(input.coachFirstName),
+    });
   }
   return {
     programme,
     mealPlan,
     note,
-    noteFor:
-      programme === null && note?.includes("programme")
-        ? "programme"
-        : "mealPlan",
+    noteFor: programme === null && saysProgramme ? "programme" : "mealPlan",
   };
 }

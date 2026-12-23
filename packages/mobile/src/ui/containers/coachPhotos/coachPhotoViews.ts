@@ -1,3 +1,4 @@
+import { t } from "@persistence/i18n";
 import {
   PROGRESS_PHOTO_POSES,
   type ProgressPhoto,
@@ -19,9 +20,10 @@ import type {
 
 /** "Sam" from "Sam Patel"; a neutral word with no name yet. */
 export function firstNameOf(name: string | null | undefined): string {
-  return name?.trim().split(/\s+/)[0] || "Your client";
+  return name?.trim().split(/\s+/)[0] || t("coach:words.yourClientStart");
 }
 
+/** Which photo a screen is on. Compared, never shown (PER-246). */
 export const POSE_LABEL: Record<ProgressPhotoPose, PhotosPose> = {
   front: "Front",
   side: "Side",

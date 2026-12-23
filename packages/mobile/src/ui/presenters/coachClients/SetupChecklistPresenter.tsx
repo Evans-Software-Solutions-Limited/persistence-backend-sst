@@ -16,6 +16,7 @@ import {
   Steps,
   UpdatedElsewhere,
 } from "./kit";
+import { useT } from "@/ui/hooks/useT";
 
 /**
  * C11g — Set up (checklist). Each row opens its own page (C11l–r); Preview
@@ -53,19 +54,20 @@ export type SetupChecklistPresenterProps = {
 };
 
 export function SetupChecklistPresenter(p: SetupChecklistPresenterProps) {
+  const t = useT();
   const insets = useSafeAreaInsets();
   const [copyOpen, setCopyOpen] = useState(false);
   return (
     <ScreenShell
       template="pushed"
-      title={`Set up ${p.clientFirst}`}
+      title={t("coach:setup.titleNamed", { name: p.clientFirst })}
       onBack={p.onBack}
-      backLabel={p.mode === "add" ? "Back" : "Back to Clients"}
+      backLabel={p.mode === "add" ? t("back") : t("coach:clients.back")}
       backTestID="setup-back"
       action={
         p.mode === "add" ? (
           <HeaderTextButton
-            label="Skip"
+            label={t("coach:setup.skip")}
             tone="quiet"
             onPress={p.onSkip}
             testID="setup-skip"
@@ -94,10 +96,12 @@ export function SetupChecklistPresenter(p: SetupChecklistPresenterProps) {
           ) : null}
           <View flex={1} />
           <GhostButton
-            label="Preview"
+            label={t("coach:preview.title")}
             icon="eye"
             onPress={p.onPreview}
-            accessibilityLabel={`Preview as ${p.clientFirst}`}
+            accessibilityLabel={t("coach:setup.previewAs", {
+              name: p.clientFirst,
+            })}
             testID="setup-preview"
           />
         </View>
@@ -116,7 +120,7 @@ export function SetupChecklistPresenter(p: SetupChecklistPresenterProps) {
             color="$text2"
             testID="setup-count"
           >
-            {`${p.done} of ${p.total} set up`}
+            {t("coach:setup.progress", { done: p.done, total: p.total })}
           </Text>
           <Pressable
             onPress={() => setCopyOpen(!copyOpen)}
@@ -133,7 +137,7 @@ export function SetupChecklistPresenter(p: SetupChecklistPresenterProps) {
                 fontSize={13}
                 color="$accentTrainer"
               >
-                Copy from a client
+                {t("coach:setup.copyFrom")}
               </Text>
             </View>
           </Pressable>
@@ -142,7 +146,7 @@ export function SetupChecklistPresenter(p: SetupChecklistPresenterProps) {
           <View marginBottom={8} testID="setup-copy-list">
             {p.copySources.length === 0 ? (
               <Text fontFamily="$body" fontSize={12.5} color="$text3">
-                No active clients to copy from yet.
+                {t("coach:setup.noCopy")}
               </Text>
             ) : (
               p.copySources.map((c) => (
@@ -170,10 +174,12 @@ export function SetupChecklistPresenter(p: SetupChecklistPresenterProps) {
                     size="sm"
                     disabled={p.copyBusy}
                     onPress={() => p.onCopyFrom(c.id)}
-                    accessibilityLabel={`Copy set-up from ${c.name}`}
+                    accessibilityLabel={t("coach:setup.copyNamed", {
+                      name: c.name,
+                    })}
                     testID={`setup-copy-${c.id}`}
                   >
-                    Copy
+                    {t("coach:setup.copy")}
                   </Btn>
                 </View>
               ))
@@ -201,7 +207,7 @@ export function SetupChecklistPresenter(p: SetupChecklistPresenterProps) {
           paddingBottom={Math.max(insets.bottom, 16) + 8}
         >
           <PrimaryButton
-            label="Next: invite"
+            label={t("coach:setup.nextInvite")}
             onPress={p.onNext}
             testID="setup-next"
           />

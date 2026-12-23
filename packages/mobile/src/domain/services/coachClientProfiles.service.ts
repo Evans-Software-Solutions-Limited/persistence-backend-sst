@@ -6,6 +6,7 @@
  * The canvas writes "she"/"her" for its sample client. The app never knows a
  * client's pronouns, so copy uses the client's first name instead (as web).
  */
+import { t } from "@persistence/i18n";
 import type {
   ClientProfileDetail,
   ClientSettings,
@@ -25,11 +26,9 @@ import type {
   RuleFields,
 } from "@/domain/models/coachForms";
 import type { ProgramSummary } from "@/domain/models/program";
-import {
-  WEEKDAYS_SHORT,
-  plural,
-  questionCount,
-} from "@/domain/services/coachForms.service";
+import { questionCount } from "@/domain/services/coachForms.service";
+import { displayLocale } from "@/shared/utils/locale";
+import { weekdaysLabel } from "./coachCalendar.service";
 
 // ── Names and contact ────────────────────────────────────────────────────────
 
@@ -48,7 +47,7 @@ export function splitName(displayName: string): {
 }
 
 export function firstName(displayName: string): string {
-  return splitName(displayName).first || "your client";
+  return splitName(displayName).first || t("coach:words.yourClient");
 }
 
 export function profileInitials(displayName: string): string {
@@ -96,13 +95,27 @@ export const IPHONE_SECTIONS: readonly SetupSection[] = [
 ];
 
 export const SECTION_TITLE: Record<SetupSection, string> = {
-  starter_form: "Starter forms",
-  repeating_form: "Repeating check-ins",
-  programme: "Programme",
-  nutrition_target: "Calorie and macro targets",
-  meal_plan: "Meal plan",
-  resource: "Resources",
-  welcome_message: "Welcome message",
+  get starter_form() {
+    return t("coach:setup.section.starterForms");
+  },
+  get repeating_form() {
+    return t("coach:setup.section.checkIns");
+  },
+  get programme() {
+    return t("coach:setup.section.programme");
+  },
+  get nutrition_target() {
+    return t("coach:setup.section.targets");
+  },
+  get meal_plan() {
+    return t("coach:setup.section.mealPlan");
+  },
+  get resource() {
+    return t("coach:setup.section.resources");
+  },
+  get welcome_message() {
+    return t("coach:setup.section.welcome");
+  },
 };
 
 /** The coach's library, looked up by id, for the rows' names. */
@@ -146,12 +159,12 @@ export function renumber(items: readonly SetupItem[]): SetupItem[] {
   return items.map((item, i) => ({ ...item, sortOrder: i }));
 }
 
-const kcalFmt = new Intl.NumberFormat("en-GB", { maximumFractionDigits: 0 });
-export const formatKcal = (n: number): string => kcalFmt.format(n);
+export const formatKcal = (n: number): string =>
+  n.toLocaleString(displayLocale("en-GB"), { maximumFractionDigits: 0 });
 
 function truncate(text: string, max: number): string {
-  const t = text.trim().replace(/\s+/g, " ");
-  return t.length <= max ? t : `${t.slice(0, max).trimEnd()}…`;
+  const line = text.trim().replace(/\s+/g, " ");
+  return line.length <= max ? line : `${line.slice(0, max).trimEnd()}…`;
 }
 
 /** The welcome message's text (C11r), or "" when there is none. */
@@ -225,18 +238,24 @@ export function overrideFrom(
 }
 
 const FREQUENCY: Partial<Record<FormTrigger, string>> = {
-  once: "Once",
-  weekly: "Weekly",
-  daily: "Daily",
+  get once() {
+    return t("coach:setup.once");
+  },
+  get weekly() {
+    return t("coach:setup.weekly");
+  },
+  get daily() {
+    return t("coach:setup.daily");
+  },
 };
 
 function reminderCount(n: number): string | null {
-  return n > 0 ? plural(n, "reminder") : null;
+  return n > 0 ? t("coach:setup.reminders", { count: n }) : null;
 }
 
 function ruleWhen(rule: EffectiveRule): string | null {
   if (rule.trigger === "weekly" && rule.weekday && rule.timeLocal) {
-    return `${WEEKDAYS_SHORT[rule.weekday - 1]} ${rule.timeLocal}`;
+    return `${weekdaysLabel([rule.weekday])} ${rule.timeLocal}`;
   }
   if (rule.trigger === "daily" && rule.timeLocal) return rule.timeLocal;
   return null;
@@ -261,12 +280,12 @@ export function ruleShort(rule: EffectiveRule): string {
       reminderCount(rule.reminders.length),
     ]
       .filter(Boolean)
-      .join(" · ") || "Check-in"
+      .join(" · ") || t("coach:setup.checkIn")
   );
 }
 
 export function formTitle(lib: SetupLibrary, formId: string | null): string {
-  return (formId && lib.forms.get(formId)?.title) || "Form";
+  return (formId && lib.forms.get(formId)?.title) || t("coach:setup.form");
 }
 
 export function scheduleTitle(
@@ -274,40 +293,43 @@ export function scheduleTitle(
   scheduleId: string | null,
 ): string {
   const schedule = scheduleId ? lib.schedules.get(scheduleId) : undefined;
-  return schedule ? formTitle(lib, schedule.formId) : "Check-in";
+  return schedule ? formTitle(lib, schedule.formId) : t("coach:setup.checkIn");
 }
 
 /** "14 questions · about 7 min": roughly 30 seconds a question (as web). */
 export function formMeta(form: CoachForm | undefined): string {
   const n = form ? questionCount(form) : 0;
   const mins = Math.max(1, Math.round(n / 2));
-  return `${plural(n, "question")} · about ${mins} min`;
+  return t("coach:setup.formMeta", { count: n, minutes: mins });
 }
 
 export function planMeta(plan: SetupMealPlan | undefined): string {
   if (!plan) return "";
-  return `${plural(plan.meals.length, "meal")} · about ${formatKcal(
-    plan.totals.kcal,
-  )} kcal`;
+  return t("coach:setup.planMeta", {
+    count: plan.meals.length,
+    kcal: formatKcal(plan.totals.kcal),
+  });
 }
 
 /** "PDF", "Video", "Link", "Image", "File" for a library resource. */
 export function resourceKind(resource: SetupResource | undefined): string {
-  if (!resource) return "Resource";
-  if (resource.kind === "link") return "Link";
+  if (!resource) return t("coach:setup.kind.resource");
+  if (resource.kind === "link") return t("coach:setup.kind.link");
   const mime = resource.mime ?? "";
-  if (mime === "application/pdf") return "PDF";
-  if (mime.startsWith("video/")) return "Video";
-  if (mime.startsWith("image/")) return "Image";
-  return "File";
+  if (mime === "application/pdf") return t("coach:setup.kind.pdf");
+  if (mime.startsWith("video/")) return t("coach:setup.kind.video");
+  if (mime.startsWith("image/")) return t("coach:setup.kind.image");
+  return t("coach:setup.kind.file");
 }
 
 export function programmeMeta(programme: ProgramSummary | undefined): string {
   if (!programme) return "";
   return [
-    programme.durationWeeks ? plural(programme.durationWeeks, "week") : null,
-    `${plural(programme.daysPerWeek, "workout")} a week`,
-    plural(programme.workoutCount, "workout"),
+    programme.durationWeeks
+      ? t("coach:setup.weeks", { count: programme.durationWeeks })
+      : null,
+    t("coach:setup.perWeek", { count: programme.daysPerWeek }),
+    t("coach:setup.workouts", { count: programme.workoutCount }),
   ]
     .filter(Boolean)
     .join(" · ");
@@ -320,15 +342,17 @@ export function checklistSummary(
   lib: SetupLibrary,
   clientName: string,
 ): string {
-  if (items.length === 0) return "Not added";
+  if (items.length === 0) return t("coach:setup.notAdded");
   const first = items[0]!;
   switch (section) {
     case "starter_form":
-      return `${plural(items.length, "form")} · sent when ${firstName(
-        clientName,
-      )} joins`;
+      return t("coach:setup.formsJoin", {
+        count: items.length,
+        name: firstName(clientName),
+      });
     case "repeating_form": {
-      if (items.length > 1) return plural(items.length, "check-in");
+      if (items.length > 1)
+        return t("coach:setup.checkIns", { count: items.length });
       const schedule = first.refId ? lib.schedules.get(first.refId) : undefined;
       return schedule
         ? ruleSummary(ruleFor(schedule, first.config.override))
@@ -336,22 +360,29 @@ export function checklistSummary(
     }
     case "programme":
       return items.length === 1
-        ? (lib.programmes.get(first.refId ?? "")?.name ?? "1 programme")
-        : plural(items.length, "programme");
+        ? (lib.programmes.get(first.refId ?? "")?.name ??
+            t("coach:setup.programmes", { count: 1 }))
+        : t("coach:setup.programmes", { count: items.length });
     case "nutrition_target": {
-      const t = targetNumbers(first);
-      return t
-        ? `${formatKcal(t.dailyKcal)} kcal · ${formatKcal(t.proteinG)} g protein`
-        : "Added";
+      const n = targetNumbers(first);
+      return n
+        ? t("coach:setup.targetLine", {
+            kcal: formatKcal(n.dailyKcal),
+            protein: formatKcal(n.proteinG),
+          })
+        : t("coach:setup.added");
     }
     case "meal_plan":
       return items.length === 1
-        ? (lib.plans.get(first.refId ?? "")?.name ?? "1 plan")
-        : plural(items.length, "plan");
+        ? (lib.plans.get(first.refId ?? "")?.name ??
+            t("coach:setup.plans", { count: 1 }))
+        : t("coach:setup.plans", { count: items.length });
     case "resource":
-      return plural(items.length, "resource");
+      return t("coach:setup.resources", { count: items.length });
     case "welcome_message":
-      return `“${truncate(welcomeText(first), 25)}”`;
+      return t("coach:setup.quoted", {
+        text: truncate(welcomeText(first), 25),
+      });
   }
 }
 
@@ -371,8 +402,8 @@ export function readyRows(
       case "starter_form":
         rows.push({
           section,
-          title: "Starter forms",
-          sub: plural(items.length, "form"),
+          title: SECTION_TITLE.starter_form,
+          sub: t("coach:setup.forms", { count: items.length }),
         });
         break;
       case "repeating_form": {
@@ -389,8 +420,8 @@ export function readyRows(
               }
             : {
                 section,
-                title: "Check-ins",
-                sub: plural(items.length, "check-in"),
+                title: t("coach:setup.checkInsTitle"),
+                sub: t("coach:setup.checkIns", { count: items.length }),
               },
         );
         break;
@@ -398,12 +429,16 @@ export function readyRows(
       case "nutrition_target":
         rows.push({
           section,
-          title: "Targets",
+          title: t("coach:setup.targetsTitle"),
           sub: checklistSummary(section, items, lib, ""),
         });
         break;
       case "welcome_message":
-        rows.push({ section, title: "Welcome message", sub: "Ready to send" });
+        rows.push({
+          section,
+          title: SECTION_TITLE.welcome_message,
+          sub: t("coach:setup.readyToSend"),
+        });
         break;
       default:
         rows.push({
@@ -437,20 +472,20 @@ export function inviteState(
   if (!invite) return "none";
   if (invite.status === "used") return "used";
   if (invite.status === "expired") return "expired";
-  const t = new Date(invite.expiresAt).getTime();
-  return !Number.isNaN(t) && t <= now ? "expired" : "active";
+  const at = new Date(invite.expiresAt).getTime();
+  return !Number.isNaN(at) && at <= now ? "expired" : "active";
 }
 
 /** Whole days left on a code (rounded up), never below 0. */
 export function daysLeft(expiresAt: string, now: number = Date.now()): number {
-  const t = new Date(expiresAt).getTime();
-  if (Number.isNaN(t)) return 0;
-  return Math.max(0, Math.ceil((t - now) / 86_400_000));
+  const at = new Date(expiresAt).getTime();
+  if (Number.isNaN(at)) return 0;
+  return Math.max(0, Math.ceil((at - now) / 86_400_000));
 }
 
 export function expiresLine(days: number): string {
-  if (days <= 0) return "expires today";
-  return `expires in ${plural(days, "day")}`;
+  if (days <= 0) return t("coach:invite.expiresToday");
+  return t("coach:invite.expiresIn", { count: days });
 }
 
 /** The message "Share invite" writes for the coach (C7e). */
@@ -459,7 +494,11 @@ export function inviteShareMessage(opts: {
   code: string;
   link: string;
 }): string {
-  return `Hi ${opts.clientFirst}, join me on Persistence: use code ${opts.code} or tap ${opts.link}`;
+  return t("coach:invite.share", {
+    name: opts.clientFirst,
+    code: opts.code,
+    link: opts.link,
+  });
 }
 
 // ── C3.9 settings ────────────────────────────────────────────────────────────
