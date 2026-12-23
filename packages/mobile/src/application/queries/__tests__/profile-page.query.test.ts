@@ -291,6 +291,21 @@ describe("offline profile intent reconciliation", () => {
     expect(result.ok && result.value).toEqual(PROFILE_PAGE_FIXTURE);
   });
 
+  it("keeps a food market chosen offline over the server's older one (PER-246)", async () => {
+    const api = new InMemoryApiAdapter();
+    const storage = new InMemoryStorageAdapter();
+    api.profilePage = {
+      ...PROFILE_PAGE_FIXTURE,
+      profile: { ...PROFILE_PAGE_FIXTURE.profile, nutritionMarket: "de-DE" },
+    };
+    updateProfileCommand(
+      { storage, userId: "user-1" },
+      { nutritionMarket: "en-GB" },
+    );
+    const result = await refreshProfilePage(api, storage, "user-1");
+    expect(result.ok && result.value.profile.nutritionMarket).toBe("en-GB");
+  });
+
   it("keeps a language chosen offline over the server's older one (PER-246)", async () => {
     const api = new InMemoryApiAdapter();
     const storage = new InMemoryStorageAdapter();

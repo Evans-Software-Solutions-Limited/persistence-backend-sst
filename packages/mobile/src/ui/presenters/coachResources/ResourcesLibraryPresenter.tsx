@@ -10,14 +10,15 @@ import {
 } from "@/domain/services/coachResources.service";
 import { Note } from "@/ui/presenters/coachForms/kit";
 import { ResourceRow, SearchField, SmallButton, TickBox } from "./resourceKit";
+import { useT } from "@/ui/hooks/useT";
 
 export type ResourceFilter = "all" | "file" | "link";
 
-const FILTERS: { key: ResourceFilter; label: string }[] = [
-  { key: "all", label: "All" },
-  { key: "file", label: "Files" },
-  { key: "link", label: "Links" },
-];
+const FILTERS = [
+  { key: "all", text: "coachTools:assign.all" },
+  { key: "file", text: "coachTools:resources.filterFiles" },
+  { key: "link", text: "coachTools:resources.filterLinks" },
+] as const satisfies readonly { key: ResourceFilter; text: string }[];
 
 /**
  * Library → Resources on iPhone (C5c's Resources segment, C5b's content):
@@ -46,6 +47,7 @@ export function ResourcesLibraryPresenter(p: {
    */
   sharedWith: (r: CoachResource) => { text: string; shared: boolean } | null;
 }) {
+  const t = useT();
   return (
     <ScrollView
       contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 120 }}
@@ -56,13 +58,13 @@ export function ResourcesLibraryPresenter(p: {
     >
       <View flexDirection="row" gap={8} marginTop={4} marginBottom={12}>
         <SmallButton
-          label="Add link"
+          label={t("coachTools:resources.addLink")}
           icon={<IconLink size={16} color="#F4F4F8" />}
           onPress={p.onLink}
           testID="resources-library-link"
         />
         <SmallButton
-          label="Upload"
+          label={t("coachTools:resources.upload")}
           filled
           icon={<IconPlus size={16} color="#1E1B4B" />}
           onPress={p.onUpload}
@@ -73,7 +75,7 @@ export function ResourcesLibraryPresenter(p: {
       <SearchField
         value={p.query}
         onChangeText={p.onQuery}
-        placeholder="Search resources"
+        placeholder={t("coachTools:resources.search")}
         testID="resources-library-search"
       />
       <View flexDirection="row" gap={8} marginTop={12}>
@@ -85,7 +87,10 @@ export function ResourcesLibraryPresenter(p: {
               onPress={() => p.onFilter(f.key)}
               accessibilityRole="button"
               accessibilityState={{ selected: on }}
-              accessibilityLabel={`${f.label}, ${p.counts[f.key]}`}
+              accessibilityLabel={t("coachTools:resources.filterLabel", {
+                filter: t(f.text),
+                number: p.counts[f.key],
+              })}
               testID={`resources-library-filter-${f.key}`}
             >
               <View
@@ -105,7 +110,7 @@ export function ResourcesLibraryPresenter(p: {
                   fontSize={13}
                   color={on ? "$text" : "$text2"}
                 >
-                  {f.label}
+                  {t(f.text)}
                 </Text>
                 <Text
                   fontFamily="$mono"
@@ -122,9 +127,7 @@ export function ResourcesLibraryPresenter(p: {
       </View>
       {p.offline ? (
         <Note testID="resources-library-offline">
-          {
-            "You're offline. Links are saved on this phone and send when you're back. Uploading, sharing and deleting need a connection."
-          }
+          {t("coachTools:resources.libraryOffline")}
         </Note>
       ) : null}
       {p.notice ? (
@@ -141,7 +144,7 @@ export function ResourcesLibraryPresenter(p: {
             color="$text3"
             testID="resources-library-loading"
           >
-            Loading resources…
+            {t("coachTools:resources.loading")}
           </Text>
         ) : p.rows.length === 0 ? (
           <Text
@@ -153,13 +156,16 @@ export function ResourcesLibraryPresenter(p: {
             testID="resources-library-empty"
           >
             {p.counts.all === 0
-              ? "No resources yet. Upload a photo or add a link, then share it with your clients."
-              : "Nothing matches."}
+              ? t("coachTools:resources.none")
+              : t("coachTools:resources.noMatch")}
           </Text>
         ) : (
           p.rows.map((r) => {
             const shared = p.sharedWith(r);
-            const subtitle = `${resourceMeta(r)} · added ${dayMonth(r.createdAt)}`;
+            const subtitle = t("coachTools:resources.addedOn", {
+              meta: resourceMeta(r),
+              date: dayMonth(r.createdAt),
+            });
             return (
               <ResourceRow
                 key={r.id}
@@ -198,6 +204,7 @@ export function ShareResourceSheetPresenter(p: {
   error: string | null;
   onShare: () => void;
 }) {
+  const t = useT();
   const q = p.query.trim().toLowerCase();
   const shown = p.clients.filter((c) => c.name.toLowerCase().includes(q));
   const n = p.picked.length;
@@ -205,7 +212,7 @@ export function ShareResourceSheetPresenter(p: {
     <BottomSheet
       visible={p.visible}
       onClose={p.onClose}
-      title={`Share ${p.title}`}
+      title={t("coachTools:resources.shareTitle", { title: p.title })}
       accent="trainer"
       height="tall"
       testID="share-resource-sheet"
@@ -221,10 +228,10 @@ export function ShareResourceSheetPresenter(p: {
             testID="share-resource-save"
           >
             {p.busy
-              ? "Sharing…"
+              ? t("coachTools:resources.sharing")
               : n === 0
-                ? "Share"
-                : `Share with ${n === 1 ? "1 client" : `${n} clients`}`}
+                ? t("coachTools:resources.share")
+                : t("coachTools:resources.shareWith", { count: n })}
           </Btn>
         </View>
       }
@@ -232,7 +239,7 @@ export function ShareResourceSheetPresenter(p: {
       <SearchField
         value={p.query}
         onChangeText={p.onQuery}
-        placeholder="Search clients"
+        placeholder={t("coachTools:resources.searchClients")}
         testID="share-resource-search"
       />
       {p.error ? <Note testID="share-resource-error">{p.error}</Note> : null}
@@ -244,7 +251,7 @@ export function ShareResourceSheetPresenter(p: {
           color="$text3"
           testID="share-resource-empty"
         >
-          You have no active clients to share with yet.
+          {t("coachTools:resources.noClients")}
         </Text>
       ) : (
         shown.map((c) => {

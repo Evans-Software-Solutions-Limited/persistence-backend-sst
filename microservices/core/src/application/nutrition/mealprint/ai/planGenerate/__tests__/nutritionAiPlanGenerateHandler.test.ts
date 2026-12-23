@@ -7,6 +7,12 @@ import {
 
 // Per-user AI spend budget (spec-29 Phase 1). Allowed by default; a test flips
 // `aiBudget.allowed` to prove the 429 path.
+const reader = vi.hoisted(() => ({
+  language: vi.fn(async (_id: string) => "en"),
+}));
+vi.mock("../../../../../notifications/text/recipientLanguage", () => ({
+  recipientLanguage: reader.language,
+}));
 const aiBudget = vi.hoisted(() => ({
   allowed: true,
   calls: [] as unknown[][],
@@ -261,6 +267,20 @@ describe("POST /nutrition/ai/plan-generate", () => {
     expect(composeDayPlanMock).not.toHaveBeenCalled();
     expect(usageMocks.record).not.toHaveBeenCalled();
     expect(aiBudget.calls.at(-1)?.[1]).toBe("/nutrition/ai/plan-generate");
+  });
+
+  it("asks for the answer in the reader's own language (PER-246)", async () => {
+    reader.language.mockResolvedValueOnce("de");
+    for (let i = 0; i < 2; i++) {
+      expect((await app.handle(post())).status).toBe(200);
+    }
+
+    expect(reader.language).toHaveBeenCalledWith("test-user-id");
+    const [german, english] = composeDayPlanMock.mock.calls.map(
+      (args: any[]) => args[0],
+    );
+    expect(german.language).toBe("de");
+    expect(english).not.toHaveProperty("language");
   });
 
   it("429s at the daily ceiling, writing no usage row", async () => {

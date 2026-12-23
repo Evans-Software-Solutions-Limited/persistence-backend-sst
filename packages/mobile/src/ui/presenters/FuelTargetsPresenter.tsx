@@ -57,6 +57,7 @@ import {
 import { CoachAttribution } from "@/ui/components/composite";
 import { PLogoDrawLoader } from "@/ui/components/PLogoDrawLoader";
 import { color } from "@/ui/theme/tokens";
+import { useT } from "@/ui/hooks/useT";
 import {
   ACTIVITY_LEVELS,
   MANUAL_KCAL_MAX,
@@ -71,8 +72,11 @@ import {
 import type { ProfileGender } from "@/domain/models/profilePage";
 import {
   cupsToLitres,
+  displayLocale,
+  fixedNumber,
   formatHeight,
   formatLitres,
+  plainNumber,
   weightInUnit,
   type HeightUnit,
   type VolumeUnit,
@@ -195,13 +199,14 @@ export function FuelTargetsPresenter({
   onOpenFoodPreferences,
   testID = "fuel-targets-screen",
 }: FuelTargetsPresenterProps) {
+  const t = useT();
   const insets = useSafeAreaInsets();
   const splitValid = macroSplitSumsTo100(macroSplit);
   const canSave = !isSaving && splitValid && kcal !== null;
 
   const shell = {
     template: "pushed",
-    title: "Set targets",
+    title: t("fuel:targets.title"),
     onBack: onCancel,
     backDisabled: isSaving,
     backTestID: "fuel-targets-back",
@@ -354,7 +359,7 @@ export function FuelTargetsPresenter({
               disabled={!canSave}
               testID="fuel-targets-save"
             >
-              {isSaving ? "Saving…" : "Save targets"}
+              {isSaving ? t("fuel:targets.saving") : t("fuel:targets.save")}
             </Btn>
           </View>
         ) : null}
@@ -383,14 +388,15 @@ function StickyPreview({
   macroGrams: { proteinG: number; carbsG: number; fatG: number } | null;
   manual: boolean;
 }) {
+  const t = useT();
   const incomplete = kcal === null || macroGrams === null;
   const deltaKcal = incomplete ? null : Math.round(kcal! - (tdee ?? kcal!));
   const subLine = manual
     ? deltaKcal === null
-      ? "Enter a calorie target"
-      : "Your own target"
+      ? t("fuel:targets.preview.enterTarget")
+      : t("fuel:targets.preview.ownTarget")
     : deltaKcal === null
-      ? "Complete your profile"
+      ? t("fuel:targets.preview.completeProfile")
       : `${deltaKcal >= 0 ? "+" : ""}${deltaKcal} kcal · TDEE ${Math.round(tdee ?? 0)}`;
 
   return (
@@ -418,7 +424,7 @@ function StickyPreview({
             color="$text3"
             marginBottom={4}
           >
-            DAILY TARGET
+            {t("fuel:targets.preview.daily")}
           </Text>
           <View flexDirection="row" alignItems="baseline" gap={6}>
             <Text
@@ -429,7 +435,7 @@ function StickyPreview({
               color="$text"
               testID="fuel-targets-kcal"
             >
-              {kcal === null ? "—" : kcal.toLocaleString()}
+              {kcal === null ? "—" : kcal.toLocaleString(displayLocale())}
             </Text>
             <Text
               fontFamily="$body"
@@ -437,14 +443,14 @@ function StickyPreview({
               color="$text3"
               fontWeight="600"
             >
-              kcal
+              {t("fuel:diary.unit.kcal")}
             </Text>
           </View>
         </View>
         <View alignItems="flex-end" flexShrink={0}>
           {manual ? (
             <Pill tone="gold" size="xs" testID="fuel-targets-manual-pill">
-              MANUAL
+              {t("fuel:targets.preview.manual")}
             </Pill>
           ) : (
             <Pill tone={goalLabelInfo.tone as Tone} size="xs">
@@ -471,33 +477,33 @@ function StickyPreview({
             <MacroBarSegment
               pct={macroSplit.proteinPct}
               color={color.$primary}
-              label="P"
+              label={t("fuel:macro.proteinLetter")}
             />
             <MacroBarSegment
               pct={macroSplit.carbsPct}
               color={color.$gold}
-              label="C"
+              label={t("fuel:macro.carbsLetter")}
             />
             <MacroBarSegment
               pct={macroSplit.fatPct}
               color={color.$ember}
-              label="F"
+              label={t("fuel:macro.fatLetter")}
             />
           </View>
           <View flexDirection="row" justifyContent="space-between">
             <MacroBarLabel
               color={color.$primary}
-              label="Protein"
+              label={t("fuel:macro.protein")}
               grams={macroGrams!.proteinG}
             />
             <MacroBarLabel
               color={color.$gold}
-              label="Carbs"
+              label={t("fuel:diary.summary.carbs")}
               grams={macroGrams!.carbsG}
             />
             <MacroBarLabel
               color={color.$ember}
-              label="Fat"
+              label={t("fuel:macro.fat")}
               grams={macroGrams!.fatG}
             />
           </View>
@@ -539,6 +545,7 @@ function MacroBarLabel({
   label: string;
   grams: number;
 }) {
+  const t = useT();
   return (
     <View flexDirection="row" alignItems="center" gap={5}>
       <View
@@ -558,7 +565,7 @@ function MacroBarLabel({
         {label}
       </Text>
       <Text fontFamily="$body" fontSize={11} fontWeight="600" color="$text2">
-        {grams}g
+        {t("fuel:unit.grams", { number: grams })}
       </Text>
     </View>
   );
@@ -585,14 +592,8 @@ function ProfileStrip({
   onOpenProfile?: () => void;
   onEditProfileField?: (field: FuelProfileField) => void;
 }) {
-  const genderLabel =
-    gender === "male"
-      ? "M"
-      : gender === "female"
-        ? "F"
-        : gender === "other"
-          ? "Other"
-          : "—";
+  const t = useT();
+  const genderLabel = gender ? t(`fuel:profile.sexShort.${gender}`) : "—";
 
   return (
     <View>
@@ -610,7 +611,7 @@ function ProfileStrip({
           textTransform="uppercase"
           color="$text3"
         >
-          FROM PROFILE
+          {t("fuel:targets.profile.heading")}
         </Text>
         {/*
           Omitted when there is nowhere safe to send them. The onboarding
@@ -622,10 +623,10 @@ function ProfileStrip({
             onPress={onOpenProfile}
             testID="fuel-targets-open-profile"
             accessibilityRole="button"
-            accessibilityLabel="Update your profile"
+            accessibilityLabel={t("fuel:targets.profile.updateLabel")}
           >
             <Text fontFamily="$body" fontSize={11} color="$text3">
-              Update in settings
+              {t("fuel:targets.profile.updateInSettings")}
             </Text>
           </Pressable>
         ) : null}
@@ -633,7 +634,7 @@ function ProfileStrip({
       <Card pad={0} radius={12} style={{ overflow: "hidden" }}>
         <View flexDirection="row">
           <StripField
-            label="AGE"
+            field="age"
             value={age === null ? "—" : String(age)}
             required={age === null}
             onPress={
@@ -641,7 +642,7 @@ function ProfileStrip({
             }
           />
           <StripField
-            label="SEX"
+            field="sex"
             value={genderLabel}
             border
             required={gender === null}
@@ -658,7 +659,7 @@ function ProfileStrip({
                 ? () => onEditProfileField("height")
                 : undefined
             }
-            label="HEIGHT"
+            field="height"
             value={
               heightCm === null
                 ? "—"
@@ -676,11 +677,11 @@ function ProfileStrip({
                 ? () => onEditProfileField("weight")
                 : undefined
             }
-            label="WEIGHT"
+            field="weight"
             value={
               weightKg === null
                 ? "—"
-                : weightInUnit(weightKg, weightUnit).toFixed(1)
+                : fixedNumber(weightInUnit(weightKg, weightUnit), 1)
             }
             unit={weightUnit}
             border
@@ -692,35 +693,41 @@ function ProfileStrip({
         gender === null ||
         heightCm === null ||
         weightKg === null
-          ? "Required for calculation: tap the missing details to add them, or choose manual calories."
-          : "Tap a tile to update your details."}
+          ? t("fuel:targets.profile.required")
+          : t("fuel:targets.profile.tapTile")}
       </Text>
     </View>
   );
 }
 
 function StripField({
-  label,
+  field,
   value,
   unit,
   border,
   required,
   onPress,
 }: {
-  label: string;
+  field: "age" | "sex" | "height" | "weight";
   value: string;
   unit?: string;
   border?: boolean;
   required?: boolean;
   onPress?: () => void;
 }) {
+  const t = useT();
+  const name = t(`fuel:profile.name.${field}`);
   return (
     <Pressable
       onPress={onPress}
       disabled={!onPress}
       accessibilityRole="button"
-      accessibilityLabel={`${required ? "Add" : "Edit"} ${label.toLowerCase()}${required ? ", required for calculation" : ""}`}
-      testID={`fuel-targets-edit-${label.toLowerCase()}`}
+      accessibilityLabel={
+        required
+          ? t("fuel:profile.tile.addRequired", { field: name })
+          : t("fuel:profile.tile.edit", { field: name })
+      }
+      testID={`fuel-targets-edit-${field}`}
       style={{ flex: 1 }}
     >
       <View
@@ -738,7 +745,7 @@ function StripField({
           color="$text3"
           marginBottom={3}
         >
-          {label}
+          {t(`fuel:profile.strip.${field}`)}
         </Text>
         <View flexDirection="row" alignItems="baseline" gap={2}>
           <Text
@@ -757,7 +764,9 @@ function StripField({
           ) : null}
         </View>
         <Text fontFamily="$body" fontSize={10} color="$text3" marginTop={4}>
-          {required ? "Required" : "Edit"}
+          {required
+            ? t("fuel:profile.tile.requiredShort")
+            : t("fuel:profile.tile.editShort")}
         </Text>
       </View>
     </Pressable>
@@ -773,12 +782,13 @@ function ActivityChips({
   value: ActivityLevel["id"];
   onChange: (id: ActivityLevel["id"]) => void;
 }) {
+  const t = useT();
   const current = ACTIVITY_LEVELS.find((a) => a.id === value);
   return (
     <View>
       <SectionHead
-        title="Activity"
-        sub="How much you move on an average week"
+        title={t("fuel:targets.activityHead.title")}
+        sub={t("fuel:targets.activityHead.sub")}
       />
       <View flexDirection="row" gap={5}>
         {ACTIVITY_LEVELS.map((a) => {
@@ -813,7 +823,7 @@ function ActivityChips({
                   fontSize={9}
                   color={selected ? "$primary" : "$text3"}
                 >
-                  ×{a.mult}
+                  ×{plainNumber(a.mult)}
                 </Text>
               </View>
             </Pressable>
@@ -827,7 +837,7 @@ function ActivityChips({
         marginTop={6}
         paddingHorizontal={4}
       >
-        {current?.sub} · TDEE will adjust accordingly
+        {t("fuel:targets.activityHead.adjust", { sub: current?.sub ?? "" })}
       </Text>
     </View>
   );
@@ -848,6 +858,7 @@ function GoalSliderSection({
   kcal: number | null;
   tdee: number | null;
 }) {
+  const t = useT();
   return (
     <View>
       <View
@@ -865,7 +876,7 @@ function GoalSliderSection({
             textTransform="uppercase"
             color="$text3"
           >
-            GOAL
+            {t("fuel:targets.slider.heading")}
           </Text>
           <Text
             fontFamily="$display"
@@ -893,7 +904,7 @@ function GoalSliderSection({
         thumbBorderColor={toneHex(label.tone as Tone).base}
         glow
         testID="fuel-targets-goal-slider"
-        accessibilityLabel="Goal: cut to bulk"
+        accessibilityLabel={t("fuel:targets.slider.label")}
         trackBackground={
           <LinearGradient
             colors={[
@@ -926,7 +937,7 @@ function GoalSliderSection({
           letterSpacing={0.5}
           color="$ember"
         >
-          CUT
+          {t("fuel:targets.slider.cut")}
         </Text>
         <Text
           fontFamily="$display"
@@ -935,7 +946,7 @@ function GoalSliderSection({
           letterSpacing={0.5}
           color="$success"
         >
-          MAINTAIN
+          {t("fuel:targets.slider.maintain")}
         </Text>
         <Text
           fontFamily="$display"
@@ -944,7 +955,7 @@ function GoalSliderSection({
           letterSpacing={0.5}
           color="$gold"
         >
-          BULK
+          {t("fuel:targets.slider.bulk")}
         </Text>
       </View>
     </View>
@@ -953,13 +964,13 @@ function GoalSliderSection({
 
 // ── Macro editor ──────────────────────────────────────────────────────────
 
-const PRESET_CHIPS: { id: MacroPresetMode; label: string }[] = [
-  { id: "recommended", label: "Recommended" },
-  { id: "high_protein", label: "High protein" },
-  { id: "balanced", label: "Balanced" },
-  { id: "low_carb", label: "Low carb" },
-  { id: "custom", label: "Custom" },
-];
+const PRESET_CHIPS = [
+  { id: "recommended", labelKey: "fuel:targets.preset.recommended" },
+  { id: "high_protein", labelKey: "fuel:targets.preset.highProtein" },
+  { id: "balanced", labelKey: "fuel:targets.preset.balanced" },
+  { id: "low_carb", labelKey: "fuel:targets.preset.lowCarb" },
+  { id: "custom", labelKey: "fuel:targets.preset.custom" },
+] as const;
 
 function MacroEditorSection({
   mode,
@@ -980,6 +991,7 @@ function MacroEditorSection({
   onCarbsPctChange: (pct: number) => void;
   onFatPctChange: (pct: number) => void;
 }) {
+  const t = useT();
   const disabled = mode !== "custom";
   return (
     <View>
@@ -989,7 +1001,10 @@ function MacroEditorSection({
         justifyContent="space-between"
         marginBottom={10}
       >
-        <SectionHead title="Macros" sub="Tap a preset or customise" />
+        <SectionHead
+          title={t("fuel:targets.macros.title")}
+          sub={t("fuel:targets.macros.sub")}
+        />
         {!splitValid ? (
           <Pill tone="error" size="xs" testID="fuel-targets-split-warning">
             ≠ 100%
@@ -1023,7 +1038,7 @@ function MacroEditorSection({
                   fontSize={11.5}
                   color={selected ? "$primaryInk" : "$text2"}
                 >
-                  {chip.label}
+                  {t(chip.labelKey)}
                 </Text>
               </View>
             </Pressable>
@@ -1033,7 +1048,7 @@ function MacroEditorSection({
 
       <Card pad={14} radius={12} testID="fuel-targets-macro-sliders">
         <MacroSliderRow
-          label="Protein"
+          label={t("fuel:macro.protein")}
           color={color.$primary}
           value={split.proteinPct}
           grams={grams?.proteinG ?? 0}
@@ -1044,7 +1059,7 @@ function MacroEditorSection({
         />
         <View borderTopWidth={1} borderTopColor="$border" marginVertical={10} />
         <MacroSliderRow
-          label="Carbs"
+          label={t("fuel:macro.carbs")}
           color={color.$gold}
           value={split.carbsPct}
           grams={grams?.carbsG ?? 0}
@@ -1055,7 +1070,7 @@ function MacroEditorSection({
         />
         <View borderTopWidth={1} borderTopColor="$border" marginVertical={10} />
         <MacroSliderRow
-          label="Fat"
+          label={t("fuel:macro.fat")}
           color={color.$ember}
           value={split.fatPct}
           grams={grams?.fatG ?? 0}
@@ -1088,6 +1103,7 @@ function MacroSliderRow({
   onChange: (pct: number) => void;
   testID: string;
 }) {
+  const t = useT();
   return (
     <View style={{ opacity: disabled ? 0.85 : 1 }}>
       <View
@@ -1116,10 +1132,11 @@ function MacroSliderRow({
           </Text>
           <Text fontFamily="$body" fontSize={11} color="$text2">
             {grams}
-            <Text color="$text3">g</Text>
+            <Text color="$text3">{t("fuel:diary.unit.g")}</Text>
           </Text>
           <Text fontFamily="$body" fontSize={10} color="$text3">
-            {grams * kcalPerG} kcal
+            {grams * kcalPerG}
+            {` ${t("fuel:diary.unit.kcal")}`}
           </Text>
         </View>
       </View>
@@ -1137,7 +1154,9 @@ function MacroSliderRow({
         thumbBorderWidth={2}
         thumbBorderColor={rowColor}
         testID={testID}
-        accessibilityLabel={`${label} percentage`}
+        accessibilityLabel={t("fuel:targets.macros.percentage", {
+          macro: label,
+        })}
       />
     </View>
   );
@@ -1167,15 +1186,22 @@ function WaterGoalSection({
   onChange: (cups: number) => void;
   volumeUnit?: VolumeUnit;
 }) {
+  const t = useT();
   const isCups = volumeUnit === "cups";
   const displayText = isCups
-    ? `${cups} cups`
-    : `${formatLitres(cupsToLitres(cups))} L`;
+    ? t("fuel:targets.water.cups", { count: cups })
+    : t("fuel:targets.water.litres", {
+        number: formatLitres(cupsToLitres(cups)),
+      });
   return (
     <View>
       <SectionHead
-        title="Water goal"
-        sub={isCups ? "Cups per day" : "Litres per day"}
+        title={t("fuel:targets.water.title")}
+        sub={
+          isCups
+            ? t("fuel:targets.water.cupsPerDay")
+            : t("fuel:targets.water.litresPerDay")
+        }
       />
       <Card pad={14} radius={12}>
         <View
@@ -1202,7 +1228,7 @@ function WaterGoalSection({
               size={32}
               disabled={cups <= MIN_WATER_CUPS}
               onPress={() => onChange(Math.max(MIN_WATER_CUPS, cups - 1))}
-              accessibilityLabel="Decrease water goal"
+              accessibilityLabel={t("fuel:targets.water.decrease")}
               testID="fuel-targets-water-minus"
             />
             <IconBtn
@@ -1211,7 +1237,7 @@ function WaterGoalSection({
               size={32}
               disabled={cups >= MAX_WATER_CUPS}
               onPress={() => onChange(Math.min(MAX_WATER_CUPS, cups + 1))}
-              accessibilityLabel="Increase water goal"
+              accessibilityLabel={t("fuel:targets.water.increase")}
               testID="fuel-targets-water-plus"
             />
           </View>
@@ -1225,10 +1251,18 @@ function WaterGoalSection({
 
 // ── Calorie mode toggle + manual kcal input ─────────────────────────────────
 
-const CALORIE_MODES: { id: CalorieMode; label: string; sub: string }[] = [
-  { id: "calculated", label: "Calculator", sub: "From your profile" },
-  { id: "manual", label: "Set my own", sub: "Type a kcal target" },
-];
+const CALORIE_MODES = [
+  {
+    id: "calculated",
+    labelKey: "fuel:targets.mode.calculator",
+    subKey: "fuel:targets.mode.calculatorSub",
+  },
+  {
+    id: "manual",
+    labelKey: "fuel:targets.mode.manual",
+    subKey: "fuel:targets.mode.manualSub",
+  },
+] as const;
 
 function CalorieModeToggle({
   value,
@@ -1237,6 +1271,7 @@ function CalorieModeToggle({
   value: CalorieMode;
   onChange: (mode: CalorieMode) => void;
 }) {
+  const t = useT();
   return (
     <View flexDirection="row" gap={5}>
       {CALORIE_MODES.map((m) => {
@@ -1264,14 +1299,14 @@ function CalorieModeToggle({
                 fontSize={11.5}
                 color={selected ? "$primary" : "$text2"}
               >
-                {m.label}
+                {t(m.labelKey)}
               </Text>
               <Text
                 fontFamily="$body"
                 fontSize={9}
                 color={selected ? "$primary" : "$text3"}
               >
-                {m.sub}
+                {t(m.subKey)}
               </Text>
             </View>
           </Pressable>
@@ -1291,12 +1326,13 @@ function ManualKcalSection({
   kcal: number | null;
   onChange: (text: string) => void;
 }) {
+  const t = useT();
   const outOfRange = text.trim() !== "" && kcal === null;
   return (
     <View>
       <SectionHead
-        title="Daily calories"
-        sub="Your macros still follow the split below"
+        title={t("fuel:targets.manual.title")}
+        sub={t("fuel:targets.manual.sub")}
       />
       <Card pad={16} radius={12} style={{ marginTop: 10 }}>
         <View
@@ -1311,7 +1347,7 @@ function ManualKcalSection({
             inputMode="numeric"
             placeholder="—"
             placeholderTextColor="#8A8A98"
-            accessibilityLabel="Daily calorie target"
+            accessibilityLabel={t("fuel:targets.manual.input")}
             testID="fuel-targets-manual-kcal-input"
             style={{
               minWidth: 120,
@@ -1325,7 +1361,7 @@ function ManualKcalSection({
             }}
           />
           <Text fontFamily="$mono" color="$text3" fontSize={15}>
-            kcal
+            {t("fuel:diary.unit.kcal")}
           </Text>
         </View>
       </Card>
@@ -1338,8 +1374,10 @@ function ManualKcalSection({
           paddingHorizontal={4}
           testID="fuel-targets-manual-kcal-warning"
         >
-          Enter between {MANUAL_KCAL_MIN.toLocaleString()} and{" "}
-          {MANUAL_KCAL_MAX.toLocaleString()} kcal.
+          {t("fuel:targets.manual.range", {
+            min: MANUAL_KCAL_MIN.toLocaleString(displayLocale()),
+            max: MANUAL_KCAL_MAX.toLocaleString(displayLocale()),
+          })}
         </Text>
       ) : null}
     </View>
@@ -1365,14 +1403,18 @@ function FoodPreferencesRow({
   summary: string | null;
   onPress: () => void;
 }) {
+  const t = useT();
   return (
     <View>
-      <SectionHead title="Food preferences" sub="Used by Mealprint" />
+      <SectionHead
+        title={t("fuel:targets.preferences.title")}
+        sub={t("fuel:targets.preferences.sub")}
+      />
       <Pressable
         onPress={onPress}
         testID="fuel-targets-open-food-preferences"
         accessibilityRole="button"
-        accessibilityLabel="Edit your food preferences"
+        accessibilityLabel={t("fuel:targets.preferences.edit")}
         style={{ marginTop: 10 }}
       >
         <Card pad={14} radius={12}>
@@ -1397,7 +1439,7 @@ function FoodPreferencesRow({
                 fontSize={14}
                 color="$text"
               >
-                Diet, allergens and dislikes
+                {t("fuel:safety.dietAllergensDislikes")}
               </Text>
               <Text
                 fontFamily="$body"
@@ -1406,7 +1448,7 @@ function FoodPreferencesRow({
                 color="$text3"
                 testID="fuel-targets-food-preferences-summary"
               >
-                {summary ?? "Not set up yet"}
+                {summary ?? t("fuel:targets.preferences.notSet")}
               </Text>
             </View>
             <IconChevronR size={16} color={NEUTRAL_HEX.text3} />

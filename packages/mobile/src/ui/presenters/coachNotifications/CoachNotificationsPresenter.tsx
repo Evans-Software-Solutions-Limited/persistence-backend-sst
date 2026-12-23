@@ -17,6 +17,7 @@ import type {
   FeedTypeId,
 } from "@/domain/services/coachNotifications.service";
 import { Chip, Initials, NoteLine } from "./kit";
+import { useT } from "@/ui/hooks/useT";
 
 /**
  * <CoachNotificationsPresenter> — the coach's Notifications on iPhone
@@ -85,6 +86,7 @@ const PILL: Record<FeedTone, { color: string; bg: string }> = {
 };
 
 function EventRow(p: { row: NoteRowVM; onAction(): void }) {
+  const t = useT();
   const { row } = p;
   const pill = PILL[row.tone];
   return (
@@ -103,7 +105,11 @@ function EventRow(p: { row: NoteRowVM; onAction(): void }) {
           fontSize={14}
           color="$text"
           numberOfLines={1}
-          accessibilityLabel={`${row.title}${row.unread ? ", new" : ""}`}
+          accessibilityLabel={
+            row.unread
+              ? t("coach:notices.titleNew", { title: row.title })
+              : row.title
+          }
         >
           {row.title}
         </Text>
@@ -163,6 +169,7 @@ function Group(p: {
   onMark(): void;
   onAction(id: string): void;
 }) {
+  const t = useT();
   const { group } = p;
   const head = (
     <View flexDirection="row" alignItems="center" gap={10}>
@@ -198,7 +205,10 @@ function Group(p: {
         <Pressable
           onPress={p.onOpen}
           accessibilityRole="button"
-          accessibilityLabel={`Open ${group.name}, ${group.summary}`}
+          accessibilityLabel={t("coach:notices.openGroup", {
+            name: group.name,
+            summary: group.summary,
+          })}
           testID={`coach-note-open-${group.key}`}
         >
           {head}
@@ -213,7 +223,9 @@ function Group(p: {
         <Pressable
           onPress={p.onMark}
           accessibilityRole="button"
-          accessibilityLabel={`Mark ${group.name} read`}
+          accessibilityLabel={t("coach:notices.markNamed", {
+            name: group.name,
+          })}
           testID={`coach-note-mark-${group.key}`}
         >
           <Text
@@ -224,7 +236,7 @@ function Group(p: {
             paddingLeft={44}
             paddingTop={4}
           >
-            Mark read
+            {t("coach:notices.mark")}
           </Text>
         </Pressable>
       ) : null}
@@ -235,6 +247,7 @@ function Group(p: {
 export function CoachNotificationsPresenter(
   p: CoachNotificationsPresenterProps,
 ) {
+  const t = useT();
   let body: ReactNode;
   if (p.isLoading) {
     body = (
@@ -276,7 +289,9 @@ export function CoachNotificationsPresenter(
         <Pressable
           onPress={p.onOpenFilter}
           accessibilityRole="button"
-          accessibilityLabel={`Clients: ${p.clientLabel}`}
+          accessibilityLabel={t("coach:notices.clients", {
+            name: p.clientLabel,
+          })}
           testID="coach-notes-clients"
         >
           <View
@@ -319,7 +334,7 @@ export function CoachNotificationsPresenter(
                 fontSize={13}
                 color="$accentTrainerBright"
               >
-                Mark all read
+                {t("coach:notices.markAll")}
               </Text>
             </Pressable>
           </View>
@@ -334,7 +349,7 @@ export function CoachNotificationsPresenter(
             testID="coach-notes-empty"
           >
             <Text fontFamily="$body" fontSize={13} color="$text3">
-              Nothing here yet.
+              {t("coach:notices.none")}
             </Text>
           </View>
         ) : null}
@@ -362,7 +377,7 @@ export function CoachNotificationsPresenter(
                 paddingVertical={14}
                 textAlign="center"
               >
-                {`Show ${p.quiet.length} ${p.quiet.length === 1 ? "client" : "clients"} with nothing new`}
+                {t("coach:notices.showQuiet", { count: p.quiet.length })}
               </Text>
             </Pressable>
           ) : null}
@@ -385,14 +400,14 @@ export function CoachNotificationsPresenter(
   return (
     <ScreenShell
       template="pushed"
-      title="Notifications"
+      title={t("notifications")}
       onBack={p.onBack}
-      backLabel="Back to Today"
+      backLabel={t("coach:notices.back")}
       backTestID="coach-notes-back"
       action={
         <HeaderIconButton
           icon={IconSearch}
-          label="Filter notifications"
+          label={t("coach:notices.filter")}
           onPress={p.onOpenFilter}
           testID="coach-notes-filter"
         />
@@ -517,6 +532,7 @@ function SheetLabel(p: { children: string; first?: boolean }) {
 export function CoachNotificationsFilterPresenter(
   p: CoachNotificationsFilterPresenterProps,
 ) {
+  const t = useT();
   const insets = useSafeAreaInsets();
   return (
     <Modal
@@ -536,7 +552,7 @@ export function CoachNotificationsFilterPresenter(
           style={{ flex: 1 }}
           onPress={p.onClose}
           accessibilityRole="button"
-          accessibilityLabel="Close filter"
+          accessibilityLabel={t("coach:notices.closeFilter")}
           testID="coach-filter-close"
         />
         <View
@@ -570,7 +586,7 @@ export function CoachNotificationsFilterPresenter(
               color="$text"
               accessibilityRole="header"
             >
-              Show
+              {t("coach:notices.show")}
             </Text>
             <Pressable
               onPress={p.onReset}
@@ -584,12 +600,12 @@ export function CoachNotificationsFilterPresenter(
                 fontSize={13}
                 color="$accentTrainer"
               >
-                Reset
+                {t("coach:notices.reset")}
               </Text>
             </Pressable>
           </View>
           <ScrollView style={{ flexGrow: 0 }}>
-            <SheetLabel first>Types</SheetLabel>
+            <SheetLabel first>{t("coach:notices.types")}</SheetLabel>
             {p.types.map((t) => (
               <CheckRow
                 key={t.id}
@@ -599,9 +615,9 @@ export function CoachNotificationsFilterPresenter(
                 testID={`coach-filter-type-${t.id}`}
               />
             ))}
-            <SheetLabel>Clients</SheetLabel>
+            <SheetLabel>{t("coach:words.clientsLabel")}</SheetLabel>
             <CheckRow
-              label="All clients"
+              label={t("coach:notices.allClients")}
               on={p.allClients}
               onPress={p.onAllClients}
               testID="coach-filter-all-clients"
@@ -630,7 +646,7 @@ export function CoachNotificationsFilterPresenter(
                   color="$accentTrainer"
                   paddingTop={12}
                 >
-                  {`+${p.hiddenPeople} more ${p.hiddenPeople === 1 ? "client" : "clients"}`}
+                  {t("coach:notices.moreClients", { count: p.hiddenPeople })}
                 </Text>
               </Pressable>
             ) : null}
@@ -654,7 +670,7 @@ export function CoachNotificationsFilterPresenter(
                 fontSize={15}
                 color="$accentTrainerInk"
               >
-                {`Show ${p.matches} ${p.matches === 1 ? "notification" : "notifications"}`}
+                {t("coach:notices.showCount", { count: p.matches })}
               </Text>
             </View>
           </Pressable>

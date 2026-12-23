@@ -9,6 +9,7 @@ import {
   RecipeImportPresenter,
   type ImportStage,
 } from "@/ui/presenters/RecipeImportPresenter";
+import { useT } from "@/ui/hooks/useT";
 
 /**
  * <RecipeImportContainer> — Import-from-URL (recipes.jsx `ImportFromURL`,
@@ -31,13 +32,20 @@ function toIngredientSeed(line: string) {
   };
 }
 
+/** The paste button's errors, held as keys so they follow the language. */
+type PasteErrorKey =
+  | "fuel:recipeImport.clipboardEmpty"
+  | "fuel:recipeImport.badUrl"
+  | "fuel:recipeImport.clipboardFailed";
+
 export function RecipeImportContainer() {
+  const t = useT();
   const importRecipeUrl = useImportRecipeUrl();
   const setSeed = useRecipeDraft((s) => s.setSeed);
 
   const [stage, setStage] = useState<ImportStage>("input");
   const [url, setUrl] = useState("");
-  const [pasteError, setPasteError] = useState<string | null>(null);
+  const [pasteError, setPasteError] = useState<PasteErrorKey | null>(null);
   const [isPasting, setIsPasting] = useState(false);
   const onUrlChange = useCallback((value: string) => {
     setUrl(value);
@@ -49,21 +57,19 @@ export function RecipeImportContainer() {
     try {
       const text = (await Clipboard.getStringAsync()).trim();
       if (!text) {
-        setPasteError("Your clipboard is empty. Copy a recipe URL first.");
+        setPasteError("fuel:recipeImport.clipboardEmpty");
         return;
       }
       try {
         const parsed = new URL(text);
         if (!["https:", "http:"].includes(parsed.protocol)) throw new Error();
       } catch {
-        setPasteError("Copy a recipe URL starting with https:// or http://.");
+        setPasteError("fuel:recipeImport.badUrl");
         return;
       }
       setUrl(text);
     } catch {
-      setPasteError(
-        "Couldn’t read your clipboard. Try pasting into the URL field.",
-      );
+      setPasteError("fuel:recipeImport.clipboardFailed");
     } finally {
       setIsPasting(false);
     }
@@ -153,7 +159,7 @@ export function RecipeImportContainer() {
       url={url}
       onUrlChange={onUrlChange}
       onPasteUrl={() => void onPasteUrl()}
-      pasteError={pasteError}
+      pasteError={pasteError === null ? null : t(pasteError)}
       isPasting={isPasting}
       onImport={() => void onImport()}
       onCreateManually={onCreateManually}

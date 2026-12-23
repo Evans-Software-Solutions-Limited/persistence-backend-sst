@@ -1,3 +1,8 @@
+import {
+  backToEnglish,
+  leftAfterGerman,
+} from "../../../../__tests__/coachLeftInEnglish";
+import { setCurrentLanguage } from "@persistence/i18n";
 import { StyleSheet } from "react-native";
 import { act, fireEvent, within } from "@testing-library/react-native";
 import type { TrainerClient } from "@/domain/models/trainerClient";
@@ -1034,5 +1039,61 @@ describe("sessionRows", () => {
     const quiet = sessionRows(session({ reminderMinutes: null }));
     expect(quiet.find((r) => r.label === "Reminder")?.value).toBe("None");
     expect(quiet.some((r) => r.label === "Repeats")).toBe(false);
+  });
+});
+
+describe("CoachCalendarContainer in German (PER-246)", () => {
+  afterEach(backToEnglish);
+  const typed = ["Bring bands"];
+
+  it("the week, an open session and its cancel follow the language", async () => {
+    const h = setUp();
+    const v = h.render(
+      <CoachCalendarContainer now={now} onShowQueue={mockShowQueue} />,
+    );
+    await settle();
+    fireEvent.press(v.getByTestId("calendar-forms-forms|2026-10-28|f1"));
+    expect(leftAfterGerman(v, typed)).toEqual([]);
+    expect(v.getByLabelText("Mi, 28. Okt., 3 Einheiten")).toBeTruthy();
+    expect(v.getByText("2 Kunden · 1 verspätet")).toBeTruthy();
+    expect(
+      v.getByLabelText("Tom Reid, verspätet: Check-ins öffnen"),
+    ).toBeTruthy();
+    backToEnglish();
+    fireEvent.press(v.getByTestId("calendar-row-rep"));
+    fireEvent.press(v.getByTestId("session-cancel"));
+    h.api.cancelCoachSessionResults.push(
+      fail({ kind: "api", code: "server", message: "boom", status: 500 }),
+    );
+    await act(async () => {
+      fireEvent.press(v.getByTestId("session-cancel-series"));
+    });
+    // The error on screen follows too, not only the next one.
+    expect(leftAfterGerman(v, typed)).toEqual([]);
+    expect(v.getByText(/^Wir konnten diese Einheit nicht/)).toBeTruthy();
+    expect(v.getByText("Diese und spätere absagen")).toBeTruthy();
+    expect(v.getByText("Wöchentlich · Mi und Do")).toBeTruthy();
+    backToEnglish();
+    await act(async () => {
+      fireEvent.press(v.getByTestId("session-cancel-this"));
+    });
+    expect(v.getByText("Session cancelled.")).toBeTruthy();
+    act(() => setCurrentLanguage("de"));
+    expect(v.getByText("Einheit abgesagt.")).toBeTruthy();
+  });
+
+  it("offline, and a day with nothing booked", async () => {
+    const h = setUp();
+    const v = h.render(
+      <CoachCalendarContainer now={now} onShowQueue={mockShowQueue} />,
+    );
+    await settle();
+    await act(async () => h.netInfo.setConnected(false));
+    fireEvent.press(v.getByTestId("calendar-day-2026-10-30"));
+    expect(leftAfterGerman(v)).toEqual([]);
+    expect(
+      v.getByText("Du bist offline. Das ist der zuletzt geladene Kalender."),
+    ).toBeTruthy();
+    expect(v.getByText("Nichts gebucht")).toBeTruthy();
   });
 });

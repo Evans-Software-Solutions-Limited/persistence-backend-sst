@@ -37,6 +37,10 @@ import {
   type AthleteStatus,
   type CoachView,
 } from "./requestsRepository";
+import {
+  withFormHistoryTranslations,
+  withFormRequestTranslations,
+} from "../../translation/coachTextReads";
 
 /**
  * PER-116 (BE-C1, design C D3): coach forms library, send rules, per-client
@@ -615,10 +619,11 @@ export const athleteFormRequestsHandler = authed()
           message: "status must be pending and/or missed",
         };
       }
-      const result = await listAthleteRequests(getUser(ctx).sub, wanted, since);
+      const userId = getUser(ctx).sub;
+      const result = await listAthleteRequests(userId, wanted, since);
       return {
         data: {
-          requests: result.requests,
+          requests: await withFormRequestTranslations(userId, result.requests),
           ...(since ? { deletedIds: result.deletedIds } : {}),
           asOf: result.asOf,
         },
@@ -648,7 +653,7 @@ export const athleteFormRequestsHandler = authed()
       ]);
       return {
         data: {
-          items: history.items,
+          items: await withFormHistoryTranslations(userId, history.items),
           paused,
           nextCursor: history.nextCursor,
           asOf: history.asOf,

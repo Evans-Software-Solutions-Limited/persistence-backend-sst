@@ -35,7 +35,7 @@ export const setsUpdateHandler = new Elysia()
       );
       if (!set) {
         ctx.set.status = 404;
-        return { error: "Set not found" };
+        return { code: "workout_set_not_found", error: "Set not found" };
       }
 
       const updateData: Record<string, unknown> = {};
@@ -99,7 +99,10 @@ export const setsUpdateHandler = new Elysia()
 
       if (Object.keys(updateData).length === 0) {
         ctx.set.status = 400;
-        return { error: "No valid fields to update" };
+        return {
+          code: "nothing_to_update",
+          error: "No valid fields to update",
+        };
       }
 
       const updated = await ctx.SessionRepository.updateSet(
@@ -109,7 +112,7 @@ export const setsUpdateHandler = new Elysia()
       );
       if (!updated) {
         ctx.set.status = 404;
-        return { error: "Set not found" };
+        return { code: "workout_set_not_found", error: "Set not found" };
       }
 
       return { data: updated };

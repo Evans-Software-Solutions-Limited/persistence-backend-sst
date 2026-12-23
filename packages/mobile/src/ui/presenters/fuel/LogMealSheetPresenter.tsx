@@ -3,6 +3,7 @@ import { Text, View } from "@tamagui/core";
 import { toneHex } from "@/ui/components/foundation/tones";
 import { BottomSheet, Btn } from "@/ui/components/foundation";
 import { IconCheck, IconChevronD, IconX } from "@/ui/components/icons";
+import { useT } from "@/ui/hooks/useT";
 
 /**
  * <LogMealSheetPresenter> — canvas N14 "Log a meal" (PER-133): log a saved
@@ -40,11 +41,11 @@ export type LogMealSheetProps = {
   testID?: string;
 };
 
-const FIELDS: { field: LogMealField; label: string }[] = [
-  { field: "day", label: "Day" },
-  { field: "meal", label: "Meal" },
-  { field: "portion", label: "Portion" },
-];
+const FIELDS = [
+  { field: "day", labelKey: "fuel:mealsLog.day" },
+  { field: "meal", labelKey: "fuel:mealsLog.meal" },
+  { field: "portion", labelKey: "fuel:mealsLog.portion" },
+] as const;
 
 const CYAN = "$primary";
 const CYAN_HEX = toneHex("primary").base;
@@ -66,6 +67,7 @@ export function LogMealSheetPresenter({
   onLog,
   testID = "log-meal-sheet",
 }: LogMealSheetProps) {
+  const t = useT();
   const vms: Record<LogMealField, LogMealFieldVM> = { day, meal, portion };
   return (
     <BottomSheet
@@ -83,7 +85,7 @@ export function LogMealSheetPresenter({
           onPress={onLog}
           testID={`${testID}-log`}
         >
-          {`Log ${kcalLabel} kcal`}
+          {t("fuel:mealsLog.button", { kcal: kcalLabel })}
         </Btn>
       }
     >
@@ -104,12 +106,12 @@ export function LogMealSheetPresenter({
             accessibilityRole="header"
             testID={`${testID}-title`}
           >
-            {`Log ${name}`}
+            {t("fuel:mealsLog.title", { name })}
           </Text>
           <Pressable
             onPress={onClose}
             accessibilityRole="button"
-            accessibilityLabel="Close"
+            accessibilityLabel={t("close")}
             testID={`${testID}-close`}
           >
             <View
@@ -128,7 +130,8 @@ export function LogMealSheetPresenter({
         </View>
 
         <View>
-          {FIELDS.map(({ field, label }) => {
+          {FIELDS.map(({ field, labelKey }) => {
+            const label = t(labelKey);
             const vm = vms[field];
             const selected = vm.options.find((o) => o.key === vm.selectedKey);
             const open = openField === field;

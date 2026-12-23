@@ -11,6 +11,7 @@ import {
   StatusPill,
   type PillTone,
 } from "./kit";
+import { useT } from "@/ui/hooks/useT";
 
 /**
  * The form page behind C10h (back "Forms", title, "N questions"): Send,
@@ -43,12 +44,13 @@ export type FormPagePresenterProps = {
 };
 
 export function FormPagePresenter(p: FormPagePresenterProps) {
+  const t = useT();
   return (
     <ScreenShell
       template="pushed"
-      title="Form"
+      title={t("coachTools:formPage.title")}
       onBack={p.onBack}
-      backLabel="Back to Forms"
+      backLabel={t("coachTools:forms.backToForms")}
       backTestID="form-page-back"
       testID="form-page"
     >
@@ -70,7 +72,7 @@ export function FormPagePresenter(p: FormPagePresenterProps) {
             color="$text3"
             testID="form-page-missing"
           >
-            This form isn&apos;t in your library.
+            {t("coachTools:formPage.missing")}
           </Text>
         ) : (
           <>
@@ -105,7 +107,7 @@ export function FormPagePresenter(p: FormPagePresenterProps) {
                   onPress={p.onSend}
                   testID="form-page-send"
                 >
-                  Send to clients
+                  {t("coachTools:formPage.send")}
                 </Btn>
               </View>
               <View flex={1}>
@@ -116,13 +118,13 @@ export function FormPagePresenter(p: FormPagePresenterProps) {
                   onPress={p.onEdit}
                   testID="form-page-edit"
                 >
-                  Edit questions
+                  {t("coachTools:formPage.edit")}
                 </Btn>
               </View>
             </View>
 
             <View marginTop={22}>
-              <EyebrowHead title="Schedule" />
+              <EyebrowHead title={t("coachTools:formPage.schedule")} />
               {p.rules.length === 0 ? (
                 <Text
                   fontFamily="$body"
@@ -130,7 +132,7 @@ export function FormPagePresenter(p: FormPagePresenterProps) {
                   color="$text3"
                   testID="form-page-no-rules"
                 >
-                  Not sent yet.
+                  {t("coachTools:formPage.notSent")}
                 </Text>
               ) : (
                 p.rules.map((r) => (
@@ -139,7 +141,9 @@ export function FormPagePresenter(p: FormPagePresenterProps) {
                     title={r.title}
                     subtitle={r.subtitle}
                     onPress={() => p.onOpenRule(r.id)}
-                    accessibilityLabel={`Change ${r.title}`}
+                    accessibilityLabel={t("coachTools:formPage.change", {
+                      title: r.title,
+                    })}
                     testID={`form-page-rule-${r.id}`}
                   />
                 ))
@@ -148,7 +152,7 @@ export function FormPagePresenter(p: FormPagePresenterProps) {
 
             {p.outstanding.length > 0 ? (
               <View marginTop={22}>
-                <EyebrowHead title="This round" />
+                <EyebrowHead title={t("coachTools:formPage.round")} />
                 {p.outstanding.map((c) => (
                   <ListRow
                     key={c.key}

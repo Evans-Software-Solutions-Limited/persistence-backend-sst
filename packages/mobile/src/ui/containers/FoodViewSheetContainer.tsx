@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Alert } from "react-native";
+import { t } from "@persistence/i18n";
 import * as Haptics from "expo-haptics";
 import { useFuelSheets } from "@/state/fuel-sheets";
 import { useAdapters } from "@/ui/hooks/useAdapters";
@@ -7,6 +8,8 @@ import { useAuth } from "@/ui/hooks/useAuth";
 import { useUserMeals } from "@/ui/hooks/useUserMeals";
 import { useEditEntry } from "@/ui/hooks/useEditEntry";
 import { useDeleteEntry } from "@/ui/hooks/useDeleteEntry";
+import { useRewriteNumbers } from "@/ui/hooks/useRewriteNumbers";
+import { useT } from "@/ui/hooks/useT";
 import { foodViewFields, useFoodPortion } from "@/ui/hooks/useFoodPortion";
 import { flattenFuelEntries, MEAL_SLOTS } from "@/domain/services";
 import {
@@ -17,7 +20,11 @@ import {
   resolveLoggedEntry,
   type FoodPortion,
 } from "@/domain/services/foodView.service";
-import { userMealIdForEntry } from "@/domain/services/userMeals.service";
+import {
+  displayDefaultName,
+  shownEntryName,
+  userMealIdForEntry,
+} from "@/domain/services/userMeals.service";
 import type { NutritionEntry } from "@/domain/models/nutrition";
 import { FoodViewSheetPresenter } from "@/ui/presenters/fuel/FoodViewPresenter";
 
@@ -43,10 +50,7 @@ const round4 = (n: number) => Math.round(n * 10_000) / 10_000;
 /** The view's entry has gone from the day: close, and say so. */
 function entryGone(close: () => void) {
   close();
-  Alert.alert(
-    "Food not found",
-    "This food was changed or removed somewhere else. Pull to refresh your log.",
-  );
+  Alert.alert(t("fuel:food.notFoundTitle"), t("fuel:food.notFoundBody"));
 }
 
 export function FoodViewSheetContainer() {
@@ -104,7 +108,11 @@ function LoggedFoodView({
   date: string;
   userId: string | null;
 }) {
-  const title = useFuelSheets((s) => s.foodTitle);
+  const translate = useT();
+  const title = shownEntryName(
+    entry,
+    useFuelSheets((s) => s.foodTitle),
+  );
   const close = useFuelSheets((s) => s.close);
   const notifyMutated = useFuelSheets((s) => s.notifyMutated);
   const { storage } = useAdapters();
@@ -118,10 +126,16 @@ function LoggedFoodView({
   );
   const basis = useMemo(
     () => (food ? foodBasis(food) : entryBasis(entry)),
-    [entry, food],
+    // `translate` changes with the language, and the serving labels are
+    // written in it.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [entry, food, translate],
   );
   const portion = useFoodPortion(basis);
   const { reset } = portion;
+  useRewriteNumbers((again) =>
+    portion.setAmountText(again(portion.amountText)),
+  );
 
   useEffect(() => {
     if (!visible) return;
@@ -133,9 +147,10 @@ function LoggedFoodView({
 
   // Its meal in Your meals, else its slot's name (MEAL_SLOTS has all four).
   const mealId = userMealIdForEntry(entry, meals);
-  const mealLabel =
+  const mealLabel = displayDefaultName(
     meals.find((m) => m.id === mealId)?.name ??
-    MEAL_SLOTS.find((s) => s.slot === entry.mealSlot)!.label;
+      MEAL_SLOTS.find((s) => s.slot === entry.mealSlot)!.label,
+  );
 
   const onClose = useCallback(() => {
     if (visible) close();
@@ -199,7 +214,7 @@ function LoggedFoodView({
       meals={[]}
       mealKey={mealId ?? ""}
       mealLabel={mealLabel}
-      confirmLabel="Save"
+      confirmLabel={translate("fuel:food.save")}
       onConfirm={() => portion.submit(save)}
       canConfirm={portion.valid}
     />

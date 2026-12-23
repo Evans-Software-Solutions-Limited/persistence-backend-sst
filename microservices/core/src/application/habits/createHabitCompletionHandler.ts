@@ -44,14 +44,14 @@ export const createHabitCompletionHandler = new Elysia()
       const day = parseHabitDay(date);
       if (day.kind === "invalid") {
         ctx.set.status = 400;
-        return { error: "Invalid date" };
+        return { code: "invalid_date", error: "Invalid date" };
       }
       // A date-only cell can never legitimately be later than the latest
       // "today" anywhere on Earth (UTC+14) — reject instead of silently
       // recording a future local day the dedup index would then block.
       if (day.kind === "day" && day.localDate > latestLocalDateOnEarth()) {
         ctx.set.status = 400;
-        return { error: "Date is in the future" };
+        return { code: "date_in_future", error: "Date is in the future" };
       }
 
       // Ownership: the FK only proves the goal EXISTS — without this check
@@ -61,7 +61,7 @@ export const createHabitCompletionHandler = new Elysia()
       const owned = await ctx.HabitRepository.goalBelongsToUser(userId, goalId);
       if (!owned) {
         ctx.set.status = 404;
-        return { error: "Goal not found" };
+        return { code: "goal_not_found", error: "Goal not found" };
       }
 
       // Per-category value validation (T-18.4.1 / design.md § 3.3). A
@@ -79,7 +79,7 @@ export const createHabitCompletionHandler = new Elysia()
         const valid = validateCompletionValue(category, value);
         if (!valid.ok) {
           ctx.set.status = 422;
-          return { error: valid.error };
+          return { code: "habit_value_invalid", error: valid.error };
         }
         normalizedValue = valid.value;
       }
@@ -104,7 +104,10 @@ export const createHabitCompletionHandler = new Elysia()
         compareISO(day.localDate, currentWeekStart) < 0
       ) {
         ctx.set.status = 422;
-        return { error: "Cannot log a completion for a prior week" };
+        return {
+          code: "date_in_past_week",
+          error: "Cannot log a completion for a prior week",
+        };
       }
 
       // For a date-only day, anchor the stored instant at noon UTC of that day

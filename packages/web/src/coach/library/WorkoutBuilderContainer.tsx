@@ -4,7 +4,7 @@ import { useNavigate, useParams } from "react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { t as translate } from "@persistence/i18n";
 import { applyServerErrors, messageAt } from "@/lib/form";
-import { useT } from "@/lib/useT";
+import { useLanguage, useT } from "@/lib/useT";
 import { isCoachApiError, newIdempotencyKey } from "../api/coachApi";
 import { COACH_NETWORK_MODE, useOnline } from "../hooks/coachQueries";
 import { LoadError, Loading } from "../ui/parts";
@@ -21,6 +21,7 @@ import {
   libraryKeys,
   refreshWorkouts,
   useEquipment,
+  useExerciseNames,
   useMuscleGroups,
   useProgrammeDetails,
   useProgrammes,
@@ -35,6 +36,7 @@ import {
   removeExercise,
   sameWorkout,
   toWorkoutInput,
+  withNames,
   workoutValues,
   type WorkoutValues,
 } from "./workoutBuilder";
@@ -98,7 +100,38 @@ export function WorkoutBuilderContainer({
     defaultValues: emptyWorkout(),
     values: base ?? undefined,
   });
-  const values = form.watch();
+  const draft = form.watch();
+  // The language can change while the builder is open. The saved workout is
+  // read again then; exercises added since are read one by one.
+  const language = useLanguage();
+  const [openedIn] = useState(language);
+  const [switched, setSwitched] = useState(false);
+  if (language !== openedIn && !switched) setSwitched(true);
+  const names = new Map(
+    (saved.data?.exercises ?? []).flatMap((ex) =>
+      ex.exercise ? [[ex.exerciseId, ex.exercise.name]] : [],
+    ),
+  );
+  const addedNames = useExerciseNames(
+    switched
+      ? [
+          ...new Set(
+            draft.exercises
+              .filter((ex) => !ex.unnamed && !names.has(ex.exerciseId))
+              .map((ex) => ex.exerciseId),
+          ),
+        ]
+      : [],
+  );
+  const values: WorkoutValues = switched
+    ? {
+        ...draft,
+        exercises: withNames(
+          draft.exercises,
+          new Map([...names, ...addedNames]),
+        ),
+      }
+    : draft;
   // C12f opens the first exercise's set editor until the coach picks one.
   const [chosenKey, setOpenKey] = useState<string | null | undefined>(
     undefined,

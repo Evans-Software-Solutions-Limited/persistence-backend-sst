@@ -26,8 +26,8 @@ import {
 import {
   captureSnapPhoto,
   chooseAndCaptureSnapPhoto,
-  SNAP_CAMERA_UNAVAILABLE,
-  SNAP_PHOTO_UNREADABLE,
+  SNAP_CAMERA_UNAVAILABLE_KEY,
+  SNAP_PHOTO_UNREADABLE_KEY,
   type SnapCaptureResult,
 } from "@/ui/hooks/useSnapPhotoCapture";
 import type { Food, MealSlot } from "@/domain/models/nutrition";
@@ -37,6 +37,8 @@ import {
   type SnapPhotoView,
   type SnapStage,
 } from "@/ui/presenters/SnapAISheetPresenter";
+import { useRewriteNumbers } from "@/ui/hooks/useRewriteNumbers";
+import { useT } from "@/ui/hooks/useT";
 
 /** The photo as the sheet draws it (PER-174). */
 function photoView(photo: SnapPhoto): SnapPhotoView {
@@ -87,10 +89,19 @@ function photoView(photo: SnapPhoto): SnapPhotoView {
  *             specs/13-nutrition-tracking/tasks.md T-13.11.1, T-13.11.2
  */
 
+/** The error stage's messages, held as keys so they follow the language. */
+type SnapErrorKey =
+  | typeof SNAP_CAMERA_UNAVAILABLE_KEY
+  | typeof SNAP_PHOTO_UNREADABLE_KEY
+  | "fuel:snap.offline"
+  | "fuel:snap.limit"
+  | "fuel:snap.readFailed";
+
 /** Same copy the presenter's offline state shows. */
-const OFFLINE = "Snap needs a connection — try Quick Add instead.";
+const OFFLINE = "fuel:snap.offline";
 
 export function SnapAISheetContainer() {
+  const t = useT();
   const { api } = useAdapters();
   const sheet = useFuelSheets((s) => s.sheet);
   const slotFromStore = useFuelSheets((s) => s.slot);
@@ -115,7 +126,7 @@ export function SnapAISheetContainer() {
   const choice = useMealChoice(visible);
   const slot = choice.meal.logSlot;
   const [photo, setPhoto] = useState<SnapPhotoView | null>(null);
-  const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [errorKey, setErrorMessage] = useState<SnapErrorKey | null>(null);
   // "Add missing" and "fix" search (PER-175; Brad, 15 Dec).
   const [query, setQuery] = useState("");
   // The row being fixed, and the amount being typed (Brad, 15 Dec).
@@ -169,8 +180,8 @@ export function SnapAISheetContainer() {
         // the rest of the day.
         setErrorMessage(
           result.error.status === 429
-            ? "Daily AI limit reached — it resets tomorrow. Log with Quick Add instead."
-            : "Couldn't read this photo — try Quick Add instead.",
+            ? "fuel:snap.limit"
+            : "fuel:snap.readFailed",
         );
         setStage("error");
         return;
@@ -200,10 +211,10 @@ export function SnapAISheetContainer() {
     } else if (snapStart?.kind === "photo") {
       void runEstimate(snapStart.photo, slotFromStore);
     } else if (snapStart?.kind === "cameraUnavailable") {
-      setErrorMessage(SNAP_CAMERA_UNAVAILABLE);
+      setErrorMessage(SNAP_CAMERA_UNAVAILABLE_KEY);
       setStage("error");
     } else if (snapStart?.kind === "photoUnreadable") {
-      setErrorMessage(SNAP_PHOTO_UNREADABLE);
+      setErrorMessage(SNAP_PHOTO_UNREADABLE_KEY);
       setStage("error");
     } else {
       // Camera access refused (a null start is never opened by the app).
@@ -229,8 +240,8 @@ export function SnapAISheetContainer() {
       }
       setErrorMessage(
         result.status === "cameraUnavailable"
-          ? SNAP_CAMERA_UNAVAILABLE
-          : SNAP_PHOTO_UNREADABLE,
+          ? SNAP_CAMERA_UNAVAILABLE_KEY
+          : SNAP_PHOTO_UNREADABLE_KEY,
       );
       setStage("error");
     },
@@ -352,6 +363,16 @@ export function SnapAISheetContainer() {
     [items],
   );
 
+  // The typed amount is written again when the language changes. The new
+  // object also rebuilds the editor, so its unit labels follow.
+  useRewriteNumbers(
+    useCallback(
+      (again: (text: string) => string) =>
+        setAmountEdit((e) => (e ? { ...e, text: again(e.text) } : e)),
+      [],
+    ),
+  );
+
   const amountBasis =
     amountEdit === null
       ? undefined
@@ -432,7 +453,7 @@ export function SnapAISheetContainer() {
       photo={photo}
       onConfirm={() => void onConfirm()}
       confirming={draft.confirming}
-      errorMessage={errorMessage}
+      errorMessage={errorKey === null ? null : t(errorKey)}
       onRetry={onRetry}
       onChooseAnother={() => void onChooseAnother()}
       onAddMissing={onAddMissing}

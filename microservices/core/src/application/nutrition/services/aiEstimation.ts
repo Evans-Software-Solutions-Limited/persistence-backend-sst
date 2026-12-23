@@ -8,6 +8,8 @@
  * `recipeExtraction.ts` (Recipes AI). This module keeps only the
  * nutrition-estimate-specific prompts, schema, and shape validation.
  */
+import type { Language } from "@persistence/i18n";
+import { answerIn } from "../../ai/answerLanguage";
 import {
   getDefaultClient,
   createWithRetry,
@@ -157,6 +159,10 @@ Set overallConfidence (0-1) to your combined confidence across all identified it
 
 Call the report_estimate tool with your findings. Do not respond with plain text.`;
 
+/** The words a person reads in an estimate. */
+const ESTIMATE_TEXT =
+  "each food's `name`, its `unit` (such as slice or bowl) and `notes`";
+
 // ─── Public API ──────────────────────────────────────────────────────────
 
 export async function estimateFromPhoto(
@@ -164,6 +170,7 @@ export async function estimateFromPhoto(
     imageBase64: string;
     mediaType: "image/jpeg" | "image/png";
     mealType?: string;
+    language?: Language;
   },
   deps: { client?: MinimalBedrockClient } = {},
 ): Promise<AiEstimate> {
@@ -174,7 +181,10 @@ export async function estimateFromPhoto(
     : PHOTO_INSTRUCTIONS;
 
   const content: ContentBlockParam[] = [
-    { type: "text", text: instructions },
+    {
+      type: "text",
+      text: answerIn(input.language, instructions, ESTIMATE_TEXT),
+    },
     {
       type: "image",
       source: {
@@ -198,7 +208,7 @@ export async function estimateFromPhoto(
 }
 
 export async function estimateFromText(
-  input: { description: string },
+  input: { description: string; language?: Language },
   deps: { client?: MinimalBedrockClient } = {},
 ): Promise<AiEstimate> {
   const client = deps.client ?? getDefaultClient();
@@ -206,7 +216,7 @@ export async function estimateFromText(
   const content: ContentBlockParam[] = [
     {
       type: "text",
-      text: `${TEXT_INSTRUCTIONS}\n\nMeal description: "${input.description}"`,
+      text: `${answerIn(input.language, TEXT_INSTRUCTIONS, ESTIMATE_TEXT)}\n\nMeal description: "${input.description}"`,
     },
   ];
 

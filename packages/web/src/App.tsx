@@ -45,8 +45,12 @@ const queryClient = new QueryClient();
 
 /** The web coach workspace (PER-124), its own chunk. */
 const CoachApp = lazy(async () => {
-  const app = await import("./coach/CoachApp");
+  const [app, names] = await Promise.all([
+    import("./coach/CoachApp"),
+    import("./coach/lib/nameLanguage"),
+  ]);
   await loadCoachLanguage();
+  names.refreshNamesOnLanguageChange(coachQueryClient);
   return app;
 });
 const coachQueryClient = new QueryClient();

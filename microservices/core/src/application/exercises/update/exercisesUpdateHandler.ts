@@ -49,15 +49,24 @@ export const exercisesUpdateHandler = new Elysia()
         const trimmed = body.name.trim();
         if (trimmed.length === 0) {
           ctx.set.status = 400;
-          return { error: "Exercise name cannot be empty" };
+          return {
+            code: "exercise_name_required",
+            error: "Exercise name cannot be empty",
+          };
         }
         if (trimmed.length < 2) {
           ctx.set.status = 400;
-          return { error: "Exercise name must be at least 2 characters" };
+          return {
+            code: "exercise_name_too_short",
+            error: "Exercise name must be at least 2 characters",
+          };
         }
         if (trimmed.length > 100) {
           ctx.set.status = 400;
-          return { error: "Exercise name must be 100 characters or fewer" };
+          return {
+            code: "exercise_name_too_long",
+            error: "Exercise name must be 100 characters or fewer",
+          };
         }
         updateData.name = trimmed;
       }
@@ -96,7 +105,7 @@ export const exercisesUpdateHandler = new Elysia()
 
       if (!exercise) {
         ctx.set.status = 404;
-        return { error: "Exercise not found" };
+        return { code: "exercise_not_found", error: "Exercise not found" };
       }
 
       return { data: exercise };

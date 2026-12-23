@@ -11,6 +11,7 @@ import { HeaderIconButton } from "@/ui/components/foundation";
 import { IconCalendar, IconPlus } from "@/ui/components/icons";
 import { DateCalendarModal } from "@/ui/components/DatePickerField";
 import { localDayISO } from "@/shared/utils";
+import { useT } from "@/ui/hooks/useT";
 import type { ApiError } from "@/shared/errors";
 import type { MealSlot } from "@/domain/models/nutrition";
 import { MealLogPresenter, type MealSlotVM } from "./MealLogPresenter";
@@ -161,6 +162,7 @@ export function FuelPresenter(props: FuelPresenterProps) {
     onOpenShoppingList,
     testID = "fuel-screen",
   } = props;
+  const t = useT();
 
   const shoppingEntry =
     shoppingList && onOpenShoppingList ? (
@@ -176,26 +178,27 @@ export function FuelPresenter(props: FuelPresenterProps) {
       template="tab"
       testID={testID}
       tabs={{
-        tabs: FUEL_SECTIONS,
+        // Copies, so each tab's label is read in the language on screen.
+        tabs: FUEL_SECTIONS.map((s) => ({ ...s })),
         value: section,
         onChange: (id) => {
           const next = FUEL_SECTIONS.find((s) => s.id === id);
           if (next) onSection(next.id);
         },
-        accessibilityLabel: "Fuel sections",
+        accessibilityLabel: t("fuel:diary.screen.sections"),
       }}
       actions={
         section === "log" ? (
           <HeaderIconButton
             icon={IconCalendar}
-            label="Pick a day"
+            label={t("fuel:diary.screen.pickDay")}
             onPress={onOpenCalendar}
             testID="fuel-open-calendar"
           />
         ) : section === "meals" ? (
           <HeaderIconButton
             icon={IconPlus}
-            label="New meal or recipe"
+            label={t("fuel:diary.screen.newMealOrRecipe")}
             onPress={onNew ?? (() => {})}
             testID="fuel-new-meal"
           />
@@ -209,7 +212,7 @@ export function FuelPresenter(props: FuelPresenterProps) {
         maximumDate={localDayISO()}
         onSelectDate={onSelectDate}
         onClose={onCloseCalendar}
-        label="Choose Fuel date"
+        label={t("fuel:diary.screen.chooseDate")}
         testID="fuel-calendar-modal"
       />
     </ScreenShell>
@@ -264,7 +267,7 @@ export function FuelPresenter(props: FuelPresenterProps) {
       <>
         {header}
         <ErrorState
-          message="Couldn't load your day. Pull to retry."
+          message={t("fuel:diary.screen.loadFailed")}
           onRetry={onRefresh}
         />
       </>,

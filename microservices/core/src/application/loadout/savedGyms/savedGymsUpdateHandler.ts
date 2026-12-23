@@ -39,11 +39,11 @@ export const savedGymsUpdateHandler = new Elysia()
 
       if (name === undefined && equipmentTypeIds === undefined) {
         ctx.set.status = 400;
-        return { error: "Nothing to update" };
+        return { code: "nothing_to_update", error: "Nothing to update" };
       }
       if (name !== undefined && name.trim().length === 0) {
         ctx.set.status = 400;
-        return { error: "Gym name is required" };
+        return { code: "gym_name_required", error: "Gym name is required" };
       }
 
       const result = await ctx.SavedGymRepository.update(

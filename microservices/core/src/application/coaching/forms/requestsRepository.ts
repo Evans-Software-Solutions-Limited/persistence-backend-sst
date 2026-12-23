@@ -49,6 +49,7 @@ import {
   checkOverride,
   hhmm,
 } from "./scheduleRepository";
+import { translatedSince } from "../../translation/contentTranslations";
 
 /**
  * Form requests and responses (PER-116, design C D2/D3): the athlete's due
@@ -117,6 +118,13 @@ export async function listAthleteRequests(
   asOf: string;
 }> {
   const asOf = listAsOf(now);
+  const translated =
+    since &&
+    translatedSince(
+      since,
+      coachFormRequests.formId,
+      coachFormRequests.formVersionId,
+    );
   const rows = await getDb()
     .select({
       request: coachFormRequests,
@@ -136,7 +144,14 @@ export async function listAthleteRequests(
       and(
         eq(coachFormRequests.clientId, clientId),
         since
-          ? gt(coachFormRequests.updatedAt, since)
+          ? or(
+              gt(coachFormRequests.updatedAt, since),
+              translated &&
+                and(
+                  inArray(coachFormRequests.status, ["pending", "missed"]),
+                  translated,
+                ),
+            )
           : inArray(coachFormRequests.status, ["pending", "missed"]),
       ),
     )

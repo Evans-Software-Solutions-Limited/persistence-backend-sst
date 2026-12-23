@@ -1,4 +1,4 @@
-import { NOT_SHARED } from "@/domain/models/coachSharing";
+import { currentLanguage, formatNumber, t } from "@persistence/i18n";
 import type { SharingAreas } from "@/domain/models/sharingAreas";
 import type {
   AdherenceByArea,
@@ -10,6 +10,7 @@ import type {
   WeekCheckIn,
   WeekForms,
 } from "@/domain/models/adherence";
+import { clock, weekdayName } from "./coachCalendar.service";
 
 /**
  * PER-127: display helpers for per-area adherence on iPhone. Every number is
@@ -18,11 +19,13 @@ import type {
  * server leaves the others out).
  */
 
-export const NOT_TRACKED = "Not tracked";
+/** "Not tracked". */
+export function notTracked(): string {
+  return t("coach:adherence.notTracked");
+}
 
-export type Area = "Training" | "Calories";
-
-export type AreaFigure = { area: Area; value: string };
+/** `area` is the area's name in the language in use. */
+export type AreaFigure = { area: string; value: string };
 
 export function trainingFigure(
   t: Pick<TrainingAdherence, "done" | "target">,
@@ -46,18 +49,26 @@ export function areaFigures(
   if (byArea == null) return null;
   const out: AreaFigure[] = [];
   if (byArea.training) {
-    out.push({ area: "Training", value: trainingFigure(byArea.training) });
+    out.push({
+      area: t("coach:words.training"),
+      value: trainingFigure(byArea.training),
+    });
   }
   if (byArea.calories) {
-    out.push({ area: "Calories", value: calorieFigure(byArea.calories) });
+    out.push({
+      area: t("coach:words.calories"),
+      value: calorieFigure(byArea.calories),
+    });
   }
   return out;
 }
 
 /** "Adherence: Training 4/4, Calories 6/7" (the canvas's label). */
 export function areaLabel(figures: AreaFigure[]): string {
-  if (figures.length === 0) return "Adherence: not tracked";
-  return `Adherence: ${figures.map((f) => `${f.area} ${f.value}`).join(", ")}`;
+  if (figures.length === 0) return t("coach:adherence.labelNone");
+  return t("coach:adherence.label", {
+    figures: figures.map((f) => `${f.area} ${f.value}`).join(", "),
+  });
 }
 
 export type StatusTone = "ok" | "warn" | "idle";
@@ -67,33 +78,35 @@ export function trainingStatus(state: TrainingState): {
   text: string;
   tone: StatusTone;
 } {
-  if (state === "met") return { text: "On track", tone: "ok" };
-  if (state === "behind") return { text: "Behind", tone: "warn" };
-  return { text: "No target", tone: "idle" };
+  if (state === "met")
+    return { text: t("coach:adherence.onTrack"), tone: "ok" };
+  if (state === "behind")
+    return { text: t("coach:adherence.behind"), tone: "warn" };
+  return { text: t("coach:adherence.noTarget"), tone: "idle" };
 }
 
 /** The line under Calories in the This week band. */
 export function calorieSub(c: CalorieAdherence): string {
   if (c.daysCounted === 0) {
     const noTarget = (c.perDay ?? []).some((d) => d.result === "noTarget");
-    return noTarget ? "No target set yet" : "No full days yet";
+    return noTarget
+      ? t("coach:adherence.noTargetYet")
+      : t("coach:adherence.noFullDays");
   }
   return c.daysNotLogged > 0
-    ? `Days within target · ${c.daysNotLogged} not logged`
-    : "Days within target";
+    ? t("coach:adherence.daysInTargetMissing", { number: c.daysNotLogged })
+    : t("coach:adherence.daysInTarget");
 }
 
 // ─── C3.2b "7 days · 6 on target" ─────────────────────────────────────────
 
-const WEEKDAY = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
-
 /** "Mon" for a `YYYY-MM-DD`, read as a calendar day (no time-zone shift). */
 export function dayName(date: string): string {
   const [y, m, d] = date.split("-").map(Number);
-  return WEEKDAY[new Date(y!, m! - 1, d!).getDay()]!;
+  return weekdayName(new Date(y!, m! - 1, d!));
 }
 
-const kcal = (n: number) => Math.round(n).toLocaleString("en-GB");
+const kcal = (n: number) => formatNumber(Math.round(n), currentLanguage());
 
 function signed(n: number): string {
   const r = Math.round(n);
@@ -101,9 +114,15 @@ function signed(n: number): string {
 }
 
 const NOT_SCORED: Partial<Record<CalorieDay["result"], string>> = {
-  notLogged: "Not logged",
-  noTarget: "No target",
-  beforeCoaching: "Before coaching",
+  get notLogged() {
+    return t("coach:adherence.notLogged");
+  },
+  get noTarget() {
+    return t("coach:adherence.noTarget");
+  },
+  get beforeCoaching() {
+    return t("coach:adherence.beforeCoaching");
+  },
 };
 
 export type DayRow = {
@@ -138,31 +157,34 @@ export type BandRow = {
   status?: { text: string; tone: StatusTone };
 };
 
-const pad = (n: number) => String(n).padStart(2, "0");
-
 /** "Sun 10:14", in the phone's time zone. */
 function momentOf(iso: string): string {
   const d = new Date(iso);
-  return `${WEEKDAY[d.getDay()]} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+  return `${weekdayName(d)} ${clock(d)}`;
 }
 
 /** "Sun". */
 function weekdayOf(iso: string): string {
-  return WEEKDAY[new Date(iso).getDay()]!;
+  return weekdayName(new Date(iso));
 }
 
 function checkInRow(c: WeekCheckIn | null): BandRow {
-  const area = "Weekly check-in";
+  const area = t("coach:adherence.weeklyCheckIn");
   if (!c)
-    return { key: "check-in", area, value: "–", sub: "None sent this week" };
+    return {
+      key: "check-in",
+      area,
+      value: "–",
+      sub: t("coach:adherence.noneSent"),
+    };
   if (c.state === "done") {
     return {
       key: "check-in",
       area,
-      value: "Done",
+      value: t("coach:adherence.done"),
       status: c.late
-        ? { text: "Late", tone: "warn" }
-        : { text: "On time", tone: "ok" },
+        ? { text: t("coach:adherence.late"), tone: "warn" }
+        : { text: t("coach:adherence.onTime"), tone: "ok" },
       sub: momentOf(c.submittedAt ?? c.sentAt),
     };
   }
@@ -170,19 +192,21 @@ function checkInRow(c: WeekCheckIn | null): BandRow {
     return {
       key: "check-in",
       area,
-      value: "Missed",
-      status: { text: "Overdue", tone: "warn" },
+      value: t("coach:adherence.missed"),
+      status: { text: t("coach:adherence.overdue"), tone: "warn" },
       sub: c.dueAt
-        ? `Was due ${momentOf(c.dueAt)}`
-        : `Sent ${weekdayOf(c.sentAt)}`,
+        ? t("coach:adherence.wasDue", { when: momentOf(c.dueAt) })
+        : t("coach:adherence.sentOn", { when: weekdayOf(c.sentAt) }),
     };
   }
   return {
     key: "check-in",
     area,
-    value: "Sent",
-    status: { text: "Not yet", tone: "idle" },
-    sub: c.dueAt ? `Due ${momentOf(c.dueAt)}` : `Sent ${weekdayOf(c.sentAt)}`,
+    value: t("coach:adherence.sent"),
+    status: { text: t("coach:adherence.notYet"), tone: "idle" },
+    sub: c.dueAt
+      ? t("coach:adherence.due", { when: momentOf(c.dueAt) })
+      : t("coach:adherence.sentOn", { when: weekdayOf(c.sentAt) }),
   };
 }
 
@@ -190,17 +214,17 @@ function formsRow(f: WeekForms): BandRow {
   if (f.outstanding === 0 || !f.newest) {
     return {
       key: "forms",
-      area: "Forms",
+      area: t("coach:adherence.forms"),
       value: "0",
-      status: { text: "All done", tone: "ok" },
-      sub: "Nothing outstanding",
+      status: { text: t("coach:adherence.allDone"), tone: "ok" },
+      sub: t("coach:adherence.nothingOutstanding"),
     };
   }
   return {
     key: "forms",
-    area: "Forms",
+    area: t("coach:adherence.forms"),
     value: String(f.outstanding),
-    status: { text: "Outstanding", tone: "warn" },
+    status: { text: t("coach:adherence.outstanding"), tone: "warn" },
     sub:
       f.outstanding > 1
         ? `${f.newest.title} +${f.outstanding - 1}`
@@ -220,12 +244,14 @@ export function bandRows(
 ): BandRow[] {
   const out: BandRow[] = [];
   if (!w.training && sharing?.workouts === false) {
-    out.push(notSharedRow("training", "Training"));
+    out.push(notSharedRow("training", t("coach:words.training")));
   } else if (w.training) {
     out.push({
       key: "training",
-      area: "Training",
-      sub: w.nextWorkout ? `Next: ${w.nextWorkout}` : w.training.label,
+      area: t("coach:words.training"),
+      sub: w.nextWorkout
+        ? t("coach:adherence.next", { name: w.nextWorkout })
+        : w.training.label,
       value: trainingFigure(w.training),
       status: trainingStatus(w.training.state),
     });
@@ -235,20 +261,20 @@ export function bandRows(
     out.push(formsRow(w.forms));
   }
   if (!w.calories && sharing?.food === false) {
-    out.push(notSharedRow("calories", "Calories"));
+    out.push(notSharedRow("calories", t("coach:words.calories")));
   } else if (w.calories) {
     const onTrack = w.caloriesOnTrack;
     out.push({
       key: "calories",
-      area: "Calories",
+      area: t("coach:words.calories"),
       sub: calorieSub(w.calories),
       value: calorieFigure(w.calories),
       ...(onTrack == null
         ? {}
         : {
             status: onTrack
-              ? { text: "On track", tone: "ok" as const }
-              : { text: "Behind", tone: "warn" as const },
+              ? { text: t("coach:adherence.onTrack"), tone: "ok" as const }
+              : { text: t("coach:adherence.behind"), tone: "warn" as const },
           }),
     });
   }
@@ -263,9 +289,9 @@ function notSharedRow(key: "training" | "calories", area: string): BandRow {
   return {
     key,
     area,
-    sub: "Set in their Train › Plan",
+    sub: t("coach:adherence.setInPlan"),
     value: "–",
-    status: { text: NOT_SHARED, tone: "idle" },
+    status: { text: t("coach:words.notShared"), tone: "idle" },
   };
 }
 
@@ -274,6 +300,6 @@ export function daysHeading(
   c: Pick<CalorieAdherence, "daysOnTarget" | "daysCounted">,
 ): string {
   return c.daysCounted === 0
-    ? "7 days"
-    : `7 days · ${c.daysOnTarget} on target`;
+    ? t("coach:adherence.sevenDays")
+    : t("coach:adherence.sevenDaysOnTarget", { number: c.daysOnTarget });
 }

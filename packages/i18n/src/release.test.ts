@@ -1,6 +1,11 @@
 import { describe, expect, it } from "vitest";
 import release from "./release.json";
-import { languageOnOpen, languageToUse, offeredLanguages } from "./release";
+import {
+  languageOnOpen,
+  languageToUse,
+  offeredLanguages,
+  germanFoodsOffered,
+} from "./release";
 
 const HIDDEN = offeredLanguages(true, false);
 const SHOWN = offeredLanguages(true, true);
@@ -12,7 +17,7 @@ describe("while German is hidden in production", () => {
   });
 
   it("is hidden now, until the review is finished", () => {
-    expect(release).toEqual({ germanInProduction: false });
+    expect(release.germanInProduction).toBe(false);
     expect(offeredLanguages(true)).toEqual(["en"]);
   });
 
@@ -56,5 +61,14 @@ describe("once German is out", () => {
   it("reads anything unknown as English", () => {
     for (const saved of [null, undefined, "fr", 3])
       expect(languageToUse(saved, SHOWN)).toBe("en");
+  });
+});
+
+describe("Germany as a food market", () => {
+  it("stays out of production until its own switch is on", () => {
+    expect(release.germanFoodsInProduction).toBe(false);
+    expect(germanFoodsOffered(true)).toBe(false);
+    expect(germanFoodsOffered(false)).toBe(true);
+    expect(germanFoodsOffered(true, true)).toBe(true);
   });
 });
