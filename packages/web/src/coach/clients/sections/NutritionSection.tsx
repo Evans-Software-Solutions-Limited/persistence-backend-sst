@@ -1,4 +1,5 @@
 import { Link } from "react-router";
+import { useT } from "@/lib/useT";
 import type { CalorieAdherence, ClientMealPlans } from "../../api/types";
 import { FrameSection, type SectionLink } from "../frame";
 import { BigFigure, KeyValue } from "./OverviewSections";
@@ -35,15 +36,22 @@ export function NutritionSection({
   link: SectionLink;
   settingsHref: string;
 }) {
+  const t = useT();
   if (nutritionOff) {
     return (
-      <FrameSection id="nutrition" title="Nutrition" link={link}>
+      <FrameSection
+        id="nutrition"
+        title={t("webCoach:say.nutrition")}
+        link={link}
+      >
         {stateLine<never>(
           { kind: "off" },
           {
             what: "nutrition",
             clientFirst,
-            off: `Nutrition is switched off for ${clientFirst}.`,
+            off: t("webCoach:nutritionSection.switchedOff", {
+              name: clientFirst,
+            }),
             settingsHref,
           },
         )}
@@ -51,16 +59,20 @@ export function NutritionSection({
     );
   }
   return (
-    <FrameSection id="nutrition" title="Nutrition" link={link}>
+    <FrameSection
+      id="nutrition"
+      title={t("webCoach:say.nutrition")}
+      link={link}
+    >
       {calories.kind === "off" ? (
         <SectionLine
           action={
             <Link className="lk" to={settingsHref}>
-              Settings
+              {t("webCoach:overview.settings")}
             </Link>
           }
         >
-          Calories aren&apos;t tracked for {clientFirst}.
+          {t("webCoach:nutritionSection.notTracked", { name: clientFirst })}
         </SectionLine>
       ) : (
         (stateLine(calories, { what: "calories", clientFirst }) ??
@@ -80,13 +92,14 @@ function CaloriesWeek({
   calories: CalorieAdherence;
   clientFirst: string;
 }) {
+  const t = useT();
   if (c.daysCounted === 0) {
     const noTarget = (c.perDay ?? []).some((d) => d.result === "noTarget");
     return (
       <SectionLine>
         {noTarget
-          ? `${clientFirst} has no calorie target yet.`
-          : `No full days from ${clientFirst} yet.`}
+          ? t("webCoach:nutritionSection.noTarget", { name: clientFirst })
+          : t("webCoach:nutritionSection.noFullDays", { name: clientFirst })}
       </SectionLine>
     );
   }
@@ -94,8 +107,13 @@ function CaloriesWeek({
     <>
       <BigFigure
         value={String(c.daysOnTarget)}
-        unit={`/${c.daysCounted} days on target`}
-        label={`${c.daysOnTarget} of ${c.daysCounted} days on target`}
+        unit={t("webCoach:nutritionSection.ofDaysUnit", {
+          count: c.daysCounted,
+        })}
+        label={t("webCoach:nutritionSection.ofDaysLabel", {
+          done: c.daysOnTarget,
+          count: c.daysCounted,
+        })}
       />
       {c.perDay && c.perDay.length > 0 && <CaloriesChart days={c.perDay} />}
     </>
@@ -108,6 +126,7 @@ function CaloriesChart({
 }: {
   days: NonNullable<CalorieAdherence["perDay"]>;
 }) {
+  const t = useT();
   const c = NUTRITION_CHART;
   const bars = nutritionBars(days);
   return (
@@ -117,9 +136,9 @@ function CaloriesChart({
       width="100%"
       height={c.height}
       role="img"
-      aria-label={`Calories, last 7 days, against each day's target. ${bars
-        .map((b) => b.label)
-        .join("; ")}`}
+      aria-label={t("webCoach:nutritionSection.chart", {
+        days: bars.map((b) => b.label).join("; "),
+      })}
       data-testid="nutrition-chart"
     >
       {bars.map((b) => (
@@ -167,18 +186,19 @@ function PlanLines({
   plans: SectionState<ClientMealPlans>;
   clientFirst: string;
 }) {
+  const t = useT();
   if (plans.kind === "error") {
     return (
       <SectionLine
         action={
           <button type="button" className="lk" onClick={plans.retry}>
-            Retry
+            {t("common:retry")}
           </button>
         }
       >
         {plans.offline
-          ? `You're offline. ${clientFirst}'s meal plans will show when you're back online.`
-          : `We couldn't load ${clientFirst}'s meal plans.`}
+          ? t("webCoach:nutritionSection.plansOffline", { name: clientFirst })
+          : t("webCoach:nutritionSection.plansFailed", { name: clientFirst })}
       </SectionLine>
     );
   }
@@ -187,10 +207,10 @@ function PlanLines({
   const logged = planMealsLogged(plans.data.assignments);
   return (
     <>
-      {line && <KeyValue k="Plans" v={line} />}
+      {line && <KeyValue k={t("webCoach:nutritionSection.plans")} v={line} />}
       {logged && (
         <KeyValue
-          k="Plan meals logged"
+          k={t("webCoach:nutritionSection.mealsLogged")}
           v={logged.text}
           tone={logged.tone}
           label={logged.label}

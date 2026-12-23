@@ -1,5 +1,5 @@
 import "@persistence/i18n/web-coach";
-import { loadLanguage, setCurrentLanguage } from "@persistence/i18n";
+import { loadLanguage, setCurrentLanguage, t } from "@persistence/i18n";
 import { afterEach, beforeAll, describe, expect, it } from "vitest";
 import { CoachApiError } from "../api/coachApi";
 
@@ -37,5 +37,13 @@ describe("CoachApiError in the language on screen", () => {
     expect(new CoachApiError(401, { message: "Signed out" }).message).toBe(
       "Signed out",
     );
+  });
+
+  it("falls back to the status text for a code it doesn't know", () => {
+    const failed = () => new CoachApiError(418, { error: "teapot" }).message;
+    expect(failed()).toBe("Request failed (418)");
+    setCurrentLanguage("de");
+    expect(failed()).toBe(t("common:api.failedStatus", { status: 418 }));
+    expect(failed()).not.toBe("Request failed (418)");
   });
 });

@@ -1,3 +1,4 @@
+import { t } from "@persistence/i18n";
 import { Type } from "@sinclair/typebox";
 import { schemaResolver, type ServerFieldMap } from "@/lib/form";
 import { clock, dayKey, parseDay } from "./lib";
@@ -44,6 +45,16 @@ export interface ScheduleValues {
 
 const HTTPS = "^https://\\S+$";
 
+// Called when a message is shown, so it is in the language in use then.
+const maxClientsMessage = () =>
+  t("webCoach:schedule.maxClients", { max: MAX_ATTENDEES });
+const dateMessage = () => t("webCoach:schedule.pickDate");
+const timeMessage = () => t("webCoach:schedule.pickTime");
+const lengthMessage = () => t("webCoach:schedule.pickLength");
+const placeMessage = () => t("webCoach:schedule.placeTooLong");
+const linkMessage = () => t("webCoach:schedule.httpsLink");
+const notesMessage = () => t("webCoach:schedule.notesTooLong");
+
 export const scheduleSchema = Type.Object({
   kind: Type.Union([
     Type.Literal("in_person"),
@@ -53,38 +64,38 @@ export const scheduleSchema = Type.Object({
   ]),
   clientIds: Type.Array(Type.String(), {
     maxItems: MAX_ATTENDEES,
-    errorMessage: `Book up to ${MAX_ATTENDEES} clients.`,
+    errorMessage: maxClientsMessage,
   }),
   date: Type.String({
     pattern: "^\\d{4}-\\d{2}-\\d{2}$",
-    errorMessage: "Pick a date.",
+    errorMessage: dateMessage,
   }),
   time: Type.String({
     pattern: "^([01]\\d|2[0-3]):[0-5]\\d$",
-    errorMessage: "Pick a time.",
+    errorMessage: timeMessage,
   }),
   durationMin: Type.Integer({
     minimum: 5,
     maximum: 720,
-    errorMessage: "Pick a length.",
+    errorMessage: lengthMessage,
   }),
   location: Type.String({
     maxLength: LOCATION_MAX,
-    errorMessage: "Keep the place under 200 characters.",
+    errorMessage: placeMessage,
   }),
   videoUrl: Type.Union(
     [
       Type.Literal(""),
       Type.String({ pattern: HTTPS, maxLength: VIDEO_URL_MAX }),
     ],
-    { errorMessage: "Use an https:// link." },
+    { errorMessage: linkMessage },
   ),
   workoutId: Type.String(),
   repeatWeeks: Type.Integer({ minimum: 1, maximum: MAX_OCCURRENCES }),
   reminderMinutes: Type.Integer({ minimum: 0, maximum: 10080 }),
   notes: Type.String({
     maxLength: NOTES_MAX,
-    errorMessage: "Keep notes under 2,000 characters.",
+    errorMessage: notesMessage,
   }),
 });
 
@@ -119,14 +130,14 @@ export function scheduleRules(
 ): Partial<Record<string, string>> {
   const out: Partial<Record<string, string>> = {};
   if (v.kind === "own_training" && v.clientIds.length > 0) {
-    out.clientIds = "Your own training can't have clients booked on it.";
+    out.clientIds = t("webCoach:schedule.ownNoClients");
   }
   if (isNew && v.kind !== "own_training" && v.clientIds.length === 0) {
-    out.clientIds = "Pick who this session is with.";
+    out.clientIds = t("webCoach:schedule.pickWho");
   }
   const start = startsAtOf(v);
   if (isNew && start && start.getTime() < now.getTime()) {
-    out.time = "Pick a time that hasn't passed.";
+    out.time = t("webCoach:schedule.notPast");
   }
   return out;
 }
@@ -139,18 +150,18 @@ export function scheduleResolver(isNew: boolean) {
 }
 
 /** 404 `workout_not_found` and 422 `invalid_session` land on fields. */
-export const SCHEDULE_SERVER_FIELDS: ServerFieldMap<ScheduleValues> = {
-  videoUrl: { field: "videoUrl", message: "Use an https:// link." },
-  startsAt: { field: "time", message: "Pick a valid date and time." },
-  durationMin: { field: "durationMin", message: "Pick a length." },
-  location: {
-    field: "location",
-    message: "Keep the place under 200 characters.",
+export const scheduleServerFields = (): ServerFieldMap<ScheduleValues> => ({
+  videoUrl: { field: "videoUrl", message: linkMessage() },
+  startsAt: {
+    field: "time",
+    message: t("webCoach:schedule.validDateTime"),
   },
-  notes: { field: "notes", message: "Keep notes under 2,000 characters." },
+  durationMin: { field: "durationMin", message: lengthMessage() },
+  location: { field: "location", message: placeMessage() },
+  notes: { field: "notes", message: notesMessage() },
   reminderMinutes: { field: "reminderMinutes" },
   clientIds: { field: "clientIds" },
-};
+});
 
 export const SCHEDULE_MESSAGE_FIELDS = ["videoUrl", "startsAt"] as const;
 
