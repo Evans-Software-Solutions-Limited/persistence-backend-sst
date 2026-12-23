@@ -5,6 +5,7 @@ import {
   requireAuth,
   getUser,
 } from "@persistence/api-utils/auth/supabaseAuth";
+import { exerciseLanguage, langQuery } from "../../exercises/shared/langQuery";
 import {
   assertEntitlement,
   EntitlementError,
@@ -22,7 +23,11 @@ export const workoutsGetHandler = new Elysia()
       const { sub: userId } = getUser(ctx);
       const { id } = ctx.params;
 
-      const workout = await ctx.WorkoutRepository.getById(id, userId);
+      const workout = await ctx.WorkoutRepository.getById(
+        id,
+        userId,
+        exerciseLanguage(ctx.query.lang),
+      );
 
       if (!workout) {
         ctx.set.status = 404;
@@ -40,5 +45,6 @@ export const workoutsGetHandler = new Elysia()
       params: t.Object({
         id: t.String(),
       }),
+      query: t.Object({ lang: langQuery }),
     },
   );

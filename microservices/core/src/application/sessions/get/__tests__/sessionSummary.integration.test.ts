@@ -52,7 +52,12 @@ describe("owner-only completed session summary SQL", () => {
     expect(await repo.getRecordedSummary("saved", "owner")).toMatchObject({
       workoutsThisMonth: 4,
     });
-    expect(replay).toHaveBeenCalledWith("owner", "saved", expect.anything());
+    expect(replay).toHaveBeenCalledWith(
+      "owner",
+      "saved",
+      expect.anything(),
+      "en",
+    );
     expect(build).toHaveBeenCalledWith(
       expect.anything(),
       "owner",

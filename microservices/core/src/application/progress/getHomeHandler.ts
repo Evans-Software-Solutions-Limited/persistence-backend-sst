@@ -1,4 +1,4 @@
-import Elysia from "elysia";
+import Elysia, { t } from "elysia";
 import { VolumeService } from "../repositories/volumeService";
 import { HomeReadService } from "../repositories/homeReadService";
 import { HabitConfigService } from "../repositories/habitConfigService";
@@ -12,6 +12,7 @@ import {
   requireAuth,
   getUser,
 } from "@persistence/api-utils/auth/supabaseAuth";
+import { exerciseLanguage, langQuery } from "../exercises/shared/langQuery";
 import { loadHome } from "./loadHome";
 
 /**
@@ -34,7 +35,18 @@ export const getHomeHandler = new Elysia()
   .use(NutritionEntryService)
   .use(NutritionTargetService)
   .use(SleepService)
-  .get("/users/me/home", async (ctx) => {
-    const { sub: userId } = getUser(ctx);
-    return { data: await loadHome(ctx, userId) };
-  });
+  .get(
+    "/users/me/home",
+    async (ctx) => {
+      const { sub: userId } = getUser(ctx);
+      return {
+        data: await loadHome(
+          ctx,
+          userId,
+          undefined,
+          exerciseLanguage(ctx.query.lang),
+        ),
+      };
+    },
+    { query: t.Object({ lang: langQuery }) },
+  );

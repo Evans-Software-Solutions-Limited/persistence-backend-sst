@@ -342,6 +342,7 @@ describe("POST /workouts/:id/variations", () => {
         sourceGymId: GYM_ID,
         sourceEquipmentTypeIds: [EQ_1],
       }),
+      "en",
     );
   });
 

@@ -10,8 +10,10 @@ import {
   type TogetherExerciseDefinition,
   type TogetherPlan,
 } from "@persistence/db/schema";
+import { DEFAULT_LANGUAGE, type Language } from "@persistence/i18n";
 import { evaluateTogetherEligibility } from "../entitlement/togetherEligibility";
 import { areFriends, canInteract } from "../social/socialRepository";
+import { translatedNames } from "../repositories/exerciseRepository";
 import { TogetherCompletionRepository } from "./completionRepository";
 import { acceptsWorkoutsFrom } from "./onePhoneAccess";
 import { personColumns, sharesPreviousNumbers } from "./onePhoneRepository";
@@ -301,7 +303,7 @@ export class SentWorkoutRepository {
   }
 
   /** The recipient's view. `workout` is present only while it waits. */
-  read(actor: string, id: string) {
+  read(actor: string, id: string, language: Language = DEFAULT_LANGUAGE) {
     return withActors([actor], async (tx) => {
       await assertActorActive(tx, actor);
       const row = await this.own(tx, actor, id);
@@ -323,7 +325,14 @@ export class SentWorkoutRepository {
             ? {
                 plan: row.plan!,
                 execution: row.execution!,
-                exercises: publicDefinitions(row.exerciseDefinitions!),
+                exercises: publicDefinitions(
+                  row.exerciseDefinitions!,
+                  await translatedNames(
+                    tx,
+                    Object.keys(row.exerciseDefinitions!),
+                    language,
+                  ),
+                ),
                 ratings: {
                   difficultyRanking: row.ratings?.difficultyRanking ?? null,
                   overallRpe: row.ratings?.overallRpe ?? null,
@@ -475,12 +484,14 @@ export class SentWorkoutRepository {
 /** What the review screen shows. Whose custom exercise it was stays private. */
 function publicDefinitions(
   definitions: Record<string, TogetherExerciseDefinition>,
+  /** Library exercises only; a sender's custom one stays as it was sent. */
+  names: ReadonlyMap<string, string>,
 ) {
   return Object.fromEntries(
     Object.entries(definitions).map(([id, d]) => [
       id,
       {
-        name: d.name,
+        name: names.get(id) ?? d.name,
         category: d.category,
         primaryMuscles: d.primaryMuscles,
         thumbnailUrl: d.thumbnailUrl ?? null,

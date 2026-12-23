@@ -11,6 +11,7 @@ import {
   getUser,
   requireAuth,
 } from "@persistence/api-utils/auth/supabaseAuth";
+import { exerciseLanguage, langQuery } from "../exercises/shared/langQuery";
 import { TogetherRepository } from "./togetherRepository";
 import {
   TogetherError,
@@ -202,10 +203,12 @@ export const togetherRoutes = new Elysia({ name: "togetherRoutes" })
         getUser(c).sub,
         c.headers["idempotency-key"],
         c.body,
+        exerciseLanguage(c.query.lang),
       ),
     }),
     {
       headers,
+      query: t.Object({ lang: langQuery }),
       body: t.Object({
         clientDraftId: uuidSchema,
         startedAt: t.Optional(t.String({ format: "date-time" })),
@@ -218,13 +221,18 @@ export const togetherRoutes = new Elysia({ name: "togetherRoutes" })
   .get(
     "/together/preview",
     async (c) => ({
-      data: await repository.preview(getUser(c).sub, {
-        inviteToken: c.query.inviteToken,
-        code: c.query.code,
-      }),
+      data: await repository.preview(
+        getUser(c).sub,
+        {
+          inviteToken: c.query.inviteToken,
+          code: c.query.code,
+        },
+        exerciseLanguage(c.query.lang),
+      ),
     }),
     {
       query: t.Object({
+        lang: langQuery,
         inviteToken: t.Optional(t.String({ minLength: 20, maxLength: 200 })),
         code: t.Optional(t.String({ pattern: SESSION_CODE_PATTERN })),
       }),
@@ -234,9 +242,13 @@ export const togetherRoutes = new Elysia({ name: "togetherRoutes" })
   .get(
     "/together/sessions/:id",
     async (c) => ({
-      data: await repository.snapshot(getUser(c).sub, c.params.id),
+      data: await repository.snapshot(
+        getUser(c).sub,
+        c.params.id,
+        exerciseLanguage(c.query.lang),
+      ),
     }),
-    { params },
+    { params, query: t.Object({ lang: langQuery }) },
   )
   .put(
     "/together/sessions/:id/numbers-consent",
@@ -391,11 +403,13 @@ export const togetherRoutes = new Elysia({ name: "togetherRoutes" })
         c.params.requestId,
         c.headers["idempotency-key"],
         c.body,
+        exerciseLanguage(c.query.lang),
       ),
     }),
     {
       headers,
       params: t.Object({ id: uuidSchema, requestId: uuidSchema }),
+      query: t.Object({ lang: langQuery }),
       body: t.Object({
         decision: t.Union([t.Literal("approve"), t.Literal("reject")]),
         expectedRevision: t.Integer({ minimum: 1 }),
@@ -452,9 +466,15 @@ export const togetherRoutes = new Elysia({ name: "togetherRoutes" })
   )
   .get(
     "/together/discovery",
-    (c) => repository.discovery(getUser(c).sub, c.query),
+    (c) =>
+      repository.discovery(
+        getUser(c).sub,
+        c.query,
+        exerciseLanguage(c.query.lang),
+      ),
     {
       query: t.Object({
+        lang: langQuery,
         audience: t.Union([t.Literal("friends"), t.Literal("nearby")]),
         placeId: t.Optional(t.String({ maxLength: 300 })),
         limit: t.Optional(t.Numeric({ minimum: 1, maximum: 50 })),
@@ -488,6 +508,7 @@ export const togetherRoutes = new Elysia({ name: "togetherRoutes" })
         c.params.userId,
         c.headers["idempotency-key"],
         c.body,
+        exerciseLanguage(c.query.lang),
       ),
     }),
     {
@@ -496,6 +517,7 @@ export const togetherRoutes = new Elysia({ name: "togetherRoutes" })
         userId: t.String({ format: "uuid" }),
       }),
       headers,
+      query: t.Object({ lang: langQuery }),
       body: t.Object({ expectedRevision: t.Integer({ minimum: 0 }) }),
     },
   )
