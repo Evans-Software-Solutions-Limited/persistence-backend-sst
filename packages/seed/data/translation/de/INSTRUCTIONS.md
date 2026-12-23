@@ -1,11 +1,17 @@
 # Translating the exercise library into German
 
-**All 2,281 exercises are translated.** To correct one, edit its text directly in
-`packages/seed/data/exercises.de.json`, and follow "How to write the German"
-below. Don't run `kit todo` or `kit merge` for corrections. The batch results have
-been deleted, so the tool would see every exercise as untranslated. It also can't
-check a direct edit: if you change a name, change it for the whole group in
-`shared-names.json`, and make sure no other exercise has it.
+**All 2,281 exercises are translated, but the German is still being reviewed.**
+To correct one, edit its text directly in `packages/seed/data/exercises.de.json`,
+and follow "How to write the German" below. If you change a name, change it for
+the whole group in `shared-names.json`.
+
+Then run `bun run src/translate/cli.ts check-library` from `packages/seed`. It
+lists every problem with keys, names, glossary terms and spellings in one go. The
+seed tests run the same check, and **it must pass before the file is merged**. It
+can't judge meaning, so read the rest yourself.
+
+Don't run `kit todo` or `kit merge` for corrections. The batch results have been
+deleted, so they would see every exercise as untranslated.
 
 The rest of this page is how the first translation was done.
 

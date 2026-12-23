@@ -17,7 +17,9 @@ import { basename, dirname, join } from "node:path";
 import {
   checkRow,
   findClashes,
+  findUnequal,
   isExcusable,
+  type Check,
   type Clash,
   type Excusable,
   type Glossary,
@@ -312,7 +314,9 @@ export function assess(kit: Kit): Report {
   const clashes = findClashes([...german.values()], kit.agreed);
   const clashOf = new Map(clashes.flatMap((c) => c.keys.map((k) => [k, c])));
 
-  const groupOf = new Map(kit.agreed.flatMap((g) => g.map((k) => [k, g])));
+  const groupOf = new Map(
+    findUnequal(german, kit.agreed).flatMap((g) => g.map((k) => [k, g])),
+  );
 
   const rows = kit.batches.flatMap((batch) =>
     batch.keys
@@ -368,4 +372,87 @@ export function assess(kit: Kit): Report {
       }),
   );
   return { rows, clashes, structure };
+}
+
+/** What `data/exercises.de.json` is checked for. */
+const LIBRARY_CHECKS = [
+  "empty",
+  "equipment",
+  "term",
+  "spelling",
+  "name-clash",
+  "shared-name",
+] as const satisfies readonly Check[];
+type LibraryCheck = (typeof LIBRARY_CHECKS)[number] | "key";
+export interface LibraryReport {
+  rows: number;
+  problems: { check: LibraryCheck; message: string }[];
+}
+
+/**
+ * The merged file, which is corrected by hand once the batches are gone. It has
+ * no exceptions: those stay behind in the batch results.
+ */
+export function assessLibrary(kit: Kit, file: string): LibraryReport {
+  const where = basename(file);
+  const value = readJson(file);
+  if (!Array.isArray(value)) throw new KitError(`${where} is not a list`);
+  const rows = value.map((raw: unknown) => {
+    const row = parseRow(raw, where, ["source_hash", "status"]);
+    return {
+      key: row.key,
+      name: row.name ?? null,
+      description: row.description ?? null,
+      instructions: row.instructions ?? null,
+      accessibility_modifications: row.accessibility_modifications ?? null,
+    };
+  });
+  const problems: LibraryReport["problems"] = [];
+  const german = new Map<string, (typeof rows)[number]>();
+  for (const row of rows) {
+    if (!kit.english.has(row.key))
+      problems.push({
+        check: "key",
+        message: `no exercise is called "${row.key}"`,
+      });
+    else if (german.has(row.key))
+      problems.push({ check: "key", message: `"${row.key}" is there twice` });
+    else german.set(row.key, row);
+  }
+  for (const [key, english] of kit.english) {
+    const row = german.get(key);
+    if (!row) {
+      problems.push({ check: "key", message: `"${key}" is missing` });
+      continue;
+    }
+    for (const { check, field, message } of checkRow(
+      englishTexts(english),
+      row,
+      kit.glossary,
+    )) {
+      const wanted = LIBRARY_CHECKS.find((name) => name === check);
+      if (wanted)
+        problems.push({
+          check: wanted,
+          message: `${key} · ${field}: ${message}`,
+        });
+    }
+  }
+  const quoted = (keys: string[]) => keys.map((key) => `"${key}"`).join(", ");
+  for (const { german: name, keys } of findClashes(
+    [...german.values()],
+    kit.agreed,
+  ))
+    problems.push({
+      check: "name-clash",
+      message: `"${name}" is the German for ${quoted(keys)}`,
+    });
+  for (const group of findUnequal(german, kit.agreed))
+    problems.push({
+      check: "shared-name",
+      message: `one name is needed for ${group
+        .map((key) => `"${key}" (${german.get(key)?.name ?? "none"})`)
+        .join(", ")}`,
+    });
+  return { rows: rows.length, problems };
 }

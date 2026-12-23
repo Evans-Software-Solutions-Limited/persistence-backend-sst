@@ -439,3 +439,14 @@ export function findClashes(
         !agreed.some((group) => keys.every((key) => group.includes(key))),
     );
 }
+
+/** Agreed groups whose German names aren't all the same yet. */
+export function findUnequal(
+  names: Map<string, { name: string | null }>,
+  agreed: string[][],
+): string[][] {
+  return agreed.filter(
+    (group) =>
+      new Set(group.flatMap((key) => names.get(key)?.name ?? [])).size > 1,
+  );
+}

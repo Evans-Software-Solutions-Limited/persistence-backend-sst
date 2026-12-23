@@ -14,6 +14,7 @@ import {
 } from "./source";
 import {
   assess,
+  assessLibrary,
   KitError,
   loadKit,
   parseNotes,
@@ -483,6 +484,23 @@ export function check(where: Paths, ids: string[]): Outcome {
   return unfinished(assess(kit), ids);
 }
 
+/** The merged file, checked as it is now: for corrections made by hand. */
+export function checkLibrary(where: Paths): Outcome {
+  const file = paths(where).merged;
+  if (!existsSync(file)) throw new KitError(`${file} isn't there yet`);
+  const { rows, problems } = assessLibrary(loadKit(where), file);
+  const counts = [...Map.groupBy(problems, (p) => p.check)].map(
+    ([check, found]) => `${found.length} ${check}`,
+  );
+  return {
+    ok: !problems.length,
+    lines: [
+      ...problems.map((p) => `  ${p.check} · ${p.message}`),
+      `${rows} rows. ${problems.length ? `Problems: ${counts.join(", ")}.` : "No problems."}`,
+    ],
+  };
+}
+
 /** Writes `exercises.de.json`, or nothing at all if any row isn't finished. */
 export function merge(where: Paths): Outcome {
   const kit = loadKit(where);
@@ -586,6 +604,7 @@ export const USAGE = `Usage: bun run src/translate/cli.ts <command>
   save-review <batch>      take in work/<batch>.reviewed.json and check it
   check [batch...]         run the merge's checks without merging
   sheet <name> <batch...>  write results/<name>.md, English beside German
+  check-library            check data/exercises.de.json as it is now
   merge                    write data/exercises.de.json if every row passes
 
 Checks a row can have an exception to: ${EXCUSABLE.join(", ")}`;
@@ -616,6 +635,9 @@ export function run(where: Paths, argv: readonly string[]): Outcome {
       return saveReview(where, one());
     case "check":
       return check(where, args);
+    case "check-library":
+      none();
+      return checkLibrary(where);
     case "sheet":
       return sheet(where, args[0] ?? "", args.slice(1));
     case "merge":
