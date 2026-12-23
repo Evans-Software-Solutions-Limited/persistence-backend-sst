@@ -1,3 +1,4 @@
+import { type Translate, t } from "@persistence/i18n";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "expo-router";
 import {
@@ -52,6 +53,7 @@ import {
   ScheduleSheetContainer,
   type ScheduleTarget,
 } from "./coachCalendar/ScheduleSheetContainer";
+import { useT } from "@/ui/hooks/useT";
 
 /** Rows of the session sheet. */
 export function sessionRows(
@@ -62,30 +64,35 @@ export function sessionRows(
   const end = new Date(s.endsAt);
   const rows = [
     {
-      label: "When",
+      label: t("coach:calendar.when"),
       value: `${longDay(start)} · ${clock(start)}–${clock(end)} · ${lengthLabel(s.durationMin)}`,
     },
-    { label: "Kind", value: KIND_LABEL[s.kind] },
+    { label: t("coach:calendar.kind"), value: KIND_LABEL[s.kind] },
   ];
-  if (s.location) rows.push({ label: "Where", value: s.location });
-  if (s.videoUrl) rows.push({ label: "Video link", value: s.videoUrl });
-  rows.push({ label: "Workout", value: s.workout?.name ?? "None" });
+  if (s.location)
+    rows.push({ label: t("coach:calendar.where"), value: s.location });
+  if (s.videoUrl)
+    rows.push({ label: t("coach:calendar.videoLink"), value: s.videoUrl });
+  rows.push({
+    label: t("coach:calendar.workout"),
+    value: s.workout?.name ?? t("coach:words.none"),
+  });
   if (s.seriesId) {
     // PER-195: "Weekly · Mon and Thu", from the occurrences the phone holds.
     rows.push({
-      label: "Repeats",
+      label: t("coach:calendar.repeats"),
       value: weeklyLabel(seriesWeekdays(s, series)),
     });
   }
   if (s.kind !== "own_training") {
     rows.push({
-      label: "Reminder",
+      label: t("coach:calendar.reminder"),
       value: s.reminderMinutes
-        ? `${reminderLabel(s.reminderMinutes)} before`
-        : "None",
+        ? t("coach:calendar.before", { time: reminderLabel(s.reminderMinutes) })
+        : t("coach:calendar.noReminder"),
     });
   }
-  if (s.notes) rows.push({ label: "Notes", value: s.notes });
+  if (s.notes) rows.push({ label: t("coach:calendar.notes"), value: s.notes });
   return rows;
 }
 
@@ -110,6 +117,7 @@ export function CoachCalendarContainer({
   openSessionId?: string | null;
   now?: () => Date;
 }) {
+  const t = useT();
   const router = useRouter();
   const { storage } = useAdapters();
   const { session } = useAuth();
@@ -127,9 +135,13 @@ export function CoachCalendarContainer({
   const [openId, setOpenId] = useState<string | null>(openSessionId);
   const [confirming, setConfirming] = useState(false);
   const [busy, setBusy] = useState(false);
-  const [sheetError, setSheetError] = useState<string | null>(null);
+  const [sheetError, setSheetError] = useState<{
+    text: (t: Translate) => string;
+  } | null>(null);
   const [target, setTarget] = useState<ScheduleTarget | null>(null);
-  const [toast, setToast] = useState<string | null>(null);
+  const [toast, setToast] = useState<{ text: (t: Translate) => string } | null>(
+    null,
+  );
 
   const refresh = calendar.refresh;
   // This week from the weeks last browsed or, coming from Today, the weeks
@@ -170,7 +182,7 @@ export function CoachCalendarContainer({
       selected: sameDay(d, day),
       today: sameDay(d, at),
       dots: visible ? dayDots(data, d) : [],
-      label: `${longDay(d)}, ${count} session${count === 1 ? "" : "s"}`,
+      label: t("coach:calendar.dayLabel", { day: longDay(d), count }),
     };
   });
 
@@ -204,7 +216,7 @@ export function CoachCalendarContainer({
     () =>
       (clients.data ?? [])
         .filter((c) => c.status === "active")
-        .map((c) => ({ id: c.id, name: personName(c.name) })),
+        .map((c) => ({ id: c.id, name: c.name })),
     [clients.data],
   );
 
@@ -229,25 +241,29 @@ export function CoachCalendarContainer({
     try {
       const result = await actions.cancel(open, scope);
       if (!result.ok) {
-        setSheetError(
-          result.error.status === 404
-            ? "This session no longer exists."
-            : "We couldn't cancel this session. Try again.",
-        );
+        const gone = result.error.status === 404;
+        setSheetError({
+          text: (t) =>
+            t(gone ? "coach:calendar.gone" : "coach:calendar.cancelFailed"),
+        });
         return;
       }
       if (result.outcome === "busy") {
-        setSheetError("This booking is still sending. Try again in a moment.");
+        setSheetError({ text: (t) => t("coach:calendar.stillSending") });
         return;
       }
       save.close();
-      setToast(
-        result.outcome === "dropped"
-          ? "Booking removed."
-          : result.outcome === "queued"
-            ? "Cancelled on this phone. It sends when you're back online."
-            : "Session cancelled.",
-      );
+      const { outcome } = result;
+      setToast({
+        text: (t) =>
+          t(
+            outcome === "dropped"
+              ? "coach:calendar.removed"
+              : outcome === "queued"
+                ? "coach:calendar.cancelledOffline"
+                : "coach:calendar.cancelled",
+          ),
+      });
     } finally {
       setBusy(false);
     }
@@ -261,19 +277,15 @@ export function CoachCalendarContainer({
         weekLabel={weekTitle(week)}
         days={days}
         rows={rows}
-        notice={
-          !online && visible
-            ? "You're offline. This is the calendar as last loaded."
-            : null
-        }
+        notice={!online && visible ? t("coach:calendar.offlineShown") : null}
         conflict={calendar.data?.conflict === true}
-        toast={toast}
+        toast={toast?.text(t) ?? null}
         isLoading={!visible && calendar.error === null}
         loadError={
           loadFailed
             ? online
-              ? "Couldn't load the calendar."
-              : "You're offline. Connect to load this week."
+              ? t("coach:calendar.loadFailed")
+              : t("coach:calendar.loadOffline")
             : null
         }
         isRefreshing={calendar.isRefreshing}
@@ -327,7 +339,7 @@ export function CoachCalendarContainer({
           repeating={open.seriesId !== null}
           confirming={confirming}
           busy={busy}
-          error={sheetError}
+          error={sheetError?.text(t) ?? null}
           onEdit={() => {
             closeSession();
             setTarget({ mode: "edit", session: open });
@@ -341,10 +353,13 @@ export function CoachCalendarContainer({
       {target ? (
         <ScheduleSheetContainer
           target={target}
-          clients={activeClients}
+          clients={activeClients.map((c) => ({
+            ...c,
+            name: personName(c.name),
+          }))}
           onClose={() => setTarget(null)}
           onSaved={(message) => {
-            setToast(message);
+            setToast({ text: () => message });
             // A read already out was sent before this write: read again.
             void refresh({ silent: true, waitForInFlight: true });
           }}

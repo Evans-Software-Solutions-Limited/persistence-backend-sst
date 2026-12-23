@@ -39,6 +39,7 @@ import {
   type TodayRowVM,
 } from "@/ui/presenters/coachNotifications/CoachTodayPresenter";
 import { routeForTarget } from "./coachNotifications/routes";
+import { useT } from "@/ui/hooks/useT";
 
 /**
  * <CoachTodayContainer> — the coach's Today tab on iPhone (canvas C2b,
@@ -58,6 +59,7 @@ export function CoachTodayContainer({
   onShowCalendar(sessionId?: string): void;
   now?: () => Date;
 }) {
+  const t = useT();
   const router = useRouter();
   useMinuteTick();
   const at = now();
@@ -158,7 +160,9 @@ export function CoachTodayContainer({
     if (!item) return;
     const { action } = describeToday(item);
     if (action.kind === "open") {
-      router.push(routeForTarget(action.target, "Today") as never);
+      router.push(
+        routeForTarget(action.target, t("coach:days.today")) as never,
+      );
     }
     // The done mark also sets readAt server-side: reload the feed once it
     // has been sent so the bell's unread count follows (as the web does).
@@ -173,14 +177,15 @@ export function CoachTodayContainer({
     const item = itemFor(eventId);
     if (!item) return;
     const target = whoTarget(whoOf(item.client, item.facts));
-    if (target) router.push(routeForTarget(target, "Today") as never);
+    if (target)
+      router.push(routeForTarget(target, t("coach:days.today")) as never);
   };
 
   const onSessionAction = (id: string) => {
     const action = sessionViews.find((s) => s.id === id)?.action;
     if (action?.kind === "message") {
       const thread = { screen: "thread", clientId: action.clientId } as const;
-      router.push(routeForTarget(thread, "Today") as never);
+      router.push(routeForTarget(thread, t("coach:days.today")) as never);
     } else {
       onShowCalendar(id);
     }
@@ -211,15 +216,13 @@ export function CoachTodayContainer({
           ? moreSummary(hidden, hiddenSessions)
           : null
       }
-      notice={
-        !online && data ? "You're offline. This is Today as last loaded." : null
-      }
+      notice={!online && data ? t("coach:today.offlineShown") : null}
       isLoading={!data && today.error === null}
       loadError={
         loadFailed
           ? online
-            ? "Couldn't load Today."
-            : "You're offline. Connect to load Today."
+            ? t("coach:today.loadFailed")
+            : t("coach:today.loadOffline")
           : null
       }
       isRefreshing={today.isRefreshing}

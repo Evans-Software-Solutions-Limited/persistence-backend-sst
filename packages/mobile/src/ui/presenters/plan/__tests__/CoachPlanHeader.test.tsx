@@ -1,4 +1,8 @@
 import {
+  backToEnglish,
+  leftAfterGerman,
+} from "../../../../../__tests__/coachLeftInEnglish";
+import {
   fireEvent,
   renderWithTheme,
 } from "../../../../../__tests__/test-utils";
@@ -88,5 +92,27 @@ describe("CoachPlanHeader (PER-247, T1)", () => {
         "Messages with your coach open here once your conversation is ready.",
       ),
     ).toBeTruthy();
+  });
+});
+
+describe("CoachPlanHeader in German (PER-246)", () => {
+  afterEach(backToEnglish);
+
+  it("says the whole sentence with and without the coach's name", () => {
+    const onOpen = jest.fn();
+    const named = show({ latest: LATEST, unread: true, onOpen });
+    expect(leftAfterGerman(named)).toEqual([]);
+    expect(named.getByText("Coaching mit Ellie")).toBeTruthy();
+    expect(named.getByLabelText(/Yesterday, ungelesen: Great/)).toBeTruthy();
+    named.unmount();
+    backToEnglish();
+    const unnamed = show(
+      { latest: null, unread: false, onOpen },
+      { ...ELLIE, firstName: "" },
+    );
+    expect(unnamed.getByLabelText("Message your coach")).toBeTruthy();
+    expect(leftAfterGerman(unnamed)).toEqual([]);
+    expect(unnamed.getByText("Dein Coach")).toBeTruthy();
+    expect(unnamed.getByLabelText("Nachricht an deinen Coach")).toBeTruthy();
   });
 });
