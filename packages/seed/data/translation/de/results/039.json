@@ -1,0 +1,399 @@
+{
+  "batch": "039",
+  "notes": [
+    {
+      "en": "Low Row / High-Cable Row",
+      "note": "\"Tiefes Rudern\" for the low row; \"Rudern stehend am hohen Kabelzug\" for the high-cable row."
+    },
+    {
+      "en": "Pendlay / Seal / Shotgun Row",
+      "note": "\"Pendlay-Rudern\", \"Seal-Rudern\", \"Shotgun-Rudern\", built like \"Yates-Rudern\" and \"T-Bar-Rudern\"."
+    },
+    {
+      "en": "Renegade Row",
+      "note": "Kept in English and masculine (\"der Renegade Row\", \"zum Renegade Row\")."
+    },
+    {
+      "en": "Chest Supported Row",
+      "note": "\"Brustgestütztes Rudern\"."
+    },
+    {
+      "en": "Seated rows",
+      "note": "Four near-identical names told apart by word order: \"Maschinenrudern sitzend\" (Seated Machine Row), \"Rudern sitzend an der Maschine\" (Machine Seated Row), \"Rudern sitzend am Kabelzug\" (Cable Seated Row), \"Kabelrudern sitzend\" (Seated Cable Rows, 040)."
+    },
+    {
+      "en": "Heavy Band Bent-Over Row",
+      "note": "\"mit starkem Band\" (gyms grade bands by strength, not weight)."
+    },
+    {
+      "en": "MetaBurn Bent-Over Renegade Row",
+      "note": "English is inconsistent: it is a standing bent-over row, not a renegade row in a plank. Translated as it is."
+    },
+    {
+      "en": "Holman Renegade Row / Holman Elbow Plank to Renegade Row",
+      "note": "English is loose: the first says hands under shoulders but holds one dumbbell; the second rows from the forearms. Translated as it is."
+    }
+  ],
+  "rows": [
+    {
+      "key": "Single-Arm Landmine Row",
+      "name": "Landmine-Rudern einarmig",
+      "description": "Eine Ruderübung, bei der ein Ende der Langhantel am Boden verankert ist. Du ziehst die Langhantel am Griff oder an der Hülse mit einem Arm nach dem anderen zum Oberkörper und trainierst so den mittleren Rücken.",
+      "instructions": "Stell dich schulterbreit hin, das Gesicht zur Verankerung der Landmine. Halte den Griff der Langhantel mit einer Hand, der Arm ist gestreckt und der Rumpf angespannt. Zieh den Griff zum Oberkörper, der Ellenbogen bleibt nah am Körper, und kehr dann langsam in die Ausgangsposition zurück. Rudere im Wechsel mit beiden Armen.",
+      "accessibility_modifications": null,
+      "source_hash": "7c6a6b45fbec84e95088a6c8493c38a48a26c5266eea59518259d470697d074a",
+      "second_pass": true
+    },
+    {
+      "key": "Single-Arm Band Low Row",
+      "name": "Tiefes Rudern einarmig mit Band",
+      "description": "Eine einarmige Ruderübung mit einem tief befestigten Widerstandsband. Der Schwerpunkt liegt auf dem Latissimus und dem mittleren Rücken, der Rumpf sorgt für Stabilität. Meist wird die Übung mit mittleren bis hohen Wiederholungszahlen gegen Ende eines Rücken- oder Oberkörpertrainings ausgeführt.",
+      "instructions": "Befestige das Widerstandsband tief und halte ein Ende in der Hand. Stell dich schulterbreit hin und spann für mehr Stabilität den Rumpf an. Zieh das Band an deine Seite, der Ellenbogen bleibt nah am Körper, bis die Hand die Hüfte erreicht. Kehr kontrolliert in die Ausgangsposition zurück, ohne ruckartig am Band zu ziehen.",
+      "accessibility_modifications": null,
+      "source_hash": "8013394ffbbaa25417c8dc7f7834ed3f54691e002e640882aeff1b84e95156bf",
+      "second_pass": true
+    },
+    {
+      "key": "Machine Low Row",
+      "name": "Tiefes Rudern an der Maschine",
+      "description": "Tiefes Rudern an der Maschine ist eine Kraftübung für den mittleren Rücken. Du ziehst im Sitzen und trainierst dabei vor allem den Latissimus und die Muskeln im mittleren Rücken.",
+      "instructions": "Setz dich an die Maschine, die Füße stehen flach auf dem Boden und die Knie sind leicht gebeugt. Fass die Stange schulterbreit, der Rücken ist gerade und der Rumpf angespannt. Zieh die Stange zur Brust, zieh dabei die Schulterblätter zusammen und konzentrier dich auf die Muskeln im mittleren Rücken. Führ die Stange kontrolliert in die Ausgangsposition zurück.",
+      "accessibility_modifications": null,
+      "source_hash": "f75effe733d5bd3ab80eb4534c0ab93b862e74362d62320caf22c27aebcddffe",
+      "second_pass": true
+    },
+    {
+      "key": "Wide-Grip Machine Row",
+      "name": "Rudern an der Maschine mit weitem Griff",
+      "description": "Eine Ruderübung im Sitzen am Kabelzug oder an einer Maschine mit Hantelscheiben. Mit weitem Obergriff trainierst du den oberen Rücken und den Latissimus, während der Oberkörper stabil bleibt.",
+      "instructions": "Setz dich an die Maschine, die Füße stehen flach auf dem Boden. Fass die Stange im weiten Obergriff, die Hände sind weiter als schulterbreit auseinander. Zieh die Stange zur Brust, zieh dabei die Schulterblätter zusammen und halte den Oberkörper stabil. Führ die Stange kontrolliert in die Ausgangsposition zurück, ohne Schwung und ohne ruckartige Bewegungen.",
+      "accessibility_modifications": null,
+      "source_hash": "3208cc7819ba7908b5270f9085079b87844c1f69bf2b010c93c3e4b52e050941",
+      "second_pass": true
+    },
+    {
+      "key": "Seated Machine Row",
+      "name": "Maschinenrudern sitzend",
+      "description": "Setz dich an eine Rudermaschine, stütz die Brust am Polster ab oder stemm die Füße fest auf. Fass die Griffe im neutralen Griff oder im Obergriff und zieh sie zum Oberkörper, indem du die Ellenbogen nach hinten führst und die Schulterblätter zusammenziehst. Kontrollier das Gewicht, während du die Arme streckst und in die Ausgangsposition zurückkehrst. Die Brust bleibt dabei die ganze Zeit aufgerichtet und der Rumpf angespannt.",
+      "instructions": "Setz dich an die Rudermaschine, stütz die Brust am Polster ab oder stemm die Füße fest auf. Fass die Griffe im neutralen Griff oder im Obergriff. Zieh die Griffe zum Oberkörper, indem du die Ellenbogen nach hinten führst und die Schulterblätter zusammenziehst. Kontrollier das Gewicht, während du die Arme streckst und in die Ausgangsposition zurückkehrst.",
+      "accessibility_modifications": null,
+      "source_hash": "8a8cc6e633f33ffa23ce5299f5c6693a110275c6ac618fc5759f32e5c9f9299c",
+      "second_pass": true
+    },
+    {
+      "key": "Band Bent-Over Row",
+      "name": "Rudern vorgebeugt mit Band",
+      "description": "Vorgebeugtes Rudern mit Band ist eine Zugübung für den Rücken. Mit Widerstandsbändern kräftigst du den Latissimus, den mittleren und unteren Trapezmuskel und die hintere Schulter. Du beugst dich dafür aus der Hüfte vor und trainierst den oberen und mittleren Rücken. Der Bizeps arbeitet mit und der Rumpf sorgt für Stabilität. Die Übung eignet sich für Kraft, Muskelaufbau oder Kondition im Zirkeltraining.",
+      "instructions": "Stell dich schulterbreit auf die Mitte eines Widerstandsbands. Beug Hüfte und Knie leicht, halte den Rücken gerade und nimm die Enden des Bands in die Hände. Zieh das Band zur Brust, zieh dabei die Schulterblätter zusammen und halte die Ellenbogen nah am Körper. Kehr kontrolliert in die Ausgangsposition zurück, ohne ruckartig am Band zu ziehen.",
+      "accessibility_modifications": null,
+      "source_hash": "894c7d21d7d5e9f859119619cf6cae0e30cd39cc73290f27e5bf6b0c6b1acd01",
+      "second_pass": true
+    },
+    {
+      "key": "Heavy Band Bent-Over Row",
+      "name": "Rudern vorgebeugt mit starkem Band",
+      "description": "Vorgebeugtes Rudern mit starkem Band ist eine Kraftübung mit Widerstandsbändern für den oberen und mittleren Rücken. Du beugst dich aus der Hüfte vor und ziehst die Griffe oder Enden des Bands zum Oberkörper. Das baut Latissimus, Trapezmuskel und hintere Schulter auf. Der untere Rücken und der Bizeps stabilisieren und unterstützen die Bewegung.",
+      "instructions": "Stell dich schulterbreit auf die Mitte eines starken Widerstandsbands. Beug Hüfte und Knie leicht und halte den Rücken gerade. Halte die Griffe des Bands so, dass die Handflächen zum Körper zeigen, zieh sie zum Oberkörper und zieh dabei die Schulterblätter zusammen. Kehr kontrolliert in die Ausgangsposition zurück, ohne ruckartig am Band zu ziehen.",
+      "accessibility_modifications": null,
+      "source_hash": "de2c12d0229c9098bda6c407bc669ed0693fb4f3d44c0a91d9c19900962e507b",
+      "second_pass": true
+    },
+    {
+      "key": "Single-arm Barbell Bent-over Row",
+      "name": "Rudern vorgebeugt einarmig mit Langhantel",
+      "description": "Einarmiges vorgebeugtes Rudern mit der Langhantel ist eine einseitige Ruderübung für den mittleren Rücken und den Latissimus. Auch Bizeps und Griffkraft werden gefordert. Du beugst dich dafür aus der Hüfte vor, ein Ende der Langhantel ist verankert. Die Übung hilft dir, Kraft im Rücken, Stabilität und ein muskuläres Gleichgewicht zwischen beiden Seiten aufzubauen.",
+      "instructions": "Stell dich schulterbreit hin und halte ein Ende einer Langhantel mit einer Hand. Beug Hüfte und Knie, halte den Rücken gerade und lehn dich leicht nach vorn. Heb die Langhantel an deine Seite, bis der Ellenbogen 90 Grad gebeugt ist, und spann dabei die Rückenmuskeln an. Senk die Langhantel in die Ausgangsposition ab und wiederhole die Übung auf der anderen Seite.",
+      "accessibility_modifications": null,
+      "source_hash": "2fd11eadfc28a12ffbe8816f5d977f076d400de02e0a49a595fdb64c8db2cc91",
+      "second_pass": true
+    },
+    {
+      "key": "Barbell Rear Delt Bent-Over Row",
+      "name": "Rudern vorgebeugt mit Langhantel für die hintere Schulter",
+      "description": "Diese Variante des vorgebeugten Langhantelruderns ist eine Kraftübung für die hintere Schulter und den oberen Rücken. Du nimmst eine leichtere Langhantel als beim klassischen vorgebeugten Rudern, beugst dich mit flachem Rücken aus der Hüfte vor und ruderst die Stange nach außen und etwas vom Körper weg. So liegt der Schwerpunkt auf der hinteren Schulter und dem oberen Rücken. Meist wird die Übung im Rücken- oder Oberkörpertraining mit mittleren bis höheren Wiederholungszahlen ausgeführt, zum Beispiel 8–15 pro Satz.",
+      "instructions": "Beug dich mit flachem Rücken aus der Hüfte vor und halte eine leichtere Langhantel im Obergriff. Beug die Knie leicht und lehn dich nach vorn, der Rumpf bleibt angespannt. Rudere die Stange nach außen und etwas vom Körper weg und arbeite dabei gezielt mit der hinteren Schulter und dem oberen Rücken. Senk die Stange in die Ausgangsposition ab und kontrollier die Bewegung während der ganzen Übung.",
+      "accessibility_modifications": null,
+      "source_hash": "eda6f8e961e74a73ce0a87507038f4c9d5df78960ff7fe8242fd803465d25c18",
+      "second_pass": true
+    },
+    {
+      "key": "Dumbbell Bent-Over Row",
+      "name": "Kurzhantelrudern vorgebeugt",
+      "description": "Vorgebeugtes Kurzhantelrudern trainiert den oberen und mittleren Rücken. Du beugst dich aus der Hüfte vor und ziehst die Kurzhanteln zum Oberkörper. Der Schwerpunkt liegt auf Latissimus, Trapezmuskel und hinterer Schulter. Die Übung ist wirksam für den Aufbau von Kraft und Muskeln und passt ins klassische Krafttraining oder in Zirkel mit höheren Wiederholungszahlen.",
+      "instructions": "Halte die Kurzhanteln so, dass die Handflächen zum Körper zeigen. Beug Hüfte und Knie leicht und halte den Rücken gerade. Heb die Kurzhanteln seitlich am Körper an, bis die Ellenbogen 90 Grad gebeugt sind, und zieh dabei die Schulterblätter zusammen. Senk die Kurzhanteln in die Ausgangsposition ab und kontrollier dabei durchgehend die Bewegung.",
+      "accessibility_modifications": null,
+      "source_hash": "6e0455432a3a569de765ad4e3ef9c197a1819f8038412f3e1ebadb94c62de9b7",
+      "second_pass": true
+    },
+    {
+      "key": "Reverse-Grip Bent-Over Row",
+      "name": "Rudern vorgebeugt im Untergriff",
+      "description": "Vorgebeugtes Rudern im Untergriff ist eine Mehrgelenksübung mit der Langhantel, die Kraft und Masse im oberen und unteren Rücken aufbaut. Auch Latissimus und Bizeps arbeiten kräftig mit. Du hältst die Stange im Untergriff, beugst dich mit flachem Rücken aus der Hüfte vor und ziehst die Stange zu den unteren Rippen oder zur Taille. Der Schwerpunkt liegt auf dem Latissimus und den Muskeln im mittleren Rücken.",
+      "instructions": "Halte eine Langhantel schulterbreit im Untergriff. Beug dich mit flachem Rücken aus der Hüfte vor und beug die Knie leicht. Zieh die Stange zu den unteren Rippen oder zur Taille und spann dabei den Latissimus und den mittleren Rücken an. Senk die Stange in die Ausgangsposition ab und kontrollier dabei durchgehend die Bewegung.",
+      "accessibility_modifications": null,
+      "source_hash": "7813fa5150b7353fb0e93a69d1a0f5178b87845fac6165f0f91a82050c82da67",
+      "second_pass": true
+    },
+    {
+      "key": "Smith Machine Bent-Over Row",
+      "name": "Rudern vorgebeugt an der Multipresse",
+      "description": "Vorgebeugtes Rudern an der Multipresse ist eine Zugübung für den Oberkörper. Sie trainiert den Latissimus und den mittleren Rücken mit der geführten Stange der Multipresse. Du beugst den Oberkörper aus der Hüfte vor und ruderst die Stange im Obergriff zur unteren Brust oder zum Oberbauch, um einen dichteren und stärkeren Rücken aufzubauen. Meist wird die Übung im Oberkörper- oder Rückentraining mit mittleren bis hohen Wiederholungszahlen ausgeführt, zum Beispiel 8–12 pro Satz.",
+      "instructions": "Stell dich in die Multipresse, die Stange ist auf Hüfthöhe. Halte die Stange im Obergriff und beug dich mit geradem Rücken aus der Hüfte vor. Rudere die Stange zur unteren Brust oder zum Oberbauch und spann dabei den Latissimus und den mittleren Rücken an. Senk die Stange in die Ausgangsposition ab und kontrollier dabei durchgehend die Bewegung.",
+      "accessibility_modifications": null,
+      "source_hash": "f27b424f322af47920137caeae443bf43fcc110047e959a2ebd23e3d16696739",
+      "second_pass": true
+    },
+    {
+      "key": "Pendlay Row",
+      "name": "Pendlay-Rudern",
+      "description": "Pendlay-Rudern ist eine Variante des vorgebeugten Langhantelruderns, bei der jede Wiederholung aus dem völligen Stillstand am Boden beginnt. So fällt der Schwung weg, und der Schwerpunkt liegt auf explosiver Zugkraft und dem Aufbau des oberen Rückens.",
+      "instructions": "Stell dich schulterbreit über die Langhantel. Beug Hüfte und Knie und fass die Langhantel etwas weiter als schulterbreit. Heb die Langhantel mit geradem Rücken und angespanntem Rumpf zur Brust. Senk die Langhantel dann wieder auf den Boden und lass sie ganz zum Stillstand kommen, bevor du die Übung wiederholst. Beweg dich kontrolliert und explosiv und konzentrier dich darauf, mit dem oberen Rücken zu ziehen.",
+      "accessibility_modifications": null,
+      "source_hash": "bebdd7cc525399af817dc5ec6967ec0622d453c87efe06d1c5b9609b022d377c",
+      "second_pass": true
+    },
+    {
+      "key": "Holman Hovering Plank Row",
+      "name": "Holman Rudern im schwebenden Plank",
+      "description": "Du beginnst im hohen Plank mit den Händen auf Kurzhanteln. Rudere eine Kurzhantel zu den Rippen, die Hüfte bleibt dabei waagerecht und der Rumpf angespannt, und wechsle dann die Seite. Diese Variante betont die Rumpfstabilität, weil du die Hüfte möglichst wenig drehst und durchgehend einen stabilen schwebenden Plank hältst.",
+      "instructions": "Beginn im hohen Plank mit den Händen auf Kurzhanteln. Spann den Rumpf an und halte die Hüfte waagerecht. Rudere eine Kurzhantel zu den Rippen und wechsle dann die Seite. Halte dabei durchgehend einen kräftigen, stabilen Plank. Beweg dich kontrolliert und konzentrier dich auf die Rumpfstabilität.",
+      "accessibility_modifications": null,
+      "source_hash": "8121b0350e0ced16a059d3b3df374c5e9a75bf29c18d1e064e985ddcc5908b2b",
+      "second_pass": true
+    },
+    {
+      "key": "Plate Row",
+      "name": "Rudern mit Hantelscheibe",
+      "description": "Eine vorgebeugte Ruderübung mit einer Hantelscheibe oder einer Langhantel. Du ziehst das Gewicht mit flachem Rücken zum Oberkörper und trainierst so den mittleren Rücken.",
+      "instructions": "Halte eine Hantelscheibe oder eine Langhantel mit beiden Händen, beug dich aus der Hüfte vor und halte den Rücken flach. Die Knie bleiben leicht gebeugt und dein Gewicht ist gleichmäßig auf beide Füße verteilt. Zieh das Gewicht zum Oberkörper und spann dabei die Muskeln im mittleren Rücken an. Senk das Gewicht in die Ausgangsposition ab und kontrollier dabei durchgehend die Bewegung.",
+      "accessibility_modifications": null,
+      "source_hash": "e3d421ebdcf032da2addd2d08da59c9b36a55a2aac2f5446d4404d6e21a1aa0c",
+      "second_pass": true
+    },
+    {
+      "key": "HM Alternating Bent-Over Quick Row",
+      "name": "HM Schnelles Rudern vorgebeugt im Wechsel",
+      "description": "Schnelles vorgebeugtes Rudern mit Kurzhanteln, bei dem sich die Arme abwechseln. Beug dich mit flachem Rücken aus der Hüfte vor und halte in jeder Hand eine Kurzhantel. Zieh eine Kurzhantel schnell zur Hüfte, während der andere Arm gestreckt bleibt. Wechsle dann in einem kontrollierten Rhythmus die Seite, um die Muskeln im mittleren Rücken zu trainieren.",
+      "instructions": "Beug dich mit flachem Rücken aus der Hüfte vor und halte in jeder Hand eine Kurzhantel. Beug die Knie leicht und halte den Rumpf angespannt. Zieh eine Kurzhantel schnell zur Hüfte, während der andere Arm gestreckt bleibt, und wechsle dann kontrolliert die Seite. Der Rücken bleibt während der ganzen Übung flach und der Rumpf fest angespannt.",
+      "accessibility_modifications": null,
+      "source_hash": "e85f6aad6502c476563c335df32c8aa271d7d81cf2d6111f9d35372a05767c8b",
+      "second_pass": true
+    },
+    {
+      "key": "Dumbbell Fix Alternating Renegade Row",
+      "name": "Dumbbell Fix Renegade Row im Wechsel",
+      "description": "Geh in den hohen Plank, die Hände umfassen Kurzhanteln unter den Schultern und die Füße stehen für mehr Stabilität weit auseinander. Spann den Rumpf an und halte den Körper von Kopf bis Fuß in einer geraden Linie. Rudere eine Kurzhantel zu den Rippen, indem du den Ellenbogen nach hinten führst, und dreh dabei die Hüfte möglichst wenig. Senk die Kurzhantel dann kontrolliert ab und wiederhole das auf der anderen Seite. Wechsle bei jeder Wiederholung den Arm.",
+      "instructions": "Beginn im hohen Plank, die Hände umfassen Kurzhanteln und die Füße stehen für mehr Stabilität weit auseinander. Spann den Rumpf an und halte den Körper von Kopf bis Fuß gerade. Rudere eine Kurzhantel zu den Rippen, indem du den Ellenbogen nach hinten führst, und senk die Kurzhantel dann kontrolliert ab. Wechsle bei jeder Wiederholung den Arm und rudere erst mit dem einen, dann mit dem anderen.",
+      "accessibility_modifications": null,
+      "source_hash": "a76371f23100fc9cac63acb1ef11d490d5c3bf9f9a5746a0cffb14080af2a02b",
+      "second_pass": true
+    },
+    {
+      "key": "Kettlebell Alternating Renegade Row",
+      "name": "Renegade Row mit Kettlebells im Wechsel",
+      "description": "Der Renegade Row mit Kettlebells im Wechsel ist eine Mehrgelenksübung für die Kraft. Er verbindet den Plank mit abwechselndem Kettlebell-Rudern und trainiert so Rücken und Rumpf gleichzeitig. Die Übung fordert Rumpfstabilität, Schulterkontrolle und die Kraft, einer Drehung standzuhalten. Außerdem baut sie Muskeln im oberen Rücken und in den Armen auf.",
+      "instructions": "Beginn im Plank, die Hände umfassen Kettlebells und die Füße stehen schulterbreit auseinander. Spann den Rumpf an und halte eine gerade Linie von Kopf bis Fuß. Heb eine Kettlebell vom Boden ab und rudere sie an deine Seite, der Ellenbogen bleibt nah am Körper. Senk die Kettlebell dann wieder ab. Wechsle bei jeder Wiederholung den Arm und halte den Oberkörper während der ganzen Übung stabil und kontrolliert.",
+      "accessibility_modifications": null,
+      "source_hash": "1ddfd1b4e408af8beb92ddff54f59f6f945cbe7d616b28a31ff2387606244fa2",
+      "second_pass": true
+    },
+    {
+      "key": "Dumbbell Renegade Row",
+      "name": "Renegade Row mit Kurzhanteln",
+      "description": "Der Renegade Row mit Kurzhanteln verbindet Kurzhantelrudern mit dem hohen Plank. Er trainiert den Latissimus und den oberen Rücken und fordert den Rumpf stark, weil er den Körper stabil halten muss. Die Übung wird oft in zeitsparenden Trainingseinheiten für Kraft und Muskelaufbau und im Zirkeltraining genutzt.",
+      "instructions": "Beginn im hohen Plank, die Hände umfassen Kurzhanteln. Spann den Rumpf an und halte eine gerade Linie von Kopf bis Fuß. Heb eine Kurzhantel vom Boden ab und rudere sie an deine Seite, der Ellenbogen bleibt nah am Körper. Senk die Kurzhantel in die Ausgangsposition ab und wiederhole die Übung mit dem anderen Arm.",
+      "accessibility_modifications": null,
+      "source_hash": "d232e7b58601d616b3467ff959829844d033e5d64812dd86694b0849cef8799b",
+      "second_pass": true
+    },
+    {
+      "key": "Holman Renegade Row",
+      "name": "Holman Renegade Row",
+      "description": "Eine Rudervariante mit Kurzhanteln im hohen Plank, die den Rumpf stark fordert. Du ruderst einarmig im Wechsel, der Oberkörper bleibt stabil und angespannt. Das trainiert den Latissimus und den oberen Rücken.",
+      "instructions": "Beginn im hohen Plank, die Hände sind unter den Schultern und die Zehen auf dem Boden. Halte eine Kurzhantel mit gestrecktem Arm in einer Hand, der Oberkörper bleibt stabil und der Rumpf angespannt. Heb die Kurzhantel seitlich am Körper an, bis der Ellenbogen 90 Grad gebeugt ist. Senk die Kurzhantel dann wieder ab und wiederhole das mit dem anderen Arm. Wechsle weiter die Arme und halte den Oberkörper während der ganzen Übung angespannt.",
+      "accessibility_modifications": null,
+      "source_hash": "d035ce1dec868ab9638585c5bf6bbc1a2d482eb0b31d38fb50319e1f6a490b7a",
+      "second_pass": true
+    },
+    {
+      "key": "MetaBurn Bent-Over Renegade Row",
+      "name": "MetaBurn Renegade Row vorgebeugt",
+      "description": "Eine Variante des vorgebeugten Kurzhantelruderns in Schrittstellung oder mit aus der Hüfte vorgebeugtem Oberkörper. Der Schwerpunkt liegt auf dem mittleren Rücken. Gleichzeitig fordert die Übung die Rumpfstabilität und die Kraft, einer Drehung standzuhalten.",
+      "instructions": "Stell dich in Schrittstellung hin, ein Fuß ist vorn. Halte in jeder Hand eine Kurzhantel und beug dich mit geradem Rücken und angespanntem Rumpf aus der Hüfte vor. Senk den Oberkörper leicht ab und heb die Kurzhanteln seitlich am Körper an, bis die Ellenbogen 90 Grad gebeugt sind. Spann dabei die Muskeln im mittleren Rücken an. Führ die Kurzhanteln in die Ausgangsposition zurück und kontrollier dabei durchgehend die Bewegung.",
+      "accessibility_modifications": null,
+      "source_hash": "f522a15110c2c89f878585ddfb98b3902c56008d1e38c07089231db05ad15233",
+      "second_pass": true
+    },
+    {
+      "key": "Holman Dirty Dog to Renegade Row",
+      "name": "Holman Dirty Dog zum Renegade Row",
+      "description": "Du beginnst im hohen Plank, die Hände auf dem Boden und die Füße hüftbreit auseinander. Heb ein Bein in einer „Dirty Dog“-Bewegung zur Seite, die Hüfte bleibt dabei waagerecht. Führ das Bein zurück und rudere dann einarmig, indem du die gegenüberliegende Hand zu den Rippen ziehst. Wechsle bei jeder Wiederholung die Seite, um Rumpfstabilität, Schulterkraft und die Rückenmuskeln zu fordern.",
+      "instructions": "Beginn im hohen Plank, die Hände auf dem Boden und die Füße hüftbreit auseinander. Heb ein Bein zur Seite, die Hüfte bleibt waagerecht, und führ es dann in die Ausgangsposition zurück. Rudere sofort einarmig mit der gegenüberliegenden Hand und zieh sie zu den Rippen. Wechsle bei jeder Wiederholung Bein und Arm.",
+      "accessibility_modifications": null,
+      "source_hash": "5a991b76c9ffb1960d35c689a6c363abfd2630d6df778f5e3be1fe0e7b1b58f0",
+      "second_pass": true
+    },
+    {
+      "key": "Holman Straight Plank Pike to Renegade Row",
+      "name": "Holman Pike im hohen Plank zum Renegade Row",
+      "description": "Du beginnst im hohen Plank mit gestreckten Armen. Schieb die Hüfte in den Pike nach oben, um den Rumpf anzuspannen, und geh dann zurück in den Plank. Mach einen Renegade Row, indem du einen Arm zu den Rippen ziehst, der Oberkörper bleibt dabei stabil. Wechsle die Seiten und halte den Körper durchgehend in einer geraden Linie und den Rumpf angespannt.",
+      "instructions": "Beginn im hohen Plank mit gestreckten Armen, der Körper bildet eine gerade Linie. Schieb die Hüfte in den Pike nach oben, spann dabei den Rumpf an und geh dann zurück in den Plank. Mach einen Renegade Row, indem du einen Arm zu den Rippen ziehst, der Oberkörper bleibt stabil, und wechsle die Seiten. Halte während der ganzen Übung den Rumpf angespannt und den Körper gerade.",
+      "accessibility_modifications": null,
+      "source_hash": "318213b9c909cf2a8a926d5335381b73a786c6b8da3ac9c6f815073a1418bce1",
+      "second_pass": true
+    },
+    {
+      "key": "Holman Elbow Plank to Renegade Row",
+      "name": "Holman Unterarmstütz zum Renegade Row",
+      "description": "Du ruderst im Unterarmstütz mit einem Arm nach dem anderen, der Rumpf bleibt stabil und die Wirbelsäule neutral. Halte die Hüfte parallel zum Boden, spann die Bauchmuskeln an und dreh den Oberkörper nicht mit, während du den Ellenbogen zu den Rippen ziehst.",
+      "instructions": "Beginn im Unterarmstütz, die Hüfte ist parallel zum Boden. Spann die Bauchmuskeln an und halte die Wirbelsäule neutral. Rudere mit einem Arm nach dem anderen und zieh dabei den Ellenbogen zu den Rippen, der Rumpf bleibt stabil und der Oberkörper ruhig. Dreh beim Rudern weder die Hüfte noch den Oberkörper mit.",
+      "accessibility_modifications": null,
+      "source_hash": "f833f0f6a82a027c58c608131b2d48f38c0fbd16a75775b8cb17743f2edfdb85",
+      "second_pass": true
+    },
+    {
+      "key": "Holman Roll-Back to Squat Thrust to Renegade Row",
+      "name": "Holman Roll-Back zum Squat Thrust und Renegade Row",
+      "description": "Eine Ganzkörper-Kraftübung aus mehreren Teilen: Roll-Back, explosiver Squat Thrust und Renegade Row. Sie baut Schnellkraft, Rumpfstabilität und Kraft im Oberkörper auf.",
+      "instructions": "Beginn im Plank mit den Händen auf Kurzhanteln. Roll zurück in die Kniebeuge und stoß dich dann explosiv nach vorn in den Plank. Mach sofort einen Renegade Row, indem du eine Kurzhantel an deine Seite hebst, der Rumpf bleibt stabil. Rudere im Wechsel mit beiden Armen und wiederhole den Ablauf für die gewünschte Anzahl an Wiederholungen.",
+      "accessibility_modifications": null,
+      "source_hash": "0df3f2d5adcc751f7765f7ae72ef7b1b73d759239fd9b62545ceb32ce11a1cae",
+      "second_pass": true
+    },
+    {
+      "key": "Standing Low Cable Rope Row",
+      "name": "Rudern stehend am unteren Kabelzug mit Seil",
+      "description": "Stell dich mit dem Gesicht zum unteren Kabelzug, an dem ein Seil befestigt ist. Beug dich leicht aus der Hüfte vor und zieh das Seil zu den unteren Rippen, die Ellenbogen bleiben nah am Körper und der Rücken flach. Zieh am Ende der Bewegung die Schulterblätter zusammen und streck dann langsam die Arme, um in die Ausgangsposition zurückzukehren.",
+      "instructions": "Stell dich mit dem Gesicht zum unteren Kabelzug, an dem ein Seil befestigt ist. Beug dich leicht aus der Hüfte vor und halte den Rücken flach. Zieh das Seil zu den unteren Rippen, die Ellenbogen bleiben nah am Körper, und zieh die Schulterblätter zusammen. Streck langsam die Arme, um in die Ausgangsposition zurückzukehren.",
+      "accessibility_modifications": null,
+      "source_hash": "f73b89f9de50046149473399558a3786377f139359db1862013f58e8135d24f7",
+      "second_pass": true
+    },
+    {
+      "key": "Barbell Seal Row",
+      "name": "Seal-Rudern mit Langhantel",
+      "description": "Seal-Rudern mit der Langhantel ist eine horizontale Ruderübung in Bauchlage auf einer erhöhten Bank. Du ziehst die Langhantel aus dem freien Hang nach oben zur unteren Brust. Der Schwerpunkt liegt auf dem mittleren Rücken und dem Latissimus. Der untere Rücken arbeitet kaum mit, weil der Oberkörper ganz aufliegt. Meist dient die Übung als Zusatzübung für Kraft und Muskelaufbau im Rücken. Häufig wird die Übung mit mittleren bis hohen Wiederholungszahlen ausgeführt (8–12+).",
+      "instructions": "Leg dich mit dem Bauch auf eine erhöhte Bank, der Oberkörper liegt ganz auf. Fass eine Langhantel im Obergriff und lass sie an gestreckten Armen gerade nach unten hängen. Zieh die Langhantel nach oben zur unteren Brust und spann dabei den mittleren Rücken und den Latissimus an. Senk die Langhantel kontrolliert in die Ausgangsposition ab.",
+      "accessibility_modifications": null,
+      "source_hash": "155db782c4125eb33b80aede69e305ab0c517d13e8e933c5938fa801e18c3eaf",
+      "second_pass": true
+    },
+    {
+      "key": "Dumbbell Seal Row",
+      "name": "Seal-Rudern mit Kurzhanteln",
+      "description": "Seal-Rudern mit Kurzhanteln ist eine Ruderübung mit abgestützter Brust auf einer erhöhten oder schräg gestellten Bank. Sie trainiert den mittleren Rücken, besonders den Latissimus und die Rhomboiden, während der untere Rücken kaum mitarbeitet. Du liegst mit dem Bauch auf der Bank, ruderst die Kurzhanteln aus dem freien Hang zum Oberkörper und konzentrierst dich darauf, die Schulterblätter zusammenzuziehen. Häufig dient die Übung als Zusatzübung für Kraft und Muskelaufbau im Rücken, meist mit mittleren bis hohen Wiederholungszahlen.",
+      "instructions": "Leg dich mit dem Bauch auf eine erhöhte Bank, die Brust ist abgestützt. Halte die Kurzhanteln mit gestreckten Armen, die Handflächen zeigen zueinander. Heb die Kurzhanteln zum Oberkörper und zieh dabei die Schulterblätter zusammen. Senk die Kurzhanteln in die Ausgangsposition ab und kontrollier dabei durchgehend die Bewegung.",
+      "accessibility_modifications": null,
+      "source_hash": "195f04eb18a8561ec0a9641c43520755c8299b7c623e572751aaee3c6b43c5f7",
+      "second_pass": true
+    },
+    {
+      "key": "Band Seated Row",
+      "name": "Rudern sitzend mit Band",
+      "description": "Rudern im Sitzen mit Band ist eine Alternative zum Kabelrudern. Die Übung trainiert den oberen Rücken, darunter Latissimus, Trapezmuskel und hintere Schulter. Der Bizeps arbeitet unterstützend mit. Du sitzt dabei und das Widerstandsband ist vor dir befestigt. Stärkere Bänder eignen sich für Kraft und Muskelaufbau, leichtere für höhere Wiederholungszahlen, Kondition oder Zusatzübungen.",
+      "instructions": "Setz dich auf den Boden, die Beine sind gerade nach vorn gestreckt. Befestige das Widerstandsband an einem stabilen Punkt vor dir und halte in jeder Hand ein Ende. Zieh das Band zur Brust, halte dabei den Rücken gerade und zieh die Schulterblätter zusammen. Kehr kontrolliert in die Ausgangsposition zurück, ohne ruckartig am Band zu ziehen.",
+      "accessibility_modifications": null,
+      "source_hash": "4da1c0882e0c19b3fada59a521e4bac28694febf7b907230ed5736eb84579685",
+      "second_pass": true
+    },
+    {
+      "key": "Cable Seated Row",
+      "name": "Rudern sitzend am Kabelzug",
+      "description": "Rudern im Sitzen am Kabelzug ist eine Kraftübung für den oberen Rücken. Du ziehst den Griff zum Oberkörper und trainierst so den Latissimus, den Trapezmuskel und weitere Muskeln im oberen Rücken. Bizeps und hintere Schulter arbeiten unterstützend mit. Häufig wird die Übung in Programmen zum Muskelaufbau oder als Zusatzübung im Krafttraining eingesetzt.",
+      "instructions": "Setz dich an den Kabelzug, die Füße stehen auf dem Boden. Halte den Griff mit beiden Händen, die Knie bleiben leicht gebeugt und der Rücken gerade. Zieh den Griff zur Brust, zieh dabei die Schulterblätter zusammen und halte die Ellenbogen nah am Körper. Führ den Griff kontrolliert in die Ausgangsposition zurück.",
+      "accessibility_modifications": null,
+      "source_hash": "c0469b75566c9bb71582bec2884d8578f441ecd016465398a7d2f585f02cefe4",
+      "second_pass": true
+    },
+    {
+      "key": "Single-arm Cable Seated Row",
+      "name": "Rudern sitzend einarmig am Kabelzug",
+      "description": "Einarmiges Rudern im Sitzen am Kabelzug ist eine einseitige Zugübung für den oberen und mittleren Rücken. Du ruderst den Kabelgriff im Sitzen zum Oberkörper. Der Schwerpunkt liegt auf Latissimus, Trapezmuskel und hinterer Schulter, der Bizeps unterstützt die Bewegung. Damit ist die Übung wirksam, um Kraft im Rücken aufzubauen, Ungleichgewichte zu korrigieren und die Haltung zu verbessern.",
+      "instructions": "Setz dich an den Kabelzug, die Füße stehen auf dem Boden und eine Hand hält den Kabelgriff. Halte den Rücken gerade, zieh den Griff an deine Seite und zieh dabei das Schulterblatt zur Wirbelsäule. Kehr kontrolliert in die Ausgangsposition zurück, ohne ruckartige Bewegungen. Wiederhole die Übung mit dem anderen Arm, damit beide Seiten im Gleichgewicht und symmetrisch bleiben.",
+      "accessibility_modifications": null,
+      "source_hash": "a91cb44a5f9e613d8eef7a71d2867cae9d475e7a4f803f20098e2b9e779790e6",
+      "second_pass": true
+    },
+    {
+      "key": "Machine Seated Row",
+      "name": "Rudern sitzend an der Maschine",
+      "description": "Rudern im Sitzen an der Maschine ist eine Zugübung für den Rücken an der Rudermaschine. Du sitzt aufrecht mit dem Blick nach vorn und ziehst die Griffe zum Oberkörper. Das trainiert den Latissimus, die Rhomboiden und den mittleren und unteren Trapezmuskel. Die Brust ist dabei abgestützt und der Oberkörper bleibt stabil. Meist wird die Übung im Oberkörper- oder Rückentraining mit mittleren bis hohen Wiederholungszahlen ausgeführt (8–12+ pro Satz).",
+      "instructions": "Setz dich an die Maschine und stell die Füße auf die Plattform. Zieh die Griffe zur unteren Brust und zieh dabei die Schulterblätter zusammen. Kehr kontrolliert in die Ausgangsposition zurück.",
+      "accessibility_modifications": null,
+      "source_hash": "099b1aae128f1b62a384e16ac7946e4611d053f18eff1170923f0fdde553ce24",
+      "second_pass": true
+    },
+    {
+      "key": "Shotgun Row",
+      "name": "Shotgun-Rudern am Kabelzug",
+      "description": "Shotgun-Rudern ist einarmiges Rudern am Kabelzug in Schrittstellung. Der Schwerpunkt liegt auf dem mittleren Rücken und dem Latissimus, der Rumpf sorgt für Stabilität. Meist wird die Übung mit mittleren bis hohen Wiederholungszahlen (8–15) im späteren Teil eines Rücken- oder Oberkörpertrainings ausgeführt.",
+      "instructions": "Stell dich in Schrittstellung hin, ein Fuß ist vorn. Halte einen Kabelgriff mit dem Arm, der dem vorderen Bein gegenüberliegt, der Ellenbogen bleibt nah am Körper. Zieh den Griff an deine Seite, spann dabei den mittleren Rücken und den Latissimus an und kehr dann kontrolliert in die Ausgangsposition zurück. Halte den Rumpf während der ganzen Übung angespannt, damit du stabil bleibst.",
+      "accessibility_modifications": null,
+      "source_hash": "4eb8c1feb2320ca8081b5b46a7450a9f414cb2b257261875c3fff8d5e36bdd4d",
+      "second_pass": true
+    },
+    {
+      "key": "Sled Row",
+      "name": "Schlittenrudern",
+      "description": "Stell dich mit dem Gesicht zu einem beladenen Schlitten und halte die Gurte oder Griffe in den Händen. Beug dich leicht aus der Hüfte vor und spann den Rumpf an. Geh rückwärts und zieh den Schlitten mit kräftigen Ruderbewegungen zu dir. Zieh dabei bei jedem Schritt die Schulterblätter zusammen.",
+      "instructions": "Stell dich mit dem Gesicht zum beladenen Schlitten und halte die Gurte oder Griffe in den Händen. Beug dich leicht aus der Hüfte vor und spann für mehr Stabilität den Rumpf an. Geh rückwärts und zieh den Schlitten mit kräftigen Ruderbewegungen zu dir, dabei ziehst du bei jedem Schritt die Schulterblätter zusammen. Beweg dich kontrolliert und konzentrier dich darauf, den Schlitten mit den Rücken- und Beinmuskeln zu ziehen.",
+      "accessibility_modifications": null,
+      "source_hash": "93bbea357c8bd6ce74279f81d20f54af9333c6c3312133714f26da2a00bec978",
+      "second_pass": true
+    },
+    {
+      "key": "Standing Alternating Band Speed Row",
+      "name": "Schnelles Rudern stehend mit Band im Wechsel",
+      "description": "Schnelles Rudern im Stehen mit Band ist eine explosive Rückenübung mit Widerstandsbändern. Du stehst mit dem Gesicht zum Befestigungspunkt und ruderst in schnellem Wechsel mit einem Arm nach dem anderen. Konzentrier dich darauf, die Ellenbogen nach hinten zu ziehen und die Schulterblätter zusammenzuziehen. Meist wird die Übung für Schnellkraft oder Schnelligkeit genutzt oder mit vielen Wiederholungen als Burnout für den oberen und mittleren Rücken.",
+      "instructions": "Stell dich schulterbreit mit dem Gesicht zum Befestigungspunkt. Halte in jeder Hand ein Widerstandsband, das Band ist auf Brusthöhe. Zieh einen Arm nach hinten, der Ellenbogen bleibt nah am Körper, und wechsle dann schnell zum anderen Arm. Konzentrier dich auf schnelle Wiederholungen und zieh die Schulterblätter zusammen. Halte während der ganzen Übung den Rumpf angespannt und die Bewegung kontrolliert.",
+      "accessibility_modifications": null,
+      "source_hash": "f3dd25a6407faeb3a0c9da00276baaa52ed2ed01c7815a1353636947bce1e62d",
+      "second_pass": true
+    },
+    {
+      "key": "High-Cable Standing Row",
+      "name": "Rudern stehend am hohen Kabelzug",
+      "description": "Rudern im Stehen am hohen Kabelzug ist eine Zugübung für den Latissimus und den oberen Rücken. Weil der Zug von oben kommt, arbeiten der Latissimus, der Bereich der Rhomboiden und die hintere Schulter stärker mit. Gleichzeitig wird die Rumpfstabilität gefordert.",
+      "instructions": "Stell dich schulterbreit mit dem Gesicht zum Kabelzug. Fass den Griff mit den Handflächen nach unten, die Arme sind gestreckt. Zieh den Griff nach unten zur Brust, spann dabei den Latissimus und den oberen Rücken an und halte den Rumpf angespannt. Kehr kontrolliert in die Ausgangsposition zurück, ohne Schwung zu holen.",
+      "accessibility_modifications": null,
+      "source_hash": "d3bde01d5db782f088c26905fb865621ede355cd847bd5da15e95d68d47138ab",
+      "second_pass": true
+    },
+    {
+      "key": "Chest Supported Row",
+      "name": "Brustgestütztes Rudern mit Kurzhantel",
+      "description": "Eine Ruderübung in Bauchlage auf der Schrägbank, bei der du immer nur mit einer Kurzhantel arbeitest. Sie trainiert den mittleren Rücken, während der untere Rücken kaum mitarbeitet.",
+      "instructions": "Leg dich mit dem Bauch auf eine Schrägbank, die Brust ist abgestützt. Halte eine Kurzhantel in einer Hand, der Arm ist gestreckt und die Handfläche zeigt zum Körper. Heb die Kurzhantel an deine Seite, bis der Ellenbogen 90 Grad gebeugt ist, und spann dabei die Muskeln im mittleren Rücken an. Senk die Kurzhantel in die Ausgangsposition ab und wiederhole die Übung mit dem anderen Arm.",
+      "accessibility_modifications": null,
+      "source_hash": "86571b5c3301e1392a0fc622f63282073d24d72eb288f39c9f951068fc42033d",
+      "second_pass": true
+    },
+    {
+      "key": "Suspended Row",
+      "name": "Rudern am Schlingentrainer",
+      "description": "Rudern am Schlingentrainer ist eine Zugübung mit dem eigenen Körpergewicht. Dein Körper ist dabei schräg unter einem Schlingentrainer oder einer ähnlichen Vorrichtung. Die Übung trainiert den mittleren und oberen Rücken und den Bizeps. Sie eignet sich für den Muskelaufbau oder mit höheren Wiederholungszahlen für die Kondition, außerdem als dynamisches Aufwärmen vor Zug- oder Drückübungen für den Oberkörper.",
+      "instructions": "Häng dich an einen Schlingentrainer, die Hände sind schulterbreit auseinander. Lehn dich zurück, die Füße stehen fest auf dem Boden und der Körper bleibt gerade. Zieh dich hoch, indem du die Schulterblätter zusammenziehst und die Ellenbogen beugst, bis die Brust an den Griffen ist. Senk dich langsam in die Ausgangsposition ab und kontrollier dabei durchgehend die Bewegung.",
+      "accessibility_modifications": null,
+      "source_hash": "bd8546fad416666625d7480f2fa2a94332bff28869aac106732fbc145db46343",
+      "second_pass": true
+    },
+    {
+      "key": "Single-Arm Dumbbell Swing Row",
+      "name": "Schwungrudern einarmig mit Kurzhantel",
+      "description": "Du stehst aus der Hüfte vorgebeugt und schwingst eine Kurzhantel leicht zwischen den Beinen durch. Dann ziehst du die Kurzhantel mit einer Ruderbewegung zurück zur Hüfte. Konzentrier dich darauf, die Rückenmuskeln anzuspannen. Der Rumpf bleibt angespannt und die Wirbelsäule neutral.",
+      "instructions": "Stell dich schulterbreit hin und halte eine Kurzhantel in einer Hand. Beug dich aus der Hüfte vor und schwing die Kurzhantel dabei leicht zwischen den Beinen durch. Zieh die Kurzhantel schnell zurück zur Hüfte und spann die Rückenmuskeln an, der Rumpf bleibt angespannt und die Wirbelsäule neutral. Wiederhole die Übung auf der anderen Seite mit dem anderen Arm.",
+      "accessibility_modifications": null,
+      "source_hash": "ef3729d05b37d4902103a773d5a4a8d9bc0e93a4504abb053bc9e5205c5c694f",
+      "second_pass": true
+    },
+    {
+      "key": "Holman Weighted Burpee to Row",
+      "name": "Holman Burpee mit Gewicht zum Rudern",
+      "description": "Eine Mehrgelenksübung für den ganzen Körper, die einen Burpee mit vorgebeugtem Rudern mit Gewichten verbindet. Du stehst und hältst die Gewichte seitlich am Körper. Beug dich aus der Hüfte vor, setz die Gewichte auf den Boden und spring oder steig mit den Füßen zurück in den hohen Plank. Der Rumpf bleibt angespannt und der Körper in einer geraden Linie. Rudere im Plank, indem du die Gewichte zu den Rippen ziehst. Die Ellenbogen bleiben nah am Körper und der Oberkörper dreht sich nicht mit. Setz die Gewichte wieder auf den Boden, spring oder steig mit den Füßen zurück zu den Händen, steh auf, bis du wieder in der Ausgangsposition bist, und wiederhole die Übung.",
+      "instructions": "Stell dich hin, die Gewichte sind seitlich am Körper. Beug dich aus der Hüfte vor, setz die Gewichte auf den Boden und spring oder steig dann zurück in den hohen Plank. Rudere im Plank, indem du die Gewichte zu den Rippen ziehst, die Ellenbogen bleiben nah am Körper. Setz die Gewichte wieder auf den Boden, spring oder steig dann nach vorn, steh auf, bis du wieder in der Ausgangsposition bist, und wiederhole die Übung.",
+      "accessibility_modifications": null,
+      "source_hash": "97c5036b3a5b920510153c6da277b0c0945ef755fe56833d2a50feea1148c739",
+      "second_pass": true
+    }
+  ]
+}
