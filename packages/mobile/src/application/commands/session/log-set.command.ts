@@ -9,6 +9,7 @@
  *       specs/milestones/M3-active-session/EXECUTION_PLAN.md § 2 Commit 3
  */
 
+import { t } from "@persistence/i18n";
 import {
   addSetToExercise,
   type IdFactory,
@@ -48,7 +49,7 @@ export function logSetCommand(
     return fail({
       kind: "session_not_found",
       code: "SESSION_NOT_FOUND",
-      message: "No active session — cannot log a set.",
+      message: t("train:sessionErrors.logSet"),
     });
   }
 

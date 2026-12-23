@@ -1,7 +1,9 @@
 import React from "react";
+import { t as translate } from "@persistence/i18n";
 import { StyleSheet, Text, TouchableOpacity, View } from "react-native";
 import { Avatar } from "@/ui/components/foundation";
 import { color } from "@/ui/theme/tokens";
+import { useT } from "@/ui/hooks/useT";
 
 /**
  * Greeting + tier row. Ported verbatim from
@@ -30,7 +32,6 @@ interface GreetingSectionProps {
 }
 
 const tierDisplayNameMap: Record<string, string> = {
-  free: "Free",
   premium: "Premium",
   premium_plus: "Premium+",
   // Spec-29 Phase 2 coach ladder (2026-08-05).
@@ -42,9 +43,9 @@ const tierDisplayNameMap: Record<string, string> = {
 
 function getTimeBasedGreeting(): string {
   const hour = new Date().getHours();
-  if (hour < 12) return "Good morning";
-  if (hour < 17) return "Good afternoon";
-  return "Good evening";
+  if (hour < 12) return translate("train:home.greeting.morning");
+  if (hour < 17) return translate("train:home.greeting.afternoon");
+  return translate("train:home.greeting.evening");
 }
 
 export function GreetingSection({
@@ -56,9 +57,11 @@ export function GreetingSection({
   avatarInitials = "–",
   onAvatarPress,
 }: GreetingSectionProps) {
+  const t = useT();
   const greeting = getTimeBasedGreeting();
   const tierDisplayName =
-    (subscriptionTier && tierDisplayNameMap[subscriptionTier]) || "Free";
+    (subscriptionTier && tierDisplayNameMap[subscriptionTier]) ||
+    t("train:home.greeting.free");
 
   return (
     <View style={styles.container} testID="greeting-section">
@@ -68,7 +71,9 @@ export function GreetingSection({
           <Text style={styles.userName}>{userName}</Text>
           <View style={styles.tierContainer}>
             <Text style={styles.tierText}>
-              {isFreeTier ? "Free Tier" : `${tierDisplayName}`}
+              {isFreeTier
+                ? t("train:home.greeting.freeTier")
+                : `${tierDisplayName}`}
             </Text>
             {isFreeTier
               ? onUpgradePress && (
@@ -77,7 +82,9 @@ export function GreetingSection({
                     style={styles.upgradeLink}
                     testID="subscription-upgrade"
                   >
-                    <Text style={styles.upgradeText}>Upgrade</Text>
+                    <Text style={styles.upgradeText}>
+                      {t("train:home.greeting.upgrade")}
+                    </Text>
                   </TouchableOpacity>
                 )
               : onManageSubscription && (
@@ -86,7 +93,9 @@ export function GreetingSection({
                     style={styles.upgradeLink}
                     testID="subscription-manage"
                   >
-                    <Text style={styles.upgradeText}>Manage</Text>
+                    <Text style={styles.upgradeText}>
+                      {t("train:home.greeting.manage")}
+                    </Text>
                   </TouchableOpacity>
                 )}
           </View>
@@ -96,7 +105,7 @@ export function GreetingSection({
             initials={avatarInitials}
             tone="primary"
             onPress={onAvatarPress}
-            accessibilityLabel="Open profile menu"
+            accessibilityLabel={t("train:home.greeting.profileMenu")}
             testID="home-profile-avatar"
           />
         ) : null}

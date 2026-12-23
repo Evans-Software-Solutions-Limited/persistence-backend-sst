@@ -6,6 +6,7 @@ import { Pill } from "../foundation/Pill";
 import { NEUTRAL_HEX } from "../foundation/tones";
 import { IconPlay, IconTimer } from "../icons";
 import { Skeleton } from "../Skeleton";
+import { useT } from "../../hooks/useT";
 
 /**
  * <WorkoutCarouselCard> — 260pt fixed-width horizontal-scroll card with an
@@ -52,6 +53,7 @@ export function WorkoutCarouselCard({
   loading = false,
   testID,
 }: WorkoutCarouselCardProps) {
+  const t = useT();
   const borderColor = primary ? "$primaryDim" : "$border";
 
   const inner = (
@@ -197,12 +199,12 @@ export function WorkoutCarouselCard({
                 textTransform="uppercase"
                 color="$text2"
               >
-                {`${mins}M`}
+                {t("train:home.carousel.minsChip", { number: mins })}
               </Text>
             </View>
             {coachAssigned ? (
               <Pill tone="trainer" size="xs">
-                Coach assigned
+                {t("train:home.carousel.coachAssigned")}
               </Pill>
             ) : null}
             {chips.map((c) => (
@@ -220,7 +222,7 @@ export function WorkoutCarouselCard({
     return (
       <View
         testID={testID}
-        accessibilityLabel={loading ? "Loading workout" : title}
+        accessibilityLabel={loading ? t("train:home.carousel.loading") : title}
       >
         {inner}
       </View>
@@ -232,9 +234,12 @@ export function WorkoutCarouselCard({
       testID={testID}
       onPress={onPress}
       accessibilityRole="button"
-      accessibilityLabel={`${title}, ${mins} minutes${
-        coachAssigned ? ", coach assigned" : ""
-      }`}
+      accessibilityLabel={t(
+        coachAssigned
+          ? "train:home.carousel.labelCoach"
+          : "train:home.carousel.label",
+        { title, number: mins },
+      )}
       style={workoutCarouselCardPressStyle}
     >
       {inner}
