@@ -110,7 +110,10 @@ export function formatVolumeParts(
   }
   return kg >= 1000
     ? { value: fixedNumber(kg / 1000, 1), unit: "t" }
-    : { value: Math.round(kg).toLocaleString(displayLocale("en-US")), unit: "kg" };
+    : {
+        value: Math.round(kg).toLocaleString(displayLocale("en-US")),
+        unit: "kg",
+      };
 }
 
 /** `formatVolumeParts` as a single "<value> <unit>" string. */

@@ -304,8 +304,8 @@
       "volume": "VOLUMEN",
       "lifted": "bewegt",
       "adherence": "TREUE",
-      "ofGym": "vom Trainingsziel",
-      "noGym": "kein Trainingsziel",
+      "ofGym": "vom Ziel",
+      "noGym": "kein Ziel",
       "byMuscle": "VOLUMEN JE MUSKEL"
     }
   },
