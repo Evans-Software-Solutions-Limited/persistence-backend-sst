@@ -185,7 +185,29 @@ describe("<TrainOverviewPresenter>", () => {
       />,
     );
     expect(v.getByText("3 of 4 sessions this week")).toBeTruthy();
+    expect(
+      v.getByLabelText("Gym, 4× / week, 3 of 4 sessions this week"),
+    ).toBeTruthy();
     expect(v.getByText("3 of 7 nights this week")).toBeTruthy();
+  });
+
+  it("a target of one says session, day or night", () => {
+    const v = renderWithTheme(
+      <TrainOverviewPresenter
+        {...baseProps()}
+        habits={[
+          { ...ENABLED_HABITS[1]!, targetValue: 1 },
+          { ...ENABLED_HABITS[0]!, daysPerWeek: 1 },
+          { ...ENABLED_HABITS[0]!, category: "sleep", daysPerWeek: 1 },
+        ]}
+        habitHits={(h) => (h.category === "gym" ? 1 : 0)}
+      />,
+    );
+    expect(
+      v.getByLabelText("Gym, 1× / week, 1 of 1 session this week"),
+    ).toBeTruthy();
+    expect(v.getByText("0 of 1 day this week")).toBeTruthy();
+    expect(v.getByText("0 of 1 night this week")).toBeTruthy();
   });
 
   it("habitTargetLabel: steps, sleep and calories", () => {

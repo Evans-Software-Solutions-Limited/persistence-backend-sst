@@ -878,7 +878,8 @@ describe("<TrainOverviewContainer> habits this week (PER-247)", () => {
 
   it("Manage opens habit setup and the nutrition target opens Fuel", async () => {
     renderContainer(makeAdapters().adapters);
-    await waitFor(() => expect(captured.props).not.toBeNull());
+    // Let the first reads land inside act.
+    await act(async () => {});
     props().onManageHabits?.();
     expect(mockPush).toHaveBeenLastCalledWith("/(app)/habits-setup");
     props().onOpenNutrition?.();

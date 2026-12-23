@@ -1,9 +1,10 @@
+import { Alert } from "react-native";
 import { act, fireEvent } from "@testing-library/react-native";
 import { InMemoryApiAdapter } from "@/adapters/api/__tests__/in-memory-api.adapter";
 import { InMemoryStorageAdapter } from "@/adapters/storage/__tests__/in-memory-storage.adapter";
 import type { AuthSession } from "@/domain/ports/auth.port";
 import type { MyCoach } from "@/domain/models/myCoaching";
-import { ok } from "@/shared/errors";
+import { fail, ok } from "@/shared/errors";
 import { InMemoryNetInfoAdapter } from "@/adapters/netInfo/__tests__/InMemoryNetInfoAdapter";
 import type {
   AthleteFormHistory,
@@ -1536,9 +1537,14 @@ describe("CoachTabContainer — what the coach can see (PER-212)", () => {
     await foodOff(utils);
     holdNextRead(utils);
     await pressSave(utils);
-    fireEvent.press(utils.getByTestId("coach-tab-chip-rel-marcus"));
+    // Each coach's form resets once it's shown, so let that land too.
+    const show = (coach: string) =>
+      act(async () => {
+        fireEvent.press(utils.getByTestId(`coach-tab-chip-rel-${coach}`));
+      });
+    await show("marcus");
     expect(utils.getByText("Workouts, habits, photos")).toBeTruthy();
-    fireEvent.press(utils.getByTestId("coach-tab-chip-rel-ellie"));
+    await show("ellie");
     expect(utils.getByText("Workouts, habits")).toBeTruthy();
   });
 
@@ -1741,5 +1747,230 @@ describe("toCoachTabCoach with a blank coach name", () => {
     const c = toCoachTabCoach({ ...base, name: "Ellie Hart" }, new Date());
     expect(c.name).toBe("Ellie Hart");
     expect(c.firstName).toBe("Ellie");
+  });
+});
+
+describe("CoachTabContainer — Leave coach (spec 25, AC-4.2)", () => {
+  type Button = { text: string; style?: string; onPress?: () => unknown };
+  let alertSpy: jest.SpyInstance;
+  beforeEach(() => {
+    delete mockParams.coachId;
+    delete mockParams.nav;
+    alertSpy = jest.spyOn(Alert, "alert").mockImplementation(() => {});
+  });
+  afterEach(() => alertSpy.mockRestore());
+
+  const choose = (text: string, call = 0) =>
+    act(async () => {
+      const buttons = alertSpy.mock.calls[call]![2] as Button[];
+      await buttons.find((b) => b.text === text)!.onPress?.();
+    });
+
+  it("asks first, naming the coach shown and what goes", async () => {
+    const utils = setup({ server: [ELLIE, MARCUS] });
+    await act(async () => {});
+    fireEvent.press(utils.getByTestId("coach-tab-chip-rel-marcus"));
+    fireEvent.press(utils.getByTestId("coach-tab-leave"));
+    const [title, body, buttons] = alertSpy.mock.calls[0]!;
+    expect(title).toBe("Leave Marcus Lee?");
+    expect(body).toBe(
+      "Their assigned workouts, programmes, meal plans, resources and check-ins will be removed from your plan. Your upcoming sessions with them will be cancelled, and you'll no longer see your messages with them. You'll keep everything you've logged, and any habits and goals they set. They'll no longer see your data, except past messages and any exit form you answer.",
+    );
+    expect((buttons as Button[]).map((b) => [b.text, b.style])).toEqual([
+      ["Cancel", "cancel"],
+      ["Leave", "destructive"],
+    ]);
+    expect(utils.api.leaveCoachCalls).toEqual([]);
+  });
+
+  it("leaving one of two shows the other and drops the first one's things", async () => {
+    const utils = setup({
+      server: [ELLIE, MARCUS],
+      requests: [
+        formRequest("a"),
+        formRequest("m", { coach: { id: "t-rel-marcus", name: "Marcus" } }),
+      ],
+    });
+    seedThread(utils.storage, ELLIE.trainerId, {
+      relationshipId: "rel-ellie",
+      unread: 3,
+    });
+    await act(async () => {});
+    // The server no longer has their form either.
+    utils.api.formRequests = {
+      requests: [
+        formRequest("m", { coach: { id: "t-rel-marcus", name: "Marcus" } }),
+      ],
+      asOf: "b",
+    };
+    fireEvent.press(utils.getByTestId("coach-tab-leave"));
+    await choose("Leave");
+
+    expect(utils.api.leaveCoachCalls).toEqual(["rel-ellie"]);
+    expect(utils.queryByTestId("coach-tab-chips")).toBeNull();
+    expect(utils.getByText("Form m")).toBeTruthy();
+    expect(
+      utils.storage
+        .getCachedMyCoaches("athlete-1")!
+        .coaches.map((c) => c.relationshipId),
+    ).toEqual(["rel-marcus"]);
+    expect(utils.storage.getCachedChatThreads("athlete-1")).toEqual([]);
+    expect(utils.storage.getUncompletedMutations()).toEqual([]);
+    expect(alertSpy).toHaveBeenCalledTimes(1);
+  });
+
+  it("leaving the only coach closes their page", async () => {
+    const utils = setup({ server: [ELLIE] });
+    await act(async () => {});
+    fireEvent.press(utils.getByTestId("coach-tab-leave"));
+    await choose("Leave");
+    expect(utils.queryByTestId("coach-tab-leave")).toBeNull();
+    expect(utils.storage.getCachedMyCoaches("athlete-1")!.coaches).toEqual([]);
+  });
+
+  it("unlocks the habits they set, straight away", async () => {
+    const utils = setup({ server: [ELLIE] });
+    const water = {
+      category: "water",
+      enabled: true,
+      goalId: "g-1",
+      assignedByCoach: true,
+      assignedByName: "Ellie Hart",
+      locked: true,
+      targetValue: 8,
+      unit: "cups",
+      period: "day",
+      completionRule: "at_least",
+      daysPerWeek: null,
+      tolerancePct: null,
+      pending: null,
+    };
+    utils.api.habitConfigs = [water];
+    await act(async () => {});
+    // The server's lock follows the relationship, so it's off once ended.
+    utils.api.habitConfigs = [
+      { ...water, locked: false },
+      { ...water, category: "from a newer server" },
+    ];
+    fireEvent.press(utils.getByTestId("coach-tab-leave"));
+    await choose("Leave");
+    expect(
+      utils.storage
+        .getHabitConfigs("athlete-1")
+        .map((h) => [h.category, h.locked, h.assignedByName]),
+    ).toEqual([["water", false, "Ellie Hart"]]);
+  });
+
+  it("the connection drops right after leaving: the coach is still gone", async () => {
+    const utils = setup({ server: [ELLIE, MARCUS] });
+    await act(async () => {});
+    const cache = jest.spyOn(utils.storage, "cacheHabitConfigs");
+    const real = utils.api.leaveCoach.bind(utils.api);
+    jest.spyOn(utils.api, "leaveCoach").mockImplementation(async (id) => {
+      const result = await real(id);
+      utils.api.shouldFail = true;
+      return result;
+    });
+    fireEvent.press(utils.getByTestId("coach-tab-leave"));
+    await choose("Leave");
+    expect(utils.queryByTestId("coach-tab-chips")).toBeNull();
+    expect(utils.getByTestId("coach-tab-leave")).toBeTruthy();
+    expect(alertSpy).toHaveBeenCalledTimes(1);
+    // A failed read never wipes the habits on the phone.
+    expect(cache).not.toHaveBeenCalled();
+  });
+
+  it("a double tap asks once and leaves once; the button waits for the server", async () => {
+    const utils = setup({ server: [ELLIE, MARCUS] });
+    await act(async () => {});
+    fireEvent.press(utils.getByTestId("coach-tab-leave"));
+    fireEvent.press(utils.getByTestId("coach-tab-leave"));
+    expect(alertSpy).toHaveBeenCalledTimes(1);
+
+    let answer!: () => void;
+    const real = utils.api.leaveCoach.bind(utils.api);
+    jest.spyOn(utils.api, "leaveCoach").mockImplementation(async (id) => {
+      await new Promise<void>((r) => (answer = r));
+      return real(id);
+    });
+    const buttons = alertSpy.mock.calls[0]![2] as Button[];
+    let done: unknown;
+    act(() => {
+      done = buttons[1]!.onPress!();
+    });
+    expect(
+      utils.getByTestId("coach-tab-leave").props.accessibilityState,
+    ).toEqual({ disabled: true, busy: true });
+    fireEvent.press(utils.getByTestId("coach-tab-leave"));
+    expect(alertSpy).toHaveBeenCalledTimes(1);
+    await act(async () => {
+      answer();
+      await done;
+    });
+    expect(utils.api.leaveCoachCalls).toEqual(["rel-ellie"]);
+    // Marcus's page: its button works again.
+    fireEvent.press(utils.getByTestId("coach-tab-leave"));
+    expect(alertSpy.mock.calls[1]![0]).toBe("Leave Marcus Lee?");
+  });
+
+  it("Cancel, or Android's back, changes nothing and can be asked again", async () => {
+    const utils = setup({ server: [ELLIE] });
+    await act(async () => {});
+    fireEvent.press(utils.getByTestId("coach-tab-leave"));
+    await choose("Cancel");
+    fireEvent.press(utils.getByTestId("coach-tab-leave"));
+    expect(alertSpy).toHaveBeenCalledTimes(2);
+    (alertSpy.mock.calls[1]![3] as { onDismiss(): void }).onDismiss();
+    fireEvent.press(utils.getByTestId("coach-tab-leave"));
+    expect(alertSpy).toHaveBeenCalledTimes(3);
+    expect(utils.api.leaveCoachCalls).toEqual([]);
+  });
+
+  it("offline: says so, keeps the coach and queues nothing", async () => {
+    const utils = setup({ server: [ELLIE], cached: [ELLIE] });
+    await act(async () => {});
+    utils.api.shouldFail = true;
+    utils.api.failError = {
+      kind: "api",
+      code: "network",
+      message: "Network request failed",
+    };
+    fireEvent.press(utils.getByTestId("coach-tab-leave"));
+    await choose("Leave");
+    expect(alertSpy.mock.calls[1]!.slice(0, 2)).toEqual([
+      "Couldn't leave coach",
+      "Network request failed",
+    ]);
+    expect(utils.getByTestId("coach-tab-leave")).toBeTruthy();
+    expect(utils.storage.getCachedMyCoaches("athlete-1")!.coaches).toHaveLength(
+      1,
+    );
+    expect(utils.storage.getUncompletedMutations()).toEqual([]);
+  });
+
+  it("a coach who has just ended it: they go, with no error", async () => {
+    const utils = setup({ server: [ELLIE, MARCUS] });
+    await act(async () => {});
+    jest.spyOn(utils.api, "leaveCoach").mockImplementation(async () => {
+      utils.api.myCoaching = { coaches: [MARCUS], asOf: "b" };
+      return fail({
+        kind: "api",
+        code: "not_found",
+        status: 404,
+        message: "Coach relationship not found",
+      });
+    });
+    fireEvent.press(utils.getByTestId("coach-tab-leave"));
+    await choose("Leave");
+    expect(alertSpy).toHaveBeenCalledTimes(1);
+    expect(utils.queryByTestId("coach-tab-chips")).toBeNull();
+    expect(utils.getByTestId("coach-tab-leave")).toBeTruthy();
+  });
+
+  it('an unnamed coach is "this coach"', async () => {
+    const utils = setup({ server: [{ ...ELLIE, name: " " }] });
+    await act(async () => {});
+    fireEvent.press(utils.getByTestId("coach-tab-leave"));
+    expect(alertSpy.mock.calls[0]![0]).toBe("Leave this coach?");
   });
 });
