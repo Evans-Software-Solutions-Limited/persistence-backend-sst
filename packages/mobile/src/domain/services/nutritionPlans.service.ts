@@ -42,7 +42,7 @@ import {
   displayDefaultName,
   isSyntheticUserMealId,
 } from "./userMeals.service";
-import { flattenFuelEntries } from "./nutrition.service";
+import { flattenFuelEntries, translatedUnitCount } from "./nutrition.service";
 import { plainNumber } from "@/shared/utils/locale";
 
 // -- Macros -----------------------------------------------------------------
@@ -1054,7 +1054,10 @@ export function planItemAmount(item: PlanItem): string {
   const n = Math.round(item.servings * 100) / 100;
   const number = plainNumber(n);
   if (item.food) {
-    const base = `${plainNumber(item.food.servingSize)} ${item.food.servingUnit}`;
+    const { servingSize, servingUnit } = item.food;
+    const base =
+      translatedUnitCount(servingSize, servingUnit) ??
+      `${plainNumber(servingSize)} ${servingUnit}`;
     return n === 1 ? base : `${base} × ${number}`;
   }
   return item.recipe

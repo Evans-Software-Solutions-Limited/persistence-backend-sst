@@ -40,6 +40,7 @@ import {
 import {
   entryDisplayLabel,
   flattenFuelEntries,
+  translatedUnitCount,
 } from "@/domain/services/nutrition.service";
 import { addDaysISO, localDayISO } from "@/shared/utils";
 import { useRewriteNumbers } from "@/ui/hooks/useRewriteNumbers";
@@ -91,7 +92,11 @@ type Source =
   | { kind: "recipe"; recipe: Recipe };
 
 function foodSub(food: Food, servings: number, kcal: number): string {
-  return `${amountText(servings * food.servingSize)} ${food.servingUnit} · ${fmt(kcal)} kcal`;
+  const amount = Math.round(servings * food.servingSize * 100) / 100;
+  const portion =
+    translatedUnitCount(amount, food.servingUnit) ??
+    `${amountText(amount)} ${food.servingUnit}`;
+  return `${portion} · ${fmt(kcal)} kcal`;
 }
 
 /**

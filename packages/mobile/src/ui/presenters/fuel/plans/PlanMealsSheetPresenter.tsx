@@ -68,12 +68,16 @@ function NameInput({
     defaultValues: { name: initial },
   });
   const value = form.watch("name");
+  // What the field opened with. Leaving it untouched saves nothing, so a
+  // default name shown translated is never stored that way.
+  const [opened] = useState(initial);
   const done = useRef(false);
   const submit = () => {
     if (done.current) return;
     done.current = true;
     void form.handleSubmit(
-      ({ name }) => onSubmit(name.trim()),
+      ({ name }) =>
+        name.trim() === opened ? onCancel() : onSubmit(name.trim()),
       () => onCancel(),
     )();
   };

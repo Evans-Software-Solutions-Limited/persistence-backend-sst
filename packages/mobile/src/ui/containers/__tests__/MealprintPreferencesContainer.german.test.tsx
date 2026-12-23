@@ -69,7 +69,7 @@ describe("Mealprint preferences in German", () => {
     fireEvent.press(await r.findByText("Schalenfrüchte (Nüsse)"));
     fireEvent.press(r.getByText("Glutenfrei"));
     expect(
-      r.getByLabelText("Schalenfrüchte (Nüsse), wird gemieden"),
+      r.getByLabelText("Schalenfrüchte (Nüsse): gemieden"),
     ).toBeTruthy();
     expect(r.getByLabelText("Fisch, wird nicht gemieden")).toBeTruthy();
     fireEvent.press(r.getByTestId("mealprint-preferences-save"));
