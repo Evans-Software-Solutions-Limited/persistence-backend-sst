@@ -23,13 +23,19 @@ export function LanguageContainer() {
   const [toast, showToast] = useTogetherToast();
 
   const onChoose = (next: Language) => {
-    if (next === language) return;
+    const userId = session?.userId;
+    const save = () => {
+      if (userId) updateProfileCommand({ storage, userId }, { language: next });
+    };
+    if (next === language) {
+      // Still a choice when the account isn't known to hold it: its own
+      // language could arrive later and replace this one.
+      const profile = userId && storage.getCachedProfilePage(userId)?.payload;
+      if (!profile || profile.profile.language !== next) save();
+      return;
+    }
     showLanguage(next);
-    if (session?.userId)
-      updateProfileCommand(
-        { storage, userId: session.userId },
-        { language: next },
-      );
+    save();
     setSwitched(true);
     showToast(t("account:language.switched"));
   };

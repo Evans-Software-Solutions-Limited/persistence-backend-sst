@@ -1,7 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { type Language, currentLanguage, t } from "@persistence/i18n";
-import { followAccountLanguage, showLanguage } from "@/lib/language";
+import {
+  followAccountLanguage,
+  languageOnItsWay,
+  showLanguage,
+} from "@/lib/language";
 import type { CoachProfile } from "../api/types";
 import { coachKeys } from "../hooks/coachQueries";
 import { useYouApi } from "../you/api";
@@ -22,9 +26,13 @@ export function useCoachLanguage(profile: CoachProfile | undefined): {
   const api = useYouApi();
   const queryClient = useQueryClient();
   const [error, setError] = useState<string | null>(null);
-  /** What the account holds, as far as is known here; null for none. */
-  const account = useRef<Language | null>(null);
+  /**
+   * What the account holds, as far as is known here: null for none, undefined
+   * when the server didn't say.
+   */
+  const account = useRef<Language | null | undefined>(undefined);
   const saves = useRef<Promise<unknown>>(Promise.resolve());
+  const saving = useRef(0);
   const browserSaved = useRef(false);
   const picked = useRef(false);
   /** The choice being made, and what the page showed before it. */
@@ -34,13 +42,16 @@ export function useCoachLanguage(profile: CoachProfile | undefined): {
 
   const save = useCallback(
     (language: Language, wanted: () => boolean = () => true) => {
-      const saving = saves.current.then(async () => {
-        if (!wanted()) return;
-        await api.updateProfile({ language });
-        account.current = language;
-      });
-      saves.current = saving.catch(() => {});
-      return saving;
+      saving.current++;
+      const done = saves.current
+        .then(async () => {
+          if (!wanted()) return;
+          await api.updateProfile({ language });
+          account.current = language;
+        })
+        .finally(() => saving.current--);
+      saves.current = done.catch(() => {});
+      return done;
     },
     [api],
   );
@@ -54,7 +65,7 @@ export function useCoachLanguage(profile: CoachProfile | undefined): {
 
   const saved = profile?.language;
   useEffect(() => {
-    if (saved) account.current = saved;
+    if (saved || account.current === undefined) account.current = saved;
     // A choice being made settles the page itself, and after one the browser's
     // language no longer counts.
     if (choosing.current || (picked.current && !saved)) return;
@@ -72,7 +83,18 @@ export function useCoachLanguage(profile: CoachProfile | undefined): {
   const choose = useCallback(
     async (language: Language) => {
       const showing = currentLanguage();
-      if (language === (choosing.current?.language ?? showing)) return;
+      // Nothing to do only when it is already the choice being made, or when
+      // it is on screen and in the account with nothing on its way. Any other
+      // click counts, on the ticked language too: it stops what is coming.
+      const settled =
+        !choosing.current && !languageOnItsWay() && saving.current === 0;
+      if (
+        choosing.current?.language === language ||
+        (settled &&
+          language === showing &&
+          (account.current === language || account.current === undefined))
+      )
+        return;
       const mine = { language, before: choosing.current?.before ?? showing };
       const latest = () => choosing.current === mine;
       choosing.current = mine;
