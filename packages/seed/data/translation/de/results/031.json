@@ -1,0 +1,407 @@
+{
+  "batch": "031",
+  "notes": [
+    {
+      "en": "behind-the-neck / behind-the-head press",
+      "note": "\"aus dem Nacken\", the usual gym wording (as in \"Nackendrücken\")."
+    },
+    {
+      "en": "Push-Press",
+      "note": "Written \"Push Press\" without a hyphen, as in the glossary, and used as feminine (\"die Push Press\")."
+    },
+    {
+      "en": "Para Press",
+      "note": "No German name; \"Para Press\" kept."
+    },
+    {
+      "en": "Clean and Push-Press",
+      "note": "Kept as \"Clean and Push Press\", like Clean and Jerk."
+    },
+    {
+      "en": "Holman Right Lunge Jump with Right Overhead Press",
+      "note": "English looks wrong: the instructions start with the right foot in front, then step the same foot back. Translated as it is."
+    },
+    {
+      "en": "Holman Left / Right Lunge Jump with Overhead Press",
+      "note": "English is inconsistent: in \"Left\" the left foot steps forward, in \"Right\" the right foot steps back. Translated as it is."
+    },
+    {
+      "en": "Holman Heavy Triceps Overhead Press",
+      "note": "English looks odd: a heavy press described as \"bodyweight-style loading or improvised resistance\". Translated as it is."
+    },
+    {
+      "en": "Kettlebell Seated Press",
+      "note": "English gives no shoulder in the name, so \"Kettlebell-Drücken sitzend\"; one kettlebell held with both hands."
+    },
+    {
+      "en": "Bodyweight Triceps Rope Press",
+      "note": "\"Körpergewicht-Trizepsdrücken am Seil\", like \"Körpergewicht-Trizepsdrücken an der Flachbank\"; not the cable exercise with a rope."
+    },
+    {
+      "en": "Holman Right Arm Heavy Overhead Press",
+      "note": "Named apart from \"Holman Heavy Right Arm Overhead Press\" (batch 030) by wording only, like its left-arm twin."
+    }
+  ],
+  "rows": [
+    {
+      "key": "Holman Right Arm Heavy Overhead Press",
+      "name": "Holman Schweres Überkopfdrücken mit dem rechten Arm",
+      "description": "Einarmiges Überkopfdrücken mit einer Kurzhantel im Stehen. Im Mittelpunkt steht, mit dem rechten Arm ein schweres Gewicht gerade über den Kopf zu drücken, während der Rumpf angespannt und die Wirbelsäule neutral bleibt.",
+      "instructions": "Stell dich schulterbreit hin und halte eine Kurzhantel in der rechten Hand. Spann den Rumpf an und halte die Wirbelsäule neutral. Drück die Kurzhantel mit dem rechten Arm gerade über den Kopf, bis der Ellenbogen ganz gestreckt ist. Senk die Kurzhantel zurück in die Ausgangsposition und behalte dabei durchgehend die Kontrolle.",
+      "accessibility_modifications": null,
+      "source_hash": "c94037b04c2bff4370b7772f7e9c1d7831094a6717c82790959a0c76810f67c3",
+      "second_pass": true
+    },
+    {
+      "key": "Holman Overhead Press",
+      "name": "Holman Überkopfdrücken",
+      "description": "Eine Variante des Überkopfdrückens mit Kurzhanteln, bei der du kontrolliert aus den Schultern drückst, während der Rumpf stabil und die Wirbelsäule neutral bleibt. Im Stehen oder Sitzen ausgeführt, trainiert die Übung den Deltamuskel mit strikter Technik und wenig Schwung.",
+      "instructions": "Stell oder setz dich hin, die Füße schulterbreit und den Rumpf angespannt. Halte die Kurzhanteln auf Schulterhöhe, die Handflächen zeigen nach vorn. Drück die Kurzhanteln gerade nach oben über den Kopf, der Rumpf bleibt stabil und die Wirbelsäule neutral. Senk die Kurzhanteln zurück in die Ausgangsposition und behalte dabei durchgehend die Kontrolle.",
+      "accessibility_modifications": null,
+      "source_hash": "25c2f61145e26eebeb86c88833357887e92369ec1e2e90430e2fe8ac8d7db684",
+      "second_pass": true
+    },
+    {
+      "key": "Holman Weighted Palms-In Overhead Press",
+      "name": "Holman Überkopfdrücken im neutralen Griff mit Gewicht",
+      "description": "Halte im Stehen die Kurzhanteln auf Schulterhöhe, die Handflächen zeigen nach innen zum Kopf. Spann den Rumpf an, halte die Brust aufrecht und drück die Gewichte gerade über den Kopf, bis die Arme ganz gestreckt sind, ohne die Ellenbogen durchzudrücken. Halte oben kurz und senk die Kurzhanteln dann kontrolliert zurück auf Schulterhöhe. Die Handflächen zeigen während der ganzen Bewegung nach innen (neutraler Griff).",
+      "instructions": "Halte im Stehen die Kurzhanteln auf Schulterhöhe, die Handflächen zeigen nach innen. Spann den Rumpf an und halte die Brust aufrecht. Drück die Gewichte gerade über den Kopf, bis die Arme ganz gestreckt sind, ohne die Ellenbogen durchzudrücken. Senk die Kurzhanteln kontrolliert zurück auf Schulterhöhe, die Handflächen zeigen weiter nach innen.",
+      "accessibility_modifications": null,
+      "source_hash": "e62805bd2e9edd0594b9b13b221771620ebdcb21b58810e3142cc7c9833236f0",
+      "second_pass": true
+    },
+    {
+      "key": "Holman Left Lunge Jump with Left Overhead Press",
+      "name": "Holman Ausfallschrittsprung links mit Überkopfdrücken links",
+      "description": "Halte im Stand eine Kurzhantel in der linken Hand auf Schulterhöhe und setz den linken Fuß nach vorn in einen Ausfallschritt. Senk dich ab, bis der vordere Oberschenkel fast parallel zum Boden ist. Spring dann explosiv nach oben, wechsle bei Bedarf in der Luft die Füße und drück die Kurzhantel dabei mit dem linken Arm über den Kopf. Lande weich wieder im Ausfallschritt und wiederhole die Bewegung sofort. Halte dabei die Spannung im Rumpf und den Oberkörper aufrecht.",
+      "instructions": "Stell dich mit dem linken Fuß nach vorn hin und halte eine Kurzhantel in der linken Hand auf Schulterhöhe. Senk dich in einen Ausfallschritt, bis der vordere Oberschenkel fast parallel zum Boden ist. Spring explosiv nach oben, drück die Kurzhantel dabei mit dem linken Arm über den Kopf und wechsle bei Bedarf die Füße. Lande weich wieder im Ausfallschritt und wiederhole die Bewegung. Halte dabei die Spannung im Rumpf und den Oberkörper aufrecht.",
+      "accessibility_modifications": null,
+      "source_hash": "947be6ca3632ef288c0190b2237481344636587ca841ded70fba7e0302d3e0d5",
+      "second_pass": true
+    },
+    {
+      "key": "Snatch-Grip Behind-The-Neck Overhead Press",
+      "name": "Überkopfdrücken aus dem Nacken im Snatch-Griff",
+      "description": "Überkopfdrücken mit der Langhantel aus dem Nacken, bei dem du die Stange im weiten Snatch-Griff hältst. Die Übung betont die Schultern und den oberen Rücken und verbessert Stabilität und Beweglichkeit über Kopf.",
+      "instructions": "Stell dich schulterbreit hin. Halte eine Langhantel im weiten Snatch-Griff hinter dem Nacken, sie liegt auf dem Trapezmuskel. Drück die Langhantel gerade nach oben über den Kopf, bis die Arme ganz gestreckt sind, und spann dabei die Schultern an. Senk die Langhantel zurück in die Ausgangsposition und behalte dabei durchgehend die Kontrolle.",
+      "accessibility_modifications": null,
+      "source_hash": "f22d934f21edabcfcdfec373e24960686068d8954690a790964a1160dbe81f40",
+      "second_pass": true
+    },
+    {
+      "key": "Holman Right Lunge Jump with Right Overhead Press",
+      "name": "Holman Ausfallschrittsprung rechts mit Überkopfdrücken rechts",
+      "description": "Halte im Stand eine Kurzhantel in der rechten Hand auf Schulterhöhe und setz den rechten Fuß nach hinten in einen Ausfallschritt. Spring aus dem Ausfallschritt explosiv nach oben, drück dich dabei über das vordere Bein ab und drück die Kurzhantel mit dem rechten Arm über den Kopf. Lande weich wieder im Ausfallschritt und mach sofort weiter, bis du die gewünschten Wiederholungen geschafft hast. Der Rumpf bleibt angespannt und der Oberkörper aufrecht.",
+      "instructions": "Stell dich mit dem rechten Fuß nach vorn hin und halte eine Kurzhantel in der rechten Hand auf Schulterhöhe. Setz den rechten Fuß nach hinten in einen Ausfallschritt. Spring explosiv nach oben, drück dich dabei über das vordere Bein ab und drück die Kurzhantel mit dem rechten Arm über den Kopf. Lande weich wieder im Ausfallschritt, der Rumpf bleibt angespannt und der Oberkörper aufrecht.",
+      "accessibility_modifications": null,
+      "source_hash": "90c19bdc06fab91a70750d25e6edc5512d596c208bed1b0eaeaf9f6b397c8e8d",
+      "second_pass": true
+    },
+    {
+      "key": "Holman Slow Overhead Press",
+      "name": "Holman Langsames Überkopfdrücken",
+      "description": "Eine kontrollierte Variante des Überkopfdrückens, bei der das langsame Tempo die Zeit unter Spannung in den Schultern verlängert. Im Stehen oder Sitzen drückst du das Gewicht bewusst langsam über den Kopf und senkst es genauso langsam wieder, um Kraft und Stabilität aufzubauen.",
+      "instructions": "Stell oder setz dich hin, die Füße schulterbreit. Halte das Gewicht auf Schulterhöhe, die Handflächen zeigen nach vorn. Drück das Gewicht langsam und bewusst über den Kopf und nimm dir 2–3 Sekunden Zeit, bis du oben bist. Senk das Gewicht im gleichen langsamen Tempo zurück in die Ausgangsposition.",
+      "accessibility_modifications": null,
+      "source_hash": "5c14392a1bf54a2b50b942715e653bacd18f60b00fd66c41d6e8ecf6de418005",
+      "second_pass": true
+    },
+    {
+      "key": "Holman Alternating Side Squat Overhead Press",
+      "name": "Holman Seitliche Kniebeuge mit Überkopfdrücken im Wechsel",
+      "description": "Stell dich mehr als hüftbreit hin und halte in jeder Hand eine Kurzhantel auf Schulterhöhe. Verlagere dein Gewicht auf eine Seite, beug dieses Knie und schieb die Hüfte nach hinten in eine seitliche Kniebeuge, während das andere Bein gestreckt bleibt. Drück dich über das gebeugte Bein zurück in die Mitte und drück dabei die Kurzhanteln über den Kopf. Mach die Kniebeuge im Wechsel zu beiden Seiten und drück die Kurzhanteln bei jeder Rückkehr zur Mitte über den Kopf. Halte dabei den Rumpf angespannt und den Oberkörper aufrecht.",
+      "instructions": "Stell dich mehr als hüftbreit hin und halte in jeder Hand eine Kurzhantel auf Schulterhöhe. Verlagere dein Gewicht auf eine Seite, beug dieses Knie und schieb die Hüfte nach hinten in eine seitliche Kniebeuge. Drück dich über das gebeugte Bein zurück in die Mitte und drück beim Aufstehen die Kurzhanteln über den Kopf. Mach die Kniebeuge im Wechsel zu beiden Seiten und halte dabei den Rumpf angespannt und den Oberkörper aufrecht.",
+      "accessibility_modifications": null,
+      "source_hash": "f451b4426208072d35702dd97c9e9c3e77c97c1c826f768c9175f7cb20708d05",
+      "second_pass": true
+    },
+    {
+      "key": "Holman Squat Thrust Overhead Press",
+      "name": "Holman Squat Thrust mit Überkopfdrücken",
+      "description": "Eine Mehrgelenksübung für den ganzen Körper, die einen Squat Thrust mit Überkopfdrücken mit Kurzhanteln verbindet. Du stehst mit den Kurzhanteln an den Schultern, gehst in die Hocke und stellst die Gewichte neben den Füßen ab. Dann wirfst du die Beine nach hinten in den Plank, springst mit den Füßen wieder unter den Körper, stehst explosiv auf und drückst die Kurzhanteln in einer fließenden Bewegung über den Kopf.",
+      "instructions": "Stell dich mit den Kurzhanteln an den Schultern hin. Geh in die Hocke und stell die Gewichte neben den Füßen ab, dann wirf die Beine nach hinten in die Plank-Position. Spring mit den Füßen schnell wieder unter den Körper, steh explosiv auf und drück die Kurzhanteln in einer fließenden Bewegung über den Kopf. Halte den Rumpf angespannt und kontrollier die Bewegung während der ganzen Übung.",
+      "accessibility_modifications": null,
+      "source_hash": "ebfde78644c458ef3598248ed7a79d1b76d7bf9796dcef5bf17247214c3af302",
+      "second_pass": true
+    },
+    {
+      "key": "Holman Weighted W-Boat to Overhead Press",
+      "name": "Holman W-Bootshaltung mit Gewicht zum Überkopfdrücken",
+      "description": "Setz dich in den V-Sitz oder die Bootshaltung, die Knie gebeugt und die Füße angehoben. Halte ein Gewicht mit beiden Händen auf Brusthöhe, die Ellenbogen sind in W-Form gebeugt. Spann die Bauchmuskeln an, um die Bootshaltung zu halten, und drück das Gewicht dann über den Kopf, während der Oberkörper stabil und der Rumpf angespannt bleibt. Senk das Gewicht kontrolliert zurück in die W-Position und mach die gewünschten Wiederholungen. Halte dabei die Spannung in den Bauchmuskeln und lass den unteren Rücken nicht rund werden.",
+      "instructions": "Setz dich in den V-Sitz oder die Bootshaltung, die Knie gebeugt und die Füße angehoben. Halte ein Gewicht auf Brusthöhe, die Ellenbogen sind in W-Form gebeugt, und spann die Bauchmuskeln an, um die Position zu halten. Drück das Gewicht über den Kopf, der Oberkörper bleibt stabil und der Rumpf angespannt. Senk das Gewicht kontrolliert zurück in die W-Position und halte die Spannung in den Bauchmuskeln.",
+      "accessibility_modifications": null,
+      "source_hash": "5efe6461ac3383fdad3b2ca5a5f11fae5eebe0b806aaa5e887a5edb4c2a51181",
+      "second_pass": true
+    },
+    {
+      "key": "MetaBurn Hammer Curl to Overhead Press",
+      "name": "MetaBurn Hammercurl zum Überkopfdrücken",
+      "description": "Halte im Stehen die Kurzhanteln im neutralen Griff (Hammergriff) seitlich am Körper. Beug die Arme und führ die Gewichte zu den Schultern, die Ellenbogen bleiben nah am Körper. Dreh oben die Hände oder behalte den neutralen Griff bei und drück die Kurzhanteln über den Kopf, bis die Arme ganz gestreckt, aber nicht durchgedrückt sind. Senk die Gewichte zurück auf Schulterhöhe und führ dann den Curl in umgekehrter Richtung aus, bis du wieder in der Ausgangsposition bist. Halte den Rumpf während der ganzen Bewegung angespannt und arbeite ohne Schwung.",
+      "instructions": "Halte im Stehen die Kurzhanteln im neutralen Griff seitlich am Körper. Beug die Arme und führ die Kurzhanteln zu den Schultern, die Ellenbogen bleiben nah am Körper. Drück die Kurzhanteln über den Kopf, bis die Arme ganz gestreckt sind. Senk die Kurzhanteln dann zurück auf Schulterhöhe und führ den Curl in umgekehrter Richtung aus, bis du wieder in der Ausgangsposition bist. Halte den Rumpf während der ganzen Bewegung angespannt.",
+      "accessibility_modifications": null,
+      "source_hash": "270fcbac7d3b52a1973eec40ddaa7c69b8b8ed0c55d672366249a13168734fa3",
+      "second_pass": true
+    },
+    {
+      "key": "Holman Deadlift to Overhead Press",
+      "name": "Holman Kreuzheben zum Überkopfdrücken",
+      "description": "Eine Mehrgelenksübung mit Kurzhanteln, die Kreuzheben aus der Hüfte mit Überkopfdrücken verbindet. Die Übung trainiert die hintere Muskelkette und die Schultern und fordert die Rumpfstabilität.",
+      "instructions": "Stell dich schulterbreit hin und halte die Kurzhanteln seitlich am Körper. Beug dich aus der Hüfte vor, beug die Knie und senk die Kurzhanteln zum Boden, der Rücken bleibt dabei gerade. Heb die Kurzhanteln bis zur Hüfte und drück sie dann gerade nach oben über die Schultern, bis die Arme ganz gestreckt sind. Senk die Kurzhanteln zurück in die Ausgangsposition und behalte dabei durchgehend die Kontrolle.",
+      "accessibility_modifications": null,
+      "source_hash": "d99b888a45b1be505bd9143da0192f856fbb65d09ce276b5d9f8102c192a8d35",
+      "second_pass": true
+    },
+    {
+      "key": "Holman Dumbbell Hip Drive to Overhead Press",
+      "name": "Holman Hüftstoß zum Überkopfdrücken mit Kurzhanteln",
+      "description": "Eine Schnellkraftübung für den ganzen Körper, bei der du mit einem Hüftstoß Schwung holst und in das Überkopfdrücken mit Kurzhanteln übergehst. Betont werden die Schultern und die Kraft aus den Beinen.",
+      "instructions": "Stell dich schulterbreit hin und halte die Kurzhanteln seitlich am Körper. Schieb die Hüfte explosiv nach vorn, um Schwung zu holen, der Rücken bleibt gerade und der Rumpf angespannt. Geh während der Hüftstreckung in das Überkopfdrücken über, streck die Arme und spann die Schultern an. Senk die Kurzhanteln kontrolliert zurück in die Ausgangsposition, damit du das Gleichgewicht und die Stabilität behältst.",
+      "accessibility_modifications": null,
+      "source_hash": "0324e5b6a86d25855629a8c6c46495b54bcb654b76fc374bc0e57804366ef640",
+      "second_pass": true
+    },
+    {
+      "key": "Holman Left Lunge Hop to Overhead Press",
+      "name": "Holman Ausfallschritt mit Sprung zum Überkopfdrücken links",
+      "description": "Setz aus dem Stand den linken Fuß nach hinten in einen Ausfallschritt und senk dich ab, bis beide Knie etwa 90 Grad gebeugt sind. Drück dich über die vordere (rechte) Ferse ab, spring explosiv nach oben und drück dabei die Arme über den Kopf wie beim Schulterdrücken. Lande weich wieder im linken Ausfallschritt und mach die nächsten Wiederholungen. Halte dabei den Oberkörper aufrecht und den Rumpf kontrolliert angespannt.",
+      "instructions": "Stell dich mit geschlossenen Füßen hin und setz dann den linken Fuß nach hinten in einen Ausfallschritt. Senk den Körper ab, bis beide Knie etwa 90 Grad gebeugt sind. Drück dich über die vordere Ferse ab, spring nach oben, drück dabei die Arme über den Kopf und lande weich wieder im Ausfallschritt. Wiederhole die Bewegung und halte dabei den Oberkörper aufrecht und den Rumpf kontrolliert angespannt.",
+      "accessibility_modifications": null,
+      "source_hash": "fa37e96465af87aac48fe1fa40b15cc3c2f92f77b80c6970119b12a7ce9533bb",
+      "second_pass": true
+    },
+    {
+      "key": "Holman Slow Weighted Half Jack to Overhead Press",
+      "name": "Holman Langsamer halber Hampelmann mit Gewicht zum Überkopfdrücken",
+      "description": "Steh aufrecht und halte die Kurzhanteln auf Schulterhöhe, die Handflächen zeigen nach innen. Setz einen Fuß zur Seite in die Position eines halben Hampelmanns und drück gleichzeitig die Kurzhanteln kontrolliert über den Kopf. Setz den Fuß zurück in die Ausgangsposition und senk dabei die Kurzhanteln wieder auf Schulterhöhe. Wechsle bei jeder Wiederholung die Seite. Beweg dich langsam und halte die Spannung im Rumpf, um Schultern und Oberkörper zu stabilisieren.",
+      "instructions": "Steh aufrecht, die Kurzhanteln auf Schulterhöhe, die Handflächen zeigen nach innen. Setz einen Fuß zur Seite in die Position eines halben Hampelmanns und drück dabei die Kurzhanteln kontrolliert über den Kopf. Setz den Fuß zurück in die Ausgangsposition und senk dabei die Kurzhanteln wieder auf Schulterhöhe. Wechsle langsam die Seiten und halte die Spannung im Rumpf, um Schultern und Oberkörper zu stabilisieren.",
+      "accessibility_modifications": null,
+      "source_hash": "e2dc685e1c24edaf37635a0b4428e51f0d6dfad62e45cf39bb8b566eb1a724d9",
+      "second_pass": true
+    },
+    {
+      "key": "Holman 180 Jump to Overhead Press",
+      "name": "Holman 180-Grad-Sprung zum Überkopfdrücken",
+      "description": "Mach aus einer Viertelkniebeuge einen Sprung mit 180-Grad-Drehung und lande weich in der Kniebeuge. Drück die Gewichte dann sofort über den Kopf. Kontrollier die Landung und senk die Gewichte zurück auf Schulterhöhe, bevor du die Bewegung in die andere Richtung wiederholst.",
+      "instructions": "Beginn in einer Viertelkniebeuge, die Gewichte auf Schulterhöhe. Mach einen Sprung mit 180-Grad-Drehung und lande weich in der Kniebeuge. Drück die Gewichte sofort über den Kopf, kontrollier dann die Landung und senk die Gewichte zurück auf Schulterhöhe. Wiederhole die Bewegung in die andere Richtung und achte auf Explosivkraft und kontrollierte Bewegungen.",
+      "accessibility_modifications": null,
+      "source_hash": "2ceb6f78297c20107a71847c76d8a0b8e13f4e2a7974ddfdffefa993c53ec3a0",
+      "second_pass": true
+    },
+    {
+      "key": "Holman Squat Jump to Overhead Press",
+      "name": "Holman Sprungkniebeuge zum Überkopfdrücken",
+      "description": "Eine dynamische Schnellkraftübung für den ganzen Körper, die eine Sprungkniebeuge mit Überkopfdrücken verbindet. So baust du Kraft im Unterkörper, Schnellkraft im Oberkörper und Ausdauer auf.",
+      "instructions": "Stell dich schulterbreit hin und halte ein Gewicht oder eine Langhantel auf Schulterhöhe. Senk dich in die Kniebeuge, der Rücken bleibt gerade und die Knie bleiben hinter den Zehen. Spring explosiv nach oben, streck Beine und Hüfte und drück das Gewicht dabei über den Kopf. Lande weich auf den Fußballen und kontrollier die Bewegung, damit du die Übung wiederholen kannst.",
+      "accessibility_modifications": null,
+      "source_hash": "9a54b5ede8910a3f4db3866fd1fee13a2001d29405037d80bee0a9179012e02b",
+      "second_pass": true
+    },
+    {
+      "key": "Holman Right Diagonal Lunge to Overhead Press",
+      "name": "Holman Diagonaler Ausfallschritt zum Überkopfdrücken rechts",
+      "description": "Halte im Stand eine Kurzhantel in der rechten Hand auf Schulterhöhe und setz den rechten Fuß schräg nach vorn rechts in einen Ausfallschritt. Die Brust bleibt aufrecht und der Rumpf angespannt. Drück dich über die vordere Ferse zurück in den Stand und drück dabei die Kurzhantel in einer fließenden Bewegung über den Kopf. Senk das Gewicht zurück auf Schulterhöhe, während du den nächsten diagonalen Ausfallschritt machst. Mach so die gewünschten Wiederholungen auf der rechten Seite.",
+      "instructions": "Stell dich mit geschlossenen Füßen hin und halte eine Kurzhantel in der rechten Hand auf Schulterhöhe. Setz den rechten Fuß schräg nach vorn in einen Ausfallschritt, die Brust bleibt aufrecht und der Rumpf angespannt. Drück dich über die vordere Ferse zurück in den Stand und drück dabei die Kurzhantel in einer fließenden Bewegung über den Kopf. Senk das Gewicht zurück auf Schulterhöhe und mach die gewünschten Wiederholungen.",
+      "accessibility_modifications": null,
+      "source_hash": "8f92ef0f550a4199223ddaeb2caea7bad8226544c245f5fb2ed50c0a2c47995d",
+      "second_pass": true
+    },
+    {
+      "key": "Holman Heavy Triceps Overhead Press",
+      "name": "Holman Schweres Trizepsdrücken über Kopf",
+      "description": "Eine Variante des Trizepsdrückens über Kopf, die du mit einer Belastung wie beim Training mit dem Körpergewicht oder mit improvisiertem Widerstand ausführst. Du streckst die Ellenbogen über Kopf, um den Trizeps zu trainieren, während der Rumpf stabil und die Wirbelsäule neutral bleibt.",
+      "instructions": "Stell dich schulterbreit hin. Halte ein Gewicht oder einen Widerstand mit gestreckten Armen über dem Kopf, die Handflächen zeigen nach vorn. Beug die Ellenbogen und senk das Gewicht hinter den Kopf. Streck dann die Ellenbogen, drück das Gewicht zurück in die Ausgangsposition und spann dabei den Trizeps an. Halte während der ganzen Bewegung den Rumpf stabil und die Wirbelsäule neutral.",
+      "accessibility_modifications": null,
+      "source_hash": "10d20b0e61fe4e110072c75f380b8d66445e84292e5d69fa4340100234229904",
+      "second_pass": true
+    },
+    {
+      "key": "Holman Weighted Reverse Lunge to Knee-Up Overhead Press",
+      "name": "Holman Ausfallschritt rückwärts mit Gewicht zum Kniehub mit Überkopfdrücken",
+      "description": "Halte im Stand die Gewichte auf Schulterhöhe und setz einen Fuß nach hinten in einen Ausfallschritt rückwärts, das vordere Knie bleibt über dem Knöchel. Drück dich über die vordere Ferse in den Stand, zieh dabei das hintere Knie zur Brust und drück gleichzeitig die Gewichte über den Kopf. Senk die Gewichte zurück auf Schulterhöhe, während du den nächsten Ausfallschritt rückwärts machst. Wiederhole die Bewegung und wechsle dann das Bein.",
+      "instructions": "Stell dich mit geschlossenen Füßen hin und halte die Gewichte auf Schulterhöhe. Setz einen Fuß nach hinten in einen Ausfallschritt rückwärts, das vordere Knie bleibt über dem Knöchel. Drück dich über die vordere Ferse in den Stand, heb das hintere Knie zur Brust und drück dabei die Gewichte über den Kopf. Senk die Gewichte zurück auf Schulterhöhe und wiederhole die Übung mit dem anderen Bein.",
+      "accessibility_modifications": null,
+      "source_hash": "bd880ada98502584c97f7a5cf238722c3f9617bbca6b3bd9b845d6c167513688",
+      "second_pass": true
+    },
+    {
+      "key": "Holman Weighted Killer Abs with Overhead Press",
+      "name": "Holman Killer-Bauchtraining mit Gewicht und Überkopfdrücken",
+      "description": "Eine Rumpfübung, die eine Bauchübung mit Gewicht und Überkopfdrücken verbindet. Sie fordert die Bauchmuskeln und beansprucht für mehr Intensität auch die Schultern und den Oberkörper.",
+      "instructions": "Halte ein Gewicht oder eine Kurzhantel mit beiden Händen über dem Kopf. Senk den Oberkörper ab, um den Rumpf anzuspannen, die Arme bleiben gestreckt und das Gewicht bleibt über dem Kopf. Heb den Oberkörper zurück in die Ausgangsposition und drück dabei das Gewicht gerade nach oben. Kehr in die Ausgangsposition zurück und kontrollier das Gewicht während der ganzen Bewegung.",
+      "accessibility_modifications": null,
+      "source_hash": "51c695cb1824452b42f4876b208232b750c7330b59d3e092560dbbdfd512398c",
+      "second_pass": true
+    },
+    {
+      "key": "Holman Lunge Jump with Overhead Press",
+      "name": "Holman Ausfallschrittsprung mit Überkopfdrücken",
+      "description": "Spring aus dem Ausfallschritt explosiv nach oben, wechsle die Beine und drück dabei die Gewichte über den Kopf. Lande dann weich wieder im Ausfallschritt und wiederhole die Bewegung. Halte dabei die Spannung im Rumpf und den Oberkörper aufrecht.",
+      "instructions": "Beginn im Ausfallschritt, die Füße hüftbreit. Spring explosiv nach oben, wechsle die Beine und drück die Gewichte explosiv über den Kopf. Lande weich wieder im Ausfallschritt und fang den Aufprall mit den Beinen ab. Halte während der ganzen Bewegung die Spannung im Rumpf und den Oberkörper aufrecht.",
+      "accessibility_modifications": null,
+      "source_hash": "290181e810424230af6f10dffac031cbc0d71290120237feecbb5a69b996cb14",
+      "second_pass": true
+    },
+    {
+      "key": "Pallof Press",
+      "name": "Pallof Press",
+      "description": "Die Pallof Press ist eine isometrische Übung für die Rumpfstabilität, bei der du der Drehung durch den waagerechten Widerstand eines Bandes oder Kabelzugs entgegenarbeitest. Du machst die Übung meist im Stehen oder im halben Kniestand, hältst den Widerstand an der Brust und drückst ihn gerade nach vorn, ohne dass sich der Oberkörper dreht. Das baut Kraft gegen Rotation in den geraden und schrägen Bauchmuskeln auf und unterstützt die funktionelle Leistung im Sport und im Alltag.",
+      "instructions": "Stell dich schulterbreit hin und halte ein Band oder Kabel auf Brusthöhe. Drück den Widerstand gerade vor dir nach vorn, die Rumpfmuskeln bleiben angespannt. Lass nicht zu, dass sich der Oberkörper dreht, und bleib in einer stabilen Position. Halte kurz und kehr dann langsam in die Ausgangsposition zurück.",
+      "accessibility_modifications": null,
+      "source_hash": "9f27e48b024c4f4f9c2c642b54ce4726321c6c96530d670fc20d6e12b3b7385c",
+      "second_pass": true
+    },
+    {
+      "key": "Cable Pallof Press",
+      "name": "Pallof Press am Kabelzug",
+      "description": "Die Pallof Press am Kabelzug ist eine isometrische Rumpfübung gegen Rotation. Du arbeitest den Drehkräften des Kabels entgegen und trainierst so die Stabilität des Rumpfs. Die Übung wird häufig im Athletiktraining und im funktionellen Krafttraining eingesetzt, um Rumpfkraft, Haltung und Kontrolle bei dynamischen Bewegungen zu verbessern.",
+      "instructions": "Stell dich seitlich zum Kabelzug, das Kabel auf Brusthöhe. Halte den Griff mit beiden Händen und drück ihn vom Körper weg, die Arme bleiben gestreckt. Spann den Rumpf an, arbeite der Drehung entgegen und bleib in einer stabilen Position. Halte einige Sekunden und kehr dann langsam in die Ausgangsposition zurück.",
+      "accessibility_modifications": null,
+      "source_hash": "6642b11acbb22bbed299390a238da2839367abe217b54852b8a6417218b1b420",
+      "second_pass": true
+    },
+    {
+      "key": "One-Arm Kettlebell Para Press",
+      "name": "Para Press einarmig mit Kettlebell",
+      "description": "Einseitiges Überkopfdrücken mit einer Kettlebell. Die Übung baut Kraft, Stabilität und Kontrolle in den Schultern auf, der Rumpf arbeitet unterstützend mit.",
+      "instructions": "Stell dich schulterbreit hin. Halte eine Kettlebell in einer Hand auf Schulterhöhe, der Ellenbogen ist gebeugt. Drück die Kettlebell gerade nach oben über die Schulter, bis der Arm ganz gestreckt ist. Senk die Kettlebell zurück in die Ausgangsposition und behalte dabei durchgehend die Kontrolle.",
+      "accessibility_modifications": null,
+      "source_hash": "72f1ba520adbfbb63f6d1e37d9fae5c819f86dbf0cd4448753cfa0ae8102c5cf",
+      "second_pass": true
+    },
+    {
+      "key": "Push-Press",
+      "name": "Push Press",
+      "description": "Die Push Press ist eine Variante des Überkopfdrückens mit der Langhantel, bei der die Kraft aus den Beinen das Gewicht über den schwersten Punkt des strikten Drückens hinausbringt. Damit eignet sich die Übung sehr gut, um Explosivkraft und Schnellkraft in den Schultern zu entwickeln.",
+      "instructions": "Stell dich schulterbreit hin und halte die Langhantel auf Schulterhöhe. Senk den Körper leicht ab, indem du die Knie beugst, und drück dich dann explosiv aus den Beinen nach oben. Drück die Langhantel gerade nach oben über den Kopf, bis die Arme ganz gestreckt sind. Senk die Langhantel zurück in die Ausgangsposition und behalte dabei durchgehend die Kontrolle.",
+      "accessibility_modifications": null,
+      "source_hash": "7c0c55fdb31be05485b66006ead9301cdf0a144846d167070cdef24ca65175f4",
+      "second_pass": true
+    },
+    {
+      "key": "Dumbbell Clean and Push-Press",
+      "name": "Clean and Push Press mit Kurzhanteln",
+      "description": "Clean and Push Press mit Kurzhanteln ist eine Mehrgelenksübung für den ganzen Körper, die einen kraftvollen Clean aus dem Unterkörper mit einer Push Press über Kopf verbindet. Beim Clean bringst du das Gewicht mit Hüfte, Beinen, Gesäß, Rücken und Bizeps nach oben. Bei der Push Press unterstützt die Kraft aus den Beinen Schultern und Trizeps beim Drücken über Kopf. Du kannst die Übung mit wenigen Wiederholungen für mehr Kraft oder mit vielen Wiederholungen für Muskelaufbau und Stoffwechseltraining machen.",
+      "instructions": "Stell dich schulterbreit hin und halte die Kurzhanteln an den Oberschenkeln. Beug Hüfte und Knie, um den Körper abzusenken, drück dich dann explosiv über die Fersen ab und bring die Kurzhanteln mit einem Clean auf Schulterhöhe. Fang die Kurzhanteln in einer Teilkniebeuge ab und drück sie sofort mit einer Push Press über den Kopf, wobei die Kraft aus den Beinen Schultern und Trizeps unterstützt. Senk die Kurzhanteln zurück in die Ausgangsposition und behalte dabei durchgehend die Kontrolle.",
+      "accessibility_modifications": null,
+      "source_hash": "b9c972ade14f92849e3ccfc77de5532f7fbd79a0cee23ea11a0c53d43cc6bbbd",
+      "second_pass": true
+    },
+    {
+      "key": "Behind-the-head Push-Press",
+      "name": "Push Press aus dem Nacken",
+      "description": "Die Push Press aus dem Nacken ist eine Variante des Überkopfdrückens, bei der die Langhantel zu Beginn in der Rack-Position hinten auf den Schultern liegt. Du gehst leicht in die Knie und drückst dich aus den Beinen ab, um die Stange nach oben zu beschleunigen. Das betont Explosivkraft und Schulterkraft. Die Übung wird häufig im olympischen Gewichtheben eingesetzt, oft mit wenigen Wiederholungen, um an Schnellkraft, Timing und Bewegungsqualität zu arbeiten.",
+      "instructions": "Stell dich schulterbreit hin, die Langhantel liegt in der Rack-Position hinten auf den Schultern. Geh leicht in die Knie und drück dich dann explosiv aus den Beinen nach oben. Während du die Beine streckst, drück die Langhantel von den Schultern weg gerade nach oben über den Kopf, bis die Arme ganz gestreckt sind. Senk die Langhantel kontrolliert zurück in die Ausgangsposition hinter dem Kopf.",
+      "accessibility_modifications": null,
+      "source_hash": "fca8ce739d9b84f75d5836961d372c0b83533488b22a1853851a4ee1fb893d03",
+      "second_pass": true
+    },
+    {
+      "key": "Single-arm kettlebell push-press",
+      "name": "Push Press einarmig mit Kettlebell",
+      "description": "Bei der einarmigen Push Press mit Kettlebell gehst du leicht in die Knie, drückst dich aus den Beinen ab und drückst das Gewicht mit einem Arm über den Kopf. Jeder Satz beginnt mit einem Clean, der die Kettlebell in die Rack-Position bringt. Dann hilft die Kraft aus den Beinen, das Gewicht über den Kopf zu drücken, bevor du es kontrolliert wieder senkst. Die Übung eignet sich für Kraft, Muskelaufbau oder Kondition und kommt oft in Zirkeln oder Kettlebell-Komplexen vor.",
+      "instructions": "Stell dich schulterbreit hin und bring die Kettlebell mit einem Clean in die Rack-Position. Senk den Körper leicht ab, indem du die Knie beugst, und drück dich dann aus den Beinen ab, um die Kettlebell mit einem Arm über den Kopf zu drücken. Streck den Arm ganz und halte oben kurz. Senk die Kettlebell kontrolliert zurück in die Rack-Position und mach mit demselben Arm weiter oder wechsle den Arm.",
+      "accessibility_modifications": null,
+      "source_hash": "d19b38cf345472c73541f08baa956abae0b732554e6cef411bea88a051fd3358",
+      "second_pass": true
+    },
+    {
+      "key": "Double Kettlebell Push Press",
+      "name": "Push Press mit zwei Kettlebells",
+      "description": "Die Push Press mit zwei Kettlebells verbindet einen kraftvollen Abdruck aus den Beinen mit Überkopfdrücken. Du bringst beide Kettlebells mit einem Clean in die Rack-Position und beugst leicht Knie und Hüfte. Dann drückst du dich aus den Beinen ab, um die Gewichte über den Kopf zu drücken. So kannst du mehr Gewicht bewegen als beim strikten Drücken. Die Übung eignet sich für Kraft, Muskelaufbau oder Kondition in Zirkeln und Komplexen.",
+      "instructions": "Stell dich schulterbreit hin und halte in jeder Hand eine Kettlebell auf Schulterhöhe. Beug leicht Knie und Hüfte und drück dich dann aus den Beinen ab, um Kraft zu erzeugen. Drück die Kettlebells gerade nach oben über den Kopf, bis die Arme ganz gestreckt sind. Senk die Kettlebells zurück in die Ausgangsposition und behalte dabei durchgehend die Kontrolle.",
+      "accessibility_modifications": null,
+      "source_hash": "e98ae434049e0cdbd57f8c0ff0d0d46414acbc3abfe9109f7de2d039abf46f1e",
+      "second_pass": true
+    },
+    {
+      "key": "Double-Kettlebell Push-Press",
+      "name": "Push Press mit zwei Kettlebells",
+      "description": "Die Push Press mit zwei Kettlebells ist eine Mehrgelenksübung, bei der du zwei Kettlebells mit einem Clean zu den Schultern bringst. Dann drückst du sie mit einem kraftvollen Abdruck aus den Beinen und anschließend mit den Armen über den Kopf. Die Übung trainiert Schultern und Oberkörper, während Beine und Rumpf für Kraft und Stabilität mitarbeiten.",
+      "instructions": "Stell dich schulterbreit hin und halte in jeder Hand eine Kettlebell. Bring die Kettlebells mit einem Clean zu den Schultern, der Rumpf bleibt angespannt und der Rücken gerade. Drück dich aus den Beinen ab, um Kraft zu erzeugen, und drück die Kettlebells dann gerade nach oben über den Kopf, bis die Arme ganz gestreckt sind. Senk die Kettlebells zurück zu den Schultern und behalte dabei durchgehend die Kontrolle.",
+      "accessibility_modifications": null,
+      "source_hash": "7a772744f6629a75c62d32f881d3cf0605639d926482e70a3cd94398e17cc2df",
+      "second_pass": true
+    },
+    {
+      "key": "Single-arm landmine push-press",
+      "name": "Push Press einarmig an der Landmine",
+      "description": "Eine explosive einarmige Druckübung mit einer schräg stehenden Langhantel. Sie betont die Schultern und beansprucht für Schnellkraft und Stabilität auch den Trizeps, die obere Brust und den Rumpf.",
+      "instructions": "Stell dich schulterbreit mit dem Gesicht zur Landmine. Halte die Langhantel mit einer Hand, der Ellenbogen bleibt nah am Körper. Drück die Langhantel nach oben, streck den Arm und hol dir die Kraft aus Beinen und Rumpf. Senk die Langhantel dann zurück in die Ausgangsposition. Halte den Rumpf angespannt und kontrollier die Bewegung während der ganzen Übung.",
+      "accessibility_modifications": null,
+      "source_hash": "efda0e91d9d4ca94b8d33edfa11fbe158e9854c93bec2de70efaa8877127c299",
+      "second_pass": true
+    },
+    {
+      "key": "Bodyweight Triceps Rope Press",
+      "name": "Körpergewicht-Trizepsdrücken am Seil",
+      "description": "Eine Variante des Trizepsdrückens mit dem eigenen Körpergewicht, bei der du dich an einem Seil oder einem ähnlichen Ankerpunkt hältst. Betont wird die Streckung der Ellenbogen, um den Trizeps zu trainieren, während der Rumpf fest angespannt und die Wirbelsäule neutral bleibt.",
+      "instructions": "Halte ein Seil oder einen Ankerpunkt mit schulterbreitem Griff. Beug die Ellenbogen und senk den Körper ab, bis die Oberarme parallel zum Boden sind. Streck die Ellenbogen, bis die Arme gerade sind, und spann dabei den Trizeps an. Halte während der ganzen Bewegung den Rumpf fest angespannt und die Wirbelsäule neutral.",
+      "accessibility_modifications": null,
+      "source_hash": "6a6a54e07123458ded06c19d59b64fc9801ea5bf71651fc7e2616b466a449b9e",
+      "second_pass": true
+    },
+    {
+      "key": "Kettlebell Seated Press",
+      "name": "Kettlebell-Drücken sitzend",
+      "description": "Überkopfdrücken im Sitzen mit einer Kettlebell. Die Übung baut Schulterkraft auf und hilft, den Rumpf zu stabilisieren, während der Unterkörper weniger mitarbeitet.",
+      "instructions": "Setz dich auf eine ebene Fläche, die Füße stehen fest auf dem Boden. Halte eine Kettlebell mit beiden Händen auf Schulterhöhe. Drück die Kettlebell gerade nach oben über den Kopf, bis die Arme ganz gestreckt sind. Senk die Kettlebell kontrolliert zurück in die Ausgangsposition, damit sie nicht schwingt.",
+      "accessibility_modifications": null,
+      "source_hash": "26d42709f4cd6fbf70439a45f183ed7df041c054a5c9f4ddf4971304279889ba",
+      "second_pass": true
+    },
+    {
+      "key": "Band Shoulder Press",
+      "name": "Schulterdrücken mit Band",
+      "description": "Schulterdrücken mit Band ist eine Kräftigungsübung für die Schultern und eine Alternative zum Schulterdrücken mit Kurzhanteln oder Langhantel. Der elastische Widerstand sorgt für dynamische Spannung über den ganzen Bewegungsumfang und fordert den Deltamuskel, während der Rumpf den Körper stabilisieren muss. Du kannst die Übung mit wenigen Wiederholungen für mehr Kraft oder mit vielen Wiederholungen für Kraftausdauer und Kondition machen. Häufig ist sie die Hauptübung für die Schultern oder eine Zusatzübung zu anderen Druckübungen.",
+      "instructions": "Stell dich schulterbreit hin und halte ein Widerstandsband mit beiden Händen auf Schulterhöhe. Drück das Band gerade nach oben über den Kopf, bis die Arme ganz gestreckt sind. Senk das Band zurück in die Ausgangsposition und kontrollier die Bewegung über den ganzen Bewegungsumfang. Halte den Rumpf angespannt, damit du stabil bleibst und sauber arbeitest.",
+      "accessibility_modifications": null,
+      "source_hash": "30827a26e971997065399f8d04f8f160b0599fe43d403b2a68b078e5450d5798",
+      "second_pass": true
+    },
+    {
+      "key": "Staggered-Stance Band Shoulder Press",
+      "name": "Schulterdrücken in Schrittstellung mit Band",
+      "description": "Überkopfdrücken mit einem Widerstandsband in Schrittstellung. Die Übung trainiert die Schultern, während der Rumpf für Stabilität sorgt. Die Schrittstellung belastet den unteren Rücken weniger als ein paralleler Stand und hilft dir, das Gleichgewicht zu halten, wenn du das Band in kontrollierten Wiederholungen über den Kopf drückst.",
+      "instructions": "Stell dich in Schrittstellung hin, ein Fuß vorn und ein Fuß hinten. Halte ein Widerstandsband mit beiden Händen auf Schulterhöhe, das Band ist auf Brusthöhe. Drück das Band gerade nach oben über den Kopf, bis die Arme ganz gestreckt sind, und spann für die Stabilität den Rumpf an. Senk das Band kontrolliert zurück in die Ausgangsposition, damit ist eine Wiederholung geschafft.",
+      "accessibility_modifications": null,
+      "source_hash": "d0bcd485b648e4aa2f8057418e437410386046ee3ac14564119c259b406ee00f",
+      "second_pass": true
+    },
+    {
+      "key": "Barbell Shoulder Press",
+      "name": "Schulterdrücken mit Langhantel",
+      "description": "Schulterdrücken mit Langhantel ist eine klassische Kraftübung im Sitzen oder Stehen, die die Schultern aufbaut und kräftigt, vor allem die vordere Schulter. Auch der Trizeps arbeitet stark mit, um die Langhantel über den Kopf zu drücken.",
+      "instructions": "Stell dich schulterbreit hin. Greif die Langhantel etwas weiter als schulterbreit, die Handflächen zeigen nach vorn. Drück die Langhantel gerade nach oben über den Kopf, bis die Arme ganz gestreckt sind, und senk die Stange dann zurück in die Ausgangsposition. Halte den Rumpf während der ganzen Übung angespannt und den Rücken gerade.",
+      "accessibility_modifications": null,
+      "source_hash": "1e1c1175d8987bed2058c75f3a0d71a589d5da2d85419cc94d8d8e06f3270cd6",
+      "second_pass": true
+    },
+    {
+      "key": "Seated Banded Barbell Shoulder Press",
+      "name": "Schulterdrücken sitzend mit Langhantel und Bändern",
+      "description": "Setz dich aufrecht auf eine Bank und halte eine Langhantel auf Schulterhöhe. Die Widerstandsbänder sind unter der Bank oder unter deinen Füßen befestigt und um die Stange gelegt. Spann den Rumpf an, halte den Rücken aufrecht und drück die Langhantel gerade über den Kopf, bis die Arme gestreckt, aber nicht durchgedrückt sind. Senk die Stange kontrolliert zurück auf Schulterhöhe und mach die gewünschten Wiederholungen. Halte die Bänder dabei durchgehend unter Spannung.",
+      "instructions": "Setz dich aufrecht auf eine Bank, die Langhantel auf Schulterhöhe. Halte den Rumpf angespannt und den Rücken aufrecht und drück die Langhantel dann gerade über den Kopf, bis die Arme gestreckt sind. Senk die Stange kontrolliert zurück auf Schulterhöhe und halte die Bänder dabei unter Spannung. Mach die gewünschten Wiederholungen und drück die Gelenke dabei nicht durch.",
+      "accessibility_modifications": null,
+      "source_hash": "bd84d294da2e60f42a9dbc572334c499596009e34c63d2ad0989843fe6df2de2",
+      "second_pass": true
+    },
+    {
+      "key": "Seated Barbell Shoulder Press",
+      "name": "Schulterdrücken sitzend mit Langhantel",
+      "description": "Schulterdrücken im Sitzen mit Langhantel ist ein Klassiker unter den Überkopfübungen und trainiert die Schultern, während der Unterkörper kaum mitarbeitet. Die Übung betont den Deltamuskel und den Trizeps und hilft, Kraft und Muskeln im Oberkörper aufzubauen. Im Sitzen helfen außerdem die Beine weniger mit, und du neigst beim Drücken unter Umständen weniger dazu, den unteren Rücken zu überstrecken.",
+      "instructions": "Setz dich auf eine Bank mit Rückenlehne und halte eine Langhantel auf Schulterhöhe. Greif die Langhantel etwas weiter als schulterbreit. Drück die Langhantel gerade nach oben über den Kopf, bis die Arme ganz gestreckt sind, und senk die Stange dann kontrolliert zurück in die Ausgangsposition. Halte während der ganzen Übung den Rumpf angespannt und geh nicht ins Hohlkreuz.",
+      "accessibility_modifications": null,
+      "source_hash": "5f87529636ea09e3095fc6621da03352f78ac6e1ff7795b389f66122df405b7c",
+      "second_pass": true
+    },
+    {
+      "key": "Standing Barbell Shoulder Press",
+      "name": "Schulterdrücken stehend mit Langhantel",
+      "description": "Schulterdrücken im Stehen mit Langhantel ist eine Mehrgelenksübung für mehr Masse und Kraft in den Schultern. Du kannst die Übung als schwere Kraftübung oder mit den üblichen Wiederholungszahlen für den Muskelaufbau trainieren, im Ganzkörper-, Schulter- oder Oberkörpertraining.",
+      "instructions": "Stell dich schulterbreit hin und greif die Langhantel etwas weiter als schulterbreit. Heb die Langhantel auf Schulterhöhe und leg sie vorn auf den Schultern ab. Drück die Langhantel gerade nach oben über den Kopf, bis die Arme ganz gestreckt sind. Senk die Langhantel zurück in die Ausgangsposition und behalte dabei durchgehend die Kontrolle.",
+      "accessibility_modifications": null,
+      "source_hash": "9f35f67f74103a12da0f989653d333f3f69c64df1572caaa7fe5d23b4c199b89",
+      "second_pass": true
+    }
+  ]
+}
