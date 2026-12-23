@@ -21,6 +21,8 @@ import {
   type EditProfileFitnessLevel,
 } from "@/ui/presenters/EditProfilePresenter";
 import { parseTypedNumber } from "@/shared/utils/typed-number";
+import { t } from "@persistence/i18n";
+import { useLanguage } from "@/ui/hooks/useT";
 
 /**
  * M6 PR-4: Edit Profile screen container.
@@ -91,6 +93,8 @@ export function EditProfileContainer({
   onSkip,
 }: EditProfileContainerProps = {}) {
   const router = useRouter();
+  // Its headings are read below with `t`, so render again when it changes.
+  useLanguage();
   const { storage, auth } = useAdapters();
   const { session } = useAuth();
   const profilePage = useProfilePage();
@@ -233,7 +237,7 @@ export function EditProfileContainer({
           result.error.fields.dateOfBirth ??
             result.error.fields.fullName ??
             result.error.fields.heightCm ??
-            "Couldn't save your profile. Check your details and try again.",
+            t("account:profile.saveFailed"),
         );
         return;
       }
@@ -277,12 +281,12 @@ export function EditProfileContainer({
       return;
     }
     Alert.alert(
-      "Discard changes?",
-      "You have unsaved changes. Are you sure you want to discard them?",
+      t("account:profile.discardTitle"),
+      t("account:profile.discardBody"),
       [
-        { text: "Keep editing", style: "cancel" },
+        { text: t("account:profile.keepEditing"), style: "cancel" },
         {
-          text: "Discard",
+          text: t("account:profile.discard"),
           style: "destructive",
           onPress: () => {
             if (onBackOverride) onBackOverride();
@@ -321,14 +325,10 @@ export function EditProfileContainer({
       onSave={() => void handleSave()}
       onBack={handleBack}
       onboarding={onboarding}
-      title={onboarding ? "Make it yours" : undefined}
-      eyebrow={onboarding ? "Step 1 of 5" : undefined}
-      subtitle={
-        onboarding
-          ? "A few details to personalise your training, nutrition and progress."
-          : undefined
-      }
-      saveLabel={onboarding ? "Continue" : undefined}
+      title={onboarding ? t("account:profile.makeYours") : undefined}
+      eyebrow={onboarding ? t("account:profile.stepOne") : undefined}
+      subtitle={onboarding ? t("account:profile.intro") : undefined}
+      saveLabel={onboarding ? t("account:onboarding.continue") : undefined}
       onSkip={onboarding ? onSkip : undefined}
     />
   );

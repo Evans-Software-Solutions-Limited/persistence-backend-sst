@@ -9,6 +9,8 @@ import {
 } from "react-native";
 import { IconChevronR, IconMail } from "@/ui/components/icons";
 import { color } from "@/ui/theme/tokens";
+import { useT } from "@/ui/hooks/useT";
+import { t } from "@persistence/i18n";
 
 // [08-profile-settings shell refresh 2026]
 // Header chrome moved to <HeaderBar> + <IconBtn> foundation primitives and
@@ -31,29 +33,44 @@ type FaqItem = {
 
 export const FAQ_ITEMS: readonly FaqItem[] = [
   {
-    question: "How do I create a workout?",
-    answer:
-      'Go to the Workouts tab and tap the "+" button. You can add exercises, set reps and sets, and customize your workout.',
+    get question() {
+      return t("account:help.workout");
+    },
+    get answer() {
+      return t("account:help.workoutAnswer");
+    },
   },
   {
-    question: "How do I track my progress?",
-    answer:
-      "Your progress is automatically tracked when you complete workouts. View your stats, personal records, and body measurements in the Progress tab.",
+    get question() {
+      return t("account:help.progress");
+    },
+    get answer() {
+      return t("account:help.progressAnswer");
+    },
   },
   {
-    question: "Can I connect with a personal trainer?",
-    answer:
-      "Yes! You can connect with a personal trainer through the app. They can assign workouts and track your progress.",
+    get question() {
+      return t("account:help.trainer");
+    },
+    get answer() {
+      return t("account:help.trainerAnswer");
+    },
   },
   {
-    question: "How do I sync my health data?",
-    answer:
-      "Go to Profile > Health & integrations to connect Apple Health or Health Connect. This allows us to sync steps, calories, and other health metrics.",
+    get question() {
+      return t("account:help.health");
+    },
+    get answer() {
+      return t("account:help.healthAnswer");
+    },
   },
   {
-    question: "How do I change my subscription?",
-    answer:
-      'Go to Profile > Subscription and tap "Manage Subscription" to upgrade, downgrade, or cancel your subscription.',
+    get question() {
+      return t("account:help.subscription");
+    },
+    get answer() {
+      return t("account:help.subscriptionAnswer");
+    },
   },
 ];
 
@@ -66,17 +83,18 @@ export function HelpCenterPresenter({
   onBack,
   onContactSupport,
 }: HelpCenterPresenterProps) {
+  const t = useT();
   return (
     <ScreenShell
       template="pushed"
-      title="Help Center"
+      title={t("account:help.title")}
       onBack={onBack}
-      backLabel="Go back"
+      backLabel={t("account:goBack")}
       backTestID="help-center-back"
     >
       <ScrollView style={styles.content} testID="help-center-scroll">
         <View style={styles.section}>
-          <Text style={styles.sectionTitle}>Frequently Asked Questions</Text>
+          <Text style={styles.sectionTitle}>{t("account:help.faq")}</Text>
           {FAQ_ITEMS.map((item, index) => (
             <View
               key={index}
@@ -90,14 +108,16 @@ export function HelpCenterPresenter({
         </View>
 
         <View style={styles.section}>
-          <Text style={styles.sectionTitle}>Need More Help?</Text>
+          <Text style={styles.sectionTitle}>{t("account:help.more")}</Text>
           <TouchableOpacity
             style={styles.actionButton}
             onPress={onContactSupport}
             testID="help-center-contact-support"
           >
             <IconMail size={20} color={color.$primary} />
-            <Text style={styles.actionButtonText}>Contact Support</Text>
+            <Text style={styles.actionButtonText}>
+              {t("account:support.title")}
+            </Text>
             <IconChevronR size={20} color={color.$text2} />
           </TouchableOpacity>
         </View>

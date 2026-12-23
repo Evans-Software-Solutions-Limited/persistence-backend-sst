@@ -3,6 +3,7 @@ import { useCallback, useState } from "react";
 import { Alert, Linking } from "react-native";
 import { ContactSupportPresenter } from "@/ui/presenters/ContactSupportPresenter";
 import { useAuth } from "@/ui/hooks/useAuth";
+import { t } from "@persistence/i18n";
 
 /**
  * M12: Contact Support container.
@@ -33,17 +34,20 @@ export function ContactSupportContainer() {
 
   const onSend = useCallback(() => {
     if (!subject || !message) {
-      Alert.alert("Error", "Please fill in all fields");
+      Alert.alert(t("account:support.error"), t("account:auth.needAll"));
       return;
     }
-    const emailBody = `From: ${email || "Unknown"}\n\n${message}`;
+    const emailBody = t("account:support.emailBody", {
+      email: email || t("account:support.unknown"),
+      message,
+    });
     const mailtoLink = `mailto:${SUPPORT_EMAIL}?subject=${encodeURIComponent(
       subject,
     )}&body=${encodeURIComponent(emailBody)}`;
     Linking.openURL(mailtoLink).catch(() => {
       Alert.alert(
-        "Error",
-        `Could not open email client. Please send an email to ${SUPPORT_EMAIL}`,
+        t("account:support.error"),
+        t("account:support.openFailed", { address: SUPPORT_EMAIL }),
       );
     });
   }, [subject, message, email]);
@@ -51,8 +55,8 @@ export function ContactSupportContainer() {
   const onOpenDirectEmail = useCallback(() => {
     Linking.openURL(`mailto:${SUPPORT_EMAIL}`).catch(() => {
       Alert.alert(
-        "Error",
-        `Could not open email client. Please send an email to ${SUPPORT_EMAIL}`,
+        t("account:support.error"),
+        t("account:support.openFailed", { address: SUPPORT_EMAIL }),
       );
     });
   }, []);

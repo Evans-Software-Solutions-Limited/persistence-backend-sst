@@ -34,6 +34,7 @@ import type {
   ReceivedNotificationInfo,
 } from "@/domain/ports/notifications.port";
 import { fail, ok, type Result } from "@/shared/errors";
+import { t } from "@persistence/i18n";
 
 /**
  * Back-off for retrying a failed Expo token fetch after a native token
@@ -62,7 +63,7 @@ export function ensureDefaultNotificationChannel(): Promise<unknown> {
   channelReady ??= Promise.resolve()
     .then(() =>
       Notifications.setNotificationChannelAsync("default", {
-        name: "Default",
+        name: t("account:notices.channel"),
         importance: Notifications.AndroidImportance.MAX,
         vibrationPattern: [0, 250, 250, 250],
         lightColor: "#0C111A",
@@ -178,7 +179,9 @@ export class ExpoNotificationsAdapter implements NotificationsPort {
         kind: "notification",
         code: "permission_denied",
         message:
-          err instanceof Error ? err.message : "Permission request failed",
+          err instanceof Error
+            ? err.message
+            : t("account:notices.error.permission"),
       });
     }
   }
@@ -212,7 +215,9 @@ export class ExpoNotificationsAdapter implements NotificationsPort {
         kind: "notification",
         code: "token_failed",
         message:
-          err instanceof Error ? err.message : "Failed to get Expo push token",
+          err instanceof Error
+            ? err.message
+            : t("account:notices.error.expoToken"),
       });
     }
   }
@@ -357,7 +362,9 @@ export class ExpoNotificationsAdapter implements NotificationsPort {
         kind: "notification",
         code: "token_failed",
         message:
-          err instanceof Error ? err.message : "Failed to get the device token",
+          err instanceof Error
+            ? err.message
+            : t("account:notices.error.deviceToken"),
       });
     }
   }

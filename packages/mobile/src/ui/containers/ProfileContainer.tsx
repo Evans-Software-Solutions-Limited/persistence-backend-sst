@@ -18,6 +18,8 @@ import { useMySubscription } from "@/ui/hooks/useMySubscription";
 import { useProfilePage } from "@/ui/hooks/useProfilePage";
 import { notifyMyCoachesChanged } from "@/ui/hooks/useMyCoaches";
 import { ProfilePresenter } from "@/ui/presenters/ProfilePresenter";
+import { t } from "@persistence/i18n";
+import { useLanguage } from "@/ui/hooks/useT";
 
 /**
  * Container for the Profile tab. Owns:
@@ -30,10 +32,18 @@ import { ProfilePresenter } from "@/ui/presenters/ProfilePresenter";
  */
 
 const USER_ROLE_LABEL: Record<ProfilePageRole, string> = {
-  user: "User",
-  personal_trainer: "Personal Trainer",
-  physiotherapist: "Physiotherapist",
-  admin: "Admin",
+  get user() {
+    return t("account:page.role.user");
+  },
+  get personal_trainer() {
+    return t("account:page.role.trainer");
+  },
+  get physiotherapist() {
+    return t("account:page.role.physio");
+  },
+  get admin() {
+    return t("account:page.role.admin");
+  },
 };
 
 function deriveAppVersion(): string {
@@ -97,7 +107,9 @@ export function ProfileContainer() {
       // AuthGate in the root layout redirects to /(auth)/sign-in once
       // session flips to null; no manual navigation needed here.
     } catch (err) {
-      setSignOutError(err instanceof Error ? err.message : "Sign out failed");
+      setSignOutError(
+        err instanceof Error ? err.message : t("account:page.signOutFailed"),
+      );
     } finally {
       setIsSigningOut(false);
       isSigningOutRef.current = false;
@@ -105,10 +117,10 @@ export function ProfileContainer() {
   }, [signOut]);
 
   const promptSignOut = useCallback(() => {
-    Alert.alert("Sign Out", "Are you sure you want to sign out?", [
-      { text: "Cancel", style: "cancel" },
+    Alert.alert(t("account:page.signOut"), t("account:page.signOutBody"), [
+      { text: t("cancel"), style: "cancel" },
       {
-        text: "Sign Out",
+        text: t("account:page.signOut"),
         style: "destructive",
         onPress: () => {
           void handleSignOut();
@@ -135,29 +147,32 @@ export function ProfileContainer() {
   const onLeaveTrainer = useCallback(
     (relationshipId: string, coachName: string | null) => {
       if (isLeavingCoachRef.current) return;
-      const label = coachName ?? "this coach";
       isLeavingCoachRef.current = true;
       Alert.alert(
-        `Leave ${label}?`,
-        "Their assigned workouts and programmes will be removed from your plan. You'll keep any habits and goals they set, and they'll no longer see your data.",
+        coachName
+          ? t("account:page.leaveTitle", { name: coachName })
+          : t("account:page.leaveTitleUnnamed"),
+        t("account:page.leaveBody"),
         [
           {
-            text: "Cancel",
+            text: t("cancel"),
             style: "cancel",
             onPress: () => {
               isLeavingCoachRef.current = false;
             },
           },
           {
-            text: "Leave",
+            text: t("account:page.leave"),
             style: "destructive",
             onPress: async () => {
               try {
                 const result = await api.leaveCoach(relationshipId);
                 if (!result.ok) {
-                  Alert.alert("Couldn't leave coach", result.error.message, [
-                    { text: "OK" },
-                  ]);
+                  Alert.alert(
+                    t("account:page.leaveFailed"),
+                    result.error.message,
+                    [{ text: t("account:ok") }],
+                  );
                   return;
                 }
                 // Assigned workouts/programmes are torn down server-side —
@@ -283,6 +298,7 @@ export function ProfileContainer() {
   // View-model derivation: collapse cached payload + auth session into
   // the props the presenter consumes. Memoised so it doesn't churn on
   // unrelated re-renders (sign-out spinner toggling, error setting).
+  const language = useLanguage();
   const viewModel = useMemo(() => {
     const payload = profilePage.payload;
     const profile = payload?.profile ?? null;
@@ -292,7 +308,8 @@ export function ProfileContainer() {
     return {
       displayName: deriveDisplayName(profile, session?.email ?? null),
       email: profile?.email ?? session?.email ?? null,
-      userRoleLabel: USER_ROLE_LABEL[profile?.role ?? "user"] ?? "User",
+      userRoleLabel:
+        USER_ROLE_LABEL[profile?.role ?? "user"] ?? t("account:page.role.user"),
       subscription,
       isTrainer,
       workoutsCompleted: payload?.stats.workoutsCompleted ?? 0,
@@ -300,7 +317,7 @@ export function ProfileContainer() {
       activeTrainers: payload?.activeTrainers ?? [],
       pendingTrainerRequests: payload?.pendingTrainerRequests ?? [],
     };
-  }, [profilePage.payload, session?.email]);
+  }, [profilePage.payload, session?.email, language]);
 
   // Initial loader only when cache is empty AND a refresh is in flight.
   // Once the cache has anything (even stale), render that immediately
@@ -318,8 +335,8 @@ export function ProfileContainer() {
   // Sign-out errors take precedence (more user-actionable).
   const refreshErrorMessage = profilePage.error
     ? profilePage.payload !== null
-      ? "Couldn't refresh — showing cached data."
-      : "Couldn't load your profile. Pull down to retry."
+      ? t("account:page.refreshFailed")
+      : t("account:page.loadFailed")
     : null;
   const errorMessage = signOutError ?? refreshErrorMessage;
 
