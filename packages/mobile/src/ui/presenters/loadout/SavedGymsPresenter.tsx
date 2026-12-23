@@ -76,8 +76,7 @@ export function SavedGymsPresenter({
         contentContainerStyle={{
           paddingHorizontal: 16,
           paddingTop: 8,
-          // 140 like the sibling Train hub bodies: `ActiveWorkoutOverlay`
-          // floats the minimised workout bar over the end of the list.
+          // 140 like the sibling Train hub bodies.
           paddingBottom: 140,
           gap: 14,
         }}

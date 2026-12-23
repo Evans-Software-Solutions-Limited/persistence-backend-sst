@@ -1,0 +1,171 @@
+import { useSegments } from "expo-router";
+import { memo, useCallback, useEffect, useRef, useState } from "react";
+import {
+  BackHandler,
+  Pressable,
+  View,
+  type StyleProp,
+  type ViewStyle,
+} from "react-native";
+import {
+  useSafeAreaFrame,
+  useSafeAreaInsets,
+} from "react-native-safe-area-context";
+import {
+  TabBar,
+  type TabBarMode,
+  type TabSpec,
+} from "@/ui/components/foundation/TabBar";
+import { useRunningWorkout } from "@/ui/hooks/useRunningWorkout";
+import { tabBarBottomGap, tabBarHeight } from "@/ui/navigation/tabBarGeometry";
+import { P_OVERHANG, PButton } from "@/ui/presenters/quickActions/PButton";
+import { QuickActionsPanel } from "./QuickActionsPanel";
+
+/** Between the panel and the top of P, and the panel and the status bar. */
+const PANEL_GAP = 12;
+
+// The clock re-renders this container every second; the bar needn't follow.
+const Bar = memo(TabBar);
+
+/**
+ * <QuickActionsBar>: the tab bar with P in its dip, and the quick actions
+ * panel P opens (PER-242). The tab layout and the client screen's own bar
+ * both draw it, so P works the same on each.
+ *
+ * It takes the same room as the bar alone. The part above the bar (P's top,
+ * and the whole screen while the panel is open) is padding cancelled by an
+ * equal negative margin, so touches land inside this view without moving the
+ * page. Order matters: scrim, panel, bar, P. The canvas dims the page but
+ * keeps the bar lit.
+ */
+export function QuickActionsBar({
+  tabs,
+  active,
+  mode,
+  onChange,
+  style,
+  testID,
+}: {
+  tabs: TabSpec[];
+  active: string;
+  mode: TabBarMode;
+  onChange: (id: string) => void;
+  style?: StyleProp<ViewStyle>;
+  testID?: string;
+}) {
+  const insets = useSafeAreaInsets();
+  const { height: screenHeight } = useSafeAreaFrame();
+  const running = useRunningWorkout();
+  const [open, setOpen] = useState(false);
+  const close = useCallback(() => setOpen(false), []);
+
+  // Going anywhere else, or switching mode, closes the panel.
+  const segmentsKey = (useSegments() as readonly string[]).join("/");
+  useEffect(() => {
+    close();
+  }, [segmentsKey, mode, close]);
+
+  useEffect(() => {
+    if (!open) return;
+    const sub = BackHandler.addEventListener("hardwareBackPress", () => {
+      close();
+      return true;
+    });
+    return () => sub.remove();
+  }, [open, close]);
+
+  const latestOnChange = useRef(onChange);
+  latestOnChange.current = onChange;
+  const onTab = useCallback(
+    (id: string) => {
+      close();
+      latestOnChange.current(id);
+    },
+    [close],
+  );
+
+  const barHeight = tabBarHeight(insets.bottom);
+  const lift = open
+    ? Math.max(P_OVERHANG, screenHeight - barHeight)
+    : P_OVERHANG;
+  const panelBottom = barHeight + P_OVERHANG + PANEL_GAP;
+
+  return (
+    <View
+      testID={testID}
+      pointerEvents="box-none"
+      accessibilityViewIsModal={open}
+      onAccessibilityEscape={open ? close : undefined}
+      style={[
+        {
+          marginTop: -lift,
+          paddingTop: lift,
+          paddingBottom: tabBarBottomGap(insets.bottom),
+        },
+        style,
+      ]}
+    >
+      {open ? (
+        <>
+          <Pressable
+            testID="quick-actions-scrim"
+            onPress={close}
+            // P is the close button a screen reader uses.
+            accessible={false}
+            accessibilityElementsHidden
+            importantForAccessibility="no-hide-descendants"
+            style={{
+              position: "absolute",
+              top: 0,
+              left: 0,
+              right: 0,
+              bottom: 0,
+              backgroundColor: "rgba(5,6,10,0.70)",
+            }}
+          />
+          <View
+            pointerEvents="box-none"
+            style={{
+              position: "absolute",
+              left: 12,
+              right: 12,
+              bottom: panelBottom,
+            }}
+          >
+            <QuickActionsPanel
+              mode={mode}
+              running={running}
+              activeTab={active}
+              maxHeight={screenHeight - insets.top - PANEL_GAP - panelBottom}
+              onClose={close}
+            />
+          </View>
+        </>
+      ) : null}
+      <Bar
+        tabs={tabs}
+        active={active}
+        mode={mode}
+        onChange={onTab}
+        testID="nav-tab-bar"
+      />
+      <View
+        pointerEvents="box-none"
+        style={{
+          position: "absolute",
+          top: lift - P_OVERHANG,
+          left: 0,
+          right: 0,
+          alignItems: "center",
+        }}
+      >
+        <PButton
+          mode={mode}
+          open={open}
+          elapsed={running?.elapsed ?? null}
+          onPress={() => setOpen((v) => !v)}
+        />
+      </View>
+    </View>
+  );
+}

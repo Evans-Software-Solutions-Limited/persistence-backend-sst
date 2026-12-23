@@ -57,10 +57,10 @@ import type { ExerciseSet } from "@/domain/models/session";
 import { TogetherLobbyContainer } from "@/ui/containers/TogetherLobbyContainer";
 import { TogetherFinishChoicePresenter } from "@/ui/presenters/TogetherFinishChoicePresenter";
 import { ActiveSessionPresenter } from "@/ui/presenters/ActiveSessionPresenter";
-import { formatBarElapsed } from "@/ui/presenters/ActiveWorkoutBarPresenter";
 import { EndConfirmDialogPresenter } from "@/ui/presenters/EndConfirmDialogPresenter";
 import {
   activeWorkoutElapsedSeconds,
+  formatWorkoutElapsed,
   pointerFromSession,
   useActiveWorkout,
 } from "@/state/active-workout";
@@ -726,11 +726,10 @@ export function ActiveSessionContainer() {
   }, []);
 
   const onMinimize = useCallback(() => {
-    // Collapse to the floating <ActiveWorkoutBar> (STORY-002 AC 2.4 /
-    // STORY-006). Dismiss the session modal — the route segment leaves
-    // "session" and <ActiveWorkoutOverlay> re-shows the bar. The session is
-    // NOT cancelled; it stays live in SQLite (the existence authority), so
-    // tapping the bar re-pushes this screen with the in-progress sets intact.
+    // Dismiss the session modal (STORY-002 AC 2.4 / STORY-006). The session is
+    // NOT cancelled: it stays live in SQLite (the existence authority), the P
+    // in the tab bar carries its clock, and Open in the quick actions panel
+    // re-pushes this screen with the in-progress sets intact.
     router.dismiss();
   }, []);
 
@@ -1187,7 +1186,7 @@ export function ActiveSessionContainer() {
       />
       {endConfirmVisible && (
         <EndConfirmDialogPresenter
-          elapsed={formatBarElapsed(
+          elapsed={formatWorkoutElapsed(
             activeWorkoutElapsedSeconds(session.startedAt),
           )}
           onKeepGoing={() => setEndConfirmVisible(false)}

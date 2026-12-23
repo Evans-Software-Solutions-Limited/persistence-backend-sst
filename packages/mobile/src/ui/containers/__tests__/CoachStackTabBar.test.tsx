@@ -1,6 +1,11 @@
 const mockDismissTo = jest.fn();
+// PER-242: P reads the phone's running workout; `QuickActionsBar` tests that.
+jest.mock("@/ui/hooks/useRunningWorkout", () => ({
+  useRunningWorkout: () => null,
+}));
 jest.mock("expo-router", () => ({
   useRouter: () => ({ dismissTo: mockDismissTo }),
+  useSegments: () => ["(app)", "clients", "[id]"],
 }));
 
 // The real bar, plus a stray id, to prove an unknown id goes nowhere.

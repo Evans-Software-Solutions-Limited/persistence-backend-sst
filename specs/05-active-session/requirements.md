@@ -97,6 +97,8 @@ Legacy V2 reference: `packages/mobile/src/ui/presenters/ActiveSessionPresenter.t
 
 ### STORY-006: As a user, I want to minimise the active session to a floating bar so I can navigate to other tabs without losing my progress
 
+> **Revised 2026-12-22 (PER-242):** the P in the tab bar replaces the floating bar. ACs 6.2–6.7 now read: P shows a ring and the clock while a workout runs; its panel names the workout and opens it; End is on the session page only. See `design.md` § The running workout on P.
+
 **Acceptance Criteria:**
 
 - 6.1 [ ] `useActiveWorkout` Zustand slice exposes `{ workout, expanded, elapsedSeconds, start, minimize, expand, end, tick }` per migration plan.

@@ -426,11 +426,11 @@ export function ClientDetailPresenter(props: ClientDetailProps) {
 /** Room under the last row for the pinned tab footer (48pt + gaps). */
 const FOOTER_SPACE = 72;
 
-/** PER-185: room between the last row and the top of the tab bar. */
-const BAR_SCROLL_GAP = 32;
+/** Room between the last row and the tab bar: P stands 28 above it (PER-242). */
+const BAR_SCROLL_GAP = 40;
 
-/** PER-185: room between the tab footer and the bar (C3.8b). */
-const BAR_FOOTER_GAP = 24;
+/** Room between the tab footer (C3.8b) and the bar, clear of P (PER-242). */
+const BAR_FOOTER_GAP = 40;
 
 // ── ClientHeader ────────────────────────────────────────────────────────────
 
