@@ -79,6 +79,31 @@ describe("LogClientWeightContainer", () => {
     await waitFor(() => expect(mockBack).toHaveBeenCalled());
   });
 
+  it.each([
+    ["while the success message shows", true],
+    ["while the save is still running", false],
+  ])("doesn't go back again if the coach left %s", async (_when, saved) => {
+    jest.useFakeTimers();
+    try {
+      let finish!: () => void;
+      const { unmount } = renderWithApi(
+        jest.fn(() => new Promise((r) => (finish = () => r(ok({}))))),
+      );
+      act(() => void props().onSave({ weightKg: 82, bodyFatPercentage: null }));
+      if (saved) {
+        await act(async () => finish());
+        expect(props().success).toBe(true);
+      }
+      props().onBack();
+      unmount();
+      await act(async () => finish());
+      jest.advanceTimersByTime(2000);
+      expect(mockBack).toHaveBeenCalledTimes(1);
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+
   it("includes bodyFatPercentage when the coach filled it in", async () => {
     const logClientWeight = jest.fn(async () => ok({}));
     renderWithApi(logClientWeight);

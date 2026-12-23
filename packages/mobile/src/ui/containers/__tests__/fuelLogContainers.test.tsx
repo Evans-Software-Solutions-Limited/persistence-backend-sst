@@ -32,6 +32,7 @@ import { YourMealsSheetContainer } from "../YourMealsSheetContainer";
 import { MealOptionsSheetContainer } from "../MealOptionsSheetContainer";
 import { QuickLogSheetContainer } from "../QuickLogSheetContainer";
 import { settle } from "../../../../__tests__/settle";
+import { settleDelay } from "../../../../__tests__/settle";
 
 const probe: {
   add: AddToMealProps | null;
@@ -506,6 +507,25 @@ describe("AddToMealContainer", () => {
       urls.filter((u) => u.endsWith("/nutrition/entries/batch")),
     ).toHaveLength(1);
     expect(mockBack).toHaveBeenCalled();
+  });
+
+  it("left while adding: doesn't leave the page opened next", async () => {
+    mockParams = { meal: "um-pre" };
+    const { Wrapper, storage } = setup();
+    storage.cacheFuelToday(USER, YESTERDAY, day(YESTERDAY, [entry("e1")]));
+    const view = render(<AddToMealContainer />, { wrapper: Wrapper });
+    await waitFor(() => expect(probe.add?.recentGroups).toHaveLength(1));
+    act(() => probe.add!.onAddAll(probe.add!.recentGroups[0]!.key));
+    mockBack.mockClear();
+    act(() => void probe.add!.onAdd());
+    view.unmount();
+    await settleDelay(50);
+    expect(
+      Object.values(
+        storage.getCachedFuelToday(USER, TODAY)!.entriesBySlot,
+      ).flat(),
+    ).toHaveLength(1);
+    expect(mockBack).not.toHaveBeenCalled();
   });
 
   it("opens on the tab asked for, ignores unknown groups and falls back to the first meal", async () => {

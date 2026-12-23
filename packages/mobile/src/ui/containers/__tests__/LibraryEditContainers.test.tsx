@@ -335,6 +335,26 @@ describe("MealEditContainer", () => {
     await settleDelay(300);
   });
 
+  it("left while saving: doesn't leave the page opened next", async () => {
+    const { api, storage, Wrapper } = makeAdapters();
+    storage.cacheRecipe(USER, bowl);
+    jest.spyOn(api, "getMeal").mockResolvedValue(ok(meal));
+    mockParams.id = "m1";
+    const view = render(
+      <Wrapper>
+        <MealEditContainer />
+      </Wrapper>,
+    );
+    await waitFor(() => expect(mockProbe.meal).not.toBeNull());
+    act(() => mealVM().onNameChange("Light breakfast"));
+    mockRouterBack.mockClear();
+    act(() => void mealVM().onSave());
+    view.unmount();
+    await settleDelay(50);
+    expect(putBodies("/meals/m1")).toHaveLength(1);
+    expect(mockRouterBack).not.toHaveBeenCalled();
+  });
+
   it("adds one of your recipes found by name, and Save waits for valid servings", async () => {
     const { api, storage, Wrapper } = makeAdapters();
     storage.cacheRecipe(USER, bowl);

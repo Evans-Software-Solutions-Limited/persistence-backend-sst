@@ -1,6 +1,7 @@
 import { useCallback, useMemo, useState } from "react";
 import { useRouter } from "expo-router";
 import { useClientRelationships } from "@/ui/hooks/useClientRelationships";
+import { useCloseAfterSave } from "@/ui/hooks/useCloseAfterSave";
 import { CONSENT_VERSION } from "@/domain/models/consent";
 import { NOTHING_SHARED } from "@/domain/models/sharingAreas";
 import { RequestsPresenter } from "@/ui/presenters/RequestsPresenter";
@@ -69,8 +70,10 @@ export function RequestsContainer() {
   const onConsentClose = useCallback(() => {
     setConsentTarget(null);
   }, []);
+  const startSave = useCloseAfterSave(consentTarget !== null, onConsentClose);
   const onConsentConfirm = useCallback(async () => {
     if (consentTarget === null) return;
+    const save = startSave();
     setIsConfirming(true);
     try {
       await respond(consentTarget, "accept", true, CONSENT_VERSION, {
@@ -78,9 +81,9 @@ export function RequestsContainer() {
       });
     } finally {
       setIsConfirming(false);
-      setConsentTarget(null);
+      save.close();
     }
-  }, [consentTarget, respond]);
+  }, [consentTarget, respond, startSave]);
 
   return (
     <RequestsPresenter

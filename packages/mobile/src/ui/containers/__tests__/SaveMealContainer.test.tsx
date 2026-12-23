@@ -15,6 +15,7 @@ import { AdapterProvider } from "@/ui/hooks/useAdapters";
 import type { SaveMealPresenterProps } from "@/ui/presenters/SaveMealPresenter";
 import { SaveMealContainer } from "../SaveMealContainer";
 import { settle } from "../../../../__tests__/test-utils";
+import { settleDelay } from "../../../../__tests__/settle";
 
 const mockProbe: { last: SaveMealPresenterProps | null } = { last: null };
 jest.mock("@/ui/presenters/SaveMealPresenter", () => ({
@@ -414,6 +415,33 @@ describe("SaveMealContainer", () => {
       { foodId: null, recipeId: "r1", servings: 2, sortOrder: 1 },
     ]);
     expect(mockRouterBack).toHaveBeenCalledTimes(1);
+  });
+
+  it("left while saving: doesn't leave the page opened next", async () => {
+    const { adapters, storage } = makeAdapters();
+    storage.cacheFoods([food]);
+    const todayIso = localDayISO();
+    storage.cacheFuelToday(USER, todayIso, {
+      ...emptyFuelToday(todayIso),
+      entriesBySlot: {
+        breakfast: [buildEntry({ id: "e1" })],
+        lunch: [],
+        snack: [],
+        dinner: [],
+      },
+    });
+    const view = render(
+      <Wrapper adapters={adapters}>
+        <SaveMealContainer />
+      </Wrapper>,
+    );
+    act(() => mockProbe.last!.onNameChange("Combo meal"));
+    act(() => mockProbe.last!.onToggleRow("e1"));
+    act(() => void mockProbe.last!.onSave());
+    view.unmount();
+    await settleDelay(50);
+    expect(storage.getCachedMeals(USER)).toHaveLength(1);
+    expect(mockRouterBack).not.toHaveBeenCalled();
   });
 
   it("Save is a no-op while canSave is false", async () => {

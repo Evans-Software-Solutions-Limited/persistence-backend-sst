@@ -332,6 +332,18 @@ describe("previous numbers, after the first save (P9)", () => {
     );
     wentToTogether();
   });
+
+  it("left while turning them on: doesn't leave the page opened next", async () => {
+    const r = await saved();
+    let land!: (v: unknown) => void;
+    mockApi!.setPreviousNumbers.mockReturnValueOnce(
+      new Promise((d) => (land = d)) as never,
+    );
+    fireEvent.press(r.getByText("Show my previous numbers"));
+    r.unmount();
+    await act(async () => land(ok(undefined)));
+    expect(router.dismissTo).not.toHaveBeenCalled();
+  });
   it("leaves them off on Not now", async () => {
     const r = await saved();
     fireEvent.press(r.getByText("Not now"));

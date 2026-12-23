@@ -48,6 +48,7 @@ import {
   type MacroSplit,
 } from "@/domain/services/nutrition.service";
 import { useFuelProfileEditor } from "@/ui/hooks/useFuelProfileEditor";
+import { useLeaveAfterSave } from "@/ui/hooks/useLeaveAfterSave";
 import { FuelProfileEditor } from "@/ui/presenters/FuelProfileEditor";
 import { WeighInSheetContainer } from "./WeighInSheetContainer";
 import { FuelTargetsPresenter } from "@/ui/presenters/FuelTargetsPresenter";
@@ -69,6 +70,7 @@ export function FuelTargetsContainer({
   onboarding = false,
 }: { onboarding?: boolean } = {}) {
   const router = useRouter();
+  const leaveAfterSave = useLeaveAfterSave();
   const userId = useAuth().session?.userId ?? null;
   const profilePage = useProfilePage();
   // Device-QA #5/#7 — the water goal's display unit follows the user's
@@ -375,7 +377,7 @@ export function FuelTargetsContainer({
       // next cold start. Same mechanism the Scan/QuickAdd/Snap sheets and
       // recipe/meal logging already use.
       notifyFuelMutated();
-      router.back();
+      leaveAfterSave(() => router.back());
     } finally {
       setIsSaving(false);
     }
@@ -386,6 +388,7 @@ export function FuelTargetsContainer({
     macroMode,
     setTargets,
     notifyFuelMutated,
+    leaveAfterSave,
     router,
     userId,
     activityId,

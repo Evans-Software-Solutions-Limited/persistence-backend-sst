@@ -35,6 +35,7 @@ import { useClientProgrammeWorkouts } from "@/ui/hooks/useClientProgrammeWorkout
 import { useCoachSessionActions } from "@/ui/hooks/useCoachCalendar";
 import { useOnlineStatus } from "@/ui/hooks/useOnlineStatus";
 import { useWorkouts } from "@/ui/hooks/useWorkouts";
+import { useLeaveAfterSave } from "@/ui/hooks/useLeaveAfterSave";
 import {
   ScheduleSheetPresenter,
   type ScheduleChooser,
@@ -216,6 +217,7 @@ export function ScheduleSheetContainer({
         ? `${firstNameOf(names[values.clientIds[0]!])} gets`
         : "Clients get";
 
+  const closeAfterSave = useLeaveAfterSave();
   const submit = form.handleSubmit(async (v) => {
     setBusy(true);
     setError(null);
@@ -239,6 +241,7 @@ export function ScheduleSheetContainer({
           setError(writeError(result.error, form.setError));
           return;
         }
+        closeAfterSave(onClose);
         onSaved(
           result.queued
             ? "Saved on this phone. It sends when you're back online."
@@ -257,6 +260,7 @@ export function ScheduleSheetContainer({
         setError(writeError(result.error, form.setError));
         return;
       }
+      closeAfterSave(onClose);
       onSaved(
         result.queued
           ? "Scheduled on this phone. It sends when you're back online."

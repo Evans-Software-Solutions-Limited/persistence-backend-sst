@@ -18,6 +18,7 @@ import { useLoadoutGate } from "@/ui/hooks/useLoadoutGate";
 import { useNoBackSwipeWhile } from "@/ui/hooks/useNoBackSwipeWhile";
 import { useOnlineStatus } from "@/ui/hooks/useOnlineStatus";
 import { useSavedGyms } from "@/ui/hooks/useSavedGyms";
+import { useLeaveAfterSave } from "@/ui/hooks/useLeaveAfterSave";
 import { EquipmentScanSheetPresenter } from "@/ui/presenters/loadout/EquipmentScanSheetPresenter";
 import {
   GymDeleteSheet,
@@ -178,6 +179,7 @@ function GymEditor({ gym }: { gym: SavedGym | null }) {
     setStep("form");
   };
 
+  const leaveAfterSave = useLeaveAfterSave();
   const onSave = form.handleSubmit(async (submitted) => {
     const payload = {
       // Trimmed because names are compared on `lower(btrim(name))`: padding
@@ -188,7 +190,7 @@ function GymEditor({ gym }: { gym: SavedGym | null }) {
     const result = gym
       ? await api.updateSavedGym(gym.id, payload)
       : await api.createSavedGym(payload);
-    if (result.ok) return goBack(router);
+    if (result.ok) return leaveAfterSave(() => goBack(router));
     const nameError = gymNameError(result.error);
     if (nameError) setError("name", { type: "server", message: nameError });
     else
@@ -207,7 +209,7 @@ function GymEditor({ gym }: { gym: SavedGym | null }) {
     setDeleting(true);
     setDeleteError(null);
     const result = await api.deleteSavedGym(gym.id);
-    if (result.ok) return goBack(router);
+    if (result.ok) return leaveAfterSave(() => goBack(router));
     setDeleting(false);
     setDeleteError(
       "Couldn't delete that gym. Check your connection and try again.",

@@ -1332,6 +1332,18 @@ describe("LoadoutFlowContainer", () => {
       expect(useLoadoutFlow.getState().step).toBeNull();
     });
 
+    it("Save & start, left while saving: no session opens over the next page", async () => {
+      const api = new InMemoryApiAdapter();
+      const storage = new InMemoryStorageAdapter();
+      const utils = await reachReviewViaManual(api, storage, [row()]);
+      const start = await utils.findByTestId("loadout-review-save-start");
+      fireEvent.press(start);
+      utils.unmount();
+      await settleDelay(50);
+      expect(api.createVariationCalls).toHaveLength(1);
+      expect(mockRouterReplace).not.toHaveBeenCalled();
+    });
+
     it("bumps `rev` so the parent's Saved-setups list re-reads", async () => {
       const api = new InMemoryApiAdapter();
       const storage = new InMemoryStorageAdapter();

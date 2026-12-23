@@ -5,6 +5,7 @@ import type { TrainerClient } from "@/domain/models/trainerClient";
 import { firstName, kcalText } from "@/domain/services/coachMealPlans.service";
 import { useAdapters } from "@/ui/hooks/useAdapters";
 import { useOnlineStatus } from "@/ui/hooks/useOnlineStatus";
+import { useLeaveAfterSave } from "@/ui/hooks/useLeaveAfterSave";
 import { PickerSheetPresenter } from "@/ui/presenters/coachMealPlans/CoachPlanSheets";
 
 /**
@@ -23,6 +24,7 @@ export function CoachRecipeShareContainer(p: {
 }) {
   const { api } = useAdapters();
   const online = useOnlineStatus();
+  const closeAfterSave = useLeaveAfterSave();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -33,6 +35,7 @@ export function CoachRecipeShareContainer(p: {
     setBusy(false);
     if (result.ok) {
       const first = firstName(client.name);
+      closeAfterSave(p.onClose);
       p.onDone(
         result.value.created
           ? `${recipe.name} shared with ${first}`
