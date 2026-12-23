@@ -10,7 +10,7 @@ import { useRecipeDraft } from "@/state/recipe-draft";
 import { AdapterProvider } from "@/ui/hooks/useAdapters";
 import type { RecipeCreatePresenterProps } from "@/ui/presenters/RecipeCreatePresenter";
 import { RecipeCreateContainer } from "../RecipeCreateContainer";
-import { settle } from "../../../../__tests__/test-utils";
+import { settle, settleDelay } from "../../../../__tests__/test-utils";
 
 const mockProbe: { last: RecipeCreatePresenterProps | null } = { last: null };
 jest.mock("@/ui/presenters/RecipeCreatePresenter", () => ({
@@ -220,6 +220,7 @@ describe("RecipeCreateContainer", () => {
   });
 
   it("onOpenRowSearch activates the row and prefills the query from its name", async () => {
+    jest.useFakeTimers();
     const { adapters } = makeAdapters();
     render(
       <Wrapper adapters={adapters}>
@@ -231,7 +232,7 @@ describe("RecipeCreateContainer", () => {
     act(() => mockProbe.last!.onOpenRowSearch(id));
     expect(mockProbe.last?.activeSearchRowId).toBe(id);
     expect(mockProbe.last?.searchQuery).toBe("chick");
-    await settle();
+    await settleDelay(300);
   });
 
   it("surfaces matching search results and links a food on selection", async () => {
@@ -245,10 +246,7 @@ describe("RecipeCreateContainer", () => {
     const id = mockProbe.last!.rows[0].id;
     act(() => mockProbe.last!.onOpenRowSearch(id));
     act(() => mockProbe.last!.onSearchQueryChange("chick"));
-    await act(async () => {
-      jest.advanceTimersByTime(300);
-    });
-    jest.useRealTimers();
+    await settleDelay(300);
     await waitFor(() =>
       expect(mockProbe.last?.searchResults).toEqual(
         expect.arrayContaining([expect.objectContaining({ id: "f-chicken" })]),
@@ -263,6 +261,7 @@ describe("RecipeCreateContainer", () => {
       }),
     );
     expect(mockProbe.last?.activeSearchRowId).toBeNull();
+    await settleDelay(300);
   });
 
   it("closes the search box via onCloseRowSearch", async () => {

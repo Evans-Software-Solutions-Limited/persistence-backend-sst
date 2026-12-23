@@ -47,12 +47,32 @@ const PRO = {
 } as Partial<MySubscription>;
 
 beforeEach(() => {
+  // The screen renders again as each minute starts. Stop the date on the
+  // minute so that can't happen partway through a test; timers stay real.
+  jest.useFakeTimers({
+    now: NOW,
+    doNotFake: [
+      "clearImmediate",
+      "clearInterval",
+      "clearTimeout",
+      "hrtime",
+      "nextTick",
+      "performance",
+      "queueMicrotask",
+      "setImmediate",
+      "setInterval",
+      "setTimeout",
+    ],
+  });
   mockPush.mockReset();
   mockSync.mockClear();
   mockSubscription = PRO;
   useUserMode.setState({ mode: "coach" });
 });
-afterEach(() => useUserMode.setState({ mode: "athlete" }));
+afterEach(() => {
+  useUserMode.setState({ mode: "athlete" });
+  jest.useRealTimers();
+});
 
 const roster = [
   { id: "c-sam", status: "active" },

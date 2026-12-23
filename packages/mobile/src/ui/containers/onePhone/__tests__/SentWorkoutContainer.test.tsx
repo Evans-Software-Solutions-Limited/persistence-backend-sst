@@ -3,9 +3,13 @@ import { act, fireEvent, waitFor, within } from "@testing-library/react-native";
 import {
   rawTextOutsideText,
   renderWithTheme,
+  settleDelay,
 } from "../../../../../__tests__/test-utils";
 import { SHEET_SLIDE_MS } from "../../../../../__tests__/closing-sheet-mock";
-import { BottomSheet } from "@/ui/components/foundation/BottomSheet";
+import {
+  BottomSheet,
+  CLOSE_SETTLE_MAX_MS,
+} from "@/ui/components/foundation/BottomSheet";
 import { useOnePhoneWaitingStore } from "@/state/one-phone-waiting";
 import { useTrainSegment } from "@/ui/hooks/useTrainSegment";
 import {
@@ -66,6 +70,8 @@ jest.mock("@/ui/hooks/useTogetherGate", () => ({
   useTogetherGate: () => ({ onUpgrade: mockUpgrade }),
 }));
 const { router } = jest.requireMock("expo-router");
+
+afterEach(() => jest.useRealTimers());
 
 beforeEach(() => {
   jest.clearAllMocks();
@@ -273,6 +279,7 @@ describe("a workout at the same time (P8)", () => {
     expect(mockApi!.decline).not.toHaveBeenCalled();
   });
   it("can be left alone, or not saved", async () => {
+    jest.useFakeTimers();
     const r = await open();
     await press(r, "sent-workout-save");
     await act(async () => r.UNSAFE_getByType(OverlapSheet).props.onClose());
@@ -282,6 +289,7 @@ describe("a workout at the same time (P8)", () => {
     expect(sheetOpen(r, "sent-workout-overlap-sheet")).toBe(false);
     expect(sheetOpen(r, "sent-workout-decline-sheet")).toBe(true);
     expect(mockApi!.accept).not.toHaveBeenCalled();
+    await settleDelay(CLOSE_SETTLE_MAX_MS);
   });
 });
 

@@ -9,6 +9,7 @@ import type { Adapters } from "@/shared/types";
 import { AdapterProvider } from "@/ui/hooks/useAdapters";
 import type { MealDetailPresenterProps } from "@/ui/presenters/MealDetailPresenter";
 import type { RecipeDetailPresenterProps } from "@/ui/presenters/RecipeDetailPresenter";
+import { settleDelay } from "../../../../__tests__/settle";
 import { MealEditContainer } from "../MealEditContainer";
 import { RecipeEditContainer } from "../RecipeEditContainer";
 import { MealDetailContainer } from "../MealDetailContainer";
@@ -248,8 +249,11 @@ beforeEach(() => {
   delete mockParams.id;
 });
 
+afterEach(() => jest.useRealTimers());
+
 describe("MealEditContainer", () => {
   it("opens from the full meal and saves the whole list with PUT /meals/:id", async () => {
+    jest.useFakeTimers();
     const { api, storage, Wrapper } = makeAdapters();
     storage.cacheRecipe(USER, bowl);
     jest.spyOn(api, "getMeal").mockResolvedValue(ok(meal));
@@ -294,6 +298,7 @@ describe("MealEditContainer", () => {
     const cached = storage.getCachedMeals(USER).find((m) => m.id === "m1")!;
     expect(cached.name).toBe("Light breakfast");
     expect(cached.totalKcal).toBe(254); // 190 + 64
+    await settleDelay(300);
   });
 
   it("adds one of your recipes found by name, and Save waits for valid servings", async () => {
