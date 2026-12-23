@@ -24,6 +24,7 @@ import { useCoachClientMealPlans } from "@/ui/hooks/useCoachClientMealPlans";
 import { useGetRecipes } from "@/ui/hooks/useGetRecipes";
 import { useNutritionPlans } from "@/ui/hooks/useNutritionPlans";
 import { useOnlineStatus } from "@/ui/hooks/useOnlineStatus";
+import { useCloseAfterSave } from "@/ui/hooks/useCloseAfterSave";
 import { ClientNutritionTabPresenter } from "@/ui/presenters/coachMealPlans/ClientNutritionTabPresenter";
 import {
   ActionsSheetPresenter,
@@ -77,6 +78,9 @@ export function ClientNutritionContainer(p: {
   const [noteId, setNoteId] = useState<string | null>(null);
   const [removeId, setRemoveId] = useState<string | null>(null);
   const [removing, setRemoving] = useState(false);
+  const startRemove = useCloseAfterSave(removeId !== null, () =>
+    setRemoveId(null),
+  );
   const [picking, setPicking] = useState(false);
   // Two kinds of Send: the route's `?send=` (a plan just built for this
   // client, maybe still waiting to sync) and one picked from + Add. They're
@@ -131,13 +135,6 @@ export function ClientNutritionContainer(p: {
   function showDone(message: string) {
     setToast(message);
     void state.reload();
-  }
-
-  /** The note and recipe sheets: never touch a pending Send. */
-  function done(message: string) {
-    setNoteId(null);
-    setSharing(false);
-    showDone(message);
   }
 
   const editPlan = (planId: string) =>
@@ -281,13 +278,14 @@ export function ClientNutritionContainer(p: {
         busy={removing}
         onConfirm={async () => {
           if (!removeFor) return;
+          const save = startRemove();
           setRemoving(true);
           const result = await api.removeCoachPlanAssignment(
             p.clientId,
             removeFor.id,
           );
           setRemoving(false);
-          setRemoveId(null);
+          save.close();
           if (result.ok) void state.reload();
           else setError("We couldn’t remove that plan. Try again.");
         }}
@@ -333,10 +331,7 @@ export function ClientNutritionContainer(p: {
           plan={pickedPlan}
           client={client}
           target={target}
-          onDone={(m) => {
-            setPickedSendId(null);
-            showDone(m);
-          }}
+          onDone={showDone}
           onClose={() => setPickedSendId(null)}
         />
       ) : routePlan ? (
@@ -346,10 +341,7 @@ export function ClientNutritionContainer(p: {
           plan={routePlan}
           client={client}
           target={target}
-          onDone={(m) => {
-            finishRouteSend();
-            showDone(m);
-          }}
+          onDone={showDone}
           onClose={finishRouteSend}
         />
       ) : null}
@@ -360,7 +352,7 @@ export function ClientNutritionContainer(p: {
           client={client}
           assignmentId={noteFor.id}
           initialNote={noteFor.note}
-          onDone={done}
+          onDone={showDone}
           onClose={() => setNoteId(null)}
         />
       ) : null}
@@ -369,7 +361,7 @@ export function ClientNutritionContainer(p: {
           recipe={null}
           recipes={recipes.data}
           client={client}
-          onDone={done}
+          onDone={showDone}
           onClose={() => setSharing(false)}
         />
       ) : null}

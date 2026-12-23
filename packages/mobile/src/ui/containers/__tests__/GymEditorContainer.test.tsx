@@ -13,6 +13,7 @@ import {
   rawTextOutsideText,
   renderWithTheme,
 } from "../../../../__tests__/test-utils";
+import { settleDelay } from "../../../../__tests__/settle";
 
 const mockRouter = {
   back: jest.fn(),
@@ -190,6 +191,18 @@ describe("gym editor", () => {
     expect(rawTextOutsideText(view)).toEqual([]);
   });
 
+  it("left while saving: doesn't leave the page opened next", async () => {
+    const { api, view } = setup("new");
+    fireEvent.press(await view.findByTestId("gym-start-pick"));
+    fireEvent.press(view.getByTestId("gym-form-equip-eq-barbell"));
+    fireEvent.changeText(view.getByTestId("gym-form-name"), "Garage");
+    fireEvent.press(view.getByTestId("gym-form-save"));
+    view.unmount();
+    await settleDelay(50);
+    expect(api.savedGyms).toHaveLength(1);
+    expect(mockRouter.back).not.toHaveBeenCalled();
+  });
+
   it("asks for a name before calling the server", async () => {
     const { api, view } = setup("new");
     const create = jest.spyOn(api, "createSavedGym");
@@ -314,6 +327,17 @@ describe("gym editor", () => {
       equipmentTypeIds: ["eq-dumbbell", "eq-barbell", "eq-cable", "eq-body"],
     });
     expect(ImagePicker.launchCameraAsync).toHaveBeenCalledTimes(1);
+  });
+
+  it("an edit, left while saving: doesn't leave the page opened next", async () => {
+    const { view } = setup("edit");
+    await view.findByTestId("gym-form-name");
+    fireEvent.changeText(view.getByTestId("gym-form-name"), "Hotel");
+    fireEvent.press(view.getByTestId("gym-form-save"));
+    view.unmount();
+    await settleDelay(50);
+
+    expect(mockRouter.back).not.toHaveBeenCalled();
   });
 
   it("puts a taken name (409) on the name, and keeps what was typed", async () => {

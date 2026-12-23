@@ -2,6 +2,7 @@ import { act, fireEvent } from "@testing-library/react-native";
 import type { ProgramDetail } from "@/domain/models/program";
 import { ScheduleSheetContainer } from "@/ui/containers/coachCalendar/ScheduleSheetContainer";
 import { harness } from "./coachNotificationsKit";
+import { holdCall } from "../../../../__tests__/holdCall";
 
 /**
  * PER-195 (canvas C4c): "Schedule with Sam" from Client Detail — the frame
@@ -131,6 +132,28 @@ describe("ScheduleSheetContainer from Client Detail (C4c)", () => {
       repeat: { frequency: "weekly", count: 12, weekdays: [1, 4] },
     });
     expect(onSaved).toHaveBeenCalledWith("12 sessions scheduled");
+  });
+
+  it("closes itself once saved, but nothing if it was closed while saving", async () => {
+    const a = setUp();
+    await settle();
+    fireEvent.press(a.v.getByTestId("schedule-submit"));
+    await settle();
+    expect(a.onClose).toHaveBeenCalledTimes(1);
+    expect(a.onSaved).toHaveBeenCalledTimes(1);
+    a.v.unmount();
+
+    const b = setUp();
+    await settle();
+    const held = holdCall(b.h.api, "createCoachSession");
+    fireEvent.press(b.v.getByTestId("schedule-submit"));
+    await settle();
+    expect(held.calls).toHaveLength(1);
+    b.v.unmount();
+    await held.release();
+    expect(b.onClose).not.toHaveBeenCalled();
+    // It was still booked, so it still says so.
+    expect(b.onSaved).toHaveBeenCalledTimes(1);
   });
 
   it("keeps the coach's own pick when the programme answers later", async () => {

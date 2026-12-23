@@ -7,6 +7,7 @@ import { Btn } from "@/ui/components/foundation/Btn";
 import { toneHex } from "@/ui/components/foundation/tones";
 import { useEditNutritionTargetsSheet } from "@/state/edit-nutrition-targets-sheet";
 import { useAdapters } from "@/ui/hooks/useAdapters";
+import { useCloseAfterSave } from "@/ui/hooks/useCloseAfterSave";
 import type { SetTargetsInput } from "@/domain/models/nutrition";
 import {
   ACTIVITY_LEVELS,
@@ -226,6 +227,7 @@ export function EditNutritionTargetsSheet() {
   const initial = useEditNutritionTargetsSheet((s) => s.initial);
   const onSaved = useEditNutritionTargetsSheet((s) => s.onSaved);
   const closeSheet = useEditNutritionTargetsSheet((s) => s.closeSheet);
+  const startSave = useCloseAfterSave(open, closeSheet);
   // The CLIENT's preferred display unit for the water field (device-QA
   // follow-up) — default litres, cups only for an explicitly-imperial client.
   const volumeUnit = useEditNutritionTargetsSheet((s) => s.volumeUnit);
@@ -374,15 +376,16 @@ export function EditNutritionTargetsSheet() {
     if (!canSave || clientId === null || activePayload === null) return;
     setError(null);
     setSubmitting(true);
+    const save = startSave();
     const result = await api.setClientNutritionTarget(clientId, activePayload);
     setSubmitting(false);
     if (result.ok) {
       onSaved?.();
-      closeSheet();
+      save.close();
       return;
     }
     setError("Couldn't save the targets. Please try again.");
-  }, [api, canSave, clientId, activePayload, onSaved, closeSheet]);
+  }, [api, canSave, clientId, activePayload, onSaved, startSave]);
 
   return (
     <BottomSheet

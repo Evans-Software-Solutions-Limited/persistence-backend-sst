@@ -8,6 +8,7 @@ import { Btn } from "@/ui/components/foundation/Btn";
 import { toneHex } from "@/ui/components/foundation/tones";
 import { useGoalSheet } from "@/state/goal-sheet";
 import { useAdapters } from "@/ui/hooks/useAdapters";
+import { useCloseAfterSave } from "@/ui/hooks/useCloseAfterSave";
 import { useAuth } from "@/ui/hooks/useAuth";
 import { createGoalCommand, updateGoalCommand } from "@/application/commands";
 import type { GoalType } from "@/domain/ports/api.port";
@@ -36,6 +37,7 @@ export function GoalSheet() {
   const takenGoalTypeIds = useGoalSheet((s) => s.takenGoalTypeIds);
   const onChanged = useGoalSheet((s) => s.onChanged);
   const closeSheet = useGoalSheet((s) => s.closeSheet);
+  const startSave = useCloseAfterSave(open, closeSheet);
 
   const { api, storage } = useAdapters();
   const { session } = useAuth();
@@ -98,6 +100,7 @@ export function GoalSheet() {
     if (!canSave || userId === null) return;
     setError(null);
     setSubmitting(true);
+    const save = startSave();
     const targetDateArg = targetDate === "" ? undefined : targetDate;
     const deps = { storage, api, userId };
 
@@ -108,7 +111,7 @@ export function GoalSheet() {
       setSubmitting(false);
       if (result.ok) {
         onChanged?.();
-        closeSheet();
+        save.close();
         return;
       }
       setError("Couldn't save your goal. Please try again.");
@@ -128,7 +131,7 @@ export function GoalSheet() {
     setSubmitting(false);
     if (result.ok) {
       onChanged?.();
-      closeSheet();
+      save.close();
       return;
     }
     setError("Couldn't add your goal. Please try again.");
@@ -143,7 +146,7 @@ export function GoalSheet() {
     goalTypeId,
     targetDate,
     onChanged,
-    closeSheet,
+    startSave,
   ]);
 
   return (

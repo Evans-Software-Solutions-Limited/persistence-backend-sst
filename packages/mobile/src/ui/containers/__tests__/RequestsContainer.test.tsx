@@ -168,6 +168,19 @@ describe("RequestsContainer", () => {
       expect(props().consentVisible).toBe(false);
     });
 
+    it("closed and another opened while accepting: that one stays open", async () => {
+      let land!: (v: unknown) => void;
+      mockRespond.mockReturnValueOnce(new Promise((d) => (land = d)) as never);
+      render(<RequestsContainer />);
+      act(() => props().onAccept("rel-1"));
+      act(() => void props().onConsentConfirm());
+      act(() => props().onConsentClose());
+      act(() => props().onAccept("rel-1"));
+      await act(async () => land(undefined));
+      expect(props().consentVisible).toBe(true);
+      expect(mockRespond).toHaveBeenCalledTimes(1);
+    });
+
     it("onConsentClose dismisses the sheet without calling respond", () => {
       render(<RequestsContainer />);
       act(() => {
