@@ -15,6 +15,9 @@
  *      muscle/equipment/accessibility *names* to per-DB UUIDs. Names with no
  *      matching reference row are dropped — this matches the legacy SQL's
  *      `ANY(ARRAY[...])` subselect (and therefore prod) exactly.
+ *   4. Makes exercise_translations match ../data/exercises.de.json, if that file
+ *      exists (PER-246). German made from English that has since changed is
+ *      reported and left out, so the exercise shows in English.
  *
  * Idempotency: exercises.name has no unique constraint, so we skip any catalogue
  * exercise whose name already exists for the system user. Re-running is safe and
@@ -32,6 +35,7 @@ import {
   getDb,
 } from "@persistence/db";
 import { SYSTEM_USER_ID, ensureSystemUser } from "./lib/ensureSystemUser";
+import { loadTranslations, readTranslations } from "./lib/exerciseTranslations";
 
 const BATCH_SIZE = 500;
 
@@ -163,6 +167,22 @@ async function main(): Promise<void> {
   console.log(
     `[seed:exercises] done — catalogue=${catalogue.length} alreadyPresent=${existing.size} inserted=${inserted}`,
   );
+
+  // 4. German.
+  const german = readTranslations(
+    new URL("../data/exercises.de.json", import.meta.url),
+  );
+  if (german) {
+    const result = await loadTranslations(db, "de", german, catalogue);
+    console.log(
+      `[seed:exercises] German: saved=${result.saved} removed=${result.removed} stale=${result.stale.length} unknown=${result.unknown.length}`,
+    );
+    for (const key of result.stale)
+      console.warn(`[seed:exercises] the English has changed: ${key}`);
+    for (const key of result.unknown)
+      console.warn(`[seed:exercises] no exercise is called: ${key}`);
+  } else console.log("[seed:exercises] no German file, so nothing to load");
+
   // postgres.js keeps the event loop alive; exit explicitly.
   process.exit(0);
 }
