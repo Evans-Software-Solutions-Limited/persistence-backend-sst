@@ -21,16 +21,23 @@ import type { FieldErrors, FieldValues, Resolver } from "react-hook-form";
  *
  *   Type.String({ pattern: "\\S", errorMessage: "Add a first name." })
  *   Type.Array(…, { errorMessage: { ArrayMinItems: "Give 2 options." } })
+ *
+ * Schemas are built once, when the file loads. Translated copy is a function,
+ * called at each check, so it follows the language in use then (PER-246):
+ *
+ *   Type.String({ minLength: 1, errorMessage: () => t("…") })
  */
 
 type ErrorKind = keyof typeof ValueErrorType;
-export type ErrorMessage = string | Partial<Record<ErrorKind, string>>;
+type Message = string | (() => string);
+export type ErrorMessage = Message | Partial<Record<ErrorKind, Message>>;
 
 export const formErrorFunction: ErrorFunction = (param) => {
   const custom = (param.schema as { errorMessage?: ErrorMessage }).errorMessage;
-  if (typeof custom === "string") return custom;
   const kind = ValueErrorType[param.errorType] as ErrorKind;
-  return custom?.[kind] ?? DefaultErrorFunction(param);
+  const message = typeof custom === "object" ? custom[kind] : custom;
+  if (message === undefined) return DefaultErrorFunction(param);
+  return typeof message === "function" ? message() : message;
 };
 
 /** Installed once, on first import; harmless to call again. */

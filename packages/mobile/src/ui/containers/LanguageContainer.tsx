@@ -23,13 +23,23 @@ export function LanguageContainer() {
   const [toast, showToast] = useTogetherToast();
 
   const onChoose = (next: Language) => {
-    if (next === language) return;
+    const userId = session?.userId;
+    const save = () => {
+      // Nothing is saved while there is only one language to choose.
+      if (userId && languagesOffered().length > 1)
+        updateProfileCommand({ storage, userId }, { language: next });
+    };
+    if (next === language) {
+      // Still a choice when the account isn't known to hold it: its own
+      // language could arrive later and replace this one. An older server
+      // doesn't say (undefined), and then nothing arrives.
+      const page = userId ? storage.getCachedProfilePage(userId) : null;
+      const held = page ? page.payload.profile.language : null;
+      if (held !== undefined && held !== next) save();
+      return;
+    }
     showLanguage(next);
-    if (session?.userId)
-      updateProfileCommand(
-        { storage, userId: session.userId },
-        { language: next },
-      );
+    save();
     setSwitched(true);
     showToast(t("account:language.switched"));
   };
