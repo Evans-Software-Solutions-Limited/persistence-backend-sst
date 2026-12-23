@@ -221,13 +221,15 @@ describe("CoachFormEditorContainer (C10b on iPhone)", () => {
     });
     h.api.coachFormsLibrary = { forms: [form], templates: [], asOf: "x" };
     h.server.nextStatus = 409;
-    h.server.nextBody = {
-      code: "revision_conflict",
-      current: makeForm("f1", "Edited on the web", [q("z")], { revision: 7 }),
-    };
+    const theirs = makeForm("f1", "Edited on the web", [q("z")], {
+      revision: 7,
+    });
+    h.server.nextBody = { code: "revision_conflict", current: theirs };
     mockParams = { id: "f1" };
     const view = h.render(<CoachFormEditorContainer />);
     fireEvent.changeText(view.getByTestId("form-editor-title"), "Mine, edited");
+    // The server has their copy from here on, so a refresh returns it too.
+    h.api.coachFormsLibrary = { forms: [theirs], templates: [], asOf: "y" };
     fireEvent.press(view.getByTestId("form-editor-save"));
     await waitFor(() => expect(mockRouter.back).toHaveBeenCalled());
     // The queue dropped it and the cache holds the server copy.

@@ -32,6 +32,7 @@ export function useGetClientDetail(
   clientId: string | undefined,
 ): CachedResourceState<ClientDetail> {
   return useCachedResource<ClientDetail>({
+    enabled: Boolean(clientId),
     read: (storage, userId) => {
       if (!clientId) return { value: null, isStale: true };
       return {
