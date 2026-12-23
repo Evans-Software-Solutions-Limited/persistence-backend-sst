@@ -32,19 +32,21 @@ export function useSearchFoods(query: string): SearchFoodsState {
   const seqRef = useRef(0);
 
   useEffect(() => {
+    // Also when the search is cleared or the phone goes offline, so a result
+    // still on its way can't fill the list again.
+    const seq = ++seqRef.current;
     if (debounced.length < MIN_QUERY || !online) {
       setResults([]);
       setIsSearching(false);
       setError(null);
       return;
     }
-    const seq = ++seqRef.current;
     setIsSearching(true);
     setError(null);
     void api
       .searchFoods(debounced)
       .then((result) => {
-        if (seq !== seqRef.current) return; // a newer query superseded this one
+        if (seq !== seqRef.current) return; // superseded
         if (!result.ok) {
           setError(result.error);
           setResults([]);

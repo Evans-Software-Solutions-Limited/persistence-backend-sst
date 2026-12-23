@@ -26,6 +26,7 @@ import {
   useCoachFormsLibrary,
 } from "@/ui/hooks/useCoachForms";
 import { useOnlineStatus } from "@/ui/hooks/useOnlineStatus";
+import { useLeaveAfterSave } from "@/ui/hooks/useLeaveAfterSave";
 import { FormEditorPresenter } from "@/ui/presenters/coachForms/FormEditorPresenter";
 
 type Draft = { title: string; description: string; questions: Question[] };
@@ -92,6 +93,7 @@ export function CoachFormEditorContainer() {
   const setQuestions = (questions: Question[]) =>
     setField("questions", questions);
 
+  const leaveAfterSave = useLeaveAfterSave();
   const onSave = useCallback(
     async (valid: FormEditorValues) => {
       const payload = {
@@ -108,19 +110,21 @@ export function CoachFormEditorContainer() {
       setSaving(false);
       if (!saved) return;
       if (id) {
-        router.back();
+        leaveAfterSave(() => router.back());
         return;
       }
-      router.replace({
-        pathname: "/(app)/coach-forms/[id]",
-        params: {
-          id: resolveCoachFormsId(saved.id),
-          send: "1",
-          ...(params.trigger ? { trigger: params.trigger } : {}),
-        },
-      } as never);
+      leaveAfterSave(() =>
+        router.replace({
+          pathname: "/(app)/coach-forms/[id]",
+          params: {
+            id: resolveCoachFormsId(saved.id),
+            send: "1",
+            ...(params.trigger ? { trigger: params.trigger } : {}),
+          },
+        } as never),
+      );
     },
-    [id, actions, conflictKey, dismiss, router, params.trigger],
+    [id, actions, conflictKey, dismiss, router, params.trigger, leaveAfterSave],
   );
 
   return (

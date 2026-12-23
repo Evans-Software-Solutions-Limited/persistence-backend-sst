@@ -3,6 +3,7 @@ import { useCameraPermissions } from "expo-camera";
 import * as Haptics from "expo-haptics";
 import { useFuelSheets } from "@/state/fuel-sheets";
 import { useResolveBarcode } from "@/ui/hooks/useResolveBarcode";
+import { useCloseAfterSave } from "@/ui/hooks/useCloseAfterSave";
 import { useLogEntry } from "@/ui/hooks/useLogEntry";
 import { useUserMeals } from "@/ui/hooks/useUserMeals";
 import { foodViewFields, useFoodPortion } from "@/ui/hooks/useFoodPortion";
@@ -56,6 +57,7 @@ export function ScanBarcodeSheetContainer() {
   const onSheetClose = useCallback(() => {
     if (visible) close();
   }, [visible, close]);
+  const startSave = useCloseAfterSave(visible, close);
 
   const [permission, requestPermission] = useCameraPermissions();
   const { resolve, isResolving } = useResolveBarcode();
@@ -132,6 +134,7 @@ export function ScanBarcodeSheetContainer() {
   const log = useCallback(
     async (p: FoodPortion) => {
       if (!food) return;
+      const save = startSave();
       void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
       await logEntry.mutate({
         foodId: food.id,
@@ -143,9 +146,9 @@ export function ScanBarcodeSheetContainer() {
         loggedAt: loggedAtNoonUtc(activeDate),
       });
       notifyMutated();
-      close();
+      save.close();
     },
-    [food, target, logEntry, activeDate, notifyMutated, close],
+    [food, target, logEntry, activeDate, notifyMutated, startSave],
   );
 
   // "Numbers wrong? Quick log from the label": the typed Quick log, into the

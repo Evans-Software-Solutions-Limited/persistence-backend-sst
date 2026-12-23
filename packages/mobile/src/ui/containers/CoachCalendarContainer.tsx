@@ -40,6 +40,7 @@ import {
 import { useGetTrainerClients } from "@/ui/hooks/useGetTrainerClients";
 import { useOnlineStatus } from "@/ui/hooks/useOnlineStatus";
 import { useRefreshOnFocus } from "@/ui/hooks/useRefreshOnFocus";
+import { useCloseAfterSave } from "@/ui/hooks/useCloseAfterSave";
 import {
   CoachCalendarPresenter,
   type AgendaRowVM,
@@ -219,8 +220,10 @@ export function CoachCalendarContainer({
     setSheetError(null);
   };
 
+  const startSave = useCloseAfterSave(openId !== null, closeSession);
   const onCancel = async (scope: SessionScope) => {
     if (!open) return;
+    const save = startSave();
     setBusy(true);
     setSheetError(null);
     try {
@@ -237,7 +240,7 @@ export function CoachCalendarContainer({
         setSheetError("This booking is still sending. Try again in a moment.");
         return;
       }
-      closeSession();
+      save.close();
       setToast(
         result.outcome === "dropped"
           ? "Booking removed."
@@ -341,7 +344,6 @@ export function CoachCalendarContainer({
           clients={activeClients}
           onClose={() => setTarget(null)}
           onSaved={(message) => {
-            setTarget(null);
             setToast(message);
             // A read already out was sent before this write: read again.
             void refresh({ silent: true, waitForInFlight: true });

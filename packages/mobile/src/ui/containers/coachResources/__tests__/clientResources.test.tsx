@@ -10,6 +10,9 @@ import {
   COACH,
   setupCoachForms,
 } from "@/ui/containers/__tests__/coachFormsTestKit";
+import { holdCall } from "../../../../../__tests__/holdCall";
+import { settleDelay } from "../../../../../__tests__/settle";
+import { AddResourcesSheetPresenter } from "@/ui/presenters/coachResources/AddResourcesSheetPresenter";
 
 const mockChoose = jest.fn();
 const mockPick = jest.fn();
@@ -182,6 +185,23 @@ describe("Client → Resources on iPhone (C3.7b/c)", () => {
         .getCachedCoachClientResources(COACH, CLIENT)!
         .map((a) => a.resource.id),
     ).toContain("r3");
+  });
+
+  it("opened again while sharing: stays open, with its own ticks", async () => {
+    const { view, api } = setup();
+    await waitFor(() => view.getByTestId("client-resource-as-r1"));
+    fireEvent.press(view.getByTestId("client-resources-add"));
+    fireEvent.press(await view.findByTestId("add-resources-row-r3"));
+    const held = holdCall(api, "assignCoachResources");
+    fireEvent.press(view.getByTestId("add-resources-add"));
+    await settleDelay(5);
+    expect(held.calls).toHaveLength(1);
+    const sheet = () => view.UNSAFE_getByType(AddResourcesSheetPresenter).props;
+    act(() => void sheet().onClose());
+    expect(sheet().visible).toBe(false);
+    fireEvent.press(view.getByTestId("client-resources-add"));
+    await held.release();
+    expect(sheet().visible).toBe(true);
   });
 
   it("share online, then Remove straight away, uses the server's assignment id", async () => {

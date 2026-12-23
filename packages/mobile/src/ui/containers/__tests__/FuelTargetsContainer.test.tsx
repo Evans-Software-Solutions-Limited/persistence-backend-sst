@@ -12,6 +12,7 @@ import type { FuelTargetsPresenterProps } from "@/ui/presenters/FuelTargetsPrese
 import { logMeasurementCommand } from "@/application/commands/log-measurement.command";
 import { WeighInSheetContainer } from "../WeighInSheetContainer";
 import { FuelTargetsContainer } from "../FuelTargetsContainer";
+import { settleDelay } from "../../../../__tests__/settle";
 
 const mockProbe: { last: FuelTargetsPresenterProps | null } = { last: null };
 jest.mock("@/ui/presenters/FuelTargetsPresenter", () => ({
@@ -488,6 +489,23 @@ describe("FuelTargetsContainer", () => {
       mockProbe.last?.onCancel();
     });
     expect(mockBack).toHaveBeenCalled();
+  });
+
+  it("left while saving: doesn't leave the page opened next", async () => {
+    const { adapters, storage } = makeAdapters();
+    storage.cacheProfilePage("user-1", makeProfilePagePayload());
+    const view = render(
+      <AdapterProvider adapters={adapters}>
+        <FuelTargetsContainer />
+      </AdapterProvider>,
+    );
+    await waitFor(() => expect(mockProbe.last?.kcal).not.toBeNull());
+    mockBack.mockClear();
+    act(() => void mockProbe.last?.onSave());
+    view.unmount();
+    await settleDelay(50);
+    expect(mockFetch).toHaveBeenCalledTimes(1);
+    expect(mockBack).not.toHaveBeenCalled();
   });
 
   it("Save PUTs the live-computed kcal/macros/water and routes back", async () => {

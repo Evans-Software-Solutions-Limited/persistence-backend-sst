@@ -22,6 +22,7 @@ import { useSearchFoods } from "@/ui/hooks/useSearchFoods";
 import { useResolveIngredient } from "@/ui/hooks/useResolveIngredient";
 import { useEstimateRecipe } from "@/ui/hooks/useEstimateRecipe";
 import { useNutritionAiGate } from "@/ui/hooks/useNutritionAiGate";
+import { useLeaveAfterSave } from "@/ui/hooks/useLeaveAfterSave";
 import {
   RecipeCreatePresenter,
   type IngredientRowVM,
@@ -481,6 +482,7 @@ export function RecipeCreateContainer({
 
   const onBack = useCallback(() => router.back(), []);
 
+  const leaveAfterSave = useLeaveAfterSave();
   const onSave = useCallback(async () => {
     if (!canSave) return;
     setSaving(true);
@@ -497,7 +499,7 @@ export function RecipeCreateContainer({
           ingredients,
           ...(providedTotals !== null ? { providedTotals } : {}),
         });
-        if (saved) router.back();
+        if (saved) leaveAfterSave(() => router.back());
         return;
       }
       const recipe = await createRecipe.mutate({
@@ -511,7 +513,9 @@ export function RecipeCreateContainer({
         ...(providedTotals !== null ? { providedTotals } : {}),
       });
       if (recipe) {
-        router.replace(`/(app)/fuel/recipe/${recipe.id}` as never);
+        leaveAfterSave(() =>
+          router.replace(`/(app)/fuel/recipe/${recipe.id}` as never),
+        );
       }
     } finally {
       setSaving(false);
@@ -528,6 +532,7 @@ export function RecipeCreateContainer({
     source,
     sourceUrl,
     providedTotals,
+    leaveAfterSave,
   ]);
 
   const rowVMs: IngredientRowVM[] = rows.map((r) => ({

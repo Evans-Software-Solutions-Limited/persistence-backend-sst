@@ -5,6 +5,7 @@ import {
   type SnapPreview,
 } from "@/state/fuel-sheets";
 import { useAdapters } from "@/ui/hooks/useAdapters";
+import { useCloseAfterSave } from "@/ui/hooks/useCloseAfterSave";
 import { useOnlineStatus } from "@/ui/hooks/useOnlineStatus";
 import { useSearchFoods } from "@/ui/hooks/useSearchFoods";
 import { useMealChoice } from "@/ui/hooks/useMealChoice";
@@ -104,6 +105,7 @@ export function SnapAISheetContainer() {
   const onSheetClose = useCallback(() => {
     if (visible) close();
   }, [visible, close]);
+  const startSave = useCloseAfterSave(visible, close);
 
   const online = useOnlineStatus();
   const draft = useAiDraftItems();
@@ -400,14 +402,14 @@ export function SnapAISheetContainer() {
   const { confirm } = draft;
   const { target } = choice;
   const onConfirm = useCallback(async () => {
+    const save = startSave();
     const count = await confirm(target);
     if (count === 0) return;
     notifyMutated();
+    if (!save.isOpen()) return;
     setStage("added");
-    setTimeout(() => {
-      close();
-    }, 900);
-  }, [confirm, target, notifyMutated, close]);
+    save.close(900);
+  }, [confirm, target, notifyMutated, startSave]);
 
   return (
     <SnapAISheetPresenter

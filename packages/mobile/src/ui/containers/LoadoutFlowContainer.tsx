@@ -22,6 +22,7 @@ import { useLoadoutGate } from "@/ui/hooks/useLoadoutGate";
 import { useOnlineStatus } from "@/ui/hooks/useOnlineStatus";
 import { useReferenceLists } from "@/ui/hooks/useReferenceLists";
 import { useSavedGyms } from "@/ui/hooks/useSavedGyms";
+import { useLeaveAfterSave } from "@/ui/hooks/useLeaveAfterSave";
 import { EquipmentScanSheetContainer } from "@/ui/containers/EquipmentScanSheetContainer";
 import { AIFailsafePresenter } from "@/ui/presenters/AIFailsafePresenter";
 import {
@@ -208,6 +209,7 @@ export function LoadoutFlowContainer() {
   const createdGymIdRef = useRef<string | null>(null);
   /** Invalidates async save completions when the review flow has moved on. */
   const saveRunRef = useRef(0);
+  const leaveAfterSave = useLeaveAfterSave();
 
   // Every run starts clean. `open()` already resets the STORE; this clears the
   // decisions that live here, which would otherwise be applied by `sortOrder` to
@@ -690,8 +692,10 @@ export function LoadoutFlowContainer() {
         // it unchanged. `replace`, not push-after-back: this route must not stay
         // in the history behind the session, or backing out of the session lands
         // the user on a reset step machine rendering nothing.
-        reset();
-        router.replace(`/(app)/session?workoutId=${variationId}` as never);
+        leaveAfterSave(() => {
+          reset();
+          router.replace(`/(app)/session?workoutId=${variationId}` as never);
+        });
       }
     },
     [
@@ -705,6 +709,7 @@ export function LoadoutFlowContainer() {
       api,
       markSaved,
       reset,
+      leaveAfterSave,
     ],
   );
 

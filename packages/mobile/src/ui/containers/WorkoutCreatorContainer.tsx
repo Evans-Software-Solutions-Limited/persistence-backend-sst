@@ -18,6 +18,7 @@ import {
   useWorkoutForm,
   type WorkoutFormState,
 } from "@/ui/hooks/useWorkoutForm";
+import { useLeaveAfterSave } from "@/ui/hooks/useLeaveAfterSave";
 import { WorkoutCreatorPresenter } from "@/ui/presenters/WorkoutCreatorPresenter";
 import { toSetTargets } from "@/domain/services/setTargets.service";
 
@@ -90,6 +91,7 @@ export function WorkoutCreatorContainer() {
   // button's `disabled` only applies after a re-render, so a sub-frame double
   // tap could otherwise fire two create+assign round-trips.
   const submitInFlightRef = useRef(false);
+  const leaveAfterSave = useLeaveAfterSave();
 
   const onAddExercise = useCallback(() => setPickerVisible(true), []);
   const onClosePicker = useCallback(() => setPickerVisible(false), []);
@@ -171,10 +173,10 @@ export function WorkoutCreatorContainer() {
               "Workout created, not assigned",
               "Your workout was saved but couldn't be assigned to this client. You can assign it from their profile.",
             );
-            router.back();
+            leaveAfterSave(() => router.back());
             return;
           }
-          router.back();
+          leaveAfterSave(() => router.back());
         } finally {
           submitInFlightRef.current = false;
           setIsSubmitting(false);
@@ -210,6 +212,7 @@ export function WorkoutCreatorContainer() {
     form.state,
     markWorkoutsChanged,
     saveForm.setError,
+    leaveAfterSave,
   ]);
 
   const onSubmit = useCallback(() => {

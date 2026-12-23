@@ -33,6 +33,7 @@ import {
 } from "../MealsTabContainer";
 import { LogMealSheetContainer, logDayLabel } from "../LogMealSheetContainer";
 import { AddToPlanSheetContainer } from "../AddToPlanSheetContainer";
+import { settleDelay } from "../../../../__tests__/settle";
 
 const probe: {
   tab: MealsTabPresenterProps | null;
@@ -696,6 +697,18 @@ describe("LogMealSheetContainer (N14)", () => {
     ]);
   });
 
+  it("closed while logging: doesn't say it logged to a page that moved on", async () => {
+    let land!: (v: boolean) => void;
+    mockLogMutate.mockReturnValueOnce(new Promise((d) => (land = d)) as never);
+    const { props, rerender } = mount();
+    act(() => void probe.log!.onLog());
+    rerender(<LogMealSheetContainer {...props} visible={false} />);
+    await act(async () => land(true));
+    await settleDelay(20);
+    expect(mockLogMutate).toHaveBeenCalledTimes(1);
+    expect(props.onLogged).not.toHaveBeenCalled();
+  });
+
   it("falls back to the cached target when the day has none", () => {
     cachedTarget = { dailyKcal: 2000 };
     days.set(TODAY, day(TODAY, [], 500, null));
@@ -829,6 +842,24 @@ describe("AddToPlanSheetContainer (N13 Add to plan)", () => {
     expect(saved.totals.kcal).toBe(527);
     expect(Haptics.notificationAsync).toHaveBeenCalled();
     expect(props.onClose).toHaveBeenCalled();
+  });
+
+  it("stays open if it was closed and opened again while saving", async () => {
+    mockPlansCache = {
+      ...mockPlansCache,
+      mine: [plan("p1", "Training day", [planMeal("pm1", "Breakfast")])],
+    };
+    let finish!: () => void;
+    mockSave.mockImplementationOnce(
+      (p) => new Promise((resolve) => (finish = () => resolve(p))),
+    );
+    const { props, rerender } = mount();
+    await act(async () => probe.plan!.onAdd());
+    rerender(<AddToPlanSheetContainer {...props} visible={false} />);
+    rerender(<AddToPlanSheetContainer {...props} visible />);
+    await act(async () => finish());
+    expect(mockSave).toHaveBeenCalledTimes(1);
+    expect(props.onClose).not.toHaveBeenCalled();
   });
 
   it("adds a recipe as one portion", async () => {
