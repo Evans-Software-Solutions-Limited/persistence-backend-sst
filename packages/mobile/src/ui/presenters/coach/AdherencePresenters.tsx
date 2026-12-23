@@ -6,7 +6,7 @@ import type {
   Last7Days,
 } from "@/domain/models/adherence";
 import {
-  NOT_TRACKED,
+  notTracked,
   areaFigures,
   areaLabel,
   bandRows,
@@ -17,6 +17,7 @@ import {
 } from "@/domain/services/adherence.service";
 import { IconCheck, IconClock } from "@/ui/components/icons";
 import { EyebrowHead, LinkButton } from "@/ui/presenters/coachForms/kit";
+import { useT } from "@/ui/hooks/useT";
 
 /**
  * PER-127: per-area adherence on iPhone — the C8c row figures, the C10m
@@ -43,7 +44,7 @@ export function AdherenceFigures(p: {
     >
       {figures.length === 0 ? (
         <Text fontFamily="$body" fontSize={11.5} color="$text3">
-          {NOT_TRACKED}
+          {notTracked()}
         </Text>
       ) : (
         figures.map((f) => (
@@ -164,6 +165,7 @@ export function ThisWeekBandPresenter(p: {
   offlineLine: string | null;
   onOpenSettings?: () => void;
 }) {
+  const t = useT();
   const w = p.last7Days;
   const rows = w ? bandRows(w, p.sharing) : [];
   return (
@@ -176,7 +178,7 @@ export function ThisWeekBandPresenter(p: {
         accessibilityRole="header"
         marginBottom={4}
       >
-        This week
+        {t("coach:adherence.thisWeek")}
       </Text>
       {p.offlineLine ? (
         <Text
@@ -190,16 +192,16 @@ export function ThisWeekBandPresenter(p: {
       ) : null}
       {!w ? (
         <Text fontFamily="$body" fontSize={13} color="$text3">
-          Nothing to show yet.
+          {t("coach:adherence.nothingYet")}
         </Text>
       ) : rows.length === 0 ? (
         <View gap={2} testID="this-week-not-tracked">
           <Text fontFamily="$body" fontSize={13} color="$text3">
-            {`${NOT_TRACKED}. Choose what to track in Settings.`}
+            {t("coach:adherence.chooseTracked")}
           </Text>
           {p.onOpenSettings ? (
             <LinkButton onPress={p.onOpenSettings} testID="this-week-settings">
-              Settings
+              {t("coach:you.settings")}
             </LinkButton>
           ) : null}
         </View>
@@ -225,6 +227,7 @@ export function CalorieDaysPresenter(p: {
    */
   planByDate?: Record<string, string> | null;
 }) {
+  const t = useT();
   const rows = dayRows(p.calories.perDay ?? []);
   const plans = p.planByDate ?? null;
   return (
@@ -264,7 +267,7 @@ export function CalorieDaysPresenter(p: {
                 numberOfLines={1}
                 testID={`client-nutrition-day-${r.date}-plan`}
               >
-                {plans[r.date] ?? "No plan"}
+                {plans[r.date] ?? t("coach:adherence.noPlan")}
               </Text>
             ) : null}
             <Text

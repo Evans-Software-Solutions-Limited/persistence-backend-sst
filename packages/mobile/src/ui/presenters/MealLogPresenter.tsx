@@ -6,6 +6,8 @@ import { Copy } from "lucide-react-native";
 import { NEUTRAL_HEX } from "@/ui/components/foundation/tones";
 import { IconMore, IconPlus, IconTrash } from "@/ui/components/icons";
 import type { MealSlot } from "@/domain/models/nutrition";
+import { displayLocale } from "@/shared/utils";
+import { useT } from "@/ui/hooks/useT";
 
 /**
  * <MealLogPresenter> — Your meals on the Fuel Log, canvas N1 / N5 (PER-172).
@@ -70,7 +72,8 @@ export type MealLogProps = {
   testID?: string;
 };
 
-const intl = (n: number) => Math.round(n).toLocaleString("en-GB");
+const intl = (n: number) =>
+  Math.round(n).toLocaleString(displayLocale("en-GB"));
 
 /** Canvas `.add`: 32px, 10px corners, $surface2, hit area grown by 6px. */
 function MealHeaderBtn({
@@ -155,12 +158,13 @@ function Chip({
 
 /** The red "Delete" panel revealed by a left-swipe on a logged entry row. */
 function DeleteAction({ id, onDelete }: { id: string; onDelete: () => void }) {
+  const t = useT();
   return (
     <Pressable
       testID={`fuel-entry-delete-${id}`}
       onPress={onDelete}
       accessibilityRole="button"
-      accessibilityLabel="Delete entry"
+      accessibilityLabel={t("fuel:diary.meal.deleteEntry")}
       style={({ pressed }) => ({ opacity: pressed ? 0.8 : 1 })}
     >
       <View
@@ -173,7 +177,7 @@ function DeleteAction({ id, onDelete }: { id: string; onDelete: () => void }) {
       >
         <IconTrash size={18} color="#fff" strokeWidth={2.2} />
         <Text fontFamily="$body" fontSize={11} fontWeight="700" color="#fff">
-          Delete
+          {t("delete")}
         </Text>
       </View>
     </Pressable>
@@ -190,12 +194,17 @@ function MealRowBody({
   slot: MealSlot;
   onPressRow?: (id: string, slot: MealSlot) => void;
 }) {
+  const t = useT();
   return (
     <Pressable
       testID={`fuel-entry-${row.id}`}
       onPress={onPressRow ? () => onPressRow(row.id, slot) : undefined}
       accessibilityRole={onPressRow ? "button" : undefined}
-      accessibilityLabel={`${row.name}, ${row.sub}, ${intl(row.kcal)} kcal`}
+      accessibilityLabel={t("fuel:diary.meal.rowLabel", {
+        name: row.name,
+        sub: row.sub,
+        kcal: intl(row.kcal),
+      })}
       style={({ pressed }) => ({ opacity: pressed && onPressRow ? 0.7 : 1 })}
     >
       {/* Opaque so the row covers the red Delete panel while it slides. Not a
@@ -293,6 +302,7 @@ export function MealLogPresenter({
   onDeleteEntry,
   testID = "fuel-meal-log",
 }: MealLogProps) {
+  const t = useT();
   return (
     <View testID={testID}>
       {slots.map((m) => {
@@ -322,11 +332,12 @@ export function MealLogPresenter({
                   fontVariant={["tabular-nums"]}
                   testID={`fuel-meal-kcal-${m.key}`}
                 >
-                  {intl(m.kcal)} kcal
+                  {intl(m.kcal)}
+                  {` ${t("fuel:diary.unit.kcal")}`}
                 </Text>
               ) : null}
               <MealHeaderBtn
-                label={`Add to ${m.label}`}
+                label={t("fuel:diary.meal.addTo", { meal: m.label })}
                 onPress={() => onAddToMeal(m.key)}
                 testID={`fuel-meal-add-${m.key}`}
               >
@@ -338,7 +349,7 @@ export function MealLogPresenter({
               </MealHeaderBtn>
               {onMealOptions ? (
                 <MealHeaderBtn
-                  label={`${m.label} options: copy, save as meal, clear`}
+                  label={t("fuel:diary.meal.options", { meal: m.label })}
                   onPress={() => onMealOptions(m.key)}
                   testID={`fuel-meal-more-${m.key}`}
                 >
@@ -405,7 +416,7 @@ export function MealLogPresenter({
       {onEditMeals ? (
         <View marginTop={16}>
           <Chip
-            label="Add or edit meals"
+            label={t("fuel:diary.meal.addOrEdit")}
             icon={
               <IconPlus
                 size={14}

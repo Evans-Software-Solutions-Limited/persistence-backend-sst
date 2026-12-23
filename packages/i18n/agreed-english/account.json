@@ -119,5 +119,16 @@
   "Advanced": "PER-246: Was the stored fitness level with a capital letter, in EditProfilePresenter.tsx.",
   "Elite": "PER-246: Was the stored fitness level with a capital letter, in EditProfilePresenter.tsx.",
   "Persistence v{}": "PER-246: The version number is a piece of its own beside the text, as a test expects.",
-  "Persistence v": "PER-246: The version number is a piece of its own beside the text, as a test expects."
+  "Persistence v": "PER-246: The version number is a piece of its own beside the text, as a test expects.",
+  "Food market": "New: the Food market setting (PER-246).",
+  "United Kingdom": "New: the Food market setting (PER-246).",
+  "Foods sold in the UK": "New: the Food market setting (PER-246).",
+  "Germany": "New: the Food market setting (PER-246).",
+  "Foods sold in Germany": "New: the Food market setting (PER-246).",
+  "Food search looks here first, and Mealprint plans meals with these foods.": "New: the Food market setting (PER-246).",
+  "Your own foods always show, and you can scan products from either country.": "New: the Food market setting (PER-246).",
+  "Food search now looks in the UK first": "New: the Food market setting (PER-246).",
+  "Food search now looks in Germany first": "New: the Food market setting (PER-246).",
+  "You're offline. Food search changes when you're back online.": "New: the Food market setting (PER-246).",
+  "We couldn't save this yet. Food search changes once it's saved.": "New: the Food market setting (PER-246)."
 }

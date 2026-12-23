@@ -3,6 +3,7 @@ import { StyleSheet, Text, TouchableOpacity, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { color } from "@/ui/theme/tokens";
+import { useT } from "@/ui/hooks/useT";
 
 export function AIFailsafePresenter({
   onDismiss,
@@ -11,30 +12,22 @@ export function AIFailsafePresenter({
   onDismiss: () => void;
   onBuildManually: () => void;
 }) {
+  const t = useT();
   return (
     <SafeAreaView style={styles.safeArea} testID="ai-failsafe">
       <View style={styles.content}>
         <View style={styles.iconWrap}>
           <Ionicons name="pause" size={30} color={color.$primaryBright} />
         </View>
-        <Text style={styles.title}>
-          You&apos;ve reached today&apos;s workout adaptation limit
-        </Text>
-        <Text style={styles.body}>
-          Workout adaptations reset automatically at the next daily reset —
-          nothing you need to do.
-        </Text>
+        <Text style={styles.title}>{t("fuel:ai.failsafe.title")}</Text>
+        <Text style={styles.body}>{t("fuel:ai.failsafe.body")}</Text>
         <View style={styles.fact}>
           <Ionicons name="checkmark" size={16} color={color.$primary} />
-          <Text style={styles.factText}>
-            Your workouts, logs and history are untouched
-          </Text>
+          <Text style={styles.factText}>{t("fuel:ai.failsafe.untouched")}</Text>
         </View>
         <View style={styles.fact}>
           <Ionicons name="swap-horizontal" size={16} color={color.$primary} />
-          <Text style={styles.factText}>
-            You can still build and log everything manually
-          </Text>
+          <Text style={styles.factText}>{t("fuel:ai.failsafe.manual")}</Text>
         </View>
       </View>
       <View style={styles.footer}>
@@ -43,14 +36,16 @@ export function AIFailsafePresenter({
           onPress={onDismiss}
           testID="ai-failsafe-dismiss"
         >
-          <Text style={styles.primaryText}>Got it</Text>
+          <Text style={styles.primaryText}>{t("fuel:ai.failsafe.gotIt")}</Text>
         </TouchableOpacity>
         <TouchableOpacity
           style={styles.secondary}
           onPress={onBuildManually}
           testID="ai-failsafe-build-manually"
         >
-          <Text style={styles.secondaryText}>Build a workout myself</Text>
+          <Text style={styles.secondaryText}>
+            {t("fuel:ai.failsafe.build")}
+          </Text>
         </TouchableOpacity>
       </View>
     </SafeAreaView>

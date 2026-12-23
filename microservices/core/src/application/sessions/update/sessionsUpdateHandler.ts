@@ -53,7 +53,10 @@ export const sessionsUpdateHandler = new Elysia()
 
       if (Object.keys(updateData).length === 0) {
         ctx.set.status = 400;
-        return { error: "No valid fields to update" };
+        return {
+          code: "nothing_to_update",
+          error: "No valid fields to update",
+        };
       }
 
       // Only snapshot the pre-update state when the PATCH could
@@ -77,7 +80,10 @@ export const sessionsUpdateHandler = new Elysia()
 
       if (!session) {
         ctx.set.status = 404;
-        return { error: "Session not found" };
+        return {
+          code: "workout_session_not_found",
+          error: "Session not found",
+        };
       }
 
       // Detect the in_progress → completed transition. Run AFTER the

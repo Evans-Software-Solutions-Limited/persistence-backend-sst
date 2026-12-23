@@ -4,6 +4,7 @@ import { Text, View } from "@tamagui/core";
 import { BottomSheet, Btn } from "@/ui/components/foundation";
 import { IconCheck } from "@/ui/components/icons";
 import { FieldInput, FieldLabel, Note } from "@/ui/presenters/coachForms/kit";
+import { useT } from "@/ui/hooks/useT";
 
 /**
  * PER-135 sheets for the coach's meal plans (canvas C1b, C5): Send with a
@@ -34,23 +35,24 @@ export type SendPlanSheetProps = {
 
 /** C5 Send meal plan (a note only, no days) and C1b Change the note. */
 export function SendPlanSheetPresenter(p: SendPlanSheetProps) {
+  const t = useT();
   const send = p.mode === "send";
   const first = p.clientFirst;
   const label = send
     ? p.busy
-      ? "Sending…"
+      ? t("coach:plans.sending")
       : first
-        ? `Send to ${first}`
-        : "Send"
+        ? t("coach:plans.sendTo", { name: first })
+        : t("coach:plans.send")
     : p.busy
-      ? "Saving…"
-      : "Save note";
+      ? t("coach:quickEdit.saving")
+      : t("coach:plans.saveNote");
   return (
     <BottomSheet
       visible={p.visible}
       onClose={p.onClose}
-      title={send ? "Send meal plan" : "Change the note"}
-      eyebrow="Meal plan"
+      title={send ? t("coach:plans.sendPlan") : t("coach:plans.changeNote")}
+      eyebrow={t("coach:plans.mealPlan")}
       accent="trainer"
       height="tall"
       testID="send-plan-sheet"
@@ -76,7 +78,7 @@ export function SendPlanSheetPresenter(p: SendPlanSheetProps) {
         </Text>
         {send && first && p.versusTarget ? (
           <Text fontFamily="$body" fontSize={12.5} color="$text3">
-            Plan vs {first}’s target{" "}
+            {t("coach:plans.versusTarget", { name: first })}{" "}
             <Text fontFamily="$mono" color="$text2">
               {p.versusTarget}
             </Text>
@@ -84,11 +86,13 @@ export function SendPlanSheetPresenter(p: SendPlanSheetProps) {
         ) : null}
         {p.chooseClientLabel !== null && p.onChooseClient ? (
           <>
-            <FieldLabel>Send to</FieldLabel>
+            <FieldLabel>{t("coach:plans.sendToLabel")}</FieldLabel>
             <Pressable
               onPress={p.onChooseClient}
               accessibilityRole="button"
-              accessibilityLabel={`Send to: ${p.chooseClientLabel}`}
+              accessibilityLabel={t("coach:plans.sendToValue", {
+                name: p.chooseClientLabel,
+              })}
               testID="send-plan-client"
               style={{
                 minHeight: 44,
@@ -106,11 +110,19 @@ export function SendPlanSheetPresenter(p: SendPlanSheetProps) {
             </Pressable>
           </>
         ) : null}
-        <FieldLabel>{first ? `Note for ${first}` : "Note"}</FieldLabel>
+        <FieldLabel>
+          {first
+            ? t("coach:plans.noteFor", { name: first })
+            : t("coach:plans.note")}
+        </FieldLabel>
         <FieldInput
           value={p.note}
           onChangeText={p.onNote}
-          accessibilityLabel={first ? `Note for ${first}` : "Note"}
+          accessibilityLabel={
+            first
+              ? t("coach:plans.noteFor", { name: first })
+              : t("coach:plans.note")
+          }
           multiline
           testID="send-plan-note"
         />
@@ -133,15 +145,17 @@ export function SendPlanSheetPresenter(p: SendPlanSheetProps) {
             marginTop={8}
           >
             {first
-              ? `It goes into ${first}’s plans with your note. ${first} chooses when to follow it, and nothing is logged for them. Your later edits reach ${first} automatically.`
-              : "It goes into your client’s plans with your note. They choose when to follow it, and nothing is logged for them. Your later edits reach them automatically."}
+              ? t("coach:plans.goesIntoNamed", { name: first })
+              : t("coach:plans.goesInto")}
           </Text>
         ) : null}
         {!p.online ? (
           <Note testID="send-plan-offline">
             {send
-              ? `You’re offline. Sending needs a connection, so Send${first ? ` to ${first}` : ""} waits until you’re back.`
-              : "You’re offline. Changing the note needs a connection."}
+              ? first
+                ? t("coach:plans.sendOfflineNamed", { name: first })
+                : t("coach:plans.sendOffline")
+              : t("coach:plans.noteOffline")}
           </Note>
         ) : null}
         {p.error ? <Note testID="send-plan-error">{p.error}</Note> : null}
@@ -167,6 +181,7 @@ export function ActionsSheetPresenter(p: {
   onClose: () => void;
   testID?: string;
 }) {
+  const t = useT();
   return (
     <BottomSheet
       visible={p.visible}
@@ -212,7 +227,7 @@ export function ActionsSheetPresenter(p: {
         ))}
         <View marginTop={10}>
           <Btn variant="ghost" size="lg" full onPress={p.onClose}>
-            Cancel
+            {t("cancel")}
           </Btn>
         </View>
       </View>
@@ -231,6 +246,7 @@ export function ConfirmSheetPresenter(p: {
   onClose: () => void;
   testID?: string;
 }) {
+  const t = useT();
   return (
     <BottomSheet
       visible={p.visible}
@@ -257,7 +273,7 @@ export function ConfirmSheetPresenter(p: {
           {p.busy ? `${p.confirmLabel}…` : p.confirmLabel}
         </Btn>
         <Btn variant="ghost" size="lg" full onPress={p.onClose}>
-          Cancel
+          {t("cancel")}
         </Btn>
       </View>
     </BottomSheet>
@@ -286,6 +302,7 @@ export function PickerSheetPresenter(p: {
   onClose: () => void;
   testID?: string;
 }) {
+  const t = useT();
   return (
     <BottomSheet
       visible={p.visible}
@@ -316,7 +333,7 @@ export function PickerSheetPresenter(p: {
         {p.error ? <Note testID="plan-picker-error">{p.error}</Note> : null}
         {p.options === null ? (
           <Text fontFamily="$body" fontSize={13} color="$text3">
-            Loading…
+            {t("loadingEllipsis")}
           </Text>
         ) : p.options.length === 0 ? (
           <Text fontFamily="$body" fontSize={13} color="$text3">

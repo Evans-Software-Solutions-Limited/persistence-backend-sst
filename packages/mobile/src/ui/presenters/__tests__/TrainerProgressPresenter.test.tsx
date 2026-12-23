@@ -1,3 +1,7 @@
+import {
+  backToEnglish,
+  leftAfterGerman,
+} from "../../../../__tests__/coachLeftInEnglish";
 import { fireEvent } from "@testing-library/react-native";
 import { renderWithTheme } from "../../../../__tests__/test-utils";
 import {
@@ -94,5 +98,40 @@ describe("TrainerProgressPresenter", () => {
   it("omits the awaiting-acceptance lines when there are none", () => {
     const { queryByTestId } = render({ myPendingCoachRequests: [] });
     expect(queryByTestId(/you-pending-coach-request-/)).toBeNull();
+  });
+});
+
+describe("TrainerProgressPresenter in German (PER-246)", () => {
+  afterEach(backToEnglish);
+
+  it("the coach, the requests and the code card follow the language", () => {
+    const active = render({
+      trainer: {
+        name: "Coach Carter",
+        role: "personal_trainer",
+        since: "2026-03-15T00:00:00.000Z",
+      },
+      pendingRequestCount: 2,
+    });
+    expect(leftAfterGerman(active, ["Coach Carter"])).toEqual([]);
+    expect(active.getByText("Personal Trainer · seit März 2026")).toBeTruthy();
+    expect(active.getByText("2 offene Anfragen")).toBeTruthy();
+    active.unmount();
+    backToEnglish();
+    const none = render({ pendingRequestCount: 1 });
+    expect(leftAfterGerman(none)).toEqual([]);
+    expect(none.getByText("1 offene Anfrage")).toBeTruthy();
+    expect(none.getByText("Code eingeben")).toBeTruthy();
+    none.unmount();
+    // No readable date: the role alone, for each role.
+    for (const [role, german] of [
+      ["physiotherapist", "Physiotherapeut"],
+      ["admin", "Coach"],
+      [null, "Trainer"],
+    ] as const) {
+      const v = render({ trainer: { name: "Jo", role, since: "?" } });
+      expect(v.getByText(german)).toBeTruthy();
+      v.unmount();
+    }
   });
 });

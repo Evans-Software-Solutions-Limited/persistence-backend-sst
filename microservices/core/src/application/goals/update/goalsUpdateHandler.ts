@@ -31,14 +31,17 @@ export const goalsUpdateHandler = new Elysia()
 
       if (Object.keys(updateData).length === 0) {
         ctx.set.status = 400;
-        return { error: "No valid fields to update" };
+        return {
+          code: "nothing_to_update",
+          error: "No valid fields to update",
+        };
       }
 
       const goal = await ctx.GoalRepository.update(id, userId, updateData);
 
       if (!goal) {
         ctx.set.status = 404;
-        return { error: "Goal not found" };
+        return { code: "goal_not_found", error: "Goal not found" };
       }
 
       return { data: goal };

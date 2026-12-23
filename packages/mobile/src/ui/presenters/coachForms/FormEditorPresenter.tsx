@@ -17,6 +17,7 @@ import {
 import {
   PREFILL_LABELS,
   QUESTION_TYPE_LABELS,
+  optionName,
   prefillSourcesFor,
   questionSubtitle,
 } from "@/domain/services/coachForms.service";
@@ -31,6 +32,7 @@ import {
   ToggleRow,
 } from "./kit";
 import { useNumberText } from "@/ui/hooks/useNumberText";
+import { useT } from "@/ui/hooks/useT";
 
 /**
  * C10b on iPhone: the same fields as the web editor, one column. The
@@ -65,16 +67,23 @@ export type FormEditorPresenterProps = {
 };
 
 export function FormEditorPresenter(p: FormEditorPresenterProps) {
+  const t = useT();
   return (
     <ScreenShell
       template="pushed"
-      title={p.isNew ? "New form" : "Edit form"}
+      title={
+        p.isNew ? t("coachTools:forms.newForm") : t("coachTools:editor.edit")
+      }
       onBack={p.onBack}
-      backLabel="Back to Forms"
+      backLabel={t("coachTools:forms.backToForms")}
       backTestID="form-editor-back"
       action={
         <HeaderTextButton
-          label={p.isNew ? "Save form" : "Save changes"}
+          label={
+            p.isNew
+              ? t("coachTools:editor.saveNew")
+              : t("coachTools:editor.saveChanges")
+          }
           tone="trainer"
           onPress={p.onSave}
           disabled={p.saving}
@@ -98,9 +107,9 @@ export function FormEditorPresenter(p: FormEditorPresenterProps) {
         <TextInput
           value={p.title}
           onChangeText={p.onTitle}
-          placeholder="Form title"
+          placeholder={t("coachTools:editor.formTitle")}
           placeholderTextColor="#5C5C68"
-          accessibilityLabel="Form title"
+          accessibilityLabel={t("coachTools:editor.formTitle")}
           maxLength={120}
           testID="form-editor-title"
           style={{
@@ -130,16 +139,15 @@ export function FormEditorPresenter(p: FormEditorPresenterProps) {
             color="$text3"
             marginTop={8}
           >
-            Your changes apply from the next one. Answers already sent keep the
-            questions they were asked.
+            {t("coachTools:editor.appliesNext")}
           </Text>
         ) : null}
-        <FieldLabel>Description, optional</FieldLabel>
+        <FieldLabel>{t("coachTools:editor.descriptionLabel")}</FieldLabel>
         <FieldInput
           value={p.description}
           onChangeText={p.onDescription}
-          placeholder="What it's for"
-          accessibilityLabel="Description"
+          placeholder={t("coachTools:editor.descriptionPlaceholder")}
+          accessibilityLabel={t("coachTools:programmeEditor.description")}
           multiline
           maxLength={1000}
           testID="form-editor-description"
@@ -154,7 +162,7 @@ export function FormEditorPresenter(p: FormEditorPresenterProps) {
           <Pressable
             onPress={p.onAdd}
             accessibilityRole="button"
-            accessibilityLabel="Add question"
+            accessibilityLabel={t("coachTools:editor.addQuestion")}
             testID="form-editor-add"
           >
             <View
@@ -170,7 +178,7 @@ export function FormEditorPresenter(p: FormEditorPresenterProps) {
                 fontSize={14}
                 color="$accentTrainer"
               >
-                Add question
+                {t("coachTools:editor.addQuestion")}
               </Text>
             </View>
           </Pressable>
@@ -194,8 +202,7 @@ export function FormEditorPresenter(p: FormEditorPresenterProps) {
           color="$text3"
           marginTop={14}
         >
-          Questions marked “Filled for them” come from what the client already
-          logs. They can still change the answer before sending.
+          {t("coachTools:editor.prefillNote")}
         </Text>
       </KeyboardAwareScroll>
     </ScreenShell>
@@ -211,6 +218,7 @@ function QuestionItem({
   index: number;
   p: FormEditorPresenterProps;
 }) {
+  const t = useT();
   const open = p.openIndex === index;
   const id = `form-editor-q-${index}`;
   const set = (patch: Partial<Question>) =>
@@ -222,7 +230,10 @@ function QuestionItem({
         onPress={() => p.onOpen(open ? null : index)}
         accessibilityRole="button"
         accessibilityState={{ expanded: open }}
-        accessibilityLabel={`Question ${index + 1}: ${q.prompt || "New question"}`}
+        accessibilityLabel={t("coachTools:editor.questionLabel", {
+          number: index + 1,
+          prompt: q.prompt || t("coachTools:editor.newQuestion"),
+        })}
         testID={id}
       >
         <View
@@ -248,7 +259,7 @@ function QuestionItem({
               color={q.prompt ? "$text" : "$text4"}
               numberOfLines={1}
             >
-              {q.prompt || "New question"}
+              {q.prompt || t("coachTools:editor.newQuestion")}
             </Text>
             <Text
               fontFamily="$body"
@@ -260,45 +271,48 @@ function QuestionItem({
             </Text>
           </View>
           {q.prefill ? (
-            <StatusPill tone="review" text="Filled for them" />
+            <StatusPill
+              tone="review"
+              text={t("coachTools:editor.filledForThem")}
+            />
           ) : null}
         </View>
       </Pressable>
       {open ? (
         <View paddingBottom={14} testID={`${id}-fields`}>
-          <FieldLabel top={4}>Question</FieldLabel>
+          <FieldLabel top={4}>{t("coachTools:editor.question")}</FieldLabel>
           <FieldInput
             value={q.prompt}
             onChangeText={(prompt) => set({ prompt })}
-            placeholder="Ask something"
-            accessibilityLabel="Question"
+            placeholder={t("coachTools:editor.promptPlaceholder")}
+            accessibilityLabel={t("coachTools:editor.question")}
             maxLength={300}
             testID={`${id}-prompt`}
           />
-          <FieldLabel>Help text, optional</FieldLabel>
+          <FieldLabel>{t("coachTools:editor.helpLabel")}</FieldLabel>
           <FieldInput
             value={q.help ?? ""}
             onChangeText={(help) => set({ help })}
-            placeholder="A line under the question"
-            accessibilityLabel="Help text"
+            placeholder={t("coachTools:editor.helpPlaceholder")}
+            accessibilityLabel={t("coachTools:editor.help")}
             maxLength={300}
             testID={`${id}-help`}
           />
-          <FieldLabel>Answer type</FieldLabel>
+          <FieldLabel>{t("coachTools:editor.answerType")}</FieldLabel>
           <ChoiceChips
-            label="Answer type"
-            options={QUESTION_TYPES.map((t) => ({
-              value: t,
-              label: QUESTION_TYPE_LABELS[t],
+            label={t("coachTools:editor.answerType")}
+            options={QUESTION_TYPES.map((type) => ({
+              value: type,
+              label: QUESTION_TYPE_LABELS[type],
             }))}
             value={q.type}
-            onChange={(t) => p.onRetype(index, t)}
+            onChange={(type) => p.onRetype(index, type)}
             testID={`${id}-type`}
           />
 
           {q.type === "single_choice" || q.type === "multiple_choice" ? (
             <View>
-              <FieldLabel>Options</FieldLabel>
+              <FieldLabel>{t("coachTools:editor.options")}</FieldLabel>
               {(q.options ?? []).map((o, oi) => (
                 <View
                   key={oi}
@@ -317,7 +331,7 @@ function QuestionItem({
                           ),
                         })
                       }
-                      accessibilityLabel={`Option ${oi + 1}`}
+                      accessibilityLabel={optionName(oi + 1)}
                       maxLength={100}
                       testID={`${id}-option-${oi}`}
                     />
@@ -330,7 +344,9 @@ function QuestionItem({
                     }
                     disabled={(q.options ?? []).length <= 2}
                     accessibilityRole="button"
-                    accessibilityLabel={`Remove option ${oi + 1}`}
+                    accessibilityLabel={t("coachTools:editor.removeOption", {
+                      number: oi + 1,
+                    })}
                     testID={`${id}-option-${oi}-remove`}
                     style={{
                       width: 40,
@@ -348,14 +364,14 @@ function QuestionItem({
                   set({
                     options: [
                       ...(q.options ?? []),
-                      `Option ${(q.options ?? []).length + 1}`,
+                      optionName((q.options ?? []).length + 1),
                     ],
                   })
                 }
                 disabled={(q.options ?? []).length >= MAX_OPTIONS}
                 testID={`${id}-add-option`}
               >
-                + Add option
+                {t("coachTools:editor.addOption")}
               </LinkButton>
             </View>
           ) : null}
@@ -363,30 +379,30 @@ function QuestionItem({
           {q.type === "number" ? (
             <View flexDirection="row" gap={8}>
               <View flex={1}>
-                <FieldLabel>Lowest</FieldLabel>
+                <FieldLabel>{t("coachTools:editor.lowest")}</FieldLabel>
                 <LimitInput
                   value={q.min}
                   onChange={(min) => set({ min })}
-                  accessibilityLabel="Lowest"
+                  accessibilityLabel={t("coachTools:editor.lowest")}
                   testID={`${id}-min`}
                 />
               </View>
               <View flex={1}>
-                <FieldLabel>Highest</FieldLabel>
+                <FieldLabel>{t("coachTools:editor.highest")}</FieldLabel>
                 <LimitInput
                   value={q.max}
                   onChange={(max) => set({ max })}
-                  accessibilityLabel="Highest"
+                  accessibilityLabel={t("coachTools:editor.highest")}
                   testID={`${id}-max`}
                 />
               </View>
               <View flex={1}>
-                <FieldLabel>Unit</FieldLabel>
+                <FieldLabel>{t("coachTools:rule.unit")}</FieldLabel>
                 <FieldInput
                   value={q.unit ?? ""}
                   onChangeText={(unit) => set({ unit })}
-                  placeholder="kg"
-                  accessibilityLabel="Unit"
+                  placeholder={t("coachTools:editor.unitPlaceholder")}
+                  accessibilityLabel={t("coachTools:rule.unit")}
                   maxLength={20}
                   testID={`${id}-unit`}
                 />
@@ -396,11 +412,11 @@ function QuestionItem({
 
           {sources.length > 0 ? (
             <View>
-              <FieldLabel>Filled for them</FieldLabel>
+              <FieldLabel>{t("coachTools:editor.filledForThem")}</FieldLabel>
               <ChoiceChips<"none" | PrefillSource>
-                label="Filled for them"
+                label={t("coachTools:editor.filledForThem")}
                 options={[
-                  { value: "none", label: "No" },
+                  { value: "none", label: t("coachTools:answer.no") },
                   ...sources.map((s) => ({
                     value: s,
                     label: PREFILL_LABELS[s],
@@ -420,16 +436,16 @@ function QuestionItem({
 
           <View marginTop={8}>
             <ToggleRow
-              label="Required"
-              detail="They can’t send the form without it."
+              label={t("coachTools:editor.required")}
+              detail={t("coachTools:editor.requiredNote")}
               value={q.required}
               onChange={(required) => set({ required })}
               testID={`${id}-required`}
             />
             {q.type === "yes_no" ? (
               <ToggleRow
-                label="Ask for details if yes"
-                detail="Shows a text box when they answer yes."
+                label={t("coachTools:editor.askDetails")}
+                detail={t("coachTools:editor.askDetailsNote")}
                 value={q.detailsIfYes === true}
                 onChange={(on) => {
                   const next: Question = { ...q };
@@ -448,21 +464,21 @@ function QuestionItem({
               disabled={index === 0}
               testID={`${id}-up`}
             >
-              Move up
+              {t("coachTools:editor.moveUp")}
             </LinkButton>
             <LinkButton
               onPress={() => p.onMove(index, 1)}
               disabled={index === p.questions.length - 1}
               testID={`${id}-down`}
             >
-              Move down
+              {t("coachTools:editor.moveDown")}
             </LinkButton>
             <LinkButton
               onPress={() => p.onDuplicate(index)}
               disabled={p.questions.length >= MAX_QUESTIONS}
               testID={`${id}-duplicate`}
             >
-              Duplicate
+              {t("coachTools:editor.duplicate")}
             </LinkButton>
             <Pressable
               onPress={() => p.onDelete(index)}
@@ -476,7 +492,7 @@ function QuestionItem({
                 fontSize={13}
                 color="$error"
               >
-                Delete
+                {t("delete")}
               </Text>
             </Pressable>
           </View>

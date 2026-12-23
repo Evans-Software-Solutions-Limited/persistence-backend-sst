@@ -10,6 +10,7 @@ import { kcalText } from "@/domain/services/coachMealPlans.service";
 import { BottomSheet, Btn } from "@/ui/components/foundation";
 import { EyebrowHead } from "@/ui/presenters/coachForms/kit";
 import { PlanTargetSummaryPresenter } from "@/ui/presenters/fuel/plans/PlanTargetSummaryPresenter";
+import { useT } from "@/ui/hooks/useT";
 
 /**
  * C3.2c iPhone · Meal plan opened: the plan against the client's own target
@@ -24,6 +25,7 @@ export function PlanOpenedSheetPresenter(p: {
   onEdit: () => void;
   onClose: () => void;
 }) {
+  const t = useT();
   const plan = p.plan;
   const meals = plan
     ? [...plan.meals].sort((a, b) => a.sortOrder - b.sortOrder)
@@ -33,7 +35,7 @@ export function PlanOpenedSheetPresenter(p: {
       visible={p.visible && !!plan}
       onClose={p.onClose}
       title={plan?.name ?? ""}
-      eyebrow="Meal plan"
+      eyebrow={t("coach:plans.mealPlan")}
       accent="trainer"
       height="tall"
       scrollable
@@ -49,7 +51,7 @@ export function PlanOpenedSheetPresenter(p: {
             onPress={p.onEdit}
             testID="plan-opened-edit"
           >
-            Edit plan
+            {t("coach:plans.editPlan")}
           </Btn>
         </View>
       }
@@ -57,7 +59,11 @@ export function PlanOpenedSheetPresenter(p: {
       {plan ? (
         <View paddingHorizontal={20} gap={14}>
           <EyebrowHead
-            title={p.target ? `Against ${p.clientFirst}’s target` : "Planned"}
+            title={
+              p.target
+                ? t("coach:plans.againstTarget", { name: p.clientFirst })
+                : t("coach:plans.plannedTitle")
+            }
           />
           <PlanTargetSummaryPresenter
             comparison={compareWithTarget(plan.totals, p.target)}
@@ -65,7 +71,9 @@ export function PlanOpenedSheetPresenter(p: {
             macros={macrosVsTarget(plan.totals, p.target)}
             testID="plan-opened-summary"
           />
-          <EyebrowHead title={`Meals · ${meals.length}`} />
+          <EyebrowHead
+            title={t("coach:plans.mealsCount", { number: meals.length })}
+          />
           {meals.map((m) => (
             <View
               key={m.id}
@@ -86,7 +94,8 @@ export function PlanOpenedSheetPresenter(p: {
                   color="$text3"
                   numberOfLines={1}
                 >
-                  {m.items.map((i) => i.name).join(" · ") || "Nothing yet"}
+                  {m.items.map((i) => i.name).join(" · ") ||
+                    t("coach:plans.nothingYet")}
                 </Text>
               </View>
               <Text fontFamily="$mono" fontSize={12.5} color="$text2">

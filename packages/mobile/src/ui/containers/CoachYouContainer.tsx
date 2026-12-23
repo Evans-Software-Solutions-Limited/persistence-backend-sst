@@ -26,6 +26,7 @@ import {
   type PracticeView,
 } from "@/ui/presenters/CoachYouPresenter";
 import { coachNotificationRoutes } from "./coachNotifications/routes";
+import { useLanguage, useT } from "@/ui/hooks/useT";
 
 /** A background refresh that fails keeps what's showing. */
 const ignore = () => {};
@@ -47,6 +48,8 @@ const ignore = () => {};
 export function CoachYouContainer({
   now = () => new Date(),
 }: { now?: () => Date } = {}) {
+  const t = useT();
+  const language = useLanguage();
   const { session } = useAuth();
 
   const practice = useCoachPractice();
@@ -58,12 +61,10 @@ export function CoachYouContainer({
   const { switchMode } = useModeSwitch();
 
   const p = practice.data;
-  const name =
-    p?.trainer.name.trim() ||
-    profile.payload?.profile.fullName?.trim() ||
-    "Coach";
-  const initials =
-    name !== "Coach" ? initialsOf(name) : initialsOf(session?.email ?? "");
+  const ownName =
+    p?.trainer.name.trim() || profile.payload?.profile.fullName?.trim() || "";
+  const name = ownName || t("coach:trainer.coach");
+  const initials = initialsOf(ownName || (session?.email ?? ""));
 
   const practiceView: PracticeView = useMemo(() => {
     if (p) {
@@ -81,9 +82,9 @@ export function CoachYouContainer({
       };
     }
     return { state: "loading" };
-    // `practice.refresh` is stable per user; the object itself isn't.
+    // The labels follow the language; `practice.refresh` is stable per user; the object itself isn't.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [p, practice.error, today.data?.strip]);
+  }, [p, practice.error, today.data?.strip, language]);
 
   const at = now();
   const ownSession = today.data

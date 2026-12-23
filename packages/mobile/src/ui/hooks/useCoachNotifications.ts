@@ -1,3 +1,4 @@
+import { t } from "@persistence/i18n";
 import { useCallback, useRef } from "react";
 import { getApiBaseUrl } from "@/adapters/api";
 import {
@@ -196,7 +197,7 @@ export function useSaveCoachNotificationSettings() {
         return fail({
           kind: "api",
           code: "unauthorized",
-          message: "Signed out",
+          message: t("coach:words.signedOut"),
         });
       }
       const result = await api.putCoachNotificationSettings(input);

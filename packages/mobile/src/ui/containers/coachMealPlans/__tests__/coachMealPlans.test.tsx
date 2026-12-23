@@ -4,6 +4,11 @@
  * In-memory adapters for the API; the plans hook (PER-133 cache and queue)
  * is mocked so each test controls the library and sees what gets saved.
  */
+import {
+  backToEnglish,
+  leftAfterGerman,
+} from "../../../../../__tests__/coachLeftInEnglish";
+import { setCurrentLanguage, translator } from "@persistence/i18n";
 import { act, fireEvent, waitFor, within } from "@testing-library/react-native";
 import { StyleSheet } from "react-native";
 import type { CoachPlanAssignment } from "@/domain/models/coachMealPlans";
@@ -1329,6 +1334,177 @@ describe("Client → Nutrition (C3.2b, iPhone)", () => {
     expect(
       await v2.findByText(
         "You’re offline. Sam’s meal plans load when you’re back online.",
+      ),
+    ).toBeTruthy();
+  });
+});
+
+describe("The coach's meal plans in German (PER-246)", () => {
+  afterEach(backToEnglish);
+  /** Names the coach typed. */
+  const typed = /Lean bulk|Meal 4|Chicken, rice/;
+  const left = (v: Parameters<typeof leftAfterGerman>[0]) =>
+    leftAfterGerman(v).filter((text) => !typed.test(text));
+
+  it("a client's Nutrition tab, its menus and a failed remove", async () => {
+    const h = setupCoachForms();
+    seedClient(h);
+    const v = h.render(
+      <ClientNutritionContainer clientId="c1" clientName="Sam Patel" />,
+    );
+    await v.findByText("Lean bulk · Training day");
+    await settle();
+    expect(left(v)).toEqual([]);
+    expect(v.getByText("Ernährungspläne · 2")).toBeTruthy();
+    expect(
+      v.getByText("In den Plänen für Sam · an 9 Tagen genutzt"),
+    ).toBeTruthy();
+    expect(v.getByText("2.500 kcal · 180E 300K 70F")).toBeTruthy();
+    backToEnglish();
+    fireEvent.press(v.getByTestId("client-plan-more-asg-train"));
+    expect(left(v)).toEqual([]);
+    expect(v.getByText("Für Sam entfernen")).toBeTruthy();
+    fireEvent.press(v.getByText("Für Sam entfernen"));
+    expect(v.getByText("Lean bulk · Training day entfernen?")).toBeTruthy();
+    backToEnglish();
+    h.api.coachMealPlanFailures.remove.push({
+      kind: "api",
+      code: "server",
+      status: 500,
+      message: "x",
+    });
+    await act(async () => {
+      fireEvent.press(v.getByTestId("plan-confirm"));
+    });
+    expect(v.getByText(/^We couldn’t remove that plan/)).toBeTruthy();
+    act(() => setCurrentLanguage("de"));
+    expect(v.getByText(/^Wir konnten diesen Plan nicht/)).toBeTruthy();
+  });
+
+  it("the plan editor and its failed save", async () => {
+    mockParams = { id: TRAIN.id };
+    const h = setupCoachForms();
+    mockPlans.save.mockResolvedValueOnce(null as never);
+    const v = h.render(<CoachPlanEditorContainer />);
+    await settle();
+    fireEvent.changeText(v.getByTestId("coach-plan-name"), "Renamed");
+    await act(async () => {
+      fireEvent.press(v.getByTestId("coach-plan-save"));
+    });
+    expect(v.getByText(SAVE_FAILED)).toBeTruthy();
+    // The totals strip is the nutrition screens' own (their text PR).
+    const strip = /^(\S+ kcal planned|Protein|Carbs|Fat|Target|Planned)$/;
+    expect(left(v).filter((text) => !strip.test(text))).toEqual([]);
+    expect(v.getByText(/^Der Plan konnte nicht gespeichert/)).toBeTruthy();
+    expect(v.getByLabelText("Breakfast zuklappen")).toBeTruthy();
+  });
+
+  it("sending a plan and sharing a recipe, and why each failed", async () => {
+    const h = setupCoachForms();
+    const client = { id: "c1", name: "Sam Patel" };
+    const done: string[] = [];
+    const send = h.render(
+      <CoachPlanSendContainer
+        mode="send"
+        onClose={jest.fn()}
+        plan={TRAIN}
+        client={client}
+        target={TARGET}
+        onDone={(text) => done.push(text(translator("de")))}
+      />,
+    );
+    const assign = jest.spyOn(h.api, "assignCoachMealPlan");
+    for (const [error, german] of [
+      [{ kind: "api", code: "x", status: 404 }, /^Diesen Plan oder Kunden/],
+      [{ kind: "api", code: "x", status: 500 }, /^Das konnte nicht gesendet/],
+      [{ kind: "api", code: "network" }, /^Du bist offline\. Versuche es/],
+    ] as const) {
+      assign.mockResolvedValueOnce({ ok: false, error } as never);
+      await act(async () => {
+        fireEvent.press(send.getByTestId("send-plan-submit"));
+      });
+      expect(left(send)).toEqual([]);
+      expect(send.getByText(german)).toBeTruthy();
+      backToEnglish();
+    }
+    await act(async () => {
+      fireEvent.press(send.getByTestId("send-plan-submit"));
+    });
+    await waitFor(() => expect(done).toEqual(["An Sam gesendet"]));
+    send.unmount();
+
+    const share = h.render(
+      <CoachRecipeShareContainer
+        onClose={jest.fn()}
+        recipe={null}
+        recipes={[RECIPE] as never}
+        client={client}
+        onDone={jest.fn()}
+      />,
+    );
+    jest
+      .spyOn(h.api, "shareCoachRecipe")
+      .mockResolvedValueOnce({ ok: false, error: { status: 404 } } as never);
+    await act(async () => {
+      fireEvent.press(share.getByTestId(`plan-pick-${RECIPE.id}`));
+    });
+    expect(left(share)).toEqual([]);
+    expect(share.getByText(/^Dieses Rezept oder diesen Kunden/)).toBeTruthy();
+    share.unmount();
+    backToEnglish();
+
+    // From a recipe: pick the client. A recipe they have already isn't sent.
+    const onDone = jest.fn();
+    const pick = h.render(
+      <CoachRecipeShareContainer
+        onClose={jest.fn()}
+        recipe={RECIPE as never}
+        client={null}
+        clients={[{ ...client, status: "active" }] as never}
+        onDone={onDone}
+      />,
+    );
+    expect(left(pick)).toEqual([]);
+    expect(pick.getByText(`${RECIPE.name} freigeben`)).toBeTruthy();
+    for (const said of [
+      `${RECIPE.name} für Sam freigegeben`,
+      `${RECIPE.name} ist für Sam schon freigegeben`,
+    ]) {
+      await act(async () => {
+        fireEvent.press(pick.getByTestId("plan-pick-c1"));
+      });
+      expect(onDone).toHaveBeenLastCalledWith(said);
+    }
+  });
+
+  it("sharing with nothing to pick, and offline", async () => {
+    const h = setupCoachForms();
+    const sheet = (props: object) =>
+      h.render(
+        <CoachRecipeShareContainer
+          onClose={jest.fn()}
+          onDone={jest.fn()}
+          recipe={null}
+          client={null}
+          {...props}
+        />,
+      );
+    const noClients = sheet({});
+    expect(left(noClients)).toEqual([]);
+    expect(noClients.getByText("Rezept freigeben")).toBeTruthy();
+    expect(noClients.getByText("Noch keine aktiven Kunden.")).toBeTruthy();
+    noClients.unmount();
+    backToEnglish();
+    const noRecipes = sheet({
+      client: { id: "c1", name: "Sam Patel" },
+      recipes: [],
+    });
+    expect(left(noRecipes)).toEqual([]);
+    expect(noRecipes.getByText("Noch keine Rezepte.")).toBeTruthy();
+    await act(async () => h.netInfo.setConnected(false));
+    expect(
+      noRecipes.getByText(
+        "Du bist offline. Zum Freigeben brauchst du eine Verbindung.",
       ),
     ).toBeTruthy();
   });

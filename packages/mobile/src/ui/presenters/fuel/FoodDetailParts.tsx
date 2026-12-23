@@ -3,6 +3,8 @@ import { Image } from "expo-image";
 import { LinearGradient } from "expo-linear-gradient";
 import { Utensils } from "lucide-react-native";
 import { color } from "@/ui/theme/tokens";
+import { displayLocale } from "@/shared/utils";
+import { useT } from "@/ui/hooks/useT";
 import { MACRO_HEX } from "./FuelLogSummaryPresenter";
 import { MealDetailActionsPresenter } from "./MealDetailActionsPresenter";
 
@@ -126,7 +128,9 @@ export function KcalTotal({
         color="$text"
         testID={`${testID}-kcal`}
       >
-        {kcal === null ? "—" : Math.round(kcal).toLocaleString("en-GB")}
+        {kcal === null
+          ? "—"
+          : Math.round(kcal).toLocaleString(displayLocale("en-GB"))}
       </Text>
       <Text fontFamily="$mono" fontSize={16} color="$text3">
         {unitLabel}
@@ -167,13 +171,19 @@ export function MacroStrip({
   proteinG: number | null;
   testID: string;
 }) {
+  const t = useT();
   const shares = macroShares(carbsG, fatG, proteinG);
   const cols = [
-    { key: "carbs", label: "Carbs", grams: carbsG, hex: MACRO_HEX.carbs },
-    { key: "fat", label: "Fat", grams: fatG, hex: MACRO_HEX.fat },
+    {
+      key: "carbs",
+      label: t("fuel:food.carbsShort"),
+      grams: carbsG,
+      hex: MACRO_HEX.carbs,
+    },
+    { key: "fat", label: t("fuel:macro.fat"), grams: fatG, hex: MACRO_HEX.fat },
     {
       key: "protein",
-      label: "Protein",
+      label: t("fuel:macro.protein"),
       grams: proteinG,
       hex: MACRO_HEX.protein,
     },
@@ -205,7 +215,9 @@ export function MacroStrip({
             color={col.hex}
             testID={`${testID}-${col.key}`}
           >
-            {col.grams === null ? "—" : `${Math.round(col.grams)}g`}
+            {col.grams === null
+              ? "—"
+              : t("fuel:unit.grams", { number: Math.round(col.grams) })}
           </Text>
           <Text
             fontFamily="$display"
@@ -216,7 +228,12 @@ export function MacroStrip({
             textTransform="uppercase"
             color="$text3"
           >
-            {shares ? `${col.label} · ${shares[col.key]}%` : col.label}
+            {shares
+              ? t("fuel:food.macroShare", {
+                  label: col.label,
+                  share: shares[col.key],
+                })
+              : col.label}
           </Text>
         </View>
       ))}
@@ -257,6 +274,7 @@ export function IngredientRow({
   amount: string;
   testID: string;
 }) {
+  const t = useT();
   return (
     <View
       flexDirection="row"
@@ -283,7 +301,9 @@ export function IngredientRow({
               fontSize={13}
               color={MACRO_HEX.carbs}
             >
-              {` ${kcal.toLocaleString("en-GB")} kcal`}
+              {` ${t("fuel:unit.kcal", {
+                number: kcal.toLocaleString(displayLocale("en-GB")),
+              })}`}
             </Text>
           ) : null}
         </Text>

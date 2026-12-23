@@ -17,6 +17,7 @@ import type {
 import type { TodaySessionView } from "@/domain/services/coachTodaySessions.service";
 import { Chip, NoteLine } from "./kit";
 import { TodayDate, TodayShell } from "./TodayTabs";
+import { useT } from "@/ui/hooks/useT";
 
 /**
  * <CoachTodayPresenter> — the coach's Today on iPhone (canvas C2b,
@@ -175,6 +176,7 @@ function QueueRow(p: {
 }
 
 export function CoachTodayPresenter(p: CoachTodayPresenterProps) {
+  const t = useT();
   let body: ReactNode;
   if (p.isLoading) {
     body = (
@@ -233,10 +235,10 @@ export function CoachTodayPresenter(p: CoachTodayPresenterProps) {
               color="$text"
               testID="coach-today-empty-title"
             >
-              All clear
+              {t("coach:today.allClear")}
             </Text>
             <Text fontFamily="$body" fontSize={12.5} color="$text3">
-              Nothing needs you right now.
+              {t("coach:today.nothingNeeds")}
             </Text>
           </View>
         ) : (
@@ -283,7 +285,7 @@ export function CoachTodayPresenter(p: CoachTodayPresenterProps) {
                 open={
                   r.canOpenPerson
                     ? {
-                        label: `${r.name}: ${r.label}${r.unread ? ", new" : ""}`,
+                        label: `${r.name}: ${r.label}${r.unread ? t("coach:today.rowNew") : ""}`,
                         onPress: () => p.onOpenPerson(r.eventId),
                       }
                     : null

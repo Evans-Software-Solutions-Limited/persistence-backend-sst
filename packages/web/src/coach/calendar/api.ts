@@ -1,5 +1,6 @@
 import { createContext, useContext } from "react";
 import { coachFetch } from "../api/coachApi";
+import { withLang } from "../lib/nameLanguage";
 import type {
   CalendarRange,
   NewSession,
@@ -58,7 +59,7 @@ export const calendarApi = {
   workouts: async (): Promise<WorkoutOption[]> =>
     (
       await coachFetch<Data<WorkoutOption[]>>(
-        `/workouts?type=mine&limit=${WORKOUT_LIMIT}`,
+        withLang(`/workouts?type=mine&limit=${WORKOUT_LIMIT}`),
       )
     ).data.map((w) => ({ id: w.id, name: w.name })),
 };

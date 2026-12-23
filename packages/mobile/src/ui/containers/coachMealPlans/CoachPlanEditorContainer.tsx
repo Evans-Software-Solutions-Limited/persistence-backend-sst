@@ -1,3 +1,9 @@
+import {
+  currentLanguage,
+  formatNumber,
+  t as translate,
+  translator,
+} from "@persistence/i18n";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useForm } from "react-hook-form";
 import { router, useLocalSearchParams } from "expo-router";
@@ -6,7 +12,7 @@ import { localIdFactory } from "@/application/commands/localId";
 import type { MealSlot } from "@/domain/models/nutrition";
 import type { NutritionPlan } from "@/domain/models/nutritionPlans";
 import {
-  ASSIGNED,
+  assignedLabel,
   asNutritionTarget,
   firstName,
   kcalText,
@@ -36,6 +42,7 @@ import {
   CoachPlanEditorPresenter,
   type EditorMealView,
 } from "@/ui/presenters/coachMealPlans/CoachPlanEditorPresenter";
+import { useT } from "@/ui/hooks/useT";
 
 /** Portions step by a quarter (canvas C3), between these. */
 export const PORTION_STEP = 0.25;
@@ -48,19 +55,27 @@ export function stepPortion(servings: number, by: 1 | -1): number {
   return Math.min(PORTION_MAX, Math.max(PORTION_MIN, next));
 }
 
+/** "1.25" ("1,25"). */
+const amount = (n: number) =>
+  formatNumber(n, currentLanguage(), {
+    maximumFractionDigits: 3,
+    useGrouping: false,
+  });
+
 /** "80 g × 1.25", or the serving alone at one portion. */
 export function servingLabel(
   item: NutritionPlan["meals"][number]["items"][number],
 ) {
   const base = item.food
-    ? `${item.food.servingSize} ${item.food.servingUnit}`
+    ? `${amount(item.food.servingSize)} ${item.food.servingUnit}`
     : item.recipe
-      ? "1 portion"
-      : "1 serving";
-  return item.servings === 1 ? base : `${base} × ${item.servings}`;
+      ? translate("coach:plans.onePortion")
+      : translate("coach:plans.oneServing");
+  return item.servings === 1 ? base : `${base} × ${amount(item.servings)}`;
 }
 
-export const SAVE_FAILED = "Couldn’t save the plan. Try again.";
+/** The English, as the tests read it. */
+export const SAVE_FAILED = translator("en")("coach:plans.saveFailed");
 
 /**
  * C3 Edit a plan (iPhone) — `/(app)/coach-meal-plans/edit[?id=][&client=]`.
@@ -73,6 +88,7 @@ export const SAVE_FAILED = "Couldn’t save the plan. Try again.";
  * page (`fuel/plan-add`, C4).
  */
 export function CoachPlanEditorContainer() {
+  const t = useT();
   const params = useLocalSearchParams<{
     id?: string;
     client?: string;
@@ -94,7 +110,7 @@ export function CoachPlanEditorContainer() {
   const clear = usePlanDraft((s) => s.clear);
   const started = useRef(false);
   const [openMeal, setOpenMeal] = useState<string | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const [failed, setFailed] = useState(false);
   const [saving, setSaving] = useState(false);
   const leaveAfterSave = useLeaveAfterSave();
 
@@ -112,7 +128,14 @@ export function CoachPlanEditorContainer() {
           id: `local-${localIdFactory()}`,
           ownerId: session?.userId ?? "",
           name: "",
-          meals: [emptyPlanMeal(mealId, "Meal 1", "breakfast", 0)],
+          meals: [
+            emptyPlanMeal(
+              mealId,
+              translate("coach:plans.mealNumber", { number: 1 }),
+              "breakfast",
+              0,
+            ),
+          ],
           now,
         }),
         // Made for clients: it stays out of the coach's own Fuel plans.
@@ -171,7 +194,7 @@ export function CoachPlanEditorContainer() {
       (draft?.meals ?? []).map((m, i) => ({
         id: m.id,
         name: values.meals.find((x) => x.id === m.id)?.name ?? m.name,
-        kcal: `${kcalText(m.totals.kcal)} kcal`,
+        kcal: t("coach:plans.kcal", { kcal: kcalText(m.totals.kcal) }),
         summary: m.items.map((it) => it.name).join(" · "),
         open: openMeal === m.id,
         error: messageAt(form.formState.errors, `meals.${i}.name`) ?? null,
@@ -179,11 +202,11 @@ export function CoachPlanEditorContainer() {
           id: it.id,
           name: it.name,
           serving: servingLabel(it),
-          portion: `×${it.servings}`,
+          portion: `×${amount(it.servings)}`,
           kcal: kcalText(it.kcal),
         })),
       })),
-    [draft, values.meals, openMeal, form.formState.errors],
+    [draft, values.meals, openMeal, form.formState.errors, t],
   );
 
   if (!draft) return null;
@@ -202,7 +225,7 @@ export function CoachPlanEditorContainer() {
   async function save(valid: CoachPlanValues) {
     if (!draft) return;
     setSaving(true);
-    setError(null);
+    setFailed(false);
     const names = new Map(valid.meals.map((m) => [m.id, m.name.trim()]));
     const plan = recomputePlan({
       ...draft,
@@ -216,7 +239,7 @@ export function CoachPlanEditorContainer() {
     const saved = isNew ? await plans.create(plan) : await plans.save(plan);
     setSaving(false);
     if (!saved) {
-      setError(SAVE_FAILED);
+      setFailed(true);
       return;
     }
     leaveAfterSave(() => goOn(saved.id));
@@ -243,13 +266,15 @@ export function CoachPlanEditorContainer() {
     <CoachPlanEditorPresenter
       isNew={isNew}
       // A saved plan is edited from its plan page (or a client's page).
-      backLabel={clientName || (isNew ? "Library" : "Plan")}
+      backLabel={
+        clientName || (isNew ? t("coach:plans.library") : t("coach:plans.plan"))
+      }
       clientLine={
         first
           ? [
               clientName,
-              assignment ? ASSIGNED : null,
-              `edits reach ${first} automatically`,
+              assignment ? assignedLabel() : null,
+              t("coach:plans.editsReach", { name: first }),
             ]
               .filter(Boolean)
               .join(" · ")
@@ -268,15 +293,15 @@ export function CoachPlanEditorContainer() {
       meals={meals}
       saveLabel={
         saving
-          ? "Saving…"
+          ? t("coach:quickEdit.saving")
           : first && !isNew
-            ? `Save changes for ${first}`
-            : "Save plan"
+            ? t("coach:plans.saveFor", { name: first })
+            : t("coach:plans.savePlan")
       }
       canSave={!saving && dirty}
       online={online}
       conflict={conflict}
-      error={error}
+      error={failed ? t("coach:plans.saveFailed") : null}
       onBack={leave}
       onName={(name) =>
         form.setValue("name", name, { shouldDirty: true, shouldValidate: true })
@@ -329,7 +354,12 @@ export function CoachPlanEditorContainer() {
           ...draft,
           meals: [
             ...draft.meals,
-            emptyPlanMeal(mealId, `Meal ${n + 1}`, SLOTS[n % SLOTS.length]!, n),
+            emptyPlanMeal(
+              mealId,
+              t("coach:plans.mealNumber", { number: n + 1 }),
+              SLOTS[n % SLOTS.length]!,
+              n,
+            ),
           ],
         });
         setOpenMeal(mealId);
