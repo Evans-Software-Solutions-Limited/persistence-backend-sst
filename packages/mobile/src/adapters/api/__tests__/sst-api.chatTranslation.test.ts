@@ -44,6 +44,19 @@ it("passes a refusal through", async () => {
   expect(!result.ok && result.error.status).toBe(502);
 });
 
+it("reports a translation of a coach's text by its id alone", async () => {
+  const sent = jest.fn(async () => new Response(null, { status: 204 }));
+  globalThis.fetch = sent as unknown as typeof fetch;
+  expect(await new SSTApiAdapter().reportTranslation("t-1")).toEqual({
+    ok: true,
+    value: undefined,
+  });
+  const [url, init] = sent.mock.calls[0] as unknown as [string, RequestInit];
+  expect(String(url)).toBe("http://test.local/translations/t-1/report");
+  expect(init.method).toBe("POST");
+  expect(init.body).toBeUndefined();
+});
+
 it("reports a translation without sending any text", async () => {
   const sent = jest.fn(async () => new Response(null, { status: 204 }));
   globalThis.fetch = sent as unknown as typeof fetch;

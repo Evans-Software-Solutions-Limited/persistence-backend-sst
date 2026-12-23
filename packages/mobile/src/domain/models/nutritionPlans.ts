@@ -1,3 +1,4 @@
+import type { CoachTranslations } from "./coachText";
 import { MEAL_PLAN_LIMITS } from "@persistence/form-limits";
 /**
  * List meal plans (PER-133, Design D, canvas N2 / N5 / N23).
@@ -76,7 +77,7 @@ export type PlanMeal = {
   sortOrder: number;
   totals: PlanMacros;
   items: PlanItem[];
-};
+} & CoachTranslations<"name">;
 
 export type NutritionPlan = {
   /** Server uuid, or `local-…` for a plan created offline. */
@@ -92,7 +93,7 @@ export type NutritionPlan = {
   updatedAt: string;
   totals: PlanMacros;
   meals: PlanMeal[];
-};
+} & CoachTranslations<"name" | "notes">;
 
 export type PlanAssignmentStatus = "sent" | "added" | "dismissed" | "removed";
 
@@ -117,7 +118,7 @@ export type PlanFromCoach = {
    * opened" until then). Absent from an older server, which can't take it.
    */
   openedAt?: string | null;
-};
+} & CoachTranslations<"note">;
 
 /** `GET /nutrition/meal-plans?since=` → `data`. */
 export type NutritionPlansResponse = {

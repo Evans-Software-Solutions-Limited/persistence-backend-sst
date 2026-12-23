@@ -36,6 +36,7 @@ import type { UserMeal } from "@/domain/models/userMeals";
 import type { StoragePort } from "@/domain/ports/storage.port";
 import {
   mergePlansResponse,
+  plansReadSince,
   overlayLocalPlans,
 } from "@/domain/services/nutritionPlans.service";
 import { useAdapters } from "./useAdapters";
@@ -112,7 +113,7 @@ export function useNutritionPlans(enabled = true): NutritionPlansState {
     }),
     fetcher: async (api) => {
       const since = userId
-        ? (storage.getCachedNutritionPlans(userId)?.asOf ?? null)
+        ? plansReadSince(storage.getCachedNutritionPlans(userId))
         : null;
       const result = await api.getNutritionPlans(since);
       if (!result.ok) return result;

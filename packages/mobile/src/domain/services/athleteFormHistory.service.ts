@@ -6,6 +6,7 @@ import type {
 import type { Question } from "@/domain/models/coachForms";
 import { dayTime, repliedLine } from "./athleteForms.service";
 import { displayLocale } from "@/shared/utils";
+import type { CoachTextPart } from "./coachText.service";
 
 /**
  * PER-154 — a past response opened from the Coach tab's chevron (C10p): the
@@ -26,6 +27,11 @@ export type PastAnswer = {
   text: string | null;
   /** A photo answer's media id (`GET /users/me/media/:id`). */
   photoMediaId: string | null;
+  /**
+   * PER-246: only when the question is translated. The choices picked are the
+   * coach's words too, so they change with it.
+   */
+  translated?: { prompt: CoachTextPart; picked: CoachTextPart[] };
 };
 
 export type PastResponseView = {
@@ -34,6 +40,7 @@ export type PastResponseView = {
   sentLine: string;
   /** The coach's reply: "Ellie replied" and its text. */
   reply: { heading: string; text: string } | null;
+  coachName: string | null;
   answers: PastAnswer[];
 };
 
@@ -94,6 +101,17 @@ function photoId(q: Question, value: unknown): string | null {
     : null;
 }
 
+function pickedOptions(q: Question, value: unknown): CoachTextPart[] {
+  if (q.type !== "single_choice" && q.type !== "multiple_choice") return [];
+  const picked: unknown[] = Array.isArray(value) ? value : [value];
+  return picked
+    .filter((v): v is string => typeof v === "string")
+    .map((original) => {
+      const at = q.options?.indexOf(original) ?? -1;
+      return { original, translation: q.translations?.options?.[at] };
+    });
+}
+
 export function pastResponseView(
   item: FormHistoryItem,
   now: Date = new Date(),
@@ -109,6 +127,7 @@ export function pastResponseView(
     reply: response.replyText
       ? { heading: repliedLine(item.coach.name), text: response.replyText }
       : null,
+    coachName: item.coach.name,
     answers: response.version.questions.map((q) => {
       // Own keys only: a question id like `constructor` mustn't read the
       // prototype.
@@ -121,6 +140,17 @@ export function pastResponseView(
           ? null
           : (answerText(q, value) ?? t("train:forms.past.notAnswered")),
         photoMediaId: photo,
+        ...(q.translations
+          ? {
+              translated: {
+                prompt: {
+                  original: q.prompt,
+                  translation: q.translations.prompt,
+                },
+                picked: pickedOptions(q, value),
+              },
+            }
+          : {}),
       };
     }),
   };

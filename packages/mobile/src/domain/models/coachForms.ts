@@ -1,3 +1,4 @@
+import type { CoachTextTranslation, CoachTranslations } from "./coachText";
 import {
   COACH_FORM_LIMITS,
   FORM_REPLY_MAX,
@@ -57,6 +58,13 @@ export type Question = {
   help?: string;
   detailsIfYes?: boolean;
   prefill?: PrefillSource;
+  /**
+   * PER-246, for the client only. `options` lines up with the question's own
+   * options; an answer always sends the original option.
+   */
+  translations?: CoachTranslations<"prompt" | "help">["translations"] & {
+    options?: (CoachTextTranslation | null)[];
+  };
 };
 
 export type FormVersion = {

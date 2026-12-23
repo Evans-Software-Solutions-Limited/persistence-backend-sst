@@ -186,6 +186,27 @@ describe("WorkoutEditorContainer", () => {
     );
   });
 
+  it("edits what the coach wrote, never a translation of it (PER-246)", async () => {
+    const translated = buildWorkout({
+      name: "Brusttag",
+      description: "Schwere Einheit",
+      translations: {
+        name: { id: "t1", text: "Chest day", sourceLanguage: "de" },
+        description: { id: "t2", text: "Heavy one", sourceLanguage: "de" },
+      },
+    });
+    const api = new InMemoryApiAdapter();
+    jest.spyOn(api, "getWorkout").mockResolvedValue(ok(translated));
+    const storage = new InMemoryStorageAdapter();
+    storage.cacheWorkoutDetail("user-1", translated);
+    const v = renderWithTheme(
+      withAdapters(makeAdapters(api, storage), <WorkoutEditorContainer />),
+    );
+    expect(await v.findByDisplayValue("Brusttag")).toBeTruthy();
+    expect(v.getByDisplayValue("Schwere Einheit")).toBeTruthy();
+    expect(v.queryByDisplayValue(/Chest day|Heavy one/)).toBeNull();
+  });
+
   it("renders the error state when fetch fails and no cache exists", async () => {
     const api = new InMemoryApiAdapter();
     jest.spyOn(api, "getWorkout").mockResolvedValue(

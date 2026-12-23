@@ -146,6 +146,44 @@ describe("useNutritionPlans", () => {
     );
   });
 
+  it("reads in full again while translations are saved, so ones no longer offered go (PER-246)", async () => {
+    const { api, wrapper } = setup();
+    const sent = fromCoach(plan("c1", "coach-1"));
+    const note = { id: "t1", text: "Eat first.", sourceLanguage: "de" };
+    api.nutritionPlans = {
+      mine: [],
+      fromCoaches: [{ ...sent, note: "Iss zuerst.", translations: { note } }],
+      deletedIds: [],
+      asOf: "t1",
+    };
+    const hook = renderHook(() => useNutritionPlans(false), { wrapper });
+    const refresh = () =>
+      act(async () => void (await hook.result.current.refresh()));
+    await refresh();
+    const saved = () => hook.result.current.cache.fromCoaches[0]!;
+    expect(saved().translations?.note).toEqual(note);
+
+    // Offline: what is saved stays.
+    api.shouldFail = true;
+    await refresh();
+    expect(saved().translations?.note).toEqual(note);
+    api.shouldFail = false;
+
+    // Switched off, or coaching ended. The plan itself hasn't changed.
+    api.nutritionPlans = {
+      mine: [],
+      fromCoaches: [{ ...sent, note: "Iss zuerst." }],
+      deletedIds: [],
+      asOf: "t2",
+    };
+    await refresh();
+    expect(saved().translations).toBeUndefined();
+    expect(saved().note).toBe("Iss zuerst.");
+    await refresh();
+    expect(api.nutritionPlansCalls.at(-1)).toBe("t2");
+    expect(api.nutritionPlansCalls.slice(0, -1).every((c) => !c)).toBe(true);
+  });
+
   it("a plan created offline survives a read that doesn't have it yet", async () => {
     const { wrapper } = setup();
     const hook = renderHook(() => useNutritionPlans(false), { wrapper });

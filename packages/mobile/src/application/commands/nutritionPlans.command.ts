@@ -307,6 +307,8 @@ export function duplicatePlanCommand(
   const now = nowIso(deps);
   const copy: NutritionPlan = {
     ...source,
+    // The copy is theirs to edit, in the words the coach wrote.
+    translations: undefined,
     id,
     ownerId: userId,
     source: "duplicate",
@@ -317,6 +319,7 @@ export function duplicatePlanCommand(
     updatedAt: now,
     meals: source.meals.map((m) => ({
       ...m,
+      translations: undefined,
       id: `local-${deps.idFactory()}`,
       items: m.items.map((it) =>
         source.ownerId === userId

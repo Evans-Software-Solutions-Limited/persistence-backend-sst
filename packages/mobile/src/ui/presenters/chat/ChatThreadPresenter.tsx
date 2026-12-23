@@ -25,6 +25,7 @@ import {
   IconWifiOff,
   IconX,
 } from "@/ui/components/icons";
+import { TranslationLine } from "@/ui/components/translation/TranslationLine";
 import type { ChatLink } from "@/domain/models/chat";
 import {
   clockTime,
@@ -165,101 +166,6 @@ function statusLine(item: TimelineItem): string {
   return item.read ? t("together:chat.read", { time }) : time;
 }
 
-/** M1, M2 and M4: the quiet line under a message's text. */
-function TranslationLine(p: {
-  id: string;
-  translation: MessageTranslation;
-  onToggleOriginal(): void;
-  onTryAgain(): void;
-  onOptions(): void;
-}) {
-  const t = useT();
-  const line = p.translation;
-  const failed = line.kind === "failed";
-  const says = failed
-    ? t("together:chat.translation.failed")
-    : line.showsOriginal
-      ? t(`together:chat.translation.original.${line.from ?? "other"}`)
-      : t(`together:chat.translation.from.${line.from ?? "other"}`);
-  const action = failed
-    ? t("tryAgain")
-    : line.showsOriginal
-      ? t("together:chat.translation.showTranslation")
-      : t("together:chat.translation.showOriginal");
-  const asking = failed && line.asking;
-  return (
-    <View
-      flexDirection="row"
-      flexWrap="wrap"
-      alignItems="center"
-      columnGap={6}
-      rowGap={2}
-      minHeight={22}
-      paddingTop={6}
-      borderTopWidth={1}
-      borderTopColor="rgba(255,255,255,0.07)"
-      testID={`chat-translation-${p.id}`}
-    >
-      <IconLanguage size={13} color="#8A8A98" />
-      <Text
-        fontFamily="$body"
-        fontWeight="500"
-        fontSize={11.5}
-        lineHeight={16}
-        color="$text3"
-      >
-        {says}
-      </Text>
-      <Text
-        fontFamily="$body"
-        fontSize={11.5}
-        lineHeight={16}
-        color="$text3"
-        opacity={0.5}
-      >
-        ·
-      </Text>
-      <Pressable
-        onPress={failed ? p.onTryAgain : p.onToggleOriginal}
-        disabled={asking}
-        hitSlop={12}
-        accessibilityRole="button"
-        accessibilityState={{ disabled: asking }}
-        // Long press has no screen reader gesture of its own.
-        accessibilityActions={
-          failed
-            ? undefined
-            : [
-                {
-                  name: "options",
-                  label: t("together:chat.translation.options"),
-                },
-              ]
-        }
-        onAccessibilityAction={
-          failed
-            ? undefined
-            : (e) => {
-                if (e.nativeEvent.actionName === "options") p.onOptions();
-              }
-        }
-        testID={`chat-translation-action-${p.id}`}
-      >
-        <Text
-          fontFamily="$body"
-          fontWeight="600"
-          fontSize={11.5}
-          lineHeight={16}
-          color="$primary"
-          opacity={asking ? 0.5 : 1}
-        >
-          {action}
-        </Text>
-      </Pressable>
-    </View>
-  );
-}
-
 function Bubble(p: {
   item: TimelineItem;
   own: boolean;
@@ -346,8 +252,10 @@ function Bubble(p: {
       ) : null}
       {p.translation ? (
         <TranslationLine
-          id={message.id}
-          translation={p.translation}
+          ruled
+          testID={`chat-translation-${message.id}`}
+          actionTestID={`chat-translation-action-${message.id}`}
+          line={p.translation}
           onToggleOriginal={p.onToggleOriginal}
           onTryAgain={p.onTryAgain}
           onOptions={p.onOptions}

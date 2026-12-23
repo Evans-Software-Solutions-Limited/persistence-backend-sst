@@ -22,7 +22,10 @@ import { useExerciseLibrary } from "./useExerciseLibrary";
 import { useLanguage } from "./useT";
 import { liveUserMealEdits } from "./useUserMeals";
 import { livePlanEdits } from "@/application/commands/nutritionPlans.command";
-import { mergePlansResponse } from "@/domain/services/nutritionPlans.service";
+import {
+  mergePlansResponse,
+  plansReadSince,
+} from "@/domain/services/nutritionPlans.service";
 
 type WarmOfflineDataDeps = {
   api: ApiPort;
@@ -136,7 +139,7 @@ export async function warmOfflineData({
   await run(async () => {
     const before = JSON.stringify(storage.getCachedNutritionPlans(userId));
     if (livePlanEdits(storage).length > 0) return;
-    const since = storage.getCachedNutritionPlans(userId)?.asOf ?? null;
+    const since = plansReadSince(storage.getCachedNutritionPlans(userId));
     const result = await api.getNutritionPlans(since);
     if (!result.ok || shouldStop()) return;
     const current = storage.getCachedNutritionPlans(userId);

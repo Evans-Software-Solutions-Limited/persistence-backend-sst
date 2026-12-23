@@ -282,6 +282,23 @@ export function newCoachPlans(cache: NutritionPlansCache): PlanFromCoach[] {
 // -- Merging reads -------------------------------------------------------------
 
 /**
+ * What to send as `?since=`. A changes-only read can't say that a translation
+ * stopped being offered (translation switched off, coaching ended, or the
+ * reader changed language), so while any are saved everything is read again.
+ */
+export function plansReadSince(
+  cache: NutritionPlansCache | null,
+): string | null {
+  const translated = cache?.fromCoaches.some(
+    (c) =>
+      c.translations ||
+      c.plan.translations ||
+      c.plan.meals.some((m) => m.translations),
+  );
+  return translated ? null : (cache?.asOf ?? null);
+}
+
+/**
  * Apply a `GET /nutrition/meal-plans` answer. A full read (no `since`)
  * replaces the cache; a delta read upserts what changed and drops
  * `deletedIds`. Conflict flags survive.

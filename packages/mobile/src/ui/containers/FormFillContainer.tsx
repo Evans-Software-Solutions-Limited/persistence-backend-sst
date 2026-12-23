@@ -365,6 +365,7 @@ function FormFill(p: {
     <FormFillPresenter
       state={closed ? "closed" : "form"}
       formTitle={request.title}
+      coachName={request.coach.name}
       questions={questions.map((question, i) => ({
         question,
         value: values[fieldOf(i)] ?? null,
