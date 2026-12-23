@@ -1,5 +1,6 @@
 import {
   at,
+  formDue,
   formDue as form,
   mySession as mine,
   session,
@@ -36,6 +37,7 @@ import {
   repeatStarts,
   scopeIds,
   seriesWeekdays,
+  cachedRange,
   sessionTitle,
   startOfDay,
   upcomingSessions,
@@ -492,5 +494,31 @@ describe("repeats on several weekdays (PER-195)", () => {
     expect(seriesWeekdays(session({ startsAt: thu.startsAt }), [mon])).toEqual([
       4,
     ]);
+  });
+});
+
+describe("cachedRange (PER-247)", () => {
+  const d = (day: number) => new Date(at(day, 0));
+  const cache = {
+    from: at(26, 0),
+    to: at(31, 0),
+    today: { from: at(5, 0), to: at(12, 0) },
+    sessions: [session()],
+    formsDue: [formDue()],
+    asOf: at(1, 0),
+  };
+
+  it("finds the span that covers the days asked for", () => {
+    const { today, ...browsed } = cache;
+    expect(cachedRange(cache, d(27), d(28))).toEqual(browsed);
+    expect(cachedRange(cache, d(5), d(12))).toEqual({ ...browsed, ...today });
+    expect(cachedRange(browsed, d(5), d(6))).toBeNull();
+    expect(cachedRange(null, d(5), d(6))).toBeNull();
+  });
+
+  it("days in the gap, or half in it, aren't loaded", () => {
+    expect(cachedRange(cache, d(15), d(16))).toBeNull();
+    expect(cachedRange(cache, d(11), d(13))).toBeNull();
+    expect(cachedRange(cache, d(5), d(31))).toBeNull();
   });
 });

@@ -43,12 +43,7 @@ function props(
       { key: "training", value: "9", of: "/14", label: "Training" },
       { key: "calories", value: "6", of: "/11", label: "Calories" },
     ],
-    next: {
-      time: "12:30",
-      title: "Priya Shah",
-      kind: "Video call",
-      video: true,
-    },
+    sessions: [],
     filters: [{ id: "all", label: "All", count: 2 }],
     filter: "all",
     rows: [
@@ -72,6 +67,8 @@ function props(
     onShowCalendar: noop,
     onOpenPerson: noop,
     onAction: noop,
+    onOpenSession: noop,
+    onSessionAction: noop,
     ...over,
   };
 }
@@ -147,32 +144,89 @@ describe("CoachTodayPresenter (C2b, PER-186)", () => {
     expect(rawTextOutsideText(v)).toEqual([]);
   });
 
-  it("the Next row is a button with a chevron when it can open", () => {
-    const onOpenNext = jest.fn();
-    const v = renderWithTheme(
-      <CoachTodayPresenter {...props({ onOpenNext })} />,
-    );
-    fireEvent.press(v.getByLabelText("Next 12:30, Priya Shah, Video call"));
-    expect(onOpenNext).toHaveBeenCalled();
-  });
-
-  it("the Next row is plain text when nothing opens it", () => {
+  it("booked sessions lead the queue: violet, amber until accepted (C4, C5)", () => {
+    const onOpenSession = jest.fn();
+    const onSessionAction = jest.fn();
     const v = renderWithTheme(
       <CoachTodayPresenter
         {...props({
-          next: {
-            time: "17:00",
-            title: "Upper A",
-            kind: "Your training",
-            video: false,
-          },
+          onOpenSession,
+          onSessionAction,
+          sessions: [
+            {
+              id: "s1",
+              state: "Session today",
+              at: "12:30",
+              title: "Priya Shah",
+              detail: "Video call · Lower Body check-in",
+              time: "in 2 h",
+              confirmed: true,
+              action: { kind: "open", label: "Open" },
+            },
+            {
+              id: "s2",
+              state: "Not confirmed",
+              at: "17:30",
+              title: "Tom Reid",
+              detail: "In person · Tom hasn’t accepted yet",
+              time: "17:30",
+              confirmed: false,
+              action: { kind: "message", label: "Message", clientId: "c" },
+            },
+          ],
         })}
       />,
     );
-    expect(v.getByTestId("coach-today-next")).toBeTruthy();
-    expect(v.queryByLabelText(/^Next 17:00/)).toBeNull();
-    expect(v.getByText(/· Upper A$/)).toBeTruthy();
-    expect(v.getByText("Your training")).toBeTruthy();
+    const order = within(v.getByTestId("coach-today-queue"))
+      .getAllByTestId(/^coach-today-row-/)
+      .map((n) => n.props.testID);
+    expect([...new Set(order)]).toEqual([
+      "coach-today-row-session-s1",
+      "coach-today-row-session-s2",
+      "coach-today-row-r1",
+      "coach-today-row-r2",
+      "coach-today-row-r3",
+    ]);
+    expect(v.queryByText(/^Next /)).toBeNull();
+    expect(textStyle(v.getByTestId("coach-today-label-session-s1")).color).toBe(
+      "#A78BFA",
+    );
+    const amber = v.getByTestId("coach-today-label-session-s2");
+    expect(textStyle(amber).color).toBe("#FB923C");
+    expect(v.getByText("Not confirmed · 17:30")).toBeTruthy();
+    fireEvent.press(
+      v.getByLabelText("Message: Tom Reid, Not confirmed · 17:30"),
+    );
+    expect(onSessionAction).toHaveBeenCalledWith("s2");
+    fireEvent.press(
+      v.getByLabelText(
+        "Priya Shah: Session today · 12:30. Video call · Lower Body check-in",
+      ),
+    );
+    expect(onOpenSession).toHaveBeenCalledWith("s1");
+    expect(rawTextOutsideText(v)).toEqual([]);
+  });
+
+  it("only sessions left is not All clear", () => {
+    const session = {
+      id: "s1",
+      state: "Session today",
+      at: "12:30",
+      title: "Priya Shah",
+      detail: "Video call · 45 min",
+      time: "in 2 h",
+      confirmed: true,
+      action: { kind: "open", label: "Open" },
+    } as const;
+    const v = renderWithTheme(
+      <CoachTodayPresenter {...props({ rows: [], sessions: [session] })} />,
+    );
+    expect(v.queryByTestId("coach-today-empty")).toBeNull();
+    v.unmount();
+    const none = renderWithTheme(
+      <CoachTodayPresenter {...props({ rows: [], sessions: [] })} />,
+    );
+    expect(none.getByTestId("coach-today-empty")).toBeTruthy();
   });
 });
 
