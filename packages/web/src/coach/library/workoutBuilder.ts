@@ -1,4 +1,5 @@
 import { SET_TARGET_LIMITS } from "@persistence/form-limits";
+import { t } from "@persistence/i18n";
 import type {
   CoachWorkout,
   SetTarget,
@@ -46,6 +47,8 @@ export interface BuilderExercise {
   key: string;
   exerciseId: string;
   name: string;
+  /** The library no longer has it: shown as "Exercise" in any language. */
+  unnamed?: boolean;
   /** "Chest · Barbell", when the library told us. */
   detail: string;
   supersetGroup: number | null;
@@ -79,6 +82,13 @@ export function clampReps(n: number): number {
 
 const cap = (s: string) => (s ? s[0]!.toUpperCase() + s.slice(1) : s);
 
+const exerciseFallback = () => t("webCoachTools:exercises.fallback");
+
+/** The name on screen, in the language in use now. */
+export function shownName(ex: BuilderExercise): string {
+  return ex.unnamed ? exerciseFallback() : ex.name;
+}
+
 export function emptyWorkout(): WorkoutValues {
   return {
     name: "",
@@ -98,7 +108,8 @@ export function fromExercise(ex: WorkoutExercise): BuilderExercise {
   return {
     key: ex.id || newKey(),
     exerciseId: ex.exerciseId,
-    name: ex.exercise?.name ?? "Exercise",
+    name: ex.exercise?.name ?? exerciseFallback(),
+    ...(ex.exercise?.name == null ? { unnamed: true } : {}),
     detail: cap(ex.exercise?.category ?? ""),
     supersetGroup: ex.supersetGroup,
     reps,
@@ -259,7 +270,8 @@ export function restLabel(seconds: number | null): string {
   return `${m}:${String(s).padStart(2, "0")}`;
 }
 
-const setWord = (n: number) => `${n} ${n === 1 ? "set" : "sets"}`;
+const setWord = (count: number) =>
+  t("webCoachTools:workoutBuilder.setCount", { count });
 
 /**
  * Collapsed card line: "3 sets · 10, 8, 8", with ranges
@@ -278,7 +290,10 @@ export function setsLine(ex: {
     ex.targetRepsMin === ex.targetRepsMax
       ? `${ex.targetRepsMax}`
       : `${ex.targetRepsMin}–${ex.targetRepsMax}`;
-  return `${setWord(ex.targetSets ?? 0)} · ${range} reps`;
+  return t("webCoachTools:workoutBuilder.setsAndReps", {
+    sets: setWord(ex.targetSets ?? 0),
+    range,
+  });
 }
 
 /** The same line for a saved workout's exercise (C12b, C12e). */
@@ -302,11 +317,15 @@ export function setCount(w: Pick<CoachWorkout, "exercises">): number {
 export function workoutMeta(w: CoachWorkout): string {
   const n = w.exercises.length;
   const parts = [
-    `${n} ${n === 1 ? "exercise" : "exercises"}`,
+    t("webCoachTools:programmes.exerciseCount", { count: n }),
     setWord(setCount(w)),
   ];
   if (w.estimatedDurationMinutes) {
-    parts.push(`about ${w.estimatedDurationMinutes} min`);
+    parts.push(
+      t("webCoachTools:programmes.aboutMinutes", {
+        minutes: w.estimatedDurationMinutes,
+      }),
+    );
   }
   return parts.join(" · ");
 }

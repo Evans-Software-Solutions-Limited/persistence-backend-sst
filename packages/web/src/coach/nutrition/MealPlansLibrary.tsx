@@ -1,4 +1,6 @@
 import { useState } from "react";
+import { plainNumber } from "@/lib/locale";
+import { useT } from "@/lib/useT";
 import type { CoachRecipe, CoachSavedMeal, LibraryPlan } from "../api/types";
 import { LibraryTabs } from "../forms/FormsLibrary";
 import "../library/library.css";
@@ -70,19 +72,19 @@ export interface MealPlansLibraryProps {
   onEditMeal: (mealId: string) => void;
 }
 
-const SEARCH: Record<LibraryNutritionTab, string> = {
-  plans: "Search plans",
-  recipes: "Search recipes",
-  meals: "Search meals",
-};
+const SEARCH = {
+  plans: "webCoachTools:foodLibrary.searchPlans",
+  recipes: "webCoachTools:foodLibrary.searchRecipes",
+  meals: "webCoachTools:foodLibrary.searchMeals",
+} as const;
 
 const count = (list: unknown[] | null) => (list ? ` ${list.length}` : "");
 
-const NEW_LABEL: Record<LibraryNutritionTab, string> = {
-  plans: "New plan",
-  recipes: "New recipe",
-  meals: "New saved meal",
-};
+const NEW_LABEL = {
+  plans: "webCoachTools:foodLibrary.newPlan",
+  recipes: "webCoachTools:foodLibrary.newRecipe",
+  meals: "webCoachTools:foodLibrary.newSavedMeal",
+} as const;
 
 /**
  * Library → Meal plans (PER-210, canvas C5a): search, Plans · Recipes ·
@@ -90,10 +92,14 @@ const NEW_LABEL: Record<LibraryNutritionTab, string> = {
  * and the picked row in a side panel beside it.
  */
 export function MealPlansLibrary(p: MealPlansLibraryProps) {
+  const t = useT();
   const tabs: [LibraryNutritionTab, string][] = [
-    ["plans", `Plans${count(p.plans)}`],
-    ["recipes", `Recipes${count(p.recipes)}`],
-    ["meals", `Meals${count(p.meals)}`],
+    ["plans", `${t("webCoachTools:foodLibrary.tabPlans")}${count(p.plans)}`],
+    [
+      "recipes",
+      `${t("webCoachTools:foodLibrary.tabRecipes")}${count(p.recipes)}`,
+    ],
+    ["meals", `${t("webCoachTools:foodLibrary.tabMeals")}${count(p.meals)}`],
   ];
   return (
     <>
@@ -103,19 +109,19 @@ export function MealPlansLibrary(p: MealPlansLibraryProps) {
       />
       <header className="lib-head">
         <div>
-          <h1 className="h1">Meal plans</h1>
-          <span className="sub">Your plans, recipes and meals.</span>
+          <h1 className="h1">{t("webCoachTools:say.mealPlans")}</h1>
+          <span className="sub">{t("webCoachTools:foodLibrary.intro")}</span>
         </div>
         <label
           className="search-field"
           style={{ width: 260, maxWidth: "100%" }}
         >
           <IconSearch size={16} />
-          <span className="sr-only">{SEARCH[p.tab]}</span>
+          <span className="sr-only">{t(SEARCH[p.tab])}</span>
           <input
             type="search"
             className="fld"
-            placeholder={SEARCH[p.tab]}
+            placeholder={t(SEARCH[p.tab])}
             value={p.query}
             onChange={(e) => p.onQuery(e.target.value)}
           />
@@ -133,16 +139,23 @@ export function MealPlansLibrary(p: MealPlansLibraryProps) {
           disabled={p.offlineAsOf !== null}
         >
           <IconPlus size={16} />
-          {NEW_LABEL[p.tab]}
+          {t(NEW_LABEL[p.tab])}
         </button>
       </header>
       {p.offlineAsOf !== null && (
-        <OfflineBanner subject="your library" asOf={p.offlineAsOf} />
+        <OfflineBanner
+          subject={t("webCoachTools:foodLibrary.offlineSubject")}
+          asOf={p.offlineAsOf}
+        />
       )}
       {p.notice && <Notice tone="info">{p.notice}</Notice>}
       {p.error && <Notice tone="error">{p.error}</Notice>}
       <div className="mp-segs">
-        <div className="seg" role="radiogroup" aria-label="Show">
+        <div
+          className="seg"
+          role="radiogroup"
+          aria-label={t("webCoachTools:foodLibrary.show")}
+        >
           {tabs.map(([key, label]) => (
             <button
               key={key}
@@ -161,12 +174,13 @@ export function MealPlansLibrary(p: MealPlansLibraryProps) {
       {p.tab === "meals" && <Meals {...p} />}
       {p.confirmDelete && (
         <Dialog
-          title={`Delete ${p.confirmDelete.name}?`}
+          title={t("webCoachTools:foodLibrary.deleteTitle", {
+            name: p.confirmDelete.name,
+          })}
           onClose={p.onCancelDelete}
         >
           <p className="sub" style={{ margin: 0 }}>
-            It leaves your library, and clients you sent it to stop seeing it.
-            Food they have already logged stays in their diary.
+            {t("webCoachTools:foodLibrary.deleteBody")}
           </p>
           <div className="footer-bar">
             <button
@@ -174,7 +188,7 @@ export function MealPlansLibrary(p: MealPlansLibraryProps) {
               className="btn ghost sm"
               onClick={p.onCancelDelete}
             >
-              Cancel
+              {t("common:cancel")}
             </button>
             <button
               type="button"
@@ -182,7 +196,9 @@ export function MealPlansLibrary(p: MealPlansLibraryProps) {
               onClick={p.onConfirmDelete}
               disabled={p.deleting}
             >
-              {p.deleting ? "Deleting…" : "Delete"}
+              {p.deleting
+                ? t("webCoachTools:foodLibrary.deleting")
+                : t("common:delete")}
             </button>
           </div>
         </Dialog>
@@ -201,20 +217,27 @@ function Skeleton({ label }: { label: string }) {
   );
 }
 
+const NO_MATCH = {
+  plans: "webCoachTools:foodLibrary.noMatchPlans",
+  recipes: "webCoachTools:foodLibrary.noMatchRecipes",
+  meals: "webCoachTools:foodLibrary.noMatchMeals",
+} as const;
+
 /** S3: the search finds nothing. */
 function NothingMatches({
   what,
   onClear,
 }: {
-  what: string;
+  what: keyof typeof NO_MATCH;
   onClear: () => void;
 }) {
+  const t = useT();
   return (
     <div className="lib-empty">
-      <h2 className="h2">Nothing here</h2>
-      <span className="sub">No {what} match that search.</span>
+      <h2 className="h2">{t("webCoachTools:foodLibrary.nothingHere")}</h2>
+      <span className="sub">{t(NO_MATCH[what])}</span>
       <button type="button" className="btn ghost sm" onClick={onClear}>
-        Clear search
+        {t("webCoachTools:foodLibrary.clearSearch")}
       </button>
     </div>
   );
@@ -227,18 +250,19 @@ function pick<T extends { id: string }>(rows: T[], id: string | null): T {
 // ─── Plans ─────────────────────────────────────────────────────────────────
 
 function Plans(p: MealPlansLibraryProps) {
+  const t = useT();
   if (p.plans === null) {
     if (p.loadError) {
       return <LoadError message={p.loadError} onRetry={p.onRetry} />;
     }
-    return <Skeleton label="Loading your meal plans" />;
+    return <Skeleton label={t("webCoachTools:foodLibrary.loadingPlans")} />;
   }
   if (p.plans.length === 0) {
     return (
       <div className="lib-empty">
-        <h2 className="h2">No plans yet</h2>
+        <h2 className="h2">{t("webCoachTools:foodLibrary.noPlans")}</h2>
         <span className="sub">
-          Build one, then send it to a client with a note.
+          {t("webCoachTools:foodLibrary.noPlansHint")}
         </span>
         <button
           type="button"
@@ -247,7 +271,7 @@ function Plans(p: MealPlansLibraryProps) {
           disabled={p.offlineAsOf !== null}
         >
           <IconPlus size={16} />
-          New plan
+          {t("webCoachTools:foodLibrary.newPlan")}
         </button>
       </div>
     );
@@ -263,13 +287,15 @@ function Plans(p: MealPlansLibraryProps) {
         <table className="roster mp-table">
           <thead>
             <tr>
-              <th>Name</th>
-              <th>Kcal</th>
-              <th>Macros</th>
-              <th>Clients</th>
-              <th>Updated</th>
+              <th>{t("webCoachTools:foodLibrary.name")}</th>
+              <th>{t("webCoachTools:foodLibrary.kcal")}</th>
+              <th>{t("webCoachTools:foodLibrary.macros")}</th>
+              <th>{t("webCoachTools:say.clients")}</th>
+              <th>{t("webCoachTools:foodLibrary.updated")}</th>
               <th>
-                <span className="sr-only">Actions</span>
+                <span className="sr-only">
+                  {t("webCoachTools:foodLibrary.actions")}
+                </span>
               </th>
             </tr>
           </thead>
@@ -285,7 +311,7 @@ function Plans(p: MealPlansLibraryProps) {
           </tbody>
         </table>
         <p className="hint lib-foot">
-          Pick a plan to see its meals. Hover a row to send it.
+          {t("webCoachTools:foodLibrary.planFoot")}
         </p>
       </div>
       <PlanPanel plan={selected} {...p} />
@@ -296,6 +322,7 @@ function Plans(p: MealPlansLibraryProps) {
 function PlanRow(
   p: MealPlansLibraryProps & { plan: LibraryPlan; selected: boolean },
 ) {
+  const t = useT();
   const [menu, setMenu] = useState(false);
   const offline = p.offlineAsOf !== null;
   const plan = p.plan;
@@ -339,8 +366,10 @@ function PlanRow(
             className="lib-round"
             onClick={() => p.onSend(plan.id)}
             disabled={offline}
-            aria-label={`Send ${plan.name} to a client`}
-            title="Send"
+            aria-label={t("webCoachTools:foodLibrary.sendPlan", {
+              name: plan.name,
+            })}
+            title={t("webCoachTools:say.send")}
           >
             <IconSend size={16} />
           </button>
@@ -350,8 +379,10 @@ function PlanRow(
               className="lib-round"
               aria-haspopup="menu"
               aria-expanded={menu}
-              aria-label={`More for ${plan.name}`}
-              title="More"
+              aria-label={t("webCoachTools:foodLibrary.moreFor", {
+                name: plan.name,
+              })}
+              title={t("webCoachTools:foodLibrary.more")}
               onClick={() => setMenu(!menu)}
             >
               <IconMore size={16} />
@@ -369,7 +400,7 @@ function PlanRow(
                     p.onEdit(plan.id);
                   }}
                 >
-                  Edit
+                  {t("webCoachTools:foodLibrary.edit")}
                 </button>
                 <button
                   type="button"
@@ -381,7 +412,7 @@ function PlanRow(
                     p.onAskDelete(plan.id);
                   }}
                 >
-                  Delete
+                  {t("common:delete")}
                 </button>
               </div>
             )}
@@ -394,19 +425,20 @@ function PlanRow(
 
 /** C5a side panel: the plan, its meals, who has it, Edit and Send. */
 function PlanPanel(p: MealPlansLibraryProps & { plan: LibraryPlan }) {
+  const t = useT();
   const plan = p.plan;
   const offline = p.offlineAsOf !== null;
   const clients =
     p.clientCounts === null ? null : clientCountOf(p.clientCounts, plan.id);
   return (
     <aside className="lib-side mp-side" aria-label={plan.name}>
-      <p className="eb mp-eb">Meal plan</p>
+      <p className="eb mp-eb">{t("webCoachTools:say.mealPlan")}</p>
       <h2 className="h2 mp-title">{plan.name}</h2>
       <span className="sub">{planDetailLine(plan)}</span>
-      <p className="eb mp-sec">Meals</p>
+      <p className="eb mp-sec">{t("webCoachTools:foodLibrary.meals")}</p>
       {plan.meals.length === 0 ? (
         <p className="hint" style={{ margin: 0 }}>
-          No meals yet. Edit the plan to add some.
+          {t("webCoachTools:foodLibrary.noMeals")}
         </p>
       ) : (
         <ul className="mp-meals">
@@ -423,7 +455,7 @@ function PlanPanel(p: MealPlansLibraryProps & { plan: LibraryPlan }) {
       )}
       {clients !== null && (
         <>
-          <p className="eb mp-sec">Clients</p>
+          <p className="eb mp-sec">{t("webCoachTools:say.clients")}</p>
           <span>
             <span className={`pl ${clients > 0 ? "plV" : "idle"}`}>
               {clientsLabel(clients)}
@@ -438,7 +470,7 @@ function PlanPanel(p: MealPlansLibraryProps & { plan: LibraryPlan }) {
           onClick={() => p.onEdit(plan.id)}
         >
           <IconPencil size={16} />
-          Edit
+          {t("webCoachTools:foodLibrary.edit")}
         </button>
         <button
           type="button"
@@ -447,7 +479,7 @@ function PlanPanel(p: MealPlansLibraryProps & { plan: LibraryPlan }) {
           disabled={offline}
         >
           <IconSend size={16} />
-          Send
+          {t("webCoachTools:say.send")}
         </button>
       </div>
       <button
@@ -457,10 +489,12 @@ function PlanPanel(p: MealPlansLibraryProps & { plan: LibraryPlan }) {
         disabled={offline}
       >
         <IconTrash size={14} />
-        Delete from Library
+        {t("webCoachTools:foodLibrary.deleteFromLibrary")}
       </button>
       {offline && (
-        <span className="hint">Sending and deleting need a connection.</span>
+        <span className="hint">
+          {t("webCoachTools:foodLibrary.needConnection")}
+        </span>
       )}
     </aside>
   );
@@ -469,13 +503,15 @@ function PlanPanel(p: MealPlansLibraryProps & { plan: LibraryPlan }) {
 // ─── Recipes ───────────────────────────────────────────────────────────────
 
 function Recipes(p: MealPlansLibraryProps) {
-  if (p.recipes === null) return <Skeleton label="Loading your recipes" />;
+  const t = useT();
+  if (p.recipes === null)
+    return <Skeleton label={t("webCoachTools:foodLibrary.loadingRecipes")} />;
   if (p.recipes.length === 0) {
     return (
       <div className="lib-empty">
-        <h2 className="h2">No recipes yet</h2>
+        <h2 className="h2">{t("webCoachTools:foodLibrary.noRecipes")}</h2>
         <span className="sub">
-          Make one from foods here, or save one in the app. Add it to any plan.
+          {t("webCoachTools:foodLibrary.noRecipesHint")}
         </span>
         <button
           type="button"
@@ -484,7 +520,7 @@ function Recipes(p: MealPlansLibraryProps) {
           disabled={p.offlineAsOf !== null}
         >
           <IconPlus size={16} />
-          Create a recipe
+          {t("webCoachTools:foodLibrary.createRecipe")}
         </button>
       </div>
     );
@@ -501,12 +537,14 @@ function Recipes(p: MealPlansLibraryProps) {
         <table className="roster mp-table">
           <thead>
             <tr>
-              <th>Name</th>
-              <th>Source</th>
-              <th>Portions</th>
-              <th>Kcal</th>
+              <th>{t("webCoachTools:foodLibrary.name")}</th>
+              <th>{t("webCoachTools:foodLibrary.source")}</th>
+              <th>{t("webCoachTools:foodLibrary.portions")}</th>
+              <th>{t("webCoachTools:foodLibrary.kcal")}</th>
               <th>
-                <span className="sr-only">Actions</span>
+                <span className="sr-only">
+                  {t("webCoachTools:foodLibrary.actions")}
+                </span>
               </th>
             </tr>
           </thead>
@@ -532,9 +570,11 @@ function Recipes(p: MealPlansLibraryProps) {
                   </button>
                 </td>
                 <td className="lib-upd">
-                  {r.sourceUrl ? "Imported from a link" : "Recipe"}
+                  {r.sourceUrl
+                    ? t("webCoachTools:foodLibrary.imported")
+                    : t("webCoachTools:foodLibrary.recipe")}
                 </td>
-                <td className="mono">{r.servings}</td>
+                <td className="mono">{plainNumber(r.servings)}</td>
                 <td className="mono">{kcalText(recipePortion(r).kcal)}</td>
                 <td
                   className="lib-actions-cell mp-actions"
@@ -549,8 +589,10 @@ function Recipes(p: MealPlansLibraryProps) {
                       className="lib-round"
                       onClick={() => p.onShareRecipe(r.id)}
                       disabled={offline}
-                      aria-label={`Share ${r.name} with a client`}
-                      title="Share"
+                      aria-label={t("webCoachTools:foodLibrary.shareRecipe", {
+                        name: r.name,
+                      })}
+                      title={t("webCoachTools:foodLibrary.share")}
                     >
                       <IconSend size={16} />
                     </button>
@@ -562,14 +604,16 @@ function Recipes(p: MealPlansLibraryProps) {
         </table>
       </div>
       <aside className="lib-side mp-side" aria-label={selected.name}>
-        <p className="eb mp-eb">Recipe</p>
+        <p className="eb mp-eb">{t("webCoachTools:foodLibrary.recipe")}</p>
         <h2 className="h2 mp-title">{selected.name}</h2>
         <span className="sub">{recipeSubline(selected)}</span>
         <div className="kv">
-          <span>A portion</span>
+          <span>{t("webCoachTools:foodLibrary.portion")}</span>
           <b className="mono">
-            {kcalText(recipePortion(selected).kcal)} kcal ·{" "}
-            {macroLine(recipePortion(selected))}
+            {t("webCoachTools:foodLibrary.kcalLine", {
+              kcal: kcalText(recipePortion(selected).kcal),
+              macros: macroLine(recipePortion(selected)),
+            })}
           </b>
         </div>
         <button
@@ -580,17 +624,19 @@ function Recipes(p: MealPlansLibraryProps) {
           disabled={offline}
         >
           <IconSend size={16} />
-          Share with a client
+          {t("webCoachTools:foodLibrary.shareWithClient")}
         </button>
         <button
           type="button"
           className="btn ghost sm"
           onClick={() => p.onEditRecipe(selected.id)}
           disabled={offline}
-          aria-label={`Edit ${selected.name}`}
+          aria-label={t("webCoachTools:foodLibrary.editName", {
+            name: selected.name,
+          })}
         >
           <IconPencil size={16} />
-          Edit
+          {t("webCoachTools:foodLibrary.edit")}
         </button>
       </aside>
     </div>
@@ -600,13 +646,15 @@ function Recipes(p: MealPlansLibraryProps) {
 // ─── Saved meals ───────────────────────────────────────────────────────────
 
 function Meals(p: MealPlansLibraryProps) {
-  if (p.meals === null) return <Skeleton label="Loading your saved meals" />;
+  const t = useT();
+  if (p.meals === null)
+    return <Skeleton label={t("webCoachTools:foodLibrary.loadingMeals")} />;
   if (p.meals.length === 0) {
     return (
       <div className="lib-empty">
-        <h2 className="h2">No saved meals yet</h2>
+        <h2 className="h2">{t("webCoachTools:foodLibrary.noSavedMeals")}</h2>
         <span className="sub">
-          Make one from foods and your recipes here, or save one in the app.
+          {t("webCoachTools:foodLibrary.noSavedMealsHint")}
         </span>
         <button
           type="button"
@@ -615,7 +663,7 @@ function Meals(p: MealPlansLibraryProps) {
           disabled={p.offlineAsOf !== null}
         >
           <IconPlus size={16} />
-          Create a saved meal
+          {t("webCoachTools:foodLibrary.createSavedMeal")}
         </button>
       </div>
     );
@@ -637,12 +685,14 @@ function Meals(p: MealPlansLibraryProps) {
         <table className="roster mp-table">
           <thead>
             <tr>
-              <th>Name</th>
-              <th>Foods</th>
-              <th>Kcal</th>
-              <th>Macros</th>
+              <th>{t("webCoachTools:foodLibrary.name")}</th>
+              <th>{t("webCoachTools:foodLibrary.foods")}</th>
+              <th>{t("webCoachTools:foodLibrary.kcal")}</th>
+              <th>{t("webCoachTools:foodLibrary.macros")}</th>
               <th>
-                <span className="sr-only">Open</span>
+                <span className="sr-only">
+                  {t("webCoachTools:foodLibrary.open")}
+                </span>
               </th>
             </tr>
           </thead>
@@ -681,27 +731,32 @@ function Meals(p: MealPlansLibraryProps) {
         </table>
       </div>
       <aside className="lib-side mp-side" aria-label={selected.name}>
-        <p className="eb mp-eb">Saved meal</p>
+        <p className="eb mp-eb">{t("webCoachTools:foodLibrary.savedMeal")}</p>
         <h2 className="h2 mp-title">{selected.name}</h2>
         <span className="sub">{savedMealLine(selected)}</span>
         <div className="kv">
-          <span>Total</span>
+          <span>{t("webCoachTools:foodLibrary.total")}</span>
           <b className="mono">
-            {kcalText(selected.totalKcal)} kcal · {macroLine(macros(selected))}
+            {t("webCoachTools:foodLibrary.kcalLine", {
+              kcal: kcalText(selected.totalKcal),
+              macros: macroLine(macros(selected)),
+            })}
           </b>
         </div>
         <p className="hint" style={{ margin: 0 }}>
-          Add it to a plan from the plan editor’s Add food.
+          {t("webCoachTools:foodLibrary.addToPlanHint")}
         </p>
         <button
           type="button"
           className="btn ghost sm"
           onClick={() => p.onEditMeal(selected.id)}
           disabled={p.offlineAsOf !== null}
-          aria-label={`Edit ${selected.name}`}
+          aria-label={t("webCoachTools:foodLibrary.editName", {
+            name: selected.name,
+          })}
         >
           <IconPencil size={16} />
-          Edit
+          {t("webCoachTools:foodLibrary.edit")}
         </button>
       </aside>
     </div>

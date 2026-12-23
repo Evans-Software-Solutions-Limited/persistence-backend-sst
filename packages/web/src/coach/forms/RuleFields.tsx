@@ -16,6 +16,7 @@ import {
   type EffectiveRule,
 } from "../lib/schedule";
 import { IconClock, IconX } from "../ui/icons";
+import { useT } from "@/lib/useT";
 
 /**
  * When · day · time · due · reminders (C10c send, C10j one client). Due and
@@ -34,6 +35,7 @@ export function RuleFields({
   triggers: string[];
   disabled?: boolean;
 }) {
+  const t = useT();
   const weekly = rule.trigger === "weekly";
   const timed = isTimed(rule.trigger);
   const point = (h: number) =>
@@ -47,17 +49,21 @@ export function RuleFields({
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
       <div>
-        <span className="fl">When</span>
-        <div className="seg" role="group" aria-label="When">
-          {triggers.map((t) => (
+        <span className="fl">{t("webCoachTools:formRules.when")}</span>
+        <div
+          className="seg"
+          role="group"
+          aria-label={t("webCoachTools:formRules.when")}
+        >
+          {triggers.map((trigger) => (
             <button
-              key={t}
+              key={trigger}
               type="button"
-              aria-pressed={rule.trigger === t}
+              aria-pressed={rule.trigger === trigger}
               disabled={disabled}
-              onClick={() => onRule(withTrigger(rule, t))}
+              onClick={() => onRule(withTrigger(rule, trigger))}
             >
-              {TRIGGER_LABELS[t] ?? t}
+              {TRIGGER_LABELS[trigger] ?? trigger}
             </button>
           ))}
         </div>
@@ -65,7 +71,11 @@ export function RuleFields({
 
       {timed && (
         <div>
-          <span className="fl">{weekly ? "Send on" : "Send at"}</span>
+          <span className="fl">
+            {weekly
+              ? t("webCoachTools:formRules.sendOn")
+              : t("webCoachTools:formRules.sendAt")}
+          </span>
           <div
             style={{
               display: "flex",
@@ -77,7 +87,7 @@ export function RuleFields({
             {weekly && (
               <div
                 role="group"
-                aria-label="Day"
+                aria-label={t("webCoachTools:formRules.day")}
                 style={{ display: "flex", gap: 6, flexWrap: "wrap" }}
               >
                 {WEEKDAYS.map((day) => (
@@ -98,7 +108,7 @@ export function RuleFields({
             <input
               className="fld"
               type="time"
-              aria-label="Time"
+              aria-label={t("webCoachTools:formRules.time")}
               style={{ width: "auto", marginLeft: weekly ? 8 : 0 }}
               value={rule.timeLocal ?? ""}
               disabled={disabled}
@@ -111,7 +121,7 @@ export function RuleFields({
       )}
 
       <div>
-        <span className="fl">Due</span>
+        <span className="fl">{t("webCoachTools:formRules.due")}</span>
         {timed ? (
           <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
             <label style={{ display: "inline-flex", gap: 8 }}>
@@ -126,11 +136,13 @@ export function RuleFields({
                   })
                 }
               />
-              <span className="sub">Has a due time</span>
+              <span className="sub">
+                {t("webCoachTools:formRules.hasDueTime")}
+              </span>
             </label>
             {rule.dueAfterHours !== null && (
               <DayTime
-                label="Due"
+                label={t("webCoachTools:formRules.due")}
                 weekly={weekly}
                 value={point(rule.dueAfterHours)}
                 disabled={disabled}
@@ -141,7 +153,7 @@ export function RuleFields({
         ) : (
           <select
             className="fld"
-            aria-label="Due"
+            aria-label={t("webCoachTools:formRules.due")}
             style={{ width: "auto" }}
             value={rule.dueAfterHours ?? ""}
             disabled={disabled}
@@ -152,7 +164,7 @@ export function RuleFields({
               })
             }
           >
-            <option value="">No due date</option>
+            <option value="">{t("webCoachTools:formRules.noDueDate")}</option>
             {AFTER_CHOICES.map((h) => (
               <option key={h} value={h}>
                 {afterLabel(h)}
@@ -163,7 +175,7 @@ export function RuleFields({
       </div>
 
       <div>
-        <span className="fl">Reminders</span>
+        <span className="fl">{t("webCoachTools:formRules.reminders")}</span>
         {rule.reminders.map((r, i) => {
           const words = reminderWords(rule, r.afterHours);
           return (
@@ -180,7 +192,9 @@ export function RuleFields({
               <IconClock size={16} />
               {timed ? (
                 <DayTime
-                  label={`Reminder ${i + 1}`}
+                  label={t("webCoachTools:formRules.reminder", {
+                    number: i + 1,
+                  })}
                   weekly={weekly}
                   value={point(r.afterHours)}
                   disabled={disabled}
@@ -200,7 +214,9 @@ export function RuleFields({
               ) : (
                 <select
                   className="fld"
-                  aria-label={`Reminder ${i + 1}`}
+                  aria-label={t("webCoachTools:formRules.reminder", {
+                    number: i + 1,
+                  })}
                   style={{ width: "auto" }}
                   value={r.afterHours}
                   disabled={disabled}
@@ -225,12 +241,14 @@ export function RuleFields({
                 </select>
               )}
               <span className="hint" style={{ margin: 0 }}>
-                if not done
+                {t("webCoachTools:formRules.ifNotDone")}
               </span>
               <button
                 type="button"
                 className="ibtn danger"
-                aria-label={`Remove reminder ${words}`}
+                aria-label={t("webCoachTools:formRules.removeReminder", {
+                  when: words,
+                })}
                 disabled={disabled}
                 onClick={() =>
                   onRule({
@@ -262,7 +280,7 @@ export function RuleFields({
               });
             }}
           >
-            + Add reminder
+            {t("webCoachTools:formRules.addReminder")}
           </button>
         )}
       </div>
@@ -283,13 +301,14 @@ function DayTime({
   onChange: (v: { weekday: number | null; time: string }) => void;
   disabled: boolean;
 }) {
+  const t = useT();
   return (
     <span style={{ display: "inline-flex", gap: 8, alignItems: "center" }}>
       {weekly && (
         <select
           className="fld"
           style={{ width: "auto" }}
-          aria-label={`${label} day`}
+          aria-label={t("webCoachTools:formRules.dayOf", { label })}
           value={value.weekday ?? 1}
           disabled={disabled}
           onChange={(e) =>
@@ -307,7 +326,7 @@ function DayTime({
         className="fld"
         type="time"
         style={{ width: "auto" }}
-        aria-label={`${label} time`}
+        aria-label={t("webCoachTools:formRules.timeOf", { label })}
         value={value.time}
         disabled={disabled}
         onChange={(e) =>

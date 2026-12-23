@@ -87,7 +87,7 @@ describe("weekRows in German (PER-246)", () => {
     expect(sent()).toMatch(/^Sent today · /);
     await loadLanguage("de");
     setCurrentLanguage("de");
-    expect(sent()).toMatch(/^Sent today · /);
+    expect(sent()).toMatch(/^Gesendet heute · /);
   });
 });
 

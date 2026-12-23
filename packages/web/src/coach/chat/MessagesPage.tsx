@@ -1,6 +1,8 @@
 import { useMemo, useState } from "react";
 import { Link, Navigate, useParams } from "react-router";
+import { useT } from "@/lib/useT";
 import type { ChatChannel, RosterClient } from "../api/types";
+import type { Translate } from "@persistence/i18n";
 import { useRoster } from "../hooks/coachQueries";
 import { initials } from "../lib/people";
 import { Avatar, Loading } from "../ui/parts";
@@ -17,7 +19,8 @@ import { ThreadPane } from "./ThreadPane";
 
 export type InboxFilter = "all" | "unread";
 
-const nameOf = (c: ChatChannel) => c.otherParty.name?.trim() || "Your client";
+const nameOf = (c: ChatChannel, t: Translate) =>
+  c.otherParty.name?.trim() || t("webCoachTools:chat.yourClientName");
 
 /** "Shared in this chat" (C6a right, C3.6a right): links and photos. */
 export function SharedPanel({
@@ -27,6 +30,7 @@ export function SharedPanel({
   title: string;
   messages: readonly ChatMessage[];
 }) {
+  const t = useT();
   const [now] = useState(() => new Date());
   const items = sharedItems(messages);
   return (
@@ -35,7 +39,7 @@ export function SharedPanel({
         {title}
       </p>
       {items.length === 0 ? (
-        <p className="hint">Nothing shared yet.</p>
+        <p className="hint">{t("webCoachTools:chat.nothingShared")}</p>
       ) : (
         items.map((i) => (
           <div key={i.key} className="row">
@@ -43,12 +47,12 @@ export function SharedPanel({
               <b style={{ display: "block", fontWeight: 500 }}>
                 {i.attachment.type === "link"
                   ? i.attachment.link.title
-                  : "Photo"}
+                  : t("webCoachTools:chat.photo")}
               </b>
               <span className="hint">
                 {i.attachment.type === "link"
                   ? linkLabel(i.attachment.link.kind)
-                  : "Photo"}{" "}
+                  : t("webCoachTools:chat.photo")}{" "}
                 · {listTime(i.createdAt, now)}
               </span>
             </span>
@@ -66,6 +70,7 @@ export function SharedPanel({
  * week.
  */
 export function MessagesPage() {
+  const t = useT();
   const { channelId } = useParams();
   const chat = useChat();
   const roster = useRoster();
@@ -81,7 +86,7 @@ export function MessagesPage() {
         const last = s?.lastMessage ?? null;
         return {
           c,
-          name: nameOf(c),
+          name: nameOf(c, t),
           preview: previewOf(last, chat.me ?? ""),
           at: last?.createdAt ?? "",
           unread: s?.unread ?? 0,
@@ -95,7 +100,8 @@ export function MessagesPage() {
           r.preview.toLowerCase().includes(q),
       )
       .sort((a, b) => b.at.localeCompare(a.at) || a.name.localeCompare(b.name));
-  }, [chat.channels, chat.summaries, chat.me, filter, query]);
+    // `t` changes with the language, and the previews follow it too.
+  }, [chat.channels, chat.summaries, chat.me, filter, query, t]);
 
   if (chat.channelsLoading) return <Loading />;
   if (!channelId && chat.channels.length > 0) {
@@ -112,19 +118,26 @@ export function MessagesPage() {
 
   return (
     <div className="chat-page">
-      <section className="chat-inbox" aria-label="Conversations">
+      <section
+        className="chat-inbox"
+        aria-label={t("webCoachTools:chat.conversations")}
+      >
         <h1 className="h1" style={{ fontSize: 28 }}>
-          Messages
+          {t("webCoachTools:say.messages")}
         </h1>
         <label className="chat-search">
-          <span className="sr-only">Search messages</span>
+          <span className="sr-only">{t("webCoachTools:chat.search")}</span>
           <input
             value={query}
-            placeholder="Search messages"
+            placeholder={t("webCoachTools:chat.search")}
             onChange={(e) => setQuery(e.target.value)}
           />
         </label>
-        <div className="chat-chips" role="tablist" aria-label="Show">
+        <div
+          className="chat-chips"
+          role="tablist"
+          aria-label={t("webCoachTools:chat.show")}
+        >
           <button
             type="button"
             role="tab"
@@ -132,7 +145,7 @@ export function MessagesPage() {
             className={filter === "all" ? "chip on" : "chip"}
             onClick={() => setFilter("all")}
           >
-            All
+            {t("webCoachTools:chat.all")}
           </button>
           <button
             type="button"
@@ -141,18 +154,17 @@ export function MessagesPage() {
             className={filter === "unread" ? "chip on" : "chip"}
             onClick={() => setFilter("unread")}
           >
-            Unread {unreadCount > 0 && <b className="mono">{unreadCount}</b>}
+            {t("webCoachTools:chat.unread")}{" "}
+            {unreadCount > 0 && <b className="mono">{unreadCount}</b>}
           </button>
         </div>
         {chat.channels.length === 0 ? (
-          <p className="hint">
-            No conversations yet. Each client you coach gets a thread here.
-          </p>
+          <p className="hint">{t("webCoachTools:chat.noConversations")}</p>
         ) : rows.length === 0 ? (
           <p className="hint">
             {filter === "unread"
-              ? "You're all caught up."
-              : "No messages match your search."}
+              ? t("webCoachTools:chat.caughtUp")
+              : t("webCoachTools:chat.noMatches")}
           </p>
         ) : (
           rows.map((r) => (
@@ -183,13 +195,17 @@ export function MessagesPage() {
                     }
                   >
                     {r.c.state === "frozen"
-                      ? `Coaching ended · ${r.preview}`
+                      ? t("webCoachTools:chat.endedPreview", {
+                          preview: r.preview,
+                        })
                       : r.preview}
                   </span>
                   {r.unread > 0 && (
                     <span
                       className="chat-count mono"
-                      aria-label={`${r.unread} unread`}
+                      aria-label={t("webCoachTools:chat.unreadCount", {
+                        count: r.unread,
+                      })}
                     >
                       {r.unread}
                     </span>
@@ -204,19 +220,23 @@ export function MessagesPage() {
         <>
           <section
             className="chat-center"
-            aria-label={`Conversation with ${nameOf(open)}`}
+            aria-label={t("webCoachTools:chat.conversationWith", {
+              name: nameOf(open, t),
+            })}
           >
             <header className="chat-head">
               <Avatar
-                initials={initials(nameOf(open))}
+                initials={initials(nameOf(open, t))}
                 size={40}
-                seed={nameOf(open)}
+                seed={nameOf(open, t)}
               />
               <span style={{ flex: 1 }}>
-                <b style={{ display: "block", fontSize: 16 }}>{nameOf(open)}</b>
+                <b style={{ display: "block", fontSize: 16 }}>
+                  {nameOf(open, t)}
+                </b>
                 <span className="hint">
                   {open.state === "frozen"
-                    ? "Coaching ended"
+                    ? t("webCoachTools:chat.coachingEnded")
                     : (client?.programLabel ?? "")}
                 </span>
               </span>
@@ -225,24 +245,29 @@ export function MessagesPage() {
                   className="btn ghost sm"
                   to={`/coach/clients/${open.otherParty.id}/messages`}
                 >
-                  Open client
+                  {t("webCoachTools:chat.openClient")}
                 </Link>
               )}
             </header>
             <ThreadPane key={open.channelId} channel={open} quickReplies />
           </section>
-          <aside className="chat-side" aria-label="Alongside">
+          <aside
+            className="chat-side"
+            aria-label={t("webCoachTools:chat.alongside")}
+          >
             {open.state === "active" && client?.status === "active" && (
               <ClientWeekPanelContainer key={client.id} client={client} />
             )}
             <SharedPanel
-              title="Shared in this chat"
+              title={t("webCoachTools:chat.sharedInChat")}
               messages={chat.messages[open.channelId] ?? []}
             />
           </aside>
         </>
       ) : (
-        channelId && <p className="hint">This conversation isn't available.</p>
+        channelId && (
+          <p className="hint">{t("webCoachTools:chat.unavailable")}</p>
+        )
       )}
     </div>
   );
@@ -250,6 +275,7 @@ export function MessagesPage() {
 
 /** The client's Messages tab (C3.6a): their thread, and what's shared. */
 export function ClientMessagesTab({ client }: { client: RosterClient }) {
+  const t = useT();
   const chat = useChat();
   if (chat.channelsLoading) return <Loading />;
   const channel = chat.channels.find((c) => c.otherParty.id === client.id);
@@ -257,8 +283,8 @@ export function ClientMessagesTab({ client }: { client: RosterClient }) {
     return (
       <p className="hint" role="status">
         {chat.status === "not_configured"
-          ? "Messages aren't available yet."
-          : `Messages with ${client.name} open here once your conversation is ready.`}
+          ? t("webCoachTools:chat.notConfigured")
+          : t("webCoachTools:chat.opensWhenReady", { name: client.name })}
       </p>
     );
   }
@@ -267,7 +293,9 @@ export function ClientMessagesTab({ client }: { client: RosterClient }) {
       <ThreadPane channel={channel} />
       <aside className="chat-side">
         <SharedPanel
-          title={`Shared with ${client.name.split(" ")[0]}`}
+          title={t("webCoachTools:chat.sharedWith", {
+            name: client.name.split(" ")[0]!,
+          })}
           messages={chat.messages[channel.channelId] ?? []}
         />
       </aside>

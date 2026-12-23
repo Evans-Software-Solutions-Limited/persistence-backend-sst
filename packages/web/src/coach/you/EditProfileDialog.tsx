@@ -1,4 +1,5 @@
 import type { UseFormRegisterReturn } from "react-hook-form";
+import { useT } from "@/lib/useT";
 import { Dialog, Notice } from "../ui/parts";
 import { NAME_MAX } from "./profileForm";
 
@@ -17,8 +18,9 @@ export interface EditProfileDialogProps {
 }
 
 export function EditProfileDialog(p: EditProfileDialogProps) {
+  const t = useT();
   return (
-    <Dialog title="Edit profile" onClose={p.onClose}>
+    <Dialog title={t("webCoachTools:you.editProfile")} onClose={p.onClose}>
       <form
         noValidate
         onSubmit={(e) => {
@@ -29,7 +31,7 @@ export function EditProfileDialog(p: EditProfileDialogProps) {
       >
         <div>
           <label className="fl" htmlFor="yo-full-name">
-            Name
+            {t("webCoachTools:you.name")}
           </label>
           <input
             id="yo-full-name"
@@ -48,8 +50,7 @@ export function EditProfileDialog(p: EditProfileDialogProps) {
           )}
         </div>
         <p className="hint" style={{ margin: 0 }}>
-          Clients see your name on invites, messages and programmes. Change your
-          photo in the Persistence app.
+          {t("webCoachTools:you.nameHint")}
         </p>
         {p.error && <Notice tone="error">{p.error}</Notice>}
         <div className="footer-bar">
@@ -59,10 +60,12 @@ export function EditProfileDialog(p: EditProfileDialogProps) {
             disabled={p.busy}
             onClick={p.onClose}
           >
-            Cancel
+            {t("common:cancel")}
           </button>
           <button type="submit" className="btn v sm" disabled={p.busy}>
-            {p.busy ? "Saving…" : "Save"}
+            {p.busy
+              ? t("webCoachTools:say.saving")
+              : t("webCoachTools:say.save")}
           </button>
         </div>
       </form>

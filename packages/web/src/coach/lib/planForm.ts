@@ -1,4 +1,5 @@
 import { MEAL_PLAN_LIMITS } from "@persistence/form-limits";
+import { t } from "@persistence/i18n";
 import { Type } from "@sinclair/typebox";
 import { schemaResolver, trimmed, type ServerFieldMap } from "@/lib/form";
 import {
@@ -19,12 +20,19 @@ export const PLAN_NAME_MAX = MEAL_PLAN_LIMITS.storedNameMax;
 export const PLAN_MEAL_NAME_MAX = MEAL_PLAN_LIMITS.storedMealNameMax;
 export const PLAN_NOTE_MAX = MEAL_PLAN_LIMITS.noteMax;
 
-export const PLAN_NAME_MESSAGE = `Give the plan a name of up to ${PLAN_NAME_MAX} characters.`;
-export const MEAL_NAME_MESSAGE = `Give each meal a name of up to ${PLAN_MEAL_NAME_MAX} characters.`;
-export const MEALS_MESSAGE = `A plan has 1 to ${PLAN_MEALS_MAX} meals.`;
-export const ITEMS_MESSAGE = `A meal holds up to ${PLAN_ITEMS_PER_MEAL_MAX} foods.`;
-export const PORTION_MESSAGE = `Portions must be more than 0 and up to ${PORTION_MAX}.`;
-export const NOTE_MESSAGE = `Keep the note under ${PLAN_NOTE_MAX} characters.`;
+// Called when a message is shown, so it is in the language in use then.
+export const planNameMessage = () =>
+  t("webCoachTools:mealPlans.planNameMessage", { max: PLAN_NAME_MAX });
+export const mealNameMessage = () =>
+  t("webCoachTools:mealPlans.mealNameMessage", { max: PLAN_MEAL_NAME_MAX });
+export const mealsMessage = () =>
+  t("webCoachTools:mealPlans.mealsMessage", { max: PLAN_MEALS_MAX });
+export const itemsMessage = () =>
+  t("webCoachTools:mealPlans.itemsMessage", { max: PLAN_ITEMS_PER_MEAL_MAX });
+export const portionMessage = () =>
+  t("webCoachTools:mealPlans.portionMessage", { max: PORTION_MAX });
+export const noteMessage = () =>
+  t("webCoachTools:mealPlans.noteMessage", { max: PLAN_NOTE_MAX });
 
 const macros = Type.Object({
   kcal: Type.Number({ minimum: 0 }),
@@ -37,7 +45,7 @@ export const planEditorSchema = Type.Object({
   name: Type.String({
     minLength: 1,
     maxLength: PLAN_NAME_MAX,
-    errorMessage: PLAN_NAME_MESSAGE,
+    errorMessage: planNameMessage,
   }),
   meals: Type.Array(
     Type.Object({
@@ -45,7 +53,7 @@ export const planEditorSchema = Type.Object({
       name: Type.String({
         minLength: 1,
         maxLength: PLAN_MEAL_NAME_MAX,
-        errorMessage: MEAL_NAME_MESSAGE,
+        errorMessage: mealNameMessage,
       }),
       logSlot: Type.String(),
       items: Type.Array(
@@ -60,13 +68,13 @@ export const planEditorSchema = Type.Object({
           servings: Type.Number({
             exclusiveMinimum: 0,
             maximum: PORTION_MAX,
-            errorMessage: PORTION_MESSAGE,
+            errorMessage: portionMessage,
           }),
         }),
-        { maxItems: PLAN_ITEMS_PER_MEAL_MAX, errorMessage: ITEMS_MESSAGE },
+        { maxItems: PLAN_ITEMS_PER_MEAL_MAX, errorMessage: itemsMessage },
       ),
     }),
-    { minItems: 1, maxItems: PLAN_MEALS_MAX, errorMessage: MEALS_MESSAGE },
+    { minItems: 1, maxItems: PLAN_MEALS_MAX, errorMessage: mealsMessage },
   ),
 });
 
@@ -82,37 +90,35 @@ export const planEditorResolver = schemaResolver<PlanEditorValues>(
 );
 
 /** The API's 400 codes for a refused plan → the editor's fields. */
-export const PLAN_SERVER_ERRORS: Record<
+export const planServerErrors = (): Record<
   string,
   { field: "name" | "meals"; message: string }
-> = {
-  invalid_plan_name: { field: "name", message: PLAN_NAME_MESSAGE },
-  invalid_meal_name: { field: "meals", message: MEAL_NAME_MESSAGE },
+> => ({
+  invalid_plan_name: { field: "name", message: planNameMessage() },
+  invalid_meal_name: { field: "meals", message: mealNameMessage() },
   invalid_item: {
     field: "meals",
-    message: "One of the foods can't be saved. Check the portions.",
+    message: t("webCoachTools:mealPlans.invalidItem"),
   },
   food_not_found: {
     field: "meals",
-    message: "A food in this plan is no longer available. Remove it and save.",
+    message: t("webCoachTools:mealPlans.foodGone"),
   },
   recipe_not_found: {
     field: "meals",
-    message:
-      "A recipe in this plan is no longer available. Remove it and save.",
+    message: t("webCoachTools:mealPlans.recipeGone"),
   },
   meal_not_found: {
     field: "meals",
-    message:
-      "A saved meal in this plan is no longer available. Remove it and save.",
+    message: t("webCoachTools:mealPlans.mealGone"),
   },
-};
+});
 
 /** Elysia's 422 schema check (`validation[].path`) → the editor's fields. */
-export const PLAN_SERVER_FIELDS: ServerFieldMap<PlanEditorValues> = {
-  name: { field: "name", message: PLAN_NAME_MESSAGE },
-  meals: { field: "meals", message: MEALS_MESSAGE },
-};
+export const planServerFields = (): ServerFieldMap<PlanEditorValues> => ({
+  name: { field: "name", message: planNameMessage() },
+  meals: { field: "meals", message: mealsMessage() },
+});
 
 // ─── C5 Send / Change the note ────────────────────────────────────────────────
 
@@ -121,13 +127,13 @@ export interface NoteValues {
 }
 
 export const noteSchema = Type.Object({
-  note: Type.String({ maxLength: PLAN_NOTE_MAX, errorMessage: NOTE_MESSAGE }),
+  note: Type.String({ maxLength: PLAN_NOTE_MAX, errorMessage: noteMessage }),
 });
 
 export const noteResolver = schemaResolver<NoteValues>(noteSchema, {
   prepare: trimmed,
 });
 
-export const NOTE_SERVER_FIELDS: ServerFieldMap<NoteValues> = {
-  note: { field: "note", message: NOTE_MESSAGE },
-};
+export const noteServerFields = (): ServerFieldMap<NoteValues> => ({
+  note: { field: "note", message: noteMessage() },
+});
