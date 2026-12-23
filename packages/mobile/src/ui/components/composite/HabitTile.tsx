@@ -115,7 +115,7 @@ export function HabitTile({
       {isDone && count > 1 ? (
         <Text
           fontFamily="$mono"
-          fontWeight="700"
+          fontWeight="600"
           // Two digits still fit the dense grid's cell, larger text included.
           fontSize={count > 9 ? iconSize - 1 : iconSize + 1}
           lineHeight={iconSize + 3}
