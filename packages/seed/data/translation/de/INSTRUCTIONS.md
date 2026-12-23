@@ -69,6 +69,22 @@ sub-agents, so that the second one reads the German fresh.
    that were handed out. A row that already passes is refused: from then on it
    changes only through the second pass.
 
+**Rows that are open for their name only.** Some exercises must share one German
+name (see "Names" below). If theirs differ, `kit todo` hands those rows out with
+`"only": "name"` and a `sharedName`: the group's other names, their batches and a
+suggested name.
+
+- Write only `key` and `name`, plus `exceptions` for the name if it needs one.
+  The description, instructions and second pass stay as they are, and a row that
+  changes them is refused.
+- Take the suggested name, or a better one for the whole group. If you choose a
+  better one, the other rows are handed out next, so give them the same name.
+- If a row already has the suggested name and you're keeping it, leave it out.
+- `"suggested": null` means none of the names passes the checks for every
+  exercise in the group. Choose one that does.
+- If the description or instructions still use the old name, leave them and tell
+  Brad which exercise it is.
+
 **Second agent: compare**
 
 1. `kit review <batch>` writes `work/<batch>.review.json`, English beside German.
@@ -108,16 +124,18 @@ can choose the same German name, and only then does it show.
 5. **Stop and wait for Brad.** Give Brad the link to `results/pilot.md`, then:
    - the terms from the notes that need a decision
    - how many exceptions were used, and why
-   - **the question about shared names:** 19 pairs of exercises are the same
-     exercise written two ways in English, such as "Cable Pull Through" and
-     "Cable Pull-Through". Can each pair share one German name?
+   - any exercises you think are the same one, but aren't in `shared-names.json`
 
 Don't start the other batches until Brad says so in this session. Correct the
 pilot first if Brad asks for changes. If a change belongs in the glossary, wait
 until the glossary has been updated on your branch's base, and merge it in.
 
-Record the names Brad agrees can be shared in `shared-names.json`, with the exact
-English names:
+**When the glossary or `shared-names.json` changes,** merge it in and run
+`kit status`. Finished rows stay finished unless they break a new rule. Only those
+are `failed`, and `kit todo` hands them out with the reason.
+
+`shared-names.json` already has the 119 groups Brad has agreed. If Brad agrees to
+another, add it with the exact English names:
 
 ```json
 [["Cable Pull Through", "Cable Pull-Through"]]
@@ -134,6 +152,8 @@ English names:
    `data/exercises.de.json`, or lists what is wrong and writes nothing.
 4. If the merge lists one German name for two different exercises, give them
    names that tell them apart. If they really are the same exercise, ask Brad.
+   If it lists a `shared-name`, the names in an agreed group still differ: run
+   `kit todo` for those batches.
 5. Commit, push and mark the pull request ready.
 
 ## 5. Commit and open the pull request
@@ -168,6 +188,8 @@ shows only files from the list under "Limits".
 - Don't add advice, warnings or claims that aren't in the English. If the
   English looks wrong, translate it as it is and add a note.
 - Use ß and German quotation marks („…“).
+- Write "Ellbogen", never "Ellenbogen", in compounds too. The full list of such
+  spellings is `spellings` in the glossary.
 
 **Names**
 
@@ -185,9 +207,13 @@ shows only files from the list under "Limits".
 - Names of people and series stay as they are and in the same place: Holman,
   MetaBurn, HM, 30 Arms, Tyler Holt. The full list is `keptNames` in the
   glossary.
-- Two different exercises never share a German name. If two English names differ
-  only in capitals, spaces or hyphens, they are the same exercise: give both the
-  same German name. They wait for Brad's answer. Don't invent a difference.
+- Every exercise in a group in `shared-names.json` has the same German name. Two
+  exercises that aren't in a group together never share one. If you think two are
+  the same exercise, ask Brad. Don't invent a difference.
+- A reverse grip on a curl is "Obergriff", because a curl is normally underhand.
+  On everything else it is "Untergriff".
+- A straight-arm pulldown is "Latziehen mit gestreckten Armen". "Überzug" is only
+  for pull-overs.
 - Aim for under 60 characters.
 
 **Numbers**
@@ -214,7 +240,8 @@ field it is about:
 ```
 
 This works for `side`, `equipment`, `term`, `kept-name`, `english`, `formal` and
-`length`. Numbers, blank fields, keys and clashing names have no exceptions.
+`length`. Numbers, blank fields, keys, spellings, clashing names and names a group
+must share have no exceptions.
 A reason covers one check in one field, and only the German it was written for.
 When that field's German changes, or the English does, the reason is dropped. Give
 a new one with the new text if it is still needed. In the second pass, a row that
