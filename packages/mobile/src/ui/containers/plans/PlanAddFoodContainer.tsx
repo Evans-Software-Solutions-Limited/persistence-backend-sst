@@ -29,6 +29,7 @@ import {
   planItemFromRecipe,
   planItemFromSavedMeal,
   planMealFullText,
+  shownItemName,
   withServings,
 } from "@/domain/services/nutritionPlans.service";
 import {
@@ -40,7 +41,6 @@ import {
 import {
   entryDisplayLabel,
   flattenFuelEntries,
-  translatedUnitCount,
 } from "@/domain/services/nutrition.service";
 import { addDaysISO, localDayISO } from "@/shared/utils";
 import { useRewriteNumbers } from "@/ui/hooks/useRewriteNumbers";
@@ -65,6 +65,7 @@ import { AMOUNT_CHIPS } from "./PlanBuilderContainer";
 import {
   amountText,
   fmt,
+  foodPortion,
   itemSub,
   macroShares,
   macrosAt,
@@ -92,11 +93,7 @@ type Source =
   | { kind: "recipe"; recipe: Recipe };
 
 function foodSub(food: Food, servings: number, kcal: number): string {
-  const amount = Math.round(servings * food.servingSize * 100) / 100;
-  const portion =
-    translatedUnitCount(amount, food.servingUnit) ??
-    `${amountText(amount)} ${food.servingUnit}`;
-  return `${portion} · ${fmt(kcal)} kcal`;
+  return `${foodPortion(servings * food.servingSize, food.servingUnit)} · ${fmt(kcal)} kcal`;
 }
 
 /**
@@ -422,7 +419,7 @@ export function PlanAddFoodContainer() {
         visible={!!base}
         onClose={() => setAmount(null)}
         mode="add"
-        name={base?.name ?? ""}
+        name={base ? shownItemName(base) : ""}
         sub={base ? itemSub(base) : ""}
         servingSize={base ? servingSizeLabel(base) : ""}
         amount={amount?.text ?? ""}

@@ -77,6 +77,14 @@ describe("plan screens in German", () => {
       fireEvent(view.getByTestId("plan-meal-rename-input-a"), "submitEditing");
     });
     expect(onRename).not.toHaveBeenCalled();
+
+    // Opened in German, then switched: still not a rename.
+    fireEvent.press(view.getByTestId("plan-meal-rename-a"));
+    act(() => setCurrentLanguage("en"));
+    await act(async () => {
+      fireEvent(view.getByTestId("plan-meal-rename-input-a"), "submitEditing");
+    });
+    expect(onRename).not.toHaveBeenCalled();
   });
 
   it("keeps a tab's value when its German label is pressed", () => {

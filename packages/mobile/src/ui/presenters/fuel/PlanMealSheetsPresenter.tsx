@@ -1,7 +1,6 @@
 import { Text, View } from "@tamagui/core";
 import { BottomSheet, Btn } from "@/ui/components/foundation";
 import { IconPlus } from "@/ui/components/icons";
-import { shownItemName } from "@/domain/services/nutritionPlans.service";
 import { displayDefaultName } from "@/domain/services/userMeals.service";
 import { MealOptions, type MealChoice } from "../MealPickerPresenter";
 import {
@@ -24,6 +23,7 @@ import { useT } from "@/ui/hooks/useT";
 
 export type PlanMealItemVM = {
   id: string;
+  /** As shown (`shownItemName`). */
   name: string;
   /** Rounded kcal for the item's portion. */
   kcal: number;
@@ -87,7 +87,7 @@ export function PlanMealDetailSheetPresenter(p: PlanMealDetailSheetProps) {
       {p.items.map((item) => (
         <View key={item.id}>
           <IngredientRow
-            name={shownItemName(item.name)}
+            name={item.name}
             kcal={item.kcal}
             macros={item.macros}
             amount={item.amount}

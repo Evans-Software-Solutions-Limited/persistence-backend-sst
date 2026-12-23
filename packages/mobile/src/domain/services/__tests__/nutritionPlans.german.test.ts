@@ -82,11 +82,31 @@ describe("meal plan text in German", () => {
   it("translates only the app's own names, on an exact match", () => {
     expect(displayDefaultName("Lunch")).toBe("Mittagessen");
     expect(displayDefaultName("Lunch at work")).toBe("Lunch at work");
-    expect(shownItemName("Quick log")).toBe("Schnelleintrag");
-    expect(shownItemName("Logged food")).toBe("Erfasstes Essen");
-    expect(shownItemName("Apple")).toBe("Apple");
     expect(shoppingAisleLabel("Meat & fish")).toBe("Fleisch & Fisch");
     expect(shoppingAisleLabel("Frozen")).toBe("Frozen");
+  });
+
+  it.each([
+    ["quick log", {}, "Quick log", "Schnelleintrag"],
+    ["unnamed quick entry", {}, "Quick entry", "Schnelleintrag"],
+    ["unnamed food", { foodId: "f" }, "Logged food", "Erfasstes Essen"],
+    ["unnamed recipe", { recipeId: "r" }, "Recipe", "Rezept"],
+    ["unnamed saved meal", { mealId: "m" }, "Meal", "Mahlzeit"],
+    ["recipe called Breakfast", { recipeId: "r" }, "Breakfast", "Breakfast"],
+    ["food called Snack", { foodId: "f" }, "Snack", "Snack"],
+    ["food", { foodId: "f" }, "Apple", "Apple"],
+  ])("shows the name of a plan item: %s", (_, ids, name, shown) => {
+    const item = { foodId: null, recipeId: null, mealId: null, ...ids, name };
+    expect(shownItemName(item)).toBe(shown);
+  });
+
+  it("translates serving and portion, and leaves other units alone", () => {
+    const of = (servingUnit: string) =>
+      planItemFromFood("a", { ...food, servingSize: 1, servingUnit }, 2);
+    expect(planItemAmount(of("serving"))).toBe("1 Portion × 2");
+    expect(planItemAmount(of("Scheibe"))).toBe("1 Scheibe × 2");
+    setCurrentLanguage("en");
+    expect(planItemAmount(of("serving"))).toBe("1 serving × 2");
   });
 
   it("stores default meal and item names in English", () => {

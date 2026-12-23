@@ -27,6 +27,7 @@ import {
   planMealsFromDay,
   withPlanMeals,
   withServings,
+  shownItemName,
 } from "@/domain/services/nutritionPlans.service";
 import { localDayISO } from "@/shared/utils";
 import { usePlanDraft } from "@/state/plan-draft";
@@ -332,7 +333,7 @@ export function PlanBuilderContainer({
         visible={!!amountItem}
         onClose={() => setAmount(null)}
         mode="edit"
-        name={amountItem?.name ?? ""}
+        name={amountItem ? shownItemName(amountItem) : ""}
         sub={amountItem ? itemSub(amountItem) : ""}
         servingSize={amountItem ? servingSizeLabel(amountItem) : ""}
         amount={amount?.text ?? ""}

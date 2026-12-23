@@ -10,7 +10,6 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Btn } from "@/ui/components/foundation";
 import { IconMore, IconPlus, IconSearch } from "@/ui/components/icons";
 import { Chip } from "./PlanChrome";
-import { shownItemName } from "@/domain/services/nutritionPlans.service";
 import { displayDefaultName } from "@/domain/services/userMeals.service";
 import {
   PlanTargetSummaryPresenter,
@@ -33,6 +32,7 @@ import { useT } from "@/ui/hooks/useT";
 
 export type PlanItemRowVM = {
   id: string;
+  /** As shown (`shownItemName`). */
   name: string;
   /** "Recipe · 1 portion", "1 bar". */
   sub: string;
@@ -219,7 +219,7 @@ export function PlanBuilderPresenter({
                 onPress={() => onItem(m.id, x.id)}
                 accessibilityRole="button"
                 accessibilityLabel={t("fuel:planBuilder.itemLabel", {
-                  name: shownItemName(x.name),
+                  name: x.name,
                 })}
                 testID={`${testID}-item-${x.id}`}
               >
@@ -249,7 +249,7 @@ export function PlanBuilderPresenter({
                       color="$text"
                       numberOfLines={1}
                     >
-                      {shownItemName(x.name)}
+                      {x.name}
                     </Text>
                     <Text fontFamily="$body" fontSize={12} color="$text3">
                       {x.sub}

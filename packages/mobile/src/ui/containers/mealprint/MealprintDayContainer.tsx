@@ -74,7 +74,7 @@ import {
 import { useOnlineStatus } from "@/ui/hooks/useOnlineStatus";
 import { usePlanAccept } from "@/ui/hooks/usePlanAccept";
 import { usePlanGenerate } from "@/ui/hooks/usePlanGenerate";
-import { usePlanSwap } from "@/ui/hooks/usePlanSwap";
+import { planSwapFailure, usePlanSwap } from "@/ui/hooks/usePlanSwap";
 import { useUserMeals } from "@/ui/hooks/useUserMeals";
 import { useRecentMealprint } from "@/ui/hooks/useRecentMealprint";
 import { useLeaveAfterSave } from "@/ui/hooks/useLeaveAfterSave";
@@ -122,7 +122,7 @@ export type MealprintDayContainerProps = {
 const MEALS_PER_DAY_DEFAULT = DEFAULT_MEALPRINT_PREFERENCES.mealsPerDay;
 const EFFORT_DEFAULT = DEFAULT_MEALPRINT_PREFERENCES.effortLevel;
 /** The swap panel's error, kept as what it is so it follows the language. */
-type SwapError = "full" | "noReplacement" | { message: string };
+type SwapError = "full" | "noReplacement" | { status: number | undefined };
 
 /** The state screen for a failed plan-generate call. */
 export function generateFailureState(
@@ -413,8 +413,9 @@ export function MealprintDayContainer({
       resetSwapCall();
     } else if (swap.stage === "error") {
       setSwapOptions([]);
-      const message = swap.failure?.message;
-      setSwapError(message === undefined ? "noReplacement" : { message });
+      setSwapError(
+        swap.failure ? { status: swap.failure.status } : "noReplacement",
+      );
       resetSwapCall();
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -909,7 +910,7 @@ export function MealprintDayContainer({
                       ? t("fuel:mealprint.searchFull")
                       : swapError === "noReplacement"
                         ? t("fuel:mealprintDay.noReplacement")
-                        : swapError.message,
+                        : planSwapFailure(swapError.status).message,
                 onSend: onSendFeedback,
                 onPick: onPickOption,
                 onMore: onMoreOptions,

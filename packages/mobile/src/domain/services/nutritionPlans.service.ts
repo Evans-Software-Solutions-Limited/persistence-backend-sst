@@ -40,6 +40,7 @@ import {
   activeUserMeals,
   defaultUserMealIdForSlot,
   displayDefaultName,
+  shownEntryName,
   isSyntheticUserMealId,
 } from "./userMeals.service";
 import { flattenFuelEntries, translatedUnitCount } from "./nutrition.service";
@@ -909,11 +910,14 @@ export function mealSlotLabel(slot: MealSlot): string {
 
 // -- Stored names, as shown ----------------------------------------------------
 
-/** An item's name as shown: the names the app itself gives are translated. */
-export function shownItemName(name: string): string {
-  return name === "Logged food"
-    ? t("fuel:diary.entry.loggedFood")
-    : displayDefaultName(name);
+/**
+ * An item's name as shown, by the diary's rule: the names the app itself gives
+ * are translated, a food's or recipe's own name never is.
+ */
+export function shownItemName(
+  item: Pick<PlanItem, "foodId" | "recipeId" | "mealId" | "name">,
+): string {
+  return shownEntryName(item, item.name);
 }
 
 // -- Adding to today ---------------------------------------------------------------
