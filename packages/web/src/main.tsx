@@ -9,12 +9,13 @@ import { restoreLanguage } from "./lib/language";
 // consent layer (see App.tsx `MetaConsentEffect` + `ConsentBanner`), once the
 // visitor has explicitly opted in — never on first paint.
 
-restoreLanguage();
-
-createRoot(document.getElementById("root")!).render(
-  <BrowserRouter>
-    <StrictMode>
-      <App />
-    </StrictMode>
-  </BrowserRouter>,
+// Nothing to wait for in English. Another language is fetched first.
+void restoreLanguage().then(() =>
+  createRoot(document.getElementById("root")!).render(
+    <BrowserRouter>
+      <StrictMode>
+        <App />
+      </StrictMode>
+    </BrowserRouter>,
+  ),
 );

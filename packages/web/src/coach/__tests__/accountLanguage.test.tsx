@@ -79,7 +79,7 @@ describe("in production, while German is hidden", () => {
   it("stays in English with no menu, and saves nothing", async () => {
     browser("de-DE");
     localStorage.setItem("persistence.language", "de");
-    restoreLanguage();
+    await restoreLanguage();
     const { updateProfile } = open({ language: null });
     expect(await screen.findByText("Ellie Hart")).toBeTruthy();
     expect(languagesOffered()).toEqual(["en"]);
@@ -97,27 +97,27 @@ describe("in production, while German is hidden", () => {
 });
 
 describe("the page's language", () => {
-  it("starts from the browser, then from the last one used", () => {
+  it("starts from the browser, then from the last one used", async () => {
     browser("de-DE");
-    restoreLanguage();
+    await restoreLanguage();
     expect(currentLanguage()).toBe("de");
     expect(document.documentElement.lang).toBe("de");
     localStorage.setItem("persistence.language", "en");
-    restoreLanguage();
+    await restoreLanguage();
     expect(currentLanguage()).toBe("en");
   });
 
-  it("still opens and switches when storage is blocked", () => {
+  it("still opens and switches when storage is blocked", async () => {
     renderPage(<MarketingFooter />);
     const blocked = () => {
       throw new Error("blocked");
     };
     vi.spyOn(Storage.prototype, "getItem").mockImplementation(blocked);
     vi.spyOn(Storage.prototype, "setItem").mockImplementation(blocked);
-    restoreLanguage();
+    await restoreLanguage();
     expect(currentLanguage()).toBe("en");
     fireEvent.click(screen.getByRole("button", { name: "Deutsch" }));
-    expect(screen.getByText("Sprache")).toBeTruthy();
+    expect(await screen.findByText("Sprache")).toBeTruthy();
     expect(currentLanguage()).toBe("de");
   });
 
@@ -176,11 +176,11 @@ describe("the account menu (canvas W2)", () => {
     await waitFor(() => expect(currentPath()).toBe("/coach/login"));
   });
 
-  it("switches at once and saves", async () => {
+  it("switches and saves", async () => {
     const { updateProfile } = open();
     await openMenu();
     fireEvent.click(screen.getByRole("menuitemradio", { name: /Deutsch/ }));
-    expect(screen.getByText("Kunden")).toBeTruthy();
+    expect(await screen.findByText("Kunden")).toBeTruthy();
     expect(localStorage.getItem("persistence.language")).toBe("de");
     await waitFor(() =>
       expect(updateProfile).toHaveBeenCalledWith({ language: "de" }),

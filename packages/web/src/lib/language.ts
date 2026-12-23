@@ -1,11 +1,14 @@
 import {
+  DEFAULT_LANGUAGE,
   type Language,
   currentLanguage,
   isLanguage,
   languageOnOpen,
+  loadLanguage,
   offeredLanguages,
   setCurrentLanguage,
 } from "@persistence/i18n";
+import "@persistence/i18n/web";
 
 /**
  * The language of the web on this browser (PER-246). A signed-in coach's
@@ -26,8 +29,28 @@ function show(language: Language): void {
   document.documentElement.lang = language;
 }
 
-/** Before the first paint: the last language used here, or the browser's. */
-export function restoreLanguage(): void {
+/** A page never waits longer than this for its text. */
+const LONGEST_WAIT_MS = 5000;
+
+/** Fetches a language's text. False when it couldn't be, or took too long. */
+function fetched(language: Language): Promise<boolean> {
+  return new Promise((resolve) => {
+    const timer = setTimeout(() => resolve(false), LONGEST_WAIT_MS);
+    loadLanguage(language)
+      .then(
+        () => resolve(true),
+        () => resolve(false),
+      )
+      .finally(() => clearTimeout(timer));
+  });
+}
+
+/**
+ * Before the first paint: the last language used here, or the browser's.
+ * Wait for it, so nobody sees English first. It never rejects: a language that
+ * can't be fetched leaves the page in English.
+ */
+export async function restoreLanguage(): Promise<void> {
   const offered = languagesOffered();
   let stored: string | null = null;
   try {
@@ -35,24 +58,40 @@ export function restoreLanguage(): void {
   } catch {
     // Storage can be blocked; the browser's own language is used instead.
   }
-  show(
-    languageOnOpen(
-      isLanguage(stored) ? stored : null,
-      navigator.languages,
-      offered,
-    ).use,
+  const { use: language } = languageOnOpen(
+    isLanguage(stored) ? stored : null,
+    navigator.languages,
+    offered,
   );
+  show((await fetched(language)) ? language : DEFAULT_LANGUAGE);
 }
 
-/** Switches the whole page now, and remembers it for the next visit. */
-export function showLanguage(language: Language): void {
-  if (!languagesOffered().includes(language)) return;
+/**
+ * Fetches what the coach workspace adds in the language on screen. Without it
+ * the whole page goes to English, not half of it.
+ */
+export async function loadCoachLanguage(): Promise<void> {
+  if (!(await fetched(currentLanguage()))) show(DEFAULT_LANGUAGE);
+}
+
+let asked = 0;
+/**
+ * Switches the whole page once the language's text is here, and remembers it
+ * for the next visit. False, with nothing changed, when it couldn't be
+ * fetched. When another language is asked for meanwhile, that one wins.
+ */
+export async function showLanguage(language: Language): Promise<boolean> {
+  if (!languagesOffered().includes(language)) return false;
+  const turn = ++asked;
+  if (!(await fetched(language))) return false;
+  if (turn !== asked) return true;
   show(language);
   try {
     localStorage.setItem(STORAGE_KEY, language);
   } catch {
     // As above: the switch still holds until the page closes.
   }
+  return true;
 }
 
 /**
@@ -70,6 +109,6 @@ export function followAccountLanguage(
     navigator.languages,
     offered,
   );
-  if (next !== currentLanguage()) showLanguage(next);
+  if (next !== currentLanguage()) void showLanguage(next);
   return save ? next : null;
 }

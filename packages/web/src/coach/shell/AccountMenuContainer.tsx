@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { type Language, t } from "@persistence/i18n";
 import { COACH_PLANS_PATH } from "@/lib/coachPlans";
@@ -33,21 +33,29 @@ export function AccountMenuContainer({
     retry: false,
   });
 
+  // The choice being made, so a quick second one wins over the first.
+  const choosing = useRef<Language | null>(null);
   const choose = async (next: Language) => {
-    if (next === language) return;
+    if (next === (choosing.current ?? language)) return;
+    choosing.current = next;
     setError(null);
-    const keep = (value: Language) => {
-      showLanguage(value);
+    const keep = async (value: Language) => {
+      if (!(await showLanguage(value))) throw new Error("not fetched");
+      if (choosing.current !== next) return;
       queryClient.setQueryData<CoachProfile>(coachKeys.profile, (old) =>
         old ? { ...old, language: value } : old,
       );
     };
-    keep(next);
     try {
+      await keep(next);
+      if (choosing.current !== next) return;
       await api.updateProfile({ language: next });
     } catch {
-      keep(language);
+      if (choosing.current !== next) return;
+      await keep(language).catch(() => {});
       setError(t("webCoach:menu.saveFailed"));
+    } finally {
+      if (choosing.current === next) choosing.current = null;
     }
   };
 

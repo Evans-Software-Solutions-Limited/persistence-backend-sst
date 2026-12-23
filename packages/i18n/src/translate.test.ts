@@ -1,18 +1,25 @@
-import { afterEach, expect, it, vi } from "vitest";
+import { afterEach, beforeAll, expect, it, vi } from "vitest";
 import {
   currentLanguage,
-  ensurePluralRules,
+  downloadWhenLoaded,
+  loadLanguage,
   onLanguageChange,
+  readWhenUsed,
   setCurrentLanguage,
   t,
   translator,
 } from "./translate";
 
+beforeAll(async () => {
+  await import("./web");
+  await import("./webCoach");
+  await loadLanguage("de");
+});
 afterEach(() => setCurrentLanguage("en"));
 
 it("gives text in one language, whatever is on screen", () => {
   expect(translator("de")("close")).toBe("Schließen");
-  expect(translator("en")("account:signOut.action")).toBe("Sign out");
+  expect(translator("en")("webCoach:menu.billing")).toBe("Billing");
   expect(currentLanguage()).toBe("en");
 });
 
@@ -35,23 +42,31 @@ it("follows the language on screen, and tells whoever is listening once", () => 
   expect(listener).toHaveBeenCalledTimes(1);
 });
 
-it("adds plural rules only to an engine without them", () => {
-  const bare: { PluralRules?: new () => Intl.PluralRules } = {};
-  ensurePluralRules(bare);
-  const rules = new bare.PluralRules!();
-  expect([0, 1, 2].map((n) => rules.select(n))).toEqual([
-    "other",
-    "one",
-    "other",
-  ]);
-  expect(rules.resolvedOptions().pluralCategories).toEqual(["one", "other"]);
-  expect(
-    (bare.PluralRules as unknown as typeof Intl.PluralRules).supportedLocalesOf(
-      "de",
-    ),
-  ).toEqual(["de"]);
+it("reads text on the device once, and only when it is used", () => {
+  const read = vi.fn().mockReturnValue({ together: { read: "Gelesen" } });
+  readWhenUsed("de", read);
+  expect(t("close")).toBe("Close");
+  expect(read).not.toHaveBeenCalled();
+  const de = translator("de") as unknown as (key: string) => string;
+  expect(de("together:read")).toBe("Gelesen");
+  translator("de");
+  expect(read).toHaveBeenCalledTimes(1);
+});
 
-  const real = { PluralRules: Intl.PluralRules };
-  ensurePluralRules(real);
-  expect(real.PluralRules).toBe(Intl.PluralRules);
+it("fetches each part once, and tries a failed one again", async () => {
+  const good = vi.fn().mockResolvedValue({ train: { loaded: "Geladen" } });
+  const bad = vi
+    .fn()
+    .mockRejectedValueOnce(new Error("offline"))
+    .mockResolvedValue({ fuel: { loaded: "Auch geladen" } });
+  downloadWhenLoaded("de", good);
+  downloadWhenLoaded("de", bad);
+  await expect(loadLanguage("de")).rejects.toThrow("offline");
+  await loadLanguage("de");
+  await loadLanguage("de");
+  const de = translator("de") as unknown as (key: string) => string;
+  expect(de("train:loaded")).toBe("Geladen");
+  expect(de("fuel:loaded")).toBe("Auch geladen");
+  expect(good).toHaveBeenCalledTimes(1);
+  expect(bad).toHaveBeenCalledTimes(2);
 });
