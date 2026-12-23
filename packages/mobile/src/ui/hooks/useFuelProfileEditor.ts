@@ -4,7 +4,12 @@ import { updateProfileCommand } from "@/application/commands/update-profile.comm
 import { logMeasurementCommand } from "@/application/commands/log-measurement.command";
 import { processSyncQueue } from "@/application/commands/sync.command";
 import type { ProfilePageProfile } from "@/domain/models/profilePage";
-import { KG_PER_LB, localDayISO, weightInUnit } from "@/shared/utils";
+import {
+  KG_PER_LB,
+  localDayISO,
+  plainNumber,
+  weightInUnit,
+} from "@/shared/utils";
 import {
   formatHeightInput,
   parseHeightInput,
@@ -58,7 +63,7 @@ export function useFuelProfileEditor(
           : field === "weight"
             ? weight === null
               ? ""
-              : String(weightInUnit(weight, current?.weightUnit ?? "kg"))
+              : plainNumber(weightInUnit(weight, current?.weightUnit ?? "kg"))
             : height.value;
     setEditor({
       field,

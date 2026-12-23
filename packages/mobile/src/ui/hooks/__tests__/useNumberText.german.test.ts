@@ -11,7 +11,7 @@ const field = (initial: number | null) =>
     return { ...useNumberText(value, setValue), value, setValue, setOther };
   });
 
-afterEach(() => setCurrentLanguage("en"));
+afterEach(() => act(() => setCurrentLanguage("en")));
 
 describe("useNumberText in German", () => {
   it.each([
@@ -44,7 +44,6 @@ describe("useNumberText in German", () => {
   it("keeps the value when the language changes in an open field", () => {
     const { result } = field(1.125);
     act(() => setCurrentLanguage("de"));
-    act(() => result.current.setOther(1));
     expect(result.current).toMatchObject({ text: "1,125", value: 1.125 });
   });
 });

@@ -20,6 +20,7 @@ import {
   EditProfilePresenter,
   type EditProfileFitnessLevel,
 } from "@/ui/presenters/EditProfilePresenter";
+import { plainNumber } from "@/shared/utils/locale";
 import { parseTypedNumber } from "@/shared/utils/typed-number";
 
 /**
@@ -105,7 +106,7 @@ export function EditProfileContainer({
       fitnessLevel: asFitnessLevel(p.fitnessLevel),
       dateOfBirth: p.dateOfBirth ?? "",
       gender: p.gender ?? null,
-      heightCm: p.heightCm === null ? "" : String(p.heightCm),
+      heightCm: p.heightCm === null ? "" : plainNumber(p.heightCm),
       weightUnit: p.weightUnit,
       heightUnit: p.heightUnit,
       isProfilePublic: p.isProfilePublic,
