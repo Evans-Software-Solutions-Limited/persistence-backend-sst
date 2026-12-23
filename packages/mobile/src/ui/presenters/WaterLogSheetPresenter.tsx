@@ -1,5 +1,6 @@
 import { Text, View } from "@tamagui/core";
 import { BottomSheet, Btn } from "@/ui/components/foundation";
+import { LoadingSpinner } from "@/ui/components/LoadingSpinner";
 import type { VolumeUnit } from "@/shared/utils";
 import { WaterTrackerPresenter } from "./WaterTrackerPresenter";
 
@@ -15,6 +16,8 @@ import { WaterTrackerPresenter } from "./WaterTrackerPresenter";
 export type WaterLogSheetProps = {
   visible: boolean;
   onClose: () => void;
+  /** Today's amount isn't known yet: nothing to tap until it is. */
+  loading?: boolean;
   cups: number;
   goal: number;
   onSetCups: (cups: number) => void;
@@ -27,6 +30,7 @@ export type WaterLogSheetProps = {
 export function WaterLogSheetPresenter({
   visible,
   onClose,
+  loading = false,
   cups,
   goal,
   onSetCups,
@@ -49,13 +53,20 @@ export function WaterLogSheetPresenter({
             ? "Tap a cup or use +/- (1 cup each) to set how much water you've had today."
             : "Tap a cup or use +/- (0.25 L each) to set how much water you've had today."}
         </Text>
-        <WaterTrackerPresenter
-          cups={cups}
-          goal={goal}
-          onSetCups={onSetCups}
-          volumeUnit={volumeUnit}
-          testID="water-log-tracker"
-        />
+        {loading ? (
+          // As tall as the tracker, so Done doesn't move.
+          <View height={124} alignItems="center" justifyContent="center">
+            <LoadingSpinner size="lg" testID="water-log-loading" />
+          </View>
+        ) : (
+          <WaterTrackerPresenter
+            cups={cups}
+            goal={goal}
+            onSetCups={onSetCups}
+            volumeUnit={volumeUnit}
+            testID="water-log-tracker"
+          />
+        )}
         <Btn
           variant="filled"
           tone="primary"

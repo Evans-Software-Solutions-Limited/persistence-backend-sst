@@ -459,6 +459,39 @@ describe("outbox replay", () => {
   });
 });
 
+describe("coaching ends while messages are sending", () => {
+  it("a refusal doesn't bring the message back, and the next isn't sent", async () => {
+    const s = await ready();
+    queueChatMessageCommand(s.deps, COACH, CH, draft("one"));
+    queueChatMessageCommand(s.deps, COACH, CH, draft("two"));
+    const send = jest
+      .spyOn(s.chat, "sendMessage")
+      .mockImplementation(async () => {
+        s.storage.removeChatChannel(COACH, CH);
+        return fail(FROZEN);
+      });
+    await flushChatOutboxCommand(s.deps, COACH);
+    expect(send).toHaveBeenCalledTimes(1);
+    expect(s.storage.getChatOutbox(COACH)).toEqual([]);
+  });
+
+  it("nor does a photo that finishes uploading afterwards", async () => {
+    const s = await ready();
+    queueChatMessageCommand(s.deps, COACH, CH, {
+      ...draft("photo"),
+      imageUri: "file:///p.jpg",
+    });
+    jest.spyOn(s.chat, "uploadImage").mockImplementation(async () => {
+      s.storage.removeChatChannel(COACH, CH);
+      return ok("https://cdn.test/p.jpg");
+    });
+    const send = jest.spyOn(s.chat, "sendMessage");
+    await flushChatOutboxCommand(s.deps, COACH);
+    expect(send).not.toHaveBeenCalled();
+    expect(s.storage.getChatOutbox(COACH)).toEqual([]);
+  });
+});
+
 describe("loading and reading a thread", () => {
   it("loads into the cache and clears outbox items Stream has", async () => {
     const { deps, chat, storage } = await ready();

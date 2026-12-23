@@ -1,6 +1,8 @@
 import { useEffect } from "react";
 import { MY_COACHES_TABLES } from "@/adapters/storage/tables";
 import type { MyCoach, MyCoaching } from "@/domain/models/myCoaching";
+import type { SharingAreas } from "@/domain/models/sharingAreas";
+import type { StoragePort } from "@/domain/ports/storage.port";
 import {
   useCachedResource,
   type CachedResourceState,
@@ -31,6 +33,44 @@ export function notifyMyCoachesChanged(): void {
   for (const reload of [...reloaders]) reload();
 }
 
+/** The last sharing saved per relationship, numbered in the order saved. */
+const sharingSaves = new Map<string, { nth: number; areas: SharingAreas }>();
+let saves = 0;
+
+function withSharing(
+  value: MyCoaching,
+  areasFor: (relationshipId: string) => SharingAreas | undefined,
+): MyCoaching {
+  return {
+    ...value,
+    coaches: value.coaches.map((c) => {
+      const areas = areasFor(c.relationshipId);
+      return areas ? { ...c, sharing: areas } : c;
+    }),
+  };
+}
+
+/**
+ * The server saved what a coach can see: every screen that reads the coach
+ * list shows its answer now, whether or not the next read gets through.
+ */
+export function rememberCoachSharing(
+  storage: StoragePort,
+  userId: string,
+  relationshipId: string,
+  areas: SharingAreas,
+): void {
+  saves += 1;
+  sharingSaves.set(relationshipId, { nth: saves, areas });
+  const cached = storage.getCachedMyCoaches(userId);
+  if (!cached) return;
+  storage.cacheMyCoaches(
+    userId,
+    withSharing(cached, (id) => (id === relationshipId ? areas : undefined)),
+  );
+  notifyMyCoachesChanged();
+}
+
 /**
  * PER-126 (APP-A3): the athlete's active coaches (`GET /users/me/coaching`),
  * cache-first from `cached_my_coaches` with a background refresh. Drives the
@@ -47,7 +87,23 @@ export function useMyCoaches(opts?: { enabled?: boolean }): MyCoachesState {
       value: storage.getCachedMyCoaches(userId),
       isStale: true,
     }),
-    fetcher: (api) => api.getMyCoaching(),
+    fetcher: async (api) => {
+      const sentAfter = saves;
+      const result = await api.getMyCoaching();
+      if (!result.ok) return result;
+      // A read sent before a save landed may still hold the old choice. One
+      // sent after it is newer, even when it says what was there before, so
+      // an older read still on its way takes this one's answer instead.
+      for (const c of result.value.coaches) {
+        const save = sharingSaves.get(c.relationshipId);
+        if (save && save.nth <= sentAfter && c.sharing) save.areas = c.sharing;
+      }
+      const value = withSharing(result.value, (id) => {
+        const save = sharingSaves.get(id);
+        return save && save.nth > sentAfter ? save.areas : undefined;
+      });
+      return { ok: true, value };
+    },
     write: (storage, userId, value) => {
       storage.cacheMyCoaches(userId, value);
       notifyMyCoachesChanged();

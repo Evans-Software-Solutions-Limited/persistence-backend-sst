@@ -963,7 +963,7 @@ describe("StreakRepository", () => {
               ? enabledJoin([
                   { goalId: "gym-goal", category: "gym", tolerancePct: null },
                 ])
-              : selectWhereGroupBy([{ day: "2026-06-09" }]),
+              : selectWhereGroupBy([{ day: "2026-06-09", sessions: 2 }]),
         });
         const rows = await new StreakRepository().getDerivedHabitGridRows(
           "u1",
@@ -971,7 +971,11 @@ describe("StreakRepository", () => {
           "Europe/London",
         );
         expect(rows).toEqual([
-          { goalId: "gym-goal", days: [false, true, false] },
+          {
+            goalId: "gym-goal",
+            days: [false, true, false],
+            sessions: [0, 2, 0],
+          },
         ]);
       });
 
@@ -991,7 +995,11 @@ describe("StreakRepository", () => {
           "Europe/London",
         );
         expect(rows).toEqual([
-          { goalId: "gym-goal", days: [false, false, false] },
+          {
+            goalId: "gym-goal",
+            days: [false, false, false],
+            sessions: [0, 0, 0],
+          },
         ]);
       });
 
@@ -1004,7 +1012,7 @@ describe("StreakRepository", () => {
                   { goalId: "gym-goal", category: "gym", tolerancePct: null },
                 ])
               : selectWhereGroupBy([
-                  { day: new Date("2026-06-09T00:00:00.000Z") },
+                  { day: new Date("2026-06-09T00:00:00.000Z"), sessions: 1 },
                 ]),
         });
         const rows = await new StreakRepository().getDerivedHabitGridRows(
@@ -1175,7 +1183,7 @@ describe("StreakRepository", () => {
             ]);
           }
           if (n === 1) return selectWhereLimit([{ daily: "2000" }]); // fuel target — fetched once
-          return selectWhereGroupBy([{ day: "2026-06-09" }]); // gym days
+          return selectWhereGroupBy([{ day: "2026-06-09", sessions: 1 }]); // gym days
         },
         execute: () => Promise.resolve([{ d: "2026-06-10" }]), // calorie days
       });
@@ -1185,7 +1193,11 @@ describe("StreakRepository", () => {
         "Europe/London",
       );
       expect(rows).toEqual([
-        { goalId: "gym-goal", days: [false, true, false] },
+        {
+          goalId: "gym-goal",
+          days: [false, true, false],
+          sessions: [0, 1, 0],
+        },
         { goalId: "cal-goal", days: [false, false, true] },
       ]);
       // Exactly 2 select() round-trips before the per-habit day queries: the
@@ -1200,8 +1212,12 @@ describe("StreakRepository", () => {
       const spy = vi
         .spyOn(StreakRepository.prototype, "getDerivedHabitGridRows")
         .mockResolvedValue([
-          { goalId: "gym-goal", days: [false, true, true] },
-          { goalId: "cal-goal", days: [false, false, false] },
+          {
+            goalId: "gym-goal",
+            days: [false, true, true],
+            sessions: [0, 2, 1],
+          },
+          { goalId: "cal-goal", days: [true, false, false] },
         ]);
       const rows = await new StreakRepository().getDerivedHabitCompletions(
         "u1",
@@ -1209,6 +1225,7 @@ describe("StreakRepository", () => {
         "Europe/London",
       );
       expect(spy).toHaveBeenCalledWith("u1", GRID_WINDOW, "Europe/London");
+      // Gym's rows carry that day's sessions; Calories has nothing to count.
       expect(rows).toEqual([
         {
           id: "derived-gym-goal-2026-06-09",
@@ -1216,7 +1233,7 @@ describe("StreakRepository", () => {
           goalId: "gym-goal",
           completedAt: new Date("2026-06-09T12:00:00.000Z"),
           localCompletedDate: "2026-06-09",
-          value: null,
+          value: "2",
         },
         {
           id: "derived-gym-goal-2026-06-10",
@@ -1224,6 +1241,14 @@ describe("StreakRepository", () => {
           goalId: "gym-goal",
           completedAt: new Date("2026-06-10T12:00:00.000Z"),
           localCompletedDate: "2026-06-10",
+          value: "1",
+        },
+        {
+          id: "derived-cal-goal-2026-06-08",
+          userId: "u1",
+          goalId: "cal-goal",
+          completedAt: new Date("2026-06-08T12:00:00.000Z"),
+          localCompletedDate: "2026-06-08",
           value: null,
         },
       ]);

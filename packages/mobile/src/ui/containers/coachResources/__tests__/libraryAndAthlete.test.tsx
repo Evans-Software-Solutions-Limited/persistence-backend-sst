@@ -355,21 +355,39 @@ describe("Athlete resources (Coach tab)", () => {
     h.api.myResources = [mine()];
     const view = h.render(<Harness />);
     await waitFor(() => view.getByTestId("coach-tab-resource-a1"));
-    expect(view.getByTestId("coach-tab-resources-count").props.children).toBe(
-      1,
-    );
-    expect(view.getByText("Link · studio.example")).toBeTruthy();
+    expect(view.getByText("1")).toBeTruthy();
+    expect(view.getByText("Link · new")).toBeTruthy();
     await act(async () => {
       fireEvent.press(view.getByTestId("coach-tab-resource-a1"));
     });
     expect(openSpy).toHaveBeenCalledWith("https://studio.example");
     expect(h.storage.getCachedMyResources(COACH)![0]!.openedAt).not.toBeNull();
+    // SQLite tells the list its rows changed; this storage needs telling.
+    act(() => h.storage.emitChange("cached_my_resources"));
+    expect(view.getByText("Link · opened")).toBeTruthy();
     expect(
       h.server.calls.some((c) =>
         c.url.endsWith("/users/me/resources/a1/opened"),
       ),
     ).toBe(true);
     // Unknown id: nothing happens.
+  });
+
+  it("names each kind of file", async () => {
+    const h = setupCoachForms();
+    const kinds = {
+      "application/pdf": "PDF",
+      "image/png": "Image",
+      "video/mp4": "Video",
+      "text/csv": "File",
+    };
+    h.api.myResources = Object.keys(kinds).map((mime) =>
+      mine({ kind: "file", assignmentId: mime, resourceId: mime, mime }),
+    );
+    const view = h.render(<Harness />);
+    await waitFor(() => view.getByText("4"));
+    for (const kind of Object.values(kinds))
+      expect(view.getByText(`${kind} · new`)).toBeTruthy();
   });
 
   it("empty and loading states", async () => {

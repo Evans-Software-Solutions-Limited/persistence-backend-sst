@@ -2,24 +2,18 @@ import type {
   NutritionPlansCache,
   PlanFromCoach,
 } from "@/domain/models/nutritionPlans";
-import type {
-  ActiveProgramme,
-  TodaysTrainingItem,
-} from "@/domain/models/progress";
 import { coachMention } from "@/domain/models/myCoaching";
 import { visibleCoachPlans } from "./nutritionPlans.service";
-import { isSequenceProgramme, programmeWeek } from "./programmeOrder.service";
 
 /**
- * "Your plan from Ellie" on the athlete's Coach tab (PER-170, canvas C2e /
- * C11k): the programme this coach set (PER-140) and their meal plan
- * (PER-133), one row each. Assigned work has no dates, so the programme row
- * names Next by workout only ("Next: Upper B"), never a weekday.
+ * What Train › Plan knows of the programme this coach set (PER-140) and their
+ * meal plan (PER-133, PER-170), and what to say while either isn't here. The
+ * programme's own section is <TrainOverviewPresenter>'s.
  */
 
 export type CoachPlanRow = { title: string; meta: string };
 
-/** What the tab knows about one of the two rows. */
+/** What Plan knows about one of the two. */
 export type Known<T> =
   | { state: "known"; value: T | null }
   /**
@@ -29,40 +23,14 @@ export type Known<T> =
   | { state: "unknown"; failed?: boolean };
 
 export type CoachTabPlanVM = {
-  programme: CoachPlanRow | null;
+  /** The programme's name. */
+  programme: string | null;
   mealPlan: CoachPlanRow | null;
-  /** A quiet line under the rows (offline, or nothing set yet). */
+  /** A quiet line (offline, couldn't load, or nothing set yet). */
   note: string | null;
+  /** Where the line goes: in place of the programme, or of the meal plan. */
+  noteFor: "programme" | "mealPlan";
 };
-
-/**
- * "Week 6 of 12 · Next: Upper B". `inOrder` is the programme's open workouts
- * in order (Next first), from `programmeOrder`. A dated (older) programme
- * keeps its calendar week and names no Next.
- *
- * `fullOrder` is true when `inOrder` came from every open workout (the
- * coach's relationship read, under the server's per-coach cap): an empty
- * list then means all done, even when the read still names a Next that this
- * phone has since finished offline. A cut-off read, or the cached Home
- * payload (Next only), leaves this off.
- */
-export function programmeRow(
-  programme: ActiveProgramme,
-  inOrder: readonly TodaysTrainingItem[],
-  { fullOrder = false }: { fullOrder?: boolean } = {},
-): CoachPlanRow {
-  const w = programmeWeek(programme);
-  const parts = [
-    w.of === null ? `Week ${w.week}` : `Week ${w.week} of ${w.of}`,
-  ];
-  if (isSequenceProgramme(programme)) {
-    const next = inOrder[0];
-    if (next) parts.push(`Next: ${next.name ?? "Workout"}`);
-    else if (fullOrder || programme.nextAssignmentId === null)
-      parts.push("All done");
-  }
-  return { title: programme.name, meta: parts.join(" · ") };
-}
 
 /**
  * The meal plan this coach sent that the row opens: the newest one the
@@ -103,7 +71,7 @@ export function mealPlanRow(fromCoach: PlanFromCoach): CoachPlanRow {
  */
 export function coachTabPlanVM(input: {
   coachFirstName: string;
-  programme: Known<CoachPlanRow>;
+  programme: Known<string>;
   mealPlan: Known<CoachPlanRow>;
   online: boolean;
 }): CoachTabPlanVM {
@@ -133,5 +101,13 @@ export function coachTabPlanVM(input: {
   } else if (missing.length === 0 && !programme && !mealPlan) {
     note = `No programme or meal plan from ${coachMention(input.coachFirstName)} yet.`;
   }
-  return { programme, mealPlan, note };
+  return {
+    programme,
+    mealPlan,
+    note,
+    noteFor:
+      programme === null && note?.includes("programme")
+        ? "programme"
+        : "mealPlan",
+  };
 }

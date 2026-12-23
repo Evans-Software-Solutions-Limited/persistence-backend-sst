@@ -57,6 +57,7 @@ function render(overrides: Partial<HomePresenterProps> = {}) {
     dateLabel: "Wed 16 Dec",
     home: makeHome(),
     coachSections: [],
+    onLogHabit: {},
     workouts: [
       { id: "w1", title: "Push Day", mins: 45, sub: "Chest + tris", chips: [] },
     ],
