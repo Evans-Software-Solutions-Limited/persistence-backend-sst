@@ -1,3 +1,4 @@
+import { t, translator } from "@persistence/i18n";
 import { Type } from "@sinclair/typebox";
 import { schemaResolver } from "@/shared/form";
 import type {
@@ -23,16 +24,21 @@ export type CoachNotificationSettingsValues = {
   quietUntil: string;
 };
 
-export const TIME_MESSAGE = "Use a time like 21:00.";
-export const NEED_BOTH_MESSAGE = "Choose when quiet hours start and end.";
-export const SAME_MESSAGE = "Start and end need to be different times.";
+const timeMessage = () => t("coach:settings.timeFormat");
+const needBothMessage = () => t("coach:settings.needBoth");
+const sameMessage = () => t("coach:settings.same");
+
+/** The same messages in English, as the tests read them. */
+export const TIME_MESSAGE = translator("en")("coach:settings.timeFormat");
+export const NEED_BOTH_MESSAGE = translator("en")("coach:settings.needBoth");
+export const SAME_MESSAGE = translator("en")("coach:settings.same");
 
 /** The canvas's suggested window when quiet hours are first turned on. */
 export const DEFAULT_QUIET = { from: "21:00", until: "07:00" } as const;
 
 const time = Type.Union(
   [Type.String({ pattern: "^([01]\\d|2[0-3]):[0-5]\\d$" }), Type.Literal("")],
-  { errorMessage: TIME_MESSAGE },
+  { errorMessage: timeMessage },
 );
 
 export const coachNotificationSettingsSchema = Type.Object({
@@ -54,9 +60,9 @@ export function quietRules(
   v: CoachNotificationSettingsValues,
 ): Partial<Record<string, string>> {
   if (!v.quietEnabled) return {};
-  if (!v.quietFrom) return { quietFrom: NEED_BOTH_MESSAGE };
-  if (!v.quietUntil) return { quietUntil: NEED_BOTH_MESSAGE };
-  if (v.quietFrom === v.quietUntil) return { quietUntil: SAME_MESSAGE };
+  if (!v.quietFrom) return { quietFrom: needBothMessage() };
+  if (!v.quietUntil) return { quietUntil: needBothMessage() };
+  if (v.quietFrom === v.quietUntil) return { quietUntil: sameMessage() };
   return {};
 }
 
@@ -106,10 +112,10 @@ export function quietServerError(
   const m = e.serverMessage;
   if (!m || !m.startsWith("quiet hours")) return null;
   if (m.includes("differ")) {
-    return { field: "quietUntil", message: SAME_MESSAGE };
+    return { field: "quietUntil", message: sameMessage() };
   }
   if (m.includes("HH:MM")) {
-    return { field: "quietFrom", message: TIME_MESSAGE };
+    return { field: "quietFrom", message: timeMessage() };
   }
-  return { field: "quietFrom", message: NEED_BOTH_MESSAGE };
+  return { field: "quietFrom", message: needBothMessage() };
 }

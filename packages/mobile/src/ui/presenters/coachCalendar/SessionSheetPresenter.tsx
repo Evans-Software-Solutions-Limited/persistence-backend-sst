@@ -7,6 +7,7 @@ import type {
 import { STATUS_LABEL } from "@/domain/services/coachCalendar.service";
 import { Note } from "@/ui/presenters/coachForms/kit";
 import { AgendaPillView, ValueRow } from "./calendarKit";
+import { useT } from "@/ui/hooks/useT";
 
 /**
  * <SessionSheetPresenter> — a booked session opened from the iPhone
@@ -42,6 +43,7 @@ export type SessionSheetPresenterProps = {
 };
 
 export function SessionSheetPresenter(p: SessionSheetPresenterProps) {
+  const t = useT();
   const repeating = p.repeating && !p.waiting;
   let footer = null;
   if (p.canChange && !p.sending) {
@@ -58,7 +60,7 @@ export function SessionSheetPresenter(p: SessionSheetPresenterProps) {
               onPress={() => p.onCancel("this")}
               testID="session-cancel-this"
             >
-              Cancel this session
+              {t("coach:schedule.cancelThis")}
             </Btn>
             <Btn
               variant="outline"
@@ -69,7 +71,7 @@ export function SessionSheetPresenter(p: SessionSheetPresenterProps) {
               onPress={() => p.onCancel("series")}
               testID="session-cancel-series"
             >
-              Cancel this and later
+              {t("coach:schedule.cancelLater")}
             </Btn>
           </>
         ) : (
@@ -82,7 +84,9 @@ export function SessionSheetPresenter(p: SessionSheetPresenterProps) {
             onPress={() => p.onCancel("this")}
             testID="session-cancel-confirm"
           >
-            {p.waiting ? "Cancel booking" : "Cancel session"}
+            {p.waiting
+              ? t("coach:schedule.cancelBooking")
+              : t("coach:schedule.cancelSession")}
           </Btn>
         )}
         <Btn
@@ -94,7 +98,7 @@ export function SessionSheetPresenter(p: SessionSheetPresenterProps) {
           onPress={p.onKeep}
           testID="session-keep"
         >
-          Keep it
+          {t("coach:schedule.keep")}
         </Btn>
       </View>
     ) : (
@@ -109,7 +113,7 @@ export function SessionSheetPresenter(p: SessionSheetPresenterProps) {
             onPress={p.onAskCancel}
             testID="session-cancel"
           >
-            Cancel
+            {t("cancel")}
           </Btn>
         </View>
         {p.waiting ? null : (
@@ -123,7 +127,7 @@ export function SessionSheetPresenter(p: SessionSheetPresenterProps) {
               onPress={p.onEdit}
               testID="session-edit"
             >
-              Edit
+              {t("coach:schedule.edit")}
             </Btn>
           </View>
         )}
@@ -143,15 +147,11 @@ export function SessionSheetPresenter(p: SessionSheetPresenterProps) {
       {p.error ? <Note testID="session-error">{p.error}</Note> : null}
       {p.waiting ? (
         <Note testID="session-waiting">
-          {
-            "Booked offline. It sends when you're back online; you can edit it once it has."
-          }
+          {t("coach:schedule.bookedOffline")}
         </Note>
       ) : null}
       {p.sending ? (
-        <Note testID="session-sending">
-          Sending this booking. You can change it once it has gone.
-        </Note>
+        <Note testID="session-sending">{t("coach:schedule.sending")}</Note>
       ) : null}
       {p.rows.map((r) => (
         <ValueRow
@@ -172,7 +172,7 @@ export function SessionSheetPresenter(p: SessionSheetPresenterProps) {
             color="$text3"
             marginBottom={4}
           >
-            Answers
+            {t("coach:schedule.answers")}
           </Text>
           {p.attendees.map((a) => (
             <View

@@ -12,6 +12,7 @@ import {
 } from "@/ui/presenters/coachForms/kit";
 import type { CoachCalorieAdherence } from "@/domain/models/coachMealPlans";
 import { CalorieDaysPresenter } from "@/ui/presenters/coach/AdherencePresenters";
+import { useT } from "@/ui/hooks/useT";
 
 export type NutritionPlanRow = {
   assignmentId: string;
@@ -59,6 +60,7 @@ export type ClientNutritionTabProps = {
  * so the dashed card keeps the title "Target" (not "Days without a plan").
  */
 export function ClientNutritionTabPresenter(p: ClientNutritionTabProps) {
+  const t = useT();
   return (
     <View paddingHorizontal={20} paddingTop={12} testID="client-nutrition-tab">
       {p.offlineLine ? (
@@ -72,14 +74,18 @@ export function ClientNutritionTabPresenter(p: ClientNutritionTabProps) {
 
       <View marginTop={12}>
         <EyebrowHead
-          title={`Meal plans${p.rows ? ` · ${p.rows.length}` : ""}`}
+          title={
+            p.rows
+              ? t("coach:plans.titleCount", { number: p.rows.length })
+              : t("coach:plans.title")
+          }
           onAdd={p.online ? p.onAdd : undefined}
-          addLabel={`Add a meal plan for ${p.clientFirst}`}
+          addLabel={t("coach:plans.addFor", { name: p.clientFirst })}
           testID="client-nutrition-plans"
         />
         {p.rows === null ? (
           <Text fontFamily="$body" fontSize={13} color="$text3">
-            Loading…
+            {t("loadingEllipsis")}
           </Text>
         ) : p.rows.length === 0 ? (
           <Text
@@ -88,8 +94,7 @@ export function ClientNutritionTabPresenter(p: ClientNutritionTabProps) {
             color="$text3"
             testID="client-nutrition-empty"
           >
-            No meal plans. Add one from your library or build one for{" "}
-            {p.clientFirst}.
+            {t("coach:plans.none", { name: p.clientFirst })}
           </Text>
         ) : (
           p.rows.map((r) => (
@@ -110,7 +115,7 @@ export function ClientNutritionTabPresenter(p: ClientNutritionTabProps) {
                 style={{ flex: 1 }}
                 onPress={() => p.onOpen(r.assignmentId)}
                 accessibilityRole="button"
-                accessibilityLabel={`Open ${r.name}`}
+                accessibilityLabel={t("coach:plans.open", { name: r.name })}
                 testID={`client-plan-${r.assignmentId}`}
               >
                 <View gap={4}>
@@ -142,7 +147,7 @@ export function ClientNutritionTabPresenter(p: ClientNutritionTabProps) {
               <Pressable
                 onPress={() => p.onMore(r.assignmentId)}
                 accessibilityRole="button"
-                accessibilityLabel={`${r.name} options`}
+                accessibilityLabel={t("coach:plans.options", { name: r.name })}
                 hitSlop={10}
                 testID={`client-plan-more-${r.assignmentId}`}
               >
@@ -169,7 +174,7 @@ export function ClientNutritionTabPresenter(p: ClientNutritionTabProps) {
           disabled={!p.online}
           testID="client-nutrition-share"
         >
-          {`Share a recipe with ${p.clientFirst}`}
+          {t("coach:plans.shareRecipeWith", { name: p.clientFirst })}
         </LinkButton>
       </View>
 
@@ -184,7 +189,7 @@ export function ClientNutritionTabPresenter(p: ClientNutritionTabProps) {
         testID="client-nutrition-target-card"
       >
         <Text fontFamily="$body" fontWeight="700" fontSize={15} color="$text">
-          Target
+          {t("coach:plans.target")}
         </Text>
         {p.target ? (
           <View gap={2} testID="client-nutrition-target">
@@ -192,7 +197,7 @@ export function ClientNutritionTabPresenter(p: ClientNutritionTabProps) {
               {p.target}
             </Text>
             <Text fontFamily="$body" fontSize={12} color="$text3">
-              {p.targetBy} · plans are measured against it
+              {t("coach:plans.measured", { setBy: p.targetBy })}
             </Text>
           </View>
         ) : (
@@ -202,8 +207,7 @@ export function ClientNutritionTabPresenter(p: ClientNutritionTabProps) {
             color="$text3"
             testID="client-nutrition-no-target"
           >
-            {p.clientFirst} has no calorie target yet. Plans show what’s planned
-            until there is one.
+            {t("coach:plans.noTarget", { name: p.clientFirst })}
           </Text>
         )}
       </View>
@@ -215,7 +219,7 @@ export function ClientNutritionTabPresenter(p: ClientNutritionTabProps) {
         />
       ) : p.calories ? (
         <View marginTop={12} testID="client-nutrition-calories">
-          <EyebrowHead title="Calories · last 7 days" />
+          <EyebrowHead title={t("coach:plans.caloriesLast7")} />
           <Text fontFamily="$body" fontSize={14} color="$text">
             {p.calories}
           </Text>

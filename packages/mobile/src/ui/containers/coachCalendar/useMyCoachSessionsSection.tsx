@@ -16,6 +16,7 @@ import {
   CoachSessionsSection,
   type MySessionRowVM,
 } from "@/ui/presenters/coachCalendar/CoachSessionsSection";
+import { useT } from "@/ui/hooks/useT";
 
 /** One booking as the athlete's section shows it. */
 export function toMySessionRow(s: MyCoachSession, now: Date): MySessionRowVM {
@@ -47,6 +48,7 @@ export function useMyCoachSessionsSection(opts: {
   testID: string;
   now?: () => Date;
 }): { element: ReactElement | null; refresh: () => void } {
+  const t = useT();
   const sessions = opts.sessions;
   const { online } = opts;
   const answer = useAnswerCoachSession({ onLocalWrite: sessions.reload });
@@ -85,7 +87,7 @@ export function useMyCoachSessionsSection(opts: {
         highlighted: s.id === picked?.id,
       }))}
       more={upcoming.length - shown.length}
-      note={online ? null : "You're offline. Answers send when you're back."}
+      note={online ? null : t("coach:answers.offline")}
       onAnswer={(id, status) => void answer(id, status)}
       testID={opts.testID}
     />
