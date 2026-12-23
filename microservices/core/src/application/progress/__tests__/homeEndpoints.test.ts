@@ -356,15 +356,30 @@ describe("Home/You endpoints", () => {
     await getRecentPRsHandler.handle(
       new Request("http://localhost/users/me/prs?limit=20", { headers: AUTH }),
     );
-    expect(homeMock.getRecentPRs).toHaveBeenCalledWith("u1", 20, undefined);
+    expect(homeMock.getRecentPRs).toHaveBeenCalledWith(
+      "u1",
+      20,
+      undefined,
+      "en",
+    );
     await getRecentPRsHandler.handle(
       new Request("http://localhost/users/me/prs?limit=999", { headers: AUTH }),
     );
-    expect(homeMock.getRecentPRs).toHaveBeenCalledWith("u1", 50, undefined);
+    expect(homeMock.getRecentPRs).toHaveBeenCalledWith(
+      "u1",
+      50,
+      undefined,
+      "en",
+    );
     await getRecentPRsHandler.handle(
       new Request("http://localhost/users/me/prs", { headers: AUTH }),
     );
-    expect(homeMock.getRecentPRs).toHaveBeenCalledWith("u1", 5, undefined);
+    expect(homeMock.getRecentPRs).toHaveBeenCalledWith(
+      "u1",
+      5,
+      undefined,
+      "en",
+    );
   });
 
   it("GET /users/me/prs scopes by exercise before applying the limit", async () => {
@@ -374,7 +389,12 @@ describe("Home/You endpoints", () => {
         { headers: AUTH },
       ),
     );
-    expect(homeMock.getRecentPRs).toHaveBeenCalledWith("u1", 50, "exercise-42");
+    expect(homeMock.getRecentPRs).toHaveBeenCalledWith(
+      "u1",
+      50,
+      "exercise-42",
+      "en",
+    );
   });
 
   it("GET /users/me/body-trend parses the window", async () => {

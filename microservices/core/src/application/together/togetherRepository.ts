@@ -1,6 +1,7 @@
 import { createHmac } from "node:crypto";
 import { and, eq, inArray, gt, asc, isNull, or, sql } from "drizzle-orm";
 import { getDb } from "@persistence/db/client";
+import { DEFAULT_LANGUAGE, type Language } from "@persistence/i18n";
 import {
   togetherSessions as sessions,
   togetherParticipants as participants,
@@ -39,7 +40,10 @@ import {
   togetherDefinition,
   togetherDefinitionColumns,
 } from "./exerciseRecording";
-import { ExerciseRepository } from "../repositories/exerciseRepository";
+import {
+  ExerciseRepository,
+  translatedNames,
+} from "../repositories/exerciseRepository";
 import { placesRepository } from "../places/placesRepository";
 import { readPreviousValues } from "./previousValues";
 export const hashTogether = requestHash;
@@ -308,6 +312,7 @@ export class TogetherRepository {
     s: Session,
     ps: Participant[],
     actor: string,
+    language: Language = DEFAULT_LANGUAGE,
   ) {
     const own = this.member(ps, actor);
     const live = await this.live(tx, s, ps);
@@ -325,6 +330,12 @@ export class TogetherRepository {
           (shared ? ps : [own]).map((p) => p.userId),
         ),
       );
+    // Library exercises only: a partner's custom one stays as it was shared.
+    const names = await translatedNames(
+      tx,
+      (shared ? ps : [own]).flatMap((p) => Object.keys(p.exerciseDefinitions)),
+      language,
+    );
     return {
       sessionId: s.id,
       state: s.state,
@@ -391,7 +402,7 @@ export class TogetherRepository {
           Object.entries(p.exerciseDefinitions).map(([id, definition]) => [
             id,
             {
-              name: definition.name,
+              name: names.get(id) ?? definition.name,
               category: definition.category,
               primaryMuscles: definition.primaryMuscles,
             },
@@ -665,6 +676,7 @@ export class TogetherRepository {
       /** PER-250: the ended session this same workout restarts from. */
       replacesSessionId?: string;
     },
+    language: Language = DEFAULT_LANGUAGE,
   ) {
     return withActors([actor], async (tx) => {
       await assertTogetherPaid(tx, actor);
@@ -773,7 +785,7 @@ export class TogetherRepository {
         sessionId: session.id,
         code: session.code,
         revision: session.revision,
-        snapshot: await this.snapshotIn(tx, session, members, actor),
+        snapshot: await this.snapshotIn(tx, session, members, actor, language),
       };
     });
   }
@@ -793,9 +805,13 @@ export class TogetherRepository {
         ),
     };
   }
-  async snapshot(actor: string, id: string) {
+  async snapshot(
+    actor: string,
+    id: string,
+    language: Language = DEFAULT_LANGUAGE,
+  ) {
     return this.transaction(actor, id, (tx, s, ps) =>
-      this.snapshotIn(tx, s, ps, actor),
+      this.snapshotIn(tx, s, ps, actor, language),
     );
   }
   async invite(
@@ -1143,7 +1159,11 @@ export class TogetherRepository {
     });
   }
   /** Workout name, start and plan rows for the consent card (PER-60). */
-  private planRows(s: Session, ps: Participant[]) {
+  private planRows(
+    s: Session,
+    ps: Participant[],
+    names: ReadonlyMap<string, string>,
+  ) {
     const host = ps.find((p) => p.userId === s.hostId);
     return {
       workoutName: s.plan.name,
@@ -1155,7 +1175,10 @@ export class TogetherRepository {
           // Custom names have no length limit; the mobile schema allows 120
           // characters per row, so clamp here where the schema is owned.
           name:
-            host?.exerciseDefinitions[e.exerciseId]?.name
+            (
+              names.get(e.exerciseId) ??
+              host?.exerciseDefinitions[e.exerciseId]?.name
+            )
               ?.trim()
               .slice(0, 120) || "Exercise",
           sets: e.targetSets,
@@ -1172,6 +1195,7 @@ export class TogetherRepository {
   async preview(
     actor: string,
     selector: { inviteToken?: string; code?: string },
+    language: Language = DEFAULT_LANGUAGE,
   ) {
     return withActors([actor], async (tx) => {
       await enforceRateLimit(tx, actor, "discovery");
@@ -1253,7 +1277,15 @@ export class TogetherRepository {
         occupancy: ps.filter((p) => !p.removedFromRoster).length,
         partner: await areFriends(tx, actor, s.hostId),
         expiresAt: s.expiresAt,
-        ...this.planRows(s, ps),
+        ...this.planRows(
+          s,
+          ps,
+          await translatedNames(
+            tx,
+            s.plan.exercises.map((e) => e.exerciseId),
+            language,
+          ),
+        ),
       };
     });
   }
@@ -1366,6 +1398,7 @@ export class TogetherRepository {
     requestId: string,
     key: string,
     body: { decision: "approve" | "reject"; expectedRevision: number },
+    language: Language = DEFAULT_LANGUAGE,
   ) {
     const [r] = await getDb()
       .select()
@@ -1422,7 +1455,7 @@ export class TogetherRepository {
           .select()
           .from(participants)
           .where(eq(participants.sessionId, id));
-        return this.snapshotIn(tx, s, currentMembers, actor);
+        return this.snapshotIn(tx, s, currentMembers, actor, language);
       },
       [r.userId],
     );
@@ -1433,6 +1466,7 @@ export class TogetherRepository {
     userId: string,
     key: string,
     body: { expectedRevision: number },
+    language: Language = DEFAULT_LANGUAGE,
   ) {
     return this.transaction(actor, id, async (tx, s, ps) => {
       requireTogether(actor === s.hostId && actor !== userId, "FORBIDDEN", 403);
@@ -1499,7 +1533,10 @@ export class TogetherRepository {
           return { removed: true };
         },
       );
-      return { ...result, snapshot: await this.snapshotIn(tx, s, ps, actor) };
+      return {
+        ...result,
+        snapshot: await this.snapshotIn(tx, s, ps, actor, language),
+      };
     });
   }
   async command(actor: string, id: string, key: string, body: TogetherCommand) {
@@ -2015,6 +2052,7 @@ export class TogetherRepository {
       limit?: number;
       cursor?: string;
     },
+    language: Language = DEFAULT_LANGUAGE,
   ) {
     requireTogether(
       query.audience === "friends" ||
@@ -2058,7 +2096,7 @@ export class TogetherRepository {
         )
         .orderBy(asc(sessions.id))
         .limit(200);
-      const data = [];
+      const found = [];
       let last: string | undefined;
       for (const { session: s, profile: p } of rows) {
         last = s.id;
@@ -2082,22 +2120,28 @@ export class TogetherRepository {
           ps.find((p) => p.userId === s.hostId)?.status !== "active"
         )
           continue;
-        data.push({
-          sessionId: s.id,
-          host: {
-            userId: p.id,
-            displayName: p.fullName,
-            avatarUrl: p.avatarUrl,
-          },
-          ...this.planRows(s, ps),
-          placeId: s.placeId,
-          placeLabel: s.placeLabel,
-          // When the listing ends, as before PER-60 split it from the lifetime.
-          expiresAt: s.listedUntil ?? s.expiresAt,
-          occupancy: ps.filter((p) => !p.removedFromRoster).length,
-        });
-        if (data.length >= (query.limit ?? 20)) break;
+        found.push({ s, p, ps });
+        if (found.length >= (query.limit ?? 20)) break;
       }
+      const names = await translatedNames(
+        tx,
+        found.flatMap(({ s }) => s.plan.exercises.map((e) => e.exerciseId)),
+        language,
+      );
+      const data = found.map(({ s, p, ps }) => ({
+        sessionId: s.id,
+        host: {
+          userId: p.id,
+          displayName: p.fullName,
+          avatarUrl: p.avatarUrl,
+        },
+        ...this.planRows(s, ps, names),
+        placeId: s.placeId,
+        placeLabel: s.placeLabel,
+        // When the listing ends, as before PER-60 split it from the lifetime.
+        expiresAt: s.listedUntil ?? s.expiresAt,
+        occupancy: ps.filter((p) => !p.removedFromRoster).length,
+      }));
       return {
         data,
         nextCursor:
