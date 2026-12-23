@@ -49,7 +49,7 @@ import { COACH_TABS } from "@/ui/navigation/coachTabs";
 // eslint-disable-next-line import/first
 import { makeTrainerClients } from "@/ui/presenters/coach/__tests__/trainerClients.fixture";
 // eslint-disable-next-line import/first
-import { renderWithTheme } from "../../../../../__tests__/test-utils";
+import { renderWithTheme, settle } from "../../../../../__tests__/test-utils";
 // eslint-disable-next-line import/first
 import { QuickActionsBar } from "../QuickActionsBar";
 // eslint-disable-next-line import/first
@@ -83,7 +83,8 @@ function bar(mode: "athlete" | "coach", active = "index") {
   );
 }
 
-function setup(
+/** Renders the bar and lets its first loads finish. */
+async function setup(
   mode: "athlete" | "coach",
   {
     harness = makeHarness(),
@@ -91,12 +92,17 @@ function setup(
   }: { harness?: ReturnType<typeof makeHarness>; active?: string } = {},
 ) {
   const view = renderWithTheme(harness.wrap(bar(mode, active)));
+  await settle();
   return { ...harness, ...view };
 }
 
-type View = ReturnType<typeof setup>;
+type View = Awaited<ReturnType<typeof setup>>;
 
-const openPanel = (v: View) => fireEvent.press(v.getByTestId("p-button"));
+/** Presses P and lets what the panel loads finish. */
+async function openPanel(v: View) {
+  fireEvent.press(v.getByTestId("p-button"));
+  await settle();
+}
 // The clock is hidden from screen readers: P's own label says it.
 const hidden = { includeHiddenElements: true };
 const timer = (v: View) => v.queryByTestId("p-button-timer", hidden);
@@ -127,51 +133,48 @@ beforeEach(() => {
   useTrainSegment.setState({ segment: "Training", pendingSegment: null });
 });
 
-/** Lets the sign-in and cache reads settle inside act. */
-afterEach(() => act(async () => {}));
-
 describe("P and the panel", () => {
-  it("opens and closes on P", () => {
-    const v = setup("athlete");
+  it("opens and closes on P", async () => {
+    const v = await setup("athlete");
     expect(label(v)).toBe("Quick log");
     expect(v.queryByTestId("quick-actions-panel")).toBeNull();
-    openPanel(v);
+    await openPanel(v);
     expect(v.getByTestId("quick-actions-panel")).toBeTruthy();
     expect(label(v)).toBe("Close quick actions");
     expect(v.getByTestId("p-button").props.accessibilityState).toMatchObject({
       expanded: true,
     });
-    openPanel(v);
+    await openPanel(v);
     expect(v.queryByTestId("quick-actions-panel")).toBeNull();
   });
 
-  it("takes no extra room: what stands above the bar is cancelled out", () => {
-    const v = setup("athlete");
+  it("takes no extra room: what stands above the bar is cancelled out", async () => {
+    const v = await setup("athlete");
     const box = () => StyleSheet.flatten(v.getByTestId("bar").props.style);
     expect(box()).toMatchObject({ marginTop: -28, paddingTop: 28 });
-    openPanel(v);
+    await openPanel(v);
     // The whole 844pt screen but the 94pt bar.
     expect(box()).toMatchObject({ marginTop: -750, paddingTop: 750 });
   });
 
   it("closes from the page behind it, and on a screen reader's escape", async () => {
-    const v = setup("athlete");
-    openPanel(v);
+    const v = await setup("athlete");
+    await openPanel(v);
     fireEvent.press(v.getByTestId("quick-actions-scrim", hidden));
     expect(v.queryByTestId("quick-actions-panel")).toBeNull();
-    openPanel(v);
+    await openPanel(v);
     await act(async () => v.getByTestId("bar").props.onAccessibilityEscape());
     expect(v.queryByTestId("quick-actions-panel")).toBeNull();
   });
 
-  it("Android's back button closes it, and only while it's open", () => {
+  it("Android's back button closes it, and only while it's open", async () => {
     const remove = jest.fn();
     const add = jest
       .spyOn(BackHandler, "addEventListener")
       .mockReturnValue({ remove });
-    const v = setup("athlete");
+    const v = await setup("athlete");
     expect(add).not.toHaveBeenCalled();
-    openPanel(v);
+    await openPanel(v);
     const onBack = add.mock.calls[0]![1];
     act(() => {
       expect(onBack({} as never)).toBe(true);
@@ -181,30 +184,32 @@ describe("P and the panel", () => {
     add.mockRestore();
   });
 
-  it("a tab tap closes it, even on the open tab, and still reaches the tabs", () => {
-    const v = setup("athlete");
-    openPanel(v);
+  it("a tab tap closes it, even on the open tab, and still reaches the tabs", async () => {
+    const v = await setup("athlete");
+    await openPanel(v);
     fireEvent.press(v.getByTestId("tabbar-tab-index"));
     expect(v.queryByTestId("quick-actions-panel")).toBeNull();
     expect(onChange).toHaveBeenCalledWith("index");
   });
 
-  it("closes when the app goes somewhere else or changes mode", () => {
-    const v = setup("athlete");
-    openPanel(v);
+  it("closes when the app goes somewhere else or changes mode", async () => {
+    const v = await setup("athlete");
+    await openPanel(v);
     mockSegments = ["(app)", "notifications"];
     v.rerender(v.wrap(bar("athlete")));
+    await settle();
     expect(v.queryByTestId("quick-actions-panel")).toBeNull();
-    openPanel(v);
+    await openPanel(v);
     v.rerender(v.wrap(bar("coach")));
+    await settle();
     expect(v.queryByTestId("quick-actions-panel")).toBeNull();
   });
 });
 
 describe("athlete actions (FA7)", () => {
-  it("lists the five, with no water, sleep or Talk to log", () => {
-    const v = setup("athlete");
-    openPanel(v);
+  it("lists the five, with no water, sleep or Talk to log", async () => {
+    const v = await setup("athlete");
+    await openPanel(v);
     const rows = v
       .getAllByTestId(/^quick-action-/)
       .map((r) => r.props.testID)
@@ -221,8 +226,8 @@ describe("athlete actions (FA7)", () => {
   });
 
   it("starts an empty workout", async () => {
-    const v = setup("athlete");
-    openPanel(v);
+    const v = await setup("athlete");
+    await openPanel(v);
     await pressAction(v, "empty-workout");
     expect(mockRouter.push).toHaveBeenCalledWith("/(app)/session");
     expect(v.queryByTestId("quick-actions-panel")).toBeNull();
@@ -245,8 +250,8 @@ describe("athlete actions (FA7)", () => {
       [makeWorkout("3"), makeWorkout("4")],
       null,
     );
-    const v = setup("athlete", { harness });
-    openPanel(v);
+    const v = await setup("athlete", { harness });
+    await openPanel(v);
     await waitFor(() => expect(v.getByText("Your 3 workouts")).toBeTruthy());
     await pressAction(v, "saved-workout");
     expect(useTrainSegment.getState()).toMatchObject({
@@ -258,8 +263,8 @@ describe("athlete actions (FA7)", () => {
 
   it("gives no number it can't stand behind", async () => {
     const harness = makeHarness();
-    const v = setup("athlete", { harness });
-    openPanel(v);
+    const v = await setup("athlete", { harness });
+    await openPanel(v);
     // Never loaded on this phone.
     expect(v.getByText("Your workouts")).toBeTruthy();
     // A full page of 20 may have more behind it.
@@ -286,8 +291,8 @@ describe("athlete actions (FA7)", () => {
     [false, "Online, up to 4 people"],
   ])("Train together opens Together (Nearby on: %s)", async (on, line) => {
     mockNearby = on;
-    const v = setup("athlete");
-    openPanel(v);
+    const v = await setup("athlete");
+    await openPanel(v);
     expect(v.getByText(line)).toBeTruthy();
     await pressAction(v, "train-together");
     expect(useTrainSegment.getState().segment).toBe("Together");
@@ -295,8 +300,8 @@ describe("athlete actions (FA7)", () => {
   });
 
   it("Log food logs to today, even with an older day open in Fuel", async () => {
-    const v = setup("athlete");
-    openPanel(v);
+    const v = await setup("athlete");
+    await openPanel(v);
     await pressAction(v, "log-food");
     const today = localDayISO();
     expect(useFuelSheets.getState()).toMatchObject({
@@ -310,8 +315,8 @@ describe("athlete actions (FA7)", () => {
   });
 
   it("Weigh in opens the weigh-in sheet", async () => {
-    const v = setup("athlete");
-    openPanel(v);
+    const v = await setup("athlete");
+    await openPanel(v);
     await pressAction(v, "weigh-in");
     expect(useHomeSheets.getState().sheet).toBe("weighIn");
   });
@@ -324,7 +329,7 @@ describe("a workout running (FA8, FC7)", () => {
   ) {
     const harness = makeHarness();
     harness.storage.cacheActiveSession(USER, makeSession(over));
-    const v = setup(mode, { harness });
+    const v = await setup(mode, { harness });
     await waitFor(() => expect(timer(v)).toBeTruthy());
     return v;
   }
@@ -334,14 +339,14 @@ describe("a workout running (FA8, FC7)", () => {
     expect(timer(v)!.props.children).toMatch(/^32:1\d$/);
     expect(v.getByTestId("p-button-ring")).toBeTruthy();
     expect(label(v)).toMatch(/^Workout in progress, 32:1\d\. Quick log$/);
-    openPanel(v);
+    await openPanel(v);
     expect(timer(v)).toBeNull();
     expect(v.queryByTestId("p-button-ring")).toBeNull();
   });
 
   it("offers to open it, and holds only the start actions", async () => {
     const v = await running("athlete");
-    openPanel(v);
+    await openPanel(v);
     expect(v.getByText("In progress")).toBeTruthy();
     expect(v.getByText("Push A")).toBeTruthy();
     expect(textOf(v, "quick-actions-running-detail")).toMatch(
@@ -374,7 +379,7 @@ describe("a workout running (FA8, FC7)", () => {
     expect(label(v)).toMatch(
       /^Workout in progress, 32:1\d\. Coach quick actions$/,
     );
-    openPanel(v);
+    await openPanel(v);
     expect(v.getByText("In session")).toBeTruthy();
     expect(v.getByText("Sam Patel · Lower Body B")).toBeTruthy();
     expect(textOf(v, "quick-actions-running-detail")).toMatch(
@@ -393,7 +398,7 @@ describe("a workout running (FA8, FC7)", () => {
       name: "Lower Body B",
       withClient: { id: "c-1", name: "", initials: "?" },
     });
-    openPanel(v);
+    await openPanel(v);
     expect(textOf(v, "quick-actions-running-title")).toBe("Lower Body B");
     expect(textOf(v, "quick-actions-running-detail")).toMatch(
       /logging for your client$/,
@@ -409,8 +414,8 @@ describe("coach actions (FC6)", () => {
   async function coach(sub = makeSub(), active?: string) {
     const harness = makeHarness(sub);
     harness.api.trainerClients = makeTrainerClients();
-    const v = setup("coach", { harness, active });
-    openPanel(v);
+    const v = await setup("coach", { harness, active });
+    await openPanel(v);
     // The plan and the clients have loaded.
     await waitFor(() =>
       expect(harness.storage.getCachedTrainerClients(USER)).not.toBeNull(),
