@@ -10,6 +10,9 @@ import {
 import { useAthleteForms } from "@/ui/hooks/useAthleteForms";
 import { useAthleteFormHistory } from "@/ui/hooks/useAthleteFormHistory";
 import { useOnlineStatus } from "@/ui/hooks/useOnlineStatus";
+import { useAdapters } from "@/ui/hooks/useAdapters";
+import { useAuth } from "@/ui/hooks/useAuth";
+import { rememberCoachSharing } from "@/ui/hooks/useMyCoaches";
 import { CoachTabPresenter, PlanNote } from "@/ui/presenters/CoachTabPresenter";
 import { CoachSharingContainer } from "@/ui/containers/CoachSharingContainer";
 import { CoachFormsSection } from "@/ui/presenters/athleteForms/CoachFormsSection";
@@ -86,6 +89,8 @@ export function CoachTabContainer({ planCoach }: { planCoach: PlanCoach }) {
   // PER-154: completed (with the coach's reply), missed and paused forms.
   const history = useAthleteFormHistory();
   const online = useOnlineStatus();
+  const { storage } = useAdapters();
+  const userId = useAuth().session?.userId ?? null;
   const [focused, setFocused] = useState(false);
   // Bumped by a pull, so the programme below is read again with the rest.
   const [pulls, setPulls] = useState(0);
@@ -305,7 +310,12 @@ export function CoachTabContainer({ planCoach }: { planCoach: PlanCoach }) {
             relationshipId={selected.id}
             firstName={coachLabel(selected.firstName)}
             sharing={selectedSharing}
-            onSaved={() => void refresh({ silent: true })}
+            onSaved={(areas) => {
+              if (userId) {
+                rememberCoachSharing(storage, userId, selected.id, areas);
+              }
+              void refresh({ silent: true, waitForInFlight: true });
+            }}
           />
         ) : null
       }
