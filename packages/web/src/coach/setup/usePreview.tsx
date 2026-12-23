@@ -15,6 +15,7 @@ import {
   targetNumbers,
   type Library,
 } from "../lib/setup";
+import { useT } from "@/lib/useT";
 import { PreviewPanel } from "./PreviewPanel";
 
 /** "Preview as Lena" for any screen that holds a client profile. */
@@ -22,6 +23,7 @@ export function usePreview(
   detail: ClientProfileDetail | undefined,
   lib: Library,
 ) {
+  const t = useT();
   const api = useCoachApi();
   const coach = useCoachProfile();
   const [open, setOpen] = useState(false);
@@ -36,7 +38,7 @@ export function usePreview(
 
   let panel = null;
   if (open && detail) {
-    const coachName = coach.data?.fullName ?? "Your coach";
+    const coachName = coach.data?.fullName ?? t("webCoach:preview.yourCoach");
     const target = targetNumbers(itemsOf(detail, "nutrition_target")[0]);
     panel = (
       <PreviewPanel
@@ -49,11 +51,17 @@ export function usePreview(
           welcomeMessage: preview.data?.welcomeMessage ?? null,
           startForms: itemsOf(detail, "starter_form").map((i) => {
             const form = lib.forms.get(i.refId ?? "");
-            return { title: form?.title ?? "Form", meta: formMeta(form) };
+            return {
+              title: form?.title ?? t("webCoach:setup.form"),
+              meta: formMeta(form),
+            };
           }),
           plans: (preview.data?.plans ?? []).map((p) => p.name),
           targets: target
-            ? `${formatKcal(target.dailyKcal)} kcal · ${formatKcal(target.proteinG)} g protein`
+            ? t("webCoach:setup.targetsShort", {
+                kcal: formatKcal(target.dailyKcal),
+                protein: formatKcal(target.proteinG),
+              })
             : null,
         }}
       />

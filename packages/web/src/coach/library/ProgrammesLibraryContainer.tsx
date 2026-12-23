@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router";
 import { useQueryClient } from "@tanstack/react-query";
+import { useT } from "@/lib/useT";
 import { isCoachApiError } from "../api/coachApi";
 import { useOnline } from "../hooks/coachQueries";
 import { clockTime } from "../lib/people";
@@ -19,6 +20,7 @@ import { ProgrammesLibrary, type DeleteAsk } from "./ProgrammesLibrary";
 
 /** C12a Library → Programmes (`/coach/library/programmes`). */
 export function ProgrammesLibraryContainer() {
+  const t = useT();
   const api = useLibraryApi();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
@@ -37,8 +39,8 @@ export function ProgrammesLibraryContainer() {
   // the page unmounts, so it never sets state on an unmounted page.
   useEffect(() => {
     if (!toast) return;
-    const t = window.setTimeout(() => setToast(null), 2500);
-    return () => window.clearTimeout(t);
+    const timer = window.setTimeout(() => setToast(null), 2500);
+    return () => window.clearTimeout(timer);
   }, [toast]);
   const duplicate = useDuplicateProgramme();
 
@@ -73,7 +75,7 @@ export function ProgrammesLibraryContainer() {
     } catch {
       setDeleteAsk({
         programme,
-        blockedBy: "Clients are on this programme.",
+        blockedBy: t("webCoachTools:programmes.clientsOnProgramme"),
       });
     }
   }
@@ -85,7 +87,7 @@ export function ProgrammesLibraryContainer() {
       await api.deleteProgramme(deleteAsk.programme.id);
       await refreshProgrammes(queryClient);
       setDeleteAsk(null);
-      show("Programme deleted");
+      show(t("webCoachTools:programmes.deleted"));
     } catch (e) {
       if (isCoachApiError(e) && e.status === 409) {
         // Someone was assigned since the list loaded: say who, keep 409.
@@ -95,7 +97,9 @@ export function ProgrammesLibraryContainer() {
           ask
             ? {
                 ...ask,
-                blockedBy: ask.blockedBy ?? "Clients are on this programme.",
+                blockedBy:
+                  ask.blockedBy ??
+                  t("webCoachTools:programmes.clientsOnProgramme"),
               }
             : ask,
         );
@@ -103,8 +107,8 @@ export function ProgrammesLibraryContainer() {
         setDeleteAsk(null);
         setError(
           isCoachApiError(e) && e.offline
-            ? "You’re offline. Deleting a programme needs a connection."
-            : "We couldn’t delete that programme. Try again.",
+            ? t("webCoachTools:programmes.offlineDelete")
+            : t("webCoachTools:programmes.deleteFailed"),
         );
       }
     } finally {
@@ -129,7 +133,7 @@ export function ProgrammesLibraryContainer() {
         }
         loadError={
           list.isError && !all
-            ? "Couldn’t load your programmes. Check your connection and try again."
+            ? t("webCoachTools:programmes.loadListFailed")
             : null
         }
         error={error ?? duplicate.error}
@@ -149,7 +153,8 @@ export function ProgrammesLibraryContainer() {
         duplicating={duplicate.busy}
         onDuplicate={(id) =>
           void duplicate.run(id).then((copy) => {
-            if (copy) show(`Created ${copy.name}`);
+            if (copy)
+              show(t("webCoachTools:programmes.created", { name: copy.name }));
           })
         }
         onAskDelete={(id) => void askDelete(id)}

@@ -2,6 +2,7 @@ import { useRef, useState } from "react";
 import { useForm } from "react-hook-form";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { applyServerErrors, messageAt } from "@/lib/form";
+import { useT } from "@/lib/useT";
 import { isCoachApiError, newIdempotencyKey } from "../api/coachApi";
 import type { LibraryPlan, RosterClient } from "../api/types";
 import {
@@ -13,8 +14,8 @@ import {
 import { kcalText } from "../lib/mealPlans";
 import { firstName } from "../lib/people";
 import {
-  NOTE_SERVER_FIELDS,
   noteResolver,
+  noteServerFields,
   type NoteValues,
 } from "../lib/planForm";
 import { SendPlanDialog } from "./SendPlanDialog";
@@ -47,6 +48,7 @@ export function SendPlanContainer({
   onDone: (message: string) => void;
   onClose: () => void;
 }) {
+  const t = useT();
   const api = useCoachApi();
   const queryClient = useQueryClient();
   const online = useOnline();
@@ -69,7 +71,7 @@ export function SendPlanContainer({
     enabled: !!clientId && mode === "send",
     networkMode: COACH_NETWORK_MODE,
   });
-  const t = target.data?.target ?? null;
+  const theirs = target.data?.target ?? null;
 
   async function submit(values: NoteValues) {
     if (!chosen) return;
@@ -87,20 +89,22 @@ export function SendPlanContainer({
       });
       const first = firstName(chosen.name);
       onDone(
-        mode === "send" ? `Sent to ${first}` : `Note updated for ${first}`,
+        mode === "send"
+          ? t("webCoachTools:sendPlan.sentTo", { name: first })
+          : t("webCoachTools:sendPlan.noteUpdated", { name: first }),
       );
     } catch (e) {
-      if (applyServerErrors(e, form.setError, NOTE_SERVER_FIELDS)) return;
+      if (applyServerErrors(e, form.setError, noteServerFields())) return;
       setError(
         isCoachApiError(e) && e.offline
-          ? "You’re offline. Try again when you’re back online."
+          ? t("webCoachTools:sendPlan.retryOnline")
           : isCoachApiError(e) && e.status === 404
             ? mode === "send"
-              ? "This plan or client isn’t available any more."
-              : "This plan isn’t with this client any more."
+              ? t("webCoachTools:sendPlan.notAvailable")
+              : t("webCoachTools:sendPlan.notWithClient")
             : isCoachApiError(e)
               ? e.message
-              : "We couldn’t send that. Try again.",
+              : t("webCoachTools:sendPlan.sendFailed"),
       );
     } finally {
       setBusy(false);
@@ -112,7 +116,9 @@ export function SendPlanContainer({
       mode={mode}
       planName={plan.name}
       versusTarget={
-        t ? `${kcalText(plan.totals.kcal)} / ${kcalText(t.dailyKcal)}` : null
+        theirs
+          ? `${kcalText(plan.totals.kcal)} / ${kcalText(theirs.dailyKcal)}`
+          : null
       }
       clientName={chosen?.name ?? null}
       clients={client ? null : (clients ?? [])}

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
-  ASSIGNED,
+  assignedLabel,
   assignmentStatus,
   calorieLine,
   editorValues,
@@ -29,10 +29,10 @@ import {
 import {
   noteResolver,
   planEditorResolver,
-  PLAN_NAME_MESSAGE,
-  MEAL_NAME_MESSAGE,
-  NOTE_MESSAGE,
-  PORTION_MESSAGE,
+  planNameMessage,
+  mealNameMessage,
+  noteMessage,
+  portionMessage,
 } from "../lib/planForm";
 import {
   CLIENT_MEAL_PLANS,
@@ -93,7 +93,7 @@ describe("meal plan copy", () => {
         }),
         "Sam",
       ).text,
-    ).toBe(ASSIGNED);
+    ).toBe(assignedLabel());
   });
 
   it("sums plan meals logged this week and words calorie adherence", () => {
@@ -338,12 +338,12 @@ describe("plan forms", () => {
     v.meals[0]!.name = "x".repeat(41);
     const r = await planEditorResolver(v, ctx, opts);
     expect((r.errors.name as { message: string }).message).toBe(
-      PLAN_NAME_MESSAGE,
+      planNameMessage(),
     );
     expect(
       (r.errors.meals as unknown as { name: { message: string } }[])[0]!.name
         .message,
-    ).toBe(MEAL_NAME_MESSAGE);
+    ).toBe(mealNameMessage());
     const ok = await planEditorResolver(editorValues(libraryPlan()), ctx, opts);
     expect(ok.errors).toEqual({});
   });
@@ -363,7 +363,7 @@ describe("plan forms", () => {
           items: { servings: { message: string } }[];
         }[]
       )[0]!.items;
-      expect(items[0]!.servings.message).toBe(PORTION_MESSAGE);
+      expect(items[0]!.servings.message).toBe(portionMessage());
     }
   });
 
@@ -371,7 +371,7 @@ describe("plan forms", () => {
     expect((await noteResolver({ note: "" }, ctx, opts)).errors).toEqual({});
     const long = await noteResolver({ note: "x".repeat(501) }, ctx, opts);
     expect((long.errors.note as { message: string }).message).toBe(
-      NOTE_MESSAGE,
+      noteMessage(),
     );
   });
 });

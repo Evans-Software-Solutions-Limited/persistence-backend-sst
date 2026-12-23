@@ -95,7 +95,11 @@ describe("SessionsGetHandler", () => {
     expect(await response.json()).toMatchObject({
       data: { workoutsThisMonth: 3 },
     });
-    expect(mocks.getRecordedSummary).toHaveBeenCalledWith("s1", "test-user-id");
+    expect(mocks.getRecordedSummary).toHaveBeenCalledWith(
+      "s1",
+      "test-user-id",
+      "en",
+    );
     expect(mocks.getById).not.toHaveBeenCalled();
   });
   it("does not expose missing, foreign, or unfinished summary and validates the opt-in", async () => {

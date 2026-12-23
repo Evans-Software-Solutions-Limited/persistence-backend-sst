@@ -8,6 +8,7 @@ import type {
 } from "../api/types";
 import {
   GROUP_TITLES,
+  dayTime,
   doneLabel,
   dueWords,
   questionCount,
@@ -20,7 +21,6 @@ import {
   type LibraryGroup,
   type LibraryRow,
 } from "../lib/forms";
-import { dayTime } from "../lib/forms";
 import type { EffectiveRule } from "../lib/schedule";
 import { initials as initialsOf } from "../lib/people";
 import {
@@ -38,6 +38,8 @@ import {
 } from "../ui/icons";
 import { Avatar, Dialog, Notice, OfflineBanner } from "../ui/parts";
 import { RuleFields } from "./RuleFields";
+import { useT } from "@/lib/useT";
+import { t } from "@persistence/i18n";
 
 /**
  * The Library sub-nav (C10a, C12a). Workouts and Programmes (PER-152), Meal
@@ -56,14 +58,19 @@ export function LibraryTabs({
     mealPlans?: number | null;
   };
 }) {
+  const t = useT();
   return (
-    <div className="tabs" role="tablist" aria-label="Library">
+    <div
+      className="tabs"
+      role="tablist"
+      aria-label={t("webCoachTools:forms.libraryTabs")}
+    >
       <Link
         role="tab"
         aria-selected={current === "workouts"}
         to="/coach/library/workouts"
       >
-        Workouts
+        {t("webCoachTools:say.workouts")}
         <TabCount n={counts?.workouts} />
       </Link>
       <Link
@@ -71,7 +78,7 @@ export function LibraryTabs({
         aria-selected={current === "programmes"}
         to="/coach/library/programmes"
       >
-        Programmes
+        {t("webCoachTools:say.programmes")}
         <TabCount n={counts?.programmes} />
       </Link>
       <Link
@@ -79,7 +86,7 @@ export function LibraryTabs({
         aria-selected={current === "meal-plans"}
         to="/coach/library/meal-plans"
       >
-        Meal plans
+        {t("webCoachTools:say.mealPlans")}
         <TabCount n={counts?.mealPlans} />
       </Link>
       <Link
@@ -87,14 +94,14 @@ export function LibraryTabs({
         aria-selected={current === "forms"}
         to="/coach/library/forms"
       >
-        Forms
+        {t("webCoachTools:forms.title")}
       </Link>
       <Link
         role="tab"
         aria-selected={current === "resources"}
         to="/coach/library/resources"
       >
-        Resources
+        {t("webCoachTools:say.resources")}
       </Link>
     </div>
   );
@@ -150,6 +157,7 @@ function pct(rate: number | null): string {
 }
 
 export function FormsLibrary(p: FormsLibraryProps) {
+  const t = useT();
   const add = (group: LibraryGroup) =>
     group === "on_join"
       ? "on_join"
@@ -165,36 +173,36 @@ export function FormsLibrary(p: FormsLibraryProps) {
       <LibraryTabs />
       <header style={{ display: "flex", alignItems: "flex-end", gap: 12 }}>
         <div style={{ flex: 1 }}>
-          <h1 className="h1">Forms</h1>
-          <span className="sub">
-            Send forms when a client joins, once, on repeat, or when coaching
-            ends.
-          </span>
+          <h1 className="h1">{t("webCoachTools:forms.title")}</h1>
+          <span className="sub">{t("webCoachTools:forms.intro")}</span>
         </div>
         <button type="button" className="btn v sm" onClick={() => p.onNew()}>
           <IconPlus size={16} />
-          New form
+          {t("webCoachTools:forms.newForm")}
         </button>
       </header>
       {p.offlineAsOf !== null && (
-        <OfflineBanner subject="your forms" asOf={p.offlineAsOf} />
+        <OfflineBanner
+          subject={t("webCoachTools:forms.yourForms")}
+          asOf={p.offlineAsOf}
+        />
       )}
       {p.notice && <Notice tone="info">{p.notice}</Notice>}
       {p.error && <Notice tone="error">{p.error}</Notice>}
       <div className="forms-grid">
         <div style={{ minWidth: 0 }}>
-          <div className="strip" aria-label="Your forms at a glance">
+          <div className="strip" aria-label={t("webCoachTools:forms.glance")}>
             <div>
               <b className="mono">{p.totals?.forms ?? "—"}</b>
-              <span>Forms</span>
+              <span>{t("webCoachTools:forms.title")}</span>
             </div>
             <div>
               <b className="mono">{p.totals?.repeating ?? "—"}</b>
-              <span>Repeating</span>
+              <span>{t("webCoachTools:forms.repeating")}</span>
             </div>
             <div>
               <b className="mono">{p.totals?.outstanding ?? "—"}</b>
-              <span>Outstanding</span>
+              <span>{t("webCoachTools:forms.outstanding")}</span>
             </div>
             <div>
               <b className="mono">
@@ -202,7 +210,7 @@ export function FormsLibrary(p: FormsLibraryProps) {
                 {p.totals?.onTimeRate !== null &&
                   p.totals?.onTimeRate !== undefined && <i>%</i>}
               </b>
-              <span>On time · 4 wks</span>
+              <span>{t("webCoachTools:forms.onTime")}</span>
             </div>
           </div>
           {ORDER.map((group) => {
@@ -217,7 +225,7 @@ export function FormsLibrary(p: FormsLibraryProps) {
                   <span style={{ flex: 1 }} />
                   {group === "on_join" && (
                     <span className="hint">
-                      Sent to every new client when they join, in this order.
+                      {t("webCoachTools:forms.joinHint")}
                     </span>
                   )}
                   {group === "on_join" ? (
@@ -227,23 +235,25 @@ export function FormsLibrary(p: FormsLibraryProps) {
                       style={{ minHeight: 0 }}
                       onClick={p.onToggleTemplates}
                     >
-                      + Add from templates
+                      {t("webCoachTools:forms.addFromTemplates")}
                     </button>
                   ) : when ? (
                     <button
                       type="button"
                       className="lk"
                       style={{ minHeight: 0 }}
-                      aria-label={`Add a form: ${GROUP_TITLES[group]}`}
+                      aria-label={t("webCoachTools:forms.addToGroup", {
+                        group: GROUP_TITLES[group],
+                      })}
                       onClick={() => p.onNew(when)}
                     >
-                      + Add
+                      {t("webCoachTools:forms.add")}
                     </button>
                   ) : null}
                 </div>
                 {rows.length === 0 && (
                   <p className="hint" style={{ margin: "8px 0 0" }}>
-                    None yet.
+                    {t("webCoachTools:forms.noneYet")}
                   </p>
                 )}
                 {rows.map((row) => {
@@ -309,34 +319,40 @@ export function FormsLibrary(p: FormsLibraryProps) {
             onClick={p.onToggleTemplates}
           >
             {p.templates && p.templates.length > 0
-              ? `Templates · start from one of ${p.templates.length}`
-              : "Templates"}
+              ? t("webCoachTools:forms.templatesStart", {
+                  count: p.templates.length,
+                })
+              : t("webCoachTools:forms.templates")}
           </button>
           {p.showTemplates && (
-            <div aria-label="Templates" role="region">
+            <div aria-label={t("webCoachTools:forms.templates")} role="region">
               {p.templates === null ? (
-                <p className="hint">Loading templates…</p>
-              ) : p.templates.length === 0 ? (
                 <p className="hint">
-                  No templates yet. When templates are added, you can start a
-                  form from one here.
+                  {t("webCoachTools:forms.loadingTemplates")}
                 </p>
+              ) : p.templates.length === 0 ? (
+                <p className="hint">{t("webCoachTools:forms.noTemplates")}</p>
               ) : (
-                p.templates.map((t) => (
-                  <div key={t.id} className="row">
+                p.templates.map((template) => (
+                  <div key={template.id} className="row">
                     <IconForm size={20} />
                     <span className="tx">
-                      <span className="n">{t.title}</span>
-                      <span className="s">{questionCount(t)} questions</span>
+                      <span className="n">{template.title}</span>
+                      <span className="s">
+                        {t("webCoachTools:forms.questions", {
+                          count: questionCount(template),
+                        })}
+                      </span>
                     </span>
                     <button
                       type="button"
                       className="btn xs ghost"
                       onClick={() =>
-                        t.templateKey && p.onUseTemplate(t.templateKey)
+                        template.templateKey &&
+                        p.onUseTemplate(template.templateKey)
                       }
                     >
-                      Use
+                      {t("webCoachTools:forms.use")}
                     </button>
                   </div>
                 ))
@@ -356,15 +372,14 @@ export function FormsLibrary(p: FormsLibraryProps) {
             onToggleAll={p.onToggleOutstanding}
           />
         ) : (
-          <div className="sub">
-            No forms yet. Make one with New form, then send it to your clients.
-          </div>
+          <div className="sub">{t("webCoachTools:forms.empty")}</div>
         )}
       </div>
     </>
   );
 }
 
+// Called while `SelectedForm` renders, which redraws on a language change.
 function headline(
   row: LibraryRow,
   stat: FormStats["forms"][number] | undefined,
@@ -373,23 +388,30 @@ function headline(
   if (!stat || stat.reached === 0) return null;
   const period =
     s?.trigger === "weekly"
-      ? "done this week"
+      ? t("webCoachTools:forms.doneThisWeek")
       : s?.trigger === "daily"
-        ? "done today"
-        : "done";
+        ? t("webCoachTools:forms.doneToday")
+        : t("webCoachTools:forms.done");
   const due = s ? dueWords(ruleOf(s)) : null;
+  const count = stat.outstanding;
   const tail =
-    stat.outstanding > 0
-      ? ` · ${stat.outstanding} outstanding${due && s && (s.trigger === "weekly" || s.trigger === "daily") ? `, due ${due}` : ""}`
-      : "";
-  return { done: stat.done, of: stat.reached, line: `${period}${tail}` };
+    count > 0
+      ? due && s && (s.trigger === "weekly" || s.trigger === "daily")
+        ? t("webCoachTools:forms.outstandingDue", { count, when: due })
+        : t("webCoachTools:forms.outstandingCount", { count })
+      : null;
+  const line = [period, tail].filter(Boolean).join(" · ");
+  return { done: stat.done, of: stat.reached, line };
 }
 
 function clientLine(c: FormStatsClient): string {
   if (c.status === "done")
-    return c.completedAt ? dayTime(c.completedAt) : "Done";
-  if (c.lastReminderAt) return `Reminder sent ${dayTime(c.lastReminderAt)}`;
-  return `Sent ${dayTime(c.sentAt)}`;
+    return c.completedAt ? dayTime(c.completedAt) : t("webCoachTools:say.done");
+  if (c.lastReminderAt) {
+    const when = dayTime(c.lastReminderAt);
+    return t("webCoachTools:forms.reminderSent", { when });
+  }
+  return t("webCoachTools:forms.sentAt", { when: dayTime(c.sentAt) });
 }
 
 function SelectedForm({
@@ -411,6 +433,7 @@ function SelectedForm({
   onPreview: () => void;
   onToggleAll: () => void;
 }) {
+  const t = useT();
   const s = row.schedules[0];
   const rule = s ? ruleOf(s) : null;
   const head = headline(row, stat);
@@ -446,7 +469,7 @@ function SelectedForm({
               className="mono"
               style={{ font: "500 22px var(--mono)", color: "var(--muted)" }}
             >
-              of {head.of}
+              {t("webCoachTools:forms.ofTotal", { total: head.of })}
             </span>
           </div>
           <span
@@ -461,23 +484,27 @@ function SelectedForm({
         </>
       ) : (
         <span className="sub" style={{ marginTop: 10 }}>
-          {s ? "Not sent to anyone yet." : "Not sent yet."}{" "}
-          {questionCount(row.form)} questions.
+          {s
+            ? t("webCoachTools:forms.notSentToAnyone")
+            : t("webCoachTools:forms.notSent")}{" "}
+          {t("webCoachTools:forms.questionsSentence", {
+            count: questionCount(row.form),
+          })}
         </span>
       )}
       <div style={{ display: "flex", gap: 8, marginTop: 16, flexWrap: "wrap" }}>
         <button type="button" className="btn v sm" onClick={onSend}>
           <IconSend size={16} />
-          Send to clients
+          {t("webCoachTools:forms.sendToClients")}
         </button>
         <button type="button" className="btn sm ghost" onClick={onEdit}>
-          Edit questions
+          {t("webCoachTools:forms.editQuestions")}
         </button>
         <button
           type="button"
           className="btn sm ghost"
           style={{ width: 44, padding: 0 }}
-          aria-label="Preview as a client"
+          aria-label={t("webCoachTools:forms.previewAsClient")}
           onClick={onPreview}
         >
           <IconEye size={16} />
@@ -486,42 +513,42 @@ function SelectedForm({
       {s && rule && (
         <>
           <div className="grp" style={{ marginTop: 22 }}>
-            <span className="st">Schedule</span>
+            <span className="st">{t("webCoachTools:forms.schedule")}</span>
             <button
               type="button"
               className="lk"
               style={{ minHeight: 0 }}
               onClick={onChange}
             >
-              Change
+              {t("webCoachTools:forms.change")}
             </button>
           </div>
           <div className="kv">
-            <span>Sent</span>
+            <span>{t("webCoachTools:forms.sent")}</span>
             <b>{sentLabel(s)}</b>
           </div>
           <div className="kv">
-            <span>Due</span>
-            <b>{dueWords(rule) ?? "No due date"}</b>
+            <span>{t("webCoachTools:forms.due")}</span>
+            <b>{dueWords(rule) ?? t("webCoachTools:forms.noDueDate")}</b>
           </div>
           <div className="kv">
-            <span>Reminders</span>
+            <span>{t("webCoachTools:forms.reminders")}</span>
             <b>
               {rule.reminders.length
                 ? rule.reminders
                     .map((r) => reminderWords(rule, r.afterHours))
                     .join(" · ")
-                : "None"}
+                : t("webCoachTools:forms.none")}
             </b>
           </div>
           <div className="kv">
-            <span>Who</span>
+            <span>{t("webCoachTools:forms.who")}</span>
             <b>{whoLabel(s)}</b>
           </div>
           {s.status === "paused" && (
             <div className="kv">
-              <span>Status</span>
-              <b>Paused</b>
+              <span>{t("webCoachTools:forms.status")}</span>
+              <b>{t("webCoachTools:forms.paused")}</b>
             </div>
           )}
         </>
@@ -529,7 +556,7 @@ function SelectedForm({
       {stat && stat.clients.length > 0 && (
         <>
           <div className="grp" style={{ marginTop: 22 }}>
-            <span className="st">Outstanding</span>
+            <span className="st">{t("webCoachTools:forms.outstanding")}</span>
             {stat.clients.length > 4 && (
               <button
                 type="button"
@@ -537,15 +564,19 @@ function SelectedForm({
                 style={{ minHeight: 0 }}
                 onClick={onToggleAll}
               >
-                {showAll ? "Show fewer" : `See all ${stat.clients.length}`}
+                {showAll
+                  ? t("webCoachTools:forms.showFewer")
+                  : t("webCoachTools:forms.seeAll", {
+                      count: stat.clients.length,
+                    })}
               </button>
             )}
           </div>
           {outstanding.length === 0 && (
-            <p className="hint">Everyone has done it.</p>
+            <p className="hint">{t("webCoachTools:forms.everyoneDone")}</p>
           )}
           {list.map((c) => {
-            const name = c.name ?? "Client";
+            const name = c.name ?? t("webCoachTools:say.client");
             return (
               <div
                 key={c.requestId}
@@ -574,11 +605,11 @@ function SelectedForm({
                   )}
                   {c.status === "done"
                     ? c.late
-                      ? "Done late"
-                      : "Done"
+                      ? t("webCoachTools:forms.doneLate")
+                      : t("webCoachTools:say.done")
                     : c.status === "missed"
-                      ? "Missed"
-                      : "Not done"}
+                      ? t("webCoachTools:forms.missed")
+                      : t("webCoachTools:forms.notDone")}
                 </span>
               </div>
             );
@@ -610,36 +641,45 @@ export interface SendDialogProps {
 }
 
 export function SendDialog(p: SendDialogProps) {
+  const t = useT();
   const joinOnly = p.rule.trigger === "on_join";
   const count = p.selected.length;
   const sendable = p.all || joinOnly || count > 0;
   return (
     <Dialog
-      title={`${p.editing ? "Change" : "Send"} ${p.form.title}`}
+      title={
+        p.editing
+          ? t("webCoachTools:forms.changeTitle", { title: p.form.title })
+          : t("webCoachTools:forms.sendTitle", { title: p.form.title })
+      }
       onClose={p.onCancel}
     >
       <span className="sub" style={{ marginTop: -8 }}>
-        {questionCount(p.form)} questions
+        {t("webCoachTools:forms.questions", { count: questionCount(p.form) })}
       </span>
       <button
         type="button"
         className="ibtn"
-        aria-label="Close"
+        aria-label={t("common:close")}
         onClick={p.onCancel}
         style={{ position: "absolute", top: 16, right: 16 }}
       >
         <IconX size={16} />
       </button>
       <div>
-        <span className="fl">Who</span>
-        <div className="seg" role="group" aria-label="Who">
+        <span className="fl">{t("webCoachTools:forms.who")}</span>
+        <div
+          className="seg"
+          role="group"
+          aria-label={t("webCoachTools:forms.who")}
+        >
           <button
             type="button"
             aria-pressed={!p.all && !joinOnly}
             disabled={joinOnly || p.busy}
             onClick={() => p.onAll(false)}
           >
-            Select clients
+            {t("webCoachTools:forms.selectClients")}
           </button>
           <button
             type="button"
@@ -647,26 +687,26 @@ export function SendDialog(p: SendDialogProps) {
             disabled={p.busy}
             onClick={() => p.onAll(true)}
           >
-            All clients
+            {t("webCoachTools:forms.allClients")}
           </button>
         </div>
         {joinOnly && (
-          <span className="hint">
-            Forms for when they join go to every new client.
-          </span>
+          <span className="hint">{t("webCoachTools:forms.joinOnly")}</span>
         )}
       </div>
       {!p.all && !joinOnly && (
         <div>
           <select
             className="fld"
-            aria-label="Add clients"
+            aria-label={t("webCoachTools:forms.addClients")}
             value=""
             disabled={p.busy || p.candidates.length === 0}
             onChange={(e) => e.target.value && p.onAdd(e.target.value)}
           >
             <option value="">
-              {p.candidates.length === 0 ? "Everyone is added" : "Add clients"}
+              {p.candidates.length === 0
+                ? t("webCoachTools:forms.everyoneAdded")
+                : t("webCoachTools:forms.addClients")}
             </option>
             {p.candidates.map((c) => (
               <option key={c.id} value={c.id}>
@@ -682,7 +722,7 @@ export function SendDialog(p: SendDialogProps) {
                 key={c.id}
                 type="button"
                 className="chip on"
-                aria-label={`Remove ${c.name}`}
+                aria-label={t("webCoachTools:forms.remove", { name: c.name })}
                 disabled={p.busy}
                 onClick={() => p.onRemove(c.id)}
               >
@@ -719,7 +759,7 @@ export function SendDialog(p: SendDialogProps) {
           onClick={p.onCancel}
           disabled={p.busy}
         >
-          Cancel
+          {t("common:cancel")}
         </button>
         <button
           type="button"
@@ -728,10 +768,10 @@ export function SendDialog(p: SendDialogProps) {
           onClick={p.onSubmit}
         >
           {p.editing
-            ? "Save changes"
+            ? t("webCoachTools:forms.saveChanges")
             : p.all || joinOnly
-              ? "Send to all clients"
-              : `Send to ${count} ${count === 1 ? "client" : "clients"}`}
+              ? t("webCoachTools:forms.sendToAll")
+              : t("webCoachTools:forms.sendToCount", { count })}
         </button>
       </div>
     </Dialog>
@@ -747,11 +787,15 @@ export function FormPreview({
   form: Pick<CoachForm, "title" | "version">;
   onClose: () => void;
 }) {
+  const t = useT();
   const qs = form.version?.questions ?? [];
   return (
-    <Dialog title={`Preview · ${form.title}`} onClose={onClose}>
+    <Dialog
+      title={t("webCoachTools:forms.previewTitle", { title: form.title })}
+      onClose={onClose}
+    >
       <span className="sub" style={{ marginTop: -8 }}>
-        What your client sees. Nothing here is sent.
+        {t("webCoachTools:forms.previewNote")}
       </span>
       <ol style={{ margin: 0, paddingLeft: 20, display: "grid", gap: 12 }}>
         {qs.map((q) => (
@@ -767,7 +811,7 @@ export function FormPreview({
       </ol>
       <div className="footer-bar">
         <button type="button" className="btn sm ghost" onClick={onClose}>
-          Close
+          {t("common:close")}
         </button>
       </div>
     </Dialog>

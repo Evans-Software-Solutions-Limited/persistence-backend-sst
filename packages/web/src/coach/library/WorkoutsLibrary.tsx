@@ -1,3 +1,4 @@
+import { useT } from "@/lib/useT";
 import { LibraryTabs } from "../forms/FormsLibrary";
 import {
   IconCopy,
@@ -39,6 +40,7 @@ export interface WorkoutsLibraryProps {
 
 /** C12e Library → Workouts, with S2 and the shared list states. */
 export function WorkoutsLibrary(p: WorkoutsLibraryProps) {
+  const t = useT();
   const offline = p.offlineAsOf !== null;
   return (
     <>
@@ -51,10 +53,8 @@ export function WorkoutsLibrary(p: WorkoutsLibraryProps) {
       />
       <header className="lib-head">
         <div>
-          <h1 className="h1">Workouts</h1>
-          <span className="sub">
-            Build a workout once, then use it in any programme.
-          </span>
+          <h1 className="h1">{t("webCoachTools:say.workouts")}</h1>
+          <span className="sub">{t("webCoachTools:workouts.intro")}</span>
         </div>
         {p.all && p.all.length > 0 && (
           <label
@@ -62,11 +62,13 @@ export function WorkoutsLibrary(p: WorkoutsLibraryProps) {
             style={{ width: 260, maxWidth: "100%" }}
           >
             <IconSearch size={16} />
-            <span className="sr-only">Search workouts</span>
+            <span className="sr-only">
+              {t("webCoachTools:workouts.search")}
+            </span>
             <input
               type="search"
               className="fld"
-              placeholder="Search workouts"
+              placeholder={t("webCoachTools:workouts.search")}
               value={p.query}
               onChange={(e) => p.onQuery(e.target.value)}
             />
@@ -79,11 +81,14 @@ export function WorkoutsLibrary(p: WorkoutsLibraryProps) {
           disabled={offline}
         >
           <IconPlus size={16} />
-          Create workout
+          {t("webCoachTools:workouts.create")}
         </button>
       </header>
       {offline && (
-        <OfflineBanner subject="your workouts" asOf={p.offlineAsOf} />
+        <OfflineBanner
+          subject={t("webCoachTools:workouts.bannerSubject")}
+          asOf={p.offlineAsOf}
+        />
       )}
       {p.error && <Notice tone="error">{p.error}</Notice>}
       <Body {...p} />
@@ -92,11 +97,12 @@ export function WorkoutsLibrary(p: WorkoutsLibraryProps) {
 }
 
 function Body(p: WorkoutsLibraryProps) {
+  const t = useT();
   if (p.all === null) {
     if (p.loadError)
       return <LoadError message={p.loadError} onRetry={p.onRetry} />;
     return (
-      <div role="status" aria-label="Loading your workouts">
+      <div role="status" aria-label={t("webCoachTools:workouts.loadingList")}>
         {[0, 1, 2, 3].map((i) => (
           <div key={i} className="lib-skel" />
         ))}
@@ -106,10 +112,8 @@ function Body(p: WorkoutsLibraryProps) {
   if (p.all.length === 0) {
     return (
       <div className="lib-empty">
-        <h2 className="h2">No workouts yet</h2>
-        <span className="sub">
-          Build a workout to assign to your clients or keep for yourself.
-        </span>
+        <h2 className="h2">{t("webCoachTools:workouts.noneYet")}</h2>
+        <span className="sub">{t("webCoachTools:workouts.noneYetHint")}</span>
         <button
           type="button"
           className="btn v sm"
@@ -117,7 +121,7 @@ function Body(p: WorkoutsLibraryProps) {
           disabled={p.offlineAsOf !== null}
         >
           <IconPlus size={16} />
-          Create workout
+          {t("webCoachTools:workouts.create")}
         </button>
       </div>
     );
@@ -126,10 +130,10 @@ function Body(p: WorkoutsLibraryProps) {
     <div className="lib-split">
       {p.shown.length === 0 ? (
         <div className="lib-empty">
-          <h2 className="h2">Nothing here</h2>
-          <span className="sub">No workouts match that search.</span>
+          <h2 className="h2">{t("webCoachTools:workouts.nothingHere")}</h2>
+          <span className="sub">{t("webCoachTools:workouts.noMatch")}</span>
           <button type="button" className="btn ghost sm" onClick={p.onClear}>
-            Clear search
+            {t("webCoachTools:workouts.clearSearch")}
           </button>
         </div>
       ) : (
@@ -137,11 +141,11 @@ function Body(p: WorkoutsLibraryProps) {
           <table className="roster">
             <thead>
               <tr>
-                <th>Name</th>
-                <th>Exercises</th>
-                <th>Sets</th>
-                <th>In programmes</th>
-                <th>Updated</th>
+                <th>{t("webCoachTools:workouts.name")}</th>
+                <th>{t("webCoachTools:workouts.exercises")}</th>
+                <th>{t("webCoachTools:workouts.sets")}</th>
+                <th>{t("webCoachTools:workouts.inProgrammes")}</th>
+                <th>{t("webCoachTools:workouts.updated")}</th>
               </tr>
             </thead>
             <tbody>
@@ -167,7 +171,7 @@ function Body(p: WorkoutsLibraryProps) {
                         {!w.showInOwnerLibrary && (
                           <span className="lib-hidden">
                             <IconEyeOff size={14} />
-                            Hidden from my workouts
+                            {t("webCoachTools:workouts.hidden")}
                           </span>
                         )}
                       </span>
@@ -195,10 +199,14 @@ function Body(p: WorkoutsLibraryProps) {
 }
 
 function Preview(p: WorkoutsLibraryProps & { workout: CoachWorkout }) {
+  const t = useT();
   const w = p.workout;
   const offline = p.offlineAsOf !== null;
   return (
-    <aside className="lib-side" aria-label={`${w.name} preview`}>
+    <aside
+      className="lib-side"
+      aria-label={t("webCoachTools:workouts.preview", { name: w.name })}
+    >
       <div>
         <h2 className="h2">{w.name}</h2>
         <span className="sub">{workoutMeta(w)}</span>
@@ -210,7 +218,9 @@ function Preview(p: WorkoutsLibraryProps & { workout: CoachWorkout }) {
             <div key={ex.id} className="lib-prev-ex">
               <IconDumbbell size={16} />
               <span className="tx">
-                <span className="n">{ex.exercise?.name ?? "Exercise"}</span>
+                <span className="n">
+                  {ex.exercise?.name ?? t("webCoachTools:exercises.fallback")}
+                </span>
                 <span className="hint">{exerciseLine(ex)}</span>
               </span>
             </div>
@@ -219,7 +229,7 @@ function Preview(p: WorkoutsLibraryProps & { workout: CoachWorkout }) {
       {p.selectedUses.length > 0 && (
         <div>
           <h3 className="st" style={{ margin: 0 }}>
-            In programmes
+            {t("webCoachTools:workouts.inProgrammes")}
           </h3>
           {p.selectedUses.map((u) => (
             <button
@@ -244,7 +254,7 @@ function Preview(p: WorkoutsLibraryProps & { workout: CoachWorkout }) {
           disabled={offline || p.busy}
         >
           <IconCopy size={16} />
-          Duplicate
+          {t("webCoachTools:workouts.duplicate")}
         </button>
         <button
           type="button"
@@ -253,7 +263,7 @@ function Preview(p: WorkoutsLibraryProps & { workout: CoachWorkout }) {
           disabled={offline}
         >
           <IconPencil size={16} />
-          Edit
+          {t("webCoachTools:workouts.edit")}
         </button>
       </div>
     </aside>

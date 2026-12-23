@@ -10,6 +10,7 @@ import {
   requireAuth,
   getUser,
 } from "@persistence/api-utils/auth/supabaseAuth";
+import { exerciseLanguage, langQuery } from "../../exercises/shared/langQuery";
 import {
   assertEntitlement,
   EntitlementError,
@@ -73,6 +74,7 @@ export const workoutsCreateHandler = new Elysia()
         const replay = await ctx.WorkoutRepository.findByClientRequestId(
           userId,
           clientRequestId,
+          exerciseLanguage(ctx.query.lang),
         );
         if (replay) {
           ctx.set.status = 201;
@@ -112,12 +114,14 @@ export const workoutsCreateHandler = new Elysia()
           exercises: exercises ?? [],
         },
         clientRequestId,
+        exerciseLanguage(ctx.query.lang),
       );
 
       ctx.set.status = 201;
       return { data: workout };
     },
     {
+      query: t.Object({ lang: langQuery }),
       body: t.Object({
         name: t.String(),
         description: t.Optional(t.Union([t.String(), t.Null()])),

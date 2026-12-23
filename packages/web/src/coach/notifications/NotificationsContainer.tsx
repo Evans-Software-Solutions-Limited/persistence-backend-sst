@@ -1,5 +1,7 @@
 import { useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
+import { t as translate } from "@persistence/i18n";
+import { useT } from "@/lib/useT";
 import { isCoachApiError } from "../api/coachApi";
 import { LoadError, Loading } from "../ui/parts";
 import { useNotificationsApi } from "./api";
@@ -36,6 +38,7 @@ export function NotificationsContainer({
 }: {
   now?: () => Date;
 }) {
+  const t = useT();
   const api = useNotificationsApi();
   const queryClient = useQueryClient();
   const feed = useFeed();
@@ -52,8 +55,8 @@ export function NotificationsContainer({
       <LoadError
         message={
           isCoachApiError(feed.error) && feed.error.offline
-            ? "You're offline. Connect to load your notifications."
-            : "We couldn't load your notifications."
+            ? t("webCoach:notifications.loadOffline")
+            : t("webCoach:notifications.loadFailed")
         }
         onRetry={() => void feed.refetch()}
       />
@@ -109,8 +112,8 @@ export function NotificationsContainer({
     } catch (e) {
       setError(
         isCoachApiError(e) && e.offline
-          ? "You're offline. Try again when you're back online."
-          : "We couldn't mark those read.",
+          ? translate("webCoach:say.offlineRetry")
+          : translate("webCoach:notifications.markFailed"),
       );
     } finally {
       setBusy(null);
@@ -125,11 +128,15 @@ export function NotificationsContainer({
   return (
     <NotificationsView
       types={[
-        { id: "all", label: "All", count: counts.all },
-        ...FEED_TYPES.map((t) => ({
-          id: t.id,
-          label: t.label,
-          count: counts[t.id],
+        {
+          id: "all",
+          label: t("webCoach:notifications.all"),
+          count: counts.all,
+        },
+        ...FEED_TYPES.map((f) => ({
+          id: f.id,
+          label: t(f.labelKey),
+          count: counts[f.id],
         })),
       ]}
       type={type}

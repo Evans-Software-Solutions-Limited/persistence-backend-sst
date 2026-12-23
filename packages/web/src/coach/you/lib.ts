@@ -1,3 +1,5 @@
+import { t } from "@persistence/i18n";
+import { displayLocale, fixedNumber, plainNumber } from "@/lib/locale";
 import { clock } from "../calendar/lib";
 import { SETTINGS_ROWS } from "../notifications/lib";
 import type {
@@ -36,12 +38,25 @@ const MONTHS = [
 
 /** "2026-12-01" or "2026-12" → "December". */
 export function monthName(isoDate: string): string {
-  return MONTHS[Number(isoDate.slice(5, 7)) - 1] ?? "";
+  return monthText(Number(isoDate.slice(5, 7)) - 1, "long");
+}
+
+/** Month 0–11 as the language writes it; "" outside that. */
+function monthText(index: number, length: "long" | "short"): string {
+  const english = MONTHS[index];
+  if (english === undefined) return "";
+  const locale = displayLocale();
+  if (locale !== undefined) {
+    return new Date(2000, index, 1).toLocaleDateString(locale, {
+      month: length,
+    });
+  }
+  return length === "long" ? english : english.slice(0, 3);
 }
 
 /** "2026-08" → "Aug". */
 export function shortMonth(isoDate: string): string {
-  return monthName(isoDate).slice(0, 3);
+  return monthText(Number(isoDate.slice(5, 7)) - 1, "short");
 }
 
 /** "Coach Pro · coaching since March 2025" (each part only when known). */
@@ -53,7 +68,12 @@ export function coachLine(
   if (plan) parts.push(plan);
   if (coachSince) {
     const d = new Date(coachSince);
-    parts.push(`coaching since ${MONTHS[d.getMonth()]} ${d.getFullYear()}`);
+    parts.push(
+      t("webCoachTools:you.coachingSince", {
+        month: monthText(d.getMonth(), "long"),
+        year: d.getFullYear(),
+      }),
+    );
   }
   return parts.join(" · ");
 }
@@ -71,20 +91,23 @@ export interface PracticeCell {
 export function activeDelta(p: PracticeSummary): string {
   const diff = p.activeClients.count - p.activeClients.previous;
   const month = shortMonth(p.month.previousFrom);
-  if (diff === 0) return `Same as ${month}`;
-  return `${diff > 0 ? "+" : "−"}${Math.abs(diff)} vs ${month}`;
+  if (diff === 0) return t("webCoachTools:you.sameAs", { month });
+  const delta = `${diff > 0 ? "+" : "−"}${Math.abs(diff)}`;
+  return t("webCoachTools:you.delta", { delta, month });
 }
 
 /** "1 left in Aug", or "Nobody left" in the 90 days. */
 export function leftLine(p: PracticeSummary): string {
   const { month, count } = p.retention.left;
-  if (!month) return "Nobody left";
-  return `${count} left in ${shortMonth(month)}`;
+  if (!month) return t("webCoachTools:you.nobodyLeft");
+  return t("webCoachTools:you.left", { count, month: shortMonth(month) });
 }
 
 /** "Squat, bench, 5k": the first as written, the rest in lower case. */
 export function recordsLine(names: readonly string[]): string {
-  if (names.length === 0) return "None yet";
+  if (names.length === 0) return t("webCoachTools:you.noneYet");
+  // German nouns keep their capital.
+  if (displayLocale() !== undefined) return names.join(", ");
   return names
     .map((n, i) => (i === 0 ? n : n.charAt(0).toLowerCase() + n.slice(1)))
     .join(", ");
@@ -92,10 +115,19 @@ export function recordsLine(names: readonly string[]): string {
 
 /** "avg reply 3 h", "avg reply 45 min". */
 export function replyLine(minutes: number | null, answered: number): string {
-  if (minutes === null)
-    return answered === 0 ? "None answered yet" : "None reviewed yet";
-  if (minutes < 60) return `avg reply ${minutes} min`;
-  return `avg reply ${Math.round(minutes / 60)} h`;
+  if (minutes === null) {
+    return answered === 0
+      ? t("webCoachTools:you.noneAnswered")
+      : t("webCoachTools:you.noneReviewed");
+  }
+  if (minutes < 60) {
+    return t("webCoachTools:you.replyMinutes", {
+      minutes: plainNumber(minutes),
+    });
+  }
+  return t("webCoachTools:you.replyHours", {
+    hours: Math.round(minutes / 60),
+  });
 }
 
 /** Per-area adherence cells, from Today's strip (rolling 7 days). */
@@ -104,17 +136,17 @@ export function adherenceCells(strip: PracticeAdherence): PracticeCell[] {
   if (strip.training && strip.training.target > 0) {
     cells.push({
       key: "training",
-      label: "Training · 7 d",
+      label: t("webCoachTools:you.trainingWeek"),
       value: `${strip.training.done}/${strip.training.target}`,
-      sub: "sessions done",
+      sub: t("webCoachTools:you.sessionsDone"),
     });
   }
   if (strip.calories && strip.calories.daysCounted > 0) {
     cells.push({
       key: "calories",
-      label: "Calories · 7 d",
+      label: t("webCoachTools:you.caloriesWeek"),
       value: `${strip.calories.daysOnTarget}/${strip.calories.daysCounted}`,
-      sub: "days on target",
+      sub: t("webCoachTools:you.daysOnTarget"),
     });
   }
   return cells;
@@ -132,38 +164,51 @@ export function practiceCells(
   return [
     {
       key: "clients",
-      label: "Active clients",
+      label: t("webCoachTools:you.activeClients"),
       value: String(p.activeClients.count),
       sub: activeDelta(p),
     },
     ...(strip ? adherenceCells(strip) : []),
     {
       key: "retention",
-      label: `Retention · ${p.retention.windowDays} d`,
-      value: p.retention.pct === null ? "–" : `${p.retention.pct}%`,
+      label: t("webCoachTools:you.retention", {
+        days: p.retention.windowDays,
+      }),
+      value:
+        p.retention.pct === null
+          ? "–"
+          : t("webCoachTools:you.percent", {
+              value: plainNumber(p.retention.pct),
+            }),
       sub: leftLine(p),
     },
     {
       key: "records",
-      label: "Client records",
+      label: t("webCoachTools:you.clientRecords"),
       value: String(p.records.count),
       sub: recordsLine(p.records.names),
       gold: true,
     },
     {
       key: "checkins",
-      label: "Check-ins reviewed",
-      value: `${p.checkIns.reviewed} of ${p.checkIns.answered}`,
+      label: t("webCoachTools:you.checkInsReviewed"),
+      value: t("webCoachTools:you.ofTotal", {
+        part: p.checkIns.reviewed,
+        total: p.checkIns.answered,
+      }),
       sub: replyLine(p.checkIns.avgReplyMinutes, p.checkIns.answered),
     },
     {
       key: "seats",
-      label: "Seats",
+      label: t("webCoachTools:you.seats"),
       value:
         p.seats.limit === null
           ? String(p.seats.used)
-          : `${p.seats.used} of ${p.seats.limit}`,
-      sub: p.seats.plan ?? "No plan",
+          : t("webCoachTools:you.ofTotal", {
+              part: p.seats.used,
+              total: p.seats.limit,
+            }),
+      sub: p.seats.plan ?? t("webCoachTools:you.noPlan"),
     },
   ];
 }
@@ -193,9 +238,16 @@ export function ownSession(
     .sort((a, b) => a.startsAt.localeCompare(b.startsAt))[0];
   if (!next) return null;
   return {
-    when: `Today · ${clock(new Date(next.startsAt))}`,
-    name: next.workout?.name ?? "Your training",
-    sub: [`${next.durationMin} min`, next.location].filter(Boolean).join(" · "),
+    when: t("webCoachTools:you.todayAt", {
+      time: clock(new Date(next.startsAt)),
+    }),
+    name: next.workout?.name ?? t("webCoachTools:you.ownTraining"),
+    sub: [
+      t("webCoachTools:you.minutes", { minutes: next.durationMin }),
+      next.location,
+    ]
+      .filter(Boolean)
+      .join(" · "),
   };
 }
 
@@ -218,25 +270,25 @@ export function weekCells(w: WeekRecap): WeekCell[] {
   return [
     {
       key: "workouts",
-      label: "Workouts",
+      label: t("webCoachTools:say.workouts"),
       value: String(w.totals.workouts),
       unit: null,
     },
     {
       key: "volume",
-      label: "Volume",
-      value: (w.totals.volumeKg / 1000).toFixed(1),
+      label: t("webCoachTools:you.volume"),
+      value: fixedNumber(w.totals.volumeKg / 1000, 1),
       unit: "t",
     },
     {
       key: "time",
-      label: "Time",
+      label: t("webCoachTools:you.time"),
       value: hoursMinutes(w.totals.durationSeconds),
       unit: "h",
     },
     {
       key: "records",
-      label: "Records",
+      label: t("webCoachTools:you.records"),
       value: String(w.records.length),
       unit: null,
       gold: true,
@@ -246,19 +298,28 @@ export function weekCells(w: WeekRecap): WeekCell[] {
 
 /** "12 events · quiet 21:00–07:00" (quiet hours only when they're on). */
 export function notificationsLine(s: NotificationSettings | undefined): string {
-  const events = `${SETTINGS_ROWS.length} events`;
+  const events = t("webCoachTools:you.events", {
+    count: SETTINGS_ROWS.length,
+  });
   const q = s?.quietHours;
   if (!q?.enabled || !q.from || !q.until) return events;
-  return `${events} · quiet ${q.from}–${q.until}`;
+  const quiet = t("webCoachTools:you.quiet", {
+    from: q.from,
+    until: q.until,
+  });
+  return `${events} · ${quiet}`;
 }
 
 /** "Coach Pro · 14 of 20 clients". */
 export function subscriptionLine(p: PracticeSummary | undefined): string {
-  if (!p) return "Your coach plan";
+  if (!p) return t("webCoachTools:you.yourPlan");
   const clients =
     p.seats.limit === null
-      ? `${p.seats.used} clients`
-      : `${p.seats.used} of ${p.seats.limit} clients`;
+      ? t("webCoachTools:you.clientsCount", { count: p.seats.used })
+      : t("webCoachTools:you.clientsOf", {
+          used: p.seats.used,
+          count: p.seats.limit,
+        });
   return p.seats.plan ? `${p.seats.plan} · ${clients}` : clients;
 }
 
@@ -273,10 +334,13 @@ export function programmeLine(
   coachId: string | null,
 ): { text: string; setBy: string | null } {
   const { week, of } = p.weekOfProgramme;
-  const weeks = of === null ? `week ${week}` : `week ${week} of ${of}`;
+  const weeks =
+    of === null
+      ? t("webCoachTools:you.week", { week })
+      : t("webCoachTools:you.weekOf", { week, of });
   const text = `${p.name} · ${weeks}`;
   if (coachId !== null && p.assignedById === coachId) {
-    return { text, setBy: "you" };
+    return { text, setBy: t("webCoachTools:you.setByYou") };
   }
   return { text, setBy: p.assignedByName?.trim() || null };
 }
@@ -286,68 +350,50 @@ export function storeLabel(store: string | null): string {
   switch (store) {
     case "app_store":
     case "mac_app_store":
-      return "Managed in the App Store";
+      return t("webCoachTools:you.store.appStore");
     case "play_store":
-      return "Managed in Google Play";
+      return t("webCoachTools:you.store.play");
     case "amazon":
-      return "Managed in the Amazon Appstore";
+      return t("webCoachTools:you.store.amazon");
     case "stripe":
-      return "Managed by Stripe";
+      return t("webCoachTools:you.store.stripe");
     case "rc_billing":
-      return "Managed on the web";
+      return t("webCoachTools:you.store.web");
     default:
-      return "Managed online";
+      return t("webCoachTools:you.store.online");
   }
 }
 
 /** "Done · 6 of 6", or "4 of 6 done" while steps remain. */
 export function setupLine(p: PracticeSummary | undefined): string {
-  if (!p) return "Get your practice ready";
+  if (!p) return t("webCoachTools:you.getReady");
   const total = p.setup.steps.length;
   return p.setup.done === total
-    ? `Done · ${total} of ${total}`
-    : `${p.setup.done} of ${total} done`;
+    ? t("webCoachTools:you.setupAllDone", { done: total, total })
+    : t("webCoachTools:you.setupProgress", { done: p.setup.done, total });
 }
 
-/** What each setup step says, and where the coach does it. */
-export const SETUP_STEP_COPY: Record<
-  SetupStepKey,
-  { title: string; hint: string; to: string; action: string }
-> = {
-  profile: {
-    title: "Add your name",
-    hint: "Clients see it on invites, messages and programmes.",
-    to: "/coach/you?edit=profile",
-    action: "Edit profile",
-  },
-  plan: {
-    title: "Choose a coach plan",
-    hint: "Your plan sets how many clients you can coach.",
-    to: COACH_PLANS_PATH,
-    action: "See plans",
-  },
-  inviteCode: {
-    title: "Make an invite code",
-    hint: "A code or link that brings a client to you.",
-    to: "/coach/clients/new",
-    action: "Make a code",
-  },
-  firstClient: {
-    title: "Add your first client",
-    hint: "They join when they accept your invite.",
-    to: "/coach/clients/new",
-    action: "Add a client",
-  },
-  programme: {
-    title: "Build a programme",
-    hint: "Put one in your library, ready to assign.",
-    to: "/coach/library/programmes/new",
-    action: "New programme",
-  },
-  notifications: {
-    title: "Set your notifications",
-    hint: "Pick what reaches you, and your quiet hours.",
-    to: "/coach/you/notifications",
-    action: "Notification settings",
-  },
+/** Where the coach does each setup step. */
+const SETUP_STEP_PATH: Record<SetupStepKey, string> = {
+  profile: "/coach/you?edit=profile",
+  plan: COACH_PLANS_PATH,
+  inviteCode: "/coach/clients/new",
+  firstClient: "/coach/clients/new",
+  programme: "/coach/library/programmes/new",
+  notifications: "/coach/you/notifications",
 };
+
+/** What each setup step says, and where the coach does it. */
+export function setupStepCopy(key: SetupStepKey): {
+  title: string;
+  hint: string;
+  to: string;
+  action: string;
+} {
+  return {
+    title: t(`webCoachTools:you.step.${key}.title`),
+    hint: t(`webCoachTools:you.step.${key}.hint`),
+    to: SETUP_STEP_PATH[key],
+    action: t(`webCoachTools:you.step.${key}.action`),
+  };
+}

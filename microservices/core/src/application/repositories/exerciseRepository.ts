@@ -28,7 +28,7 @@ import {
   sessionExercises,
   workoutSessions,
 } from "@persistence/db";
-import { getDb } from "@persistence/db/client";
+import { getDb, type Db } from "@persistence/db/client";
 import { DEFAULT_LANGUAGE, type Language } from "@persistence/i18n";
 import { LIVE_ASSIGNMENT_STATUSES } from "./programRepository";
 
@@ -310,6 +310,58 @@ const inLanguage = (language: TranslatedLanguage) =>
     eq(exerciseTranslations.language, language),
   );
 
+/**
+ * For a read that joins `exercises` and shows its name (PER-246): select
+ * `exerciseName(language)` and wrap the joined query in `withTranslations`.
+ * One extra join, so a list is still one query. An exercise with no
+ * translation, such as a custom one, keeps its own name. English adds nothing
+ * to the query.
+ */
+export const exerciseName = (language: Language): SQL<string> =>
+  language === "en"
+    ? // The plain column, as before. Typed as the other half so callers have one type.
+      (exercises.name as unknown as SQL<string>)
+    : TRANSLATED_NAME;
+
+export function withTranslations<
+  Q extends { leftJoin: (...args: never[]) => unknown },
+>(query: Q, language: Language): Q {
+  if (language === "en") return query;
+  const { leftJoin } = query as unknown as {
+    leftJoin: (table: typeof exerciseTranslations, on?: SQL) => Q;
+  };
+  return leftJoin.call(query, exerciseTranslations, inLanguage(language));
+}
+
+/**
+ * The translated names of the library exercises among `ids`, for an answer
+ * already worked out in English (swap suggestions) or saved as a copy
+ * (Together). Custom exercises and untranslated ones are left out, so the
+ * caller keeps the name it has. English makes no query.
+ */
+export async function translatedNames(
+  db: Pick<Db, "select">,
+  ids: readonly string[],
+  language: Language,
+): Promise<Map<string, string>> {
+  const unique = [...new Set(ids)];
+  if (language === "en" || unique.length === 0) return new Map();
+  const rows = await db
+    .select({ id: exercises.id, name: exerciseTranslations.name })
+    .from(exercises)
+    .innerJoin(exerciseTranslations, inLanguage(language))
+    .where(
+      and(
+        inArray(exercises.id, unique),
+        or(
+          isNull(exercises.createdBy),
+          eq(exercises.createdBy, SYSTEM_USER_ID),
+        ),
+      ),
+    );
+  return new Map(rows.map((row) => [row.id, row.name]));
+}
+
 export type CreateExerciseInput = Omit<
   NewExercise,
   "id" | "createdBy" | "createdAt" | "updatedAt"
@@ -318,6 +370,11 @@ export type UpdateExerciseInput = Partial<CreateExerciseInput>;
 
 export class ExerciseRepository {
   static readonly key = "ExerciseRepository";
+
+  /** See `translatedNames`. */
+  translatedNames(ids: readonly string[], language: Language) {
+    return translatedNames(getDb(), ids, language);
+  }
 
   /**
    * Single source of truth for "the trainers this client is connected to".
@@ -990,6 +1047,8 @@ export class ExerciseRepository {
       excludeExerciseIds?: string[];
       cap?: number;
       search?: string;
+      /** Also searched, beside English. The names returned stay English. */
+      language?: Language;
     },
   ): Promise<{ candidates: AdaptationCandidate[]; truncated: boolean }> {
     if (params.muscleIds.length === 0) {
@@ -1017,9 +1076,22 @@ export class ExerciseRepository {
         .trim()
         .split(/\s+/)
         .filter(Boolean) ?? [];
+    // Without a search there is nothing to translate, so no join.
+    const searchLanguage =
+      searchTokens.length > 0
+        ? (params.language ?? DEFAULT_LANGUAGE)
+        : DEFAULT_LANGUAGE;
     for (const token of searchTokens) {
       const escaped = token.replace(/[%_\\]/g, "\\$&");
-      conditions.push(ilike(exercises.name, `%${escaped}%`));
+      const pattern = `%${escaped}%`;
+      conditions.push(
+        searchLanguage === "en"
+          ? ilike(exercises.name, pattern)
+          : or(
+              ilike(exercises.name, pattern),
+              ilike(exerciseTranslations.name, pattern),
+            )!,
+      );
     }
 
     const exclude = Array.from(new Set(params.excludeExerciseIds ?? []));
@@ -1027,9 +1099,10 @@ export class ExerciseRepository {
       conditions.push(sql`${exercises.id} <> ALL(${uuidArray(exclude)})`);
     }
 
-    const rows = await db
-      .select(ADAPTATION_CANDIDATE_PROJECTION)
-      .from(exercises)
+    const rows = await withTranslations(
+      db.select(ADAPTATION_CANDIDATE_PROJECTION).from(exercises),
+      searchLanguage,
+    )
       .where(and(...conditions))
       .orderBy(sql`${exercises.name} ASC`)
       .limit(cap + 1);
@@ -1055,6 +1128,8 @@ export class ExerciseRepository {
       excludeExerciseIds?: string[];
       cap?: number;
       search?: string;
+      /** Also searched, beside English. The names returned stay English. */
+      language?: Language;
     },
   ): Promise<{ candidates: AdaptationCandidate[]; truncated: boolean }> {
     return this.listAdaptationCandidates(userId, {
@@ -1065,6 +1140,7 @@ export class ExerciseRepository {
       excludeExerciseIds: params.excludeExerciseIds,
       cap: params.cap,
       search: params.search,
+      language: params.language,
     });
   }
 

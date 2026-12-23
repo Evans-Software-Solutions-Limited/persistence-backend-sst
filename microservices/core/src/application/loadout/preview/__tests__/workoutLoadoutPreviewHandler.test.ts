@@ -107,6 +107,7 @@ const savedGymRepo = vi.hoisted(() => ({
 const exerciseRepo = vi.hoisted(() => ({
   listAdaptationCandidates: vi.fn(),
   listPreviouslyLoggedExerciseIds: vi.fn(async () => [] as string[]),
+  translatedNames: vi.fn(async () => new Map<string, string>()),
   findEquipmentTypeIdsByName: vi.fn(async () => ["loadable-1"]),
   getMuscleGroups: vi.fn(async () => [
     { id: CHEST, name: "chest", displayName: "Chest" },

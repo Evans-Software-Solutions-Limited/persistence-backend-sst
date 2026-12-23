@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { useForm, useWatch } from "react-hook-form";
 import { applyServerErrors } from "@/lib/form";
 import { plainNumber } from "@/lib/locale";
+import { useT } from "@/lib/useT";
 import { useRewriteNumbers } from "@/lib/useRewriteNumbers";
 import { isCoachApiError } from "../../api/coachApi";
 import { Notice } from "../../ui/parts";
@@ -9,8 +10,8 @@ import { habitTarget } from "../sections/lib";
 import { SectionLine, type SectionState } from "../sections/parts";
 import { stateLine } from "../sections/stateLine";
 import {
-  HABIT_SERVER_FIELDS,
   habitResolver,
+  habitServerFields,
   type HabitFormValues,
 } from "./forms";
 import { habitPlan, habitStats, habitsToAdd, type HabitChoice } from "./lib";
@@ -42,10 +43,11 @@ export function HabitsTabView({
   /** Throws when the API refuses; resolves when saved. */
   onSaveHabit: (values: HabitFormValues) => Promise<void>;
 }) {
+  const t = useT();
   const line = stateLine(state, {
     what: "habits",
     clientFirst,
-    off: `Habits are switched off for ${clientFirst}.`,
+    off: t("webCoach:overview.habitsOff", { name: clientFirst }),
     settingsHref,
   });
   const habits = state.kind === "ready" ? state.data.habits : [];
@@ -58,11 +60,11 @@ export function HabitsTabView({
       <section aria-labelledby="habits-head">
         <div className="ctab-head">
           <h2 id="habits-head" className="eb">
-            Last 4 weeks
+            {t("webCoach:habits.last4Weeks")}
           </h2>
           {state.kind === "ready" && choices.length > 0 && !adding && (
             <button type="button" className="lk ctab-lk" onClick={onAdd}>
-              + Add habit
+              {t("webCoach:habits.addLink")}
             </button>
           )}
         </div>
@@ -75,7 +77,9 @@ export function HabitsTabView({
         )}
         {line ??
           (habits.length === 0 ? (
-            <SectionLine>{clientFirst} has no habits set.</SectionLine>
+            <SectionLine>
+              {t("webCoach:overview.noHabits", { name: clientFirst })}
+            </SectionLine>
           ) : (
             habits.map((h) => {
               const target = habitTarget(h);
@@ -86,7 +90,11 @@ export function HabitsTabView({
                   <span
                     className="habit-days"
                     role="img"
-                    aria-label={`${name}: done ${h.daysDone} of the last ${h.days.length} days`}
+                    aria-label={t("webCoach:habits.doneOfLast", {
+                      name,
+                      done: h.daysDone,
+                      count: h.days.length,
+                    })}
                   >
                     {h.days.map((done, i) => (
                       <i key={i} data-done={done || undefined} />
@@ -104,7 +112,7 @@ export function HabitsTabView({
         <section aria-labelledby="habits-week-head">
           <div className="ctab-head">
             <h2 id="habits-week-head" className="eb">
-              This week
+              {t("webCoach:habits.thisWeek")}
             </h2>
           </div>
           <div className="strip habits-strip">
@@ -113,25 +121,28 @@ export function HabitsTabView({
                 {stats.thisWeek.done}
                 <i>/{stats.thisWeek.of}</i>
               </b>
-              <span>Done</span>
+              <span>{t("webCoach:say.done")}</span>
             </div>
             <div>
               <b className="mono">
                 {stats.avgPct}
                 <i>%</i>
               </b>
-              <span>4-wk avg</span>
+              <span>{t("webCoach:habits.average")}</span>
             </div>
             <div>
               <b className="mono" style={{ color: "#fcd34d" }}>
                 {stats.bestStreak}
-                <i>d</i>
+                <i>{t("webCoach:habits.daysUnit")}</i>
               </b>
-              <span>Best streak</span>
+              <span>{t("webCoach:habits.bestStreak")}</span>
             </div>
           </div>
-          <PlanList title="Set by you" habits={mine} />
-          <PlanList title={`Set by ${clientFirst}`} habits={theirs} />
+          <PlanList title={t("webCoach:habits.setByYou")} habits={mine} />
+          <PlanList
+            title={t("webCoach:habits.setBy", { name: clientFirst })}
+            habits={theirs}
+          />
         </section>
       )}
     </div>
@@ -168,6 +179,7 @@ function AddHabitForm({
   onCancel: () => void;
   onSave: (values: HabitFormValues) => Promise<void>;
 }) {
+  const t = useT();
   const [error, setError] = useState<string | null>(null);
   // The view renders this form only while there is a habit left to add.
   const first = choices[0]!;
@@ -199,20 +211,20 @@ function AddHabitForm({
     try {
       await onSave(values);
     } catch (e) {
-      if (applyServerErrors(e, form.setError, HABIT_SERVER_FIELDS)) return;
+      if (applyServerErrors(e, form.setError, habitServerFields())) return;
       if (isCoachApiError(e) && e.status === 422) {
         form.setError("target", {
           type: "server",
-          message: "Check the target.",
+          message: t("webCoach:habits.checkTarget"),
         });
         return;
       }
       setError(
         isCoachApiError(e) && e.code === "not_your_habit"
-          ? "Another coach set this habit, so only they can change it."
+          ? t("webCoach:habits.notYours")
           : isCoachApiError(e) && e.offline
-            ? "You're offline. Try again when you're back online."
-            : "We couldn't add that habit. Try again.",
+            ? t("webCoach:say.offlineRetry")
+            : t("webCoach:habits.addFailed"),
       );
     }
   });
@@ -221,14 +233,14 @@ function AddHabitForm({
     <form
       noValidate
       className="habit-add"
-      aria-label="Add habit"
+      aria-label={t("webCoach:habits.add")}
       onSubmit={(e) => void submit(e)}
     >
       {error && <Notice tone="error">{error}</Notice>}
       <div className="habit-add-row">
         <div>
           <label className="fl" htmlFor="habit-category">
-            Habit
+            {t("webCoach:habits.habit")}
           </label>
           <select
             id="habit-category"
@@ -242,14 +254,14 @@ function AddHabitForm({
           >
             {choices.map((c) => (
               <option key={c.category} value={c.category}>
-                {c.label}
+                {t(c.labelKey)}
               </option>
             ))}
           </select>
         </div>
         <div>
           <label className="fl" htmlFor="habit-target">
-            Target ({choice.unit})
+            {t("webCoach:habits.targetUnit", { unit: t(choice.unitKey) })}
           </label>
           <input
             id="habit-target"
@@ -269,10 +281,12 @@ function AddHabitForm({
       </div>
       <div className="habit-add-actions">
         <button type="button" className="btn xs ghost" onClick={onCancel}>
-          Cancel
+          {t("common:cancel")}
         </button>
         <button type="submit" className="btn xs v" disabled={isSubmitting}>
-          {isSubmitting ? "Adding…" : "Add habit"}
+          {isSubmitting
+            ? t("webCoach:habits.adding")
+            : t("webCoach:habits.add")}
         </button>
       </div>
     </form>

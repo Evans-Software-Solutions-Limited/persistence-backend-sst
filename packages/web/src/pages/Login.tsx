@@ -1,3 +1,4 @@
+import { useT } from "@/lib/useT";
 import type { CSSProperties } from "react";
 import { Link } from "react-router";
 import { appStoreLive, playStoreLive } from "@/marketing/config";
@@ -18,9 +19,12 @@ const wrap: CSSProperties = {
 };
 
 const Login = () => {
+  const t = useT();
   return (
     <main style={wrap}>
-      <h1 style={{ fontSize: "1.75rem", fontWeight: 700 }}>Sign in</h1>
+      <h1 style={{ fontSize: "1.75rem", fontWeight: 700 }}>
+        {t("marketing:login.title")}
+      </h1>
       {/*
        * Second sentence is config-driven for the same reason as Home and
        * /support: this read "sign in from the app once it's live" for five days
@@ -30,13 +34,13 @@ const Login = () => {
        * should not be told the app hasn't shipped.
        */}
       <p style={{ color: "var(--muted-foreground)", maxWidth: "28rem" }}>
-        Account sign-in isn't available on the web.{" "}
+        {t("marketing:login.notOnWeb")}{" "}
         {appStoreLive() || playStoreLive()
-          ? "Persistence is a mobile app for iPhone and Android — sign in from the app."
-          : "Persistence is a mobile app — sign in from the app once it's live."}
+          ? t("marketing:login.live")
+          : t("marketing:login.soon")}
       </p>
       <Link to="/" style={{ color: "var(--primary)", fontWeight: 600 }}>
-        ← Back to home
+        {t("marketing:login.home")}
       </Link>
     </main>
   );

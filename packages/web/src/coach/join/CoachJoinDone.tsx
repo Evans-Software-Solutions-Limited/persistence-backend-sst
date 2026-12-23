@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router";
+import { useT } from "@/lib/useT";
 import { SUPPORT_MAILTO } from "@/marketing/config";
 import "../coach.css";
 import { isCoachApiError } from "../api/coachApi";
@@ -25,6 +26,7 @@ export type JoinDoneState =
   | "missing";
 
 export function JoinDoneView({ state }: { state: JoinDoneState }) {
+  const t = useT();
   return (
     <div className="persistence-coach">
       <main
@@ -38,48 +40,40 @@ export function JoinDoneView({ state }: { state: JoinDoneState }) {
       >
         <AuthBrand />
         {state === "waiting" && (
-          <Loading label="Payment received. Setting up your coach workspace…" />
+          <Loading label={t("webCoachTools:join.settingUp")} />
         )}
         {state === "slow" && (
           <Notice tone="info">
-            Your payment went through. Setting up your workspace is taking
-            longer than usual; this page will open it as soon as it's ready. If
-            it hasn't opened in a few minutes,{" "}
+            {t("webCoachTools:join.slow")}{" "}
             <a className="lk" href={SUPPORT_MAILTO}>
-              contact support
+              {t("webCoachTools:join.contactSupport")}
             </a>
             .
           </Notice>
         )}
         {state === "expired" && (
           <>
-            <Notice tone="error">
-              This payment page expired before it was paid. You haven't been
-              charged.
-            </Notice>
+            <Notice tone="error">{t("webCoachTools:join.expired")}</Notice>
             <Link className="lk" to="/coach/join">
-              Choose a plan again
+              {t("webCoachTools:join.chooseAgain")}
             </Link>
           </>
         )}
         {state === "signedOut" && (
           <>
             <Notice tone="info">
-              Sign in to finish setting up your coach workspace.
+              {t("webCoachTools:join.signInToFinish")}
             </Notice>
             <Link className="lk" to="/coach/login">
-              Sign in
+              {t("webCoachTools:join.signIn")}
             </Link>
           </>
         )}
         {(state === "notFound" || state === "missing") && (
           <>
-            <Notice tone="error">
-              We couldn't find this payment. If you paid, sign in and your
-              workspace will open once it's ready.
-            </Notice>
+            <Notice tone="error">{t("webCoachTools:join.notFound")}</Notice>
             <Link className="lk" to="/coach/login">
-              Sign in
+              {t("webCoachTools:join.signIn")}
             </Link>
           </>
         )}

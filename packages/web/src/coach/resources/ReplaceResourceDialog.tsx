@@ -1,14 +1,16 @@
+import { t } from "@persistence/i18n";
 import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { applyServerErrors } from "@/lib/form";
+import { useT } from "@/lib/useT";
 import { newIdempotencyKey } from "../api/coachApi";
 import type { CoachResource } from "../api/types";
 import {
-  LINK_SERVER_FIELDS,
+  linkServerFields,
   RESOURCE_FILE_ACCEPT,
   RESOURCE_TITLE_MAX,
   RESOURCE_URL_MAX,
-  UPLOAD_SERVER_FIELDS,
+  uploadServerFields,
   linkResolver,
   resourceError,
   uploadResolver,
@@ -54,7 +56,7 @@ export function ReplaceResourceDialog({
 function bannerFor(e: unknown, fallback: string): string {
   const code = (e as { code?: unknown } | null)?.code;
   if (code === "revision_conflict") {
-    return "This resource was changed somewhere else. We loaded the latest version: try again to replace it.";
+    return t("webCoachTools:resources.conflict");
   }
   return resourceError(e, null, fallback);
 }
@@ -70,6 +72,7 @@ function ReplaceFile({
   onSave: (values: UploadFormValues, uploadKey: string) => Promise<void>;
   onClose: () => void;
 }) {
+  const t = useT();
   const [error, setError] = useState<string | null>(null);
   // One upload key per chosen file, kept across retries; a new file gets a
   // new one (as UploadDialog does, #580).
@@ -84,30 +87,34 @@ function ReplaceFile({
     try {
       await onSave(values, uploadKey);
     } catch (e) {
-      if (applyServerErrors(e, form.setError, UPLOAD_SERVER_FIELDS)) return;
-      setError(bannerFor(e, "We couldn't replace that file."));
+      if (applyServerErrors(e, form.setError, uploadServerFields())) return;
+      setError(bannerFor(e, t("webCoachTools:resources.replaceFileFailed")));
     }
   });
   return (
-    <Dialog title={`Replace ${resource.title}`} onClose={onClose}>
+    <Dialog
+      title={t("webCoachTools:resources.replaceTitle", {
+        title: resource.title,
+      })}
+      onClose={onClose}
+    >
       <form
         noValidate
         onSubmit={(e) => void submit(e)}
         style={{ display: "grid", gap: 14, marginTop: 12 }}
       >
         <p className="sub" style={{ margin: 0 }}>
-          Everyone it's shared with gets the new file.
+          {t("webCoachTools:resources.replaceFileHint")}
         </p>
         {offline && (
           <Notice tone="info">
-            Uploading needs a connection. You can replace it once you're back
-            online.
+            {t("webCoachTools:resources.replaceOffline")}
           </Notice>
         )}
         {error && <Notice tone="error">{error}</Notice>}
         <div>
           <label className="fl" htmlFor="replace-file">
-            New file
+            {t("webCoachTools:resources.newFile")}
           </label>
           <input
             id="replace-file"
@@ -123,14 +130,14 @@ function ReplaceFile({
               });
             }}
           />
-          <span className="hint">PDF, JPEG or PNG, up to 25 MB.</span>
+          <span className="hint">{t("webCoachTools:resources.fileRules")}</span>
           {errors.file?.message && (
             <span className="err">{errors.file.message}</span>
           )}
         </div>
         <div>
           <label className="fl" htmlFor="replace-file-title">
-            Name
+            {t("webCoachTools:resources.name")}
           </label>
           <input
             id="replace-file-title"
@@ -145,14 +152,16 @@ function ReplaceFile({
         </div>
         <div style={{ display: "flex", gap: 8, justifyContent: "flex-end" }}>
           <button type="button" className="btn sm ghost" onClick={onClose}>
-            Cancel
+            {t("common:cancel")}
           </button>
           <button
             type="submit"
             className="btn v sm"
             disabled={isSubmitting || offline}
           >
-            {isSubmitting ? "Replacing…" : "Replace file"}
+            {isSubmitting
+              ? t("webCoachTools:resources.replacing")
+              : t("webCoachTools:resources.replaceFile")}
           </button>
         </div>
       </form>
@@ -169,6 +178,7 @@ function ReplaceLink({
   onSave: (values: LinkFormValues) => Promise<void>;
   onClose: () => void;
 }) {
+  const t = useT();
   const [error, setError] = useState<string | null>(null);
   const form = useForm<LinkFormValues>({
     resolver: linkResolver,
@@ -180,24 +190,29 @@ function ReplaceLink({
     try {
       await onSave(values);
     } catch (e) {
-      if (applyServerErrors(e, form.setError, LINK_SERVER_FIELDS)) return;
-      setError(bannerFor(e, "We couldn't change that link."));
+      if (applyServerErrors(e, form.setError, linkServerFields())) return;
+      setError(bannerFor(e, t("webCoachTools:resources.replaceLinkFailed")));
     }
   });
   return (
-    <Dialog title={`Replace ${resource.title}`} onClose={onClose}>
+    <Dialog
+      title={t("webCoachTools:resources.replaceTitle", {
+        title: resource.title,
+      })}
+      onClose={onClose}
+    >
       <form
         noValidate
         onSubmit={(e) => void submit(e)}
         style={{ display: "grid", gap: 14, marginTop: 12 }}
       >
         <p className="sub" style={{ margin: 0 }}>
-          Everyone it's shared with gets the new link.
+          {t("webCoachTools:resources.replaceLinkHint")}
         </p>
         {error && <Notice tone="error">{error}</Notice>}
         <div>
           <label className="fl" htmlFor="replace-link-url">
-            Link
+            {t("webCoachTools:resources.link")}
           </label>
           <input
             id="replace-link-url"
@@ -214,7 +229,7 @@ function ReplaceLink({
         </div>
         <div>
           <label className="fl" htmlFor="replace-link-title">
-            Name
+            {t("webCoachTools:resources.name")}
           </label>
           <input
             id="replace-link-title"
@@ -229,10 +244,12 @@ function ReplaceLink({
         </div>
         <div style={{ display: "flex", gap: 8, justifyContent: "flex-end" }}>
           <button type="button" className="btn sm ghost" onClick={onClose}>
-            Cancel
+            {t("common:cancel")}
           </button>
           <button type="submit" className="btn v sm" disabled={isSubmitting}>
-            {isSubmitting ? "Saving…" : "Replace link"}
+            {isSubmitting
+              ? t("webCoachTools:say.saving")
+              : t("webCoachTools:resources.replaceLink")}
           </button>
         </div>
       </form>

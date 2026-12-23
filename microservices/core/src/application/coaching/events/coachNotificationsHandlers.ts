@@ -4,6 +4,7 @@ import {
   getUser,
   requireAuth,
 } from "@persistence/api-utils/auth/supabaseAuth";
+import { exerciseLanguage, langQuery } from "../../exercises/shared/langQuery";
 import { resolveCoachScope } from "../../relationships/resolveCoachScope";
 import { isActiveTrainer } from "../clientProfileRepository";
 import { listAsOf } from "../forms/formRepository";
@@ -92,11 +93,13 @@ export const coachNotificationsRoutes = trainerOnly()
         since,
         cursor,
         limit,
+        language: exerciseLanguage(q.lang),
       });
       return { ...page, asOf };
     },
     {
       query: t.Object({
+        lang: langQuery,
         kind: t.Optional(t.String({ maxLength: 400 })),
         clientId: t.Optional(uuid),
         since: t.Optional(t.String({ maxLength: 40 })),
