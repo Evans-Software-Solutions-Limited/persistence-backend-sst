@@ -32,11 +32,12 @@ let mockOnline = true;
 let mockIds = 0;
 const mockPush = jest.fn();
 const mockOnePhone = fakeApi();
+let mockName: string | null = "Bradley Evans";
 const mockAdapters = {
   api: { onePhone: mockOnePhone },
   storage: {
     getCachedProfilePage: () => ({
-      payload: { profile: { fullName: "Bradley Evans", avatarUrl: null } },
+      payload: { profile: { fullName: mockName, avatarUrl: null } },
     }),
   },
 };
@@ -96,6 +97,7 @@ const planOf = (exerciseId: string) =>
 beforeEach(async () => {
   jest.clearAllMocks();
   mockOnline = true;
+  mockName = "Bradley Evans";
   store.getState().reset();
   await store.getState().load(ME);
   await store
@@ -129,6 +131,14 @@ it("opens on my own workout, with everyone on the strip", async () => {
   fireEvent.press(r.getByText("Partners"));
   expect(mockPush).toHaveBeenCalledWith("/(app)/together/one-phone");
   expect(rawTextOutsideText(r)).toEqual([]);
+});
+
+it("draws a person icon for me when this phone has no name for me (PER-256)", async () => {
+  mockName = null;
+  const r = await mount();
+  expect(r.getByTestId("together-avatar-icon")).toBeTruthy();
+  expect(r.queryByText("Y")).toBeNull();
+  expect(r.getByText("JH")).toBeTruthy();
 });
 
 it("logs a partner's sets on this phone as they're typed, for that partner only", async () => {

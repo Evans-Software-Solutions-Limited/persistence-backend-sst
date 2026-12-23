@@ -67,6 +67,8 @@ export type WorkoutRatingPresenterProps = {
     id: string;
     name: string;
     own: boolean;
+    /** The name behind the avatar, where `name` says "You". */
+    avatarName?: string;
     tone?: TogetherAvatarTone;
     avatarUrl?: string | null;
   }[];
@@ -175,7 +177,7 @@ export function WorkoutRatingPresenter(props: WorkoutRatingPresenterProps) {
                 }}
               >
                 <TogetherAthleteAvatar
-                  name={member.name}
+                  name={member.avatarName ?? member.name}
                   selected={member.own}
                   tone={member.tone}
                   avatarUrl={member.avatarUrl}

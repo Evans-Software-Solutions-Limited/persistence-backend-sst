@@ -219,7 +219,8 @@ function OnePhoneRating({
         group={[
           {
             id: userId,
-            name: own.name,
+            name: own.name || "You",
+            avatarName: own.name,
             own: true,
             tone: "primary",
             avatarUrl: own.avatarUrl,

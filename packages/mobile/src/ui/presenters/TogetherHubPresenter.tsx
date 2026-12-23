@@ -21,6 +21,7 @@ import { TogetherAthleteAvatar } from "./TogetherAthleteAvatar";
 export interface TogetherHubPartner {
   userId: string;
   name: string;
+  avatarUrl?: string | null;
   /** "July" — shown as "Partners since July". */
   since?: string;
   /** Set while the partner hosts an Online session. */
@@ -138,6 +139,7 @@ export function TogetherHubPresenter(p: {
                   leading={
                     <TogetherAthleteAvatar
                       name={partner.name}
+                      avatarUrl={partner.avatarUrl}
                       size={36}
                       tone={partner.live ? "info" : "neutral"}
                     />

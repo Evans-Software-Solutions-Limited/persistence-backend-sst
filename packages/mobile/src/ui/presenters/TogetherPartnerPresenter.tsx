@@ -150,6 +150,8 @@ export function TogetherPartnerPresenter(p: {
   accountId: string;
   exerciseNames: Readonly<Record<string, string>>;
   tone: TogetherAvatarTone;
+  /** The partner’s photo, when the session carries one (Online). */
+  avatarUrl?: string | null;
   /** From the partner's delegation grant (`togetherPartnerAccess`). */
   editable: boolean;
   /** This partner's fill-in state, owned by the container (`useTogetherPartnerOutbox`). */
@@ -191,7 +193,12 @@ export function TogetherPartnerPresenter(p: {
         backgroundColor="$infoDim"
         testID="together-partner-bar"
       >
-        <TogetherAthleteAvatar name={owner} size={22} tone={p.tone} />
+        <TogetherAthleteAvatar
+          name={owner}
+          avatarUrl={p.avatarUrl}
+          size={22}
+          tone={p.tone}
+        />
         <Text
           flex={1}
           color="$text2"

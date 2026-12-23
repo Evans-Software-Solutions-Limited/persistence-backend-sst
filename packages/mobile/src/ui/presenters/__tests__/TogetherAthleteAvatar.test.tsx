@@ -1,6 +1,9 @@
 import React from "react";
 import { fireEvent } from "@testing-library/react-native";
-import { renderWithTheme } from "../../../../__tests__/test-utils";
+import {
+  rawTextOutsideText,
+  renderWithTheme,
+} from "../../../../__tests__/test-utils";
 import {
   TogetherAthleteAvatar,
   togetherInitials,
@@ -68,4 +71,31 @@ it("shows a photo when there is one, and initials when not (PER-254)", () => {
   expect(r.queryByText("KO")).toBeNull();
   r.rerender(<TogetherAthleteAvatar name="Kemi Obi" avatarUrl={null} />);
   expect(r.getByText("KO")).toBeTruthy();
+});
+
+it("falls back to initials when the photo can't load, and tries a new photo (PER-256)", () => {
+  const r = renderWithTheme(
+    <TogetherAthleteAvatar name="Kemi Obi" avatarUrl="https://x.test/a.jpg" />,
+  );
+  fireEvent(r.getByTestId("image"), "error", { error: "offline" });
+  expect(r.queryByTestId("image")).toBeNull();
+  expect(r.getByText("KO")).toBeTruthy();
+  r.rerender(
+    <TogetherAthleteAvatar name="Kemi Obi" avatarUrl="https://x.test/b.jpg" />,
+  );
+  expect(r.getByTestId("image").props.source).toEqual({
+    uri: "https://x.test/b.jpg",
+  });
+});
+
+it("draws a person icon with no name, and after a broken photo with no name", () => {
+  const r = renderWithTheme(<TogetherAthleteAvatar name="  " />);
+  expect(r.getByTestId("together-avatar-icon")).toBeTruthy();
+  r.rerender(
+    <TogetherAthleteAvatar name="" avatarUrl="https://x.test/a.jpg" />,
+  );
+  expect(r.queryByTestId("together-avatar-icon")).toBeNull();
+  fireEvent(r.getByTestId("image"), "error");
+  expect(r.getByTestId("together-avatar-icon")).toBeTruthy();
+  expect(rawTextOutsideText(r)).toEqual([]);
 });

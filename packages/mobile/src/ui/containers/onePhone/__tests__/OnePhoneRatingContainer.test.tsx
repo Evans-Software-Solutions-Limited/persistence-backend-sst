@@ -151,12 +151,21 @@ it("takes my rating, then hands the phone to each partner, then saves everything
     params: {
       rating: "7",
       together: JSON.stringify({
-        self: "You",
+        self: "",
         names: ["Jo Hart", "Sam Patel"],
         connection: "One phone",
       }),
     },
   });
+});
+
+it("draws a person icon for me when this phone has no name for me, never a Y for You (PER-256)", async () => {
+  await logged([jo]);
+  const r = await mount();
+  expect(r.getByText("You")).toBeTruthy();
+  expect(r.getByTestId("together-avatar-icon")).toBeTruthy();
+  expect(r.queryByText("Y")).toBeNull();
+  expect(r.getByText("JH")).toBeTruthy();
 });
 
 it("sends no rating for a partner who skips, from either step", async () => {

@@ -21,6 +21,8 @@ export interface TogetherLobbyPresenterProps {
   workoutName: string;
   accountId?: string;
   athleteNames?: Readonly<Record<string, string>>;
+  /** Your own seat's name ("" when unknown) and photo, for its avatar. */
+  own?: { name: string; avatarUrl: string | null };
   audience: TogetherLobbyAudience;
   trainingPartners?: { selected: boolean; onSelect(): void };
   workoutStatus?: TogetherWorkoutStatus | null;
@@ -484,7 +486,10 @@ export function TogetherLobbyPresenter(p: TogetherLobbyPresenterProps) {
                   paddingVertical={6}
                 >
                   <TogetherAthleteAvatar
-                    name={name}
+                    name={m.userId === p.accountId ? (p.own?.name ?? "") : name}
+                    avatarUrl={
+                      m.userId === p.accountId ? p.own?.avatarUrl : undefined
+                    }
                     size={34}
                     selected={m.userId === p.accountId}
                   />
