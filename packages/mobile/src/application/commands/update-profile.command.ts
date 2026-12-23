@@ -45,6 +45,7 @@ export type UpdateProfileInput = Partial<
     | "isProfilePublic"
     | "showTemplateWorkouts"
     | "language"
+    | "nutritionMarket"
   >
 >;
 
@@ -133,6 +134,9 @@ export function updateProfileCommand(
           ? { showTemplateWorkouts: input.showTemplateWorkouts }
           : {}),
         ...(input.language !== undefined ? { language: input.language } : {}),
+        ...(input.nutritionMarket !== undefined
+          ? { nutritionMarket: input.nutritionMarket }
+          : {}),
       },
     };
     deps.storage.cacheProfilePage(deps.userId, merged);

@@ -430,6 +430,23 @@ describe("ProfileRepository.getProfilePageData", () => {
     expect(result?.profile.language).toBe(sent);
   });
 
+  it.each([
+    ["de-DE", "de-DE"],
+    ["en-GB", "en-GB"],
+    [null, null],
+    ["fr-FR", null],
+  ])("returns the food market %s as %s (PER-246)", async (stored, sent) => {
+    (getDb as any).mockReturnValue(
+      makeAggregateDb({
+        profile: [makeProfileRow({ nutritionMarket: stored })],
+        workoutsCount: [{ total: 0 }],
+      }),
+    );
+    const { ProfileRepository } = await import("../profileRepository");
+    const result = await new ProfileRepository().getProfilePageData("user-1");
+    expect(result?.profile.nutritionMarket).toBe(sent);
+  });
+
   it("surfaces deletedAt/purgeAfter as null for an active (never soft-deleted) account", async () => {
     const mockDb = makeAggregateDb({
       profile: [makeProfileRow()],

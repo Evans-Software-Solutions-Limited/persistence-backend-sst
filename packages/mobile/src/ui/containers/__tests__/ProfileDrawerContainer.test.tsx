@@ -107,6 +107,10 @@ jest.mock("@/ui/hooks/useHealthData", () => ({
   useHealthData: () => mockHealth,
 }));
 
+jest.mock("@/ui/hooks/useSavedFoodMarket", () => ({
+  useSavedFoodMarket: () => "de-DE",
+}));
+
 let mockAchievementsData: unknown[] | null = null;
 const mockRefreshAchievements = jest.fn();
 const mockUseGetAchievements = jest.fn();
@@ -514,6 +518,23 @@ describe("ProfileDrawerContainer", () => {
     });
     expect(mockSignOut).toHaveBeenCalledTimes(1);
     // Drawer stays open on failure (closeDrawer only runs on success).
+  });
+
+  it("offers Food market only when there is one to choose (PER-246)", () => {
+    try {
+      mockExtra.appVariant = "production";
+      renderWithTheme(<ProfileDrawerContainer />);
+      expect(lastProps?.onOpenFoodMarket).toBeUndefined();
+
+      mockExtra.appVariant = "staging";
+      renderWithTheme(<ProfileDrawerContainer />);
+      expect(lastProps?.foodMarket).toBe("de-DE");
+      act(() => (lastProps?.onOpenFoodMarket as () => void)());
+      expect(mockPush).toHaveBeenCalledWith("/(app)/profile/food-market");
+      expect(useDrawer.getState().open).toBe(false);
+    } finally {
+      delete mockExtra.appVariant;
+    }
   });
 
   it("offers Language only when there is one to choose (PER-246)", () => {

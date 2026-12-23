@@ -1,0 +1,124 @@
+import { germanFoodsOffered } from "@persistence/i18n";
+import Constants from "expo-constants";
+import { getLocales } from "expo-localization";
+
+import { updateProfileCommand } from "@/application/commands/update-profile.command";
+import { getProfilePageQuery } from "@/application/queries/profile-page.query";
+import {
+  SUPPORTED_LOCALES,
+  type SupportedLocale,
+  isSupportedLocale,
+} from "@/domain/models/mealprint";
+import type { ApiPort } from "@/domain/ports/api.port";
+import type { StoragePort } from "@/domain/ports/storage.port";
+import { isAutoResolvableSyncEntry } from "@/domain/ports/sync.types";
+
+/**
+ * The food market (PER-246): whose foods search and Mealprint use. The account
+ * holds it, and the server reads it. Not the app's language.
+ */
+
+/** What the server uses for an account that has none. */
+export const DEFAULT_MARKET: SupportedLocale = "en-GB";
+
+/** Only the UK in production until the German foods are loaded there. */
+export function marketsOffered(): readonly SupportedLocale[] {
+  const variant = Constants.expoConfig?.extra?.appVariant;
+  return germanFoodsOffered(variant !== "staging" && variant !== "development")
+    ? SUPPORTED_LOCALES
+    : [DEFAULT_MARKET];
+}
+
+/** The account's market as this phone knows it, unsent choices included. */
+export function savedMarket(
+  storage: StoragePort,
+  userId: string,
+): SupportedLocale | null | undefined {
+  return getProfilePageQuery(storage, userId).payload?.profile.nutritionMarket;
+}
+
+/** The newest market change still waiting to be sent, or null. */
+export function waitingMarketChange(
+  storage: StoragePort,
+  userId: string,
+): number | null {
+  const waiting = storage
+    .getQueuedEntriesForEntity("profile", userId)
+    .filter(isAutoResolvableSyncEntry)
+    .filter((entry) => {
+      try {
+        return isSupportedLocale(JSON.parse(entry.payload)?.nutritionMarket);
+      } catch {
+        return false;
+      }
+    });
+  return waiting.at(-1)?.id ?? null;
+}
+
+let settingDefault: Promise<void> = Promise.resolve();
+/** Resolves when no default is on its way, so a choice is always sent last. */
+export const defaultMarketSettled = (): Promise<void> => settingDefault;
+
+/**
+ * Gives an account with no market the phone's: Germany for a phone set to
+ * Germany (Brad, 21 Dec 2026). Any other phone saves nothing.
+ *
+ * It must never replace a market someone picked. So the server is asked first,
+ * not this phone's copy, and the default is never queued: sent hours later, it
+ * could undo a choice made on another phone. A failure is tried again next time.
+ */
+export function saveDefaultMarket(deps: {
+  api: ApiPort;
+  storage: StoragePort;
+  userId: string;
+  /** False once this account is no longer the one signed in. */
+  isCurrent: () => boolean;
+}): Promise<void> {
+  const market: SupportedLocale = "de-DE";
+  if (
+    getLocales()[0]?.regionCode !== "DE" ||
+    !marketsOffered().includes(market)
+  )
+    return Promise.resolve();
+  const { api, storage, userId, isCurrent } = deps;
+  const pickedHere = () =>
+    waitingMarketChange(storage, userId) !== null ||
+    savedMarket(storage, userId) != null;
+  const save = async () => {
+    if (!isCurrent() || pickedHere()) return;
+    const account = await api.getProfile();
+    if (
+      !account.ok ||
+      account.value.id !== userId ||
+      account.value.nutritionMarket !== null ||
+      !isCurrent() ||
+      pickedHere()
+    )
+      return;
+    const saved = await api.updateProfile({ nutritionMarket: market });
+    // Picked while that was on its way: any drain may have sent the pick first,
+    // and even a failed default may have arrived. Send the pick again, last.
+    const picked = savedMarket(storage, userId);
+    if (picked) return chooseMarket(storage, userId, picked);
+    if (!saved.ok || !isCurrent()) return;
+    const page = storage.getCachedProfilePage(userId)?.payload;
+    if (page)
+      storage.cacheProfilePage(userId, {
+        ...page,
+        profile: { ...page.profile, nutritionMarket: market },
+      });
+  };
+  settingDefault = settingDefault.then(save).catch((err: unknown) => {
+    console.warn("[foodMarket] default not saved", err);
+  });
+  return settingDefault;
+}
+
+/** Saves a choice on the phone and queues it for the account. */
+export function chooseMarket(
+  storage: StoragePort,
+  userId: string,
+  market: SupportedLocale,
+): void {
+  updateProfileCommand({ storage, userId }, { nutritionMarket: market });
+}
