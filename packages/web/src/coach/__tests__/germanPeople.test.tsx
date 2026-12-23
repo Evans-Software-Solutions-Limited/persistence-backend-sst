@@ -3,6 +3,7 @@ import { loadLanguage, setCurrentLanguage } from "@persistence/i18n";
 import { MemoryRouter } from "react-router";
 import { afterEach, beforeAll, describe, expect, it } from "vitest";
 import { checkoutRefusalMessage } from "../api/coachCheckout";
+import { ClientWeekPanel } from "../chat/ClientWeekPanel";
 import { composerResolver } from "../chat/chatForm";
 import { listTime, previewOf } from "../chat/chatModel";
 import { priceLabel } from "../join/joinLib";
@@ -36,6 +37,17 @@ describe("people screens in German", () => {
     expect(screen.getByText("0 von 1 Schritt erledigt.")).toBeTruthy();
     expect(screen.getByText("Namen hinzufügen")).toBeTruthy();
     expect(screen.getByText("Profil bearbeiten")).toBeTruthy();
+  });
+
+  it("names the week panel beside an open chat", () => {
+    render(<ClientWeekPanel name="Priya Nair" rows={[]} />);
+    expect(
+      screen.getByRole("region", { name: "Priya this week" }),
+    ).toBeTruthy();
+    act(() => setCurrentLanguage("de"));
+    expect(
+      screen.getByRole("region", { name: "Priya diese Woche" }),
+    ).toBeTruthy();
   });
 
   it("writes dates, numbers and prices the German way", () => {

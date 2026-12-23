@@ -974,7 +974,8 @@
     "sendResource": "Send a resource",
     "photoFile": "Photo file",
     "attach": "Attach",
-    "attachOther": "Workout, plan or form"
+    "attachOther": "Workout, plan or form",
+    "thisWeek": "{{name}} this week"
   },
   "join": {
     "band": {

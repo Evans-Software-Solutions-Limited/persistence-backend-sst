@@ -974,7 +974,8 @@
     "sendResource": "Material senden",
     "photoFile": "Fotodatei",
     "attach": "Anhängen",
-    "attachOther": "Workout, Plan oder Formular"
+    "attachOther": "Workout, Plan oder Formular",
+    "thisWeek": "{{name}} diese Woche"
   },
   "join": {
     "band": {
