@@ -2,6 +2,7 @@ import { Type } from "@sinclair/typebox";
 import { schemaResolver } from "@/lib/form";
 import type { FoodResult, Macros } from "../api/types";
 import { PORTION_MAX } from "./mealPlans";
+import { plainNumber } from "@/lib/locale";
 import { parseTypedNumber } from "@/lib/typedNumber";
 
 /**
@@ -67,9 +68,9 @@ export function servingSize(
   return `${amountText(f.servingSize)} ${f.servingUnit}`;
 }
 
-/** 1.5 → "1.5", 0.333… → "0.33". */
+/** 1.5 → "1.5" ("1,5" in German), 0.333… → "0.33". */
 export function amountText(n: number): string {
-  return String(Math.round(n * 100) / 100);
+  return plainNumber(Math.round(n * 100) / 100);
 }
 
 export function foodMacros(f: FoodResult): Macros {

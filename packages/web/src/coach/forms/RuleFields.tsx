@@ -8,8 +8,8 @@ import {
 } from "../lib/forms";
 import {
   MAX_REMINDERS,
-  WEEKDAY_LONG,
-  WEEKDAY_SHORT,
+  WEEKDAYS,
+  weekdayName,
   hoursUntil,
   normaliseReminders,
   pointAfter,
@@ -80,17 +80,17 @@ export function RuleFields({
                 aria-label="Day"
                 style={{ display: "flex", gap: 6, flexWrap: "wrap" }}
               >
-                {WEEKDAY_SHORT.map((d, i) => (
+                {WEEKDAYS.map((day) => (
                   <button
-                    key={d}
+                    key={day}
                     type="button"
                     className="day"
-                    aria-pressed={rule.weekday === i + 1}
-                    aria-label={WEEKDAY_LONG[i]}
+                    aria-pressed={rule.weekday === day}
+                    aria-label={weekdayName(day, "long")}
                     disabled={disabled}
-                    onClick={() => onRule({ ...rule, weekday: i + 1 })}
+                    onClick={() => onRule({ ...rule, weekday: day })}
                   >
-                    {d}
+                    {weekdayName(day, "short")}
                   </button>
                 ))}
               </div>
@@ -296,9 +296,9 @@ function DayTime({
             onChange({ weekday: Number(e.target.value), time: value.time })
           }
         >
-          {WEEKDAY_LONG.map((d, i) => (
-            <option key={d} value={i + 1}>
-              {d}
+          {WEEKDAYS.map((day) => (
+            <option key={day} value={day}>
+              {weekdayName(day, "long")}
             </option>
           ))}
         </select>

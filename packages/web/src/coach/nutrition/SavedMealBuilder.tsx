@@ -2,6 +2,7 @@ import { useId, useMemo, useState } from "react";
 import { useForm } from "react-hook-form";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { applyServerErrors, messageAt } from "@/lib/form";
+import { useRewriteNumbers } from "@/lib/useRewriteNumbers";
 import { isCoachApiError } from "../api/coachApi";
 import type { CoachSavedMeal } from "../api/types";
 import {
@@ -22,6 +23,7 @@ import {
   pickedTotals,
   toSavedMealInput,
   type SavedMealFormValues,
+  rewriteAmount,
 } from "../lib/libraryNutritionForm";
 import { kcalText, macroLine, recipePortion } from "../lib/mealPlans";
 import { matchesQuery } from "./mealPlansLibrary";
@@ -200,6 +202,12 @@ export function SavedMealBuilderContainer({
   const values = form.watch();
   const errors = form.formState.errors;
   const submitted = form.formState.isSubmitted;
+  useRewriteNumbers((inNewLanguage) =>
+    form.setValue(
+      "items",
+      form.getValues("items").map((i) => rewriteAmount(i, inNewLanguage)),
+    ),
+  );
   const [from, setFrom] = useState<From>("foods");
   const [query, setQuery] = useState("");
   const search = useFoodSearch(query, from === "foods");
