@@ -7,7 +7,12 @@ vi.mock("@persistence/i18n", async (original) => ({
 }));
 
 import { currentLanguage, setCurrentLanguage } from "@persistence/i18n";
-import { loadCoachLanguage, restoreLanguage, showLanguage } from "../language";
+import {
+  followAccountLanguage,
+  loadCoachLanguage,
+  restoreLanguage,
+  showLanguage,
+} from "../language";
 
 beforeEach(() => {
   localStorage.clear();
@@ -90,3 +95,25 @@ it("shows the coach workspace in one language, never half of one", async () => {
   await loadCoachLanguage();
   expect(currentLanguage()).toBe("en");
 });
+
+it.each(["en", "de"] as const)(
+  "follows an account in %s while German is on its way",
+  async (account) => {
+    let arrive = () => {};
+    loadLanguage.mockImplementation((language) =>
+      language === "de"
+        ? new Promise<void>((r) => (arrive = r))
+        : Promise.resolve(),
+    );
+    const german = showLanguage("de");
+    const asked = loadLanguage.mock.calls.length;
+    expect(followAccountLanguage(account)).toBeNull();
+    // German already on its way isn't asked for again.
+    expect(loadLanguage.mock.calls.length - asked).toBe(
+      account === "de" ? 0 : 1,
+    );
+    arrive();
+    await german;
+    expect(currentLanguage()).toBe(account);
+  },
+);

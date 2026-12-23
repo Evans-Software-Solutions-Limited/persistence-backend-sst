@@ -75,6 +75,16 @@ export async function loadCoachLanguage(): Promise<void> {
 }
 
 let asked = 0;
+let coming: Language | null = null;
+/**
+ * The language being fetched to replace the one on screen, or null. Compare
+ * with this as well as `currentLanguage()` before deciding there is nothing to
+ * change: otherwise it arrives later and takes over the page.
+ */
+export function languageOnItsWay(): Language | null {
+  return coming;
+}
+
 /**
  * Switches the whole page once the language's text is here, and remembers it
  * for the next visit. False, with nothing changed, when it couldn't be
@@ -83,7 +93,10 @@ let asked = 0;
 export async function showLanguage(language: Language): Promise<boolean> {
   if (!languagesOffered().includes(language)) return false;
   const turn = ++asked;
-  if (!(await fetched(language))) return false;
+  coming = language;
+  const ready = await fetched(language);
+  if (turn === asked) coming = null;
+  if (!ready) return false;
   if (turn !== asked) return true;
   show(language);
   try {
@@ -109,6 +122,6 @@ export function followAccountLanguage(
     navigator.languages,
     offered,
   );
-  if (next !== currentLanguage()) void showLanguage(next);
+  if (next !== (coming ?? currentLanguage())) void showLanguage(next);
   return save ? next : null;
 }
