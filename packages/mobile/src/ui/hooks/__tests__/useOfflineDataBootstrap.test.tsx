@@ -579,6 +579,51 @@ describe("changing the language (PER-246)", () => {
     expect(asked).toEqual(["en", "de"]);
   });
 
+  it("an open exercise changes when the launch refresh does the switch", async () => {
+    const made = makeAdapters(true);
+    made.storage.cacheExercises([{ ...exercise(), name: "Squat en" }]);
+    let release!: () => void;
+    const held = new Promise<void>((resolve) => (release = resolve));
+    const asked: (Language | undefined)[] = [];
+    jest
+      .spyOn(made.api, "getExercises")
+      .mockImplementation(async (_filters, _offset, _limit, language) => {
+        asked.push(language);
+        if (language === "en") await held;
+        return ok({
+          data: [{ ...exercise(), name: `Squat ${language}` }],
+          cursor: null,
+          hasMore: false,
+        });
+      });
+    renderHook(() => useOfflineDataBootstrap(), {
+      wrapper: wrapper(made.adapters),
+    });
+    const { result: detail } = renderHook(() => useExercise("exercise-1"), {
+      wrapper: wrapper(made.adapters),
+    });
+    await waitFor(() => expect(asked).toEqual(["en"]));
+    act(() => setCurrentLanguage("de"));
+    release();
+    await waitFor(() => expect(detail.current.exercise?.name).toBe("Squat de"));
+    expect(asked).toEqual(["en", "de"]);
+  });
+
+  it("an open exercise changes on reconnect after a switch made offline", async () => {
+    const { adapters, name, netInfo } = open();
+    await waitFor(() => expect(name()).toBe("Squat en"));
+    const { result: detail } = renderHook(() => useExercise("exercise-1"), {
+      wrapper: wrapper(adapters),
+    });
+    await settle();
+    act(() => netInfo.setConnected(false));
+    act(() => setCurrentLanguage("de"));
+    await settle();
+    expect(detail.current.exercise?.name).toBe("Squat en");
+    act(() => netInfo.setConnected(true));
+    await waitFor(() => expect(detail.current.exercise?.name).toBe("Squat de"));
+  });
+
   it("asks for nothing when signed out, or after leaving", async () => {
     const signedOut = open(true, null);
     act(() => setCurrentLanguage("de"));

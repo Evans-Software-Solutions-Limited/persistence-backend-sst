@@ -203,6 +203,16 @@ export function useOfflineDataBootstrap(): void {
     null,
   );
 
+  // PER-246: true from a change of language until its exercises are cached.
+  // An exercise left open behind the language page then re-reads its row,
+  // whichever refresh brought the new names in, now or after a reconnect.
+  const oldNamesRef = useRef(false);
+  const showNewNames = useCallback(() => {
+    if (!oldNamesRef.current || isExerciseCacheStale(storage)) return;
+    oldNamesRef.current = false;
+    useExerciseLibrary.getState().markChanged();
+  }, [storage]);
+
   const warm = useCallback(
     async (activeUserId: string, shouldStop: () => boolean) => {
       const existing = inFlightRef.current;
@@ -220,6 +230,7 @@ export function useOfflineDataBootstrap(): void {
           userId: activeUserId,
           shouldStop,
         });
+        showNewNames();
       })()
         .catch(() => {
           // Connectivity probes are best-effort. A later NetInfo transition
@@ -234,7 +245,7 @@ export function useOfflineDataBootstrap(): void {
       inFlightRef.current = { userId: activeUserId, promise };
       return promise;
     },
-    [api, auth, storage, netInfo],
+    [api, auth, storage, netInfo, showNewNames],
   );
 
   useEffect(() => {
@@ -287,20 +298,22 @@ export function useOfflineDataBootstrap(): void {
   useEffect(() => {
     if (lastLanguageRef.current === language) return;
     lastLanguageRef.current = language;
+    oldNamesRef.current = true;
     if (!userId) return;
     let cancelled = false;
     refreshingRef.current = refreshingRef.current
       .then(async () => {
         await inFlightRef.current?.promise;
-        if (cancelled || !isExerciseCacheStale(storage)) return;
-        if (!(await netInfo.isConnected()) || cancelled) return;
-        await refreshExerciseCache(api, storage);
-        // An exercise left open behind the language page re-reads its row.
-        useExerciseLibrary.getState().markChanged();
+        if (cancelled) return;
+        if (isExerciseCacheStale(storage)) {
+          if (!(await netInfo.isConnected()) || cancelled) return;
+          await refreshExerciseCache(api, storage);
+        }
+        showNewNames();
       })
       .catch(() => {});
     return () => {
       cancelled = true;
     };
-  }, [api, language, netInfo, storage, userId]);
+  }, [api, language, netInfo, showNewNames, storage, userId]);
 }
