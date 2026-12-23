@@ -7,6 +7,7 @@ import { useWorkouts } from "@/ui/hooks/useWorkouts";
 import { useGetHome } from "@/ui/hooks/useGetHome";
 import { useTogetherGate } from "@/ui/hooks/useTogetherGate";
 import { startSessionCommand } from "@/application/commands/session";
+import { useOnePhoneSessionStore } from "@/state/one-phone-session";
 import { useTogetherSettings } from "@/state/together-settings";
 import { TOGETHER_NEARBY_ENABLED } from "@/domain/models/togetherNearby";
 import {
@@ -149,6 +150,14 @@ export function TogetherStartContainer() {
       }
       if (fresh?.withClient || fresh?.retrospectiveCompletedAt)
         throw new Error("personal-workout-required");
+      // The workout screen is this phone's partners' too, and opens no lobby.
+      const onePhone = useOnePhoneSessionStore.getState();
+      if (
+        fresh &&
+        onePhone.userId === userId &&
+        onePhone.live?.localSessionId === fresh.id
+      )
+        throw new Error("one-phone-workout");
       const phase = lobby?.getSnapshot().phase;
       const over = !!phase && OVER.includes(phase);
       if (phase && !over && !["idle", "disabled"].includes(phase))

@@ -6,6 +6,8 @@ import {
   TogetherStartContainer,
   workoutMeta,
 } from "../TogetherStartContainer";
+import type { OnePhoneLive } from "@/domain/services/onePhoneSession";
+import { useOnePhoneSessionStore } from "@/state/one-phone-session";
 import { useTogetherSettings } from "@/state/together-settings";
 // Nearby is on in the app (TOGETHER_NEARBY_ENABLED). Switching it off is the
 // fallback, so the Online-only flow stays covered: those tests set
@@ -84,6 +86,7 @@ const workout = (id: string, name: string, minutes = 50) => ({
 beforeEach(() => {
   jest.clearAllMocks();
   useTogetherSettings.getState().reset();
+  useOnePhoneSessionStore.getState().reset();
   mockUser = "u";
   mockAllowed = true;
   mockActive = null;
@@ -385,6 +388,52 @@ describe.each([true, false])("One phone (PER-254), Nearby on: %s", (on) => {
     fireEvent.press(r.getByText("Choose partners"));
     expect(r.getByText(ONE_PHONE_UNSUPPORTED)).toBeTruthy();
     expect(mockPush).not.toHaveBeenCalled();
+  });
+  it("doesn't start a session over a one-phone workout: it says so and keeps it", async () => {
+    const lifts = [
+      { ...lift("11111111-1111-4111-8111-111111111111"), sets: [] },
+    ];
+    mockActive = {
+      id: "own",
+      userId: "u",
+      name: "Evening Squats",
+      exercises: lifts,
+    };
+    const live = { localSessionId: "own" } as OnePhoneLive;
+    useOnePhoneSessionStore.setState({ userId: "u", ready: true, live });
+    const r = renderWithTheme(<TogetherStartContainer />);
+    await act(async () => {});
+    const modes = on
+      ? ["Nearby · no internet needed", "Online · internet required"]
+      : ["Online · internet required"];
+    for (const name of modes) {
+      fireEvent.press(r.getByRole("radio", { name }));
+      expect(r.queryByText(/Could not start sharing/)).toBeNull();
+      fireEvent.press(r.getByText("Start workout together"));
+      expect(r.getByText(/Could not start sharing/)).toBeTruthy();
+    }
+    expect(mockReplace).not.toHaveBeenCalled();
+    expect(mockStart).not.toHaveBeenCalled();
+    expect(useOnePhoneSessionStore.getState().live).toBe(live);
+    // Changing its partners still works.
+    fireEvent.press(r.getByRole("radio", { name: LABEL }));
+    fireEvent.press(r.getByText("Choose partners"));
+    expect(mockPush).toHaveBeenCalledTimes(1);
+  });
+  it.each([
+    ["an earlier workout", "u", "earlier"],
+    ["another account", "other", "own"],
+  ])("isn't stopped by partners of %s", async (_name, userId, id) => {
+    mockActive = { id: "own", userId: "u", name: "Squats", exercises: [] };
+    useOnePhoneSessionStore.setState({
+      userId,
+      ready: true,
+      live: { localSessionId: id } as OnePhoneLive,
+    });
+    const r = renderWithTheme(<TogetherStartContainer />);
+    await act(async () => {});
+    fireEvent.press(r.getByText("Start workout together"));
+    expect(mockReplace).toHaveBeenCalledTimes(1);
   });
   it("adds partners to the workout already open", async () => {
     mockActive = {

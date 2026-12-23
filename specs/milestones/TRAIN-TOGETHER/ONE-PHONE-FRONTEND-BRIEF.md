@@ -68,6 +68,8 @@ is safe to ship alone, and every sent workout then has somewhere to land.
 
 1. P0 can show on any screen, but never during a workout: open or minimised,
    being logged, rated or reviewed. A request it hides is offered afterwards.
+   The one exception is while the athlete has their own QR open: they are
+   adding someone, so the request shows over the QR.
 2. The sender isn't notified when a partner doesn't save, or lets it expire.
 
 ## Tests

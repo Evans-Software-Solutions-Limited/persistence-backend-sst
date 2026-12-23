@@ -214,6 +214,7 @@ export function useAddPartner(p: {
 
   return {
     visible,
+    qrShowing,
     open,
     close,
     code: code?.code ?? null,

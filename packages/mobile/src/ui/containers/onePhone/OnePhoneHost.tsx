@@ -1,6 +1,7 @@
-import { useCallback, useEffect, useRef } from "react";
+import { useCallback, useEffect, useMemo, useRef } from "react";
 import { useSegments } from "expo-router";
 import { useActiveWorkout } from "@/state/active-workout";
+import { usePartnerRequests } from "@/state/partner-requests";
 import { useAdapters } from "@/ui/hooks/useAdapters";
 import { useAppForeground } from "@/ui/hooks/useAppForeground";
 import { useAuth } from "@/ui/hooks/useAuth";
@@ -14,22 +15,30 @@ import { PartnerRequestSheet } from "@/ui/presenters/onePhone/PartnerRequestShee
  * summary comes after it. Read on each render, so it follows every start, end
  * and change of screen.
  */
-function useDuringWorkout(userId: string): boolean {
+function useWorkoutNow(userId: string): { onScreen: boolean; open: boolean } {
   const { storage } = useAdapters();
   const segments = useSegments() as readonly string[];
   // The whole store: ending a workout it never heard of must still re-render.
   useActiveWorkout();
-  return (
-    (segments[1] === "session" && segments[2] !== "summary") ||
-    storage.getActiveSession(userId) != null
-  );
+  return {
+    onScreen: segments[1] === "session" && segments[2] !== "summary",
+    open: storage.getActiveSession(userId) != null,
+  };
 }
 
-/** On any screen, but never during a workout (Brad, 23 Dec 2026). */
+/**
+ * On any screen, but never during a workout (Brad, 23 Dec 2026), unless this
+ * person has their own QR open: then they are asking for it, and the screen
+ * with the QR draws the sheet (`OwnQrRequestSheet`).
+ */
 function PartnerRequests({ userId }: { userId: string }) {
   const { offer, busy, failed, accept, dismiss, check } =
     usePartnerRequestOffer(userId);
-  const show = !useDuringWorkout(userId);
+  const workout = useWorkoutNow(userId);
+  const ownQrVisible = usePartnerRequests((s) => s.ownQrVisible);
+  const here = !workout.onScreen && !workout.open;
+  const atQr = !workout.onScreen && workout.open && ownQrVisible;
+  const show = here || atQr;
   // After the workout, a request it hid is offered again, unless it was
   // answered or withdrawn meanwhile.
   const shown = useRef(show);
@@ -37,15 +46,22 @@ function PartnerRequests({ userId }: { userId: string }) {
     if (show && !shown.current) void check();
     shown.current = show;
   }, [show, check]);
-  return (
-    <PartnerRequestSheet
-      offer={show ? offer : null}
-      busy={busy}
-      failed={failed}
-      onAccept={() => void accept()}
-      onNotNow={dismiss}
-    />
+  const sheet = useMemo(
+    () => ({
+      offer,
+      busy,
+      failed,
+      onAccept: () => void accept(),
+      onNotNow: dismiss,
+    }),
+    [offer, busy, failed, accept, dismiss],
   );
+  useEffect(() => {
+    if (!atQr) return;
+    usePartnerRequests.setState({ atQr: sheet });
+    return () => usePartnerRequests.setState({ atQr: null });
+  }, [atQr, sheet]);
+  return <PartnerRequestSheet {...sheet} offer={here ? offer : null} />;
 }
 
 /** Keeps the waiting list fresh: on launch, on each return, and on its push. */

@@ -29,6 +29,7 @@ import {
   PickPartnersPresenter,
 } from "@/ui/presenters/onePhone/PickPartnersPresenter";
 import { TogetherScannerPresenter } from "@/ui/presenters/TogetherScannerPresenter";
+import { OwnQrRequestSheet } from "./OwnQrRequestSheet";
 
 const LOAD_FAILED =
   "Could not refresh training partners. Connect to the internet and try again.";
@@ -226,6 +227,7 @@ function PickPartners({ userId }: { userId: string }) {
           ) : undefined
         }
       />
+      <OwnQrRequestSheet qrShowing={add.qrShowing} />
     </>
   );
 }

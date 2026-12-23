@@ -31,6 +31,7 @@ import {
   SENDER,
 } from "@/ui/presenters/onePhone/__tests__/onePhoneFixtures";
 import { OnePhoneHost } from "../OnePhoneHost";
+import { OwnQrRequestSheet } from "../OwnQrRequestSheet";
 
 let mockUser: string | null = ME;
 let mockSegments: string[] = [];
@@ -144,7 +145,11 @@ beforeEach(async () => {
   }) as never);
   await AsyncStorage.clear();
   useOnePhoneWaitingStore.getState().reset();
-  usePartnerRequests.setState({ ownQrVisible: false, revision: 0 });
+  usePartnerRequests.setState({
+    ownQrVisible: false,
+    atQr: null,
+    revision: 0,
+  });
   useOnePhoneSessionStore.getState().reset();
   mockOnline = true;
   mockActive = null;
@@ -331,13 +336,146 @@ it("waits for a minimised workout to end, then opens without a change of screen"
   mockActive = { id: "local-1" };
   const r = await mount();
   expect(visible(r)).toBe(false);
-  await showQr(true);
-  await tick();
+  await push("friend_request");
   expect(visible(r)).toBe(false);
   expect(mockActiveReads).toHaveBeenLastCalledWith(ME);
   mockActive = null;
   await act(async () => useActiveWorkout.getState().end());
   expect(visible(r)).toBe(true);
+});
+
+describe("my own QR open during a workout", () => {
+  const SEEN = `together.partner-request.seen.v1:${ME}`;
+  /** The app's root, and the screen with the QR, which draws over it. */
+  const App = ({ qr }: { qr: boolean }) => (
+    <>
+      <OnePhoneHost />
+      <OwnQrRequestSheet qrShowing={qr} />
+    </>
+  );
+  const sheets = (r: View) =>
+    r
+      .UNSAFE_getAllByType(BottomSheet)
+      .map((sheet) => sheet.props.visible as boolean);
+  const setQr = async (r: View, qr: boolean) => {
+    r.rerender(<App qr={qr} />);
+    await showQr(qr);
+  };
+  const ROOT = [true, false];
+  const AT_QR = [false, true];
+  const NONE = [false, false];
+  beforeEach(() => {
+    mockActive = { id: "local-1" };
+    mockSegments = ["(app)", "together", "one-phone"];
+    mockSocial.requests.mockResolvedValue(page([]));
+  });
+  async function open() {
+    const r = renderWithTheme(<App qr={false} />);
+    await tick(0);
+    await setQr(r, true);
+    return r;
+  }
+
+  it("shows the scan over the QR, not behind it, and accepts it once", async () => {
+    const r = await open();
+    expect(sheets(r)).toEqual(NONE);
+    mockSocial.requests.mockResolvedValue(page([request()]));
+    await tick();
+    expect(sheets(r)).toEqual(AT_QR);
+    expect(rawTextOutsideText(r)).toEqual([]);
+    mockSocial.decide.mockResolvedValueOnce(refuse(undefined, "network"));
+    await act(async () => void fireEvent.press(r.getByText("Accept")));
+    expect(r.getByText(/Could not accept/)).toBeTruthy();
+    await act(async () => void fireEvent.press(r.getByText("Accept")));
+    expect(mockSocial.decide.mock.calls.map((c) => c.slice(1))).toEqual([
+      ["r1", "accept"],
+      ["r1", "accept"],
+    ]);
+    expect(sheets(r)).toEqual(NONE);
+    expect(usePartnerRequests.getState().revision).toBe(1);
+  });
+
+  it("closed before they scan: nothing interrupts, and it's offered after the workout", async () => {
+    const r = await open();
+    await setQr(r, false);
+    mockSocial.requests.mockResolvedValue(page([request()]));
+    await push("friend_request");
+    await tick(PARTNER_REQUEST_POLL_MS * 3);
+    expect(sheets(r)).toEqual(NONE);
+    mockSegments = ["(app)", "session"];
+    r.rerender(<App qr={false} />);
+    await tick();
+    expect(sheets(r)).toEqual(NONE);
+    expect(await AsyncStorage.getItem(SEEN)).toBeNull();
+    mockActive = null;
+    mockSegments = ["(app)", "(tabs)", "home"];
+    r.rerender(<App qr={false} />);
+    await tick(0);
+    expect(sheets(r)).toEqual(ROOT);
+  });
+
+  it("closing the QR under an unanswered request isn't Not now", async () => {
+    const r = await open();
+    mockSocial.requests.mockResolvedValue(page([request()]));
+    await tick();
+    await setQr(r, false);
+    await tick(SHEET_SLIDE_MS * 2);
+    expect(sheets(r)).toEqual(NONE);
+    expect(await AsyncStorage.getItem(SEEN)).toBeNull();
+    await setQr(r, true);
+    expect(sheets(r)).toEqual(AT_QR);
+  });
+
+  it("names someone else who asks meanwhile, then shows the person who scanned", async () => {
+    const kai = request({
+      id: "r2",
+      friendId: "kai",
+      initiatedBy: "kai",
+      person: { userId: "kai", displayName: "Kai Moss", avatarUrl: null },
+    });
+    const r = await open();
+    mockSocial.requests.mockResolvedValue(page([kai]));
+    await tick();
+    expect(sheets(r)).toEqual(AT_QR);
+    expect(
+      r.getByText("Kai Moss wants to be your training partner"),
+    ).toBeTruthy();
+    mockSocial.requests.mockResolvedValue(page([request(), kai]));
+    await tick();
+    // Never swapped under a finger about to press Accept.
+    expect(
+      r.getByText("Kai Moss wants to be your training partner"),
+    ).toBeTruthy();
+    await act(async () => void fireEvent.press(r.getByText("Not now")));
+    expect(mockSocial.decide).not.toHaveBeenCalled();
+    await tick();
+    expect(sheets(r)).toEqual(AT_QR);
+    expect(
+      r.getByText("Bradley Evans wants to be your training partner"),
+    ).toBeTruthy();
+  });
+
+  it("stays away from the workout screen itself, even with a QR left open below", async () => {
+    const r = await open();
+    mockSocial.requests.mockResolvedValue(page([request()]));
+    mockSegments = ["(app)", "session"];
+    r.rerender(<App qr />);
+    await tick();
+    expect(sheets(r)).toEqual(NONE);
+  });
+
+  it("takes nothing to the next account on this phone", async () => {
+    const r = await open();
+    mockSocial.requests.mockResolvedValue(page([request()]));
+    await tick();
+    expect(sheets(r)).toEqual(AT_QR);
+    mockUser = null;
+    r.rerender(<App qr />);
+    await tick(0);
+    expect(usePartnerRequests.getState().atQr).toBeNull();
+    // Only the screen's own sheet is left, and it is closed.
+    expect(sheets(r)).toEqual([false]);
+  });
 });
 
 it("hides when a workout starts under it, and that isn't Not now", async () => {

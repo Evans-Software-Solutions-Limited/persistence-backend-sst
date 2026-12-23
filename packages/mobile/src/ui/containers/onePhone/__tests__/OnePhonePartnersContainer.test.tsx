@@ -1,19 +1,21 @@
 import React from "react";
 import { AppState, Share } from "react-native";
 import AsyncStorage from "@react-native-async-storage/async-storage";
-import { act, fireEvent } from "@testing-library/react-native";
+import { act, fireEvent, within } from "@testing-library/react-native";
 import {
   rawTextOutsideText,
   renderWithTheme,
 } from "../../../../../__tests__/test-utils";
 import {
   activePartners,
+  editRow,
   startOnePhone,
 } from "@/domain/services/onePhoneSession";
 import { useOnePhoneSessionStore as store } from "@/state/one-phone-session";
 import { keptPartnerCode } from "@/state/partner-code";
 import { usePartnerRequests } from "@/state/partner-requests";
 import { INVITED_POLL_MS } from "@/ui/hooks/useAddPartner";
+import { PARTNER_REQUEST_POLL_MS } from "@/ui/hooks/usePartnerRequestOffer";
 import {
   alex,
   fakeApi,
@@ -26,6 +28,7 @@ import {
   refuse,
   sam,
 } from "@/ui/presenters/onePhone/__tests__/onePhoneFixtures";
+import { OnePhoneHost } from "../OnePhoneHost";
 import { OnePhonePartnersContainer } from "../OnePhonePartnersContainer";
 
 const CODE = "a".repeat(32);
@@ -51,6 +54,8 @@ const mockAdapters = {
     onePhone: mockOnePhone,
   },
   storage: { getActiveSession: () => mockActive },
+  notifications: { addNotificationReceivedListener: () => () => undefined },
+  auth: { getSession: async () => ({ ok: true, value: null }) },
 };
 const mockRouter = { replace: jest.fn(), back: jest.fn(), push: jest.fn() };
 const mockStart = jest.fn();
@@ -71,6 +76,7 @@ jest.mock("expo-router", () => ({
     return mockRouter;
   },
   useLocalSearchParams: () => mockParams,
+  useSegments: () => ["(app)", "together", "one-phone"],
 }));
 jest.mock("expo-crypto", () => ({
   randomUUID: () =>
@@ -183,7 +189,11 @@ beforeEach(async () => {
   }) as never);
   await AsyncStorage.clear();
   store.getState().reset();
-  usePartnerRequests.setState({ ownQrVisible: false, revision: 0 });
+  usePartnerRequests.setState({
+    ownQrVisible: false,
+    atQr: null,
+    revision: 0,
+  });
   mockOnline = true;
   mockAllowed = true;
   mockActive = null;
@@ -451,6 +461,66 @@ it("frees the place of someone in the workout who turned logging off", async () 
 });
 
 describe("adding a partner in place (A3–A4b)", () => {
+  it("mid-workout: they scan my QR, I accept over it, and the workout is as I left it", async () => {
+    mockParams = {};
+    mockActive = ownSession();
+    await store.getState().load(ME);
+    const live = startOnePhone(mockActive, [sam], mintUuid);
+    const [row] = Object.values(live.partners[0]!.rows)[0]!;
+    await store
+      .getState()
+      .begin(
+        ME,
+        editRow(live, sam.userId, row!.setId, { reps: 8, weightKg: 70 }),
+      );
+    const before = store.getState().live;
+    friends(friend(sam));
+    const r = renderWithTheme(
+      <>
+        <OnePhoneHost />
+        <OnePhonePartnersContainer />
+      </>,
+    );
+    await settle();
+    await press(r, "Add a training partner");
+    expect(r.getByText(`QR ${CODE}`)).toBeTruthy();
+    mockSocial.requests.mockResolvedValue(
+      page([
+        {
+          ...friend(jo),
+          id: "r1",
+          initiatedBy: jo.userId,
+          status: "pending",
+          createdAt: new Date().toISOString(),
+        },
+      ]),
+    );
+    await settle(PARTNER_REQUEST_POLL_MS);
+    // One sheet, on this screen: the app's root is behind it mid-workout.
+    expect(r.getAllByText(/wants to be your training partner/)).toHaveLength(1);
+    expect(
+      within(r.UNSAFE_getByType(OnePhonePartnersContainer)).getByText(
+        /wants to be your training partner/,
+      ),
+    ).toBeTruthy();
+    friends(friend(sam), friend(jo));
+    mockSocial.requests.mockResolvedValue(page([]));
+    await press(r, "Accept");
+    expect(mockSocial.decide).toHaveBeenCalledWith(
+      expect.any(String),
+      "r1",
+      "accept",
+    );
+    fireEvent.press(r.getByLabelText("Close"));
+    await settle();
+    expect(checked(r, sam)).toBe(true);
+    expect(checked(r, jo)).toBe(false);
+    expect(store.getState().live).toBe(before);
+    expect(mockRouter.replace).not.toHaveBeenCalled();
+    fireEvent.press(r.getByLabelText("Back to Train together"));
+    expect(mockRouter.back).toHaveBeenCalledTimes(1);
+    expect(store.getState().live).toBe(before);
+  });
   it("shows my QR at once, tells the app it's showing, and shares my link", async () => {
     const share = jest
       .spyOn(Share, "share")
