@@ -1,5 +1,6 @@
 import { createContext, useContext } from "react";
 import { coachFetch, isCoachApiError } from "../../api/coachApi";
+import { withLang } from "../../lib/nameLanguage";
 import type {
   BodyTrendPoint,
   ClientDetailSlice,
@@ -20,7 +21,7 @@ export const sectionsApi = {
   trainingWeek: async (clientId: string): Promise<TrainingWeek> =>
     (
       await coachFetch<{ data: TrainingWeek }>(
-        `${client(clientId)}/training-week`,
+        withLang(`${client(clientId)}/training-week`),
       )
     ).data,
   habitsWeek: async (clientId: string): Promise<HabitsWeek> =>
@@ -33,7 +34,8 @@ export const sectionsApi = {
       )
     ).data,
   clientDetail: async (clientId: string): Promise<ClientDetailSlice> =>
-    (await coachFetch<{ data: ClientDetailSlice }>(client(clientId))).data,
+    (await coachFetch<{ data: ClientDetailSlice }>(withLang(client(clientId))))
+      .data,
   bodyTrend: async (clientId: string): Promise<BodyTrendPoint[]> =>
     (
       await coachFetch<{ data: BodyTrendPoint[] }>(

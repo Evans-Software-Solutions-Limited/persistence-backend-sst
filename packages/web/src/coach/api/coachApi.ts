@@ -6,6 +6,7 @@ import {
   loadSession,
   refreshStored,
 } from "./coachAuth";
+import { withLang } from "../lib/nameLanguage";
 import type { PlanTargets } from "../nutrition/nutritionTypes";
 import type {
   AcceptPreview,
@@ -778,7 +779,7 @@ export const coachApi = {
   workouts: async () =>
     (
       await coachFetch<{ data: WorkoutSummary[] }>(
-        "/workouts?type=mine&limit=100&ownerLibraryOnly=true",
+        withLang("/workouts?type=mine&limit=100&ownerLibraryOnly=true"),
       )
     ).data,
 
