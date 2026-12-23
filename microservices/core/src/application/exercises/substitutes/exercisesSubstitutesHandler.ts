@@ -7,6 +7,7 @@ import {
   requireAuth,
   getUser,
 } from "@persistence/api-utils/auth/supabaseAuth";
+import { exerciseLanguage, langQuery } from "../../exercises/shared/langQuery";
 import { toExerciseDisplay } from "../../loadout/engine/adaptWorkout";
 import { rankSubstitutes } from "../../loadout/engine/rankSubstitutes";
 import type { RankedCandidate } from "../../loadout/engine/rankSubstitutes";
@@ -93,6 +94,7 @@ export const exercisesSubstitutesHandler = new Elysia()
       const forExerciseId = ctx.query.forExerciseId;
       const equipment = toStringArray(ctx.query.equipment);
       const search = ctx.query.search?.trim();
+      const language = exerciseLanguage(ctx.query.lang);
       const limit = Math.min(
         Math.max(1, ctx.query.limit ?? DEFAULT_LIMIT),
         MAX_LIMIT,
@@ -156,12 +158,14 @@ export const exercisesSubstitutesHandler = new Elysia()
               equipmentTypeIds: equipment,
               excludeExerciseIds: [source.id],
               search,
+              language,
             })
           : Promise.resolve({ candidates: [], truncated: false }),
         ctx.ExerciseRepository.listRankableExercises(userId, {
           muscleIds: sourceCandidate.primaryMuscles,
           excludeExerciseIds: [source.id],
           search,
+          language,
         }),
       ]);
 
@@ -173,11 +177,6 @@ export const exercisesSubstitutesHandler = new Elysia()
           ...unconstrained.candidates.map((candidate) => candidate.id),
         ]);
       const rankContext = { loggedExerciseIds: new Set(loggedIds) };
-
-      const toEntry = (ranked: RankedCandidate): SubstituteEntry => ({
-        ...toExerciseDisplay(ranked.candidate),
-        matchedOn: ranked.matchedOn,
-      });
 
       const bestRanked = rankSubstitutes(
         sourceCandidate,
@@ -204,6 +203,17 @@ export const exercisesSubstitutesHandler = new Elysia()
       ).filter((ranked) => !compatibleIds.has(ranked.candidate.id));
       const others = othersRanked.slice(0, limit);
 
+      // Ranked on the English names above, so the order is the same in every
+      // language; only what is shown is translated.
+      const names = await ctx.ExerciseRepository.translatedNames(
+        [...best, ...others].map((ranked) => ranked.candidate.id),
+        language,
+      );
+      const toEntry = (ranked: RankedCandidate): SubstituteEntry => ({
+        ...toExerciseDisplay(ranked.candidate, names),
+        matchedOn: ranked.matchedOn,
+      });
+
       return {
         data: {
           best: best.map(toEntry),
@@ -220,6 +230,7 @@ export const exercisesSubstitutesHandler = new Elysia()
     },
     {
       query: t.Object({
+        lang: langQuery,
         forExerciseId: t.String({ format: "uuid" }),
         equipment: t.Optional(
           t.Union([

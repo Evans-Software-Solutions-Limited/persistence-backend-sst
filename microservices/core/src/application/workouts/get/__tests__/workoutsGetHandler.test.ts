@@ -168,6 +168,7 @@ describe("WorkoutsGetHandler", () => {
       expect(workoutRepositoryMocks.getById).toHaveBeenCalledWith(
         "workout-xyz",
         "test-user-id",
+        "en",
       );
     });
   });
