@@ -1,0 +1,411 @@
+{
+  "batch": "026",
+  "notes": [
+    {
+      "en": "Low-Cable Cross-Over",
+      "note": "English contradicts itself: a low cable, but the cables are at chest height. Translated as it is."
+    },
+    {
+      "en": "Holman Hips-Up Weighted Pull-Over",
+      "note": "English looks wrong: it starts in a plank, yet the weight is held over the chest. Translated as it is."
+    },
+    {
+      "en": "Holman Slow Weighted Double Pike",
+      "note": "English instructions start in a plank, but the movement described is a sit-up style pike. Translated as it is."
+    },
+    {
+      "en": "Exercise Ball Pike",
+      "note": "English says to keep the body straight from head to heels during the pike. Translated as it is."
+    },
+    {
+      "en": "Holman Elbow Plank Alternating Pike",
+      "note": "English doesn't say what alternates; the German stays as open."
+    },
+    {
+      "en": "Straight-Arm Cable Pull-Over",
+      "note": "Named \"liegend\" to keep it apart from the standing straight-arm pulldown."
+    },
+    {
+      "en": "step-out",
+      "note": "\"Seitschritt\": one foot goes out to the side and back."
+    },
+    {
+      "en": "Knee-in to V-out",
+      "note": "\"V-Grätsche\": the legs open into a wide V."
+    },
+    {
+      "en": "Double Pike",
+      "note": "\"Doppel-Pike\"; Pike stays English."
+    },
+    {
+      "en": "Power Partials",
+      "note": "\"Power-Teilwiederholungen\", with the shoulders added from the English text so the name says something."
+    },
+    {
+      "en": "Medicine Ball Pass / Chest Pass",
+      "note": "\"Medizinball-Pass\" and \"Brustpass mit Medizinball\"."
+    }
+  ],
+  "rows": [
+    {
+      "key": "Bench Barbell Roll-Out",
+      "name": "Rollout auf der Bank mit Langhantel",
+      "description": "Der Rollout auf der Bank mit Langhantel ist eine Kräftigungsübung für den Rumpf. Die Knie sind auf einer Bank und die Hände fassen eine Langhantel auf dem Boden. Aus dem Knien rollst du die Langhantel kontrolliert nach vorn und streckst dabei Hüfte und Schultern, die Bauchmuskeln bleiben angespannt. Dann ziehst du die Langhantel mit der Kraft aus dem Rumpf in die Ausgangsposition zurück. Durch die erhöhten Knie wird der Oberkörper stärker gefordert als beim normalen Rollout auf dem Boden.",
+      "instructions": "Knie dich auf eine Bank und fass mit den Händen eine Langhantel auf dem Boden. Roll die Langhantel kontrolliert nach vorn, streck dabei Hüfte und Schultern und halte die Bauchmuskeln angespannt. Halte den Rumpf angespannt und zieh die Langhantel mit der Kraft aus dem Rumpf zurück in die Ausgangsposition. Senk den Körper langsam und bewusst, damit du während der ganzen Übung die Kontrolle behältst.",
+      "accessibility_modifications": null,
+      "source_hash": "c7bf63f3ef33a0959f4f24543ae3970a55b56e1652ff2d7e75d509beffb9717d",
+      "second_pass": true
+    },
+    {
+      "key": "Glute Bridge Step-Out",
+      "name": "Glute Bridge mit Seitschritt",
+      "description": "Die Glute Bridge mit Seitschritt ist eine Unterkörperübung mit dem eigenen Körpergewicht. In der Brücke setzt du die Füße abwechselnd nach außen und wieder zurück. Die Übung betont Gesäß und Beinbeuger, während der Rumpf das Becken stabil hält. Sie eignet sich als dynamisches Aufwärmen, als Aktivierungsübung oder als Zusatzübung im Unterkörpertraining.",
+      "instructions": "Leg dich auf den Rücken, die Knie gebeugt und die Füße flach auf dem Boden. Heb die Hüfte in die Brücke, spann das Gesäß an und halte den Rumpf angespannt. Setz einen Fuß zur Seite, das Knie bleibt um 90 Grad gebeugt. Geh dann zurück in die Ausgangsposition und wiederhole die Übung mit dem anderen Fuß. Wechsle weiter die Füße und halte während der ganzen Übung das Becken stabil und die Bewegung kontrolliert.",
+      "accessibility_modifications": null,
+      "source_hash": "0be179136d6936a86280cd39f13dd164edcdd6456a302970bf7fe25c187bf0c7",
+      "second_pass": true
+    },
+    {
+      "key": "Holman Renegade Row with Opposite Foot Step-Out",
+      "name": "Holman Renegade Row mit Seitschritt des Gegenbeins",
+      "description": "Beginn im hohen Plank mit einer Kurzhantel in jeder Hand, die Handgelenke unter den Schultern und die Füße hüftbreit. Setz einen Fuß zur Seite, damit du breiter stehst. Rudere dann mit der Kurzhantel der Gegenseite, indem du den Ellenbogen in Richtung Hüfte ziehst, die Hüfte bleibt parallel zum Boden. Senk die Kurzhantel kontrolliert, setz den Fuß zurück zur Mitte und wiederhole die Übung auf der anderen Seite. Rudere so im Wechsel, immer mit Seitschritt des gegenüberliegenden Fußes, und halte den Rumpf fest angespannt.",
+      "instructions": "Beginn im hohen Plank mit einer Kurzhantel in jeder Hand, die Füße hüftbreit. Setz einen Fuß zur Seite und rudere mit der Kurzhantel der Gegenseite, indem du den Ellenbogen in Richtung Hüfte ziehst. Senk die Kurzhantel kontrolliert und setz den Fuß zurück zur Mitte. Wiederhole die Übung auf der anderen Seite und mach Rudern und Seitschritt immer im Wechsel. Der Rumpf bleibt dabei fest angespannt und die Hüfte parallel zum Boden.",
+      "accessibility_modifications": null,
+      "source_hash": "c41e1588d4dada98d581ca2a673fae0cbb80236d92175913bdc289dd50ce84a0",
+      "second_pass": true
+    },
+    {
+      "key": "Holman Elbow Plank with Step-Out",
+      "name": "Holman Unterarmstütz mit Seitschritt",
+      "description": "Beginn im Unterarmstütz, die Ellenbogen unter den Schultern, der Körper in einer geraden Linie von Kopf bis Fersen und der Rumpf angespannt. Halte die Hüfte auf einer Höhe und vermeide eine Drehung. Setz einen Fuß zur Seite, tippe leicht auf den Boden und führ ihn dann zurück in die Ausgangsposition. Wiederhole die Übung mit dem anderen Bein. Wechsle so die Seiten, halte den Rumpf angespannt und atme während des ganzen Satzes gleichmäßig.",
+      "instructions": "Beginn im Unterarmstütz, die Ellenbogen unter den Schultern und der Körper in einer geraden Linie. Spann den Rumpf an, um stabil zu bleiben. Setz einen Fuß zur Seite, tippe leicht auf den Boden und geh dann zurück in die Ausgangsposition. Wechsle die Beine und halte während der ganzen Übung die Hüfte auf einer Höhe und den Rumpf angespannt.",
+      "accessibility_modifications": null,
+      "source_hash": "4a029e1c724fef7aa3cd04db18c936f7573f3112b5f6a51c18029de82504266b",
+      "second_pass": true
+    },
+    {
+      "key": "Knee-in to V-out",
+      "name": "Knieanziehen zur V-Grätsche",
+      "description": "Eine Rumpfübung auf dem Boden mit dem eigenen Körpergewicht, die Reverse Crunch und V-Up verbindet. Aus dem Liegen ziehst du die Knie in Richtung Brust und streckst dann die Beine in ein weites V aus. Der Rumpf bleibt dabei angespannt. Die Übung trainiert den geraden Bauchmuskel.",
+      "instructions": "Leg dich auf den Rücken, die Arme über Kopf ausgestreckt. Zieh die Knie in Richtung Brust und heb dabei die Hüfte vom Boden ab. Streck die Beine in ein weites V aus, halte den Rumpf angespannt und drück den unteren Rücken in den Boden. Senk die Beine langsam zurück in die Ausgangsposition und behalte während der ganzen Bewegung die Kontrolle.",
+      "accessibility_modifications": null,
+      "source_hash": "462894523d5d1d3f7dd3004c6fee3485f2fc9a0266ab1a1ca53b36e0ff3f8e65",
+      "second_pass": true
+    },
+    {
+      "key": "Plank Walk-Out",
+      "name": "Plank Walk-Out",
+      "description": "Beug dich aus dem Stand aus der Hüfte vor und setz die Hände auf den Boden. Lauf dann mit den Händen nach vorn in einen gestreckten Plank, bei dem die Hände vor dem Kopf stehen. Mach eine Pause und spann dabei den Rumpf an, lauf dann mit den Händen zurück in Richtung Füße und richte dich wieder auf.",
+      "instructions": "Stell dich schulterbreit hin. Beug dich aus der Hüfte vor, setz die Hände auf den Boden und lauf dann mit den Händen nach vorn in den Plank. Mach eine Pause und spann den Rumpf an, lauf dann mit den Händen zurück in Richtung Füße und richte dich wieder auf. Halte während der ganzen Bewegung den Körper gerade und den Rumpf angespannt.",
+      "accessibility_modifications": null,
+      "source_hash": "65c7f6fbb53c954bd3010f782ea1371750155c559c120f0a4a720f8f2c9e7445",
+      "second_pass": true
+    },
+    {
+      "key": "Single-arm cable cross-over",
+      "name": "Crossover einarmig am Kabelzug",
+      "description": "Der einarmige Crossover am Kabelzug ist eine Isolationsübung für die Brust. Wenn du eine Seite nach der anderen trainierst, hilft das dem muskulären Gleichgewicht und du kannst dich auf eine starke Kontraktion der Brustmuskeln konzentrieren. Häufig wird die Übung im Oberkörper- oder Brusttraining für den Muskelaufbau neben Drückübungen oder Varianten der Fliegenden eingesetzt.",
+      "instructions": "Stell dich mit dem Gesicht zum Kabelzug hin, das Kabel ist auf Brusthöhe. Halte den Griff mit einer Hand, der Arm ist gestreckt. Zieh den Griff quer vor dem Körper vorbei, bis die Hand die gegenüberliegende Schulter erreicht, und halte dabei den Rumpf angespannt. Geh kontrolliert zurück in die Ausgangsposition, ohne ruckartig am Kabel zu ziehen.",
+      "accessibility_modifications": null,
+      "source_hash": "2e9f5669de84585f45938a5a157bda656da35e52a5b37b8779188f8694020f72",
+      "second_pass": true
+    },
+    {
+      "key": "Single-Arm Incline Cable Cross-Over",
+      "name": "Crossover einarmig auf der Schrägbank am Kabelzug",
+      "description": "Der einarmige Crossover auf der Schrägbank am Kabelzug ist eine Isolationsübung für die Brust. Wenn du eine Seite nach der anderen trainierst, betonst du die obere Brust und wirkst Unterschieden zwischen links und rechts entgegen. Außerdem kannst du die Brust über den ganzen Bewegungsumfang am Endpunkt stark anspannen. Typisch ist die Übung im Oberkörper- oder Brusttraining für den Muskelaufbau, oft nach schwereren Drückübungen.",
+      "instructions": "Setz dich auf eine Schrägbank, der Rücken liegt am Polster. Halte einen Kabelgriff in einer Hand, das Kabel ist höher als deine Schulter eingestellt. Zieh den Griff nach unten und quer vor den Körper und spann beim Absenken die Brustmuskeln an. Geh kontrolliert zurück in die Ausgangsposition, ohne ruckartig am Kabel zu ziehen.",
+      "accessibility_modifications": null,
+      "source_hash": "5f4b1fddd50c5f7c242b7d2157d8a20187d51b67a51face371b43ab021e7f1c3",
+      "second_pass": true
+    },
+    {
+      "key": "Single-arm Incline Cable Cross-over",
+      "name": "Crossover einarmig auf der Schrägbank am Kabelzug",
+      "description": "Der einarmige Crossover auf der Schrägbank am Kabelzug ist eine Isolationsübung für die Brust. Wenn du eine Seite nach der anderen trainierst, betonst du die obere Brust und gleichst Unterschiede zwischen den Seiten aus. Außerdem kannst du dich über den ganzen Bewegungsumfang auf eine starke Anspannung am Endpunkt konzentrieren. Typisch ist die Übung im Oberkörper- oder Brusttraining für den Muskelaufbau, oft kombiniert mit Drückübungen oder Varianten der Fliegenden, um die Brust aus mehreren Winkeln zu trainieren.",
+      "instructions": "Setz dich mit dem Gesicht zum Kabelzug auf eine Schrägbank. Fass den Kabelgriff mit einer Hand auf Schulterhöhe. Zieh den Griff nach unten und quer vor den Körper, streck den Arm ganz und spann die Brust an. Geh kontrolliert zurück in die Ausgangsposition, ohne ruckartig am Kabel zu ziehen.",
+      "accessibility_modifications": null,
+      "source_hash": "7407e4a7e9b0f4d89ff126f3e2c62ba9b9f0851b1ee394187c7c18814ecf21ff",
+      "second_pass": true
+    },
+    {
+      "key": "Low-Cable Cross-Over",
+      "name": "Crossover am unteren Kabelzug",
+      "description": "Der Crossover am unteren Kabelzug ist eine Isolationsübung, die den oberen Teil der Brustmuskeln betont. Typisch ist die Übung im Oberkörper- oder Brusttraining für den Muskelaufbau, oft kombiniert mit Drückübungen und Varianten der Fliegenden aus mehreren Winkeln, um die Brust vollständig zu entwickeln.",
+      "instructions": "Stell dich mit dem Gesicht zum unteren Kabelzug hin, die Kabel sind auf Brusthöhe. Halte in jeder Hand einen Griff, die Arme sind auf Schulterhöhe zur Seite ausgestreckt. Zieh die Griffe quer vor den Körper, bis sie sich vor der Brust treffen. Die Arme bleiben dabei gestreckt und die Brustmuskeln angespannt. Geh kontrolliert zurück in die Ausgangsposition, ohne ruckartig an den Kabeln zu ziehen.",
+      "accessibility_modifications": null,
+      "source_hash": "8232c2231519b83d8178057c9fc9f3b86e287dbb3e8d2f4d13c6218357305474",
+      "second_pass": true
+    },
+    {
+      "key": "Incline Straight-Arm Pull-Over",
+      "name": "Überzug mit gestreckten Armen auf der Schrägbank",
+      "description": "Der Überzug mit gestreckten Armen auf der Schrägbank ist eine Kraftübung für den Oberkörper. Er trainiert Brust und Latissimus. Du liegst auf einer Schrägbank und senkst ein Gewicht mit gestreckten oder leicht gebeugten Armen kontrolliert im Bogen hinter den Kopf. Dann ziehst du es wieder über die Brust. Im Mittelpunkt steht eine tiefe Dehnung von Brust und Latissimus. Typisch sind mittlere bis hohe Wiederholungszahlen im Brust- oder Rückentraining.",
+      "instructions": "Leg dich auf eine Schrägbank, die Füße fest auf dem Boden. Fass das Gewicht mit gestreckten oder leicht gebeugten Armen und senk es dann kontrolliert im Bogen hinter den Kopf. Zieh das Gewicht wieder über die Brust und achte auf eine tiefe Dehnung in Brust und Latissimus. Geh zurück in die Ausgangsposition und kontrollier die Bewegung während der ganzen Übung.",
+      "accessibility_modifications": null,
+      "source_hash": "5512e2ac5780da613db8c4e09bacee709622f6ddf906536a37833d1583f54da9",
+      "second_pass": true
+    },
+    {
+      "key": "Bent-Arm Barbell Pull-Over",
+      "name": "Langhantel-Überzug mit gebeugten Armen",
+      "description": "Der Langhantel-Überzug mit gebeugten Armen ist eine klassische Kraftübung für den Oberkörper. Er trainiert Brust und Latissimus. Serratus und Rumpf sorgen dabei für Stabilität. Du liegst quer oder längs auf einer Bank und senkst eine Langhantel mit gebeugten Ellenbogen im Bogen hinter den Kopf. Dann ziehst du sie kontrolliert wieder über die Brust.",
+      "instructions": "Leg dich auf eine Bank, die Füße fest auf dem Boden. Halte eine Langhantel mit gebeugten Ellenbogen über der Brust und senk sie dann im Bogen hinter den Kopf. Zieh die Langhantel kontrolliert wieder über die Brust und spann dabei Brust und Latissimus an. Geh zurück in die Ausgangsposition und behalte während der ganzen Übung die Kontrolle.",
+      "accessibility_modifications": null,
+      "source_hash": "b5c43daa0648c38d273c3f13f40cb784eb774e246f54d5d51252c21abf49b47e",
+      "second_pass": true
+    },
+    {
+      "key": "Holman Boat Pull-Over",
+      "name": "Holman Überzug in der Bootshaltung",
+      "description": "Setz dich in der Bootshaltung auf den Boden: Lehn den Oberkörper leicht zurück, heb die Füße vom Boden ab und halte das Gleichgewicht auf den Sitzknochen, die Bauchmuskeln sind angespannt. Streck die Arme gerade über den Kopf und führ sie dann im Bogen nach unten in Richtung Hüfte. Bauchmuskeln und Latissimus kontrollieren dabei die Bewegung. Mach eine kurze Pause und führ die Arme wieder über den Kopf, ohne die Bootshaltung zu verlieren. Halte während der ganzen Bewegung die Wirbelsäule neutral und die Brust aufgerichtet und atme gleichmäßig.",
+      "instructions": "Setz dich in der Bootshaltung auf den Boden, leicht zurückgelehnt, der Oberkörper aufgerichtet und die Füße in der Luft. Streck die Arme gerade über den Kopf und führ sie dann im Bogen nach unten in Richtung Hüfte, spann dabei Bauchmuskeln und Latissimus an. Mach eine kurze Pause und führ die Arme wieder über den Kopf. Bleib dabei im Gleichgewicht und halte die Wirbelsäule neutral. Halte während der ganzen Bewegung die Brust aufgerichtet und atme gleichmäßig.",
+      "accessibility_modifications": null,
+      "source_hash": "0f82c75295e71bc3b7ddff1d1f40c4572df4466e31b24cf7fddf365ca63e84ad",
+      "second_pass": true
+    },
+    {
+      "key": "Straight-Arm Cable Pull-Over",
+      "name": "Überzug liegend am Kabelzug mit gestreckten Armen",
+      "description": "Der Überzug am Kabelzug im Liegen mit gestreckten Armen ist eine Isolationsübung für Latissimus und Brust, die du typischerweise auf einer Flachbank machst. Die Ellenbogen sind leicht gebeugt und die Arme bleiben während der ganzen Bewegung gestreckt. Du ziehst das Kabel kontrolliert im Bogen von oberhalb des Kopfes in Richtung Hüfte und betonst dabei die starke Dehnung und Kontraktion des Latissimus. Häufig wird die Übung mit mittleren bis hohen Wiederholungszahlen im Muskelaufbautraining eingesetzt. Sie kann eine gelenkschonende Alternative zum Überzug mit Kurzhantel oder an der Maschine sein.",
+      "instructions": "Leg dich auf eine Flachbank, der Kabelzug ist über dir. Fass den Kabelgriff mit gestreckten Armen, die Ellenbogen sind leicht gebeugt. Zieh das Kabel kontrolliert im Bogen nach unten in Richtung Hüfte, der Latissimus wird dabei gedehnt und angespannt. Führ das Kabel langsam zurück in die Ausgangsposition und behalte während der ganzen Bewegung die Kontrolle.",
+      "accessibility_modifications": null,
+      "source_hash": "23675bea1898ac4e4206a021b9ac3047356691914c9364be67396294cafb6112",
+      "second_pass": true
+    },
+    {
+      "key": "Dumbbell Pull-Over",
+      "name": "Kurzhantel-Überzug",
+      "description": "Der Kurzhantel-Überzug ist eine klassische Kraftübung im Liegen auf der Bank. Du senkst eine Kurzhantel hinter den Kopf und ziehst sie wieder über die Brust. Die Übung trainiert Brust und oberen Rücken. Auch Latissimus und Rumpf arbeiten mit.",
+      "instructions": "Leg dich auf eine Flachbank, die Füße fest auf dem Boden. Halte eine Kurzhantel mit beiden Händen und gestreckten Armen über der Brust. Senk die Kurzhantel hinter den Kopf und dehne dabei Brust und Schultern. Zieh die Kurzhantel dann zurück in die Ausgangsposition und spann Brust und Latissimus an. Atme natürlich und kontrollier die Bewegung während der ganzen Übung.",
+      "accessibility_modifications": null,
+      "source_hash": "c64f9a15d9e1164aec47a51283ee75063f613ca7f77b991ba14111caaa36eca4",
+      "second_pass": true
+    },
+    {
+      "key": "Dumbbell Pullover",
+      "name": "Kurzhantel-Überzug",
+      "description": "Leg dich mit dem oberen Rücken auf eine Bank, die Füße flach auf dem Boden, und halte eine Kurzhantel mit beiden Händen über der Brust. Senk die Kurzhantel mit leicht gebeugten Ellenbogen langsam im Bogen hinter den Kopf, bis du eine Dehnung in Latissimus und Brust spürst. Zieh die Kurzhantel dann mit der Kraft aus Rücken und Brust wieder in die Ausgangsposition. Halte durchgehend den Rumpf angespannt und den unteren Rücken neutral.",
+      "instructions": "Leg dich mit dem oberen Rücken auf eine Bank, die Füße flach auf dem Boden, und halte eine Kurzhantel mit beiden Händen über der Brust. Senk die Kurzhantel mit leicht gebeugten Ellenbogen im Bogen hinter den Kopf, bis du eine Dehnung in Latissimus und Brust spürst. Zieh die Kurzhantel mit der Kraft aus Rücken und Brust zurück in die Ausgangsposition. Halte während der ganzen Bewegung den Rumpf angespannt und den unteren Rücken neutral.",
+      "accessibility_modifications": null,
+      "source_hash": "8b8e3cd4bbb56ec302a72f6069f03e7d8fa7b45dbc9285347f2f9f95ab696606",
+      "second_pass": true
+    },
+    {
+      "key": "Straight-Arm Dumbbell Pull-Over",
+      "name": "Kurzhantel-Überzug mit gestreckten Armen",
+      "description": "Der Kurzhantel-Überzug mit gestreckten Armen ist eine Kraftübung für Brust und Latissimus, bei der auch der Rumpf mitarbeitet. Du liegst auf einer Bank, hältst eine Kurzhantel mit beiden Händen über der Brust und senkst sie mit gestreckten Armen im Bogen hinter den Kopf. Dann ziehst du sie zurück in die Ausgangsposition. Die gestreckten Arme verstärken die Dehnung im Latissimus und im Bereich des Serratus und verlangen mehr Stabilität von Schultern und Rumpf.",
+      "instructions": "Leg dich auf eine Bank, die Füße fest auf dem Boden. Halte eine Kurzhantel mit beiden Händen und gestreckten Armen über der Brust. Senk die Kurzhantel mit gestreckten Armen im Bogen hinter den Kopf und zieh sie dann zurück in die Ausgangsposition. Atme natürlich und kontrollier die Bewegung während der ganzen Übung.",
+      "accessibility_modifications": null,
+      "source_hash": "c00dfe3eea230c711f07e2ac9ae6238be9680f3709c5fc9ef1bdb2f49aee05f8",
+      "second_pass": true
+    },
+    {
+      "key": "Dumbbell Fix Dumbbell Pull-Over",
+      "name": "Dumbbell Fix Kurzhantel-Überzug",
+      "description": "Leg dich auf eine Bank und halte eine Kurzhantel mit beiden Händen und ausgestreckten Armen über der Brust. Senk die Kurzhantel mit leicht gebeugten Ellenbogen langsam im Bogen hinter den Kopf, bis du eine Dehnung in Oberkörper und Rumpf spürst. Zieh die Kurzhantel dann kontrolliert wieder über die Brust. Achte darauf, den Brustkorb unten und die Bauchmuskeln angespannt zu halten, damit der untere Rücken nicht zu stark ins Hohlkreuz geht.",
+      "instructions": "Leg dich auf eine Bank und halte eine Kurzhantel mit beiden Händen und ausgestreckten Armen über der Brust. Senk die Kurzhantel mit leicht gebeugten Ellenbogen im Bogen hinter den Kopf, bis du eine Dehnung spürst. Zieh die Kurzhantel kontrolliert wieder über die Brust und achte darauf, den Brustkorb unten und die Bauchmuskeln angespannt zu halten. Halte den Rumpf angespannt, um ein Hohlkreuz zu vermeiden.",
+      "accessibility_modifications": null,
+      "source_hash": "e41859fae5116795753b10d85052410c5901773514d5616a46a543d236c14c8a",
+      "second_pass": true
+    },
+    {
+      "key": "Jordan Shallow Dumbbell Pull-Over",
+      "name": "Jordan Shallow Kurzhantel-Überzug",
+      "description": "Leg dich auf eine Bank und halte eine Kurzhantel mit beiden Händen und leicht gebeugten Armen über der Brust. Halte den Rumpf angespannt und die Ellenbogen leicht gebeugt. Senk die Kurzhantel langsam im Bogen hinter den Kopf, bis du eine Dehnung in Latissimus und Schultern spürst, und zieh die Kurzhantel dann mit der Kraft aus oberem Rücken und Schultern wieder über die Brust. Behalte während der ganzen Bewegung die Kontrolle und vermeide ein Hohlkreuz.",
+      "instructions": "Leg dich auf eine Bank und halte eine Kurzhantel mit beiden Händen und leicht gebeugten Armen über der Brust. Senk die Kurzhantel mit angespanntem Rumpf und leicht gebeugten Ellenbogen im Bogen hinter den Kopf, bis du eine Dehnung in Latissimus und Schultern spürst. Zieh die Kurzhantel mit der Kraft aus oberem Rücken und Schultern wieder über die Brust. Behalte während der ganzen Bewegung die Kontrolle und vermeide ein Hohlkreuz.",
+      "accessibility_modifications": null,
+      "source_hash": "760e2330d4c78a49486e1c53723a7e91808f867fc461b5f9ed49f20f3f7c4cd5",
+      "second_pass": true
+    },
+    {
+      "key": "PJR Pull-Over",
+      "name": "PJR-Überzug",
+      "description": "Der PJR-Überzug ist eine Variante des Kurzhantel-Überzugs mit Schwerpunkt auf dem Trizeps, auf einer flachen oder leicht schräg gestellten Bank. Unten wird der lange Kopf des Trizeps tief gedehnt, oben geht die Bewegung in ein Trizepsdrücken über, das alle drei Köpfe des Trizeps beansprucht. Typisch ist die Übung in Kraft- oder Muskelaufbauprogrammen mit mittleren bis höheren Wiederholungszahlen.",
+      "instructions": "Leg dich auf eine flache oder leicht schräg gestellte Bank, die Füße fest auf dem Boden. Halte eine Kurzhantel mit gestreckten Armen über der Brust, die Handflächen zeigen zueinander. Senk die Kurzhantel hinter den Kopf und dehne dabei den Trizeps. Drück sie dann wieder nach oben in die Ausgangsposition und streck die Arme ganz. Konzentrier dich auf langsame und kontrollierte Bewegungen, um den Trizeps wirksam zu trainieren.",
+      "accessibility_modifications": null,
+      "source_hash": "427d04e890fc9a3b6208e207cf736d4a4cc2b7c687bd12035bed5da0c9573d0f",
+      "second_pass": true
+    },
+    {
+      "key": "Holman Hips-Up Weighted Pull-Over",
+      "name": "Holman Überzug mit Gewicht und erhöhter Hüfte",
+      "description": "Eine Variante des Überzugs mit Schwerpunkt auf dem Rumpf. Die Hüfte ist erhöht, damit Bauchmuskeln und Oberkörper mitarbeiten. Im Mittelpunkt stehen eine kontrollierte Bewegung über Kopf und ein stabiler Rumpf.",
+      "instructions": "Beginn im Plank, die Hüfte erhöht auf einer Bank oder Plattform. Halte ein Gewicht oder eine Kurzhantel mit gestreckten Armen über der Brust. Senk das Gewicht hinter den Kopf, der Rumpf bleibt angespannt und die Hüfte stabil. Zieh das Gewicht zurück in die Ausgangsposition, spann die Bauchmuskeln an und behalte während der ganzen Bewegung die Kontrolle.",
+      "accessibility_modifications": null,
+      "source_hash": "be66f7ab53e52d4708f0a280a21a7c820f7c38776826983f397dbb9afb8ce602",
+      "second_pass": true
+    },
+    {
+      "key": "Crunch - Hands Overhead",
+      "name": "Crunch mit den Händen über Kopf",
+      "description": "Leg dich auf den Rücken, die Knie gebeugt, die Füße flach auf dem Boden und die Arme gerade über den Kopf gestreckt. Spann den Rumpf an und drück den unteren Rücken leicht in den Boden. Atme aus und roll Schultern und oberen Rücken vom Boden ab. Halte die Arme in einer Linie mit dem Oberkörper und zieh nicht am Nacken. Mach oben eine kurze Pause, senk dich dann langsam und kontrolliert ab und halte dabei die Bauchmuskeln unter Spannung.",
+      "instructions": "Leg dich auf den Rücken, die Knie gebeugt, die Füße flach auf dem Boden und die Arme über den Kopf gestreckt. Spann den Rumpf an und drück den unteren Rücken in den Boden. Roll Schultern und oberen Rücken vom Boden ab, halte die Arme in einer Linie mit dem Oberkörper und mach oben eine kurze Pause. Senk dich langsam und kontrolliert ab und halte dabei die Bauchmuskeln unter Spannung.",
+      "accessibility_modifications": null,
+      "source_hash": "ffc3940a730faa03af899362ac649b85d48b8de9d812b78f4138d612ed639d9c",
+      "second_pass": true
+    },
+    {
+      "key": "Power Partials",
+      "name": "Power-Teilwiederholungen für die Schultern",
+      "description": "Eine Schulterübung mit verkürztem Bewegungsumfang, die die Schultermuskeln ständig unter Spannung hält. Typischerweise machst du sie im Stehen und hebst die Kurzhanteln durch den stärksten Abschnitt der Bewegung.",
+      "instructions": "Stell dich schulterbreit hin und halte die Kurzhanteln auf Schulterhöhe. Heb die Kurzhanteln ein paar Zoll an und konzentrier dich auf den oberen Teil der Bewegung. Senk die Kurzhanteln zurück in die Ausgangsposition und behalte während der ganzen Bewegung die Kontrolle. Halte die Schultermuskeln ständig unter Spannung, indem du die Arme nicht ganz streckst und nicht durchdrückst.",
+      "accessibility_modifications": null,
+      "source_hash": "450f479bee5b4245a0089c209ffb5ad83058433dfa6cdadb12f3a489b5d80b95",
+      "second_pass": true
+    },
+    {
+      "key": "Partner Side Russian Twist and Pass",
+      "name": "Partner-Russian-Twist seitlich mit Ballübergabe",
+      "description": "Ein Russian Twist zu zweit im Sitzen auf dem Boden. Du drehst den Oberkörper von Seite zu Seite und gibst dabei einen Medizinball an deinen Trainingspartner weiter. Die Übung betont die schrägen Bauchmuskeln und die gesamte Rumpfstabilität. Im Bauchtraining kannst du die Übung auf Wiederholungen oder auf Zeit machen.",
+      "instructions": "Setz dich auf den Boden, die Knie gebeugt, die Füße flach auf dem Boden und der Rücken gerade, und halte einen Medizinball. Dreh den Oberkörper nach links und gib den Medizinball an deinen Trainingspartner weiter. Dreh dich dann nach rechts, um den Ball zurückzubekommen. Beweg dich langsam und kontrolliert und halte während der ganzen Übung den Rumpf angespannt. Dreh den Oberkörper und nicht nur die Arme, um die schrägen Bauchmuskeln wirksam zu trainieren.",
+      "accessibility_modifications": null,
+      "source_hash": "abccb31c43d677a9f9e3152e56494e258cacc9cbfac076432aa372db49b0ee02",
+      "second_pass": true
+    },
+    {
+      "key": "Medicine Ball Pass",
+      "name": "Medizinball-Pass",
+      "description": "Eine Rumpfübung zu zweit. Ihr steht einander gegenüber und werft euch mit kontrollierten Würfen von der Brust oder über Kopf einen Medizinball hin und her. Die Bauchmuskeln stabilisieren dabei während der ganzen Bewegung den Oberkörper.",
+      "instructions": "Stell dich schulterbreit mit dem Gesicht zu deinem Trainingspartner hin. Halte den Medizinball auf Brusthöhe und wirf ihn deinem Trainingspartner kontrolliert zu. Fang den Ball wieder auf, spann dabei den Rumpf an, um den Oberkörper zu stabilisieren, und wirf ihn sofort zurück. Beweg dich während der ganzen Übung fließend und kontrolliert.",
+      "accessibility_modifications": null,
+      "source_hash": "041ca7b7e1aaa8bb137ca2a5d39c89ef7f16e7da7d329daeafdf115fea3918f4",
+      "second_pass": true
+    },
+    {
+      "key": "Medicine Ball Chest Pass",
+      "name": "Brustpass mit Medizinball",
+      "description": "Eine plyometrische Übung zu zweit, bei der du einen Medizinball explosiv von der Brust zu deinem Trainingspartner stößt und ihn wieder auffängst. Die Übung baut Schnellkraft im Oberkörper auf und wärmt Brust und Schultern auf.",
+      "instructions": "Stell dich schulterbreit mit dem Gesicht zu einem Trainingspartner hin. Halte einen Medizinball mit beiden Händen auf Brusthöhe. Stoß den Medizinball explosiv nach vorn zu deinem Trainingspartner, streck dabei die Arme und nutz die Brust- und Schultermuskeln. Fang den Ball wieder auf, feder den Aufprall mit Armen und Brust ab und wiederhole die Bewegung.",
+      "accessibility_modifications": null,
+      "source_hash": "8bfaed350ac6b19b7bf79393c4b9f8ad907260074a5d2040c55ee841fe5b88f6",
+      "second_pass": true
+    },
+    {
+      "key": "Swiss Ball V-Up With Foot Pass",
+      "name": "V-Up mit Gymnastikball und Übergabe an die Füße",
+      "description": "Eine V-Up-Variante für den Rumpf, bei der du einen Ball zwischen Händen und Füßen hin- und hergibst, während du Ober- und Unterkörper in die V-Position hebst. Die Übung betont den geraden Bauchmuskel.",
+      "instructions": "Leg dich auf den Rücken, die Arme über Kopf ausgestreckt, und halte einen Gymnastikball mit den Händen. Heb Schultern und Beine vom Boden ab und übergib den Ball an die Füße. Halte die V-Position einen Moment und gib den Ball dann zurück in die Hände. Senk den Körper wieder in die Ausgangsposition und behalte während der ganzen Bewegung die Kontrolle.",
+      "accessibility_modifications": null,
+      "source_hash": "39b0117057803a0e69952608aabfe5c721db3433b31d7518c3af2c159e6ef8ea",
+      "second_pass": true
+    },
+    {
+      "key": "Holman Elbow Plank Alternating Pike",
+      "name": "Holman Pike im Unterarmstütz im Wechsel",
+      "description": "Heb aus dem Unterarmstütz mit angespanntem Rumpf die Hüfte nach oben in die Pike-Position. Geh dann zurück in den Plank und mach die Pike-Bewegung im Wechsel mit kontrollierten Wiederholungen. Diese Variante fordert den Rumpf und die Schulterstabilität stärker und schult zugleich die gesamte Körperkontrolle.",
+      "instructions": "Beginn im Unterarmstütz, der Rumpf ist angespannt und der Körper gerade. Heb die Hüfte nach oben in die Pike-Position, der Rumpf bleibt angespannt und die Bewegung kontrolliert. Senk dich zurück in den Plank und mach die Pike-Bewegung bei jeder Wiederholung im Wechsel. Beweg dich dabei langsam und kontrolliert. Halte während der ganzen Übung die Schultern stabil und den Rumpf angespannt.",
+      "accessibility_modifications": null,
+      "source_hash": "6f1924fa7f90eaf03989fb07bc3af528cbcf11407aa4c76097d1c9a8fa0a8b6d",
+      "second_pass": true
+    },
+    {
+      "key": "Exercise Ball Pike",
+      "name": "Pike auf dem Gymnastikball",
+      "description": "Der Pike auf dem Gymnastikball ist eine mittelschwere Rumpfübung. Du beginnst im Plank, die Füße erhöht auf einem Ball, hebst dann die Hüfte in Richtung Decke in die Pike-Position und kehrst in den Plank zurück. Die Übung fordert Rumpfkraft, Schulterstabilität und Gleichgewicht und ist damit ein wirksames Kernstück für Bauch-Workouts oder Zirkel.",
+      "instructions": "Beginn im Plank, die Hände auf dem Boden und die Füße auf einem Gymnastikball. Spann den Rumpf an und heb die Hüfte in Richtung Decke in die Pike-Position. Halte den Körper von Kopf bis Fersen gerade und spann Bauchmuskeln und Schultern an. Senk dich langsam zurück in den Plank und kontrollier dabei die ganze Bewegung.",
+      "accessibility_modifications": null,
+      "source_hash": "1bd6db50737b688ddee8b3484d8aaf97ce452b4174f51a19082ae541b3a81c9a",
+      "second_pass": true
+    },
+    {
+      "key": "Holman Weighted Left Side Diagonal Pike",
+      "name": "Holman Diagonaler Pike mit Gewicht links",
+      "description": "Halte im Liegen ein Gewicht mit beiden Händen über der Brust. Mach einen diagonalen Pike: Heb Oberkörper und Beine und dreh dich dabei leicht nach links, um die geraden und schrägen Bauchmuskeln zu trainieren. Kontrollier auch den Weg nach unten, damit der Rumpf ständig unter Spannung bleibt.",
+      "instructions": "Leg dich auf den Rücken und halte ein Gewicht mit beiden Händen über der Brust. Heb Oberkörper und Beine in einem diagonalen Pike und dreh dich dabei leicht nach links. Halte den Rumpf angespannt und senk dich kontrolliert wieder ab. Halte die geraden und schrägen Bauchmuskeln während der ganzen Übung ständig unter Spannung.",
+      "accessibility_modifications": null,
+      "source_hash": "06c73ed0b1e466a5cda5eb2569e0a892845dec6e0606704a10a8c0d58a10613b",
+      "second_pass": true
+    },
+    {
+      "key": "Holman Weighted Right Side Diagonal Pike",
+      "name": "Holman Diagonaler Pike mit Gewicht rechts",
+      "description": "Halte im Liegen ein Gewicht mit beiden Händen über der Brust. Mach einen diagonalen Pike: Heb Oberkörper und Beine und führ das Gewicht zur rechten Seite der Füße. Das betont die rechten schrägen Bauchmuskeln und den geraden Bauchmuskel. Senk dich kontrolliert wieder ab und mach die gewünschte Anzahl an Wiederholungen.",
+      "instructions": "Leg dich auf den Rücken und halte ein Gewicht mit beiden Händen über der Brust. Heb Oberkörper und Beine und führ das Gewicht zur rechten Seite der Füße. Senk dich kontrolliert wieder ab und halte das Gewicht dabei stabil. Mach die gewünschte Anzahl an Wiederholungen und konzentrier dich darauf, die rechten schrägen und die geraden Bauchmuskeln anzuspannen.",
+      "accessibility_modifications": null,
+      "source_hash": "0acb5e6c026bdf14a5e0c25e8f221ebb2a55cd019597975e77a966c727f0880e",
+      "second_pass": true
+    },
+    {
+      "key": "Holman Heavy Double Pike",
+      "name": "Holman Schwerer Doppel-Pike",
+      "description": "Eine mittelschwere Rumpfübung, bei der du auf dem Rücken liegst und eine Kurzhantel hältst. Beim Doppel-Pike hebst du Oberkörper und Beine gleichzeitig, sodass sie sich in der Mitte treffen. Das fordert die Bauchmuskeln stark.",
+      "instructions": "Leg dich auf den Rücken und halte eine Kurzhantel mit gestreckten Armen über Kopf. Heb Oberkörper und Beine gleichzeitig und gestreckt an, bis sie sich in der Mitte treffen. Spann beim Heben bewusst die Bauchmuskeln an und geh in die Pike-Position. Senk dich zurück in die Ausgangsposition und kontrollier die Bewegung, um den Rücken nicht zu überlasten.",
+      "accessibility_modifications": null,
+      "source_hash": "6fe1fe303a45ae759b0825e1cd80c4b86b99404f16f21664244d79cc3784ae64",
+      "second_pass": true
+    },
+    {
+      "key": "Holman Supine Double Pike",
+      "name": "Holman Doppel-Pike in Rückenlage",
+      "description": "Leg dich auf den Rücken, die Beine gestreckt und die Arme über Kopf. Heb Beine und Oberkörper gleichzeitig und führ die Hände in Richtung Füße in die Pike-Position. Senk dich dann kontrolliert wieder ab. Halte den Rumpf angespannt, zieh nicht mit dem Nacken und schwing nicht mit den Beinen.",
+      "instructions": "Leg dich auf den Rücken, die Beine gestreckt und die Arme über Kopf. Heb Beine und Oberkörper gleichzeitig und führ die Hände in Richtung Füße in die Pike-Position. Halte den Rumpf angespannt und die Bewegung unter Kontrolle. Senk dich langsam zurück in die Ausgangsposition, ohne den Nacken zu belasten oder mit den Beinen zu schwingen.",
+      "accessibility_modifications": null,
+      "source_hash": "b0c2b07334ef56a8d1a0373cd9003c9024492f14622cb8e5b63cfdfc59d48696",
+      "second_pass": true
+    },
+    {
+      "key": "Holman Slow Weighted Double Pike",
+      "name": "Holman Langsamer Doppel-Pike mit Gewicht",
+      "description": "Eine kontrollierte Rumpfübung, bei der du Beine und Oberkörper gleichzeitig langsam in die Pike-Position hebst und dabei ein Zusatzgewicht hältst. Im Mittelpunkt steht die Zeit unter Spannung für die Bauchmuskeln.",
+      "instructions": "Beginn im Plank mit einem Gewicht in jeder Hand. Heb Beine und Hüfte langsam nach oben, der Körper bleibt gerade, und heb gleichzeitig den Oberkörper in die Pike-Position. Halte die Gewichte nah am Körper und den Rumpf während der ganzen Bewegung angespannt. Senk den Körper langsam und kontrolliert zurück in die Ausgangsposition.",
+      "accessibility_modifications": null,
+      "source_hash": "b29bea9b030cd93957632fe77154aa1fefe7f641c92518017fc9ba2be7a4fb3d",
+      "second_pass": true
+    },
+    {
+      "key": "Holman Single-Leg Left Pike",
+      "name": "Holman Pike einbeinig links",
+      "description": "Heb aus dem hohen Plank das linke Bein vom Boden ab und halte es gestreckt. Spann den Rumpf an und schieb die Hüfte nach oben in Richtung Decke in die Pike-Position. Die Brust kommt dabei in Richtung Oberschenkel und das linke Bein bleibt angehoben. Mach oben eine kurze Pause und senk die Hüfte dann langsam und kontrolliert zurück in den Plank, das linke Bein bleibt die ganze Zeit oben. Mach mehrere Wiederholungen und wechsle danach die Seite, wenn du möchtest.",
+      "instructions": "Beginn im hohen Plank. Heb das linke Bein gestreckt vom Boden ab und spann den Rumpf an. Schieb die Hüfte nach oben in Richtung Decke in die Pike-Position, die Brust kommt dabei in Richtung Oberschenkel. Mach oben eine kurze Pause. Senk die Hüfte langsam zurück in den Plank, das linke Bein bleibt die ganze Zeit angehoben.",
+      "accessibility_modifications": null,
+      "source_hash": "4932f1b05501bf0fb49cc83b378eeaf67058aef3b0216a8dfd36508aa1cce7af",
+      "second_pass": true
+    },
+    {
+      "key": "Holman Alternating Single-Leg Pike",
+      "name": "Holman Pike einbeinig im Wechsel",
+      "description": "Heb aus dem hohen Plank die Hüfte in Richtung Decke in die Pike-Position und streck gleichzeitig ein Bein gerade nach oben, sodass der Körper ein umgekehrtes V bildet. Senk dich kontrolliert zurück in den Plank und wiederhole die Übung mit dem anderen Bein. Wechsle bei jeder Wiederholung die Seite und halte den Rumpf angespannt und die Hüfte stabil.",
+      "instructions": "Beginn im hohen Plank, die Hände unter den Schultern und die Zehen auf dem Boden. Heb die Hüfte in Richtung Decke in die Pike-Position und streck gleichzeitig ein Bein gerade nach oben, sodass ein umgekehrtes V entsteht. Senk dich kontrolliert zurück in den Plank, der Rumpf bleibt angespannt und die Hüfte stabil. Wechsle bei jeder Wiederholung das Bein und wiederhole die Übung mit dem anderen.",
+      "accessibility_modifications": null,
+      "source_hash": "370736ed13f6623ef0ff19fc7faba1a3d418d4b2da0d69c28cb336c76f9a7f4c",
+      "second_pass": true
+    },
+    {
+      "key": "Holman Weighted Split-Leg Pike",
+      "name": "Holman Pike mit Gewicht und gespreizten Beinen",
+      "description": "Halte in Rückenlage ein Gewicht mit gestreckten Armen über der Brust, die Beine sind gespreizt. Heb dann den Oberkörper in Richtung Beine in die Pike-Position und lass die Beine dabei gespreizt. Im Mittelpunkt steht während der ganzen Bewegung die kontrollierte Kontraktion der Bauchmuskeln.",
+      "instructions": "Leg dich mit gespreizten Beinen auf den Rücken und halte ein Gewicht mit gestreckten Armen über der Brust. Spann den Rumpf an und heb den Oberkörper in Richtung Beine, die Beine bleiben gespreizt. Behalte während der ganzen Bewegung die Kontrolle und achte auf die Kontraktion der Bauchmuskeln. Senk den Oberkörper langsam zurück in die Ausgangsposition und halte das Gewicht dabei stabil über der Brust.",
+      "accessibility_modifications": null,
+      "source_hash": "5feb6d1e8b1144492a1f3a7176547951850aeb13697aeac5429ae4d6db51a3c3",
+      "second_pass": true
+    },
+    {
+      "key": "Holman Elbow Plank Pike",
+      "name": "Holman Pike im Unterarmstütz",
+      "description": "Heb aus dem Unterarmstütz die Hüfte nach oben in Richtung Decke in die Pike-Position, der Rumpf ist angespannt und die Beine bleiben gestreckt. Senk dich dann zurück in einen stabilen Plank und halte dabei die Wirbelsäule neutral.",
+      "instructions": "Beginn im Unterarmstütz, die Ellenbogen direkt unter den Schultern. Spann den Rumpf an und heb die Hüfte nach oben in Richtung Decke in die Pike-Position, die Beine bleiben gestreckt. Senk die Hüfte zurück in den Plank und halte dabei die Wirbelsäule neutral. Behalte während der ganzen Bewegung die Kontrolle. Halte den Körper in einer geraden Linie von Kopf bis Fersen.",
+      "accessibility_modifications": null,
+      "source_hash": "bec0bc747ac0697dbd69f175b4070c1bea4bdcc5e6c4619714c9bfd60940708f",
+      "second_pass": true
+    },
+    {
+      "key": "Holman Towel Elbow Plank Pike",
+      "name": "Holman Pike im Unterarmstütz mit Handtüchern",
+      "description": "Beginn im Unterarmstütz, die Füße auf Handtüchern oder Gleitscheiben, die Ellenbogen unter den Schultern und der Körper in einer geraden Linie. Spann die Bauchmuskeln an, halte die Beine gestreckt und zieh die Füße gleitend in Richtung Hände, sodass die Hüfte in die Pike-Position kommt. Mach oben eine kurze Pause und lass die Füße dann langsam zurück in den Plank gleiten, ohne die Hüfte durchhängen zu lassen. Mach die gewünschte Anzahl an Wiederholungen und halte dabei den Rumpf angespannt und die Wirbelsäule neutral.",
+      "instructions": "Beginn im Unterarmstütz, die Füße auf Handtüchern oder Gleitscheiben und die Ellenbogen unter den Schultern. Halte den Körper in einer geraden Linie und spann die Bauchmuskeln an. Zieh die Füße gleitend in Richtung Hände, sodass die Hüfte in die Pike-Position kommt, und geh dann langsam zurück in den Plank, ohne die Hüfte durchhängen zu lassen. Mach die gewünschte Anzahl an Wiederholungen und halte dabei den Rumpf angespannt und die Wirbelsäule neutral.",
+      "accessibility_modifications": null,
+      "source_hash": "dfdcd88bc157b94fb9c41634c198737bcc0354205e51f3b543a2b60cefd54488",
+      "second_pass": true
+    },
+    {
+      "key": "Holman Hands-Elevated Straight Plank Pike",
+      "name": "Holman Pike im hohen Plank mit erhöhten Händen",
+      "description": "Beug dich im hohen Plank mit erhöhten Händen aus der Hüfte und schieb sie nach oben und hinten in die Pike-Position. Halte die Beine so gestreckt, wie es angenehm ist, und den Rumpf angespannt. Geh dann kontrolliert zurück in den erhöhten Plank.",
+      "instructions": "Beginn im hohen Plank mit erhöhten Händen. Beug dich aus der Hüfte und schieb sie nach oben und hinten in die Pike-Position, die Beine bleiben gestreckt und der Rumpf angespannt. Kontrollier die ganze Bewegung und vermeide ein Hohlkreuz. Geh langsam und kontrolliert zurück in den erhöhten Plank.",
+      "accessibility_modifications": null,
+      "source_hash": "75f3a1bc32ea235b16479220b66d85f8ec281970df9cae93b62a3c1e4283642b",
+      "second_pass": true
+    }
+  ]
+}
