@@ -1,0 +1,419 @@
+{
+  "batch": "020",
+  "notes": [
+    {
+      "en": "Pike",
+      "note": "Kept in English for the exercise and the position (\"in die Pike-Position\"); batches 026 and 027 have many pikes and should match."
+    },
+    {
+      "en": "Holman Plate Straight Plank Pike to Jack",
+      "note": "The English text never mentions the plate; it is only in the name."
+    },
+    {
+      "en": "Clean and Jerk",
+      "note": "Kept in English, as the glossary keeps Clean and Jerk; \"Umsetzen und Stoßen\" is the term in Olympic weightlifting."
+    },
+    {
+      "en": "Linear Jammer",
+      "note": "Kept in English; no common German name."
+    },
+    {
+      "en": "Jumping Jill",
+      "note": "\"Hampelmann mit Medizinball\": the exercise is a jumping jack with a medicine ball."
+    },
+    {
+      "en": "pulse",
+      "note": "\"nachfedern\" / \"Nachfedern\" for small pulses at the bottom of a squat."
+    },
+    {
+      "en": "Depth Jump",
+      "note": "\"Tiefsprung\", the usual German training term."
+    },
+    {
+      "en": "Broad Jump",
+      "note": "\"Standweitsprung\", the usual German name."
+    },
+    {
+      "en": "Two-Arm Kettlebell Jerk / Double Kettlebell Jerk",
+      "note": "Practically the same exercise; told apart as \"beidarmig mit Kettlebells\" and \"mit zwei Kettlebells\"."
+    },
+    {
+      "en": "Banded Split Jerk",
+      "note": "The text says bands (plural), so \"mit Widerstandsbändern\"."
+    },
+    {
+      "en": "Incline Push-Up Depth Jump",
+      "note": "The English says \"land softly on the balls of your feet\", though the hands leave the surface; translated as it is."
+    },
+    {
+      "en": "Dumbbell Seated Box Jump",
+      "note": "The English description has one light dumbbell, the instructions one in each hand; translated as it is."
+    },
+    {
+      "en": "Single-Leg Box Jump",
+      "note": "\"Stand in front of a box or step with one foot\" is read as standing on one leg."
+    }
+  ],
+  "rows": [
+    {
+      "key": "Holman Hands-Elevated Squat Thrust to Split Jack",
+      "name": "Holman Squat Thrust mit erhöhten Händen zum Split Jack",
+      "description": "Stell dich aufrecht vor eine stabile, erhöhte Fläche. Beug dich aus der Hüfte vor und setz die Hände auf die Kante, die Arme sind gestreckt und der Rumpf angespannt. Spring mit den Füßen nach hinten in den hohen Plank, der Körper in einer geraden Linie vom Kopf bis zu den Fersen. Spring dann mit den Füßen schnell wieder unter die Hüfte zur erhöhten Fläche hin. Steh explosiv auf und geh sofort in den Split Jack über: Spring mit den Füßen in eine Schrittstellung und schwing dabei den gegengleichen Arm nach vorn. Wechsle dann schnell Beine und Arme in einer scherenartigen Bewegung. Geh zurück in die Ausgangsposition und wiederhole den Ablauf fließend für die gewünschte Anzahl an Wiederholungen. Halte durchgehend den Rumpf angespannt und lande weich.",
+      "instructions": "Stell dich vor eine stabile, erhöhte Fläche, beug dich aus der Hüfte vor und setz die Hände auf die Kante. Spring mit den Füßen nach hinten in den hohen Plank, der Körper in einer geraden Linie. Spring mit den Füßen schnell wieder unter die Hüfte, steh explosiv auf und geh in den Split Jack über: Spring in eine Schrittstellung und schwing dabei den gegengleichen Arm nach vorn. Wechsle Beine und Arme in einer scherenartigen Bewegung, halte durchgehend den Rumpf angespannt und lande weich.",
+      "accessibility_modifications": null,
+      "source_hash": "43fe98da5fb15421f1c82c0c71ac3a8fe98fa340b6b40d25060fbb23066636fa",
+      "second_pass": true
+    },
+    {
+      "key": "Holman Plate Straight Plank Pike to Jack",
+      "name": "Holman Pike zum Plank Jack im hohen Plank mit Hantelscheibe",
+      "description": "Spann aus dem hohen Plank den Rumpf an und heb die Hüfte nach oben in die Pike-Position. Geh dann zurück in den Plank und mach einen Plank Jack: Spring mit den Füßen nach außen und wieder zusammen, die Körpermitte bleibt dabei angespannt. Diese dynamische Rumpfübung fordert Stabilität, Schulterkraft und Hüftkontrolle.",
+      "instructions": "Beginn im hohen Plank mit angespanntem Rumpf. Heb die Hüfte nach oben in die Pike-Position, spann dabei den Rumpf an und lass die Arme gestreckt. Geh zurück in den Plank und spring sofort mit den Füßen nach außen und wieder zusammen, die Körpermitte bleibt dabei angespannt und die Schultern stabil. Beweg dich während der ganzen Übung kontrolliert und mit angespanntem Rumpf.",
+      "accessibility_modifications": null,
+      "source_hash": "af4790b9f1bc170ed9731a9fc20fbcf52dc4105bf2b34501fbd0bf720f9231be",
+      "second_pass": true
+    },
+    {
+      "key": "Side Jackknife",
+      "name": "Seitliches Klappmesser",
+      "description": "Leg dich auf die Seite, der untere Arm ist vor dir ausgestreckt und die obere Hand hinter dem Kopf. Die Beine bleiben gestreckt und zusammen. Heb Oberkörper und Beine gleichzeitig zueinander an und zieh dich dabei mit den schrägen Bauchmuskeln zusammen. Halte oben kurz und senk dich dann kontrolliert ab. Mach alle Wiederholungen, bevor du die Seite wechselst.",
+      "instructions": "Leg dich auf die Seite, der untere Arm ist ausgestreckt und die obere Hand hinter dem Kopf. Heb Oberkörper und Beine zueinander an, halte die Beine dabei gestreckt und zieh dich mit den schrägen Bauchmuskeln zusammen. Halte oben kurz und senk dich dann kontrolliert ab. Mach alle Wiederholungen und wiederhole die Übung dann auf der anderen Seite.",
+      "accessibility_modifications": null,
+      "source_hash": "f1564e2c3de6dcaab0ecfa9f490fee0c6e2e1aaa3a25f11c3b847eb3a0e96de6",
+      "second_pass": true
+    },
+    {
+      "key": "Landmine Linear Jammer",
+      "name": "Linear Jammer an der Landmine",
+      "description": "Eine explosive einarmige Druckübung mit einer Langhantel, die in einer Landmine verankert ist. Du drückst die Stange kraftvoll nach oben, kontrollierst sie und fängst sie mit der anderen Hand, immer im Seitenwechsel. Die Übung trainiert vor allem die Schultern. Für Stabilität und Schnellkraft arbeiten auch oberer Rücken, Trizeps und Rumpf mit.",
+      "instructions": "Stell dich schulterbreit mit dem Gesicht zur Landmine. Halte die Langhantel mit einer Hand und drück sie kraftvoll nach oben. Kontrollier die Stange auf dem Weg nach unten und fang sie mit der anderen Hand. Wechsle so bei jeder Wiederholung die Seite. Halte während der ganzen Übung den Rumpf angespannt und den Rücken gerade.",
+      "accessibility_modifications": null,
+      "source_hash": "ad1dc04913a02e5fb517d0a171607b6642d9b113782d5b08dda012356e990e26",
+      "second_pass": true
+    },
+    {
+      "key": "Clean and Jerk",
+      "name": "Clean and Jerk",
+      "description": "Der Clean and Jerk ist eine Ganzkörperübung aus dem olympischen Gewichtheben und besteht aus zwei Phasen. Zuerst kommt der Clean: Du ziehst die Langhantel explosiv vom Boden und nimmst sie in der Front-Rack-Position an. Dann folgt der Jerk, bei dem du die Stange über Kopf bringst, bis die Arme durchgestreckt sind. Meist wird die Übung mit wenigen Wiederholungen trainiert, mit Augenmerk auf Schnellkraft, Tempo und präziser Technik. Sie entwickelt Kraft im ganzen Körper, Koordination und Athletik.",
+      "instructions": "Stell dich schulterbreit über die Langhantel. Zieh die Stange explosiv hoch in die Front-Rack-Position und nimm sie mit hohen Ellenbogen und angespanntem Rumpf an. Drück die Stange aus der Front-Rack-Position nach oben, indem du Hüfte und Beine streckst, und bring sie über Kopf, bis die Arme durchgestreckt sind. Senk die Stange zurück in die Ausgangsposition und behalte während der ganzen Bewegung die Kontrolle.",
+      "accessibility_modifications": null,
+      "source_hash": "c37a00554897f47a416026ce3c8476a865a214fe2aa2d37a0f1b66882d996513",
+      "second_pass": true
+    },
+    {
+      "key": "Dumbbell Clean And Jerk",
+      "name": "Clean and Jerk mit Kurzhanteln",
+      "description": "Halte im Stand die Kurzhanteln seitlich am Körper, beug dich aus der Hüfte vor und geh leicht in die Knie. Streck Hüfte und Knie in einer kraftvollen Bewegung und bring die Kurzhanteln so auf Schulterhöhe (Clean). Geh dann kurz in die Knie und drück die Kurzhanteln über Kopf, bis die Arme ganz durchgestreckt sind (Jerk). Senk die Kurzhanteln kontrolliert zurück zu den Schultern und dann in die Ausgangsposition.",
+      "instructions": "Stell dich hin, die Kurzhanteln seitlich am Körper. Beug dich aus der Hüfte vor, geh in die Knie und streck dich dann explosiv, um die Kurzhanteln auf Schulterhöhe zu bringen. Geh kurz in die Knie und drück die Kurzhanteln über Kopf, bis die Arme ganz durchgestreckt sind. Senk sie dann kontrolliert zurück zu den Schultern und in die Ausgangsposition. Halte während der ganzen Übung den Rumpf angespannt und beweg dich fließend.",
+      "accessibility_modifications": null,
+      "source_hash": "b512edda7357ab12fb193f7a6465fd731aff1f99c3bde1eb458aa823a74ebdda",
+      "second_pass": true
+    },
+    {
+      "key": "Single-arm kettlebell clean and jerk",
+      "name": "Clean and Jerk einarmig mit Kettlebell",
+      "description": "Der einarmige Clean and Jerk mit Kettlebell ist eine Mehrgelenksübung. Du bringst die Kettlebell vom Boden oder aus dem Schwung mit einem Clean in die Rack-Position. Dann drückst du sie über Kopf, tauchst darunter ab und richtest dich auf, bis Arm und Körper ganz gestreckt sind. Die Übung eignet sich für Kraft, Muskelaufbau oder Kondition und wird oft in Sätzen mit vielen Wiederholungen oder in Complexes eingesetzt.",
+      "instructions": "Stell dich schulterbreit hin, die Kettlebell steht zwischen den Füßen auf dem Boden. Beug dich aus der Hüfte vor, greif die Kettlebell mit einer Hand und schwing sie zwischen den Beinen nach hinten. Schwing die Kettlebell schnell hoch in die Rack-Position, tauch dann darunter ab und bring sie über Kopf, bis der Arm durchgestreckt ist. Richte dich ganz auf, um die Wiederholung abzuschließen, und kontrollier die Kettlebell während der ganzen Bewegung.",
+      "accessibility_modifications": null,
+      "source_hash": "0834b93414cbd664ad8246e8c4d628705c7b04131ad45d439d71163fece7da58",
+      "second_pass": true
+    },
+    {
+      "key": "One-Arm Kettlebell Jerk",
+      "name": "Jerk einarmig mit Kettlebell",
+      "description": "Halte im Stand eine Kettlebell in einer Hand auf Schulterhöhe, der Ellenbogen ist nah am Körper. Geh leicht in die Knie und drück dich dann explosiv aus Beinen und Hüfte ab, um die Kettlebell über Kopf zu drücken, bis der Ellenbogen durchgestreckt ist. Stabilisier die Kettlebell oben kurz und senk sie dann kontrolliert zurück in die Rack-Position. Mach alle Wiederholungen, bevor du den Arm wechselst.",
+      "instructions": "Stell dich schulterbreit hin und halte eine Kettlebell in einer Hand auf Schulterhöhe. Geh leicht in die Knie und drück dich dann explosiv aus Beinen und Hüfte ab, um die Kettlebell über Kopf zu drücken. Streck den Ellenbogen ganz durch und stabilisier die Kettlebell oben kurz. Senk die Kettlebell kontrolliert zurück in die Ausgangsposition und mach alle Wiederholungen, bevor du den Arm wechselst.",
+      "accessibility_modifications": null,
+      "source_hash": "d213f7e9e2de267fb984aecb658bffb65bee90688615c93bbe0351587fe812ad",
+      "second_pass": true
+    },
+    {
+      "key": "Two-Arm Kettlebell Jerk",
+      "name": "Jerk beidarmig mit Kettlebells",
+      "description": "Beug aus der Front-Rack-Position leicht Knie und Hüfte und bring die Kettlebells dann mit der Kraft der Beine über Kopf. Streck zum Abschluss Schultern und Ellenbogen ganz durch und senk die Kettlebells dann zurück in die Rack-Position.",
+      "instructions": "Stell dich schulterbreit hin und halte in jeder Hand eine Kettlebell auf Schulterhöhe. Beug leicht Knie und Hüfte und bring die Kettlebells dann explosiv mit der Kraft der Beine nach oben. Streck Schultern und Ellenbogen, bis die Kettlebells mit durchgestreckten Armen über Kopf sind. Senk die Kettlebells zurück in die Ausgangsposition und kontrollier dabei die ganze Bewegung.",
+      "accessibility_modifications": null,
+      "source_hash": "8bec6cb2d24242c40bcc045d9cfcb86c1cb606c57ad0ce5fbc426bcb7e9b8547",
+      "second_pass": true
+    },
+    {
+      "key": "Double Kettlebell Jerk",
+      "name": "Jerk mit zwei Kettlebells",
+      "description": "Halte in jeder Hand eine Kettlebell in der Front-Rack-Position und beug leicht Knie und Hüfte. Bring die Kettlebells dann explosiv mit der Kraft der Beine über Kopf und tauch schnell darunter ab, um die Arme durchzustrecken. Richte dich danach ganz auf.",
+      "instructions": "Stell dich schulterbreit hin und halte in jeder Hand eine Kettlebell auf Schulterhöhe. Beug leicht Knie und Hüfte, um Spannung in den Beinen aufzubauen. Bring die Kettlebells explosiv mit der Kraft der Beine über Kopf und tauch schnell darunter ab, um die Arme durchzustrecken. Richte dich ganz auf und spann dabei Beine und Gesäß an, um die Bewegung abzuschließen.",
+      "accessibility_modifications": null,
+      "source_hash": "2e77d5091e1089230d2ad22b9875708cf67be62f751705b777fba529dd5abb97",
+      "second_pass": true
+    },
+    {
+      "key": "Split Jerk",
+      "name": "Split Jerk",
+      "description": "Beug aus der Front-Rack-Position leicht Knie und Hüfte und bring die Langhantel dann explosiv über Kopf. Stell gleichzeitig die Beine in den Ausfallschritt und fang die Stange mit durchgestreckten Armen. Bring die Füße danach kontrolliert wieder zusammen.",
+      "instructions": "Beginn in der Front-Rack-Position, die Langhantel auf Schulterhöhe. Beug leicht Knie und Hüfte und bring die Langhantel dann explosiv über Kopf. Stell die Beine in den Ausfallschritt, während du die Stange nach oben drückst, und fang sie mit durchgestreckten Armen. Bring die Füße kontrolliert wieder zusammen.",
+      "accessibility_modifications": null,
+      "source_hash": "fcfe068b1a6d1fc024d0e5b2fab7d6be09d60cb4d1868534acaa59ce4491e564",
+      "second_pass": true
+    },
+    {
+      "key": "Banded Split Jerk",
+      "name": "Split Jerk mit Widerstandsbändern",
+      "description": "Der Split Jerk mit Widerstandsbändern ist eine explosive Überkopfübung mit der Langhantel, bei der die Bänder den Widerstand nach oben hin erhöhen. Aus der Front-Rack-Position gehst du leicht in die Knie, bringst die Stange nach oben und stellst gleichzeitig die Beine in den Ausfallschritt. Dann stabilisierst du die Stange über Kopf und bringst die Füße wieder zusammen.",
+      "instructions": "Beginn in der Front-Rack-Position, die Langhantel auf Schulterhöhe. Geh leicht in die Knie, bring die Stange dann explosiv nach oben und stell dabei die Beine in den Ausfallschritt. Nimm die Stange mit ganz gestreckten Armen über Kopf an und stabilisier den Körper in der Schrittstellung. Bring die Füße wieder zusammen in die Ausgangsposition.",
+      "accessibility_modifications": null,
+      "source_hash": "bcf6bb67ee9ad53bd48fbf243a733b6f9eaab7ca82fd897fa40e138e67445fd5",
+      "second_pass": true
+    },
+    {
+      "key": "One-Arm Kettlebell Split Jerk",
+      "name": "Split Jerk einarmig mit Kettlebell",
+      "description": "Halte eine Kettlebell in der Front-Rack-Position und geh leicht in die Knie. Drück dich dann explosiv aus Beinen und Hüfte ab, um die Kettlebell über Kopf zu drücken, und stell dabei die Beine in den Ausfallschritt. Streck den Arm über Kopf durch und stabilisier dich. Bring dann die Füße wieder zusammen und senk die Kettlebell kontrolliert in die Rack-Position.",
+      "instructions": "Halte eine Kettlebell in einer Hand auf Schulterhöhe, der Arm ist gebeugt. Geh leicht in die Knie und drück dich dann explosiv aus Beinen und Hüfte ab, um die Kettlebell über Kopf zu drücken. Stell die Beine in den Ausfallschritt, während du den Arm über Kopf durchstreckst. Bring die Füße wieder zusammen und senk die Kettlebell kontrolliert in die Ausgangsposition.",
+      "accessibility_modifications": null,
+      "source_hash": "45d28193cf0e341821326ee85dea13cf6094a73e4dceea3b83d6aa078429cd09",
+      "second_pass": true
+    },
+    {
+      "key": "Squat Jerk",
+      "name": "Jerk in die Kniebeuge",
+      "description": "Bring die Langhantel aus der Front-Rack-Position mit kräftigem Beineinsatz über Kopf und geh gleichzeitig in die volle Kniebeuge. Steh dann auf und halte die Stange zum Abschluss mit durchgestreckten Armen über Kopf.",
+      "instructions": "Stell dich schulterbreit hin und halte die Langhantel in der Front-Rack-Position. Bring die Langhantel mit kräftigem Beineinsatz über Kopf und geh gleichzeitig in die volle Kniebeuge. Halte die Langhantel während der ganzen Bewegung mit durchgestreckten Armen über Kopf und den Rücken gerade. Steh auf, um die Bewegung abzuschließen, und spann dabei Beine und Gesäß an, bis du wieder in der Ausgangsposition bist.",
+      "accessibility_modifications": null,
+      "source_hash": "03623b9be18191bdf2ee13c372e087d9a77946e2dfc86452d57a98e3daab683d",
+      "second_pass": true
+    },
+    {
+      "key": "Medicine Ball Jumping Jill",
+      "name": "Hampelmann mit Medizinball",
+      "description": "Eine explosive Ganzkörperübung für die Kondition, ähnlich dem klassischen Hampelmann, bei der du einen Medizinball zwischen den Händen hältst. Halte den Medizinball im Stand auf Brusthöhe. Spring dann mit den Füßen weit auseinander und drück gleichzeitig den Ball über Kopf. Spring mit den Füßen wieder zusammen und senk dabei den Ball zur Brust oder zur Hüfte. Wiederhole das rhythmisch, auf Zeit oder auf Wiederholungen. Die Übung wird häufig in dynamischen Aufwärmprogrammen oder in Zirkeln für Fettabbau und Kondition eingesetzt.",
+      "instructions": "Stell dich mit geschlossenen Füßen hin und halte einen Medizinball auf Brusthöhe. Spring mit den Füßen weit auseinander und drück dabei den Ball über Kopf, bis die Arme ganz gestreckt sind. Bring die Füße schnell zurück in die Ausgangsposition und senk den Ball zur Brust oder zur Hüfte. Wiederhole die Bewegung rhythmisch und achte auf Explosivkraft und Tempo.",
+      "accessibility_modifications": null,
+      "source_hash": "43e746b37447835588b16b7b331ed0f9bb909c7582477a36c2f40f809a9b8f53",
+      "second_pass": true
+    },
+    {
+      "key": "Slow Jog",
+      "name": "Langsames Joggen",
+      "description": "Leichtes, gleichmäßiges Joggen in angenehmem Tempo, um die Grundlagenausdauer aufzubauen und den Unterkörper aufzuwärmen.",
+      "instructions": "Beginn im hüftbreiten Stand. Lauf in einem langsamen, angenehmen Tempo los und setz bei jedem Schritt mit dem Mittel- oder Vorfuß auf. Halte dich aufrecht und spann den Rumpf an, um im Gleichgewicht zu bleiben. Atme natürlich und gleichmäßig, um das Tempo zu halten.",
+      "accessibility_modifications": null,
+      "source_hash": "1c617f32463925fc624e688cfaa31713e766019a7340e96e433b399fd48762ec",
+      "second_pass": true
+    },
+    {
+      "key": "Treadmill Jogging",
+      "name": "Joggen auf dem Laufband",
+      "description": "Joggen auf dem Laufband ist ein Ausdauertraining, bei dem du Geschwindigkeit und Steigung an dein Fitnesslevel anpassen kannst. Es trainiert vor allem den Quadrizeps und fordert auch Beinbeuger, Gesäß und Waden. Viele Laufbänder haben Pulsmesser und Timer, mit denen du Intensität und Dauer im Blick behältst.",
+      "instructions": "Stell dich hüftbreit auf das Laufband. Halte dich an den Griffen fest, starte das Gerät in langsamem Tempo und steigere die Geschwindigkeit dann bis zum Joggen. Halte dich aufrecht und setz mit dem Mittel- oder Vorfuß auf dem Laufband auf. Behalte deinen Puls im Blick und pass Geschwindigkeit und Steigung nach Bedarf an, damit die Intensität sicher und fordernd bleibt.",
+      "accessibility_modifications": null,
+      "source_hash": "1e2e1cdd65ed6b690086c78c0d7db04b6d9221ab73f93fa82202f1dbe4ece2b7",
+      "second_pass": true
+    },
+    {
+      "key": "Holman 180 Jump",
+      "name": "Holman 180-Grad-Sprung",
+      "description": "Spring aus der Viertelkniebeuge explosiv hoch und dreh dich in der Luft um 180 Grad. Lande weich wieder in der Viertelkniebeuge und wiederhole den Sprung. Achte auf schnelle, kraftvolle Sprünge und kontrollierte Landungen, um Schnellkraft im Unterkörper und Koordination aufzubauen.",
+      "instructions": "Beginn in der Viertelkniebeuge, die Füße schulterbreit. Spring explosiv nach oben und dreh dich in der Luft um 180 Grad. Lande weich wieder in der Viertelkniebeuge und federe den Aufprall mit den Beinen ab. Wiederhole den Sprung sofort und achte auf schnelle, kontrollierte Bewegungen.",
+      "accessibility_modifications": null,
+      "source_hash": "641635cfc71b55c75b07aff9f0ff662b6ce9cd8b40196fba2289688bb096ba91",
+      "second_pass": true
+    },
+    {
+      "key": "Holman Burpee to 180 Jump",
+      "name": "Holman Burpee zum 180-Grad-Sprung",
+      "description": "Eine dynamische Burpee-Variante mit einem 180-Grad-Sprung am Ende, die Schnellkraft im Unterkörper, Koordination und Kondition verbessert. Geh aus dem Stand in die Hocke, setz die Hände auf den Boden und bring die Füße mit einem Sprung nach hinten in den Plank. Spring dann mit den Füßen wieder nach vorn und explosiv nach oben, dreh dich dabei um 180 Grad, lande weich und wiederhole die Übung.",
+      "instructions": "Stell dich schulterbreit hin. Geh in die Hocke, setz die Hände auf den Boden und bring die Füße mit einem Sprung nach hinten in den Plank. Spring mit den Füßen schnell wieder nach vorn, dann explosiv nach oben und dreh dich in der Luft um 180 Grad. Lande weich auf den Fußballen und wiederhole die Übung sofort.",
+      "accessibility_modifications": null,
+      "source_hash": "b1d5768b79cbd574ddede7c57fb25e82a24184696904b2f5e95f20debd01cdd4",
+      "second_pass": true
+    },
+    {
+      "key": "Holman Weighted Burpee to 180 Jump",
+      "name": "Holman Burpee mit Gewicht zum 180-Grad-Sprung",
+      "description": "Eine explosive Ganzkörperübung, die einen Burpee mit Gewicht und einen 180-Grad-Sprung verbindet, um Schnellkraft, Kondition und Kraft im Unterkörper aufzubauen.",
+      "instructions": "Beginn im Stand, in jeder Hand ein Gewicht. Geh in die Hocke, bring die Füße mit einem Sprung nach hinten in den Plank und mach einen Liegestütz. Geh schnell zurück in die Hocke, spring dann explosiv hoch und dreh dich in der Luft um 180 Grad. Lande weich auf den Fußballen und wiederhole die Bewegung sofort.",
+      "accessibility_modifications": null,
+      "source_hash": "bdbb69af8537ed90b87bd42a2554bf3acc55c482b1132a40751719e625005d1a",
+      "second_pass": true
+    },
+    {
+      "key": "Holman Half Jack to 180 Jump",
+      "name": "Holman Halber Hampelmann zum 180-Grad-Sprung",
+      "description": "Mach aus der halben Kniebeuge einen halben Hampelmann, bei dem die Füße nach außen und wieder zusammen gehen. Spring dann sofort explosiv hoch, dreh dich um 180 Grad und lande weich wieder in der halben Kniebeuge. Wiederhole den Ablauf. Achte auf schnelle, kontrollierte Fußarbeit und einen kraftvollen, aber stabilen Drehsprung.",
+      "instructions": "Beginn in der halben Kniebeuge, die Füße schulterbreit. Mach einen halben Hampelmann, bei dem du die Füße schnell nach außen und wieder zusammen bringst. Spring sofort explosiv hoch und dreh den Körper in der Luft um 180 Grad. Lande weich wieder in der halben Kniebeuge und federe den Aufprall mit den Beinen ab.",
+      "accessibility_modifications": null,
+      "source_hash": "045c7f1426643b1bbb78dd6847789dd96f2f502f779704281642b850cba5d406",
+      "second_pass": true
+    },
+    {
+      "key": "Holman Plyometric Jump to 180 Jump",
+      "name": "Holman Plyometrischer Sprung zum 180-Grad-Sprung",
+      "description": "Spring aus dem athletischen Stand explosiv senkrecht hoch und dreh den Körper in der Luft um 180 Grad. Lande weich in einer kontrollierten Kniebeuge, spring sofort wieder hoch und dreh dich zurück in die ursprüngliche Blickrichtung. Achte auf schnelle, kraftvolle Absprünge und leise, stabile Landungen.",
+      "instructions": "Beginn im athletischen Stand, die Füße schulterbreit. Spring explosiv nach oben und dreh den Körper in der Luft um 180 Grad. Lande weich in einer kontrollierten Kniebeuge und federe den Aufprall mit den Beinen ab. Spring sofort wieder hoch, dreh dich zurück in die ursprüngliche Blickrichtung und achte auf schnelle Absprünge und stabile Landungen.",
+      "accessibility_modifications": null,
+      "source_hash": "fba8f68bfae397a30e399789340b8cc98313a1af5bb18a2e3cc53df26ffc2b08",
+      "second_pass": true
+    },
+    {
+      "key": "Holman Narrow-Wide Squat Jump to 180 Jump",
+      "name": "Holman Sprungkniebeuge eng-weit zum 180-Grad-Sprung",
+      "description": "Spring aus der engen Kniebeuge explosiv in eine breitere Kniebeuge, mach dann einen 180-Grad-Sprung mit Drehung und lande weich. Mach so weiter im Wechsel zwischen engen und weiten Sprungkniebeugen mit Drehsprüngen, um Schnellkraft im Unterkörper und Koordination aufzubauen.",
+      "instructions": "Beginn in der engen Kniebeuge, die Füße zusammen. Spring mit den Füßen explosiv nach außen in eine breitere Kniebeuge, spring dann sofort hoch und dreh dich um 180 Grad. Lande weich auf den Fußballen in der engen Kniebeuge und federe den Aufprall ab. Wiederhole das im Wechsel zwischen engen und weiten Sprungkniebeugen mit Drehsprüngen.",
+      "accessibility_modifications": null,
+      "source_hash": "c844750f82da4a2b4b406ff6f721cfd836fc832c379949cd103e66362a4eb795",
+      "second_pass": true
+    },
+    {
+      "key": "Holman Double Squat Pulse to 180 Jump",
+      "name": "Holman Doppelt pulsierende Kniebeuge zum 180-Grad-Sprung",
+      "description": "Geh aus dem schulterbreiten Stand in die Kniebeuge und mach unten zwei kleine, pulsierende Bewegungen. Die Brust bleibt dabei aufrecht und das Gewicht auf den Fersen. Spring nach der zweiten Bewegung explosiv nach oben in einen 180-Grad-Sprung und dreh den Körper, sodass du mit Blick in die Gegenrichtung in einer kontrollierten Kniebeuge landest. Federe die Landung ab, indem du Knie und Hüfte beugst. Mach die gewünschte Anzahl an Wiederholungen, bleib dabei im Gleichgewicht und halte die Knie in der richtigen Ausrichtung.",
+      "instructions": "Stell dich schulterbreit hin. Geh in die Kniebeuge, die Brust aufrecht und das Gewicht auf den Fersen, und mach unten zwei kleine, pulsierende Bewegungen. Spring explosiv nach oben in einen 180-Grad-Sprung und dreh dich, sodass du mit Blick in die Gegenrichtung in einer kontrollierten Kniebeuge landest. Federe die Landung ab, indem du Knie und Hüfte beugst, bleib im Gleichgewicht und halte die Knie in der richtigen Ausrichtung.",
+      "accessibility_modifications": null,
+      "source_hash": "dbe281c18c146248fa7208a2c5c494668ca2639f18fb834b175dd582f7c63b22",
+      "second_pass": true
+    },
+    {
+      "key": "Holman Alternating Single-Leg Hop to Squat to 180 Jump",
+      "name": "Holman Einbeinsprung zur Kniebeuge zum 180-Grad-Sprung im Wechsel",
+      "description": "Spring aus dem Stand auf einem Bein nach vorn und lande weich. Setz sofort den anderen Fuß ab und geh in die Kniebeuge mit dem eigenen Körpergewicht. Spring explosiv hoch, dreh dich in der Luft um 180 Grad und lande weich in der Kniebeuge mit Blick in die Gegenrichtung. Steh auf, wechsle das Sprungbein und wiederhole die Übung im Seitenwechsel. Bleib dabei kontrolliert und lande mit sauberer Technik.",
+      "instructions": "Stell dich mit geschlossenen Füßen hin, spring dann auf einem Bein nach vorn und lande weich. Geh sofort in die Kniebeuge und setz dabei den anderen Fuß ab. Spring explosiv hoch, dreh dich in der Luft um 180 Grad und lande weich in der Kniebeuge mit Blick in die Gegenrichtung. Wechsle das Sprungbein und wiederhole die Übung kontrolliert im Seitenwechsel.",
+      "accessibility_modifications": null,
+      "source_hash": "19b7f88e7540272a38e5c81d4e1642792a8ab0845dedae4a1a978c14ef30df49",
+      "second_pass": true
+    },
+    {
+      "key": "Holman Weighted 180 Jump",
+      "name": "Holman 180-Grad-Sprung mit Gewicht",
+      "description": "Stell dich schulterbreit hin und halte Gewichte seitlich am Körper oder in der Front-Rack-Position. Geh in eine Teilkniebeuge, spring dann explosiv hoch und dreh dich in der Luft um 180 Grad. Lande weich in der Kniebeuge mit Blick in die Gegenrichtung. Wiederhole den Sprung sofort und wechsle dabei die Drehrichtung. Bleib kontrolliert und lande mit sauberer Technik.",
+      "instructions": "Stell dich schulterbreit hin und halte Gewichte seitlich am Körper. Geh in eine Teilkniebeuge, der Rücken bleibt gerade und der Rumpf angespannt. Spring explosiv hoch, dreh dich um 180 Grad und lande weich auf den Fußballen in der Kniebeuge. Wiederhole den Sprung sofort und wechsle dabei die Drehrichtung. Bleib kontrolliert und lande mit sauberer Technik.",
+      "accessibility_modifications": null,
+      "source_hash": "dfe2f0511ffd216663de65c78c90ad280bb8fef13a0cb7c7ae427cf0f6daa9bd",
+      "second_pass": true
+    },
+    {
+      "key": "Trap Bar Jump",
+      "name": "Sprung mit Trap-Bar",
+      "description": "Stell dich hüftbreit in die Trap-Bar und beug dich aus der Hüfte vor, um die Griffe zu fassen. Streck dann explosiv Hüfte, Knie und Sprunggelenke, um senkrecht hochzuspringen, während du die Trap-Bar hältst. Lande weich, indem du Knie und Hüfte beugst, und halte die Wirbelsäule durchgehend neutral.",
+      "instructions": "Stell dich hüftbreit in die Trap-Bar. Beug dich mit geradem Rücken aus der Hüfte vor und fass die Griffe. Streck explosiv Hüfte, Knie und Sprunggelenke, um senkrecht hochzuspringen, während du die Trap-Bar hältst. Lande weich, indem du Knie und Hüfte beugst, und halte die Wirbelsäule durchgehend neutral.",
+      "accessibility_modifications": null,
+      "source_hash": "176c8be59068cf78cf677582070d8cc6bbcc1d928b7341b25491c68b0d39bd5d",
+      "second_pass": true
+    },
+    {
+      "key": "Over Bench Jump",
+      "name": "Sprung über die Bank",
+      "description": "Der Sprung über die Bank ist eine plyometrische Übung, die Kalorien verbrennt. Du springst seitlich oder nach vorn über eine Bank. Im Mittelpunkt stehen Explosivkraft und Athletik im Unterkörper.",
+      "instructions": "Stell dich schulterbreit neben eine Bank. Beug die Knie leicht und schwing die Arme nach hinten, um Schwung zu holen. Spring seitlich über die Bank und lande weich auf beiden Füßen. Wiederhole den Sprung auf der anderen Seite und spring so abwechselnd zu beiden Seiten in einem gleichmäßigen Rhythmus.",
+      "accessibility_modifications": null,
+      "source_hash": "89845960c43f2985c119d5ee728a182e0373b3cb51cb533b78666bb5808c0d04",
+      "second_pass": true
+    },
+    {
+      "key": "Box Jump",
+      "name": "Box Jump",
+      "description": "Der Box Jump ist eine explosive plyometrische Übung für den Unterkörper. Er trainiert Quadrizeps, Gesäß, Beinbeuger und Waden und bringt den Puls nach oben. Du stehst vor einer stabilen Box oder einem Step, springst kraftvoll hoch und landest weich darauf. Danach steigst du normalerweise wieder herunter, um den Aufprall gering zu halten. Mit weniger Wiederholungen entwickelt die Übung Kraft und Schnellkraft, mit mehr Wiederholungen die Kondition.",
+      "instructions": "Stell dich schulterbreit vor eine stabile Box oder einen Step. Spring explosiv hoch, lande weich auf der Box und federe den Aufprall mit den Beinen ab. Steig vorsichtig zurück in die Ausgangsposition, um die Gelenke zu schonen. Halte während der ganzen Übung den Rumpf angespannt und den Rücken gerade.",
+      "accessibility_modifications": null,
+      "source_hash": "7a73ab0bc7a10f56afbe118c7839a51d77672cd932ac927cfa4dac3657ed1e69",
+      "second_pass": true
+    },
+    {
+      "key": "Depth Jump Box Jump",
+      "name": "Tiefsprung zum Box Jump",
+      "description": "Der Tiefsprung zum Box Jump ist eine plyometrische Übung für die Schnellkraft. Du steigst oder springst von einer Box, federst die Landung in einer Teilkniebeuge ab und springst sofort in einer fließenden Bewegung explosiv auf eine zweite Box. Meist wird die Übung mit wenigen Wiederholungen ausgeführt, mit Augenmerk auf maximaler Schnellkraft, kurzem Bodenkontakt und präziser Landetechnik. Wenn die Übung Beschwerden an Knien oder Rücken verursacht, mach stattdessen normale Box Jumps oder Sprungkniebeugen.",
+      "instructions": "Stell dich vor eine Box und steig oder spring dann herunter. Lande weich auf beiden Füßen und federe den Aufprall sofort in einer Teilkniebeuge ab. Spring schnell explosiv nach oben und in einer fließenden Bewegung auf eine zweite Box. Achte auf kurzen Bodenkontakt und präzise Landetechnik, damit die Übung sicher und wirksam ist.",
+      "accessibility_modifications": null,
+      "source_hash": "a7bf866fd972190a042d406fef64dfb7ee9745d555186f8623ff3a3f72fb07ca",
+      "second_pass": true
+    },
+    {
+      "key": "Lateral Box Jump",
+      "name": "Seitlicher Box Jump",
+      "description": "Ein plyometrischer Sprung, bei dem du explosiv seitlich auf eine Box oder einen Step springst und dann wieder heruntersteigst oder herunterspringst. Er entwickelt seitliche Schnellkraft, Agilität und Kraft im Unterkörper.",
+      "instructions": "Stell dich schulterbreit neben eine Box oder einen Step. Beug die Knie leicht, schwing die Arme, um Schwung zu holen, und spring dann explosiv seitlich auf die Box. Lande weich auf den Fußballen und steig oder spring sofort wieder herunter in die Ausgangsposition. Wiederhole die Übung auf der anderen Seite, um beide Beine zu trainieren und die Agilität insgesamt zu verbessern.",
+      "accessibility_modifications": null,
+      "source_hash": "f09bd5e5c39e0809d10f81842a997daac16ee95bab0e40e02f7bdd8d987d666e",
+      "second_pass": true
+    },
+    {
+      "key": "Single-Leg Box Jump",
+      "name": "Box Jump einbeinig",
+      "description": "Eine plyometrische Übung, bei der du explosiv von einem Bein auf eine Box oder einen Step springst. Im Mittelpunkt stehen Schnellkraft, Gleichgewicht und die Kraft des einzelnen Beins.",
+      "instructions": "Stell dich einbeinig vor eine Box oder einen Step. Beug das Knie leicht und beug dich aus der Hüfte vor, um dich auf den Sprung vorzubereiten. Spring explosiv auf die Box und lande weich auf demselben Bein, mit dem du abgesprungen bist. Steig dann zurück in die Ausgangsposition. Wechsle das Bein und wiederhole die Übung, um Gleichgewicht und Symmetrie zu erhalten.",
+      "accessibility_modifications": null,
+      "source_hash": "72ea2b698982883da1d72bcf44d03e764d12947d366f546b9c34d15a71c226fe",
+      "second_pass": true
+    },
+    {
+      "key": "High Plyometric Box Jump",
+      "name": "Hoher plyometrischer Box Jump",
+      "description": "Ein explosiver Sprung vom Boden auf eine hohe Box oder Plattform. Im Mittelpunkt steht maximale Schnellkraft aus Hüfte und Beinen. Danach steigst oder springst du kontrolliert wieder herunter.",
+      "instructions": "Stell dich schulterbreit vor die Box. Spring explosiv auf die Box und streck dabei Hüfte und Beine, um Kraft zu erzeugen. Lande weich mit beiden Füßen auf der Box und steig oder spring dann kontrolliert zurück in die Ausgangsposition. Halte während der ganzen Bewegung den Rumpf angespannt und bleib im Gleichgewicht.",
+      "accessibility_modifications": null,
+      "source_hash": "4c02b172525646b52e03712e881c0074d573fdb4200404c75e70343051b25a73",
+      "second_pass": true
+    },
+    {
+      "key": "Dumbbell Seated Box Jump",
+      "name": "Box Jump aus dem Sitz mit Kurzhanteln",
+      "description": "Der Box Jump aus dem Sitz mit Kurzhanteln ist eine explosive plyometrische Übung für den Unterkörper. Du startest im Sitzen und hältst dabei eine leichte Kurzhantel. Der Start aus dem Sitz verringert den Dehnreflex. Dadurch müssen der Quadrizeps und die umliegenden Muskeln mehr Kraft erzeugen, um den Körper auf eine Box oder einen Step zu bringen. Die Übung trainiert Kraft, Schnellkraft und Explosivität im Unterkörper und eignet sich am besten, wenn du schon Erfahrung mit einfachen Box Jumps oder Sprungkniebeugen hast.",
+      "instructions": "Setz dich auf die Kante einer Box oder eines Steps, die Füße flach auf dem Boden, und halte in jeder Hand eine leichte Kurzhantel. Drück dich explosiv über die Fersen ab, spring auf die Box und lande weich auf den Fußballen. Steig sofort kontrolliert zurück in die Ausgangsposition. Mach die gewünschte Anzahl an Wiederholungen.",
+      "accessibility_modifications": null,
+      "source_hash": "93bbe7e673784f6e5c4d979881fe034295901efb97b86cbf588909ecfdcdc95f",
+      "second_pass": true
+    },
+    {
+      "key": "Broad Jump",
+      "name": "Standweitsprung",
+      "description": "Der Standweitsprung ist eine explosive plyometrische Übung für den Unterkörper, mit der du die Schnellkraft von Hüfte und Beinen entwickeln und testen kannst. Aus dem Stand schwingst du die Arme und springst explosiv so weit wie möglich nach vorn. Dann landest du weich und kontrolliert.",
+      "instructions": "Stell dich schulterbreit hin. Schwing die Arme nach hinten und dann nach vorn, um Schwung zu holen. Spring explosiv so weit wie möglich nach vorn und lande weich und kontrolliert auf beiden Füßen. Federe den Aufprall ab, indem du die Knie beugst, um die Gelenke zu entlasten.",
+      "accessibility_modifications": null,
+      "source_hash": "e96b6405829148afd38d766f1b3573cdeff6315a7e3ed5dffe6fd4218cd78292",
+      "second_pass": true
+    },
+    {
+      "key": "Muscle Beach Broad Jump",
+      "name": "Muscle Beach Standweitsprung",
+      "description": "Stell dich schulterbreit hin, beug dich aus der Hüfte vor und schwing die Arme nach hinten. Spring dann explosiv so weit wie möglich nach vorn. Lande weich mit gebeugten Knien und bleib im Gleichgewicht.",
+      "instructions": "Stell dich schulterbreit hin. Beug dich aus der Hüfte vor, schwing die Arme nach hinten und spring dann explosiv so weit wie möglich nach vorn. Lande weich mit gebeugten Knien, um den Aufprall abzufedern. Bleib während der ganzen Bewegung im Gleichgewicht und kontrolliert.",
+      "accessibility_modifications": null,
+      "source_hash": "a9b2a566c9737b203382798e2ca53b8c40afc59278ac39b6df167ce054684d13",
+      "second_pass": true
+    },
+    {
+      "key": "Total Fitness Broad Jump",
+      "name": "Total Fitness Standweitsprung",
+      "description": "Der Standweitsprung ist eine explosive Übung für den Unterkörper, mit der du die Schnellkraft von Hüfte und Beinen messen und entwickeln kannst. Aus dem Stand schwingst du die Arme und springst explosiv so weit wie möglich nach vorn. Dann landest du weich und kontrolliert.",
+      "instructions": "Stell dich schulterbreit hin. Schwing die Arme nach hinten, um Schwung zu holen, und spring dann explosiv so weit wie möglich nach vorn. Lande weich und kontrolliert auf beiden Füßen und roll dabei nach vorn auf die Fußballen ab, um den Aufprall abzufedern. Halte die Knie gebeugt, um im Gleichgewicht und stabil zu bleiben.",
+      "accessibility_modifications": null,
+      "source_hash": "a6633fa180adb462b2e7bac1885d6287ad3327ad48d559bb5d66b53d6ccd1ccb",
+      "second_pass": true
+    },
+    {
+      "key": "Holman 90-Degree Jump",
+      "name": "Holman 90-Grad-Sprung",
+      "description": "Eine plyometrische Übung für den Unterkörper, bei der du hochspringst und dich in der Luft um 90 Grad drehst. Im Mittelpunkt stehen Explosivkraft aus dem Quadrizeps und kontrollierte Landungen, um Kraft und Koordination aufzubauen.",
+      "instructions": "Stell dich schulterbreit hin. Spring explosiv nach oben, dreh dich in der Luft um 90 Grad und hol die Kraft dabei aus dem Quadrizeps. Lande weich auf den Fußballen und federe den Aufprall mit gebeugten Knien ab. Wiederhole den Sprung sofort und dreh dich dabei um 90 Grad in die andere Richtung.",
+      "accessibility_modifications": null,
+      "source_hash": "d158c99525e26dd79f91807d01a5c0209908946a5d814021a75412936f0d5712",
+      "second_pass": true
+    },
+    {
+      "key": "Linear Depth Jump",
+      "name": "Linearer Tiefsprung",
+      "description": "Steig von einer Box oder Plattform herunter, lande weich auf beiden Füßen und spring sofort explosiv so weit wie möglich nach vorn. Achte dabei auf kurzen Bodenkontakt und eine kontrollierte Landung.",
+      "instructions": "Stell dich schulterbreit auf eine Box oder Plattform. Steig von der Box herunter und lande weich auf beiden Füßen, die Knie gebeugt, um den Aufprall abzufedern. Spring sofort explosiv so weit wie möglich nach vorn und achte auf kurzen Bodenkontakt. Lande wieder weich auf beiden Füßen und kontrollier die Bewegung, um im Gleichgewicht zu bleiben.",
+      "accessibility_modifications": null,
+      "source_hash": "23be540d459af282acd6ad864c9ec004db9a29473f6f5ccc3af7e6d6cf8fd880",
+      "second_pass": true
+    },
+    {
+      "key": "Incline Push-Up Depth Jump",
+      "name": "Liegestütz-Tiefsprung mit erhöhten Händen",
+      "description": "Eine plyometrische Liegestütz-Variante, bei der die Hände erhöht auf einer stabilen Fläche aufgesetzt sind. Aus der oberen Position des Liegestützes mit erhöhten Händen drückst du dich explosiv von der Fläche ab, sodass die Hände kurz den Kontakt verlieren. Dann landest du weich und gehst sofort in die nächste Wiederholung, um Schnellkraft im Oberkörper und Brustkraft aufzubauen.",
+      "instructions": "Beginn in der Liegestützposition, die Hände erhöht auf einer stabilen Fläche. Senk den Körper, bis die Brust die Fläche fast berührt, und drück dich dann explosiv davon ab, sodass du kurz den Kontakt verlierst. Lande weich auf den Fußballen und geh sofort in die nächste Wiederholung nach unten. Halte den Rumpf angespannt und kontrollier die Bewegungen, damit die Technik sauber bleibt.",
+      "accessibility_modifications": null,
+      "source_hash": "73d3b6fb7254c431b645ce5b676395c367455dbbd890262372ab56077df729b1",
+      "second_pass": true
+    }
+  ]
+}

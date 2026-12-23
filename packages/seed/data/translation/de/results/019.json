@@ -1,0 +1,412 @@
+{
+  "batch": "019",
+  "notes": [
+    {
+      "en": "Shin Hug",
+      "note": "No common German name; kept in English. The text describes a V-up style crunch, not holding the shins."
+    },
+    {
+      "en": "Inchworm",
+      "note": "Kept in English, common in German gyms; \"Raupe\" is the German alternative."
+    },
+    {
+      "en": "heel pull-in",
+      "note": "\"Fersenanziehen\", built like Knieanziehen and Beinanziehen."
+    },
+    {
+      "en": "Exercise Ball Knee Roll-In",
+      "note": "\"Knie-Einrollen\" keeps it apart from Exercise Ball Pull-In (\"Knieanziehen auf dem Gymnastikball\")."
+    },
+    {
+      "en": "Split Jack",
+      "note": "Kept in English. The three plank versions describe feet jumping out and in, like a normal plank jack."
+    },
+    {
+      "en": "Seal Jack",
+      "note": "Kept in English; no settled German name for the jumping jack with a clap in front of the chest."
+    },
+    {
+      "en": "Flying Jack",
+      "note": "\"Hampelmann in der Luft\", because arms and legs do the jack during the jump."
+    },
+    {
+      "en": "Holman Plate Elbow Plank Jack to Straight Plank Jack",
+      "note": "The English text never mentions the plate; it is only in the name."
+    },
+    {
+      "en": "Holman Right Arm Weighted Half Jack",
+      "note": "The English raises the left arm and also presses with the right; translated as it is."
+    },
+    {
+      "en": "Exercise Ball Pull-In",
+      "note": "The English says \"hips down\" and calls the exercise advanced although it is tagged intermediate; translated as it is."
+    }
+  ],
+  "rows": [
+    {
+      "key": "Hurdle Hops",
+      "name": "Hürdensprung",
+      "description": "Stell dich hüftbreit vor eine Reihe niedriger Hürden oder gedachter Hindernisse. Beug Knie und Hüfte in eine Viertelkniebeuge, schwing die Arme und spring explosiv nach vorn über die erste Hürde. Lande weich auf den Fußballen, die Knie leicht gebeugt. Spring sofort mit möglichst kurzem Bodenkontakt weiter, halte den Oberkörper aufrecht und lande kontrolliert. Mach weiter, bis du die gewünschte Anzahl an Hürden oder die gewünschte Strecke geschafft hast. Achte dabei auf schnelle, kraftvolle Sprünge und sichere, leise Landungen.",
+      "instructions": "Stell dich hüftbreit vor die Hürden. Beug Knie und Hüfte, spring explosiv nach vorn über die erste Hürde und lande weich auf den Fußballen. Spring sofort mit möglichst kurzem Bodenkontakt weiter, der Oberkörper bleibt aufrecht und die Knie leicht gebeugt. Spring so weiter über die Hürden und achte auf schnelle, kontrollierte Bewegungen.",
+      "accessibility_modifications": null,
+      "source_hash": "8ff28cdd01026d546895d308e44c0f9c6473adfe1879ba80d463c41a12f6696c",
+      "second_pass": true
+    },
+    {
+      "key": "Shin Hug",
+      "name": "Shin Hug",
+      "description": "Der Shin Hug ist eine Rumpfübung mit dem eigenen Körpergewicht, ähnlich dem V-Up. Du rollst Oberkörper und Beine zueinander, bis die Rippen die Oberschenkel berühren. Im Mittelpunkt steht das kontrollierte Anspannen der Bauchmuskeln.",
+      "instructions": "Leg dich auf den Rücken, die Arme über dem Kopf ausgestreckt und die Beine gestreckt. Heb Schultern und Beine vom Boden ab und roll Oberkörper und Beine zueinander. Roll weiter, bis die Rippen die Oberschenkel berühren, und spann dabei die Bauchmuskeln an. Senk den Körper kontrolliert zurück in die Ausgangsposition.",
+      "accessibility_modifications": null,
+      "source_hash": "2c877b62fed3801b5f96b31b3bf6edb611f72e67616be38dba8d22e8134b856a",
+      "second_pass": true
+    },
+    {
+      "key": "Fire Hydrant",
+      "name": "Fire Hydrant",
+      "description": "Heb aus dem Vierfüßlerstand ein gebeugtes Bein zur Seite an, der Rumpf bleibt angespannt und die Hüfte waagerecht. Senk das Bein dann kontrolliert. Das trainiert die äußere Hüfte und das Gesäß und hilft, die Hüftstabilität zu verbessern.",
+      "instructions": "Beginn auf Händen und Knien mit angespanntem Rumpf. Heb ein gebeugtes Bein zur Seite an, die Hüfte bleibt dabei waagerecht. Senk das Bein kontrolliert und ohne ruckartige Bewegungen. Wiederhole die Übung auf der anderen Seite.",
+      "accessibility_modifications": null,
+      "source_hash": "24a9063f63bfa4e419f902e5278c9e169c05ddb1e6ca01e3c2836d2f5c2e6c77",
+      "second_pass": true
+    },
+    {
+      "key": "Plank Fire Hydrants",
+      "name": "Fire Hydrant im hohen Plank",
+      "description": "Heb aus dem hohen Plank ein gebeugtes Bein wie beim Fire Hydrant zur Seite an, der Rumpf bleibt angespannt und die Hüfte waagerecht. Geh dann zurück in den Plank und wiederhole die Bewegung auf der anderen Seite.",
+      "instructions": "Beginn im hohen Plank, die Hände unter den Schultern und die Zehen am Boden. Heb ein gebeugtes Bein zur Seite an, das Knie bleibt bei 90 Grad, der Rumpf angespannt und die Hüfte waagerecht. Geh zurück in den Plank und wiederhole die Bewegung auf der anderen Seite. Wechsle die Beine in einer kontrollierten Bewegung. Halte während der ganzen Übung den Rumpf angespannt, um stabil zu bleiben.",
+      "accessibility_modifications": null,
+      "source_hash": "520fc3beebdf474ec73393e47860deb01bf37c5d780b279f57e0ba5338f39ef9",
+      "second_pass": true
+    },
+    {
+      "key": "Back Plate Hyperextension",
+      "name": "Hyperextension mit Hantelscheibe",
+      "description": "Ein Rückenstrecken auf der Hyperextension-Bank, bei dem du für mehr Widerstand eine Hantelscheibe hältst. Die Übung trainiert die Muskeln im unteren und mittleren Rücken.",
+      "instructions": "Leg dich auf eine Hyperextension-Bank, die Füße sind unter den Polstern fixiert. Halte eine Hantelscheibe an der Brust oder hinter dem Kopf. Heb den Oberkörper an, indem du die Muskeln im unteren und mittleren Rücken anspannst, und beweg dich dabei langsam und kontrolliert. Senk den Oberkörper zurück in die Ausgangsposition und halte die Hantelscheibe während der ganzen Übung sicher fest.",
+      "accessibility_modifications": null,
+      "source_hash": "41637e048700f8b56134c7d030c28279eb83245b1b5a332b94d1a63830e50c02",
+      "second_pass": true
+    },
+    {
+      "key": "Reverse Hyperextension",
+      "name": "Reverse Hyperextension",
+      "description": "Leg dich mit dem Bauch auf eine Bank oder eine Reverse-Hyper-Maschine, die Hüfte an der Kante und die Beine gerade nach unten hängend. Spann den Rumpf an und heb die Beine mit der Kraft von Gesäß und Beinbeugern, bis sie auf einer Linie mit dem Oberkörper sind. Geh dabei im unteren Rücken nicht zu stark ins Hohlkreuz. Halte oben kurz und senk die Beine dann kontrolliert zurück in die Ausgangsposition.",
+      "instructions": "Leg dich mit dem Bauch auf eine Bank oder eine Reverse-Hyper-Maschine, die Hüfte an der Kante und die Beine gerade nach unten hängend. Spann den Rumpf an und heb die Beine mit der Kraft von Gesäß und Beinbeugern, bis sie auf einer Linie mit dem Oberkörper sind. Geh nicht ins Hohlkreuz und halte oben kurz. Senk die Beine kontrolliert zurück in die Ausgangsposition.",
+      "accessibility_modifications": null,
+      "source_hash": "3d3625ad474b1fe8862234a1614732f5cf4570799e8f9a22638d0d5249d56bc3",
+      "second_pass": true
+    },
+    {
+      "key": "Exercise Ball Weighted Hyperextension",
+      "name": "Hyperextension auf dem Gymnastikball mit Gewicht",
+      "description": "Eine Kraftübung für den unteren Rücken. Du liegst mit dem Bauch auf einem Gymnastikball, hältst ein Gewicht an der Brust und streckst die Wirbelsäule, um den Oberkörper anzuheben. Das hilft, kräftige Rückenstrecker und einen stabilen Rumpf aufzubauen.",
+      "instructions": "Leg dich mit dem Bauch auf einen Gymnastikball, die Füße stehen flach auf dem Boden. Halte ein Gewicht an der Brust und spann den Rumpf an. Heb den Oberkörper langsam an, indem du die Wirbelsäule streckst, und spann dabei die Muskeln im unteren Rücken an. Senk den Oberkörper zurück in die Ausgangsposition und kontrollier dabei die ganze Bewegung.",
+      "accessibility_modifications": null,
+      "source_hash": "12743ea29c30bcb65e74bcfb510f97cd22a9497991c259f0b2e480e735031f8f",
+      "second_pass": true
+    },
+    {
+      "key": "Incline Dumbbell Bench With Palms Facing In",
+      "name": "Schrägbankdrücken mit Kurzhanteln, Handflächen zueinander",
+      "description": "Leg dich auf eine Schrägbank, in jeder Hand eine Kurzhantel, die Handflächen zeigen zueinander. Die Füße stehen fest am Boden und der untere Rücken liegt an der Bank an. Drück die Kurzhanteln über der Brust nach oben und halte die Ellenbogen etwas näher am Körper. Senk die Kurzhanteln kontrolliert, bis die Ellenbogen knapp unter Bankhöhe sind, und drück sie dann wieder nach oben. Halte dabei durchgehend den neutralen Griff mit den Handflächen zueinander.",
+      "instructions": "Leg dich auf eine Schrägbank, in jeder Hand eine Kurzhantel, die Handflächen zeigen zueinander. Stell die Füße fest auf den Boden und leg den unteren Rücken an der Bank an. Drück die Kurzhanteln über der Brust nach oben und halte die Ellenbogen etwas näher am Körper. Senk die Kurzhanteln dann kontrolliert, bis die Ellenbogen knapp unter Bankhöhe sind. Drück sie zurück in die Ausgangsposition und halte dabei durchgehend den neutralen Griff.",
+      "accessibility_modifications": null,
+      "source_hash": "f65bd709d1e92522a1d02cbba959be88ed68b004212856ac1c5426cc23895524",
+      "second_pass": true
+    },
+    {
+      "key": "Holman Squat Thrust to Alternating Knee-In",
+      "name": "Holman Squat Thrust zum Knieanziehen im Wechsel",
+      "description": "Geh aus dem Stand in die Hocke, setz die Hände auf den Boden und spring mit den Füßen nach hinten in den hohen Plank. Zieh aus dem Plank ein Knie zur Brust, stell den Fuß zurück und zieh dann das andere Knie heran. Spring mit den Füßen wieder zu den Händen und steh auf oder spring hoch, um die Wiederholung abzuschließen. Zieh bei jedem Durchgang die Knie im Wechsel heran.",
+      "instructions": "Stell dich schulterbreit hin. Geh in die Hocke, setz die Hände auf den Boden und spring mit den Füßen nach hinten in den hohen Plank. Zieh erst das eine und dann das andere Knie zur Brust und stell den Fuß jedes Mal schnell wieder in den Plank zurück. Spring mit den Füßen nach vorn und steh auf oder spring hoch, um die Wiederholung abzuschließen.",
+      "accessibility_modifications": null,
+      "source_hash": "ec223eac1d7232ab48d3c0f017d069aebfbd70c8b1229038eeace4f71d30679f",
+      "second_pass": true
+    },
+    {
+      "key": "Bent Over Two-Dumbbell Row (Palms In)",
+      "name": "Rudern vorgebeugt mit zwei Kurzhanteln im neutralen Griff",
+      "description": "Beug dich im Stand mit geradem Rücken aus der Hüfte vor und halte in jeder Hand eine Kurzhantel, die Handflächen zeigen zueinander. Halte den Rumpf angespannt und den Oberkörper still. Zieh die Kurzhanteln zu den unteren Rippen, indem du die Ellenbogen nah am Körper nach hinten führst, und spann oben den Rücken an. Senk die Kurzhanteln kontrolliert, bis die Arme ganz gestreckt sind, ohne den Rücken rund zu machen. Mach die gewünschte Anzahl an Wiederholungen.",
+      "instructions": "Stell dich schulterbreit hin und beug dich mit geradem Rücken aus der Hüfte vor. Halte in jeder Hand eine Kurzhantel, die Handflächen zeigen zueinander. Zieh die Kurzhanteln zu den unteren Rippen und spann oben den Rücken an. Senk die Kurzhanteln kontrolliert, bis die Arme ganz gestreckt sind. Der Rumpf bleibt dabei angespannt und die Wirbelsäule gerade.",
+      "accessibility_modifications": null,
+      "source_hash": "c387c7ea6b6b096551dfd06da8619e6c4265356e68b6ac3909b6a5eb4171ab2c",
+      "second_pass": true
+    },
+    {
+      "key": "Exercise Ball Pull-In",
+      "name": "Knieanziehen auf dem Gymnastikball",
+      "description": "Eine Rumpfübung für Fortgeschrittene im Plank, bei der die Schienbeine auf einem Gymnastikball liegen. Du ziehst die Knie zur Brust und forderst so Bauchmuskeln und Hüftbeuger, während der Oberkörper stabil bleibt.",
+      "instructions": "Beginn im Plank, die Schienbeine auf dem Gymnastikball. Spann den Rumpf an und halte eine gerade Linie vom Kopf bis zu den Fersen. Zieh die Knie zur Brust, der Oberkörper bleibt dabei stabil und die Hüfte unten. Geh zurück in die Ausgangsposition und kontrollier die Bewegung, damit der Ball nicht springt.",
+      "accessibility_modifications": null,
+      "source_hash": "0890ddda292746ffb84fbc0243c68d5b4427c2f3350bc0d1ee9cccd70ac2755f",
+      "second_pass": true
+    },
+    {
+      "key": "Holman Towel Reverse Plank Alternating Heel Pull-in",
+      "name": "Holman Fersenanziehen im Wechsel im Reverse Plank mit Handtüchern",
+      "description": "Geh in den Reverse Plank, die Fersen auf Handtüchern oder Gleitscheiben. Halte eine gerade Linie von den Schultern bis zu den Fersen und spann den Rumpf an. Zieh eine Ferse gleitend zum Gesäß, indem du das Knie beugst und Bauchmuskeln und Beinbeuger anspannst. Streck das Bein dann zurück in die Ausgangsposition und wiederhole die Bewegung im Wechsel mit dem anderen Bein. Die Hüfte bleibt durchgehend oben.",
+      "instructions": "Beginn im Reverse Plank, die Fersen auf Handtüchern oder Gleitscheiben. Halte eine gerade Linie von den Schultern bis zu den Fersen und spann den Rumpf an. Zieh eine Ferse gleitend zum Gesäß und beug dabei das Knie. Geh zurück in die Ausgangsposition und wiederhole die Bewegung im Wechsel mit dem anderen Bein, die Hüfte bleibt oben. Halte während der ganzen Bewegung Bauchmuskeln und Beinbeuger angespannt.",
+      "accessibility_modifications": null,
+      "source_hash": "4b4c47fb5b2924d49d01e0afae769db9e4769cf4a9556fecc96dc38664994e2c",
+      "second_pass": true
+    },
+    {
+      "key": "Holman Reverse Straight Plank with Alternating Heel Pull-In",
+      "name": "Holman Hoher Reverse Plank mit Fersenanziehen im Wechsel",
+      "description": "Setz dich mit gestreckten Beinen auf den Boden, die Hände leicht hinter der Hüfte, die Finger zeigen zu den Füßen. Drück dich über Fersen und Hände hoch und heb die Hüfte in den hohen Reverse Plank, bis der Körper von den Schultern bis zu den Fersen eine gerade Linie bildet. Halte den Rumpf angespannt und die Hüfte oben. Beug ein Knie, zieh die Ferse zum Gesäß und streck das Bein dann wieder aus, ohne die Hüfte absinken zu lassen. Wechsle die Beine in kontrollierten, fließenden Bewegungen. Die Schultern bleiben dabei durchgehend stabil und die Bauchmuskeln angespannt.",
+      "instructions": "Setz dich mit gestreckten Beinen auf den Boden, die Hände hinter der Hüfte, die Finger zeigen zu den Füßen. Drück dich über Fersen und Hände hoch und heb die Hüfte in den hohen Reverse Plank. Beug ein Knie, zieh die Ferse zum Gesäß und streck das Bein dann wieder aus, ohne die Hüfte absinken zu lassen. Wechsle die Beine in kontrollierten Bewegungen, die Schultern bleiben dabei stabil und die Bauchmuskeln angespannt.",
+      "accessibility_modifications": null,
+      "source_hash": "51098b69977dbc30898a9f7cbf92227a072cd494211ba7b52f17a742b736be52",
+      "second_pass": true
+    },
+    {
+      "key": "Holman Towel Reverse Plank Heel Pull-in",
+      "name": "Holman Fersenanziehen im Reverse Plank mit Handtüchern",
+      "description": "Geh in den Reverse Plank, die Fersen auf rutschenden Handtüchern. Spann den Rumpf an und zieh die Fersen zum Gesäß. Streck die Beine dann zurück in die Ausgangsposition. Die Hüfte bleibt dabei oben und der Körper in einer geraden Linie.",
+      "instructions": "Beginn im Reverse Plank, die Fersen auf rutschenden Handtüchern. Spann den Rumpf an und heb die Hüfte, der Körper bleibt in einer geraden Linie. Zieh die Fersen zum Gesäß und spann dabei Rumpf und Gesäß an. Streck die Beine langsam zurück in die Ausgangsposition, die Hüfte bleibt oben und der Körper in einer geraden Linie.",
+      "accessibility_modifications": null,
+      "source_hash": "fc4e9888f8149d627395efc09802771687265dc6ffa16681d0dff2e532e83996",
+      "second_pass": true
+    },
+    {
+      "key": "Holman Alternating Diagonal Knee Pull-in",
+      "name": "Holman Diagonales Knieanziehen im Wechsel",
+      "description": "Zieh aus dem hohen Plank ein Knie diagonal zum gegenüberliegenden Ellenbogen und wechsle bei jeder Wiederholung die Seite. Halte den Rumpf angespannt, den Rücken gerade und das Tempo kontrolliert. Das trainiert die Bauchmuskeln und die schrägen Bauchmuskeln, während Schultern und Hüfte den Körper stabilisieren.",
+      "instructions": "Beginn im hohen Plank, der Rumpf ist angespannt und der Rücken gerade. Zieh ein Knie in kontrolliertem Tempo diagonal zum gegenüberliegenden Ellenbogen. Wechsle bei jeder Wiederholung die Seite, Schultern und Hüfte bleiben dabei stabil. Beweg dich während der ganzen Übung fließend und kontrolliert.",
+      "accessibility_modifications": null,
+      "source_hash": "fa19051538e679e3c07a34b155fcaebb9eb9c15346fa021cd5aaf424bf20b2e5",
+      "second_pass": true
+    },
+    {
+      "key": "Leg Pull-In",
+      "name": "Beinanziehen liegend",
+      "description": "Das Beinanziehen ist eine einsteigerfreundliche Rumpfübung, die den unteren Teil der Bauchmuskeln trainiert. Du liegst auf dem Boden oder einer Flachbank, ziehst mit angespanntem Rumpf die Knie zur Brust und streckst die Beine dann kontrolliert wieder aus. Die Übung wird oft als Ergänzung zu klassischen Crunches eingesetzt, um die unteren Bauchmuskeln zu betonen.",
+      "instructions": "Leg dich auf den Boden oder eine Flachbank, die Arme über dem Kopf ausgestreckt oder die Hände als Stütze hinter dem Kopf. Zieh die Knie zur Brust, der Rumpf bleibt dabei angespannt und der untere Rücken auf den Boden gedrückt. Streck die Beine langsam zurück in die Ausgangsposition und kontrollier dabei die ganze Bewegung. Halte den Rumpf angespannt, um die unteren Bauchmuskeln zu trainieren.",
+      "accessibility_modifications": null,
+      "source_hash": "40541d967d03f1fb08f22d3a29e34f80a221c032e3a3f69518e1b35bcfd8f33a",
+      "second_pass": true
+    },
+    {
+      "key": "Exercise Ball Knee Roll-In",
+      "name": "Knie-Einrollen auf dem Gymnastikball",
+      "description": "Das Knie-Einrollen auf dem Gymnastikball ist eine Rumpfübung für Fortgeschrittene im Plank, die Füße auf einem Gymnastikball und die Hände auf dem Boden. Aus dem stabilen Plank ziehst du die Knie mit aktiv angespannten Bauchmuskeln zur Brust und streckst sie dann kontrolliert zurück in die Ausgangsposition.",
+      "instructions": "Beginn im Plank, die Hände auf dem Boden und die Füße auf einem Gymnastikball. Spann den Rumpf an und zieh die Knie zur Brust, der Rücken bleibt dabei gerade. Roll den Ball langsam zurück in die Ausgangsposition und kontrollier die Bewegung mit den Bauchmuskeln. Halte den Körper während der ganzen Übung stabil und unter Spannung.",
+      "accessibility_modifications": null,
+      "source_hash": "6e5f36078fbb093b1933cd31e51b982ac7eef624f128111022d70ecdadfa9958",
+      "second_pass": true
+    },
+    {
+      "key": "Inchworm",
+      "name": "Inchworm",
+      "description": "Der Inchworm ist eine dynamische Übung mit dem eigenen Körpergewicht. Du beugst dich aus der Hüfte vor, bis du den Boden berührst, läufst mit den Händen nach vorn in den hohen Plank und gehst dann mit den Füßen zu den Händen zurück in die Ausgangsposition. Die Übung wird häufig zum Aufwärmen genutzt, um die Körperkerntemperatur zu erhöhen und den ganzen Körper zu mobilisieren.",
+      "instructions": "Beginn im Stand, die Füße hüftbreit. Beug dich aus der Hüfte vor und berühr mit den Händen den Boden, die Knie bleiben leicht gebeugt. Lauf mit den Händen nach vorn in den hohen Plank und spann dabei den Rumpf an. Geh mit den Füßen zu den Händen, um in die Ausgangsposition zurückzukehren.",
+      "accessibility_modifications": null,
+      "source_hash": "65759814af3e9f3d9cd131beb829bb47ffbd6d5f33914db9e0c756933c093920",
+      "second_pass": true
+    },
+    {
+      "key": "Barbell Curls Lying Against An Incline",
+      "name": "Langhantel-Curl in Bauchlage auf der Schrägbank",
+      "description": "Leg dich mit dem Bauch auf eine Schrägbank, die Brust liegt auf und die Füße stehen fest auf dem Boden. Halte eine Langhantel im Untergriff, die Arme gerade zum Boden gestreckt. Die Oberarme bleiben fixiert und die Ellenbogen nah am Körper. Führ die Langhantel in Richtung Schultern und spann oben den Bizeps an. Senk die Langhantel kontrolliert, bis die Arme ganz gestreckt sind, und mach die gewünschte Anzahl an Wiederholungen.",
+      "instructions": "Leg dich mit dem Bauch auf eine Schrägbank, die Brust liegt auf und die Füße stehen auf dem Boden. Halte eine Langhantel im Untergriff, die Arme gerade nach unten gestreckt. Führ die Langhantel in Richtung Schultern, halte dabei die Oberarme still und spann den Bizeps an. Senk die Langhantel zurück in die Ausgangsposition und kontrollier dabei die ganze Bewegung.",
+      "accessibility_modifications": null,
+      "source_hash": "b37ee5fb1c2a871a73800bfaed99635aa30ba0805144d127dbb8e3c2522a9dd1",
+      "second_pass": true,
+      "exceptions": {
+        "name": {
+          "term": "\"in Bauchlage\" already means lying face down; adding \"liegend\" would say it twice."
+        }
+      }
+    },
+    {
+      "key": "Dumbbell V-Sit Cross Jab",
+      "name": "Cross Jab im V-Sitz mit Kurzhanteln",
+      "description": "Der Cross Jab im V-Sitz mit Kurzhanteln verbindet Rumpf- und Oberkörpertraining. Du hältst den V-Sitz und schlägst dabei mit den Kurzhanteln quer vor dem Körper. Das trainiert die Bauchmuskeln und die schrägen Bauchmuskeln und fordert auch Schultern und Arme. Dadurch passt die Übung gut in zeitsparende Zirkel für Kraft und Kondition mit Cardio-Anteil.",
+      "instructions": "Setz dich in den V-Sitz, die Füße sind vom Boden abgehoben. Halte in jeder Hand eine Kurzhantel, die Arme sind gestreckt und die Handflächen zeigen zueinander. Schlag mit einem Arm quer vor dem Körper, während der andere Arm stabil bleibt, und wechsle dann schnell zum anderen Arm. Wiederhole das, kontrollier die Bewegung und halte während der ganzen Übung den Rumpf angespannt.",
+      "accessibility_modifications": null,
+      "source_hash": "81dedb296321495fc0f63430c0c359d4224f4f8a402879b1433833fd32109992",
+      "second_pass": true
+    },
+    {
+      "key": "Jump Lunge To Feet Jack",
+      "name": "Ausfallschrittsprung zum Hampelmann mit den Beinen",
+      "description": "Spring aus dem Ausfallschritt explosiv hoch und wechsle in der Luft die Beine. Spring nach der Landung sofort mit den Füßen auseinander und wieder zusammen wie beim Hampelmann. Wiederhole die Bewegung dann auf der anderen Seite. Achte auf weiche, kontrollierte Landungen und einen aufrechten Oberkörper.",
+      "instructions": "Beginn im Ausfallschritt, ein Fuß vorn und ein Fuß hinten. Spring explosiv hoch, wechsle in der Luft die Beine und lande weich auf den Fußballen. Spring sofort mit den Füßen nach außen und wieder zusammen wie beim Hampelmann, der Oberkörper bleibt dabei aufrecht. Wiederhole die Übung auf der anderen Seite und achte auf kontrollierte Bewegungen und weiche Landungen.",
+      "accessibility_modifications": null,
+      "source_hash": "f11b4194048235cef28b1860fbf5b86adbd04c86f07ef55abf1a89a56c74ccb6",
+      "second_pass": true
+    },
+    {
+      "key": "Holman Burpee to Flying Jack",
+      "name": "Holman Burpee zum Hampelmann in der Luft",
+      "description": "Geh aus dem Stand in die Hocke, setz die Hände auf den Boden und spring mit den Füßen nach hinten in den hohen Plank. Mach auf Wunsch einen Liegestütz und spring dann mit den Füßen wieder zu den Händen. Spring explosiv nach oben und mach dabei gleichzeitig mit Armen und Beinen einen Hampelmann. Lande weich und geh sofort fließend in die nächste Wiederholung über.",
+      "instructions": "Stell dich schulterbreit hin. Geh in die Hocke, setz die Hände auf den Boden und spring mit den Füßen nach hinten in den hohen Plank. Dort kannst du einen Liegestütz machen. Spring mit den Füßen nach vorn, dann explosiv nach oben, und mach dabei gleichzeitig mit Armen und Beinen einen Hampelmann. Lande weich auf den Fußballen und wiederhole die Übung sofort.",
+      "accessibility_modifications": null,
+      "source_hash": "170b0a4f4c22d687765ef6e4f824443fe13fbffb8ed337071191856e45663a66",
+      "second_pass": true
+    },
+    {
+      "key": "Holman Left Arm Weighted Half Jack",
+      "name": "Holman Halber Hampelmann mit Gewicht links",
+      "description": "Eine mittelschwere einseitige Kraftübung, bei der du eine Kurzhantel in der linken Hand hältst und einen halben Hampelmann ausführst. Das fordert Latissimus und Oberkörper, während der Rumpf stabil bleibt.",
+      "instructions": "Halte eine Kurzhantel in der linken Hand, die Füße stehen schulterbreit. Mach einen halben Hampelmann, indem du den linken Arm hebst und das rechte Bein vom Boden abhebst. Halte während der ganzen Bewegung den Rumpf angespannt und bleib im Gleichgewicht. Senk Arm und Bein zurück in die Ausgangsposition und kontrollier die Bewegung, damit die Kurzhantel nicht schwingt.",
+      "accessibility_modifications": null,
+      "source_hash": "9b6dfa932c7c058b5fcafbe7069b257ae338e798dfde66713f55e2d6ade4ecd5",
+      "second_pass": true
+    },
+    {
+      "key": "Holman Right Arm Weighted Half Jack",
+      "name": "Holman Halber Hampelmann mit Gewicht rechts",
+      "description": "Eine dynamische einseitige Kurzhantelübung, bei der du einen halben Hampelmann ausführst und dabei mit dem rechten Arm eine Kurzhantel über Kopf drückst. Das trainiert Latissimus und Schultern und fordert den Rumpf für die Stabilität.",
+      "instructions": "Stell dich schulterbreit hin und halte eine Kurzhantel in der rechten Hand. Mach einen halben Hampelmann, indem du den linken Fuß vom Boden abhebst und den linken Arm hebst. Drück dabei mit dem rechten Arm die Kurzhantel über Kopf, bis der Arm ganz gestreckt ist. Senk den Arm, geh zurück in die Ausgangsposition und wiederhole die Bewegung kontrolliert und dynamisch.",
+      "accessibility_modifications": null,
+      "source_hash": "90d653de1b8d355a2ad2afb765006a8af8032847a14a974710fe886122005e51",
+      "second_pass": true
+    },
+    {
+      "key": "Jumping Jack",
+      "name": "Hampelmann",
+      "description": "Der Hampelmann ist ein Klassiker unter den Ganzkörperübungen mit dem eigenen Körpergewicht. Er verbessert Ausdauer, Koordination und die dynamische Beweglichkeit von Hüfte und Schultern. Aus dem Stand springst du mit den Füßen weit auseinander und schwingst gleichzeitig die Arme über den Kopf. Dann springst du zurück in die Ausgangsposition, die Füße zusammen und die Arme seitlich am Körper. Häufig wird die Übung beim Aufwärmen, im Zirkel oder im Konditionstraining auf Zeit oder mit vielen Wiederholungen ausgeführt.",
+      "instructions": "Stell dich mit geschlossenen Füßen hin, die Arme seitlich am Körper. Spring mit den Füßen weit auseinander und schwing dabei die gestreckten Arme über den Kopf. Spring schnell zurück in die Ausgangsposition, die Füße zusammen und die Arme seitlich am Körper. Wiederhole die Bewegung in schnellem Tempo.",
+      "accessibility_modifications": null,
+      "source_hash": "5b88a83ee903e85bf9cc81263d03a790f2448236154d5c92e9aadd538dd746ca",
+      "second_pass": true
+    },
+    {
+      "key": "Banded Jumping Jack",
+      "name": "Hampelmann mit Widerstandsband",
+      "description": "Ein plyometrischer Hampelmann mit einem Widerstandsband, das knapp über den Knien um die Oberschenkel liegt. Das Band erhöht die Spannung auf Hüfte und Gesäß. Damit ist die Übung ein wirksamer Drill zum Aufwärmen oder für die Kondition, passend zum Unterkörpertraining und zu athletischen Bewegungen.",
+      "instructions": "Leg dir ein Widerstandsband knapp über den Knien um die Oberschenkel. Stell dich mit geschlossenen Füßen hin, die Hände seitlich am Körper. Spring mit den Füßen nach außen und heb dabei die Arme über den Kopf. Geh dann schnell zurück in die Ausgangsposition und wiederhole die Bewegung zügig und ohne Pause. Halte den Rumpf angespannt und lande weich auf den Fußballen, um Kontrolle und Gleichgewicht zu behalten.",
+      "accessibility_modifications": null,
+      "source_hash": "b69eea659f28e8b3fe66e0a3e006642bba245736bee9ffe42c5749a954993509",
+      "second_pass": true
+    },
+    {
+      "key": "Elbow Plank Jack",
+      "name": "Plank Jack im Unterarmstütz",
+      "description": "Der Plank Jack im Unterarmstütz ist eine isometrische Rumpfübung, bei der sich die Beine dynamisch bewegen. Aus dem Unterarmstütz springen die Füße weit auseinander und wieder zusammen, während der Oberkörper stabil bleibt. Das betont die tiefe Rumpfmuskulatur, vor allem den queren Bauchmuskel. Im Rumpfteil deines Trainings kannst du die Übung auf Zeit oder auf Wiederholungen machen.",
+      "instructions": "Beginn im Unterarmstütz, die Unterarme auf dem Boden und der Körper in einer geraden Linie. Spann die Rumpfmuskeln an, um stabil zu bleiben. Spring mit den Füßen weit auseinander und wieder zusammen, der Oberkörper bleibt dabei ruhig und stabil. Wiederhole die Bewegung für die gewünschte Zeit oder Anzahl an Wiederholungen.",
+      "accessibility_modifications": null,
+      "source_hash": "b6f6679e90af5f0b6dc9fce49e13e343aa2885f48f6908a3eb4123a297b95166",
+      "second_pass": true
+    },
+    {
+      "key": "Holman Elbow Plank Jack",
+      "name": "Holman Plank Jack im Unterarmstütz",
+      "description": "Beginn im Unterarmstütz, der Körper in einer geraden Linie vom Kopf bis zu den Fersen und die Füße zusammen. Spann die Bauchmuskeln an, spring mit den Füßen weiter auseinander und schnell wieder zusammen. Der Rumpf bleibt dabei durchgehend stabil und die Wirbelsäule neutral. Beweg dich in kontrolliertem, rhythmischem Tempo. Halte die Hüfte waagerecht, lass sie nicht durchhängen und schieb sie nicht nach oben.",
+      "instructions": "Beginn im Unterarmstütz, der Körper in einer geraden Linie. Spann die Bauchmuskeln an und halte die Wirbelsäule neutral. Spring mit den Füßen weiter auseinander und schnell wieder zusammen, der Rumpf bleibt dabei stabil und die Hüfte waagerecht. Beweg dich in kontrolliertem Tempo, lass die Hüfte nicht durchhängen und schieb sie nicht nach oben.",
+      "accessibility_modifications": null,
+      "source_hash": "0e5663c8f230e64f00fc836c477957684e483570b4e5f4554ecad888a9e01d45",
+      "second_pass": true
+    },
+    {
+      "key": "Holman Towel Elbow Plank Jack",
+      "name": "Holman Plank Jack im Unterarmstütz mit Handtüchern",
+      "description": "Geh in den Unterarmstütz, die Füße auf Handtüchern oder Gleitscheiben. Spring oder rutsch mit den Füßen weit auseinander und wieder zusammen, der Rumpf bleibt dabei stabil und die Wirbelsäule neutral.",
+      "instructions": "Beginn im Unterarmstütz, die Füße auf Handtüchern oder Gleitscheiben. Spann den Rumpf an und halte die Wirbelsäule neutral. Spring oder rutsch mit den Füßen weit auseinander und dann wieder zusammen, der Oberkörper bleibt dabei stabil. Wiederhole die Bewegung und achte auf schnelle, kontrollierte Beinbewegungen.",
+      "accessibility_modifications": null,
+      "source_hash": "3a815983fc94faaa893ed04114c3176460cc7261af43278f1022b09eee299777",
+      "second_pass": true
+    },
+    {
+      "key": "MetaBurn Plank Jack",
+      "name": "MetaBurn Plank Jack",
+      "description": "Beginn im hohen Plank, die Hände unter den Schultern und der Körper in einer geraden Linie vom Kopf bis zu den Fersen. Halte den Rumpf angespannt und die Hüfte waagerecht. Spring mit den Füßen weiter als hüftbreit auseinander und dann schnell wieder zusammen, der Plank bleibt dabei durchgehend stabil. Beweg dich in kontrolliertem, rhythmischem Tempo, lass die Hüfte nicht durchhängen und schieb sie nicht nach oben.",
+      "instructions": "Beginn im hohen Plank, die Hände unter den Schultern und der Körper in einer geraden Linie. Spring mit den Füßen weiter als hüftbreit auseinander, der Rumpf bleibt dabei angespannt und die Hüfte waagerecht. Spring mit den Füßen schnell wieder zusammen und halte einen stabilen Plank. Beweg dich in kontrolliertem Tempo, lass die Hüfte nicht durchhängen und schieb sie nicht nach oben.",
+      "accessibility_modifications": null,
+      "source_hash": "e9a2f7f79b943f693ba5ed4a55d7d2d951f7e1cfb67d3a35e9b67698b02c0567",
+      "second_pass": true
+    },
+    {
+      "key": "Holman Towel Reverse Plank Jack",
+      "name": "Holman Plank Jack im Reverse Plank mit Handtüchern",
+      "description": "Beginn im Reverse Plank, die Hände hinter dir auf dem Boden, die Finger zeigen zu den Füßen. Die Beine sind gestreckt und die Fersen liegen auf kleinen Handtüchern oder Gleitscheiben. Spann Bauchmuskeln und Gesäß an, damit der Körper von den Schultern bis zu den Fersen eine gerade Linie bildet. Lass die Füße zu einem weiten V auseinandergleiten, die Hüfte bleibt dabei auf gleicher Höhe. Zieh die Füße dann wieder zusammen in die Ausgangsposition. Beweg dich kontrolliert und halte den Rumpf unter Spannung. Lass die Hüfte nicht durchhängen und die Rippen nicht nach vorn herausstehen.",
+      "instructions": "Beginn im Reverse Plank, die Hände hinter dir, die Beine gestreckt und die Fersen auf Handtüchern oder Gleitscheiben. Spann Bauchmuskeln und Gesäß an, um von den Schultern bis zu den Fersen eine gerade Linie zu halten. Lass die Füße zu einem weiten V auseinandergleiten und zieh sie wieder zusammen, die Hüfte bleibt dabei waagerecht und der Rumpf angespannt. Beweg dich kontrolliert, damit die Hüfte nicht durchhängt und die Rippen nicht herausstehen.",
+      "accessibility_modifications": null,
+      "source_hash": "7f076e331cfa22f43937100a35f2c7256cce7b07680508df3448afc2f70babcb",
+      "second_pass": true
+    },
+    {
+      "key": "Spider Plank Jack",
+      "name": "Spider-Plank-Jack",
+      "description": "Der Spider-Plank-Jack ist eine Rumpfübung mit dem eigenen Körpergewicht im hohen Plank. Er verbindet den Spider-Crunch mit dem Plank Jack und fordert Rumpfstabilität, Hüftbeweglichkeit und Kondition.",
+      "instructions": "Beginn im hohen Plank, die Hände unter den Schultern und die Zehen am Boden. Zieh ein Knie in Richtung Brust und tipp mit dem Fuß neben der Hand auf den Boden, der Rumpf bleibt dabei angespannt. Wechsle die Beine schnell mit einem Sprung, ähnlich wie beim Hampelmann, und mach im Wechsel weiter. Halte den Oberkörper stabil und den Plank während der ganzen Übung sauber.",
+      "accessibility_modifications": null,
+      "source_hash": "86c492b825e3a7043bce2eb60e4428c258184cc8b95dfe7f8a25d1d77ed37951",
+      "second_pass": true
+    },
+    {
+      "key": "Holman Straight Plank Jack",
+      "name": "Holman Plank Jack im hohen Plank",
+      "description": "Beginn im hohen Plank, die Hände unter den Schultern und der Körper in einer geraden Linie vom Kopf bis zu den Fersen. Halte den Rumpf angespannt und die Hüfte waagerecht. Spring mit den Füßen weiter als hüftbreit auseinander und dann schnell wieder zusammen, der Körper bleibt dabei durchgehend gerade im Plank. Beweg dich in kontrolliertem, rhythmischem Tempo, lass die Hüfte nicht durchhängen und schieb sie nicht nach oben.",
+      "instructions": "Beginn im hohen Plank, die Hände unter den Schultern und der Körper in einer geraden Linie. Spring mit den Füßen weiter als hüftbreit auseinander, der Rumpf bleibt dabei angespannt und die Hüfte waagerecht. Spring mit den Füßen schnell wieder zusammen und halte den Körper gerade im Plank. Beweg dich in kontrolliertem Tempo, lass die Hüfte nicht durchhängen und schieb sie nicht nach oben.",
+      "accessibility_modifications": null,
+      "source_hash": "2462f08d588d2ee592773b07d93f3acc07d800cb22b437f8d0084d6ef1ba0714",
+      "second_pass": true
+    },
+    {
+      "key": "Holman Plate Elbow Plank Jack to Straight Plank Jack",
+      "name": "Holman Plank Jack vom Unterarmstütz zum hohen Plank mit Hantelscheibe",
+      "description": "Beginn im Unterarmstütz, der Körper in einer geraden Linie vom Kopf bis zu den Fersen und der Rumpf angespannt. Spring mit den Füßen weit auseinander und wieder zusammen (Plank Jacks), der Oberkörper bleibt dabei stabil. Geh dann hoch auf die Hände in den hohen Plank und wiederhole dort die Sprünge. Die Hüfte bleibt durchgehend waagerecht und der Bauch angespannt. Wechsle den ganzen Satz lang zwischen Plank Jacks im Unterarmstütz und im hohen Plank.",
+      "instructions": "Beginn im Unterarmstütz, eine gerade Linie vom Kopf bis zu den Fersen und der Rumpf angespannt. Spring mit den Füßen weit auseinander und wieder zusammen, der Oberkörper bleibt dabei stabil. Geh hoch auf die Hände in den hohen Plank und wiederhole dort die Sprünge, die Hüfte bleibt waagerecht und der Bauch angespannt. Wechsle zwischen Plank Jacks im Unterarmstütz und im hohen Plank und bleib dabei durchgehend kontrolliert und stabil.",
+      "accessibility_modifications": null,
+      "source_hash": "67f86ca05d65f4c52f9779a9943dbb9053bdf8abac522e22872bc16eacaa203b",
+      "second_pass": true
+    },
+    {
+      "key": "Holman Towel Straight Plank Jack",
+      "name": "Holman Plank Jack im hohen Plank mit Handtüchern",
+      "description": "Geh in den hohen Plank, die Füße auf Handtüchern oder Gleitscheiben. Spring oder rutsch mit den Füßen weit auseinander und dann wieder zusammen, der Rumpf bleibt dabei angespannt und die Hüfte waagerecht. Halte eine gerade Linie vom Kopf bis zu den Fersen und lass den unteren Rücken nicht durchhängen.",
+      "instructions": "Beginn im hohen Plank, die Füße auf Handtüchern oder Gleitscheiben. Halte den Rumpf angespannt, die Hüfte waagerecht und den Körper in einer geraden Linie vom Kopf bis zu den Fersen. Spring oder rutsch mit den Füßen weit auseinander und dann wieder zusammen, ohne dass der untere Rücken durchhängt. Halte den Plank und wiederhole die Fußbewegung, der Körper bleibt dabei durchgehend stabil und kontrolliert.",
+      "accessibility_modifications": null,
+      "source_hash": "fcddc3e013e3adbd9790d067cd2a6fa3097239c6473df9e49cf34d9c895cda41",
+      "second_pass": true
+    },
+    {
+      "key": "Seal Jack",
+      "name": "Seal Jack",
+      "description": "Der Seal Jack ist eine Variante des Hampelmanns mit dem eigenen Körpergewicht. Die Beine springen auseinander und zusammen, die Arme schwingen dabei waagerecht und die Hände klatschen vor der Brust statt über dem Kopf.",
+      "instructions": "Stell dich mit geschlossenen Füßen hin, die Hände seitlich am Körper. Spring mit den Füßen nach außen, schwing dabei die Arme waagerecht vor der Brust zusammen und klatsch in die Hände. Bring die Füße schnell zurück in die Ausgangsposition und wiederhole die Bewegung, die Arme schwingen dabei im Takt der Beine. Halte den Rumpf angespannt und beweg dich schnell und kontrolliert.",
+      "accessibility_modifications": null,
+      "source_hash": "51e253506e09a7a3cbf474fe80bed9bbafd61bbcf0e20d5567f3eb7c22bffde7",
+      "second_pass": true
+    },
+    {
+      "key": "Holman Hands-Elevated Split Jack",
+      "name": "Holman Split Jack mit erhöhten Händen",
+      "description": "Geh in den Plank mit erhöhten Händen auf einer stabilen Fläche und halte den Rumpf kräftig angespannt. Spring mit den Füßen weit auseinander und dann schnell wieder zusammen. Die Hüfte bleibt dabei durchgehend waagerecht und die Bauchmuskeln angespannt.",
+      "instructions": "Beginn im Plank, die Hände auf einer stabilen Fläche, und spann den Rumpf an. Spring mit den Füßen weit auseinander, die Hüfte bleibt dabei waagerecht und die Bauchmuskeln angespannt. Spring mit den Füßen schnell wieder zusammen, der Rumpf bleibt angespannt und der Körper stabil. Beweg dich schnell und kontrolliert und schwank oder kipp dabei so wenig wie möglich.",
+      "accessibility_modifications": null,
+      "source_hash": "9541d0ed44b1d32cdb0ab294f0a6f3be668f2dd16a7e8e5392998b77233db532",
+      "second_pass": true
+    },
+    {
+      "key": "Holman Straight Plank Split Jack",
+      "name": "Holman Split Jack im hohen Plank",
+      "description": "Beginn im hohen Plank mit gestreckten Armen, die Hände unter den Schultern und der Körper in einer geraden Linie vom Kopf bis zu den Fersen. Spann die Bauchmuskeln an und halte die Hüfte waagerecht. Spring mit den Füßen weiter als hüftbreit auseinander und dann schnell wieder zusammen, der Plank bleibt dabei durchgehend stabil. Beweg dich in kontrolliertem, rhythmischem Tempo, lass die Hüfte nicht durchhängen und schieb sie nicht nach oben.",
+      "instructions": "Beginn im hohen Plank mit gestreckten Armen, die Hände unter den Schultern und der Körper in einer geraden Linie. Spring mit den Füßen weiter als hüftbreit auseinander, die Hüfte bleibt dabei waagerecht und die Bauchmuskeln angespannt. Spring mit den Füßen schnell wieder zusammen und halte einen stabilen Plank. Wiederhole die Bewegung in kontrolliertem, rhythmischem Tempo, lass die Hüfte nicht durchhängen und schieb sie nicht nach oben.",
+      "accessibility_modifications": null,
+      "source_hash": "bac8c0860b2a86a90109d7cddb542fed8929364d52331488ec0b4b31a98d3fb3",
+      "second_pass": true
+    },
+    {
+      "key": "Holman Elbow Plank Jack to Straight Plank Split Jack",
+      "name": "Holman Plank Jack im Unterarmstütz zum Split Jack im hohen Plank",
+      "description": "Beginn im Unterarmstütz, der Körper in einer geraden Linie vom Kopf bis zu den Fersen und die Füße zusammen. Spring mit den Füßen kontrolliert weit auseinander und wieder zusammen wie beim Hampelmann, der Rumpf bleibt dabei angespannt und die Wirbelsäule neutral. Geh dann in den hohen Plank mit gestreckten Armen und mach Split Jacks, indem du mit den Füßen wieder nach außen und zusammen springst. Die Schultern bleiben über den Handgelenken und die Hüfte waagerecht. Wechsle für die gewünschte Zeit oder Anzahl an Wiederholungen zwischen Plank Jacks im Unterarmstütz und Split Jacks im hohen Plank. Achte darauf, die Bauchmuskeln anzuspannen, lass die Hüfte nicht durchhängen und schieb sie nicht nach oben.",
+      "instructions": "Beginn im Unterarmstütz, eine gerade Linie vom Kopf bis zu den Fersen und die Füße zusammen. Spring mit den Füßen kontrolliert weit auseinander und wieder zusammen, der Rumpf bleibt dabei angespannt und die Wirbelsäule neutral. Geh in den hohen Plank und mach Split Jacks: Spring mit den Füßen nach außen und zusammen, die Schultern bleiben über den Handgelenken und die Hüfte waagerecht. Wechsle zwischen Plank Jacks im Unterarmstütz und Split Jacks im hohen Plank. Achte darauf, die Bauchmuskeln anzuspannen, und lass die Hüfte nicht durchhängen.",
+      "accessibility_modifications": null,
+      "source_hash": "55069b590dd06f0c8988269d3e5c7807d0794027965c7d8984ff880d9c2ca4fe",
+      "second_pass": true
+    },
+    {
+      "key": "Holman Straight Plank Right-Left Jack to Split Jack",
+      "name": "Holman Rechts-links-Jack zum Split Jack im hohen Plank",
+      "description": "Beginn im hohen Plank mit gestreckten Armen, die Hände unter den Schultern und die Füße zusammen. Halte den Rumpf angespannt und die Hüfte waagerecht. Spring mit den Füßen nach rechts, dann zurück zur Mitte und dann nach links, der Plank bleibt dabei stabil. Spring aus der Mitte mit den Füßen weit nach außen in den Split Jack und dann wieder zusammen. Mach so weiter mit Jack rechts, Jack links und Split Jack im Wechsel. Halte dabei die Bauchmuskeln angespannt, lass die Hüfte nicht durchhängen und schieb sie nicht nach oben.",
+      "instructions": "Beginn im hohen Plank mit gestreckten Armen, die Hände unter den Schultern und die Füße zusammen. Spring mit den Füßen nach rechts, dann zurück zur Mitte und dann nach links, der Rumpf bleibt dabei angespannt und die Hüfte waagerecht. Spring aus der Mitte mit den Füßen weit nach außen in den Split Jack und dann wieder zusammen. Mach so weiter mit Jack rechts, Jack links und Split Jack im Wechsel, der Plank bleibt dabei stabil und der Bauch angespannt.",
+      "accessibility_modifications": null,
+      "source_hash": "18b8b88f0844c051ce46d8aa14e4efe3818a71cb159f7fea395c0d52cb462c8a",
+      "second_pass": true
+    }
+  ]
+}
