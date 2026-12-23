@@ -1,4 +1,3 @@
-import { randomUUID } from "node:crypto";
 import { and, eq, inArray, isNull } from "drizzle-orm";
 import {
   chatChannels,
@@ -9,18 +8,18 @@ import {
 import { getDb } from "@persistence/db/client";
 import type { Language } from "@persistence/i18n";
 import { AI_COSTS } from "@persistence/subscription-catalog/ai-costs";
-import { AiUsageMeter } from "../ai/provider/aiUsageMeter";
 import {
   languagesOffered,
   recipientLanguages,
 } from "../notifications/text/recipientLanguage";
-import { AiUsageLogRepository } from "../repositories/aiUsageLogRepository";
+import type { AiUsageLogRepository } from "../repositories/aiUsageLogRepository";
 import { translationOn } from "../translation/translationSwitch";
 import {
   hasWords,
   MAX_TRANSLATABLE_CHARS,
   TranslationError,
 } from "../translation/text";
+import { metered } from "../translation/metered";
 import { translateText } from "../translation/translator";
 import {
   currentTranslation,
@@ -143,7 +142,7 @@ export async function translateChatMessage(
   messageId: string,
   /** Set for "Try again": who asked, and the chat they asked in. */
   request?: { userId: string; channelId: string },
-  usageLog: AiUsageLogRepository = new AiUsageLogRepository(),
+  usageLog?: AiUsageLogRepository,
 ): Promise<TranslateOutcome> {
   if (!stream || !translationOn()) return { status: "not_available" };
 
@@ -223,27 +222,23 @@ export async function translateChatMessage(
 
   // Automatic translations count towards the sender's allowance, "Try again"
   // towards the person who asked. The count is taken before the paid call.
-  const payer = request?.userId ?? message.senderId;
-  const usageId = randomUUID();
-  const allowed = await usageLog.reserveForUserToday({
-    userId: payer,
-    endpoint: CHAT_TRANSLATION_ENDPOINT,
-    limit: DAILY_LIMIT,
-    requestSizeBytes: null,
-    id: usageId,
-  });
-  if (!allowed) return { status: "limit_reached" };
-
-  const meter = new AiUsageMeter();
-  const startedAt = Date.now();
   try {
-    const { text, sourceLanguage } = await meter.run(() =>
-      translateText(
-        message.text,
-        language,
-        request ? REQUEST_TIMEOUT_MS : undefined,
-      ),
+    const translated = await metered(
+      {
+        userId: request?.userId ?? message.senderId,
+        endpoint: CHAT_TRANSLATION_ENDPOINT,
+        dailyLimit: DAILY_LIMIT,
+      },
+      () =>
+        translateText(
+          message.text,
+          language,
+          request ? REQUEST_TIMEOUT_MS : undefined,
+        ),
+      usageLog,
     );
+    if (!translated) return { status: "limit_reached" };
+    const { text, sourceLanguage } = translated;
     return await save(
       sourceLanguage === language || text === message.text.trim()
         ? { status: "not_needed", sourceLanguage, text: null }
@@ -256,14 +251,5 @@ export async function translateChatMessage(
       };
     }
     throw err;
-  } finally {
-    await usageLog
-      .recordReservedUsage({
-        userId: payer,
-        id: usageId,
-        ms: Date.now() - startedAt,
-        usage: meter.total(),
-      })
-      .catch(() => console.warn("[chat-translation] usage not recorded"));
   }
 }

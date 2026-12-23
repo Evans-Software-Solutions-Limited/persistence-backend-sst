@@ -10,6 +10,7 @@ import {
   assertEntitlement,
   EntitlementError,
 } from "../../entitlement/assertEntitlement";
+import { withWorkoutTranslations } from "../../translation/coachTextReads";
 
 export const workoutsGetHandler = new Elysia()
   .derive(async ({ headers }) => ({
@@ -39,7 +40,8 @@ export const workoutsGetHandler = new Elysia()
         if (!verdict.allowed) throw new EntitlementError(verdict, "loadout");
       }
 
-      return { data: workout };
+      const [data] = await withWorkoutTranslations(userId, [workout]);
+      return { data };
     },
     {
       params: t.Object({
