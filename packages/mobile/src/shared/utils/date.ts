@@ -1,3 +1,6 @@
+import { t } from "@persistence/i18n";
+import { displayLocale } from "./locale";
+
 /**
  * isIsoDateString — validate a `YYYY-MM-DD` calendar date.
  *
@@ -79,14 +82,19 @@ export function loggedAtNoonUtc(dayIso: string): string {
  * consistently everywhere it's surfaced. `today` is injectable for tests.
  */
 export function dayLabel(dayIso: string, today: Date = new Date()): string {
-  if (dayIso === localDayISO(today)) return "Today";
+  if (dayIso === localDayISO(today)) return t("train:date.today");
   const d = new Date(`${dayIso}T00:00:00`);
   if (Number.isNaN(d.getTime())) return "";
   const weekday = d
-    .toLocaleDateString("en-US", { weekday: "long" })
+    .toLocaleDateString(displayLocale("en-US"), { weekday: "long" })
     .toUpperCase();
-  const month = d.toLocaleDateString("en-US", { month: "short" }).toUpperCase();
-  return `${weekday} · ${month} ${d.getDate()}`;
+  const date = d
+    .toLocaleDateString(displayLocale("en-US"), {
+      month: "short",
+      day: "numeric",
+    })
+    .toUpperCase();
+  return `${weekday} · ${date}`;
 }
 
 /**
@@ -97,9 +105,9 @@ export function dayLabel(dayIso: string, today: Date = new Date()): string {
  */
 export function timeGreeting(d: Date = new Date()): string {
   const h = d.getHours();
-  if (h >= 5 && h < 12) return "Morning";
-  if (h >= 12 && h < 18) return "Afternoon";
-  return "Evening";
+  if (h >= 5 && h < 12) return t("train:greeting.morning");
+  if (h >= 12 && h < 18) return t("train:greeting.afternoon");
+  return t("train:greeting.evening");
 }
 
 /**
