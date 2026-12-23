@@ -1,0 +1,435 @@
+{
+  "batch": "015",
+  "notes": [
+    {
+      "en": "Plank Up-Down",
+      "note": "Kept in English, as German gyms say it. Reuse for \"Holman Alternating Up-Down Plank to Push-Up\"."
+    },
+    {
+      "en": "Backward Drag",
+      "note": "\"Schlittenziehen rückwärts\": tagged with a sled. The text only says \"loaded implement\", so it says \"beladenes Gerät\"."
+    },
+    {
+      "en": "Kneeling Arm Drill",
+      "note": "English looks wrong: the instructions start on hands and knees, yet both arms swing as in running. Translated as it is."
+    },
+    {
+      "en": "drill",
+      "note": "\"Drill\" kept, as in sport. \"High Knees Sprawl Drill\" is \"Kniehebelauf-Drill mit Sprawl\"."
+    },
+    {
+      "en": "cone / agility ladder",
+      "note": "\"Hütchen\" and \"Koordinationsleiter\", the usual German training words."
+    },
+    {
+      "en": "Hip Drive",
+      "note": "\"Hüftstoß\". Reuse for \"Holman Dumbbell Hip Drive to Overhead Press\". Hip Thrust stays \"Hip Thrust\"."
+    },
+    {
+      "en": "Car Driver",
+      "note": "Kept in English; the text explains it with \"wie ein Lenkrad\"."
+    },
+    {
+      "en": "Stacked Plank",
+      "note": "\"Seitstütz\": the text describes a side plank with the feet stacked."
+    },
+    {
+      "en": "Roundhouse Elbow",
+      "note": "\"Roundhouse-Ellenbogenschlag\"; Roundhouse is the martial-arts term also used in German."
+    },
+    {
+      "en": "Roc Everest",
+      "note": "A proper name, kept. The movement is a mountain climber."
+    },
+    {
+      "en": "Thoracic Extension",
+      "note": "\"BWS-Streckung\" in the name (BWS = Brustwirbelsäule, usual among trainers); the text says Brustwirbelsäule."
+    },
+    {
+      "en": "Boat Press",
+      "note": "\"Bootshaltung mit Handpressen\": the hands press against each other, nothing is pressed overhead."
+    },
+    {
+      "en": "Standing Hip Extension",
+      "note": "English looks wrong: a stretch in glutes and hamstrings while lifting the leg back. Translated as it is."
+    },
+    {
+      "en": "Chain Handle Extension",
+      "note": "\"Trizepsstrecken\" added, because it is a triceps exercise by its text and tags."
+    },
+    {
+      "en": "Incline Cable Straight-Bar Triceps Extension",
+      "note": "English says \"overhead grip\", probably meant \"overhand\", and extends the bar \"downward\". Translated as it is."
+    },
+    {
+      "en": "Single-arm cable triceps extension",
+      "note": "English looks odd: facing the cable at chest height, the arm extends straight behind you. Translated as it is."
+    },
+    {
+      "en": "Low Cable Triceps Extension",
+      "note": "English looks wrong: a low pulley gives no resistance when extending downward. Translated as it is."
+    }
+  ],
+  "rows": [
+    {
+      "key": "Plank Up-Down",
+      "name": "Plank Up-Down",
+      "description": "Der Plank Up-Down ist eine Rumpfübung mit dem eigenen Körpergewicht. Du wechselst dabei mit einem Arm nach dem anderen zwischen dem hohen Plank auf den Händen und dem tiefen Plank auf den Ellenbogen. Das fordert Trizeps und Rumpf stärker als ein normaler Plank. Du kannst die Übung auf Zeit oder auf Wiederholungen machen.",
+      "instructions": "Beginn im hohen Plank, die Hände unter den Schultern und die Zehen auf dem Boden. Senk einen Arm auf den Ellenbogen ab, der Rumpf bleibt dabei angespannt und der Körper gerade. Wechsle schnell zum anderen Arm und bring den ersten Arm zurück in den hohen Plank. Mach mit den Armen im Wechsel weiter, bis die gewünschte Zeit oder Wiederholungszahl erreicht ist, und halte den Rumpf durchgehend stabil.",
+      "accessibility_modifications": null,
+      "source_hash": "1110216dc1ccb9b1ad2c212ded838b0623fce360fd85faf4960c4402b8cba598",
+      "second_pass": true
+    },
+    {
+      "key": "MetaBurn Plank Up-Down",
+      "name": "MetaBurn Plank Up-Down",
+      "description": "Beginn im hohen Plank, die Hände direkt unter den Schultern und der Körper vom Kopf bis zu den Fersen in einer geraden Linie. Senk erst den einen, dann den anderen Unterarm auf den Boden, bis du im Unterarmstütz bist. Drück dich mit einem Arm nach dem anderen wieder hoch in den hohen Plank. Die Hüfte bleibt dabei auf gleicher Höhe und der Rumpf durchgehend angespannt. Beginn bei jeder Wiederholung mit dem anderen Arm, damit beide Seiten gleichmäßig arbeiten.",
+      "instructions": "Beginn im hohen Plank, die Hände unter den Schultern und der Körper in einer geraden Linie. Senk erst den einen, dann den anderen Unterarm auf den Boden, bis du im Unterarmstütz bist. Drück dich mit einem Arm nach dem anderen zurück in die Ausgangsposition. Die Hüfte bleibt dabei auf gleicher Höhe und der Rumpf angespannt. Beginn bei jeder Wiederholung mit dem anderen Arm, damit beide Seiten gleichmäßig arbeiten.",
+      "accessibility_modifications": null,
+      "source_hash": "d2222e749ffab80dc430f470b4712189c16b6f796de5dc45ec112fbd50b50813",
+      "second_pass": true
+    },
+    {
+      "key": "Backward Drag",
+      "name": "Schlittenziehen rückwärts",
+      "description": "Geh rückwärts und zieh dabei ein beladenes Gerät über den Boden, um den Quadrizeps und den Unterkörper zu trainieren. Halte den Oberkörper aufrecht, mach kontrollierte Schritte und halte die Beine ständig unter Spannung, um Kraft und Ausdauer aufzubauen.",
+      "instructions": "Stell dich schulterbreit hin und halte ein beladenes Gerät mit beiden Händen. Geh langsam in kleinen, kontrollierten Schritten rückwärts und halte den Oberkörper aufrecht. Halte die Beine ständig unter Spannung und konzentrier dich auf den Quadrizeps. Lass das Gerät nah an den Beinen und zieh es gleichmäßig über den Boden.",
+      "accessibility_modifications": null,
+      "source_hash": "a93673bbb54d7510ff3a7b35befb96eefed8bde80e497b5cb1c0a4e1e0be94e4",
+      "second_pass": true
+    },
+    {
+      "key": "Bear Crawl Sled Drag",
+      "name": "Bear Crawl mit Schlittenziehen",
+      "description": "Der Bear Crawl mit Schlittenziehen ist eine fortgeschrittene Variante des Bear Crawls. Ein Schlitten oder eine ähnliche Last, die du hinter dir herziehst, sorgt für zusätzlichen Widerstand. Weil du beim Krabbeln das Gewicht ziehst, wird der ganze Körper gefordert, vor allem Schultern, Rumpf und Beine, und auch das Herz-Kreislauf-System wird stark belastet. Die Übung eignet sich für kurze, kraftvolle Einsätze oder als Teil längerer Konditionszirkel.",
+      "instructions": "Beginn in der Bear-Crawl-Position, Hände und Füße auf dem Boden. Befestige einen Schlitten oder eine Last an der Taille oder an den Füßen und achte darauf, dass die Verbindung sicher und bequem ist. Krabble vorwärts und zieh den Schlitten hinter dir her. Der Rumpf bleibt dabei angespannt und der Körper nah am Boden. Halte ein gleichmäßiges Tempo und atme während der ganzen Übung kontrolliert.",
+      "accessibility_modifications": null,
+      "source_hash": "2ca244be2e93f98ecada8a2099ddfcbee1c57844af575648c8e8a975b0d94d2c",
+      "second_pass": true
+    },
+    {
+      "key": "Kneeling Arm Drill",
+      "name": "Arm-Drill kniend",
+      "description": "Im Knien schwingst du die Arme schnell vor und zurück wie beim Laufen. Das schult die Koordination der Schultern und die Kondition des Oberkörpers und belastet den Unterkörper kaum.",
+      "instructions": "Beginn auf Händen und Knien, die Knie hüftbreit auseinander. Schwing die Arme schnell und im Wechsel vor und zurück, als würdest du laufen. Halte die Ellenbogen leicht gebeugt und den Rumpf angespannt, um das Gleichgewicht zu halten. Konzentrier dich auf schnelle, leichte Armbewegungen und halte ein gleichmäßiges Tempo.",
+      "accessibility_modifications": null,
+      "source_hash": "d2274543ba3432f995d67778ffb3d4e89929c78efb61324c40ece9ce8a4fc243",
+      "second_pass": true
+    },
+    {
+      "key": "High Knees Sprawl Drill",
+      "name": "Kniehebelauf-Drill mit Sprawl",
+      "description": "Der Kniehebelauf-Drill mit Sprawl ist eine schnelle Ganzkörperübung. Sie verbindet den Kniehebelauf auf der Stelle mit einem schnellen Sprawl zum Boden. Das fordert die Ausdauer und baut zugleich Kraft und Schnellkraft in Beinen und Rumpf auf. Du kannst die Übung im Zirkel oder im Konditionstraining auf Wiederholungen oder auf Zeit machen.",
+      "instructions": "Stell dich hüftbreit hin. Lauf auf der Stelle und zieh dabei ein Knie zur Brust, während der andere Fuß auf dem Boden bleibt. Wechsle die Beine schnell. Lass dich dann plötzlich in den Sprawl fallen und lande auf den Fußballen und den Händen. Komm schnell wieder in den Stand und wiederhole den Ablauf. Halte den Rumpf angespannt und beweg dich während der ganzen Übung schnell und explosiv.",
+      "accessibility_modifications": null,
+      "source_hash": "c6a5bf25c7cdd53bb5e4dc13d0bcacf309bf9649aceebcf676d48badc33b6336",
+      "second_pass": true
+    },
+    {
+      "key": "Single-Cone Sprint Drill",
+      "name": "Sprint-Drill um ein Hütchen",
+      "description": "Ein Sprint-Drill für die Agilität, der um ein einzelnes Hütchen ausgeführt wird. Im Mittelpunkt stehen schnelles Beschleunigen, Abbremsen und scharfe Richtungswechsel auf engem Raum. Der Drill wird häufig von Feld- und Hallensportlern genutzt, um Schnelligkeit, Reaktionszeit und Tempo in alle Richtungen zu verbessern.",
+      "instructions": "Stell dich in einer sportlichen Grundstellung neben das Hütchen. Sprinte vorwärts um das Hütchen und achte auf schnelles Beschleunigen und Abbremsen. Wechsle am Hütchen scharf die Richtung und mach dabei kurze Schritte, um das Tempo zu kontrollieren und das Gleichgewicht zu halten. Wiederhole die Übung für die gewünschte Dauer oder Wiederholungszahl.",
+      "accessibility_modifications": null,
+      "source_hash": "8edc66c5725cc9049a8ec610b550dfe7de8c267d9768e37c137327b640a6f422",
+      "second_pass": true
+    },
+    {
+      "key": "Linear Acceleration Wall Drill",
+      "name": "Linearer Beschleunigungs-Drill an der Wand",
+      "description": "Ein plyometrischer Sprint-Drill, bei dem du dich gegen eine Wand lehnst. Er trainiert die explosive lineare Beschleunigung, die richtige Vorlage des Körpers und einen kraftvollen Beinantrieb. Dabei bleiben die Stoßbelastung und die zurückgelegte Strecke gering.",
+      "instructions": "Stell dich schulterbreit hin und lehn dich gegen eine Wand, die Hände auf Schulterhöhe an der Wand. Halte den Körper in einem Winkel von 45 Grad, der Rumpf ist angespannt und der Rücken gerade. Drück dich mit den Händen von der Wand ab, zieh ein Knie nach vorn und wechsle wie beim Sprinten schnell zum anderen Knie. Achte auf einen explosiven Beinantrieb und den richtigen Körperwinkel und wiederhole die Bewegung für die gewünschte Dauer.",
+      "accessibility_modifications": null,
+      "source_hash": "691c172369b773db1a84b9ea95bac40e77f53616a56ce749044185588edc3bcd",
+      "second_pass": true
+    },
+    {
+      "key": "Agility Ladder Drills",
+      "name": "Drills an der Koordinationsleiter",
+      "description": "Eine Reihe schneller Schrittfolgen durch eine Koordinationsleiter, um Schnelligkeit, Koordination und Ausdauer zu verbessern.",
+      "instructions": "Leg die Koordinationsleiter auf eine ebene Fläche. Stell dich schulterbreit an ein Ende der Leiter. Lauf die gewünschte Schrittfolge in hohem Tempo durch die Leiter, zum Beispiel Kniehebelauf oder seitliche Shuffles. Achte auf eine schnelle Schrittfrequenz und darauf, die Füße sauber zu setzen, bis du den Drill beendet hast.",
+      "accessibility_modifications": null,
+      "source_hash": "1175a02e281cbe7f042ef1a92292a82247b5a1beabda48fd5120c34014ddcbb9",
+      "second_pass": true
+    },
+    {
+      "key": "Holman Heavy Hip Drive",
+      "name": "Holman Schwerer Hüftstoß",
+      "description": "Eine Kraftübung für den Unterkörper, bei der du eine Kurzhantel hältst und die Hüfte kraftvoll streckst. Du schiebst die Hüfte kontrolliert aus der gebeugten in die gestreckte Position und trainierst so vor allem Quadrizeps und Gesäß.",
+      "instructions": "Stell dich schulterbreit hin und halte eine Kurzhantel mit beiden Händen. Senk den Körper in eine leichte Kniebeuge, der Rücken bleibt gerade und der Rumpf angespannt. Schieb die Hüfte kraftvoll nach vorn, bis sie gestreckt ist, und spann das Gesäß an. Behalte dabei die Kontrolle über die Kurzhantel. Senk die Hüfte langsam wieder in die Kniebeuge, um in die Ausgangsposition zurückzukehren.",
+      "accessibility_modifications": null,
+      "source_hash": "e703727d7f04e31e92620fee03351923906d2530d3309f131645e14adc2eb84f",
+      "second_pass": true
+    },
+    {
+      "key": "Holman Squat Hip Drive",
+      "name": "Holman Kniebeuge mit Hüftstoß",
+      "description": "Eine Kraftübung für den Unterkörper, die eine Kniebeuge mit einem explosiven Hüftstoß verbindet. Sie trainiert Quadrizeps und Gesäß, während der Rumpf für Stabilität sorgt.",
+      "instructions": "Stell dich schulterbreit hin. Senk dich in die Kniebeuge, der Rücken bleibt gerade und die Knie bleiben hinter den Zehen. Schieb die Hüfte explosiv nach oben, streck die Beine und spann das Gesäß an. Geh kontrolliert zurück in die Kniebeuge, um Gleichgewicht und Stabilität zu halten.",
+      "accessibility_modifications": null,
+      "source_hash": "889a63872e66984361ab5f88300f9fe6f230876b9431e1faad10877befa6258e",
+      "second_pass": true
+    },
+    {
+      "key": "Car Driver",
+      "name": "Car Driver",
+      "description": "Der Car Driver ist eine Schulterübung, bei der du ein Gewicht mit beiden Händen vor dir hältst und wie ein Lenkrad von einer Seite zur anderen drehst. Er trainiert vor allem die vordere Schulter, während Rumpf und oberer Rücken für Stabilität sorgen. Oft bringt die Übung Abwechslung ins Schultertraining oder ist Teil eines Oberkörper- oder Ganzkörperzirkels.",
+      "instructions": "Halte ein Gewicht mit beiden Händen auf Brusthöhe vor dir. Dreh das Gewicht wie ein Lenkrad von einer Seite zur anderen. Halte den Rumpf und die Muskeln im oberen Rücken angespannt, um stabil zu bleiben. Bleib während der ganzen Bewegung kontrolliert und vermeide ruckartige oder federnde Drehungen.",
+      "accessibility_modifications": null,
+      "source_hash": "3c4352e33c5e876a5c1976cc7d91ea39cf9391e98322aeb8c6a14d9a7c4ab187",
+      "second_pass": true
+    },
+    {
+      "key": "Holman Side Plank Hip Drop",
+      "name": "Holman Seitstütz mit Hüftabsenken",
+      "description": "Senk im Seitstütz die Hüfte kontrolliert in Richtung Boden und drück sie dann wieder nach oben, bis sie auf einer Linie mit Schultern und Füßen ist. Die schrägen Bauchmuskeln und der Rumpf arbeiten dabei durchgehend mit.",
+      "instructions": "Beginn im Seitstütz, die Füße übereinander und die Hände unter den Schultern. Senk die Hüfte kontrolliert in Richtung Boden, der Rumpf bleibt dabei angespannt. Halte kurz inne und drück die Hüfte dann zurück in die Ausgangsposition, bis sie auf einer Linie mit Schultern und Füßen ist. Wiederhole die Übung auf beiden Seiten und beweg dich durchgehend stabil und kontrolliert.",
+      "accessibility_modifications": null,
+      "source_hash": "edc48042c07acbe0e3f79d246a52d176602ec6dae87ecca7a3220a6137b70f84",
+      "second_pass": true
+    },
+    {
+      "key": "Holman Elbow Plank to Stacked Plank Hip Drop",
+      "name": "Holman Unterarmstütz zum Seitstütz mit Hüftabsenken",
+      "description": "Beginn im Unterarmstütz, die Ellenbogen unter den Schultern, der Körper in einer geraden Linie und der Rumpf angespannt. Dreh den Körper zu einer Seite in den Seitstütz, leg die Füße übereinander und lass die Hüfte oben. Senk die Hüfte dann langsam und kontrolliert in Richtung Boden und heb sie wieder in den Seitstütz. Dreh dich über den Unterarmstütz in der Mitte zurück und wiederhole die Übung auf der anderen Seite. Wechsle die Seiten und halte dabei durchgehend den Bauch angespannt und die Wirbelsäule neutral.",
+      "instructions": "Beginn im Unterarmstütz, die Ellenbogen unter den Schultern und der Rumpf angespannt. Dreh dich zu einer Seite in den Seitstütz, leg die Füße übereinander und heb die Hüfte an. Senk die Hüfte kontrolliert in Richtung Boden und heb sie dann wieder in den Seitstütz. Wechsle die Seiten und halte dabei durchgehend den Bauch angespannt und die Wirbelsäule neutral.",
+      "accessibility_modifications": null,
+      "source_hash": "016770b31a601088fb375fe71abc03190b08e3078e5e43b630394ad0c1bb4797",
+      "second_pass": true
+    },
+    {
+      "key": "Calf Raise On A Dumbbell",
+      "name": "Wadenheben auf einer Kurzhantel",
+      "description": "Stell dich mit den Fußballen auf den Griff einer Kurzhantel und halte dich bei Bedarf an etwas Stabilem fest. Halte die Knie leicht gebeugt und den Oberkörper aufrecht. Senk die Fersen in Richtung Boden, bis du eine Dehnung in den Waden spürst, und drück dich dann über die Fußballen so hoch wie möglich. Halte oben kurz inne und spann die Waden an. Senk die Fersen dann kontrolliert und mach die gewünschten Wiederholungen.",
+      "instructions": "Stell dich mit den Fußballen auf den Griff einer Kurzhantel. Halte dich bei Bedarf an etwas Stabilem fest. Senk die Fersen zum Boden, drück dich dann über die Fußballen so hoch wie möglich und spann oben die Waden an. Mach die gewünschten Wiederholungen und halte dabei die Knie leicht gebeugt und den Oberkörper aufrecht.",
+      "accessibility_modifications": null,
+      "source_hash": "dfd484e6f7b52762c5cceaa740a27dc0ec615144cc8fd0687f6c6439c75b095d",
+      "second_pass": true
+    },
+    {
+      "key": "Hanging Leg Raise with Dumbbell",
+      "name": "Beinheben im Hang mit Kurzhantel",
+      "description": "Häng dich mit ganz gestreckten Armen an eine Klimmzugstange und halte eine Kurzhantel zwischen den Füßen. Spann den Rumpf an und heb die gestreckten Beine ohne Schwung, bis sie parallel zum Boden oder höher sind. Die Kurzhantel bleibt dabei sicher zwischen den Füßen. Halte oben kurz inne und senk die Beine dann kontrolliert in die Ausgangsposition. Der Oberkörper bleibt stabil und der Griff fest.",
+      "instructions": "Häng dich mit ganz gestreckten Armen an eine Klimmzugstange und halte eine Kurzhantel zwischen den Füßen. Heb die gestreckten Beine, bis sie parallel zum Boden oder höher sind. Die Kurzhantel bleibt dabei sicher zwischen den Füßen und der Rumpf angespannt. Halte oben kurz inne und senk die Beine dann kontrolliert in die Ausgangsposition. Halte während der ganzen Übung den Oberkörper stabil und den Griff fest.",
+      "accessibility_modifications": null,
+      "source_hash": "91b022becc8098091297951df6270fc94e69a18c514026d351dc559cda9baf78",
+      "second_pass": true
+    },
+    {
+      "key": "Seated Leg Tuck with Dumbbell",
+      "name": "Beinanziehen sitzend mit Kurzhantel",
+      "description": "Das Beinanziehen im Sitzen ist eine Kraftübung für den Rumpf. Du sitzt auf einer Bank, hältst eine Kurzhantel zwischen den Füßen oder Knöcheln und ziehst die Knie zur Brust. Meist kommt die Übung mit hohen Wiederholungszahlen als Burnout am Ende eines Bauchtrainings.",
+      "instructions": "Setz dich auf eine Bank, die Füße stehen flach auf dem Boden. Halte eine Kurzhantel zwischen den Füßen oder Knöcheln. Heb die Füße vom Boden ab, ohne dass die Kurzhantel verrutscht, und zieh die Knie zur Brust. Senk die Beine langsam zurück in die Ausgangsposition und bleib während der ganzen Bewegung kontrolliert.",
+      "accessibility_modifications": null,
+      "source_hash": "9c62134ffc3f9a735d48a0918ac4e07393ccbe5fb07217a75c2e5ed67bb37abd",
+      "second_pass": true
+    },
+    {
+      "key": "Romanian Deadlift With Dumbbells",
+      "name": "Rumänisches Kreuzheben mit Kurzhanteln",
+      "description": "Eine Übung aus der Hüfte mit Kurzhanteln, die vor allem Beinbeuger und Gesäß trainiert und auch den unteren Rücken und den Rumpf fordert. Die Beine bleiben relativ gestreckt, damit die Beinbeuger und die hintere Muskelkette stärker arbeiten.",
+      "instructions": "Stell dich schulterbreit hin und halte die Kurzhanteln seitlich am Körper. Beug dich mit geradem Rücken und leicht gebeugten Knien aus der Hüfte vor und senk die Kurzhanteln in Richtung Boden. Führ die Kurzhanteln dabei nah an den Beinen und spann Beinbeuger und Gesäß an. Drück dich über die Fersen zurück in die Ausgangsposition.",
+      "accessibility_modifications": null,
+      "source_hash": "eb40665300440fdde9285fac78852bc65756b984cff021aa501bb80939e27987",
+      "second_pass": true
+    },
+    {
+      "key": "Split Squat with Dumbbells",
+      "name": "Split Squat mit Kurzhanteln",
+      "description": "Der Split Squat mit Kurzhanteln ist eine einbeinige Kraftübung für Quadrizeps, Gesäß und Beinbeuger. Ein Bein steht vorn, das andere hinten, und du hältst die Kurzhanteln seitlich am Körper.",
+      "instructions": "Stell dich mit geschlossenen Füßen hin und halte die Kurzhanteln seitlich am Körper. Mach mit einem Fuß einen großen Schritt nach vorn, der andere Fuß bleibt hinten. Senk den Körper in den Ausfallschritt, der Rücken bleibt gerade und das vordere Knie hinter den Zehen. Drück dich über die vordere Ferse zurück in die Ausgangsposition und wiederhole die Übung mit dem anderen Bein.",
+      "accessibility_modifications": null,
+      "source_hash": "2c3ccaeb39ada2bd692b4421c686056cbbf70344c4d0ee2024599285450c45b6",
+      "second_pass": true
+    },
+    {
+      "key": "Band Roundhouse Elbow",
+      "name": "Roundhouse-Ellenbogenschlag mit Band",
+      "description": "Der Roundhouse-Ellenbogenschlag mit Band ist eine explosive Rotationsübung für die Schnellkraft mit Widerstandsbändern. Er trainiert vor allem die schrägen und geraden Bauchmuskeln und schult die Koordination des ganzen Körpers und die Schlagtechnik. Das Band ist hinter dir befestigt. Dreh aus einer sportlichen Grundstellung Hüfte und Oberkörper, führ den Ellenbogen in einem Halbkreis kraftvoll quer vor den Körper und geh kontrolliert zurück. Die Übung passt ins Bauchtraining, ins Konditionstraining für Kampfsportler oder ins allgemeine Krafttraining.",
+      "instructions": "Stell dich in eine sportliche Grundstellung, das Widerstandsband ist hinter dir befestigt. Dreh Hüfte und Oberkörper und führ den Ellenbogen in einem Halbkreis kraftvoll quer vor den Körper. Halte den Rumpf angespannt und bleib während der ganzen Bewegung kontrolliert. Geh kontrolliert zurück in die Ausgangsposition und wiederhole die Bewegung kraftvoll und präzise.",
+      "accessibility_modifications": null,
+      "source_hash": "d5cbc68aef9c19230599960047bdb47ee0a04af2bb78f586b9fe7341f758d448",
+      "second_pass": true
+    },
+    {
+      "key": "Roc Everest",
+      "name": "Roc Everest",
+      "description": "Ein dynamischer Cardio-Drill für den Rumpf. Aus dem hohen Plank ziehst du die Knie schnell im Wechsel zur Brust. Das fordert die Bauchmuskeln und bringt den Puls nach oben.",
+      "instructions": "Beginn im hohen Plank, die Hände unter den Schultern und die Zehen auf dem Boden. Spann den Rumpf an, zieh ein Knie zur Brust und wechsle schnell zum anderen Knie. Halte den Plank stabil und die Bewegung kontrolliert und konzentrier dich darauf, die Knie schnell anzuziehen. Mach für die gewünschte Dauer weiter und achte auf ein gleichmäßiges Tempo und eine saubere Ausführung.",
+      "accessibility_modifications": null,
+      "source_hash": "f1865060422dc197e90f37d353dba09d99af134d6a2a12bf8b54716ea5c13687",
+      "second_pass": true
+    },
+    {
+      "key": "Back Extension",
+      "name": "Rückenstrecken",
+      "description": "Das Rückenstrecken ist eine Kraftübung für den unteren Rücken, meist auf einer 45-Grad-Bank mit fixierten Füßen. Es trainiert vor allem den unteren Rücken und fordert auch Beinbeuger und Gesäß. Du kannst die Übung mit dem eigenen Körpergewicht und höheren Wiederholungszahlen oder mit zusätzlichem Widerstand und mittleren Wiederholungszahlen ausführen.",
+      "instructions": "Leg dich auf eine 45-Grad-Bank, die Füße sind fixiert. Heb den Oberkörper an, lass die Schultern unten und spann die Muskeln im unteren Rücken an. Senk den Oberkörper kontrolliert zurück in die Ausgangsposition. Halte den Rumpf während der ganzen Übung angespannt.",
+      "accessibility_modifications": null,
+      "source_hash": "c0e910a1e522357723567a8e39bed74ccd8f22270e96390d5e3a8ca4ae7c4f6c",
+      "second_pass": true
+    },
+    {
+      "key": "Partner Flat-Bench Back Extension",
+      "name": "Partner-Rückenstrecken auf der Flachbank",
+      "description": "Rückenstrecken mit Partnerhilfe, bäuchlings auf einer Flachbank. Eine Person fixiert Beine und Hüfte, während die andere den Oberkörper in Richtung Boden senkt und dann wieder aufrichtet. Das trainiert die Rückenstrecker im unteren Rücken.",
+      "instructions": "Leg dich bäuchlings auf eine Flachbank, dein Partner hält deine Beine und deine Hüfte fest. Beug dich in der Taille und senk den Oberkörper langsam in Richtung Boden. Drück dich zurück in die Ausgangsposition und spann beim Strecken die Muskeln im unteren Rücken an. Beweg dich während der ganzen Übung kontrolliert und gleichmäßig.",
+      "accessibility_modifications": null,
+      "source_hash": "11230077b76bc4ac1a4cff1b1f1dce3e4ba858e4926453c623f02a1c3a683ff2",
+      "second_pass": true
+    },
+    {
+      "key": "Partner Bench Back Extension",
+      "name": "Partner-Rückenstrecken auf der Bank",
+      "description": "Das Partner-Rückenstrecken auf der Bank trainiert Gesäß und Rückenstrecker. Du brauchst dafür eine Flachbank und einen Partner, der dich stabilisiert. Eine Person liegt bäuchlings mit der Hüfte an der Bankkante, die andere hält ihre Beine fest. Aus der in der Taille gebeugten Position streckt die liegende Person die Wirbelsäule, spannt das Gesäß an und hebt den Oberkörper, bis er auf einer Linie mit den Beinen ist. Dann senkt sie ihn kontrolliert. Meist wird die Übung mit höheren Wiederholungszahlen als Burnout oder Zusatzübung im Training für den Unterkörper oder die hintere Muskelkette ausgeführt.",
+      "instructions": "Leg dich bäuchlings auf eine Flachbank, die Hüfte liegt an der Bankkante. Lass einen Partner deine Beine festhalten, damit du stabil liegst. Streck die Wirbelsäule, spann das Gesäß an und heb den Oberkörper, bis er auf einer Linie mit den Beinen ist. Senk den Oberkörper kontrolliert zurück in die Ausgangsposition.",
+      "accessibility_modifications": null,
+      "source_hash": "9b41f0a87b6d2ce4d4b3a872f39a20a2f641dac3d994bddc9e8a9dbdd5700535",
+      "second_pass": true
+    },
+    {
+      "key": "Weighted Back Extension",
+      "name": "Rückenstrecken mit Gewicht",
+      "description": "Das Rückenstrecken mit Gewicht ist eine Übung für die hintere Muskelkette. Es trainiert die Rückenstrecker und fordert auch Gesäß und Beinbeuger. Auf einer Rückenstreckerbank oder einem ähnlichen Aufbau senkst du den Oberkörper kontrolliert und streckst dann die Hüfte, bis der Oberkörper auf einer Linie mit den Beinen ist. Mit einer Hantelscheibe oder Kurzhantel als Zusatzgewicht wird die Übung schwerer und zu einer wirksamen Zusatzübung für mehr Kraft im Kreuzheben und mehr Ausdauer im unteren Rücken. Meist wird die Übung mit mittleren bis hohen Wiederholungszahlen ausgeführt, etwa 8–12 oder mehr pro Satz.",
+      "instructions": "Leg dich auf eine Rückenstreckerbank, die Füße sind unter dem Polster fixiert. Halte eine Hantelscheibe oder Kurzhantel vor der Brust. Senk den Oberkörper langsam und kontrolliert und heb ihn dann wieder an, indem du die Hüfte streckst. Geh zurück in die Ausgangsposition und spann oben die Rückenmuskeln an.",
+      "accessibility_modifications": null,
+      "source_hash": "d383ccf6e58cba0509fc61238fa8899079d61a9140e178ec91e00e2fad563328",
+      "second_pass": true
+    },
+    {
+      "key": "Chain Handle Extension",
+      "name": "Trizepsstrecken mit Kettengriff",
+      "description": "Eine Isolationsübung für den Trizeps, bei der du die Ellenbogen mit einem Ketten- oder Kabelgriff gegen den Widerstand streckst. Im Mittelpunkt steht die vollständige Streckung der Arme, um Kraft und Stabilität im Trizeps aufzubauen.",
+      "instructions": "Stell dich schulterbreit mit dem Gesicht zum Kettengriff. Halte den Kettengriff mit den Handflächen nach unten, die Arme sind in einem Winkel von 90 Grad ausgestreckt. Streck die Ellenbogen, bis die Arme ganz durchgestreckt sind. Die Oberarme bleiben ruhig, nur die Unterarme bewegen sich. Senk den Griff kontrolliert zurück in die Ausgangsposition.",
+      "accessibility_modifications": null,
+      "source_hash": "f81d1024deaa56665d04d1a9fc67da3dae905de5755529dac3cdccb85f3faf2b",
+      "second_pass": true
+    },
+    {
+      "key": "Single-leg Cable Hip Extension",
+      "name": "Hüftstrecken einbeinig am Kabelzug",
+      "description": "Das einbeinige Hüftstrecken am Kabelzug ist eine Isolationsübung für den großen Gesäßmuskel. Du stehst, das Kabel ist an einem Fußgelenk befestigt, und das arbeitende Bein streckt sich gegen den Widerstand nach hinten. Das betont die Hüftstreckung und die Aktivierung des Gesäßes. Häufig wird die Übung als Burnout an Unterkörpertagen eingesetzt, meist mit mittleren bis hohen Wiederholungszahlen, etwa 8–12 oder mehr pro Satz.",
+      "instructions": "Stell dich mit dem Gesicht zum Kabelzug, das Kabel ist an einem Fußgelenk befestigt. Heb das arbeitende Bein gestreckt vom Boden ab und führ es gegen den Widerstand des Kabels nach hinten. Geh langsam zurück in die Ausgangsposition und kontrollier die Bewegung während der ganzen Übung. Halte den Rumpf angespannt und balanciere auf dem anderen Bein, um stabil zu bleiben.",
+      "accessibility_modifications": null,
+      "source_hash": "08ff97a193e6004818b583ca0965d61d2dc6b5603cbfb30eea7082c5efa3d590",
+      "second_pass": true
+    },
+    {
+      "key": "Standing Hip Extension",
+      "name": "Hüftstrecken stehend",
+      "description": "Das Hüftstrecken im Stehen ist eine einsteigerfreundliche Übung für Gesäß und Beinbeuger, bei der du das Bein im Stand nach hinten führst. Die Übung wird häufig im dynamischen Aufwärmen eingesetzt. Du kannst sie auf Zeit oder auf Wiederholungen machen, um die hintere Muskelkette zu aktivieren.",
+      "instructions": "Stell dich schulterbreit hin. Heb ein Bein mit gestrecktem Knie langsam nach hinten, bis du eine Dehnung in Gesäß und Beinbeugern spürst. Halte die Position kurz und senk das Bein dann zurück in die Ausgangsposition. Wiederhole die Übung mit dem anderen Bein und trainiere so beide Seiten im Wechsel.",
+      "accessibility_modifications": null,
+      "source_hash": "b0bb752c278f3b0968ae0d215e233168ca311274b6ccff24c007fe925384eaf0",
+      "second_pass": true
+    },
+    {
+      "key": "Walking Lunge with Hip Extension",
+      "name": "Ausfallschritt im Gehen mit Hüftstrecken",
+      "description": "Eine dynamische Übung für den Unterkörper, die Ausfallschritte im Gehen mit einem kontrollierten Hüftstrecken des hinteren Beins verbindet. Das betont das Gesäß und fordert auch Quadrizeps und Beinbeuger. Du kannst die Übung beim Aufwärmen oder im Training auf Zeit oder auf Wiederholungen machen.",
+      "instructions": "Stell dich hüftbreit hin. Mach mit einem Fuß einen großen Schritt nach vorn und senk den Körper in den Ausfallschritt, bis das hintere Knie fast den Boden berührt. Streck beim Schritt nach vorn das hintere Bein und spann das Gesäß an. Bring das Bein dann zurück in die Ausgangsposition und wiederhole die Übung mit dem anderen Bein. Halte während der ganzen Bewegung das vordere Knie hinter den Zehen und das Gewicht auf den Fersen.",
+      "accessibility_modifications": null,
+      "source_hash": "2c0fc21f50dff35e1b226b03bf65393db58265756a13674dc35b039e7b9d2b66",
+      "second_pass": true
+    },
+    {
+      "key": "Leg Extension",
+      "name": "Beinstrecken",
+      "description": "Das Beinstrecken ist eine Isolationsübung für den Quadrizeps, bei der du die Knie an der Beinstrecker-Maschine gegen den Widerstand streckst.",
+      "instructions": "Setz dich in die Maschine, der Rücken ist abgestützt. Streck die Beine, bis die Knie gerade sind, und spann oben den Quadrizeps an. Senk die Beine kontrolliert in die Ausgangsposition.",
+      "accessibility_modifications": null,
+      "source_hash": "514604f058fbfe205fd57e2c7bbd53d6a1ca1b93c99132a0ba6872d4caefcae7",
+      "second_pass": true
+    },
+    {
+      "key": "Single-Leg Leg Extension",
+      "name": "Beinstrecken einbeinig",
+      "description": "Das einbeinige Beinstrecken ist eine Isolationsübung für den Quadrizeps an der Maschine. Weil du ein Bein nach dem anderen trainierst, hilft die Übung, das Muskelgefühl zu verbessern, Kraftunterschiede zwischen den Beinen auszugleichen und Muskeln an der Oberschenkelvorderseite aufzubauen. Meist wird sie mit mittleren bis hohen Wiederholungszahlen im Kraft- oder Muskelaufbautraining für den Unterkörper ausgeführt.",
+      "instructions": "Setz dich an die Beinstrecker-Maschine, ein Bein liegt unter dem Polster. Streck das Bein, um das Gewicht anzuheben, und spann dabei bewusst den Quadrizeps an. Senk das Gewicht kontrolliert zurück in die Ausgangsposition. Wiederhole die Übung mit dem anderen Bein, damit beide Seiten ausgeglichen bleiben.",
+      "accessibility_modifications": null,
+      "source_hash": "a564a3c82be7f1817650d604e08a4face90b18a2a55eebac406a84b2b1713a2d",
+      "second_pass": true
+    },
+    {
+      "key": "Kettlebell 3-Point Leg Extension",
+      "name": "3-Punkt-Beinstrecken mit Kettlebell",
+      "description": "Das 3-Punkt-Beinstrecken mit Kettlebell ist eine dynamische Rumpfübung. Die Kettlebell steht zwischen deinen Beinen, und du streckst die Beine um sie herum und über sie hinweg. Die Bewegung in drei Richtungen fordert die geraden und schrägen Bauchmuskeln. Die Übung erinnert an eine Mischung aus V-Up und Reverse Crunch: Die Körpermitte kontrolliert die Bewegung, während die Beine über die Kettlebell geführt werden, ohne sie zu berühren.",
+      "instructions": "Leg dich auf den Rücken, die Arme über den Kopf gestreckt und eine Kettlebell zwischen den Beinen. Heb die Schultern vom Boden ab und streck die Beine gerade nach oben zur Decke. Führ die Beine in einer Kreisbewegung in drei Richtungen um die Kettlebell, ohne sie zu berühren. Halte den Rumpf dabei angespannt und die Bewegung kontrolliert. Senk die Beine kontrolliert zurück in die Ausgangsposition und vermeide ruckartige Bewegungen.",
+      "accessibility_modifications": null,
+      "source_hash": "cafc6225aa0f6c134dd18b06e29df61ee9a7a7cb5d99827c8dc5fe7f29c6ea5a",
+      "second_pass": true
+    },
+    {
+      "key": "Holman Boat Press with Leg Extension",
+      "name": "Holman Bootshaltung mit Handpressen und Beinstrecken",
+      "description": "Setz dich in der Bootshaltung auf den Boden: Der Oberkörper ist leicht zurückgelehnt, der Rumpf angespannt und die Füße sind vom Boden abgehoben. Press die Hände vor der Brust zusammen und halte den V-Sitz, während du die Beine gerade ausstreckst. Beug dann die Knie, um in die Ausgangsposition zurückzukehren. Der Bauch bleibt während der ganzen Bewegung unter Spannung.",
+      "instructions": "Setz dich in der Bootshaltung auf den Boden, leicht zurückgelehnt und mit angespanntem Rumpf. Heb die Füße vom Boden ab und press die Hände vor der Brust zusammen. Streck die Beine gerade aus und halte dabei den V-Sitz. Beug dann die Knie, um in die Ausgangsposition zurückzukehren. Halte den Bauch während der ganzen Bewegung unter Spannung.",
+      "accessibility_modifications": null,
+      "source_hash": "2c8e34e4c11e4c15f2e8f7568b316fb02d8fa1150a4dc198d5109b7539d99f13",
+      "second_pass": true
+    },
+    {
+      "key": "Jordan Shallow Foam Roller Thoracic Extension",
+      "name": "Jordan Shallow BWS-Streckung auf der Faszienrolle",
+      "description": "Leg dich auf eine Faszienrolle, die quer unter dem oberen Rücken (Brustwirbelsäule) liegt, die Knie gebeugt und die Füße flach auf dem Boden. Stütz den Kopf leicht mit den Händen und lass die Hüfte unten. Streck den oberen Rücken sanft über die Rolle, halte kurz inne und geh dann zurück in die neutrale Position. Verschieb die Rolle etwas nach oben oder unten entlang der Brustwirbelsäule, um verschiedene Abschnitte zu mobilisieren. Die Bewegung bleibt dabei kontrolliert und schmerzfrei.",
+      "instructions": "Leg dich mit dem oberen Rücken auf eine Faszienrolle, die Knie gebeugt und die Füße flach auf dem Boden. Stütz den Kopf leicht mit den Händen und lass die Hüfte unten. Streck den oberen Rücken sanft über die Rolle, halte kurz inne und geh dann zurück in die neutrale Position. Verschieb die Rolle entlang der Brustwirbelsäule nach oben oder unten, um verschiedene Abschnitte zu mobilisieren. Die Bewegung bleibt dabei kontrolliert und schmerzfrei.",
+      "accessibility_modifications": null,
+      "source_hash": "7d2b09ff897ff3bd4ca19cd6c8a7d36571887cdbd59de6504dabc621af4489c4",
+      "second_pass": true
+    },
+    {
+      "key": "Incline Cable Straight-Bar Triceps Extension",
+      "name": "Kabel-Trizepsstrecken auf der Schrägbank mit gerader Stange",
+      "description": "Das Trizepsstrecken auf der Schrägbank mit gerader Stange ist eine eingelenkige Armübung. Du liegst auf einer Schrägbank mit dem Rücken zum Kabelzug. Durch die Schräglage werden Dehnung und Bewegungsumfang für den Trizeps größer, vor allem für den langen Kopf, und das Kabel sorgt durchgehend für Spannung. Meist wird die Übung mit mittleren bis hohen Wiederholungszahlen im Krafttraining für die Arme ausgeführt.",
+      "instructions": "Leg dich auf eine Schrägbank, der Kabelzug ist hinter dir. Fass die gerade Stange am Kabelzug über Kopf. Streck die Arme und führ die Stange nach unten, dann senk sie kontrolliert zurück in die Ausgangsposition. Halte die Oberarme während der ganzen Übung ruhig und beweg nur die Unterarme.",
+      "accessibility_modifications": null,
+      "source_hash": "9ab188aab444450e84e9fc603a44a98b6062faeb752e234e1370165b291c90b0",
+      "second_pass": true
+    },
+    {
+      "key": "Single-arm cable triceps extension",
+      "name": "Trizepsstrecken einarmig am Kabelzug",
+      "description": "Das einarmige Trizepsstrecken am Kabelzug ist eine Isolationsübung für den Trizeps, bei der du den Ellenbogen gegen den gleichmäßigen Widerstand des Kabels streckst. Meist wird die Übung mit mittleren bis hohen Wiederholungszahlen im Oberkörper- oder Armtraining ausgeführt.",
+      "instructions": "Stell dich mit dem Gesicht zum Kabelzug, das Kabel ist auf Brusthöhe. Halte einen Griff in einer Hand, der Arm ist gebeugt und der Oberarm bleibt ruhig. Streck den Arm gerade nach hinten, der Oberarm bleibt dabei stabil. Senk den Arm dann zurück in die Ausgangsposition. Wiederhole die Übung mit dem anderen Arm.",
+      "accessibility_modifications": null,
+      "source_hash": "3c07f2421f8621f17b5b584e1e5714d316f86337143511d765f9f53b4805a9ad",
+      "second_pass": true
+    },
+    {
+      "key": "Kneeling Cable Triceps Extension",
+      "name": "Trizepsstrecken kniend am Kabelzug",
+      "description": "Das Trizepsstrecken kniend am Kabelzug ist eine Isolationsübung für den Trizeps, bei der du meist mit dem Rücken zur Kabelrolle kniest. Im Mittelpunkt steht das Strecken der Ellenbogen, um Masse und Kraft im Trizeps aufzubauen. Andere Muskelgruppen helfen dabei möglichst wenig mit.",
+      "instructions": "Knie dich mit dem Rücken zur Kabelrolle hin, das Seil ist auf Schulterhöhe. Halte das Seil mit beiden Händen und streck die Arme ganz aus, die Oberarme bleiben ruhig. Beug die Ellenbogen und senk das Seil hinter den Kopf. Streck dann die Arme zurück in die Ausgangsposition und spann den Trizeps an. Halte während der ganzen Übung den Rumpf angespannt und den Rücken gerade.",
+      "accessibility_modifications": null,
+      "source_hash": "d10a8c38d0e09f0a9f5bf9e51531dd37b0132ed0ba8d65ec7ec2bc87d2041d32",
+      "second_pass": true
+    },
+    {
+      "key": "Low Cable Triceps Extension",
+      "name": "Trizepsstrecken am unteren Kabelzug",
+      "description": "Stell dich mit dem Gesicht zum unteren Kabelzug mit gerader Stange oder Seil. Fass den Griff mit beiden Händen und halte die Ellenbogen nah am Körper. Streck die Ellenbogen und führ die Arme nach unten, bis sie ganz gestreckt sind, und spann unten den Trizeps an. Beug die Ellenbogen und führ das Gewicht kontrolliert zurück in die Ausgangsposition, ohne dass die Ellenbogen nach vorn wandern.",
+      "instructions": "Stell dich mit dem Gesicht zum unteren Kabelzug mit gerader Stange oder Seil. Fass den Griff mit beiden Händen und halte die Ellenbogen nah am Körper. Streck die Ellenbogen und führ die Arme nach unten, bis sie ganz gestreckt sind, und spann dabei den Trizeps an. Beug die Ellenbogen und führ das Gewicht kontrolliert zurück in die Ausgangsposition.",
+      "accessibility_modifications": null,
+      "source_hash": "6ac1307122504eeeed8eb18796a6f7d4f7c43213bf32857bebd77796646ed4ee",
+      "second_pass": true
+    },
+    {
+      "key": "Single-arm low cable triceps extension",
+      "name": "Trizepsstrecken einarmig am unteren Kabelzug",
+      "description": "Eine eingelenkige Isolationsübung für den Trizeps. Du drückst den Griff am unteren Kabelzug über den Kopf, bis der Ellenbogen ganz gestreckt ist, und machst kontrollierte Wiederholungen in mittlerer bis hoher Zahl.",
+      "instructions": "Stell dich mit dem Gesicht zum Kabelzug, das Kabel ist tief eingestellt. Halte den Griff mit einer Hand und streck den Arm über den Kopf, der Oberarm bleibt ruhig. Beug den Ellenbogen und senk den Griff hinter den Kopf. Drück den Griff dann wieder nach oben in die Ausgangsposition, bis der Ellenbogen ganz gestreckt ist. Wiederhole die Übung mit dem anderen Arm.",
+      "accessibility_modifications": null,
+      "source_hash": "094a9dd1fcc8a08d0bc736958abb0395efafc657ef098f4ff15f63632c6d3a20",
+      "second_pass": true
+    },
+    {
+      "key": "Lying Cable Triceps Extension",
+      "name": "Trizepsstrecken liegend am Kabelzug",
+      "description": "Das Trizepsstrecken liegend am Kabelzug ist eine Isolationsübung auf einer Bank oder auf dem Boden, die den Trizeps durch das Strecken der Ellenbogen trainiert. Meist wird die Übung im Armtraining mit mittleren bis hohen Wiederholungszahlen ausgeführt, damit der Trizeps richtig brennt und Pump bekommt.",
+      "instructions": "Leg dich auf eine Flachbank oder auf den Boden und drück den Rücken gegen die Unterlage. Halte das Seil am Kabelzug mit gestreckten Armen über dem Kopf. Beug die Ellenbogen und senk das Seil hinter den Kopf. Streck dann die Arme, um in die Ausgangsposition zurückzukehren. Kontrollier die Bewegung durchgehend, um den Trizeps gezielt zu trainieren.",
+      "accessibility_modifications": null,
+      "source_hash": "26fe64322c0fe9c08d1dfcb08bac6c22a2385b4c0efc947025c0099de4669096",
+      "second_pass": true
+    }
+  ]
+}
