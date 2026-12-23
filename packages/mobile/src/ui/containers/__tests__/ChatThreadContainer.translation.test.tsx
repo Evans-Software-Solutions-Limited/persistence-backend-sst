@@ -130,7 +130,7 @@ describe("translated messages (PER-246, M1–M7)", () => {
     const { v } = await open([
       fromCoach({
         text: "The knee was fine.",
-        senderLanguage: undefined,
+        senderLanguage: "en",
         translation: {
           status: "translated",
           language: "de",
@@ -219,6 +219,50 @@ describe("translated messages (PER-246, M1–M7)", () => {
     expect(v.getByText(GERMAN)).toBeTruthy();
     expect(v.queryByText(ENGLISH)).toBeNull();
     expect(v.queryByTestId(/^chat-translation-/)).toBeNull();
+  });
+
+  it("switched on while a thread is open: it is read again, and a pair who share a language see no lines", async () => {
+    const asRead = ({
+      translation: _,
+      senderLanguage: __,
+      ...m
+    }: ChatMessage) => m;
+    const english = fromCoach({
+      id: "m3",
+      text: "See you Friday.",
+      senderLanguage: "en",
+      translation: undefined,
+    });
+    const { h, v } = await open([asRead(fromCoach()), asRead(english)], {
+      key: null,
+    });
+    expect(v.getByText(GERMAN)).toBeTruthy();
+    h.api.chatToken = {
+      ...h.api.chatToken,
+      translationKey: TEST_TRANSLATION_KEY,
+    };
+    // Stream can't be reached yet: nothing says a translation failed.
+    const load = jest
+      .spyOn(h.chat, "loadMessages")
+      .mockResolvedValueOnce(
+        fail({ kind: "chat", status: null, code: null, message: "offline" }),
+      );
+    await act(async () => void (await h.chat.tokenProvider!()));
+    expect(load).toHaveBeenCalledTimes(1);
+    expect(v.queryByText("Couldn’t translate yet")).toBeNull();
+
+    // Off and on again, and now it can be.
+    h.api.chatToken = { ...h.api.chatToken, translationKey: null };
+    await act(async () => void (await h.chat.tokenProvider!()));
+    h.chat.server.set("coach-rel-1", [fromCoach(), english]);
+    h.api.chatToken = {
+      ...h.api.chatToken,
+      translationKey: TEST_TRANSLATION_KEY,
+    };
+    await act(async () => void (await h.chat.tokenProvider!()));
+    expect(v.getByText(ENGLISH)).toBeTruthy();
+    expect(v.getByText("See you Friday.")).toBeTruthy();
+    expect(v.queryByText("Couldn’t translate yet")).toBeNull();
   });
 
   it("a sender with no name isn't called by the first word of a fallback", async () => {

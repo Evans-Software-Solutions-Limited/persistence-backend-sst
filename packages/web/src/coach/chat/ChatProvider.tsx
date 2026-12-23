@@ -400,6 +400,7 @@ export function ChatProvider({ children }: { children: ReactNode }) {
 
   const me = state.me;
   const ready = state.status === "ready";
+  const { translates } = state;
 
   const openThread = useCallback(
     (channelId: string) => {
@@ -418,7 +419,8 @@ export function ChatProvider({ children }: { children: ReactNode }) {
         if (open.current === channelId) open.current = null;
       };
     },
-    [ready, me, transport],
+    // Switched on with a thread open: read it again, now with its translations.
+    [ready, me, transport, translates],
   );
 
   const deliver = useCallback(

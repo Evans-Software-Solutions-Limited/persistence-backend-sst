@@ -173,7 +173,8 @@ describe("translationLine", () => {
       { translation: { ...translation, status: "too_long", text: null } },
       {},
     ],
-    ["the same language", { senderLanguage: undefined }, {}],
+    ["the sender's language isn't known", { senderLanguage: undefined }, {}],
+    ["the same language", { senderLanguage: "en" }, {}],
     ["no words", { text: "👍 https://a.example/x @sam" }, {}],
     ["asking can't work", {}, { canAsk: false }],
     ["still waiting", {}, { now: SENT + TRANSLATION_GRACE_MS - 1 }],
@@ -391,7 +392,7 @@ describe("a translated conversation (W1)", () => {
     await open([
       german({
         text: ENGLISH,
-        senderLanguage: undefined,
+        senderLanguage: "en",
         translation: {
           status: "translated",
           language: "de",
@@ -511,6 +512,46 @@ describe("a translated conversation (W1)", () => {
     });
     expect(bubble("m1").textContent).toContain(GERMAN);
     expect(bubble("m1").querySelector(".chat-translation")).toBeNull();
+  });
+
+  it("switched on while the page is open: the thread is read again, and a pair who share a language see no lines", async () => {
+    const asRead = (m: ChatMessage): ChatMessage => ({
+      ...m,
+      translation: undefined,
+      senderLanguage: undefined,
+    });
+    const english = german({
+      id: "m3",
+      text: "See you Friday.",
+      senderLanguage: "en",
+      translation: undefined,
+    });
+    const { api, t } = await open([asRead(german()), asRead(english)], {
+      key: null,
+    });
+    const token = (translationKey: string | null) => {
+      api.chatToken.mockResolvedValue({
+        apiKey: "k",
+        userId: ME,
+        token: "next",
+        expiresAt: "2099-01-01T00:00:00.000Z",
+        translationKey,
+      });
+      return act(async () => void (await t.tokenFn!()));
+    };
+    // Stream can't be reached yet: nothing says a translation failed.
+    const watch = vi.spyOn(t, "watch").mockRejectedValueOnce(new Error("no"));
+    await token(KEY);
+    expect(watch).toHaveBeenCalledTimes(1);
+    expect(screen.queryByText("Couldn’t translate yet")).toBeNull();
+
+    // Off and on again, and now it can be.
+    await token(null);
+    t.server.set("coach-rel-1", [german(), english]);
+    await token(KEY);
+    await waitFor(() => expect(bubble("m1").textContent).toContain(ENGLISH));
+    expect(bubble("m3").textContent).toContain("See you Friday.");
+    expect(screen.queryByText("Couldn’t translate yet")).toBeNull();
   });
 
   it("off: the conversation is identical to one without translation", async () => {

@@ -135,7 +135,8 @@ function needsTranslation(m: ChatMessage, r: TranslationReader): boolean {
     m.userId !== r.myId &&
     !m.system &&
     m.translation?.language !== r.language &&
-    (m.senderLanguage ?? "en") !== r.language &&
+    m.senderLanguage !== undefined &&
+    m.senderLanguage !== r.language &&
     hasWords(m.text)
   );
 }

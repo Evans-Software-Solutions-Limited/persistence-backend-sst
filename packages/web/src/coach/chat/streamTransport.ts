@@ -153,7 +153,7 @@ async function withTranslation(
   const translation = await check(message, raw.translation);
   return {
     ...message,
-    ...(user?.reads_german === true ? { senderLanguage: "de" as const } : {}),
+    senderLanguage: user?.reads_german === true ? "de" : "en",
     ...(translation ? { translation } : {}),
   };
 }

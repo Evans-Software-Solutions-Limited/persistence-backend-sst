@@ -47,7 +47,7 @@ describe("translationLine (PER-246)", () => {
       expect(translationLine(m, reader())).toMatchObject({ from: null });
     }
     const english = german({
-      senderLanguage: undefined,
+      senderLanguage: "en",
       translation: translation({ language: "de", sourceLanguage: "en" }),
     });
     expect(translationLine(english, reader({ language: "de" }))).toMatchObject({
@@ -83,7 +83,7 @@ describe("translationLine (PER-246)", () => {
 
   it("offers it after the reader changed language", () => {
     const m = german({
-      senderLanguage: undefined,
+      senderLanguage: "en",
       text: "How is the knee?",
       translation: translation(),
     });
@@ -97,7 +97,13 @@ describe("translationLine (PER-246)", () => {
     ["asking can't work", german(), { canAsk: false }],
     ["there are no words", german({ text: "👍 https://a.example/x @sam" }), {}],
     ["it is a photo", german({ text: "" }), {}],
-    ["English to English", german({ senderLanguage: undefined }), {}],
+    // Read while translation was off, so nobody knows if it needs one.
+    [
+      "the sender's language isn't known",
+      german({ senderLanguage: undefined }),
+      {},
+    ],
+    ["English to English", german({ senderLanguage: "en" }), {}],
   ])("has no line when %s", (_why, m, over) => {
     expect(translationLine(m, reader(over))).toBeNull();
   });

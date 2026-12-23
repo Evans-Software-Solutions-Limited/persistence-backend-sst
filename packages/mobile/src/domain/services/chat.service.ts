@@ -158,8 +158,8 @@ export function fromStreamMessage(
     createdAt,
     attachments,
     ...(raw.type === "system" ? { system: true } : {}),
-    ...(check && user?.reads_german === true
-      ? { senderLanguage: "de" as const }
+    ...(check
+      ? { senderLanguage: user?.reads_german === true ? "de" : "en" }
       : {}),
     ...(translation ? { translation } : {}),
   };
