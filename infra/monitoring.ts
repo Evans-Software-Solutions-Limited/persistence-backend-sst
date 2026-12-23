@@ -11,7 +11,12 @@ import {
 } from "./api";
 import { aiJobDlq, aiJobWorker } from "./jobs";
 import { clientInviteDlq, clientInviteWorker } from "./invites";
-import { chatTranslationDlq, chatTranslationWorker } from "./translation";
+import {
+  chatTranslationDlq,
+  chatTranslationWorker,
+  contentTranslationDlq,
+  contentTranslationWorker,
+} from "./translation";
 import {
   togetherDlq,
   togetherQueue,
@@ -546,6 +551,39 @@ export const chatTranslationWorkerErrorsAlarm = alarm(
     metricName: "Errors",
     dimensions: {
       FunctionName: chatTranslationWorker.apply(
+        (sub) => sub.nodes.function.name,
+      ),
+    },
+    statistic: "Sum",
+    period: 900,
+    evaluationPeriods: 1,
+    threshold: 5,
+    comparisonOperator: "GreaterThanOrEqualToThreshold",
+  },
+);
+
+export const contentTranslationDlqAlarm = alarm("content-translation-dlq", {
+  alarmDescription:
+    "Some coaching text could not be translated after three tries; clients see the original. Check the worker's logs for the reason (status codes only, never text): the Claude API key or credits, or the database.",
+  namespace: "AWS/SQS",
+  metricName: "ApproximateNumberOfMessagesVisible",
+  dimensions: { QueueName: contentTranslationDlq.nodes.queue.name },
+  statistic: "Maximum",
+  period: 300,
+  evaluationPeriods: 1,
+  threshold: 1,
+  comparisonOperator: "GreaterThanOrEqualToThreshold",
+});
+
+export const contentTranslationWorkerErrorsAlarm = alarm(
+  "content-translation-worker-errors",
+  {
+    alarmDescription:
+      "The coaching text translation worker is throwing repeatedly (a throw is its retry). The Claude API or the database is likely failing.",
+    namespace: "AWS/Lambda",
+    metricName: "Errors",
+    dimensions: {
+      FunctionName: contentTranslationWorker.apply(
         (sub) => sub.nodes.function.name,
       ),
     },
