@@ -474,7 +474,10 @@
     "rest": "Rest {{time}}",
     "swapExercise": "Swap exercise",
     "sameMuscles": "Same muscles",
-    "applyTo": "Apply to"
+    "applyTo": "Apply to",
+    "exercise": "Exercise",
+    "setsWeightNamed": "{{name}} sets the weight",
+    "setsWeight": "They set the weight"
   },
   "you": {
     "last7": "Last 7 days",

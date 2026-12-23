@@ -105,7 +105,11 @@ function EventRow(p: { row: NoteRowVM; onAction(): void }) {
           fontSize={14}
           color="$text"
           numberOfLines={1}
-          accessibilityLabel={`${row.title}${row.unread ? (row.unread ? t("coach:notices.titleNew", { title: row.title }) : row.title) : ""}`}
+          accessibilityLabel={
+            row.unread
+              ? t("coach:notices.titleNew", { title: row.title })
+              : row.title
+          }
         >
           {row.title}
         </Text>

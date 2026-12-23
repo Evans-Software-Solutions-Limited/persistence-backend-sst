@@ -1,3 +1,8 @@
+import {
+  backToEnglish,
+  leftAfterGerman,
+} from "../../../../__tests__/coachLeftInEnglish";
+import { setCurrentLanguage } from "@persistence/i18n";
 import { StyleSheet, type TextStyle } from "react-native";
 import { act, fireEvent } from "@testing-library/react-native";
 import type { CoachNotificationSettings } from "@/domain/models/coachNotifications";
@@ -481,5 +486,42 @@ describe("CoachNotificationSettingsContainer (C6e)", () => {
     expect(
       o.getByText("You're offline. Settings load when you're back online."),
     ).toBeTruthy();
+  });
+});
+
+describe("CoachNotificationSettingsContainer in German (PER-246)", () => {
+  afterEach(backToEnglish);
+
+  it("the rows, an open choice and each save error follow the language", async () => {
+    const h = setUp();
+    const v = h.render(<CoachNotificationSettingsContainer />);
+    await settle();
+    fireEvent.press(v.getByTestId("coach-settings-row-record_hit"));
+    expect(leftAfterGerman(v)).toEqual([]);
+    expect(v.getByLabelText("Neuer Rekord, Mitteilung")).toBeTruthy();
+    expect(v.getByLabelText("Zurück zu Mitteilungen")).toBeTruthy();
+    backToEnglish();
+    for (const [error, english, german] of [
+      [
+        err({ status: 500 }),
+        SAVE_ERROR,
+        "Diese Änderung konnte nicht gespeichert werden.",
+      ],
+      [
+        err({ code: "network" }),
+        OFFLINE_SAVE_ERROR,
+        "Du bist offline. Einstellungen ändern kannst du, wenn du wieder online bist.",
+      ],
+    ] as const) {
+      h.api.putCoachNotificationSettingsResults.push(error as never);
+      if (!v.queryByTestId("coach-settings-option-record_hit-off"))
+        fireEvent.press(v.getByTestId("coach-settings-row-record_hit"));
+      fireEvent.press(v.getByTestId("coach-settings-option-record_hit-off"));
+      await settle();
+      expect(v.getByText(english)).toBeTruthy();
+      act(() => setCurrentLanguage("de"));
+      expect(v.getByText(german)).toBeTruthy();
+      act(() => setCurrentLanguage("en"));
+    }
   });
 });

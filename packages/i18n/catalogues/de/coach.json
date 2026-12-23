@@ -474,7 +474,10 @@
     "rest": "Pause {{time}}",
     "swapExercise": "Übung tauschen",
     "sameMuscles": "Gleiche Muskeln",
-    "applyTo": "Anwenden auf"
+    "applyTo": "Anwenden auf",
+    "exercise": "Übung",
+    "setsWeightNamed": "{{name}} wählt das Gewicht",
+    "setsWeight": "Dein Kunde wählt das Gewicht"
   },
   "you": {
     "last7": "Letzte 7 Tage",

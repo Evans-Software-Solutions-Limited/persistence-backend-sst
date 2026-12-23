@@ -29,7 +29,9 @@ import {
   type VolumeUnit,
   type WeightUnit,
 } from "@/shared/utils";
+import { plainNumber } from "@/shared/utils/locale";
 import { parseTypedNumber } from "@/shared/utils/typed-number";
+import { useRewriteNumbers } from "@/ui/hooks/useRewriteNumbers";
 import { useT } from "@/ui/hooks/useT";
 
 /**
@@ -319,6 +321,21 @@ export function EditNutritionTargetsSheet() {
   const [macroMode, setMacroMode] =
     useState<Exclude<MacroPresetMode, "custom">>("recommended");
 
+  // An open field is written again when the language changes.
+  useRewriteNumbers((again) => {
+    for (const rewrite of [
+      setDailyKcal,
+      setProteinG,
+      setCarbsG,
+      setFatG,
+      setWaterText,
+      setAgeText,
+      setHeightText,
+      setWeightText,
+    ])
+      rewrite(again);
+  });
+
   const [failed, setFailed] = useState(false);
   const [submitting, setSubmitting] = useState(false);
 
@@ -343,7 +360,7 @@ export function EditNutritionTargetsSheet() {
       return;
     }
     const asText = (n: number | null | undefined) =>
-      n == null ? "" : String(n);
+      n == null ? "" : plainNumber(n);
     setMode("manual");
     setDailyKcal(asText(initial?.dailyKcal));
     setProteinG(asText(initial?.proteinG));
