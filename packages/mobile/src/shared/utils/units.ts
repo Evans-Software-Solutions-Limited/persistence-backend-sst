@@ -9,6 +9,7 @@
  * the imperial (`lb` / `ftin`) branch converts + relabels.
  */
 
+import { displayLocale, fixedNumber, plainNumber } from "./locale";
 import { parseTypedNumber } from "./typed-number";
 
 export type WeightUnit = "kg" | "lb";
@@ -40,7 +41,7 @@ export function weightInUnit(kg: number, unit: WeightUnit): number {
  * Empty for no weight. `kg` is the plain stored number, as before.
  */
 export function weightToInputText(kg: number | null, unit: WeightUnit): string {
-  return kg == null ? "" : String(weightInUnit(kg, unit));
+  return kg == null ? "" : plainNumber(weightInUnit(kg, unit));
 }
 
 /**
@@ -79,7 +80,7 @@ export function formatWeight(
   // Convert the RAW value then round once to `decimals` — going through
   // `weightInUnit` (which pre-rounds lb to 1dp) would double-round.
   const value = unit === "lb" ? kgToLb(kg) : kg;
-  return `${value.toFixed(decimals)} ${unit}`;
+  return `${fixedNumber(value, decimals)} ${unit}`;
 }
 
 /**
@@ -103,13 +104,13 @@ export function formatVolumeParts(
 ): { value: string; unit: string } {
   if (unit === "lb") {
     return {
-      value: Math.round(kgToLb(kg)).toLocaleString("en-US"),
+      value: Math.round(kgToLb(kg)).toLocaleString(displayLocale("en-US")),
       unit: "lb",
     };
   }
   return kg >= 1000
-    ? { value: (kg / 1000).toFixed(1), unit: "t" }
-    : { value: Math.round(kg).toLocaleString("en-US"), unit: "kg" };
+    ? { value: fixedNumber(kg / 1000, 1), unit: "t" }
+    : { value: Math.round(kg).toLocaleString(displayLocale("en-US")), unit: "kg" };
 }
 
 /** `formatVolumeParts` as a single "<value> <unit>" string. */
