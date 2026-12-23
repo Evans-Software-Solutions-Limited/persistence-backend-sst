@@ -73,7 +73,11 @@ let db: ReturnType<typeof drizzle<typeof schema>>;
 beforeAll(async () => {
   pg = await PGlite.create();
   db = drizzle(pg, { schema });
-  holder.db = db;
+  // postgres.js answers `execute` with the rows themselves; PGlite wraps them.
+  const execute = db.execute.bind(db);
+  holder.db = Object.assign(db, {
+    execute: async (query: SQL) => (await execute(query)).rows,
+  });
 });
 afterAll(async () => {
   await pg.close();
