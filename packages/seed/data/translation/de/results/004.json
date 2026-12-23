@@ -1,0 +1,427 @@
+{
+  "batch": "004",
+  "notes": [
+    {
+      "en": "carry",
+      "note": "Kept in English: \"Suitcase Carry\", \"Rack Carry\", \"Rickshaw Carry\", \"Waiter's Carry\". \"Farmer's Carry\" is \"Farmer's Walk\", as in the glossary."
+    },
+    {
+      "en": "Suitcase Dumbbell Carry / Dumbbell Suitcase Carry",
+      "note": "The same exercise with the words in a different order; told apart only by word order: \"Suitcase Carry mit Kurzhantel\" / \"Kurzhantel-Suitcase-Carry\"."
+    },
+    {
+      "en": "Rickshaw Carry",
+      "note": "Usually done with a rickshaw frame, which the English never mentions. Translated as it is."
+    },
+    {
+      "en": "ACFT Sprint-Drag-Carry",
+      "note": "Name of a test event, kept in English. The reverse drag in the description is \"Schlittenziehen rückwärts\", because the instructions pull a sled."
+    },
+    {
+      "en": "Dumbbell Spell Caster",
+      "note": "No common German name; kept in English."
+    },
+    {
+      "en": "Landmine Press and Catch",
+      "note": "\"Landmine-Drücken mit Auffangen\". No common German name."
+    },
+    {
+      "en": "lockout strength",
+      "note": "\"Kraft bis zur vollständigen Streckung\"."
+    },
+    {
+      "en": "Deadlift with Chains",
+      "note": "English looks odd: you lift the bar by \"pushing hips back and down\". Translated as it is."
+    },
+    {
+      "en": "Sumo Deadlift with Chains",
+      "note": "English looks wrong: \"pushing hips back\" while standing up. Translated as it is."
+    },
+    {
+      "en": "Holman Towel Burpee",
+      "note": "English looks odd: the towel is under the hands, but you slide backward on it. Translated as it is."
+    },
+    {
+      "en": "Knee To Chest / One Knee To Chest / Hug Knees To Chest",
+      "note": "\"Knie zur Brust\", \"Ein Knie zur Brust\", \"Knie umfassen und zur Brust ziehen\". The first two seem to be the same stretch."
+    },
+    {
+      "en": "chins",
+      "note": "\"Klimmzug\" in \"Side To Side Chins\" and \"Gironda Sternum Chins\": the text gives no underhand grip."
+    },
+    {
+      "en": "wood chop",
+      "note": "\"Holzhacker\"."
+    },
+    {
+      "en": "Standing Cable Wood Chop",
+      "note": "The description says high-to-low, but the instructions hold the handle at chest height. Translated as it is."
+    },
+    {
+      "en": "Standing Hip Circle / Standing Hip Circles",
+      "note": "Two different exercises: the first circles a raised leg (\"mit angehobenem Bein\", from the text), the second circles the hips."
+    }
+  ],
+  "rows": [
+    {
+      "key": "Holman Plate Burpee",
+      "name": "Holman Burpee mit Hantelscheibe",
+      "description": "Eine Burpee-Variante für den ganzen Körper, bei der du eine Hantelscheibe hältst. Sie verbindet Kniebeuge, Plank und eine Bewegung über Kopf und fordert Rumpfkraft und Kondition.",
+      "instructions": "Halte eine Hantelscheibe mit beiden Händen auf Brusthöhe. Geh aus dem Stand in die Hocke und leg die Scheibe auf den Boden. Spring aus der Hocke mit den Füßen nach hinten in den Plank und mach einen Liegestütz. Komm schnell zurück in die Hocke und nimm die Scheibe auf. Steh auf und drück die Scheibe über Kopf, bis die Arme ganz gestreckt sind. Damit ist die Übung abgeschlossen.",
+      "accessibility_modifications": null,
+      "source_hash": "db4c8050abb32e1d8b54e5f9026600bdcc444b9f8fab26d5bd63ebe4a3b6fe08",
+      "second_pass": true
+    },
+    {
+      "key": "Reverse Burpee",
+      "name": "Reverse Burpee",
+      "description": "Geh aus dem Stand in die Hocke und roll mit angezogenen Knien nach hinten auf den oberen Rücken. Nutz dann den Schwung, um nach vorn zu rollen und aufzustehen. Wenn du willst, mach am höchsten Punkt noch einen kleinen Sprung.",
+      "instructions": "Stell dich schulterbreit hin. Geh in die Hocke und roll nach hinten auf den oberen Rücken, zieh dabei die Knie zur Brust. Nutz den Schwung, um nach vorn zu rollen, setz bei Bedarf die Hände auf den Boden und komm schnell zurück in den Stand. Wenn du willst, mach am höchsten Punkt noch einen kleinen Sprung. Beweg dich kontrolliert und lande weich, um im Gleichgewicht zu bleiben.",
+      "accessibility_modifications": null,
+      "source_hash": "7d4fec0d28dea42ecf17b248fe3648dc15bcc3a1794367ed9e18b462981a7d27",
+      "second_pass": true
+    },
+    {
+      "key": "Sprinter Burpee",
+      "name": "Sprinter-Burpee",
+      "description": "Der Sprinter-Burpee ist eine explosive Ganzkörperübung, die den klassischen Burpee mit einem Sprung nach vorn wie beim Sprintstart am Ende jeder Wiederholung verbindet. Auf Zeit oder mit vielen Wiederholungen ausgeführt eignet er sich ideal für Fettabbau und athletisches Conditioning.",
+      "instructions": "Stell dich schulterbreit hin. Geh in die Hocke, setz die Hände auf den Boden und spring mit den Füßen nach hinten in den Plank. Mach aus dem Plank einen Liegestütz, bring die Füße schnell zurück in die Hocke, steh auf und spring zum Abschluss nach vorn wie beim Sprintstart. Lande weich auf den Fußballen und wiederhole den Ablauf sofort.",
+      "accessibility_modifications": null,
+      "source_hash": "1943a7943ba3251488c3b30585f5820f30f9c459cb889bd13bf72e06caa134ad",
+      "second_pass": true
+    },
+    {
+      "key": "Superhero Burpee",
+      "name": "Superhelden-Burpee",
+      "description": "Der Superhelden-Burpee ist eine Burpee-Variante für Fortgeschrittene. Am tiefsten Punkt streckst du die Arme gerade nach vorn über den Kopf aus, wie Superman im Flug, bevor du dich wieder hochdrückst. Das fordert den oberen Rücken, die Schultern und den Rumpf stärker. Gleichzeitig bleibt es eine hochintensive Ganzkörperübung, die zu Training für Fettabbau oder Athletik passt.",
+      "instructions": "Beginn im Stand. Geh in die Hocke, setz die Hände auf den Boden und spring mit den Füßen nach hinten in den Plank. Streck aus dem Plank die Arme gerade über den Kopf aus und mach dann einen Liegestütz. Bring die Füße schnell zurück in die Hocke und steh auf. Spring in die Luft und lande weich auf den Fußballen, um die Bewegung abzuschließen.",
+      "accessibility_modifications": null,
+      "source_hash": "a9ae35bf5aebf84519b4498afe54a99be2d5513ed43af344e3e9919defabdd45",
+      "second_pass": true
+    },
+    {
+      "key": "Holman Towel Burpee",
+      "name": "Holman Burpee mit Handtuch",
+      "description": "Eine Burpee-Variante für den ganzen Körper mit einem Handtuch auf glattem Untergrund. Durch das Gleiten muss der Rumpf stärker arbeiten und die Übung wird insgesamt intensiver.",
+      "instructions": "Stell dich schulterbreit hin, vor dir liegt ein Handtuch auf dem Boden. Geh in die Hocke, setz die Hände auf das Handtuch, spring dann mit den Füßen nach hinten in den Plank und gleite auf dem Handtuch nach hinten. Bring die Füße schnell zurück in die Hocke, steh auf, spring in die Luft und lande weich auf den Fußballen. Halte den Rumpf angespannt und beweg dich während der ganzen Übung kontrolliert.",
+      "accessibility_modifications": null,
+      "source_hash": "ad98d29f90d8e1d864a9c4c183b5e766f53175cd84dadc1284e3b44fa70e48f8",
+      "second_pass": true
+    },
+    {
+      "key": "Holman Renegade Row to Weighted Burpee",
+      "name": "Holman Renegade Row zum Burpee mit Gewicht",
+      "description": "Beginn im hohen Plank mit einer Kurzhantel in jeder Hand. Die Handgelenke sind unter den Schultern, die Füße stehen für mehr Stabilität weiter als hüftbreit. Spann den Rumpf an und mach einen Renegade Row: Zieh eine Kurzhantel zu den Rippen und halte die Hüfte dabei gerade. Senk die Kurzhantel wieder auf den Boden und wiederhole das auf der anderen Seite. Spring oder steig danach mit den Füßen zu den Händen und behalte die Kurzhanteln in den Händen. Streck dann explosiv Hüfte und Knie, um aufzustehen und einen kleinen Sprung zu machen. Drück die Kurzhanteln dabei nach oben oder halte sie seitlich am Körper. Lande weich, beug dich aus der Hüfte vor, setz die Kurzhanteln wieder auf den Boden und spring oder steig mit den Füßen zurück in den Plank, um die nächste Wiederholung zu beginnen.",
+      "instructions": "Beginn im hohen Plank mit einer Kurzhantel in jeder Hand, die Füße stehen weiter als hüftbreit. Mach einen Renegade Row: Zieh eine Kurzhantel zu den Rippen, senk sie wieder ab und wiederhole das auf der anderen Seite. Spring mit den Füßen zu den Händen, steh dann explosiv auf, die Kurzhanteln seitlich am Körper, und mach einen kleinen Sprung. Lande weich und kehr in den Plank zurück, um die Übung zu wiederholen.",
+      "accessibility_modifications": null,
+      "source_hash": "c0bdb722037f2f24a58e65151b697e27df27fbaad6eec2319437804257688512",
+      "second_pass": true
+    },
+    {
+      "key": "Machine Chest Fly (Butterfly)",
+      "name": "Fliegende an der Maschine (Butterfly)",
+      "description": "Fliegende an der Maschine, auch Butterfly genannt, sind eine Isolationsübung für die Brust. Du sitzt an der Butterfly-Maschine und führst die Arme vor dem Körper zusammen, als würdest du jemanden umarmen. Meist kommt die Übung nach schwereren Druckübungen wie dem Bankdrücken.",
+      "instructions": "Setz dich an die Maschine, der Rücken liegt am Polster an und die Füße stehen flach auf dem Boden. Fass die Griffe, die Arme sind auf Schulterhöhe zur Seite gestreckt. Drück die Griffe vor dir zusammen und spann die Brustmuskeln an, während du die Arme zusammenführst. Führ die Griffe langsam und kontrolliert zurück in die Ausgangsposition.",
+      "accessibility_modifications": null,
+      "source_hash": "b26244dd8fa36ee2ac9dbe51e3234e4f6bff588e638d463cb45d3b8f07d8ad18",
+      "second_pass": true
+    },
+    {
+      "key": "ACFT Sprint-Drag-Carry",
+      "name": "ACFT Sprint-Drag-Carry",
+      "description": "Der ACFT Sprint-Drag-Carry ist eine Kraft- und Konditionsübung in mehreren Phasen: Sprint, Schlittenziehen rückwärts, Seitwärtslauf und Tragen von Gewichten. Er fordert Kraft im ganzen Körper, Schnelligkeit und anaerobe Ausdauer. Er wird auf Zeit über festgelegte Distanzen gemacht und häufig im Army Combat Fitness Test eingesetzt. Sportler können damit aber auch Schnellkraft, Leistungsfähigkeit und Widerstandskraft aufbauen.",
+      "instructions": "Beginn in der Sprintposition und sprinte 25 Meter bis zur ersten Markierung. Geh dort rückwärts und zieh einen beladenen Schlitten oder einen schweren Gegenstand 25 Meter bis zur nächsten Markierung. Lauf danach 25 Meter seitwärts bis zur letzten Markierung. Nimm dann zwei schwere Gegenstände auf und trag sie 25 Meter bis zur Ziellinie. Absolvier die ganze Strecke so schnell wie möglich und achte in jeder Phase auf saubere Technik und Kontrolle.",
+      "accessibility_modifications": null,
+      "source_hash": "0b80ce3227d3234de9201860593cdf78f7c964ad8e1341efe9128c220c95f6fb",
+      "second_pass": true
+    },
+    {
+      "key": "Suitcase Dumbbell Carry",
+      "name": "Suitcase Carry mit Kurzhantel",
+      "description": "Geh und halte dabei eine einzelne Kurzhantel wie einen Koffer seitlich am Körper. Der Oberkörper bleibt aufrecht und der Rumpf angespannt, damit du dich nicht zum Gewicht neigst.",
+      "instructions": "Stell dich schulterbreit hin. Halte eine Kurzhantel mit gestrecktem Arm seitlich am Körper, der Rumpf ist angespannt und der Oberkörper aufrecht. Geh mit kleinen Schritten vorwärts, halte die Kurzhantel nah am Körper und neig dich nicht zum Gewicht. Bleib während der ganzen Übung gerade und stabil.",
+      "accessibility_modifications": null,
+      "source_hash": "ca869659aef7f10a4c3bd8ae74bea4bd0e26416c8d7b3464bc365ec9aaa2fd97",
+      "second_pass": true
+    },
+    {
+      "key": "Dumbbell Racked Carry",
+      "name": "Rack Carry mit Kurzhanteln",
+      "description": "Beim Rack Carry mit Kurzhanteln gehst du auf Zeit oder über eine Distanz und hältst dabei zwei Kurzhanteln in der Front-Rack-Position an den Schultern. Die Übung fordert Schultern und Rumpf und festigt eine aufrechte Haltung. Sie eignet sich als Conditioning-Finisher oder als Zusatzübung zu schweren Übungen wie dem Kreuzheben.",
+      "instructions": "Halte in jeder Hand eine Kurzhantel auf Schulterhöhe, die Handflächen zeigen zum Körper. Halte die Schultern unten und weg von den Ohren und spann für die Stabilität den Rumpf an. Geh aufrecht und mit kleinen Schritten vorwärts, ohne zur Seite zu schwanken. Halte während der ganzen Übung die Rack-Position und atme kontrolliert.",
+      "accessibility_modifications": null,
+      "source_hash": "af4cab8cec8e9f98c6d47d763869f6930ef25c9fdad752195bf5b6dbbce2bf16",
+      "second_pass": true
+    },
+    {
+      "key": "Single-Arm Dumbbell Racked Carry",
+      "name": "Rack Carry einarmig mit Kurzhantel",
+      "description": "Trag eine einzelne Kurzhantel in der Front-Rack-Position auf Schulterhöhe und geh dabei auf Zeit oder über eine Distanz. Der Oberkörper bleibt aufrecht, der Rumpf angespannt und die Schulter nach hinten unten gezogen, damit du dich nicht neigst oder verdrehst. Die Übung baut einseitig Stabilität in Schulter und Rumpf auf und fordert auch Griffkraft und Kondition.",
+      "instructions": "Halte mit einem Arm eine Kurzhantel auf Schulterhöhe, sie liegt auf dem Unterarm auf. Halte den Oberkörper aufrecht und den Rumpf angespannt, um im Gleichgewicht zu bleiben. Geh vorwärts, halte die Kurzhantel stabil und die Schulter unten, ohne dich zu neigen oder zu verdrehen. Kontrollier Tempo und Atmung, bis du die gewünschte Distanz oder Zeit geschafft hast.",
+      "accessibility_modifications": null,
+      "source_hash": "8f94bb8349c5c40859fe82f72566d2105e359ad1a151aeee8c0734d328bfbb5f",
+      "second_pass": true
+    },
+    {
+      "key": "Rickshaw Carry",
+      "name": "Rickshaw Carry",
+      "description": "Geh und halte dabei schwere Gewichte seitlich am Körper, um Griffkraft, Ausdauer in den Unterarmen und Stabilität im ganzen Körper aufzubauen. Bleib aufrecht, spann den Rumpf an und geh mit kontrollierten Schritten über eine festgelegte Distanz oder Zeit.",
+      "instructions": "Stell dich schulterbreit hin und halte schwere Gewichte seitlich am Körper. Bleib aufrecht, spann den Rumpf an und zieh die Schulterblätter zusammen. Geh mit kontrollierten Schritten vorwärts und halte über die festgelegte Distanz oder Zeit ein gleichmäßiges Tempo. Die Gewichte bleiben nah am Körper. Halte den Griff fest und die Arme gestreckt, ohne zu schwingen oder zu reißen.",
+      "accessibility_modifications": null,
+      "source_hash": "47e9b55fd7ae47ab252f07536ac67407973a65a7612936c8d5eeb0a6a06edbf2",
+      "second_pass": true
+    },
+    {
+      "key": "Total Fitness Dumbbell Farmer's Carry",
+      "name": "Total Fitness Farmer's Walk mit Kurzhanteln",
+      "description": "Beim Farmer's Walk mit Kurzhanteln gehst du und hältst dabei schwere Kurzhanteln seitlich am Körper. Das baut Kraft im ganzen Körper, Griffkraft und Rumpfstabilität auf. Oft wird er als Finisher, in Zirkeln für Fettabbau oder als Zusatzübung zu schweren Übungen wie dem Kreuzheben eingesetzt.",
+      "instructions": null,
+      "accessibility_modifications": null,
+      "source_hash": "3a4c92269ba0d3b51918a67b5f129012d48d769bd10eabbbd066b1c605e41d1a",
+      "second_pass": true
+    },
+    {
+      "key": "Waiter's Carry",
+      "name": "Waiter's Carry",
+      "description": "Beim Waiter's Carry gehst du und hältst dabei ein Gewicht mit einer Hand über Kopf. Das fordert den Rumpf, die Schultern und den oberen Rücken. Du kannst ihn auf Zeit oder über eine Distanz machen, um Schulterstabilität, Griffkraft und Kontrolle im Rumpf aufzubauen.",
+      "instructions": null,
+      "accessibility_modifications": null,
+      "source_hash": "982b212b318d6bfc217e34fe5bcbd6f815bef63a064f8acc451b1d45d161f636",
+      "second_pass": true
+    },
+    {
+      "key": "Dumbbell Suitcase Carry",
+      "name": "Kurzhantel-Suitcase-Carry",
+      "description": "Geh und halte dabei eine einzelne Kurzhantel wie einen Koffer seitlich am Körper. Der Oberkörper bleibt aufrecht und der Rumpf angespannt, damit du dich nicht zum Gewicht neigst. Dieses einseitige Tragen fordert Griffkraft, Unterarme und den ganzen Rumpf. Es passt gut als Finisher, in Zirkel für Fettabbau oder als Zusatzübung zu schweren Übungen wie dem Kreuzheben.",
+      "instructions": "Halte eine Kurzhantel mit gestrecktem Arm seitlich am Körper. Halte den Oberkörper aufrecht und den Rumpf angespannt, um im Gleichgewicht zu bleiben. Geh in deinem normalen Gang vorwärts, ohne dich zum Gewicht zu neigen. Wechsle nach einer festgelegten Distanz den Arm, damit beide Seiten gleich viel arbeiten.",
+      "accessibility_modifications": null,
+      "source_hash": "d91fe27edbce70f281ebcb59b9913eb2128cf2cfd69b78eac4e3e1d44c17f130",
+      "second_pass": true
+    },
+    {
+      "key": "Dumbbell Spell Caster",
+      "name": "Spell Caster mit Kurzhanteln",
+      "description": "Der Spell Caster mit Kurzhanteln ist eine Rotationsübung für den Rumpf mit leichten Kurzhanteln. Er trainiert die geraden und die schrägen Bauchmuskeln und bezieht in einer koordinierten Ganzkörperbewegung auch Schultern, Rücken, Hüfte und Beine ein. Meist wird er mit mittleren bis hohen Wiederholungszahlen pro Seite gemacht. Kontrolle und eine fließende Rotation sind dabei wichtiger als schwere Gewichte.",
+      "instructions": "Halte in jeder Hand eine Kurzhantel, die Arme sind gestreckt. Stell dich schulterbreit hin, der Rumpf ist angespannt und der Rücken gerade. Dreh den Oberkörper von einer Seite zur anderen. Halte die Arme gestreckt, lass die Bewegung von den Kurzhanteln führen und achte auf eine fließende, kontrollierte Ausführung. Wechsle die Richtung, wenn du auf jeder Seite die gewünschte Anzahl an Wiederholungen geschafft hast.",
+      "accessibility_modifications": null,
+      "source_hash": "c00017ca0fdfe56d2bf513d726a27aa804870d9d15fc71e31f7475b5d7b9a051",
+      "second_pass": true
+    },
+    {
+      "key": "Landmine Press and Catch",
+      "name": "Landmine-Drücken mit Auffangen",
+      "description": "Landmine-Drücken mit Auffangen ist eine explosive einarmige Druckübung mit einer Langhantel, die an einem Ende am Boden verankert ist. Du drückst die Stange mit einem Arm nach oben und leicht nach vorn, lässt sie los und fängst sie mit der anderen Hand auf. Das betont Schnellkraft, Koordination und Schulterkraft. Die Übung trainiert vor allem die Schultern und fordert auch den Oberkörper und für die Stabilität den Rumpf.",
+      "instructions": "Stell dich schulterbreit mit dem Gesicht zur Landmine. Halte die Langhantel mit einer Hand und drück sie nach oben und leicht nach vorn, bis der Arm ganz gestreckt ist. Lass die Langhantel los und wechsle schnell die Hand, um sie mit dem anderen Arm aufzufangen. Senk die Langhantel wieder in die Ausgangsposition und wiederhole die Übung mit demselben Arm oder im Wechsel.",
+      "accessibility_modifications": null,
+      "source_hash": "376123279cc961f5cf17cf7339711fcd0a746189a776a6263e13c682f6b86ff7",
+      "second_pass": true
+    },
+    {
+      "key": "Looking At Ceiling",
+      "name": "Blick zur Decke",
+      "description": "Knie dich aufrecht hin, die Hüfte ist über den Knien und der Oberkörper aufgerichtet. Schieb die Hüfte sanft nach vorn, heb dabei die Brust und schau langsam nach oben zur Decke. So entsteht eine Dehnung an der Vorderseite von Oberschenkeln und Hüfte. Halte die Position, ohne im unteren Rücken zu stark ins Hohlkreuz zu gehen. Kehr dann in die neutrale Position zurück und wiederhole die Übung.",
+      "instructions": "Knie dich aufrecht hin, die Hüfte ist über den Knien und der Oberkörper aufgerichtet. Schieb die Hüfte sanft nach vorn, heb die Brust und schau nach oben zur Decke. Halte die Dehnung, ohne ins Hohlkreuz zu gehen. Du spürst sie an der Vorderseite von Oberschenkeln und Hüfte. Kehr in die neutrale Position zurück und wiederhole die Übung.",
+      "accessibility_modifications": null,
+      "source_hash": "e91a43bcfe7f652ca262184fba443ccec467ac384e2189222b961d012888f288",
+      "second_pass": true
+    },
+    {
+      "key": "Deadlift with Chains",
+      "name": "Kreuzheben mit Ketten",
+      "description": "Eine Variante des Kreuzhebens mit der Langhantel, bei der Ketten an der Stange hängen. Dadurch steigt der Widerstand, während du hebst. Das betont eine kraftvolle Hüftstreckung und die Kraft bis zur vollständigen Streckung und trainiert die hintere Muskelkette.",
+      "instructions": "Stell dich schulterbreit an die Langhantel, an der die Ketten befestigt sind. Fass die Stange etwas weiter als schulterbreit, der Rücken ist gerade und der Rumpf angespannt. Heb die Stange, indem du die Hüfte nach hinten und unten schiebst und sie dann explosiv bis zur vollständigen Streckung nach vorn bringst. Senk die Stange in die Ausgangsposition und lass die Ketten dabei kontrolliert ab, damit nichts ruckt.",
+      "accessibility_modifications": null,
+      "source_hash": "517d4ef05a316d215a798983834e6ea857ff8c81173beb43fe9d4280e66769c5",
+      "second_pass": true
+    },
+    {
+      "key": "Sumo Deadlift with Chains",
+      "name": "Sumo-Kreuzheben mit Ketten",
+      "description": "Eine Variante des Kreuzhebens in breitem Stand mit Langhantel und Ketten. Durch die Ketten steigt der Widerstand, während du aufstehst. Das betont die Kraft bis zur vollständigen Streckung und trainiert die hintere Muskelkette.",
+      "instructions": "Stell dich weiter als schulterbreit hin, die Zehen zeigen nach außen. Fass die Langhantel schulterbreit im Obergriff, die Ketten hängen an der Stange. Heb die Langhantel mit geradem Rücken und angespanntem Rumpf und steh auf. Spann dabei das Gesäß an und schieb die Hüfte nach hinten. Senk die Langhantel kontrolliert wieder in die Ausgangsposition und halte die Ketten unter Spannung.",
+      "accessibility_modifications": null,
+      "source_hash": "b9754979e25ab12560ed60d2a79f7ea2a307507bf196900d0e6aeace623fc135",
+      "second_pass": true
+    },
+    {
+      "key": "Bench Press with Chains",
+      "name": "Bankdrücken mit Ketten",
+      "description": "Eine Variante des Bankdrückens mit der Langhantel, bei der Ketten an der Stange hängen. Der Widerstand steigt, während du die Stange nach oben drückst. Das entwickelt Schnellkraft und die Kraft bis zur vollständigen Streckung.",
+      "instructions": "Leg dich auf eine Flachbank und stell die Füße fest auf den Boden. Fass die Langhantel mit den Ketten etwas weiter als schulterbreit. Senk die Stange zur Brust und drück sie dann nach oben, bis die Arme ganz gestreckt sind. So entwickelst du Kraft bis zur vollständigen Streckung. Senk die Stange kontrolliert in die Ausgangsposition und halte Brust und Schultern während der ganzen Bewegung angespannt.",
+      "accessibility_modifications": null,
+      "source_hash": "0b177317a19dd28ccfbe77199a6b953575d146065df82873bf0fb30408413c19",
+      "second_pass": true
+    },
+    {
+      "key": "Floor Press with Chains",
+      "name": "Bodendrücken mit Ketten",
+      "description": "Leg dich mit dem Rücken auf den Boden und halte eine mit Ketten beladene Langhantel mit gestreckten Armen über der Brust. Senk die Stange kontrolliert, bis die Oberarme den Boden berühren, und halte kurz inne. Drück sie dann wieder bis zur vollständigen Streckung nach oben. Unten nehmen die Ketten etwas Last weg, beim Drücken erhöhen sie den Widerstand. Das betont die Kraft des Trizeps bis zur vollständigen Streckung und begrenzt den Bewegungsumfang der Schultern.",
+      "instructions": "Leg dich mit dem Rücken auf den Boden und halte eine mit Ketten beladene Langhantel mit gestreckten Armen über der Brust. Senk die Stange kontrolliert, bis die Oberarme den Boden berühren, und halte kurz inne. Drück die Stange wieder bis zur vollständigen Streckung nach oben und arbeite dabei vor allem aus dem Trizeps. Beweg dich über den ganzen Bewegungsumfang langsam und kontrolliert.",
+      "accessibility_modifications": null,
+      "source_hash": "8927f11e7ea4a9e14c207e0c7335902a0c668a50eb1d63f04cc9872d010d4a28",
+      "second_pass": true
+    },
+    {
+      "key": "Squat with Chains",
+      "name": "Kniebeuge mit Ketten",
+      "description": "Eine Kniebeuge mit der Langhantel auf dem Rücken, bei der Ketten an der Stange hängen, damit der Widerstand beim Aufstehen steigt. Das betont Schnellkraft und Kraft über den ganzen Bewegungsumfang.",
+      "instructions": "Stell dich schulterbreit hin, die Zehen zeigen nach vorn oder leicht nach außen. Halte die Langhantel mit den Ketten auf dem oberen Rücken. Geh in die Kniebeuge, der Rücken bleibt gerade und die Knie bleiben hinter den Zehen. Steh dann kraftvoll auf und streck Hüfte und Knie, um die Langhantel mit den Ketten zu heben. Kontrollier die Bewegung über den ganzen Bewegungsumfang.",
+      "accessibility_modifications": null,
+      "source_hash": "b6836adc2d70128977d4052a142dc528eec5bf302039f6962f0594d0776c2a2b",
+      "second_pass": true
+    },
+    {
+      "key": "Box Squat with Chains",
+      "name": "Box-Kniebeuge mit Ketten",
+      "description": "Eine Variante der Kniebeuge mit Langhantel und Ketten, bei der du dich nach hinten auf eine Box setzt. Die Box hilft dir, Tiefe und Technik zu kontrollieren. Durch die Ketten steigt der Widerstand beim Aufstehen, was Schnellkraft und eine saubere Kniebeugetechnik betont.",
+      "instructions": "Stell dich vor eine Box, die Langhantel ist mit Ketten beladen. Geh in die Kniebeuge und setz dich nach hinten auf die Box. Der Rücken bleibt gerade, die Knie bleiben in einer Linie mit den Zehen. Halte auf der Box kurz inne und steh dann explosiv auf, drück dich dabei über die Fersen ab und streck Hüfte und Knie. Kontrollier die Ketten, während du in die Ausgangsposition zurückkehrst.",
+      "accessibility_modifications": null,
+      "source_hash": "b0b711081f686ea1091f90a36485c90b264daadac017d13196b8376e28f846bc",
+      "second_pass": true
+    },
+    {
+      "key": "HM Alternating Slow Step-Down With Chair",
+      "name": "HM Langsamer Step-down im Wechsel mit Stuhl",
+      "description": "Stell dich mit dem Rücken zu einem stabilen Stuhl oder Step, ein Fuß steht auf der Kante, der andere hängt frei. Beug das Standbein und senk den freien Fuß langsam in Richtung Boden, die Brust bleibt aufgerichtet und die Hüfte gerade. Tipp mit der Ferse leicht auf den Boden, ohne das Gewicht ganz zu verlagern. Drück dich dann über die Ferse des erhöhten Beins zurück in die Ausgangsposition. Wechsle die Beine und beweg dich kontrolliert, um Gesäß und Stabilität zu betonen.",
+      "instructions": "Stell dich mit dem Rücken zu einem stabilen Stuhl, ein Fuß steht auf der Kante, der andere hängt frei. Beug das Standbein und senk den freien Fuß langsam in Richtung Boden, die Brust bleibt aufgerichtet und die Hüfte gerade. Tipp mit der Ferse leicht auf den Boden und drück dich dann über die Ferse des erhöhten Beins zurück in die Ausgangsposition. Wechsle die Beine und beweg dich kontrolliert, um stabil zu bleiben.",
+      "accessibility_modifications": null,
+      "source_hash": "55b6cf76ec9822642a52dfa36cf9c580cdb7ffd96961821cd29dd105fd2cbf5d",
+      "second_pass": true
+    },
+    {
+      "key": "HM Alternating Step-Up With Chair",
+      "name": "HM Step-up im Wechsel mit Stuhl",
+      "description": "Stell dich mit dem Gesicht zu einem stabilen Stuhl oder Step. Setz einen Fuß ganz auf den Stuhl und drück dich über die Ferse nach oben. Zieh dabei das andere Knie hoch oder tipp mit dem Fuß leicht auf die Fläche. Steig kontrolliert wieder ab und wechsle bei jeder Wiederholung das Bein. Der Oberkörper bleibt aufrecht und der Rumpf angespannt.",
+      "instructions": "Stell dich mit dem Gesicht zu einem stabilen Stuhl, ein Fuß steht auf dem Boden und der andere auf dem Stuhl. Drück dich über die Ferse nach oben und zieh dabei das andere Knie hoch. Steig kontrolliert wieder ab und wechsle die Beine. Halte während der ganzen Übung den Oberkörper aufrecht und den Rumpf angespannt.",
+      "accessibility_modifications": null,
+      "source_hash": "6cfdd2bd932cd54c1fdb4f0b8edbd0cd09c989282fa30d4c139ad74e3a270f62",
+      "second_pass": true
+    },
+    {
+      "key": "Knee To Chest",
+      "name": "Knie zur Brust",
+      "description": "Leg dich mit gestreckten Beinen auf den Rücken. Zieh ein Knie sanft zur Brust, die Hände fassen dabei hinter den Oberschenkel oder ans Schienbein. Das andere Bein bleibt gestreckt und der untere Rücken liegt entspannt auf dem Boden. Halte die Dehnung, lös sie dann langsam und wechsle die Seite. Atme dabei die ganze Zeit ruhig weiter.",
+      "instructions": "Leg dich mit gestreckten Beinen auf den Rücken. Zieh ein Knie zur Brust, die Hände fassen dabei hinter den Oberschenkel oder ans Schienbein. Das andere Bein bleibt gestreckt und der untere Rücken liegt entspannt auf dem Boden. Halte die Dehnung, lös sie dann langsam und wechsle die Seite. Atme dabei ruhig weiter.",
+      "accessibility_modifications": null,
+      "source_hash": "cace8f1c8eaf76359f13e0e32fbd49777f0dcca3cbb8523d54883012b211ed15",
+      "second_pass": true
+    },
+    {
+      "key": "One Knee To Chest",
+      "name": "Ein Knie zur Brust",
+      "description": "Leg dich mit gestreckten Beinen auf den Rücken. Zieh ein Knie mit den Händen sanft zur Brust. Das andere Bein bleibt gestreckt und der untere Rücken liegt entspannt auf dem Boden. Halte die Dehnung, atme gleichmäßig und wechsle dann die Seite.",
+      "instructions": "Leg dich mit gestreckten Beinen auf den Rücken. Zieh ein Knie mit den Händen zur Brust, das andere Bein bleibt gestreckt. Lass den unteren Rücken entspannt auf dem Boden, halte die Dehnung und atme gleichmäßig. Wechsle die Seite, um das andere Bein zu dehnen.",
+      "accessibility_modifications": null,
+      "source_hash": "7c5024ea3a4d6e8502949feb540ecf7c141256da6f3183f70f6fc56704f61760",
+      "second_pass": true
+    },
+    {
+      "key": "Hug Knees To Chest",
+      "name": "Knie umfassen und zur Brust ziehen",
+      "description": "Leg dich auf den Rücken und zieh ein Knie oder beide Knie sanft zur Brust. Halte dich dabei mit den Händen unterhalb der Knie oder an den Schienbeinen fest. Lass den unteren Rücken entspannt auf dem Boden und halte die Dehnung. Atme langsam, um Spannung im unteren Rücken und in der Hüfte zu lösen.",
+      "instructions": "Leg dich mit gebeugten Knien auf den Rücken, die Füße stehen flach auf dem Boden. Zieh ein Knie oder beide Knie sanft zur Brust und halte dich dabei unterhalb der Knie oder an den Schienbeinen fest. Lass den unteren Rücken entspannt auf dem Boden, du spürst die Dehnung im unteren Rücken und in der Hüfte. Halte die Position, atme langsam und lös die Spannung.",
+      "accessibility_modifications": null,
+      "source_hash": "e44b0542a164f07b4c2afb32416ad00fb3d7d7c6073bbf2e5a2e72457b6ecf86",
+      "second_pass": true
+    },
+    {
+      "key": "Lying Close-Grip Barbell Triceps Press To Chin",
+      "name": "Enges Trizepsdrücken liegend zum Kinn mit Langhantel",
+      "description": "Leg dich auf eine Flachbank und halte eine Langhantel mit engem Griff im Obergriff. Die Ellenbogen bleiben eng am Körper. Senk die Stange kontrolliert in Richtung Kinn, die Oberarme bleiben dabei möglichst senkrecht. Streck die Ellenbogen, um die Stange wieder nach oben zu drücken. Achte darauf, am höchsten Punkt den Trizeps anzuspannen, der Oberkörper bleibt stabil und die Handgelenke neutral.",
+      "instructions": "Leg dich auf eine Flachbank und halte eine Langhantel mit engem Griff im Obergriff. Senk die Stange kontrolliert in Richtung Kinn, die Oberarme bleiben ruhig und die Ellenbogen eng am Körper. Streck die Ellenbogen, um die Stange wieder nach oben zu drücken, und spann am höchsten Punkt den Trizeps an. Halte während der ganzen Bewegung den Oberkörper stabil und die Handgelenke neutral.",
+      "accessibility_modifications": null,
+      "source_hash": "273e7d230751f16685c5719b8ab5cb2e0ff417b79bc86289fb37e8f81b9a9157",
+      "second_pass": true
+    },
+    {
+      "key": "Side To Side Chins",
+      "name": "Klimmzug von Seite zu Seite",
+      "description": "Eine mittelschwere Klimmzug-Variante: Du ziehst den Körper zu einer Hand hoch und schiebst dann das Kinn über der Stange zur anderen Hand. Das betont die einseitige Kraft in Latissimus und oberem Rücken.",
+      "instructions": "Häng dich schulterbreit an die Stange. Zieh dich zu einer Hand hoch, bis das Kinn über der Stange ist. Schieb das Kinn über der Stange zur anderen Hand, der Rumpf bleibt angespannt und der Körper gerade. Senk dich wieder in die Ausgangsposition ab und wiederhole das zur anderen Seite.",
+      "accessibility_modifications": null,
+      "source_hash": "012043c7f24ac1cd827ab729ed772a895b5eade5a91d2ed7291338b935d3080e",
+      "second_pass": true
+    },
+    {
+      "key": "Gironda Sternum Chins",
+      "name": "Gironda Klimmzug zum Brustbein",
+      "description": "Eine Klimmzug-Variante, bei der du dich zurücklehnst und die untere Brust oder das Brustbein zur Stange ziehst. Sie betont den Latissimus und den oberen Rücken und fordert auch Bizeps und Rumpf.",
+      "instructions": "Häng dich schulterbreit an die Stange. Lehn dich leicht zurück, der Rumpf ist angespannt und die Beine sind gestreckt. Zieh dich hoch und konzentrier dich darauf, das Brustbein zur Stange zu bringen. Spann dabei den Latissimus und den oberen Rücken an. Senk dich wieder in die Ausgangsposition ab und bleib während der ganzen Bewegung kontrolliert.",
+      "accessibility_modifications": null,
+      "source_hash": "f0e83353bb5ffa33fff38ac3823a5f5b4f75c76148a1d7fec03d3aeb159a57a3",
+      "second_pass": true
+    },
+    {
+      "key": "Standing Cable Wood Chop",
+      "name": "Holzhacker stehend am Kabelzug",
+      "description": "Der Holzhacker stehend am Kabelzug ist eine Rumpfübung, die von oben nach unten ausgeführt wird. Er trainiert die unteren und die schrägen Bauchmuskeln und fordert für die Stabilität auch Schultern und Rücken.",
+      "instructions": "Stell dich schulterbreit mit dem Gesicht zum Kabelzug. Halte den Kabelgriff mit beiden Händen auf Brusthöhe, die Arme sind gestreckt. Dreh den Oberkörper und zieh den Griff nach unten zum gegenüberliegenden Knie, spann dabei die geraden und die schrägen Bauchmuskeln an. Kehr kontrolliert in die Ausgangsposition zurück, ohne zu reißen oder zu schwingen.",
+      "accessibility_modifications": null,
+      "source_hash": "a169cf309bd0a81c3800ffb8ea7ae41a98fa1c61e9215d93f28420124bc8544a",
+      "second_pass": true
+    },
+    {
+      "key": "Arm Circle",
+      "name": "Armkreisen",
+      "description": "Armkreisen ist eine Schulterübung mit dem eigenen Körpergewicht, die oft zum Aufwärmen genutzt wird. Du streckst die Arme auf Schulterhöhe zur Seite aus und zeichnest kontrollierte Kreise in die Luft, die nach Bedarf allmählich größer werden. Die Übung trainiert die Schultermuskeln, fördert die Durchblutung und bereitet den Oberkörper auf intensivere Belastung vor.",
+      "instructions": "Streck die Arme auf Schulterhöhe gerade zur Seite aus. Mach mit den Händen für einige Wiederholungen kleine Kreise und lass sie nach Bedarf allmählich größer werden. Beweg dich kontrolliert und fließend und konzentrier dich auf die Drehung in der Schulter. Atme natürlich und mach die gewünschte Anzahl an Wiederholungen.",
+      "accessibility_modifications": null,
+      "source_hash": "44ea685cc501beb5ae60482caeb031567b938d57f20e3a14101c439a60a183fa",
+      "second_pass": true
+    },
+    {
+      "key": "Standing Hip Circle",
+      "name": "Hüftkreisen stehend mit angehobenem Bein",
+      "description": "Das Hüftkreisen im Stehen mit angehobenem Bein ist eine Mobilitätsübung mit dem eigenen Körpergewicht. Du bewegst das Bein in kontrollierten Kreisen und trainierst so die Hüfte und die umliegenden Muskeln. Die Übung wird oft genutzt, um nach dem Sitzen beweglich zu werden, oder zum Aufwärmen vor dem Beintraining oder vor dem Sport.",
+      "instructions": "Stell dich schulterbreit hin und leg die Hände auf die Hüfte. Heb ein Bein vom Boden ab, lass es gestreckt und beweg es in einem großen Kreis, erst im Uhrzeigersinn und dann dagegen. Achte auf kontrollierte, fließende Bewegungen aus dem Hüftgelenk und den umliegenden Muskeln. Wiederhole das mit dem anderen Bein, um Gleichgewicht und Beweglichkeit der Hüfte zu erhalten.",
+      "accessibility_modifications": null,
+      "source_hash": "69165f4f3d57ffc954cb93ba9ddb62956c97fb4e7ddd7da1a2f33e93641d92bd",
+      "second_pass": true
+    },
+    {
+      "key": "Ankle Circles",
+      "name": "Fußgelenkkreisen",
+      "description": "Kreis im Sitzen oder Stehen langsam mit dem Fußgelenk. Nutz dabei in beide Richtungen den vollen Bewegungsumfang, um das Gelenk sanft zu mobilisieren und den Unterschenkel aufzuwärmen.",
+      "instructions": "Setz dich oder stell dich hin, der Fuß ist locker. Kreis mit dem Fußgelenk, erst im Uhrzeigersinn und dann dagegen. Beweg dich langsam und kontrolliert, um den vollen Bewegungsumfang zu spüren. Mach mehrere Wiederholungen, um den Unterschenkel aufzuwärmen.",
+      "accessibility_modifications": null,
+      "source_hash": "eabe1bfed3ab8e0b75f7c5d261d1ca9549accc0b22e89dd6d55a331bac4b53d0",
+      "second_pass": true
+    },
+    {
+      "key": "Fast Kick With Arm Circles",
+      "name": "Schnelle Kicks mit Armkreisen",
+      "description": "Stell dich aufrecht hin und mach schnelle Kicks nach vorn, immer im Wechsel. Kreis gleichzeitig mit den Armen ohne Pause vorwärts oder rückwärts. Bleib aufrecht, spann den Rumpf an und kick kontrolliert auf einer angenehmen Höhe, um den Puls zu erhöhen und Beine und Schultern aufzuwärmen.",
+      "instructions": "Stell dich hüftbreit und aufrecht hin. Mach schnelle Kicks nach vorn, immer im Wechsel, niedrig und kontrolliert. Kreis mit den Armen ohne Pause vorwärts oder rückwärts, bleib dabei aufrecht und spann den Rumpf an. Beweg dich schnell und fließend, um den Puls zu erhöhen.",
+      "accessibility_modifications": null,
+      "source_hash": "290fc403774c1c24cd0f6a5dc650338cd6b2cf621a89eafd910450c9d54b7587",
+      "second_pass": true
+    },
+    {
+      "key": "Elbow Circles",
+      "name": "Ellenbogenkreisen",
+      "description": "Stell dich aufrecht hin, die Arme sind zur Seite angehoben und die Ellenbogen im Winkel von 90 Grad gebeugt. Zeichne mit den Ellenbogen langsam kleine Kreise, erst mehrere Wiederholungen vorwärts, dann in die andere Richtung. Lass die Schultern entspannt und den Rumpf leicht angespannt. Achte auf eine fließende, kontrollierte Bewegung, um die Schultergelenke sanft aufzuwärmen und zu mobilisieren.",
+      "instructions": "Stell dich aufrecht hin, die Arme sind zur Seite angehoben und die Ellenbogen im Winkel von 90 Grad gebeugt. Zeichne mit den Ellenbogen kleine Kreise vorwärts. Wechsle nach mehreren Wiederholungen die Richtung, die Schultern bleiben entspannt und der Rumpf leicht angespannt. Beweg dich fließend und kontrolliert, um die Schultergelenke zu mobilisieren.",
+      "accessibility_modifications": null,
+      "source_hash": "19c7d5828026ac130fee360c6852d52fa7dbc743bc98a7ed973696ce16ac7fa2",
+      "second_pass": true
+    },
+    {
+      "key": "Standing Hip Circles",
+      "name": "Hüftkreisen stehend",
+      "description": "Stell dich hüftbreit und aufrecht hin und leg die Hände auf die Hüfte. Verteil dein Gewicht gleichmäßig auf beide Füße und zeichne dann mit der Hüfte langsam große Kreise: nach vorn, zur Seite, nach hinten und wieder herum, fließend und kontrolliert. Mach mehrere Kreise in eine Richtung und wechsle dann die Richtung. Halte den Oberkörper aufrecht und den Rumpf leicht angespannt, damit die Bewegung aus den Hüftgelenken kommt.",
+      "instructions": "Stell dich hüftbreit und aufrecht hin und leg die Hände auf die Hüfte. Verteil dein Gewicht gleichmäßig auf beide Füße. Zeichne mit der Hüfte große Kreise: nach vorn, zur Seite, nach hinten und wieder herum, in einer fließenden Bewegung. Halte den Oberkörper aufrecht und den Rumpf leicht angespannt, damit die Bewegung aus den Hüftgelenken kommt.",
+      "accessibility_modifications": null,
+      "source_hash": "2b87cd2414e36cd189946bb93b4636a19cd20a10abe10ca6c74b30c1941093a3",
+      "second_pass": true
+    },
+    {
+      "key": "Knee Circles",
+      "name": "Kniekreisen",
+      "description": "Stell dich hüftbreit und aufrecht hin, die Hände liegen locker auf den Oberschenkeln. Beug die Knie leicht und bring sie zusammen. Beweg die Knie dann langsam in kleinen Kreisen, erst mit der gewünschten Anzahl an Wiederholungen in eine Richtung, dann in die andere. Lass die Fersen am Boden und beweg dich kontrolliert, um Knie und Sprunggelenke sanft zu mobilisieren. Die Waden arbeiten dabei leicht mit.",
+      "instructions": "Stell dich hüftbreit und aufrecht hin, die Hände liegen auf den Oberschenkeln. Beug die Knie leicht und bring sie zusammen. Beweg die Knie in kleinen Kreisen, erst in eine Richtung, dann in die andere. Die Fersen bleiben am Boden und die Bewegung bleibt kontrolliert. Beweg dich sanft, um Knie und Sprunggelenke zu mobilisieren.",
+      "accessibility_modifications": null,
+      "source_hash": "b41f0aa5438d4e7ed028051b80f461ca4fd2614da9a67247b9aaae4552b05f6f",
+      "second_pass": true
+    }
+  ]
+}

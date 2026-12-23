@@ -1,0 +1,436 @@
+{
+  "batch": "002",
+  "notes": [
+    {
+      "en": "Glute Ham Raise",
+      "note": "Kept in English (\"Glute-Ham Raise\"), as German gyms do. The word list flags \"raise\", so it needs an exception; the other Glute-Ham Raise exercises will too. Could go in the glossary."
+    },
+    {
+      "en": "with Bands / with Resistance Bands",
+      "note": "\"mit Bändern\" / \"mit Widerstandsbändern\", the plural as in English. This keeps them apart from \"Band Deadlift\", \"Band Lateral Raise\", \"Band Upright Row\" and \"Band Shoulder Press\", which can be \"… mit Band\"."
+    },
+    {
+      "en": "Squat with Bands / Squats - With Bands",
+      "note": "The first is with a barbell, the second without, so \"Langhantel-Kniebeuge mit Bändern\" and \"Kniebeuge mit Bändern\"."
+    },
+    {
+      "en": "Feet-Elevated Push-Up on Ball / Push-Ups With Feet On An Exercise Ball",
+      "note": "Seem to be the same exercise. Named \"… mit erhöhten Füßen auf dem Ball\" and \"… mit den Füßen auf dem Gymnastikball\"."
+    },
+    {
+      "en": "Pass-through Stretch with Band",
+      "note": "\"Pass-Through-Dehnung\". Seems to be the same movement as \"Rusin Banded Over-And-Back\"; \"Ausschultern\" was avoided there."
+    },
+    {
+      "en": "Lying Quad Stretch with Band",
+      "note": "English looks wrong: \"keeping your knee straight\" while pulling the heel to the glutes. Translated as it is (\"gerade\")."
+    },
+    {
+      "en": "Back Flyes with Bands",
+      "note": "\"Reverse Fliegende\", because the arms are pulled back for the rear shoulder."
+    },
+    {
+      "en": "Sumo Deadlift with Bands",
+      "note": "English looks wrong: hands \"outside of legs\", although a sumo grip is between the legs, and \"lower your body down, lifting the barbell up with you\". Translated as it is."
+    },
+    {
+      "en": "Rack Pull with Bands",
+      "note": "English looks wrong: \"pushing your hips back\" while lifting to lockout. Translated as it is."
+    },
+    {
+      "en": "Box Squat with Bands",
+      "note": "English looks wrong: you stand \"behind\" the box but sit back onto it. Translated as it is."
+    },
+    {
+      "en": "active hang / packed shoulders",
+      "note": "\"Aktives Hängen\"; packed shoulders are \"nach unten gezogen\"."
+    },
+    {
+      "en": "Circus Bell",
+      "note": "\"Umsetzen und Drücken mit der Zirkushantel\": the strongman circus dumbbell, named after the movement. Clean is \"umsetzen\" here because it is used as a verb."
+    },
+    {
+      "en": "Palms-Up / Palms-Down Wrist Curl",
+      "note": "\"im Untergriff\" / \"im Obergriff\", with the equipment last."
+    },
+    {
+      "en": "Palms-Up Wrist Curl Over Bench",
+      "note": "English looks wrong: palms facing up, but \"an overhand grip\". Translated as it is."
+    },
+    {
+      "en": "Hyperextensions With No Hyperextension Bench",
+      "note": "\"Rückenstrecken ohne Hyperextension-Bank\"."
+    },
+    {
+      "en": "squat to a bench",
+      "note": "\"Kniebeuge zur Bank\"; \"to a box\" can be \"zur Box\". \"Box Squat\" is \"Box-Kniebeuge\"."
+    }
+  ],
+  "rows": [
+    {
+      "key": "Feet-Elevated Plank on Ball",
+      "name": "Plank mit erhöhten Füßen auf dem Ball",
+      "description": "Eine Variante des Planks mit gestreckten Armen, bei der die Füße erhöht auf einem Ball liegen. Rumpf und Schultern müssen dadurch stärker stabilisieren. Der Körper bildet von den Schultern bis zu den Fersen eine feste, gerade Linie. Das fordert vor allem Bauchmuskeln, Schultern und die Stabilität des ganzen Rumpfes.",
+      "instructions": "Beginn in der Plank-Position, die Hände auf dem Boden und die Füße auf einem Gymnastikball. Spann den Rumpf an und halte den Körper von den Schultern bis zu den Fersen in einer geraden Linie. Heb die Hüfte langsam in eine stabile Position, spann dabei die Bauchmuskeln an und lass die Schultern unten. Halte diese Position für die gewünschte Zeit und bleib dabei kontrolliert und in einer festen Linie.",
+      "accessibility_modifications": null,
+      "source_hash": "24ce950162fe2281d182e17937ca2159135fd777f1a92dd2c048dc9e53b7a826",
+      "second_pass": true
+    },
+    {
+      "key": "Cable Lying Twist on Ball",
+      "name": "Twist liegend auf dem Ball am Kabelzug",
+      "description": "Der Twist auf dem Ball am Kabelzug trainiert den Rumpf und die schrägen Bauchmuskeln. Er verbindet den Drehwiderstand des Kabels mit der instabilen Lage auf dem Ball und fordert so Kraft und Kontrolle im Rumpf.",
+      "instructions": "Leg dich auf einen Gymnastikball, sodass dein oberer Rücken gestützt ist. Halte in jeder Hand einen Kabelgriff, das Kabel ist auf Brusthöhe. Dreh den Oberkörper mit gestreckten Armen nach links und rechts, um Rumpf und schräge Bauchmuskeln zu trainieren. Kontrollier die Bewegung und vermeide ruckartige Bewegungen und Schwung.",
+      "accessibility_modifications": null,
+      "source_hash": "db7a5dcaef97449c328f7f1c8cc4172a9808da84ca5f34eb54a3b109cc05e03f",
+      "second_pass": true
+    },
+    {
+      "key": "Feet-Elevated Push-Up on Ball",
+      "name": "Liegestütz mit erhöhten Füßen auf dem Ball",
+      "description": "Eine Variante des Liegestützes, bei der die Füße erhöht auf einem Gymnastikball liegen. Rumpf und Schultern müssen dadurch stärker stabilisieren, und Brust und Schultern werden mehr gefordert als beim normalen Liegestütz auf dem Boden.",
+      "instructions": "Beginn in der Plank-Position, die Hände schulterbreit auf dem Boden. Leg die Füße auf einen Gymnastikball und spann den Rumpf an, um das Gleichgewicht zu halten. Senk den Körper ab, bis die Brust fast den Boden berührt, und drück dich dann zurück in die Ausgangsposition. Halte den Körper während der ganzen Bewegung vom Kopf bis zu den Fersen in einer geraden Linie.",
+      "accessibility_modifications": null,
+      "source_hash": "8df5a6c81e89913d09299d0a61249fe2acb40d21ce7b2d4cf4b15c7c7dd60cf2",
+      "second_pass": true
+    },
+    {
+      "key": "Natural Glute Ham Raise with Stability Ball",
+      "name": "Natural Glute-Ham Raise mit Gymnastikball",
+      "description": "Knie dich auf den Boden, die Füße an einer Wand oder einem stabilen Gegenstand fixiert und einen Gymnastikball als Hilfe vor dir. Halte den Körper von den Knien bis zu den Schultern gerade und den Rumpf angespannt. Senk den Oberkörper langsam in Richtung Boden, indem du die Knie streckst, und stütz dich dabei mit den Händen leicht auf dem Gymnastikball ab, um die Abwärtsbewegung zu kontrollieren. Spann am tiefsten Punkt Beinbeuger und Gesäß an, um den Körper zurück in die Ausgangsposition zu ziehen. Nutz den Ball dabei nach Bedarf als Hilfe und für das Gleichgewicht.",
+      "instructions": "Knie dich auf den Boden, die Füße an einer Wand fixiert und einen Gymnastikball vor dir. Senk den Oberkörper in Richtung Boden, indem du die Knie streckst, und kontrollier die Bewegung mithilfe des Balls. Spann unten Beinbeuger und Gesäß an, um dich zurück in die Ausgangsposition zu ziehen. Nutz den Ball dabei nach Bedarf für das Gleichgewicht. Halte während der ganzen Bewegung den Körper gerade und den Rumpf angespannt.",
+      "accessibility_modifications": null,
+      "source_hash": "bc941a063c950db1e8f71b0ca189c53cdfb77c6285e3a06a7a187461a7eb6b6d",
+      "second_pass": true,
+      "exceptions": {
+        "name": {
+          "english": "\"Glute-Ham Raise\" is the name German gyms use; there is no common German one."
+        }
+      }
+    },
+    {
+      "key": "Hip Flexion with Band",
+      "name": "Hüftbeugen mit Band",
+      "description": "Befestige ein Widerstandsband an einem tiefen Punkt und leg es vorn um dein Fußgelenk. Stell dich aufrecht mit dem Gesicht zum Befestigungspunkt oder etwas gedreht, wenn das angenehmer ist, und halte dich bei Bedarf an einer stabilen Stütze fest. Halte den Oberkörper aufrecht und den Rumpf angespannt und heb das Knie gegen den Widerstand des Bandes vor dem Körper an. Beug dabei die Hüfte, ohne dich zurückzulehnen. Halte oben kurz inne und senk das Bein dann kontrolliert in die Ausgangsposition. Mach alle Wiederholungen und wechsle dann das Bein.",
+      "instructions": "Stell dich mit dem Gesicht zum Befestigungspunkt, das Widerstandsband liegt um dein Fußgelenk. Heb das Knie vor dem Körper an und halte dabei den Oberkörper aufrecht und den Rumpf angespannt. Halte oben kurz inne und senk das Bein dann kontrolliert in die Ausgangsposition. Mach mit beiden Beinen die gewünschte Anzahl an Wiederholungen.",
+      "accessibility_modifications": null,
+      "source_hash": "1f12861418af4832f7f9d521f3689da8cf3bc853c0bd7e69a4a98832b19b1523",
+      "second_pass": true
+    },
+    {
+      "key": "Hip Lift with Band",
+      "name": "Hüftheben mit Band",
+      "description": "Leg dich auf den Rücken, ein Widerstandsband knapp über den Knien, die Füße flach und hüftbreit aufgestellt. Spann den Rumpf an, drück die Knie leicht nach außen gegen das Band und heb die Hüfte über die Fersen an, bis dein Körper von den Schultern bis zu den Knien eine gerade Linie bildet. Spann oben das Gesäß an, senk die Hüfte dann kontrolliert wieder ab und wiederhole die Bewegung.",
+      "instructions": "Leg dich auf den Rücken, ein Widerstandsband über den Knien, die Füße flach und hüftbreit aufgestellt. Drück die Knie nach außen gegen das Band und heb die Hüfte über die Fersen an. Spann oben das Gesäß an, sodass dein Körper von den Schultern bis zu den Knien eine gerade Linie bildet. Senk die Hüfte kontrolliert wieder ab und wiederhole die Bewegung.",
+      "accessibility_modifications": null,
+      "source_hash": "08a16bb911f88c7a3e0101825cc17a7c516c884dca89523ce3203fb41eb5a23c",
+      "second_pass": true
+    },
+    {
+      "key": "External Rotation with Band",
+      "name": "Außenrotation mit Band",
+      "description": "Stell dich hin, das Widerstandsband ist auf Ellenbogenhöhe befestigt. Der arbeitende Ellenbogen ist um 90 Grad gebeugt und liegt eng an deiner Seite. Halte das Band mit dem Unterarm vor dem Körper und dreh den Unterarm nach außen. Der Ellenbogen bleibt dabei fest an der Seite und die Schulter unten und hinten. Führ das Band kontrolliert in die Ausgangsposition zurück, mach die gewünschten Wiederholungen und wechsle dann die Seite.",
+      "instructions": "Stell dich hin, das Widerstandsband ist auf Ellenbogenhöhe, und beug den arbeitenden Ellenbogen um 90 Grad nah an deiner Seite. Halte das Band mit dem Unterarm vor dem Körper. Dreh den Unterarm nach außen und lass dabei den Ellenbogen fest an der Seite und die Schulter unten. Führ das Band kontrolliert in die Ausgangsposition zurück.",
+      "accessibility_modifications": null,
+      "source_hash": "065f002129c59901b854da258cc6ce463b822ebdc5caa0c18134467e21c2eb43",
+      "second_pass": true
+    },
+    {
+      "key": "Internal Rotation with Band",
+      "name": "Innenrotation mit Band",
+      "description": "Stell dich seitlich zu einem festen Befestigungspunkt, an dem ein Widerstandsband auf Ellenbogenhöhe hängt. Halte das Band mit der Hand, die näher am Befestigungspunkt ist, den Ellenbogen um 90 Grad gebeugt und eng an der Seite. Der Unterarm zeigt am Anfang zur Seite. Dreh den Arm nach innen vor den Körper und lass den Ellenbogen dabei fest am Oberkörper. Führ das Band kontrolliert in die Ausgangsposition zurück, mach die gewünschten Wiederholungen und wechsle dann die Seite.",
+      "instructions": "Stell dich seitlich zu einem festen Befestigungspunkt, das Widerstandsband ist auf Ellenbogenhöhe. Halte das Band mit der Hand, die näher am Befestigungspunkt ist, den Ellenbogen gebeugt und eng am Körper. Dreh den Unterarm nach innen vor den Körper und lass den Ellenbogen dabei fest am Oberkörper. Führ das Band kontrolliert in die Ausgangsposition zurück und wiederhole die Übung auf der anderen Seite.",
+      "accessibility_modifications": null,
+      "source_hash": "65f3dedf2a9532fd145f1f209ea7ebb9ed6f38a9bfc85503733fb8bcee1f51dd",
+      "second_pass": true
+    },
+    {
+      "key": "Lying Groin Stretch with Band",
+      "name": "Leistendehnung liegend mit Band",
+      "description": "Die Leistendehnung mit Band ist eine Dehnung auf dem Boden für die Oberschenkelinnenseite und die Leiste. Du liegst auf dem Rücken, legst ein Band um einen Fuß und führst das Bein sanft zur Seite. Das andere Bein bleibt entspannt auf dem Boden. Das macht die Hüfte beweglicher und passt ins Aufwärmen, zwischen Kraftsätze, ins Cool-down oder in ein Regenerationsprogramm.",
+      "instructions": "Leg dich auf den Rücken, ein Bein liegt entspannt auf dem Boden. Leg ein Band um den anderen Fuß und führ das Bein sanft zur Seite. Lass das Knie gestreckt und halte die Dehnung ein paar Sekunden. Geh zurück in die Ausgangsposition und wiederhole die Übung auf der anderen Seite.",
+      "accessibility_modifications": null,
+      "source_hash": "51ad1622cedb012b18d7636c6be60ecbbee61816cf3fed9cf46cd1d9876d9284",
+      "second_pass": true
+    },
+    {
+      "key": "Lying Hamstring Stretch with Band",
+      "name": "Beinbeugerdehnung liegend mit Band",
+      "description": "Die Beinbeugerdehnung mit Band ist eine Dehnung auf dem Boden für die Beinbeuger. Du liegst auf dem Rücken, legst ein Band um einen Fuß und ziehst das Bein sanft zu dir. Das Knie bleibt so gestreckt, wie es angenehm ist, und du spürst die Dehnung an der Oberschenkelrückseite. Sie passt ins Aufwärmen, zwischen Übungen oder ins Cool-down, um beweglicher zu werden und Verspannungen in den Beinbeugern zu verringern.",
+      "instructions": "Leg dich auf den Rücken und leg ein Band um einen Fuß. Zieh das Bein sanft zu dir und lass das Knie dabei so gestreckt, wie es angenehm ist. Halte die Dehnung ein paar Sekunden und spür sie an der Oberschenkelrückseite. Wechsle das Bein, um die Beinbeuger der anderen Seite zu dehnen.",
+      "accessibility_modifications": null,
+      "source_hash": "9663347d8606977f0a10f0b1f3deae50bbc577a8f361429e88553f11f2d969e8",
+      "second_pass": true
+    },
+    {
+      "key": "Lying Quad Stretch with Band",
+      "name": "Quadrizepsdehnung liegend mit Band",
+      "description": "Die Quadrizepsdehnung mit Band ist eine Dehnung auf dem Boden für die Oberschenkelvorderseite. Du liegst auf der Seite oder auf dem Bauch, legst ein Band um das Fußgelenk und ziehst die Ferse sanft zum Gesäß, um den Quadrizeps zu dehnen. Sie wird oft beim Aufwärmen, im Cool-down und zur Regeneration genutzt, um Verspannungen im Quadrizeps zu verringern und Knie und Hüfte beweglicher zu machen.",
+      "instructions": "Leg dich auf die Seite oder auf den Bauch und leg ein Band um dein Fußgelenk. Zieh die Ferse sanft zum Gesäß und lass das Knie dabei gerade, um die Oberschenkelvorderseite zu dehnen. Halte die Dehnung ein paar Sekunden und spür, wie sich der Quadrizeps verlängert. Löse die Spannung langsam und geh in die Ausgangsposition zurück.",
+      "accessibility_modifications": null,
+      "source_hash": "adcd2279735bd873729865ea8196b124cdaaf62ba43b157fbeca30462ac2c042",
+      "second_pass": true
+    },
+    {
+      "key": "Pass-through Stretch with Band",
+      "name": "Pass-Through-Dehnung mit Band",
+      "description": "Eine Mobility-Übung für die Schultern: Du hältst ein Widerstandsband im weiten Griff mit gestreckten Armen vor dir, führst es über den Kopf hinter den Körper und wieder nach vorn. Das macht die Schultern beweglicher und aktiviert den oberen Rücken und die Rotatorenmanschette. Oft wird sie zum Aufwärmen vor Überkopfübungen genutzt.",
+      "instructions": "Halte ein Widerstandsband im weiten Griff mit gestreckten Armen vor dir. Führ das Band mit gestreckten Armen über den Kopf hinter den Körper. Führ es dann vor den Körper in die Ausgangsposition zurück. Wiederhole die Bewegung und achte darauf, sie fließend und kontrolliert auszuführen, um die Schultern zu dehnen.",
+      "accessibility_modifications": null,
+      "source_hash": "41095d3e026617049e9c8ddf5d037d05e199d269fa124fa4a49663bcfaaf24d8",
+      "second_pass": true
+    },
+    {
+      "key": "Shoulder Press with Resistance Bands",
+      "name": "Schulterdrücken mit Widerstandsbändern",
+      "description": "Stell dich etwa schulterbreit auf die Mitte eines Widerstandsbandes. Halte in jeder Hand ein Ende des Bandes auf Schulterhöhe, die Handflächen zeigen nach vorn. Spann den Rumpf an und drück die Hände gerade nach oben über den Kopf, bis die Arme ganz gestreckt sind. Die Handgelenke bleiben dabei über den Schultern. Senk die Hände kontrolliert zurück in die Ausgangsposition und mach die gewünschte Anzahl an Wiederholungen.",
+      "instructions": "Stell dich schulterbreit auf die Mitte eines Widerstandsbandes. Halte in jeder Hand ein Ende des Bandes auf Schulterhöhe, die Handflächen zeigen nach vorn. Drück die Hände gerade nach oben über den Kopf, bis die Arme ganz gestreckt sind, und lass die Handgelenke dabei über den Schultern. Senk die Hände kontrolliert zurück in die Ausgangsposition.",
+      "accessibility_modifications": null,
+      "source_hash": "39b27242d891a27ff670c1143b20acaad12ea5be5114340aa54877775a4fceb8",
+      "second_pass": true
+    },
+    {
+      "key": "Calf Raises with Resistance Bands",
+      "name": "Wadenheben mit Widerstandsbändern",
+      "description": "Stell dich mit den Fußballen auf den Boden, das Widerstandsband ist unter deinen Füßen fixiert. Halte die Enden in den Händen oder leg sie um die Schultern. Halte die Beine gestreckt und den Rumpf angespannt, drück dich über die Fußballen hoch, heb die Fersen so weit wie möglich an und spann oben die Waden an. Senk die Fersen kontrolliert zurück in die Ausgangsposition und wiederhole die Bewegung.",
+      "instructions": "Stell dich mit den Fußballen auf den Boden, das Widerstandsband ist unter deinen Füßen fixiert. Halte die Enden des Bandes in den Händen oder leg sie um die Schultern. Drück dich über die Fußballen hoch, heb die Fersen so weit wie möglich an und spann oben die Waden an. Senk die Fersen kontrolliert zurück in die Ausgangsposition.",
+      "accessibility_modifications": null,
+      "source_hash": "248a9ad4215c52fe69d87865f5d41126c8d05beb9f362c723c6fe0058098ef63",
+      "second_pass": true
+    },
+    {
+      "key": "Upright Row with Resistance Bands",
+      "name": "Aufrechtes Rudern mit Widerstandsbändern",
+      "description": "Stell dich etwa schulterbreit auf ein Widerstandsband und halte die Enden im Obergriff vor den Oberschenkeln. Zieh die Hände gerade nach oben in Richtung Brust und führ das Band dabei nah am Körper. Die Ellenbogen führen die Bewegung und steigen höher als die Handgelenke. Halte oben kurz inne und senk die Hände dann kontrolliert wieder ab. Halte den Oberkörper aufrecht, zieh die Schultern nicht zu stark hoch und hol keinen Schwung.",
+      "instructions": "Stell dich schulterbreit auf ein Widerstandsband. Halte die Enden des Bandes im Obergriff vor den Oberschenkeln. Zieh die Hände nach oben in Richtung Brust, führ dabei mit den Ellenbogen und halte oben kurz inne. Senk die Hände kontrolliert wieder ab. Halte den Oberkörper aufrecht, zieh die Schultern nicht zu stark hoch und hol keinen Schwung.",
+      "accessibility_modifications": null,
+      "source_hash": "0e6ba5e8f79c6d29c103d0947b348584aa7229f25c80d97fa31808de4bc2065e",
+      "second_pass": true
+    },
+    {
+      "key": "Deadlift with Bands",
+      "name": "Kreuzheben mit Bändern",
+      "description": "Kreuzheben mit der Langhantel, an der Widerstandsbänder befestigt sind. Die Spannung nimmt zu, je höher die Stange steigt. Das trainiert die hintere Muskelkette und festigt die richtige Technik beim Vorbeugen aus der Hüfte.",
+      "instructions": "Stell dich schulterbreit über die Langhantel. Befestige die Widerstandsbänder an der Langhantel und an den Befestigungspunkten und achte auf gleichmäßige Spannung. Heb die Langhantel aus der Hüfte an und drück dich dabei über die Fersen ab, der Rücken bleibt gerade und der Rumpf angespannt. Senk die Langhantel kontrolliert in die Ausgangsposition und halte die Bänder dabei unter Spannung.",
+      "accessibility_modifications": null,
+      "source_hash": "5feddb8426e1dbb592a4dc4d2566481b3af044eff098f2cb297ec0d9c34abd07",
+      "second_pass": true
+    },
+    {
+      "key": "Sumo Deadlift with Bands",
+      "name": "Sumo-Kreuzheben mit Bändern",
+      "description": "Eine Variante des Kreuzhebens in breiter Stellung mit Langhantel und Widerstandsbändern, die die Spannung während des Hebens erhöhen. Der Schwerpunkt liegt auf Beinbeugern und Gesäß, dazu arbeiten der untere Rücken und die ganze hintere Muskelkette.",
+      "instructions": "Stell dich in breiter Stellung über die Langhantel, die Zehen zeigen nach außen. Greif die Langhantel mit den Händen außerhalb der Beine und halte den Rücken gerade und den Rumpf angespannt. Senk den Körper ab und heb die Langhantel mit dir nach oben. Beweg dich dabei langsam und kontrolliert und spann bewusst Gesäß und Beinbeuger an. Heb sie bis auf Hüfthöhe und geh dann in die Ausgangsposition zurück.",
+      "accessibility_modifications": null,
+      "source_hash": "96b417b5f883f3aa65ead58dc94c8065191b1fb78dc226873000329e2c585c46",
+      "second_pass": true
+    },
+    {
+      "key": "Hip Extension with Bands",
+      "name": "Hüftstrecken mit Bändern",
+      "description": "Befestige ein Widerstandsband an einem tiefen Punkt und leg es um deine Hüfte. Beug dich aus der Hüfte vor und schieb sie dann gegen den Widerstand des Bandes nach vorn, bis das Gesäß voll angespannt ist. Halte dabei den Rumpf angespannt und den Rücken neutral.",
+      "instructions": "Befestige ein Widerstandsband an einem tiefen Punkt und leg es um deine Hüfte. Stell dich schulterbreit hin und beug dich aus der Hüfte vor, der Rücken bleibt neutral. Schieb die Hüfte gegen den Widerstand des Bandes nach vorn und spann am Ende das Gesäß an. Halte den Rumpf während der ganzen Bewegung angespannt.",
+      "accessibility_modifications": null,
+      "source_hash": "8534d1b5071a77dfd6f23265f551ec7bf2ec107b822a53f203541bd1da2f3870",
+      "second_pass": true
+    },
+    {
+      "key": "Back Flyes with Bands",
+      "name": "Reverse Fliegende mit Bändern",
+      "description": "Stell dich hin, ein Widerstandsband ist vor dir auf Brusthöhe befestigt. Halte in jeder Hand ein Ende und streck die Arme leicht nach vorn. Steh stabil, halte die Ellenbogen leicht gebeugt und zieh die Arme in einem weiten Bogen nach außen und hinten, bis die Hände auf einer Linie mit den Schultern sind. Spann dabei den oberen Rücken und die hintere Schulter an. Führ das Band kontrolliert in die Ausgangsposition zurück und mach die gewünschten Wiederholungen.",
+      "instructions": "Stell dich hin, ein Widerstandsband ist auf Brusthöhe befestigt. Halte in jeder Hand ein Ende, die Arme leicht gestreckt. Halte die Ellenbogen leicht gebeugt und steh stabil. Zieh die Arme in einem weiten Bogen nach außen und hinten, bis die Hände auf einer Linie mit den Schultern sind, und spann dabei den oberen Rücken an. Führ das Band kontrolliert in die Ausgangsposition zurück.",
+      "accessibility_modifications": null,
+      "source_hash": "b1a2bf60356eed8ca217203c583740e29d5bb27471df4a81e99d44b33c75bb40",
+      "second_pass": true
+    },
+    {
+      "key": "JM Press With Bands",
+      "name": "JM Press mit Bändern",
+      "description": "Die JM Press mit Bändern ist eine Drückübung für den Trizeps, die enges Langhanteldrücken mit einem halben Skullcrusher verbindet. Widerstandsbänder sorgen für zunehmenden Widerstand: Bei der vollständigen Streckung wird die Bewegung schwerer, unten leichter. Du liegst auf einer Bank und senkst die Stange zur oberen Brust oder zum Hals, die Ellenbogen leicht nach vorn. Dann drückst du sie nach oben, bis die Ellenbogen ganz gestreckt sind. Das trainiert vor allem die Kraft im Trizeps und in der Streckung.",
+      "instructions": "Leg dich auf eine Bank, an der Langhantel sind Widerstandsbänder befestigt. Senk die Stange zur oberen Brust oder zum Hals, die Ellenbogen leicht nach vorn. Drück die Stange wieder nach oben, bis die Ellenbogen ganz gestreckt sind, und arbeite dabei bewusst aus dem Trizeps und an der Kraft in der Streckung. Kontrollier die Bewegung über den gesamten Bewegungsumfang.",
+      "accessibility_modifications": null,
+      "source_hash": "5dc6a840775ed26d72001ecf05f361b201732ee0ae74856f6abe2c7c7e27a5ea",
+      "second_pass": true
+    },
+    {
+      "key": "Rack Pull with Bands",
+      "name": "Rack Pull mit Bändern",
+      "description": "Eine Variante des Kreuzhebens mit verkürzter Bewegung, bei der die Langhantel erhöht im Rack liegt und mit Widerstandsbändern verbunden ist. Das verringert den Bewegungsumfang, betont den oberen Teil der Bewegung und erhöht den Widerstand zur vollständigen Streckung hin. So kräftigst du den unteren Rücken und die ganze hintere Muskelkette.",
+      "instructions": "Stell dich in ein Rack, die Langhantel liegt auf halber Schienbeinhöhe und ist mit Widerstandsbändern verbunden. Greif die Langhantel schulterbreit und stell die Füße schulterbreit auf. Heb die Langhantel bis zur vollständigen Streckung an, spann dabei den Rücken an und schieb die Hüfte nach hinten. Senk sie dann in die Ausgangsposition zurück. Halte während der ganzen Bewegung den Rumpf angespannt und den Rücken gerade.",
+      "accessibility_modifications": null,
+      "source_hash": "1582cf050f276f5f7a3471994d8aa404e48cc00e35eb76cbffc4c9b17bc4a2c1",
+      "second_pass": true
+    },
+    {
+      "key": "Lateral Raise with Bands",
+      "name": "Seitheben mit Bändern",
+      "description": "Stell dich auf ein Widerstandsband und halte die Griffe seitlich am Körper, die Ellenbogen leicht gebeugt. Halte den Rumpf angespannt und die Schultern unten. Heb die Arme zur Seite bis auf Schulterhöhe und senk sie dann kontrolliert ab. Das Band hält die Schultermuskeln dabei ständig unter Spannung.",
+      "instructions": "Stell dich schulterbreit auf ein Widerstandsband. Halte die Griffe des Bandes seitlich am Körper, die Ellenbogen leicht gebeugt. Heb die Arme zur Seite bis auf Schulterhöhe und halte dabei den Rumpf angespannt und die Schultern unten. Senk die Arme kontrolliert zurück in die Ausgangsposition.",
+      "accessibility_modifications": null,
+      "source_hash": "baf20d8faf47232a1415d5c273e658ae50cf553e6eb298545223194447690243",
+      "second_pass": true
+    },
+    {
+      "key": "Squat with Bands",
+      "name": "Langhantel-Kniebeuge mit Bändern",
+      "description": "Eine Kniebeuge mit der Langhantel auf dem Rücken, bei der Widerstandsbänder an der Stange oder am Rack befestigt sind. Der Widerstand nimmt beim Aufstehen zu. Das trainiert Kraft und Explosivität im Quadrizeps über den gesamten Bewegungsumfang.",
+      "instructions": "Stell dich schulterbreit unter die Langhantel, an der Widerstandsbänder befestigt sind. Fass die Stange etwas weiter als schulterbreit und heb sie aus dem Rack. Geh in die Kniebeuge, der Rücken bleibt gerade und die Knie hinter den Zehen. Drück dich dann über die Fersen wieder in den Stand und streck Beine und Hüfte gegen den zunehmenden Widerstand der Bänder. Halte während der ganzen Bewegung den Rumpf angespannt und behalte die Kontrolle.",
+      "accessibility_modifications": null,
+      "source_hash": "4ca21347b6e4676d08510a56966b0232c297a760b3b5a5acd8a104254cb562df",
+      "second_pass": true
+    },
+    {
+      "key": "Box Squat with Bands",
+      "name": "Box-Kniebeuge mit Bändern",
+      "description": "Eine Variante der Kniebeuge, bei der du dich nach hinten auf eine Box oder Bank setzt. An der Langhantel sind Widerstandsbänder befestigt. Sie erhöhen die Spannung und verbessern Explosivkraft und Kontrolle über den gesamten Bewegungsumfang der Kniebeuge.",
+      "instructions": "Stell dich schulterbreit hinter eine Box oder Bank. Befestige Widerstandsbänder an der Langhantel und halte sie im Obergriff. Geh in die Kniebeuge und setz dich nach hinten auf die Box. Halte dabei den Rücken gerade und die Knie in einer Linie mit den Zehen. Drück dich über die Fersen zurück in die Ausgangsposition und spann dabei Beine und Gesäß an.",
+      "accessibility_modifications": null,
+      "source_hash": "52616ccd6f0dd0cba33c35e1aeea333a6960eb1615d0f9181434c64a3f6f4c03",
+      "second_pass": true
+    },
+    {
+      "key": "Squats - With Bands",
+      "name": "Kniebeuge mit Bändern",
+      "description": "Eine einsteigerfreundliche Variante der Kniebeuge, bei der Widerstandsbänder für leichten zusätzlichen Widerstand sorgen. Sie trainiert Quadrizeps und Gesäß.",
+      "instructions": "Stell dich schulterbreit hin, die Zehen zeigen nach vorn. Das Widerstandsband ist über deinem Kopf oder auf Schulterhöhe befestigt. Halte in jeder Hand ein Ende des Bandes, die Arme seitlich am Körper und die Handflächen zu den Oberschenkeln. Geh in die Kniebeuge und halte dabei den Rücken gerade und die Knie hinter den Zehen. Drück dich dann über die Fersen zurück in die Ausgangsposition. Halte das Band während der ganzen Bewegung straff, damit der Widerstand bleibt.",
+      "accessibility_modifications": null,
+      "source_hash": "b8ea607bcd2dd2e09a4fb1a0092ae8b644d284f403a9bc03a82bc1671eae3623",
+      "second_pass": true
+    },
+    {
+      "key": "Weighted Sit-Ups - With Bands",
+      "name": "Sit-up mit Gewicht und Bändern",
+      "description": "Eine Variante des Sit-ups, bei der Widerstandsbänder über den gesamten Bewegungsumfang für zusätzliche Last sorgen. Das verbessert die Kraft im Rumpf und die Ausdauer der Bauchmuskeln.",
+      "instructions": "Befestige das Widerstandsband an einem stabilen Punkt über deinem Kopf. Leg dich auf den Rücken, die Enden des Bandes sind an deinen Schultern oder an einer Hantelscheibe auf deiner Brust befestigt. Mach einen Sit-up und roll dich in Richtung Knie ein, der untere Rücken bleibt dabei in den Boden gedrückt. Geh kontrolliert in die Ausgangsposition zurück. Beweg dich langsam und gleichmäßig, damit die Rumpfmuskeln gut arbeiten.",
+      "accessibility_modifications": null,
+      "source_hash": "21dc5cce03d23cd9287105fc8c739ae875306e410ca8aa91bcad243ac2f24e6c",
+      "second_pass": true
+    },
+    {
+      "key": "Hang from Bar",
+      "name": "Hängen an der Stange",
+      "description": "Eine statische Oberkörperübung, bei der du mit beiden Händen an einer Klimmzugstange hängst. Beim aktiven Hängen bleiben die Schultern nach unten gezogen und die Muskeln im oberen Rücken angespannt. Beim passiven Hängen dürfen sich Schultern und Oberkörper entspannen und dehnen. Mit sauberer Technik stärkt die Übung Griffkraft und Schulterstabilität und kann die Beweglichkeit über Kopf verbessern.",
+      "instructions": "Such dir eine stabile Klimmzugstange und greif sie mit beiden Händen schulterbreit. Häng dich mit ganz gestreckten Armen an die Stange, spann die Muskeln im oberen Rücken an und zieh die Schultern nach unten. Halte den Rumpf angespannt und den Körper gerade, oder lass für das passive Hängen Schultern und Oberkörper locker. Halte die Position für die gewünschte Zeit und achte auf Griffkraft und stabile Schultern.",
+      "accessibility_modifications": null,
+      "source_hash": "7e6ba86ca4fd71c599e5f2697248819586b6b0f786bee3e957d14ea962de3f3f",
+      "second_pass": true
+    },
+    {
+      "key": "Active Hang from Bar",
+      "name": "Aktives Hängen an der Stange",
+      "description": "Eine statische, isometrische Halteübung im Hang an der Klimmzugstange. Du ziehst die Schultern nach unten und hinten und spannst oberen Rücken, Latissimus und Rumpf an. Das verbessert Schulterstabilität und Haltungskraft und schafft die Zugkraft, die du als Grundlage für Klimmzüge brauchst.",
+      "instructions": "Häng dich schulterbreit an eine Klimmzugstange. Spann den Rumpf an und zieh die Schultern nach unten und hinten, spann dabei Latissimus und oberen Rücken an. Halte diese Position, der Körper bleibt gerade und die Schultern stabil. Halte sie für die gewünschte Dauer und achte darauf, kontrolliert zu atmen.",
+      "accessibility_modifications": null,
+      "source_hash": "37a3c1caf718f29cde44fc42ad9c0d5140fb67cd4d082e1f521b07bf339aecac",
+      "second_pass": true
+    },
+    {
+      "key": "Tyler Holt Hanging Toes-To-Bar",
+      "name": "Tyler Holt Toes-to-Bar im Hang",
+      "description": "Häng dich im Obergriff an eine Klimmzugstange, die Arme ganz gestreckt und der Rumpf angespannt. Heb die Füße mit gestreckten Beinen kontrolliert an, bis die Zehen zwischen den Händen die Stange berühren. Senk sie dann kontrolliert wieder ab, ohne ins Schwingen zu kommen. Halte die Bauchmuskeln durchgehend unter Spannung und arbeite nicht mit Schwung.",
+      "instructions": "Häng dich im Obergriff an eine Klimmzugstange, die Arme ganz gestreckt und der Rumpf angespannt. Heb die gestreckten Beine kontrolliert an, bis die Zehen die Stange berühren. Senk die Beine kontrolliert wieder ab, ohne ins Schwingen zu kommen, und halte die Bauchmuskeln unter Spannung. Halte den Körper während der ganzen Übung stabil.",
+      "accessibility_modifications": null,
+      "source_hash": "2b16cdc7410a850d7c9be352f532d00afce59afa0cbf83cdeed46136d2fe315e",
+      "second_pass": true
+    },
+    {
+      "key": "Burpee Over Barbell",
+      "name": "Burpee über die Langhantel",
+      "description": "Eine plyometrische Ganzkörperübung, die einen Burpee mit einem seitlichen Sprung über eine Langhantel verbindet. Sie fordert die Ausdauer und trainiert Brust, Beine und Rumpf.",
+      "instructions": "Stell dich hinter eine Langhantel. Geh in die Hocke, setz die Hände auf den Boden und spring mit den Füßen nach hinten in die Plank-Position. Mach aus der Plank-Position schnell einen Liegestütz. Spring dann mit den Füßen wieder nach vorn, spring hoch über die Langhantel und lande weich auf beiden Füßen. Wiederhole den Ablauf sofort und achte während der ganzen Übung auf saubere Technik und Explosivkraft.",
+      "accessibility_modifications": null,
+      "source_hash": "93dd2f207fe4711c6f1cea0331556beaa0c8449cfa61feb167a638d9c1b5405d",
+      "second_pass": true
+    },
+    {
+      "key": "Circus Bell",
+      "name": "Umsetzen und Drücken mit der Zirkushantel",
+      "description": "Eine Überkopfübung im Strongman-Stil: Eine große Kurzhantel mit versetztem Gewicht wird zur Schulter umgesetzt und über Kopf gedrückt. Das baut einseitige Kraft und Stabilität in der Schulter auf.",
+      "instructions": "Stell dich schulterbreit hin. Halte die Kurzhantel mit beiden Händen und setz sie mit angespanntem Rumpf zur Schulter um. Drück die Kurzhantel über den Kopf, bis der Arm ganz gestreckt ist, und halte den Rumpf stabil. Senk die Kurzhantel zurück zur Schulter und kontrollier die Bewegung über den gesamten Bewegungsumfang.",
+      "accessibility_modifications": null,
+      "source_hash": "c5e4a7da2760a8183fb32aa4b4d67f2d7c496aaa497a9a862b0415e03e32ac5f",
+      "second_pass": true
+    },
+    {
+      "key": "Palms-Down Dumbbell Wrist Curl Over A Bench",
+      "name": "Handgelenkcurl im Obergriff auf der Bank mit Kurzhanteln",
+      "description": "Setz dich mit den Kurzhanteln auf eine Bank und leg die Unterarme auf der Bank ab. Die Handflächen zeigen nach unten, die Handgelenke hängen über die Kante. Lass die Unterarme flach auf der Bank liegen und heb die Kurzhanteln an, indem du die Handgelenke streckst. Senk sie dann langsam zurück in die Ausgangsposition. So trainierst du die Unterarme.",
+      "instructions": "Setz dich auf eine Bank und leg die Unterarme darauf ab, die Kurzhanteln in den Händen und die Handflächen nach unten. Lass die Handgelenke über die Kante der Bank hängen, die Unterarme liegen flach auf. Heb die Kurzhanteln an, indem du die Handgelenke streckst, und senk sie dann langsam zurück in die Ausgangsposition. Halte die Unterarme während der ganzen Bewegung ruhig und flach auf der Bank.",
+      "accessibility_modifications": null,
+      "source_hash": "2a020a1f42fe626363d9b6338ab4787ef2ed66c85e5c08b559d144cc4f390aab",
+      "second_pass": true
+    },
+    {
+      "key": "Palms-Up Dumbbell Wrist Curl Over A Bench",
+      "name": "Handgelenkcurl im Untergriff auf der Bank mit Kurzhantel",
+      "description": "Setz dich auf eine Bank und halte eine Kurzhantel in einer Hand. Der Unterarm liegt auf der Bank, die Handfläche zeigt nach oben und das Handgelenk hängt über die Kante. Lass den Unterarm flach auf der Bank liegen, heb die Kurzhantel langsam an, indem du das Handgelenk beugst, und spann oben den Unterarm an. Senk das Gewicht kontrolliert bis zur vollen Dehnung. Mach alle Wiederholungen und wechsle dann den Arm.",
+      "instructions": "Setz dich auf eine Bank, leg den Unterarm darauf ab und halte eine Kurzhantel in einer Hand, die Handfläche nach oben. Lass den Unterarm flach liegen und heb die Kurzhantel an, indem du das Handgelenk beugst. Senk das Gewicht kontrolliert bis zur vollen Dehnung. Wechsle den Arm, wenn du die gewünschte Anzahl an Wiederholungen geschafft hast.",
+      "accessibility_modifications": null,
+      "source_hash": "f2449f64b2a0b06da18c7fdede3dee42306384aeba1b12c41312fa17de8b6593",
+      "second_pass": true
+    },
+    {
+      "key": "Barbell Squat To A Bench",
+      "name": "Kniebeuge bis zur Bank mit Langhantel",
+      "description": "Eine Variante der Kniebeuge mit der Langhantel auf dem Rücken: Du gehst bis zu einer Bank oder Box hinunter, setzt dich kurz oder berührst sie leicht und drückst dich dann wieder hoch. Das trainiert Quadrizeps, Hüfte, Gesäß und den oberen Teil der Beinbeuger und hilft dir, Tiefe und Kontrolle konstant zu halten.",
+      "instructions": "Stell dich schulterbreit hin, die Zehen zeigen nach vorn oder leicht nach außen und die Langhantel liegt auf dem oberen Rücken. Geh in die Kniebeuge, bis du die Bank leicht berührst oder auf ihr sitzt. Halte dabei den Rücken gerade und die Knie in einer Linie mit den Zehen. Halte kurz inne und drück dich dann über die Fersen wieder in den Stand. Spann dabei das Gesäß an und schieb die Hüfte zurück in die Ausgangsposition. Halte während der ganzen Bewegung den Rumpf angespannt und behalte die Kontrolle.",
+      "accessibility_modifications": null,
+      "source_hash": "2d5ed60489f68e7bd054af9d91dd59c742dad09cfe8b563f1dd74f6f7bd80f6c",
+      "second_pass": true
+    },
+    {
+      "key": "Front Barbell Squat To A Bench",
+      "name": "Frontkniebeuge bis zur Bank mit Langhantel",
+      "description": "Stell dich etwa schulterbreit hin, die Langhantel liegt in der Front-Rack-Position auf den Schultern und hinter dir steht eine Bank. Spann den Rumpf an, halte die Brust oben und schieb die Hüfte nach hinten und unten, als wolltest du dich auf die Bank setzen. Die Knie bewegen sich dabei über den Zehen. Berühr die Bank leicht mit dem Gesäß, ohne ganz locker zu lassen. Drück dich dann über Mittelfuß und Fersen wieder in den Stand und halte den Oberkörper durchgehend aufrecht.",
+      "instructions": "Stell dich schulterbreit hin, die Langhantel in der Front-Rack-Position und eine Bank hinter dir. Spann den Rumpf an, halte die Brust oben und schieb die Hüfte nach hinten und unten, bis du die Bank leicht mit dem Gesäß berührst. Halte die Knie über den Zehen und den Oberkörper aufrecht. Drück dich über Mittelfuß und Fersen wieder in den Stand und bleib dabei durchgehend aufrecht.",
+      "accessibility_modifications": null,
+      "source_hash": "faeea8718b067baa19e59694d95486aee05c869b3e0152cdbe719d54c2018a05",
+      "second_pass": true
+    },
+    {
+      "key": "Dumbbell Squat to a Bench",
+      "name": "Kniebeuge bis zur Bank mit Kurzhanteln",
+      "description": "Stell dich vor eine Bank und halte die Kurzhanteln seitlich am Körper. Die Füße stehen etwa schulterbreit. Schieb die Hüfte nach hinten und beug die Knie, um den Körper kontrolliert abzusenken, bis du leicht auf der Bank sitzt oder sie antippst. Halte die Brust oben und den Rumpf angespannt. Drück dich über die Fersen zurück in die Ausgangsposition und streck Hüfte und Knie ganz, ohne sie hart durchzudrücken.",
+      "instructions": "Stell dich schulterbreit vor eine Bank, die Kurzhanteln seitlich am Körper. Senk den Körper kontrolliert ab, indem du die Hüfte nach hinten schiebst und die Knie beugst, bis du leicht auf der Bank sitzt oder sie antippst. Halte während der ganzen Bewegung die Brust oben und den Rumpf angespannt. Drück dich über die Fersen wieder hoch und streck Hüfte und Knie bis in die Ausgangsposition.",
+      "accessibility_modifications": null,
+      "source_hash": "7407ce95e917322a71fe7dc2c9dc3de6a115684f0079b2c586bbf1572a40c435",
+      "second_pass": true
+    },
+    {
+      "key": "Body Triceps Press Using Flat Bench",
+      "name": "Körpergewicht-Trizepsdrücken an der Flachbank",
+      "description": "Eine Trizepsübung mit dem eigenen Körpergewicht, bei der du mit dem Gesicht nach unten die Hände auf eine Flachbank stützt. Du beugst die Ellenbogen und senkst Kopf und Brust zur Bank, dann drückst du dich wieder hoch, bis die Arme gestreckt sind. Über Winkel und Körperposition lässt sich die Übung leichter oder schwerer machen. Sie trainiert alle drei Köpfe des Trizeps.",
+      "instructions": "Beginn in der Plank-Position, die Hände auf einer Flachbank und die Füße auf dem Boden. Beug die Ellenbogen und senk Kopf und Brust zur Bank, der Körper bleibt dabei gerade. Streck die Arme, drück dich zurück in die Ausgangsposition und spann dabei den Trizeps an. Kontrollier die ganze Bewegung, um den Trizeps wirksam zu trainieren.",
+      "accessibility_modifications": null,
+      "source_hash": "b78be68223d8a6781b7670ec4cc61bcf6552d6981ae0fd1f77f475c5a748ab22",
+      "second_pass": true
+    },
+    {
+      "key": "Hyperextensions With No Hyperextension Bench",
+      "name": "Rückenstrecken ohne Hyperextension-Bank",
+      "description": "Eine einsteigerfreundliche Übung für den unteren Rücken, für die du keine Hyperextension-Bank brauchst. Du beugst dich mit neutraler Wirbelsäule aus der Hüfte vor und richtest den Oberkörper dann wieder auf. Das kräftigt den unteren Rücken und die hintere Muskelkette nur mit dem eigenen Körpergewicht.",
+      "instructions": "Stell dich schulterbreit hin. Beug dich mit geradem Rücken und angespanntem Rumpf aus der Hüfte nach vorn. Senk den Oberkörper ab, bis du eine Dehnung im unteren Rücken spürst, und heb ihn dann zurück in die Ausgangsposition, indem du die Muskeln im unteren Rücken anspannst. Halte die Wirbelsäule während der ganzen Bewegung neutral und geh nicht ins Hohlkreuz.",
+      "accessibility_modifications": null,
+      "source_hash": "51b925b8d906ec6c1b9890cbfa4f4498c189d5e43f644a952f1619ec26d3f70d",
+      "second_pass": true
+    },
+    {
+      "key": "Palms-down Wrist Curl Over Bench",
+      "name": "Handgelenkcurl im Obergriff auf der Bank mit Langhantel",
+      "description": "Der Handgelenkcurl im Obergriff auf der Bank ist eine Isolationsübung für die Unterarme mit der Langhantel. Die Unterarme liegen auf einer Bank, die Handflächen zeigen nach unten, und du beugst und streckst die Handgelenke. Das verbessert Kraft und Kraftausdauer der Unterarme, meist mit höheren Wiederholungszahlen.",
+      "instructions": "Setz dich auf eine Bank und leg die Unterarme an der Kante ab, die Handflächen zeigen nach unten. Halte eine Langhantel im schulterbreiten Griff. Heb die Handgelenke langsam an und senk sie dann zurück in die Ausgangsposition. Mach die gewünschte Anzahl an Wiederholungen.",
+      "accessibility_modifications": null,
+      "source_hash": "8e1a884661c3227df7a4897bf8459499b07f82bab5faf90a2506438bda8e5d02",
+      "second_pass": true
+    },
+    {
+      "key": "Palms-Up Wrist Curl Over Bench",
+      "name": "Handgelenkcurl im Untergriff auf der Bank mit Langhantel",
+      "description": "Der Handgelenkcurl im Untergriff auf der Bank ist eine Isolationsübung für die Unterarme mit der Langhantel. Die Unterarme liegen auf einer Bank, die Handflächen zeigen nach oben, und du beugst und streckst die Handgelenke. Das verbessert die Kraft der Unterarme und die Griffausdauer, meist mit höheren Wiederholungszahlen.",
+      "instructions": "Setz dich auf eine Bank und leg die Unterarme an der Kante ab, die Handflächen zeigen nach oben. Halte eine Langhantel im Obergriff, die Hände hängen über die Kante der Bank. Beug die Handgelenke nach oben, um die Langhantel anzuheben, und senk sie dann zurück in die Ausgangsposition. Halte die Unterarme ruhig und konzentrier dich während der ganzen Übung auf die Bewegung der Handgelenke.",
+      "accessibility_modifications": null,
+      "source_hash": "b15c2700c81ac62d7d3a940e894761762f9f62eab8ffb8391c3674f5b7b59ab1",
+      "second_pass": true
+    }
+  ]
+}

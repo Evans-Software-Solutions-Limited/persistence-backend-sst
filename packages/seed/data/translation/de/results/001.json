@@ -1,0 +1,431 @@
+{
+  "batch": "001",
+  "notes": [
+    {
+      "en": "21s",
+      "note": "„21er-Hammercurls“; the method is „21er-Methode“ in the text."
+    },
+    {
+      "en": "Thigh Abductor",
+      "note": "\"Hüftabduktion stehend an der Maschine\", from the instructions (standing beside a machine). Tagged bodyweight, although the text needs a machine. \"Thigh Adductor Machine\" is the sister exercise."
+    },
+    {
+      "en": "Toe Driver",
+      "note": "Kept in English; no German name."
+    },
+    {
+      "en": "Killer Abs",
+      "note": "\"Killer-Bauchtraining\". Reuse for the other Holman Killer Abs exercises."
+    },
+    {
+      "en": "Foam Roll + muscle",
+      "note": "\"Faszienmassage der/des …\", as the glossary says. \"… SMR\" stays \"…-SMR\", which keeps \"Foam Roll Adductor\" and \"Adductor SMR\" apart."
+    },
+    {
+      "en": "Floor Angel",
+      "note": "\"Schneeengel am Boden\". \"Floor Angel\" is also used in German."
+    },
+    {
+      "en": "Band Pull Apart",
+      "note": "Kept in English (\"Band Pull-Apart\"); \"Band auseinanderziehen\" is the German alternative."
+    },
+    {
+      "en": "Rusin Band Pull-Apart",
+      "note": "English looks wrong: arms start \"extended to the sides\", which is where the pull ends. Translated as it is."
+    },
+    {
+      "en": "Lateral Ape",
+      "note": "\"Seitlicher Affengang\", but the English describes only side-to-side hops from a low squat, without hands on the floor. Translated as it is."
+    },
+    {
+      "en": "Butt Tap",
+      "note": "\"Gesäßtippen\". Reuse for \"Holman Butt Tap to Jump\"."
+    },
+    {
+      "en": "Sit-Back",
+      "note": "Kept in English: the hips move back toward the heels from a plank. A native speaker should confirm."
+    },
+    {
+      "en": "Single-arm cable triceps kick-back",
+      "note": "English doesn't mention leaning forward. Translated as it is."
+    },
+    {
+      "en": "Downward Facing Balance",
+      "note": "\"Balance im Stütz mit angehobenem Bein\", named from the instructions (hands under shoulders, toes on the floor, one leg lifted)."
+    },
+    {
+      "en": "Jerk / Snatch / Heaving Snatch Balance",
+      "note": "Kept in English, as lifters do. \"Overhead squat\" in the text is \"Überkopfkniebeuge\"."
+    },
+    {
+      "en": "Hug A Ball",
+      "note": "\"Päckchenhaltung in Rückenlage\", the usual German image for hugging your knees; there is no ball in the exercise."
+    },
+    {
+      "en": "Chest Push",
+      "note": "\"Bruststoß\"; leaves \"Brustpass\" for \"Medicine Ball Chest Pass\"."
+    }
+  ],
+  "rows": [
+    {
+      "key": "30 Arms Standing Dumbbell Hammer Curl 21s",
+      "name": "30 Arms 21er-Hammercurls stehend mit Kurzhanteln",
+      "description": "Stell dich aufrecht hin und halte in jeder Hand eine Kurzhantel seitlich am Körper, im neutralen Griff (Hammergriff). Lass die Ellenbogen nah am Oberkörper und arbeite nach der 21er-Methode: erst 7 Teilwiederholungen von ganz unten bis etwa zur Hälfte, dann 7 Teilwiederholungen von der Hälfte bis ganz oben und zum Schluss 7 vollständige Hammercurls von unten bis oben. Senk das Gewicht kontrolliert ab, hol keinen Schwung aus dem Oberkörper und halte den Rumpf durchgehend angespannt.",
+      "instructions": "Stell dich aufrecht hin und halte die Kurzhanteln im neutralen Griff seitlich am Körper. Mach 7 Teil-Curls von unten bis zur Hälfte, dann 7 von der Hälfte bis ganz nach oben. Mach danach 7 vollständige Hammercurls von unten bis oben und senk das Gewicht dabei kontrolliert ab. Halte den Rumpf während der ganzen Übung angespannt und hol keinen Schwung aus dem Oberkörper.",
+      "accessibility_modifications": null,
+      "source_hash": "7f82deea77f59c5350aa243ef3a6d6c0ed885204955a688c9e7087e43896fda9",
+      "second_pass": true
+    },
+    {
+      "key": "Hollow-body Abduction",
+      "name": "Abduktion im Hollow Hold",
+      "description": "Eine isometrische Rumpfübung im Hollow Hold, bei der die Beine zusätzlich abgespreizt werden. Das fordert den geraden Bauchmuskel und die umliegende Rumpfmuskulatur stärker. Meist wird sie im Bauchtraining auf Zeit gehalten oder mit kontrollierten Wiederholungen ausgeführt.",
+      "instructions": "Leg dich auf den Rücken, die Arme über den Kopf gestreckt und die Beine gerade. Spann den Rumpf an, heb Schultern und Beine vom Boden ab und halte diese Hollow-Position. Führ die Beine langsam gestreckt nach außen und halte sie dort für die gewünschte Zeit, oder wiederhole die Bewegung kontrolliert. Halte den Rumpf während der ganzen Übung stabil und atme kontrolliert.",
+      "accessibility_modifications": null,
+      "source_hash": "ce505e8518d86f8fcccd2110720d0a6a87035c6da9fc0c63963dba6c92b934bc",
+      "second_pass": true
+    },
+    {
+      "key": "Thigh Abductor",
+      "name": "Hüftabduktion stehend an der Maschine",
+      "description": "Eine Kraftübung für den Unterkörper, die gezielt die äußere Hüfte und das Gesäß trainiert. Sie wird meist mit mittleren bis hohen Wiederholungszahlen als Teil eines Beintrainings ausgeführt.",
+      "instructions": "Stell dich schulterbreit neben die Maschine. Leg die Außenseite des Oberschenkels an das Polster und halte dich an den Griffen fest. Drück das Polster von der Mitte weg nach außen, spann dabei die äußere Hüfte und das Gesäß an und geh dann kontrolliert in die Ausgangsposition zurück. Wiederhole die Bewegung für die gewünschte Anzahl an Wiederholungen.",
+      "accessibility_modifications": null,
+      "source_hash": "071910b0f0cd6f8bfe00c25a65efa88392f9cf5943bf895f96a1041cc239cf0d",
+      "second_pass": true
+    },
+    {
+      "key": "MetaBurn Toe Driver Abs",
+      "name": "MetaBurn Toe Driver für den Bauch",
+      "description": "Eine Rumpfübung in Rückenlage, bei der du die Zehen nach oben schiebst. Ein kontrollierter Crunch und das Anheben der Hüfte trainieren dabei die Bauchmuskeln.",
+      "instructions": "Leg dich auf den Rücken, die Arme über den Kopf gestreckt und die Beine gerade. Heb die Schultern vom Boden ab und spann den Rumpf an. Schieb die Zehen kräftig nach oben, sodass sich die Hüfte vom Boden hebt, und halte kurz. Senk die Hüfte wieder in die Ausgangsposition und kontrollier dabei die ganze Bewegung.",
+      "accessibility_modifications": null,
+      "source_hash": "d47233cf2c93028746f390af8ce45851e51ec41c48a49b357a8b47f1a547e068",
+      "second_pass": true
+    },
+    {
+      "key": "Holman Killer Abs",
+      "name": "Holman Killer-Bauchtraining",
+      "description": "Eine anspruchsvolle Rumpfroutine auf mittlerem Niveau für kräftige, definierte Bauchmuskeln. Mehrere Übungen mit dem eigenen Körpergewicht folgen mit möglichst wenig Pause aufeinander.",
+      "instructions": "Beginn in der Plank-Position, die Hände unter den Schultern und die Zehen auf dem Boden. Spann den Rumpf an und mach eine Reihe Mountain Climbers, halte danach einen Plank und mach dann einen Satz Fahrrad-Crunches. Geh in einen Satz Russian Twists über und halte dabei die Arme gestreckt und den Rumpf angespannt. Beende die Übung mit einem Satz Beinheben: Heb die Beine gestreckt nach oben in Richtung Decke und senk sie langsam wieder ab.",
+      "accessibility_modifications": null,
+      "source_hash": "3b4f56d4e21c2e88635010d6439be1b041d6c4e28434f3fd560f77755e181b38",
+      "second_pass": true
+    },
+    {
+      "key": "Holman Seated Killer Abs",
+      "name": "Holman Killer-Bauchtraining sitzend",
+      "description": "Eine Rumpfroutine im Sitzen ohne Geräte. Kontrolliertes Beinheben, Drehungen des Oberkörpers und isometrisches Halten fordern die Bauchmuskeln, während der Unterkörper möglichst wenig mitarbeitet.",
+      "instructions": "Setz dich mit gebeugten Knien und flach aufgestellten Füßen auf den Boden. Lehn dich leicht zurück und spann die Rumpfmuskeln an, um den Oberkörper zu stützen. Heb ein Bein 6–8 Zoll vom Boden ab, halte kurz und dreh dann den Oberkörper nach links und rechts, während das Bein oben bleibt. Senk das Bein wieder ab, wiederhole die Übung mit dem anderen Bein und beweg dich durchgehend kontrolliert.",
+      "accessibility_modifications": null,
+      "source_hash": "34fcb56383657162bffd7573f09bdca602e583408ed4f8f2fa074a1d29ede93a",
+      "second_pass": true
+    },
+    {
+      "key": "Cable Hip Adduction",
+      "name": "Hüftadduktion am Kabelzug",
+      "description": "Stell dich seitlich zum Kabelzug, das Fußgelenk des arbeitenden Beins ist am unteren Zug befestigt. Halte dich am Gerät oder an einer Stütze fest, um im Gleichgewicht zu bleiben. Zieh das arbeitende Bein vor dem Körper zur Mitte, spann dabei die Oberschenkelinnenseite an und geh dann langsam und kontrolliert in die Ausgangsposition zurück. Mach alle Wiederholungen, bevor du die Seite wechselst.",
+      "instructions": "Stell dich seitlich zum Kabelzug, das Fußgelenk des arbeitenden Beins ist am unteren Zug befestigt. Halte dich am Gerät oder an einer Stütze fest, um im Gleichgewicht zu bleiben. Zieh das arbeitende Bein vor dem Körper zur Mitte und spann dabei die Oberschenkelinnenseite an. Geh kontrolliert in die Ausgangsposition zurück und mach alle Wiederholungen, bevor du die Seite wechselst.",
+      "accessibility_modifications": null,
+      "source_hash": "c4e07bf3c9a2b903535140e968ce17f457c2eebb91a25ff74847eca93ba4d5cc",
+      "second_pass": true
+    },
+    {
+      "key": "Bent-knee Copenhagen Hip Adduction",
+      "name": "Copenhagen-Hüftadduktion mit gebeugtem Knie",
+      "description": "Die Copenhagen-Hüftadduktion mit gebeugtem Knie ist eine fortgeschrittene Variante des Seitstützes. Sie verbindet isometrische Rumpfstabilität mit einer dynamischen Adduktion der Hüfte. Das obere Bein liegt auf, das untere ist gebeugt, und du hebst und senkst das Becken bei stabilem Oberkörper. Das fordert vor allem die Adduktoren, dazu die schrägen Bauchmuskeln, die Schultern und die seitliche Hüfte. Meist kommt die Übung erst dran, wenn normale Seitstütze oder einfache Copenhagen Planks sicher sitzen.",
+      "instructions": "Beginn im Seitstütz, das obere Bein liegt auf und das untere ist gebeugt. Heb die Hüfte auf der Seite des unteren Beins vom Boden ab und halte den Oberkörper stabil. Senk das Becken wieder in die Ausgangsposition, spann dabei die Adduktoren an und halte den Rumpf stabil. Wiederhole die Bewegung und achte darauf, das Becken kontrolliert zu heben und zu senken.",
+      "accessibility_modifications": null,
+      "source_hash": "7000b12e4500bdddf46bc90cc82043e94ef0a4b0a6c70777ad246b128b2f0404",
+      "second_pass": true
+    },
+    {
+      "key": "Band Hip Adductions",
+      "name": "Hüftadduktion mit Band",
+      "description": "Befestige ein Widerstandsband auf Knöchelhöhe an einem stabilen Punkt und leg das andere Ende um das innere Fußgelenk. Stell dich hüftbreit seitlich zum Befestigungspunkt und halte dich bei Bedarf fest. Halte den Oberkörper aufrecht und den Rumpf angespannt, zieh das arbeitende Bein gegen den Widerstand des Bandes vor dem Körper zur Mitte und geh dann langsam und kontrolliert in die Ausgangsposition zurück. Mach alle Wiederholungen und wechsle dann die Seite.",
+      "instructions": "Stell dich hüftbreit seitlich zum Befestigungspunkt. Leg das Widerstandsband um das innere Fußgelenk und halte dich bei Bedarf fest. Zieh das arbeitende Bein gegen den Widerstand des Bandes vor dem Körper zur Mitte und geh dann langsam und kontrolliert in die Ausgangsposition zurück. Mach alle Wiederholungen auf einer Seite und wechsle dann zur anderen.",
+      "accessibility_modifications": null,
+      "source_hash": "baa8f259b143396f22579b9d3f42b793633002e7a85bf833286fd5daf68ad69f",
+      "second_pass": true
+    },
+    {
+      "key": "Foam Roll Adductor",
+      "name": "Faszienmassage der Adduktoren",
+      "description": "Leg dich auf den Bauch, ein Bein zur Seite gestreckt und eine Faszienrolle unter der Oberschenkelinnenseite (Adduktoren). Stütz den Oberkörper auf den Unterarmen ab. Roll dann die Oberschenkelinnenseite langsam von knapp über dem Knie in Richtung Leiste ab, halte an empfindlichen Stellen inne und atme gleichmäßig weiter. Wiederhole die Übung am anderen Bein.",
+      "instructions": "Leg dich auf den Bauch, ein Bein zur Seite gestreckt und eine Faszienrolle unter der Oberschenkelinnenseite. Stütz den Oberkörper auf den Unterarmen ab. Roll die Oberschenkelinnenseite langsam von oberhalb des Knies in Richtung Leiste ab und halte an empfindlichen Stellen inne. Wiederhole die Übung am anderen Bein.",
+      "accessibility_modifications": null,
+      "source_hash": "262573726aff89a64aa16aa9c577a6fff8028297e91863177911ef862076617c",
+      "second_pass": true
+    },
+    {
+      "key": "Floor Angel",
+      "name": "Schneeengel am Boden",
+      "description": "Eine Mobility- und Aktivierungsübung für die Schultern, die im Liegen auf dem Boden ausgeführt wird. Du lässt die Arme langsam über den Kopf gleiten, ohne den Kontakt zum Boden zu verlieren. Im Mittelpunkt stehen die stabilisierenden Muskeln der Schulter und die Haltemuskulatur im oberen Rücken.",
+      "instructions": "Leg dich auf den Boden, die Arme neben dem Körper. Führ die Arme langsam über den Kopf und lass sie dabei gestreckt und in Kontakt mit dem Boden. Zieh währenddessen bewusst die Schulterblätter zusammen und halte den oberen Rücken stabil. Führ die Arme wieder in die Ausgangsposition und wiederhole die Bewegung kontrolliert und bewusst.",
+      "accessibility_modifications": null,
+      "source_hash": "e0ec914130687098b18f19f057acdd1305670d8034b1f1a8272b1c08b22b18e7",
+      "second_pass": true
+    },
+    {
+      "key": "Band Pull Apart",
+      "name": "Band Pull-Apart",
+      "description": "Der Band Pull-Apart ist eine Übung für den oberen Rücken und die hintere Schulter. Das Widerstandsband sorgt für konstante Spannung und hilft, Trapezmuskel, hintere Schulter und oberen Rücken vor dem Oberkörpertraining zu aktivieren.",
+      "instructions": "Halte ein Widerstandsband mit beiden Händen schulterbreit. Zieh das Band mit gestreckten Armen auseinander, sodass es sich vor der Brust dehnt. Zieh dabei bewusst die Schulterblätter zusammen. Geh kontrolliert in die Ausgangsposition zurück, ohne am Band zu reißen.",
+      "accessibility_modifications": null,
+      "source_hash": "2b274eb4f594166ede38be175345fe569ad263b08c516400b0cdcff906a58cd5",
+      "second_pass": true
+    },
+    {
+      "key": "Rusin Band Pull-Apart",
+      "name": "Rusin Band Pull-Apart",
+      "description": "Eine Variante des Band Pull-Aparts, bei der du ein Widerstandsband mit sauberer Technik vor der Brust auseinanderziehst. Der Schwerpunkt liegt auf dem kontrollierten Zusammenziehen der Schulterblätter und auf stabilen Schultern.",
+      "instructions": "Halte ein Widerstandsband mit beiden Händen auf Schulterhöhe, die Arme zu den Seiten gestreckt. Zieh das Band mit gestreckten Armen auseinander und zieh dabei bewusst die Schulterblätter zusammen. Achte während der ganzen Bewegung auf saubere Technik und Kontrolle, ohne Schwung und ohne zu reißen. Geh langsam in die Ausgangsposition zurück und halte das Band dabei unter Spannung.",
+      "accessibility_modifications": null,
+      "source_hash": "c94bc4c372b180883e35ee3858f78a04c68d8dcb6304230d8a8396deeddebd59",
+      "second_pass": true
+    },
+    {
+      "key": "Squat Hold with Band Pull-Apart",
+      "name": "Gehaltene Kniebeuge mit Band Pull-Apart",
+      "description": "Du hältst eine Kniebeuge, die Oberschenkel parallel zum Boden oder tiefer, und machst gleichzeitig Band Pull-Aparts für den oberen Rücken. Die Kombination verlängert die Zeit unter Spannung für Quadrizeps, Gesäß und Beinbeuger und kräftigt zugleich oberen Rücken und Schultern.",
+      "instructions": "Geh in die Kniebeuge, bis die Oberschenkel parallel zum Boden oder tiefer sind, und halte die Position. Halte ein Widerstandsband mit beiden Händen auf Schulterhöhe, die Arme gestreckt. Zieh das Band auseinander und die Schulterblätter zusammen, während du in der Kniebeuge bleibst. Halte während der ganzen Übung den Rücken gerade und den Rumpf angespannt.",
+      "accessibility_modifications": null,
+      "source_hash": "583d54acc5f41dccb7ee8403261cf3315d0fc4cd0aaa690a16683b22632e54a5",
+      "second_pass": true
+    },
+    {
+      "key": "Lateral Ape",
+      "name": "Seitlicher Affengang",
+      "description": "Der seitliche Affengang ist eine dynamische Übung mit seitlichen Sprüngen aus der tiefen Hocke. Er trainiert Unterkörper und Rumpf und fordert zugleich Hüftbeweglichkeit, Koordination und Athletik. Er passt ins Aufwärmen, in Conditioning-Zirkel oder ins Agility-Training.",
+      "instructions": "Beginn in der tiefen Hocke, die Füße schulterbreit. Senk den Körper noch etwas ab und spring dann explosiv zu einer Seite. Halte dabei den Rücken gerade und den Rumpf angespannt. Lande weich auf den Fußballen und spring sofort zur anderen Seite, immer seitlich im Wechsel. Beweg dich während der ganzen Übung schnell und kontrolliert.",
+      "accessibility_modifications": null,
+      "source_hash": "66006b7252d502d513758fb7e3e67b7831a639dc6bc8a59cf599fa5385b22c20",
+      "second_pass": true
+    },
+    {
+      "key": "Isometric Neck Exercise - Front And Back",
+      "name": "Isometrische Nackenübung – vorn und hinten",
+      "description": "Eine statische Kräftigungsübung für den Nacken: Du drückst den Kopf sanft nach vorn in die Hände und dann nach hinten, ohne den Nacken zu bewegen. So baust du isometrische Kraft im Nacken und in den stabilisierenden Muskeln des oberen Rückens auf.",
+      "instructions": "Setz oder stell dich mit guter Haltung hin. Leg die Hände mit gespreizten Fingern an die Stirn und drück den Kopf sanft nach vorn in die Hände, ohne den Nacken zu bewegen. Halte ein paar Sekunden und löse dann den Druck. Leg die Hände an den Hinterkopf und drück den Kopf sanft nach hinten in die Hände. Halte wieder ein paar Sekunden und wiederhole den Ablauf, um isometrische Kraft aufzubauen.",
+      "accessibility_modifications": null,
+      "source_hash": "e5875434976ee10f418a4d006cdc39a8188397da30d01c44b2dcdb5ef94f0a3c",
+      "second_pass": true
+    },
+    {
+      "key": "Holman 180 Jump Hop Forward Hop Back",
+      "name": "Holman 180-Grad-Sprung mit Sprung vor und zurück",
+      "description": "Mach aus dem athletischen Stand einen kleinen Sprung nach vorn und spring sofort wieder zurück zum Ausgangspunkt. Spring dann explosiv hoch, dreh dich dabei um 180 Grad und lande weich und im Gleichgewicht. Wiederhole die Sprünge nach vorn und zurück in der neuen Blickrichtung. Mach weiter im Wechsel zwischen 180-Grad-Sprüngen und kontrollierten Sprüngen nach vorn und zurück. Halte den Rumpf angespannt und die Knie über den Zehen.",
+      "instructions": "Beginn im athletischen Stand, die Füße schulterbreit. Mach einen kleinen Sprung nach vorn und spring sofort wieder zurück zum Ausgangspunkt. Spring explosiv hoch, dreh dich dabei um 180 Grad und lande weich auf den Fußballen, mit gebeugten Knien und angespanntem Rumpf. Wiederhole die Sprünge nach vorn und zurück in der neuen Blickrichtung und halte während der ganzen Bewegung Gleichgewicht und Kontrolle.",
+      "accessibility_modifications": null,
+      "source_hash": "9067a3b104e6b0a1f2510935d57a6851fa705418358edc2a252e8cd6c8133c3d",
+      "second_pass": true
+    },
+    {
+      "key": "Holman Jump-Out Push-Up with Hand Hop Back",
+      "name": "Holman Liegestütz mit Grätschsprung und Handsprung zurück",
+      "description": "Spring aus dem hohen Plank explosiv mit den Füßen weit nach außen, während du dich in den Liegestütz absenkst. Drück dich dann wieder hoch und spring mit den Händen ein kleines Stück nach hinten, bevor du in die Ausgangsposition zurückkehrst. Diese dynamische Variante fordert Brust und Rumpf stärker und schult Koordination und Explosivkraft.",
+      "instructions": "Beginn im hohen Plank, die Hände schulterbreit aufgesetzt. Spring explosiv mit den Füßen weit nach außen, während du dich in den Liegestütz absenkst, und halte dabei den Rumpf angespannt. Drück dich zurück in die Ausgangsposition und spring dann mit den Händen ein kleines Stück nach hinten. Geh wieder in die Ausgangsposition und wiederhole die Bewegung kontrolliert und kraftvoll.",
+      "accessibility_modifications": null,
+      "source_hash": "49c40282ae237f809c7012e91416f8189638790ad3d1d47a7ec6d3dcd51fd1b2",
+      "second_pass": true
+    },
+    {
+      "key": "Holman Butt Tap to Jump-Forward-Jump-Back",
+      "name": "Holman Gesäßtippen zum Sprung vor und zurück",
+      "description": "Beug dich aus dem Stand in der Hüfte vor und tipp mit den Händen ans Gesäß, während du in eine halbe Kniebeuge gehst. Spring dann explosiv nach vorn, lande weich und spring sofort zurück zum Ausgangspunkt. Halte durchgehend den Rumpf angespannt und lande kontrolliert. So trainierst du Gesäß und Beine und verbesserst Explosivkraft und Koordination.",
+      "instructions": "Stell dich schulterbreit hin. Beug dich aus der Hüfte vor, geh in eine halbe Kniebeuge und tipp dabei mit den Händen ans Gesäß. Spring explosiv nach vorn und lande weich auf den Fußballen. Spring sofort zurück zum Ausgangspunkt, halte durchgehend den Rumpf angespannt und lande kontrolliert.",
+      "accessibility_modifications": null,
+      "source_hash": "0ead12e38b02a2e16886bd6aad86d5ef95b13cad8a3d5ad3ed7af94511511a30",
+      "second_pass": true
+    },
+    {
+      "key": "Holman Squat Tap to Jump-Forward-Jump-Back",
+      "name": "Holman Kniebeuge mit Bodentippen zum Sprung vor und zurück",
+      "description": "Geh aus dem Stand in die Kniebeuge und tipp mit den Händen auf den Boden. Spring dann explosiv nach vorn, lande weich wieder in der Kniebeuge und spring sofort rückwärts zum Ausgangspunkt. Halte die Wirbelsäule neutral und die Brust oben, fang den Aufprall mit Beinen und Hüfte ab und bleib leichtfüßig.",
+      "instructions": "Stell dich schulterbreit hin. Geh in die Kniebeuge und tipp mit den Händen auf den Boden, die Wirbelsäule neutral und die Brust oben. Spring explosiv nach vorn und lande weich in der Kniebeuge. Spring dann sofort rückwärts zum Ausgangspunkt und fang den Aufprall mit Beinen und Hüfte ab. Beweg dich schnell und kontrolliert und bleib während der ganzen Übung leichtfüßig.",
+      "accessibility_modifications": null,
+      "source_hash": "e3b9eafe7f5d6066b0901e2e15ceb09b110f48fd0f564d24e093d2964aaaf4b7",
+      "second_pass": true
+    },
+    {
+      "key": "Single-Arm Band Kick-Back",
+      "name": "Trizeps-Kickback einarmig mit Band",
+      "description": "Der einarmige Kickback mit Band ist eine Isolationsübung für den Trizeps. Du stehst vorgebeugt oder in Schrittstellung, der Oberarm bleibt nah am Oberkörper, und der Unterarm bewegt sich nach hinten, bis der Ellenbogen ganz gestreckt ist. Meist wird die Übung zum Auspowern mit mittleren bis hohen Wiederholungszahlen im Oberkörper- oder Armtraining genutzt.",
+      "instructions": "Stell dich in Schrittstellung hin und halte mit einer Hand ein Widerstandsband. Halte den Oberarm nah am Oberkörper und den Unterarm im Winkel von 90 Grad gebeugt. Führ den Unterarm nach hinten, bis der Ellenbogen gestreckt ist, und geh dann langsam in die Ausgangsposition zurück. Wiederhole die Übung auf der anderen Seite.",
+      "accessibility_modifications": null,
+      "source_hash": "c100c45c3b52af69b95c53273c29896cbddd71df33babb7800f8ae5c9921e34c",
+      "second_pass": true
+    },
+    {
+      "key": "30 Arms BFR Dumbbell Kick-Back",
+      "name": "30 Arms BFR-Kickback mit Kurzhanteln",
+      "description": "Beug dich mit flachem Rücken nach vorn und halte die Kurzhanteln, die Oberarme nah am Oberkörper und die Ellenbogen um 90 Grad gebeugt. Lass die Oberarme ruhig, streck die Ellenbogen, bis die Arme gerade sind, und spann oben den Trizeps an. Geh dann langsam in die Ausgangsposition zurück. Bei dieser Variante trägst du an den Oberarmen BFR-Bänder, die den Blutfluss einschränken (Blood Flow Restriction). So setzt du auch mit leichteren Gewichten einen stärkeren Trainingsreiz.",
+      "instructions": "Leg BFR-Bänder um die Oberarme. Halte die Kurzhanteln mit um 90 Grad gebeugten Armen, die Oberarme nah am Oberkörper. Beug dich mit flachem Rücken nach vorn, streck die Ellenbogen, bis die Arme gerade sind, und spann oben den Trizeps an. Geh langsam in die Ausgangsposition zurück und behalte während der ganzen Bewegung die Kontrolle.",
+      "accessibility_modifications": null,
+      "source_hash": "2e95ce505fd929100043b14b4ca556142ad538c923f4ea28c8bb97907c764b8b",
+      "second_pass": true
+    },
+    {
+      "key": "HM Kick-Back",
+      "name": "HM Kickback",
+      "description": "Streck im Vierfüßlerstand ein Bein gerade nach hinten und leicht nach oben, indem du das Gesäß anspannst, und führ es dann kontrolliert zurück. Wechsle die Seiten ab, um das Gesäß zu trainieren. Der Rumpf bleibt dabei angespannt und der untere Rücken stabil.",
+      "instructions": "Beginn im Vierfüßlerstand, der Rumpf ist angespannt und der untere Rücken stabil. Heb ein Bein gerade nach hinten und leicht nach oben, indem du das Gesäß anspannst. Senk das Bein kontrolliert wieder ab und wechsle dann zur anderen Seite. Beweg dich langsam und bewusst, um das Gesäß wirksam zu trainieren.",
+      "accessibility_modifications": null,
+      "source_hash": "f04c46c1de8b5ea73f5abec2c7b0f28a3081b2cc23f5c414c6d8f339d4332815",
+      "second_pass": true
+    },
+    {
+      "key": "Double-Arm Triceps Kick-Back",
+      "name": "Trizeps-Kickback beidarmig",
+      "description": "Der beidarmige Trizeps-Kickback ist eine Isolationsübung für den Trizeps. Du beugst dich aus der Hüfte vor und führst beide Arme nach hinten, bis die Ellenbogen gestreckt sind. Meist wird er mit mittleren bis hohen Wiederholungszahlen im Oberkörper- oder Armtraining ausgeführt, um Masse und Kraft im Trizeps aufzubauen.",
+      "instructions": "Halte in jeder Hand eine Kurzhantel, die Handflächen zeigen nach hinten. Beug die Knie leicht und beug dich aus der Hüfte nach vorn. Führ beide Arme nach hinten, bis die Ellenbogen gestreckt sind, und heb dabei die Kurzhanteln an. Senk die Kurzhanteln zurück in die Ausgangsposition und kontrollier die Bewegung, um den Trizeps gezielt zu trainieren.",
+      "accessibility_modifications": null,
+      "source_hash": "7bc11fb1d5831995573cfc612594b7edbe260aa0f8e20735785ec7cf3db3f392",
+      "second_pass": true
+    },
+    {
+      "key": "Single-arm triceps kick-back",
+      "name": "Trizeps-Kickback einarmig",
+      "description": "Der einarmige Trizeps-Kickback ist eine Isolationsübung für den Trizeps. Du beugst dich aus der Hüfte vor und streckst den arbeitenden Arm gerade nach hinten, bis der Trizeps voll angespannt ist. Meist wird er mit mittleren bis hohen Wiederholungszahlen, zum Beispiel 8–12 pro Arm, im Oberkörper- oder Armtraining ausgeführt.",
+      "instructions": "Halte eine Kurzhantel in einer Hand, der Arm ist gebeugt und die Handfläche zeigt nach hinten. Beug dich aus der Hüfte leicht nach vorn und halte den Oberarm ruhig. Streck den arbeitenden Arm gerade nach hinten, bis der Trizeps voll angespannt ist, und lass den Ellenbogen dabei nah am Körper. Senk die Kurzhantel zurück in die Ausgangsposition und kontrollier die ganze Bewegung.",
+      "accessibility_modifications": null,
+      "source_hash": "8d8e59c20199911717ed5a7809678d71fc9132c52f3882c2013fd6d56b0f263d",
+      "second_pass": true
+    },
+    {
+      "key": "Single-arm cable triceps kick-back",
+      "name": "Trizeps-Kickback einarmig am Kabelzug",
+      "description": "Der einarmige Trizeps-Kickback am Kabelzug ist eine Isolationsübung für den Trizeps. Meist wird er zum Auspowern mit mittleren bis hohen Wiederholungszahlen im Oberkörper- oder Armtraining genutzt.",
+      "instructions": "Stell dich mit dem Gesicht zum Kabelzug und halte mit einer Hand einen Kabelgriff. Halte den Oberarm ruhig und nah am Körper. Streck den Arm gerade nach hinten und spann am Ende der Bewegung den Trizeps an. Geh in die Ausgangsposition zurück und führ das Kabel dabei kontrolliert, ohne ruckartige Bewegungen.",
+      "accessibility_modifications": null,
+      "source_hash": "8d1e1aaa55e0831a3ff3f9256412e3f4d11cd8b7eed8ef4443ec4545eedea317",
+      "second_pass": true
+    },
+    {
+      "key": "Dumbbell Row to Triceps Kick-Back",
+      "name": "Kurzhantelrudern zum Trizeps-Kickback",
+      "description": "Eine Mehrgelenksübung mit Kurzhanteln, die vorgebeugtes Rudern mit einem Trizeps-Kickback verbindet. Aus der Hüfte vorgebeugt ziehst du die Kurzhanteln zum Oberkörper und trainierst so Latissimus und oberen Rücken. Dann streckst du die Ellenbogen zum Kickback für den Trizeps. Rumpf, Gesäß und Beinbeuger stabilisieren den Körper dabei isometrisch.",
+      "instructions": "Halte die Kurzhanteln so, dass die Handflächen zum Körper zeigen. Beug dich aus der Hüfte vor und beug die Knie leicht, der Rücken bleibt gerade. Zieh die Kurzhanteln zum Oberkörper und spann dabei Latissimus und oberen Rücken an. Streck dann die Ellenbogen zum Kickback, um den Trizeps zu trainieren. Senk die Kurzhanteln zurück in die Ausgangsposition und kontrollier die ganze Bewegung.",
+      "accessibility_modifications": null,
+      "source_hash": "d65fe614076ad5daf54db6624cb80352caedfd921255f52b3abb96471ea055e2",
+      "second_pass": true
+    },
+    {
+      "key": "Straight-Arm Plank with Kick-Back",
+      "name": "Hoher Plank mit Kickback",
+      "description": "Der hohe Plank mit Kickback verbindet Rumpf- und Oberkörpertraining. Er trainiert Bauchmuskeln und Trizeps und fordert zugleich Stabilität und Ausdauer. Aus dem hohen Plank streckst du ein Bein mit einem kontrollierten Kick nach hinten, Oberkörper und gestreckte Arme bleiben dabei stabil.",
+      "instructions": "Beginn im hohen Plank, die Hände unter den Schultern und die Zehen auf dem Boden. Spann den Rumpf an und halte den Oberkörper stabil und die Arme gestreckt. Heb ein Bein vom Boden ab und streck es mit einem kontrollierten Kick nach hinten, die Hüfte bleibt dabei ruhig. Senk das Bein zurück in die Ausgangsposition und wiederhole die Übung mit dem anderen Bein.",
+      "accessibility_modifications": null,
+      "source_hash": "7025aca66046693ae66602de02de37b4f69a73619782e713c7a59cb7db198919",
+      "second_pass": true
+    },
+    {
+      "key": "Holman Straight Plank with Alternating Diagonal Sit-Back",
+      "name": "Holman Hoher Plank mit diagonalem Sit-Back im Wechsel",
+      "description": "Beginn im hohen Plank mit gestreckten Armen, die Hände unter den Schultern und die Füße hüftbreit. Der Körper bildet vom Kopf bis zu den Fersen eine gerade Linie. Spann die Bauchmuskeln an und halte die Hüfte waagerecht. Schieb die Hüfte diagonal nach hinten zur rechten Ferse und beug dabei leicht die Knie, während Rumpf und Schultern unter Spannung bleiben. Geh dann zurück in den Plank. Schieb die Hüfte nun diagonal zur linken Ferse und geh wieder in den Plank. Wechsle weiter die Seiten und beweg dich kontrolliert, ohne dass der untere Rücken durchhängt oder sich die Hüfte zu stark dreht.",
+      "instructions": "Beginn im hohen Plank mit gestreckten Armen, die Hände unter den Schultern und die Füße hüftbreit. Spann die Bauchmuskeln an und halte die Hüfte waagerecht. Schieb die Hüfte diagonal nach hinten zu einer Seite und beug dabei leicht die Knie. Geh dann zurück in den Plank und wiederhole die Bewegung zur anderen Seite. Wechsle die Seiten kontrolliert ab und halte Rumpf und Schultern unter Spannung.",
+      "accessibility_modifications": null,
+      "source_hash": "9882399a8f993c2ec2a2725d51dfa334c15dbfcdf7ab9cfdd571cb8a481361e6",
+      "second_pass": true
+    },
+    {
+      "key": "Holman Push-Up to Sit Back",
+      "name": "Holman Liegestütz zum Sit-Back",
+      "description": "Beginn im hohen Plank, die Hände unter den Schultern und der Körper in einer geraden Linie. Senk die Brust in Richtung Boden in den Liegestütz und halte die Ellenbogen etwa im Winkel von 45 Grad. Drück dich wieder ganz nach oben. Schieb dann sofort die Hüfte nach hinten zu den Fersen, beug dabei die Knie und streck die Arme nach vorn in die Sit-Back-Position, die Hände bleiben auf dem Boden. Halte kurz inne, geh zurück in den hohen Plank und mach die gewünschte Anzahl an Wiederholungen.",
+      "instructions": "Beginn im hohen Plank, die Hände unter den Schultern und der Körper in einer geraden Linie. Senk die Brust in Richtung Boden in den Liegestütz und halte die Ellenbogen im Winkel von 45 Grad. Drück dich wieder hoch und schieb dann die Hüfte nach hinten zu den Fersen. Beug dabei die Knie und streck die Arme nach vorn in die Sit-Back-Position. Geh zurück in den hohen Plank und wiederhole die Übung.",
+      "accessibility_modifications": null,
+      "source_hash": "4753ab69266dbc4a66892222869250ef41d797c57a5eae753e4d186dd38e2899",
+      "second_pass": true
+    },
+    {
+      "key": "HM Alternating Step-Back",
+      "name": "HM Rückschritt im Wechsel",
+      "description": "Mach aus dem Stand mit einem Fuß einen Schritt nach hinten in die Schrittstellung und tipp hinter dir leicht mit den Zehen auf. Der Großteil deines Gewichts bleibt auf dem vorderen Bein. Geh dann zurück zum Start und wechsle das Bein. Halte das vordere Knie leicht gebeugt und schieb die Hüfte nach hinten, um Beinbeuger und Gesäß zu betonen. Der Oberkörper bleibt aufrecht und der Rumpf angespannt.",
+      "instructions": "Stell dich mit geschlossenen Füßen hin, spann den Rumpf an und halte den Oberkörper aufrecht. Mach mit einem Fuß einen Schritt nach hinten in die Schrittstellung und tipp hinter dir leicht mit den Zehen auf. Der Großteil deines Gewichts bleibt auf dem vorderen Bein. Halte das vordere Knie leicht gebeugt, schieb die Hüfte nach hinten und spann Beinbeuger und Gesäß an. Geh nach jeder Wiederholung in die Ausgangsposition zurück und wechsle das Bein.",
+      "accessibility_modifications": null,
+      "source_hash": "0e77433a4285954156bf4d228c760887fe15f0c09858ebc7918963cfe56d0544",
+      "second_pass": true
+    },
+    {
+      "key": "Foam Roll Upper Back",
+      "name": "Faszienmassage des oberen Rückens",
+      "description": "Leg dich mit dem oberen Rücken auf eine quer liegende Faszienrolle, die Knie gebeugt und die Füße flach auf dem Boden. Kreuz die Arme vor der Brust oder stütz den Kopf leicht mit den Händen. Heb die Hüfte etwas an und roll langsam von der Mitte des Rückens bis knapp unter die Schultern. Halte an verspannten oder empfindlichen Stellen inne. Der Rumpf bleibt dabei angespannt und der Nacken neutral.",
+      "instructions": "Leg dich mit dem oberen Rücken auf eine Faszienrolle, die Knie gebeugt und die Füße flach aufgestellt. Kreuz die Arme vor der Brust oder stütz den Kopf leicht mit den Händen. Heb die Hüfte etwas an, roll von der Mitte des Rückens bis knapp unter die Schultern und halte an verspannten Stellen inne. Halte während der ganzen Bewegung den Rumpf angespannt und den Nacken neutral.",
+      "accessibility_modifications": null,
+      "source_hash": "e161311eeea3b654ee57efd904455e63fd6c2ba0d693fd5cbfbd09ddba41ec56",
+      "second_pass": true
+    },
+    {
+      "key": "Downward Facing Balance",
+      "name": "Balance im Stütz mit angehobenem Bein",
+      "description": "Mit dem Gesicht nach unten streckst du ein Bein nach hinten und spannst Gesäß und Rumpf an. So hältst du die Position auf Zeit stabil und im Gleichgewicht.",
+      "instructions": "Beginn mit dem Gesicht nach unten, die Hände unter den Schultern und die Zehen auf dem Boden. Spann den Rumpf an, heb ein Bein vom Boden ab und streck es nach hinten. Halte Gesäß und Rumpf angespannt, um stabil und im Gleichgewicht zu bleiben. Halte die Position für die gewünschte Zeit und senk das Bein dann langsam wieder ab.",
+      "accessibility_modifications": null,
+      "source_hash": "1d93b78db401f2ddcad5183b164edf59ecb057ee795e0488d511348e6b806fc8",
+      "second_pass": true
+    },
+    {
+      "key": "Jerk Balance",
+      "name": "Jerk Balance",
+      "description": "Du startest in Schrittstellung mit der Langhantel in der Front-Rack-Position, gehst leicht in die Knie und drückst die Stange explosiv über Kopf. Gleichzeitig machst du mit dem vorderen Fuß einen Schritt nach vorn in eine tiefere Schrittstellung. Im Mittelpunkt stehen Gleichgewicht, Timing und die Fangposition für den Jerk.",
+      "instructions": "Stell dich in Schrittstellung hin, die Langhantel in der Front-Rack-Position. Geh leicht in die Knie, drück die Stange explosiv über Kopf und mach sofort mit dem vorderen Fuß einen Schritt nach vorn in eine tiefere Schrittstellung. Halte den Rumpf angespannt und achte auf dein Gleichgewicht, wenn du die Stange über Kopf fängst. Kontrollier die Bewegung, damit du stabil bleibst und deine Technik sauber ist.",
+      "accessibility_modifications": null,
+      "source_hash": "37ab72baa1712a0aad4c9603c53b5807f0b8365b1a7b58e53e97062098904408",
+      "second_pass": true
+    },
+    {
+      "key": "Snatch Balance",
+      "name": "Snatch Balance",
+      "description": "Du stehst mit der Langhantel auf dem oberen Rücken, gehst schnell in die Knie und drückst dich kräftig aus den Beinen ab. Gleichzeitig lässt du dich in eine tiefe Überkopfkniebeuge fallen und fängst die Stange mit durchgestreckten Armen über Kopf. Dann stehst du auf und beendest die Wiederholung.",
+      "instructions": "Stell dich schulterbreit hin, die Langhantel liegt auf dem oberen Rücken. Geh schnell in die Knie, drück dich kräftig aus den Beinen ab und lass dich in eine tiefe Überkopfkniebeuge fallen. Fang die Stange mit vollständig durchgestreckten Armen über Kopf. Steh auf, um die Wiederholung zu beenden, und spann dabei Beine und Gesäß an.",
+      "accessibility_modifications": null,
+      "source_hash": "9439c68f16d9bfd35382d1a4e5c7cb9ef3ce2ad4ed529e76440bc0dcc10c8cf8",
+      "second_pass": true
+    },
+    {
+      "key": "Heaving Snatch Balance",
+      "name": "Heaving Snatch Balance",
+      "description": "Geh aus dem Stand mit der Langhantel auf dem oberen Rücken leicht in die Knie und drück dich nach oben ab. Lass dich dann schnell und entschlossen in eine halbe Überkopfkniebeuge fallen, während du die Stange über Kopf drückst. Fang sie mit durchgestreckten Armen und richte dich dann ganz auf.",
+      "instructions": "Stell dich hin, die Langhantel liegt auf dem oberen Rücken. Geh leicht in die Knie und drück dich nach oben ab, um Schwung zu erzeugen. Lass dich schnell und entschlossen in eine halbe Überkopfkniebeuge fallen, drück dabei die Stange über Kopf und fang sie mit durchgestreckten Armen. Richte dich ganz auf und behalte während der ganzen Bewegung die Kontrolle.",
+      "accessibility_modifications": null,
+      "source_hash": "c735b422e4bc18479f19a17b3fb012c83307ab8a7c6985c2558db04a316c5ea0",
+      "second_pass": true
+    },
+    {
+      "key": "Hug A Ball",
+      "name": "Päckchenhaltung in Rückenlage",
+      "description": "Leg dich auf den Rücken, zieh die Knie zur Brust und schling die Arme um die Schienbeine, als würdest du einen Ball umarmen. Zieh die Knie sanft näher zum Oberkörper, während Kopf und Schultern entspannt auf dem Boden liegen, und spür die Dehnung im unteren Rücken. Halte die Position für die gewünschte Zeit und atme dabei langsam und gleichmäßig.",
+      "instructions": "Leg dich auf den Rücken und zieh die Knie zur Brust. Schling die Arme fest um die Schienbeine. Zieh die Knie sanft näher zum Oberkörper und lass Kopf und Schultern entspannt auf dem Boden liegen. Halte die Position, atme langsam und spür die Dehnung im unteren Rücken.",
+      "accessibility_modifications": null,
+      "source_hash": "24902254cda4da7acf5baa85b615400ebfaefff47df0d3ead11bf74145b4ca71",
+      "second_pass": true
+    },
+    {
+      "key": "Cable Reverse Crunch on BOSU Ball",
+      "name": "Reverse Crunch am Kabelzug auf dem BOSU-Ball",
+      "description": "Bei diesem Reverse Crunch liegst du rücklings auf einem BOSU-Ball zwischen zwei Kabelzügen. Er trainiert gezielt den unteren Bereich der Bauchmuskeln. Durch die instabile Unterlage muss der Rumpf stärker arbeiten, und die Körperwahrnehmung wird mehr gefordert als beim Reverse Crunch auf dem Boden.",
+      "instructions": "Leg dich auf einen BOSU-Ball, die Kabel sind auf beiden Seiten auf Schulterhöhe. Halte die Kabel mit den Händen, heb die Hüfte vom Ball ab und roll sie nach oben in Richtung Brust ein. Spann dabei bewusst die unteren Bauchmuskeln an. Senk die Hüfte langsam zurück in die Ausgangsposition und behalte während der ganzen Bewegung die Kontrolle.",
+      "accessibility_modifications": null,
+      "source_hash": "26f4f53e696c07c3b22eab75321b6bf751ae8bdec51692085e4af68881fb93b4",
+      "second_pass": true
+    },
+    {
+      "key": "Push-Ups With Feet On An Exercise Ball",
+      "name": "Liegestütz mit den Füßen auf dem Gymnastikball",
+      "description": "Geh in die Liegestützposition, die Hände auf dem Boden und die Schienbeine oder Füße erhöht auf einem Gymnastikball. Halte den Körper vom Kopf bis zu den Fersen in einer geraden Linie, spann den Rumpf an und senk die Brust in Richtung Boden, indem du die Ellenbogen beugst. Drück dich zurück in die Ausgangsposition, halte dabei den Ball unter Kontrolle und lass die Hüfte nicht durchhängen.",
+      "instructions": "Beginn in der Liegestützposition, die Hände auf dem Boden und die Schienbeine oder Füße auf einem Gymnastikball. Halte den Körper vom Kopf bis zu den Fersen gerade und spann den Rumpf an. Beug die Ellenbogen und senk die Brust in Richtung Boden. Drück dich dann zurück in die Ausgangsposition und halte dabei den Ball unter Kontrolle. Bleib während der ganzen Übung vom Kopf bis zu den Fersen in einer geraden Linie.",
+      "accessibility_modifications": null,
+      "source_hash": "a77691db6851a6fa1ffe4e84012064060295a66baee2f46e1f11d37cdd44a50e",
+      "second_pass": true
+    },
+    {
+      "key": "Chest Push (Medicine Ball)",
+      "name": "Bruststoß mit Medizinball",
+      "description": "Stell dich hin und halte einen Medizinball mit gebeugten Ellenbogen auf Brusthöhe. Stoß den Ball explosiv gerade nach vorn von der Brust weg, bis die Arme ganz gestreckt sind. Fang oder hol den Ball und wiederhole die Übung. Hol die Kraft vor allem aus der Brust und halte den Rumpf angespannt.",
+      "instructions": "Stell dich schulterbreit hin und halte einen Medizinball mit gebeugten Ellenbogen auf Brusthöhe. Stoß den Ball gerade nach vorn, bis die Arme ganz gestreckt sind, und hol die Kraft dafür aus der Brust. Halte während der ganzen Bewegung den Rumpf angespannt. Fang oder hol den Ball und wiederhole die Übung.",
+      "accessibility_modifications": null,
+      "source_hash": "2df3461bd7d9e2adc255b2d9d133229a58205227e96c3fb49138fc9555337336",
+      "second_pass": true
+    }
+  ]
+}

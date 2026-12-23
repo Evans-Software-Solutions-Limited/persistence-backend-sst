@@ -1,0 +1,419 @@
+{
+  "batch": "003",
+  "notes": [
+    {
+      "en": "side bend",
+      "note": "\"Seitbeugen\". For \"Weighted Ball Side Bend\" the name uses \"Gewichtsball\", because the English name says weighted ball; the text says Medizinball."
+    },
+    {
+      "en": "bicycle (abs)",
+      "note": "\"Fahrrad-Crunch\". \"Ab Bicycle\" adds \"für die Bauchmuskeln\"."
+    },
+    {
+      "en": "Recumbent Bike / Stationary Bike",
+      "note": "\"Liegeergometer\" and \"Fahrradergometer\". \"Fan bike\" is \"Airbike\"."
+    },
+    {
+      "en": "from blocks",
+      "note": "\"von Blöcken\", with Clean, Power Clean, Snatch and Power Snatch kept in English."
+    },
+    {
+      "en": "Snatch from Blocks",
+      "note": "English looks wrong: a snatch grip only slightly wider than shoulder-width. Translated as it is."
+    },
+    {
+      "en": "Dive-Bomber",
+      "note": "Kept in English, with \"-Liegestütz\" from the description so that the name says what it is. \"Pike\" is \"Pike-Position\"."
+    },
+    {
+      "en": "back squat / squat to box",
+      "note": "\"bis zur Box\", kept apart from Box Squat (\"Box-Kniebeuge\"). \"Barbell Squat To A Box\" and \"Barbell Back Squat to Box\" seem to be the same exercise; the back squat adds \"auf dem Rücken\"."
+    },
+    {
+      "en": "Barbell Back Squat to Box",
+      "note": "English looks wrong: \"Stand behind a box\", although you sit back onto it. Translated as it is."
+    },
+    {
+      "en": "bridge",
+      "note": "\"Glute Bridge\" only where the English says glute bridge; a plain \"bridge\" is \"Brücke\". \"Side Bridge\" is \"Seitliche Brücke\", apart from \"Seitstütz\" (Side Plank)."
+    },
+    {
+      "en": "Single-Leg / Unilateral Glute Bridge",
+      "note": "\"einbeinig\" / \"einseitig\". They seem to be the same exercise."
+    },
+    {
+      "en": "Side Bridge",
+      "note": "English looks wrong: \"hands under your shoulders\" in the plural, as in Side Plank. Translated as it is."
+    },
+    {
+      "en": "Holman Right Side Diagonal Burpee",
+      "note": "The instructions also have you repeat on the left. Translated as it is."
+    },
+    {
+      "en": "Gorilla Burpee",
+      "note": "Description and instructions differ: the lunges come before the burpee in one and out of the plank in the other. Each translated as it is."
+    }
+  ],
+  "rows": [
+    {
+      "key": "Weighted Ball Side Bend",
+      "name": "Seitbeugen mit Gewichtsball",
+      "description": "Stell dich aufrecht hin und halte einen Medizinball seitlich am Körper oder vor der Brust. Spann den Rumpf an und beug den Oberkörper langsam zur Seite, sodass sich der Ball in Richtung Boden senkt. Die Hüfte bleibt stabil und die Brust zeigt nach vorn. Halte unten kurz inne und richte dich dann mit der Kraft der schrägen Bauchmuskeln wieder in die Ausgangsposition auf. Wiederhole das auf beiden Seiten, immer kontrolliert und ohne Drehung oder Ruck.",
+      "instructions": "Stell dich aufrecht hin und halte einen Medizinball seitlich am Körper. Beug den Oberkörper zur Seite, sodass sich der Ball in Richtung Boden senkt. Die Hüfte bleibt stabil und die Brust zeigt nach vorn. Halte kurz inne und richte dich dann mit der Kraft der schrägen Bauchmuskeln wieder in die Ausgangsposition auf. Wiederhole das kontrolliert auf beiden Seiten.",
+      "accessibility_modifications": null,
+      "source_hash": "975387f49e5df13446fcc0ba81cc3371d4c519973bdd36a1c6c981009c3613bc",
+      "second_pass": true
+    },
+    {
+      "key": "Barbell Side Bend",
+      "name": "Seitbeugen mit Langhantel",
+      "description": "Stell dich aufrecht hin, die Langhantel liegt auf dem oberen Rücken und den Schultern. Spann den Rumpf an, die Hüfte zeigt nach vorn. Beug den Oberkörper langsam zur Seite und senk die Langhantel auf dieser Seite ab. Der Oberkörper bleibt dabei in einer Ebene. Halte bei einer angenehmen Dehnung kurz inne und richte dich dann mit der Kraft der schrägen Bauchmuskeln wieder in die Ausgangsposition auf. Wiederhole das auf der anderen Seite, ohne dich zu verdrehen oder zu weit zu beugen.",
+      "instructions": "Stell dich aufrecht hin, die Langhantel liegt auf dem oberen Rücken und den Schultern. Beug den Oberkörper zur Seite und senk die Langhantel auf dieser Seite ab, der Oberkörper bleibt dabei gerade. Halte kurz inne und richte dich dann mit der Kraft der schrägen Bauchmuskeln wieder in die Ausgangsposition auf. Wiederhole das auf der anderen Seite. Der Rumpf bleibt angespannt und die Hüfte zeigt nach vorn.",
+      "accessibility_modifications": null,
+      "source_hash": "48ef972f666881779569d1fff699f187059c121348c6a0d31c3f7c7fc8eb865a",
+      "second_pass": true
+    },
+    {
+      "key": "Single-Arm High-Cable Side Bend",
+      "name": "Seitbeugen einarmig am hohen Kabelzug",
+      "description": "Das einarmige Seitbeugen am hohen Kabelzug ist eine mittelschwere Kraftübung, die gezielt die schrägen Bauchmuskeln trainiert. Du ziehst den Griff des hohen Kabelzugs nach unten zur Körperseite. Im Mittelpunkt stehen die Seitneigung der Wirbelsäule und eine kontrollierte Rumpfspannung.",
+      "instructions": "Stell dich schulterbreit mit dem Gesicht zum Kabelzug. Fass den hoch eingestellten Griff mit einer Hand, der Arm bleibt gestreckt. Zieh den Griff nach unten zur Körperseite, neig dabei den Oberkörper zur Seite und spann den Rumpf an. Kehr kontrolliert in die Ausgangsposition zurück, ohne zu reißen oder zu schwingen.",
+      "accessibility_modifications": null,
+      "source_hash": "4b5eb05ac1019a40bf2e203ce1541a0a50735c816c1096db544312b9ddee6679",
+      "second_pass": true
+    },
+    {
+      "key": "Dumbbell Side Bend",
+      "name": "Seitbeugen mit Kurzhantel",
+      "description": "Das Seitbeugen mit Kurzhantel ist eine Übung für die schrägen Bauchmuskeln. Du stehst mit einer Kurzhantel in einer Hand, beugst den Oberkörper seitlich zum Gewicht hin und richtest dich wieder auf. Meist wird die Übung mit mittleren bis hohen Wiederholungszahlen gemacht, entweder erst eine Seite und dann die andere oder im Wechsel.",
+      "instructions": "Stell dich schulterbreit hin und halte eine Kurzhantel in einer Hand. Beug den Oberkörper seitlich zum Gewicht hin, die Arme bleiben gestreckt und der Rumpf angespannt. Geh so weit nach unten, bis du eine Dehnung in den schrägen Bauchmuskeln spürst, und richte dich dann wieder auf. Nimm die Kurzhantel in die andere Hand und wiederhole die Übung auf der anderen Seite.",
+      "accessibility_modifications": null,
+      "source_hash": "174d637e322dabfc9e6bacadd29cb6bd11f4c68eda766054325df448d3b32a05",
+      "second_pass": true
+    },
+    {
+      "key": "Bosu Ball Cable Crunch With Side Bends",
+      "name": "Kabel-Crunch mit Seitbeugen auf dem BOSU-Ball",
+      "description": "Setz dich mit dem Rücken zum Kabelzug auf einen BOSU-Ball und halte den Kabelgriff auf Brusthöhe. Stell die Füße fest auf und spann den Rumpf an. Lehn dich über dem BOSU-Ball leicht zurück, um die Bauchmuskeln zu strecken. Mach dann einen Crunch nach vorn und beug den Oberkörper gleichzeitig zu einer Seite, um die schrägen Bauchmuskeln zu treffen. Kehr kontrolliert in die Ausgangsposition zurück und wechsle bei jeder Wiederholung die Seite. Der Rumpf bleibt während der ganzen Bewegung unter Spannung.",
+      "instructions": "Setz dich mit dem Rücken zum Kabelzug auf einen BOSU-Ball und halte den Kabelgriff auf Brusthöhe. Lehn dich leicht zurück und streck dabei die Bauchmuskeln. Mach dann einen Crunch nach vorn und beug den Oberkörper dabei zu einer Seite. Kehr kontrolliert in die Ausgangsposition zurück und wechsle bei jeder Wiederholung die Seite. Halte den Rumpf während der ganzen Bewegung unter Spannung.",
+      "accessibility_modifications": null,
+      "source_hash": "5c74ab4ab35e83a0340ce68df18c0c97bb59a2247c23111111db5ee9d402c741",
+      "second_pass": true
+    },
+    {
+      "key": "Ab Bicycle",
+      "name": "Fahrrad-Crunch für die Bauchmuskeln",
+      "description": "Der Fahrrad-Crunch ist eine Rumpfübung mit dem eigenen Körpergewicht. In Rückenlage führst du wie beim Radfahren abwechselnd einen Ellenbogen und das gegenüberliegende Knie zusammen. Er trainiert vor allem den geraden Bauchmuskel und die schrägen Bauchmuskeln und wird meist auf Zeit oder Wiederholungen im Bauchteil des Trainings gemacht.",
+      "instructions": "Leg dich auf den Rücken, die Hände hinter dem Kopf, die Beine angehoben und im Winkel von 90 Grad gebeugt. Führ wie beim Radfahren abwechselnd einen Ellenbogen und das gegenüberliegende Knie zusammen und halte dabei den Rumpf angespannt. Beweg dich langsam und kontrolliert und belaste den Nacken nicht. Atme aus, wenn du Ellenbogen und Knie zusammenführst, und atme ein, wenn du in die Ausgangsposition zurückkehrst.",
+      "accessibility_modifications": null,
+      "source_hash": "5922b3c8dcf07bfc9a42411fbf2925442d0056a4d2ed6fe36bf555eb95d97686",
+      "second_pass": true
+    },
+    {
+      "key": "Holman Bicycle",
+      "name": "Holman Fahrrad-Crunch",
+      "description": "Leg dich auf den Rücken, die Hände stützen leicht den Kopf, die Beine sind angehoben und die Knie im Winkel von 90 Grad gebeugt. Spann die Bauchmuskeln an, heb die Schulterblätter vom Boden ab und beweg die Beine wie beim Radfahren: Ein Knie kommt zur Brust, das andere Bein streckst du aus. Dreh dabei den Oberkörper und führ den gegenüberliegenden Ellenbogen zu dem Knie, das zur Brust kommt. Wechsle dann die Seite, kontrolliert und ohne Pause. Der untere Rücken bleibt in den Boden gedrückt.",
+      "instructions": "Leg dich auf den Rücken, die Hände stützen den Kopf, die Beine sind angehoben und die Knie im Winkel von 90 Grad gebeugt. Spann die Bauchmuskeln an und heb die Schulterblätter vom Boden ab. Beweg die Beine wie beim Radfahren: Zieh ein Knie zur Brust, streck das andere Bein aus und dreh den Oberkörper, sodass der gegenüberliegende Ellenbogen zum Knie kommt. Drück den unteren Rücken in den Boden und wechsle die Seiten kontrolliert und ohne Pause.",
+      "accessibility_modifications": null,
+      "source_hash": "34fa3b4cde94d6f5b6024f8b098d7018f0f90f72d2972f4d46a8114da87d66f8",
+      "second_pass": true
+    },
+    {
+      "key": "Holman Straight-Legged Bicycle",
+      "name": "Holman Fahrrad-Crunch mit gestreckten Beinen",
+      "description": "Leg dich auf den Rücken, die gestreckten Beine sind ein paar Zoll vom Boden abgehoben, die Hände stützen leicht den Kopf. Spann den Rumpf an. Heb dann ein gestrecktes Bein in Richtung Decke und dreh dabei den Oberkörper, sodass der gegenüberliegende Ellenbogen zu diesem Bein kommt. Wechsle die Seiten kontrolliert, wie beim Radfahren. Der untere Rücken bleibt in den Boden gedrückt und die Beine bleiben so gestreckt wie möglich.",
+      "instructions": "Leg dich auf den Rücken, die gestreckten Beine sind ein paar Zoll vom Boden abgehoben, die Hände stützen den Kopf. Spann den Rumpf an, heb ein gestrecktes Bein in Richtung Decke und dreh den Oberkörper, sodass der gegenüberliegende Ellenbogen dem Bein entgegenkommt. Wechsle die Beine kontrolliert. Der untere Rücken bleibt in den Boden gedrückt und die Beine bleiben gestreckt. Beweg dich langsam und gleichmäßig wie beim Radfahren, ohne Ruck.",
+      "accessibility_modifications": null,
+      "source_hash": "5eae9188ffc624268d3bf6bd3b56ae3b68b2da9647937e040edf96936e26f9fd",
+      "second_pass": true
+    },
+    {
+      "key": "Bicycling",
+      "name": "Radfahren",
+      "description": "Gleichmäßiges Radfahren in mittlerem Tempo, entweder draußen oder auf dem Fahrradergometer. Es bringt den Puls nach oben, verbessert die Ausdauer und fordert vor allem den Quadrizeps.",
+      "instructions": "Setz dich auf das Rad, die Füße sind in den Pedalen fixiert und die Hände am Lenker. Tritt in mittlerem Tempo und finde einen gleichmäßigen Rhythmus. Lass die Knie leicht gebeugt und tritt mit der Kraft des Quadrizeps in die Pedale. Halte das Tempo für die gewünschte Dauer gleichmäßig, um den Puls zu erhöhen und deine Ausdauer zu verbessern.",
+      "accessibility_modifications": null,
+      "source_hash": "af9a1c631f1a391053701159ae48d9ab90db6965bd2f2b68f8e3c32f8fe7c74b",
+      "second_pass": true
+    },
+    {
+      "key": "Recumbent Bike",
+      "name": "Liegeergometer",
+      "description": "Radfahren im Sitzen auf dem Liegeergometer. Die Übung fordert vor allem den Quadrizeps und ist ein gelenkschonendes Ausdauertraining, bei dem der Rücken gestützt ist.",
+      "instructions": "Setz dich bequem auf das Liegeergometer, der Rücken liegt an der Lehne an. Stell die Füße auf die Pedale und halte die Griffe locker fest. Tritt in gleichmäßigem Tempo, indem du erst den einen und dann den anderen Fuß nach unten drückst, wie beim Radfahren. Beginn mit niedrigem Widerstand und erhöh ihn, wenn du mit der Übung vertrauter wirst.",
+      "accessibility_modifications": null,
+      "source_hash": "e5fb26b433d310f6109fa811e115ffe0c782fef7e36d471db3956fded7416a7a",
+      "second_pass": true
+    },
+    {
+      "key": "Stationary Bike",
+      "name": "Fahrradergometer",
+      "description": "Das Fahrradergometer ist ein Cardiogerät, das vor allem den Unterkörper trainiert und effektiv Kalorien verbrennt. Es eignet sich für hochintensive Intervalle oder für gleichmäßiges Cardio mit niedriger Intensität. Es gibt es als aufrechtes Ergometer, als Liegeergometer und als Airbike. Bei allen Varianten trittst du durchgehend in die Pedale und verbesserst so deine Ausdauer und die Kraftausdauer der Beine.",
+      "instructions": "Setz dich auf das Ergometer und fixier die Füße in den Pedalen. Halte dich am Lenker fest, um stabil und im Gleichgewicht zu bleiben. Tritt zuerst in einem angenehmen Tempo und erhöh oder verringere den Widerstand nach Bedarf. Tritt ohne Pause weiter, um die Beine zu fordern und den Puls zu erhöhen.",
+      "accessibility_modifications": null,
+      "source_hash": "d48b6b876bb521a9551169c207adbf80cff6ca175ca1e8d4bacc411670ec4ed6",
+      "second_pass": true
+    },
+    {
+      "key": "Clean from Blocks",
+      "name": "Clean von Blöcken",
+      "description": "Eine Variante aus dem olympischen Gewichtheben mit der Langhantel. Die Stange liegt zu Beginn erhöht auf Blöcken. Das verkürzt den Zugweg und betont den explosiven Einsatz von Beinen und Hüfte, mit dem du die Stange in die Front-Rack-Position an den Schultern bringst.",
+      "instructions": "Stell dich vor die Blöcke, die Langhantel liegt auf Kniehöhe. Fass die Stange etwas weiter als schulterbreit, der Rücken ist gerade und der Rumpf angespannt. Drück dich explosiv aus Beinen und Hüfte ab, um die Stange nach oben zu bringen, und nimm sie in der Front-Rack-Position auf den Schultern an. Halte die Ellenbogen hoch und nah am Körper, um die Stange zu kontrollieren und im Gleichgewicht zu bleiben.",
+      "accessibility_modifications": null,
+      "source_hash": "05321e4d2c4aedcd61a8ccc59590e3f73c4d164e53ae3e88915f9345d3a15e70",
+      "second_pass": true
+    },
+    {
+      "key": "Power Clean from Blocks",
+      "name": "Power Clean von Blöcken",
+      "description": "Eine Mehrgelenksübung aus dem olympischen Gewichtheben: Du ziehst die Langhantel in einer explosiven Bewegung von erhöhten Blöcken an die Schultern. Betont werden die kraftvolle Hüftstreckung und der Beineinsatz, während der Bewegungsumfang kleiner ist als vom Boden.",
+      "instructions": "Stell dich schulterbreit vor die Blöcke. Fass die Langhantel etwas weiter als schulterbreit, der Rücken ist gerade und der Rumpf angespannt. Zieh die Langhantel explosiv nach oben, streck dabei Hüfte und Beine und fang sie auf Schulterhöhe mit hohen Ellenbogen ab. Senk die Langhantel wieder auf die Blöcke und bleib während der ganzen Bewegung kontrolliert.",
+      "accessibility_modifications": null,
+      "source_hash": "1e2687016fed659a01fc9570080b07c03f445c06268623e4d50ad23cf6ce04ee",
+      "second_pass": true
+    },
+    {
+      "key": "Snatch from Blocks",
+      "name": "Snatch von Blöcken",
+      "description": "Die Blöcke stehen zwischen halber Schienbeinhöhe und Kniehöhe. Stell dich so auf, dass die Langhantel nah an den Schienbeinen ist, die Brust ist aufgerichtet und der Rücken gerade. Fass die Stange etwas weiter als schulterbreit im Hakengriff. Drück dich aus den Beinen ab, um Hüfte und Knie explosiv zu strecken, und halte die Stange nah am Körper. Wenn die Stange auf Hüfthöhe ist, streck die Hüfte kraftvoll und zieh die Schultern hoch. Zieh dich dann unter die Stange in die Überkopfkniebeuge und fang sie mit gestreckten Armen über Kopf ab. Steh kontrolliert ganz auf, senk die Stange wieder auf die Blöcke und wiederhole die Bewegung.",
+      "instructions": "Stell dich so auf, dass die Langhantel nah an den Schienbeinen ist, und fass sie etwas weiter als schulterbreit. Drück dich aus den Beinen ab, um Hüfte und Knie explosiv zu strecken, und halte die Stange nah am Körper. Wenn die Stange auf Hüfthöhe ist, streck die Hüfte und zieh die Schultern hoch. Zieh dich dann unter die Stange in die Überkopfkniebeuge. Steh kontrolliert ganz auf und senk die Stange wieder auf die Blöcke.",
+      "accessibility_modifications": null,
+      "source_hash": "dc69b0074ce07fde18c4136ed4d8d6639f3f44d8a77cc60b8eeca922b13d97aa",
+      "second_pass": true
+    },
+    {
+      "key": "Power Snatch from Blocks",
+      "name": "Power Snatch von Blöcken",
+      "description": "Die Blöcke stehen knapp über oder unter Kniehöhe. Zieh die Stange explosiv nach oben, indem du dich aus den Beinen abdrückst und Hüfte, Knie und Sprunggelenke streckst. Wenn die Stange steigt, zieh die Schultern hoch und zieh dich unter die Stange. Fang sie mit gestreckten Armen über Kopf in einer halben Kniebeuge ab und steh dann ganz auf. Diese Variante verkürzt den Zugweg und betont Schnelligkeit und Kraft aus der mittleren Position.",
+      "instructions": "Stell dich hinter die Langhantel, die auf Kniehöhe auf Blöcken liegt. Drück dich aus den Beinen ab und zieh die Stange explosiv nach oben, streck dabei Hüfte, Knie und Sprunggelenke. Wenn die Stange steigt, zieh die Schultern hoch, zieh dich unter die Stange und fang sie mit gestreckten Armen in einer halben Kniebeuge ab. Steh ganz auf und bring die Stange in eine sichere Position über Kopf.",
+      "accessibility_modifications": null,
+      "source_hash": "ccedcac5fc0776912cf57ccfb86a41f7d654bc44881dc58b5ff2f6dc11fceb73",
+      "second_pass": true
+    },
+    {
+      "key": "Balance Board",
+      "name": "Balancieren auf dem Balance Board",
+      "description": "Stell dich etwa hüftbreit auf ein Balance Board, die Knie leicht gebeugt. Bleib aufrecht und halte das Brett so waagerecht wie möglich. Konzentrier dich darauf, Waden und Rumpf anzuspannen, um kleine Gewichtsverlagerungen zu kontrollieren und das Brett zu stabilisieren, ohne dass die Kanten den Boden berühren.",
+      "instructions": "Stell dich hüftbreit auf das Balance Board. Lass die Knie leicht gebeugt und bleib aufrecht. Spann Waden und Rumpf an, um kleine Gewichtsverlagerungen zu kontrollieren und das Brett zu stabilisieren. Halte das Brett waagerecht, sodass die Kanten den Boden nicht berühren.",
+      "accessibility_modifications": null,
+      "source_hash": "2d8c92651ae64898a42adaaa87682de5c200e5c697ed911381298d4f021f0af3",
+      "second_pass": true
+    },
+    {
+      "key": "Knee Across The Body",
+      "name": "Knie über den Körper ziehen",
+      "description": "Leg dich mit gestreckten Beinen auf den Rücken. Zieh ein Knie zur Brust und führ es dann sanft über den Körper zur anderen Seite, die Schultern bleiben auf dem Boden. Halte die Dehnung, du spürst sie im Gesäß und im unteren Rücken. Kehr dann in die Ausgangsposition zurück und wechsle die Seite.",
+      "instructions": "Leg dich mit gestreckten Beinen auf den Rücken. Zieh ein Knie zur Brust und führ es dann sanft über den Körper zur anderen Seite. Lass die Schultern auf dem Boden und halte die Dehnung, die du im Gesäß und im unteren Rücken spürst. Kehr in die Ausgangsposition zurück und wechsle die Seite.",
+      "accessibility_modifications": null,
+      "source_hash": "27af9886589af430b63841cb7f438fe8fe3af7e031ec6d7cbc8f5bcc58999300",
+      "second_pass": true
+    },
+    {
+      "key": "Front Squat (Bodybuilder)",
+      "name": "Frontkniebeuge (Bodybuilder)",
+      "description": "Die Frontkniebeuge mit Langhantel ist eine Mehrgelenksübung für den Unterkörper, bei der die Stange vorn auf den Schultern (vordere Schultermuskeln) liegt. Diese Position verlagert den Schwerpunkt auf Quadrizeps und Gesäß. Gleichzeitig müssen oberer Rücken und Rumpf kräftig arbeiten, damit der Oberkörper aufrecht bleibt. Du kannst sie als Haupt-Kniebeuge einsetzen oder als Zusatzübung, um Kraft und Muskeln für Kniebeugen und Kreuzheben aufzubauen.",
+      "instructions": "Stell dich schulterbreit hin. Halte eine Langhantel vorn auf den Schultern, sie liegt auf den vorderen Schultermuskeln. Geh in die Kniebeuge, der Rücken bleibt gerade und der Rumpf angespannt, und drück dich dann über die Fersen wieder in den Stand. Halte den Oberkörper aufrecht und kontrollier die Bewegung über den ganzen Bewegungsumfang.",
+      "accessibility_modifications": null,
+      "source_hash": "620a63b3362a0e719776686ca719599781571d982aa10264d7456fef6f7851bd",
+      "second_pass": true
+    },
+    {
+      "key": "HM Dive-Bomber",
+      "name": "HM Dive-Bomber-Liegestütz",
+      "description": "Eine Liegestütz-Variante mit dem eigenen Körpergewicht: Du beginnst in der Pike-Position, tauchst mit der Brust tief in Richtung Boden und endest in einer gestreckten Position ähnlich der Kobra. Dann geht es auf demselben Weg zurück zum Start. Die Übung trainiert Schultern, Brust, Trizeps und unteren Rücken und fordert die Rumpfstabilität.",
+      "instructions": "Beginn in der Pike-Position, die Hände schulterbreit aufgestellt und die Beine gestreckt. Senk die Brust in Richtung Boden und tauch in einem Bogen nach unten durch, die Ellenbogen bleiben nah am Körper. Streck dich in eine Position ähnlich der Kobra und spann Brust und Schultern an. Geh dann auf demselben Weg zurück in die Pike-Position. Halte den Rumpf während der ganzen Bewegung angespannt.",
+      "accessibility_modifications": null,
+      "source_hash": "a2f860071a4f5d90e0cb8ae62e29f52c3c0a30c2dd7e4a629590b27dbc2c35f3",
+      "second_pass": true
+    },
+    {
+      "key": "Alternate Leg Diagonal Bound",
+      "name": "Diagonalsprung mit Beinwechsel",
+      "description": "Spring aus einer sportlichen Grundstellung diagonal nach vorn auf ein Bein und lande weich mit leicht gebeugtem Knie. Drück dich sofort mit diesem Bein ab und spring diagonal nach vorn zur anderen Seite. Wechsle die Beine so in einem rhythmischen, kontrollierten Ablauf. Achte bei jedem Sprung auf eine weiche Landung, auf dein Gleichgewicht und auf einen explosiven Abdruck vom Boden.",
+      "instructions": "Beginn schulterbreit in einer sportlichen Grundstellung. Spring diagonal nach vorn auf ein Bein und lande weich mit leicht gebeugtem Knie. Drück dich sofort mit diesem Bein ab und spring zur anderen Seite. Wechsle die Beine in einem rhythmischen Ablauf. Achte auf weiche Landungen und explosive Absprünge, um Gleichgewicht und Kontrolle zu behalten.",
+      "accessibility_modifications": null,
+      "source_hash": "54735b9ffea39f417617f131c28db4d38bcf982469d2fb0d6f407650bd9ecb26",
+      "second_pass": true
+    },
+    {
+      "key": "Barbell Squat To A Box",
+      "name": "Kniebeuge bis zur Box mit Langhantel",
+      "description": "Stell dich vor eine Box oder Bank, die Langhantel liegt auf dem oberen Rücken. Die Füße stehen etwa schulterbreit. Schieb die Hüfte nach hinten, beug die Knie und geh kontrolliert nach unten, bis du die Box leicht berührst. Die Brust bleibt aufgerichtet und der Rumpf angespannt. Halte kurz inne und drück dich dann über die Fersen wieder hoch in die Ausgangsposition.",
+      "instructions": "Stell dich vor eine Box, die Langhantel liegt auf dem oberen Rücken. Die Füße stehen etwa schulterbreit, das Gewicht ist gleichmäßig verteilt. Schieb die Hüfte nach hinten, beug die Knie und geh kontrolliert nach unten, bis du die Box leicht berührst. Die Brust bleibt aufgerichtet und der Rumpf angespannt. Drück dich über die Fersen wieder in die Ausgangsposition.",
+      "accessibility_modifications": null,
+      "source_hash": "fced526e59bda6a6756e5879131cda5c656edf2ebfc4209d9cbd00524e801299",
+      "second_pass": true
+    },
+    {
+      "key": "Barbell Back Squat to Box",
+      "name": "Kniebeuge bis zur Box mit Langhantel auf dem Rücken",
+      "description": "Die Kniebeuge bis zur Box mit Langhantel auf dem Rücken ist eine Kraftübung für den Unterkörper. Du gehst kontrolliert nach unten bis zu einer Box in der gewählten Höhe, setzt dich leicht ab oder berührst sie nur und drückst dich wieder in den Stand. Mit der Box lässt sich die Tiefe der Kniebeuge anpassen. Außerdem verringert sie den Dehnungsreflex am tiefsten Punkt und betont so Kontrolle und Kraft in Quadrizeps, Gesäß und Beinbeugern. Mit schweren Gewichten trainierst du Maximal- und Schnellkraft, mit mittleren Gewichten und mehr Wiederholungen baust du Muskeln auf.",
+      "instructions": "Stell dich schulterbreit hinter eine Box. Fass die Langhantel etwas weiter als schulterbreit und leg sie auf dem oberen Rücken ab. Geh nach unten in die Kniebeuge, bis dein Gesäß die Box berührt, und drück dich dann über die Fersen wieder in den Stand. Halte während der ganzen Bewegung den Rücken gerade und den Rumpf angespannt.",
+      "accessibility_modifications": null,
+      "source_hash": "c058b4bacf377daa0ee644bcfe2678f8cb22936d33666c90d6ce876796bbf1ed",
+      "second_pass": true
+    },
+    {
+      "key": "Shadow Boxing",
+      "name": "Schattenboxen",
+      "description": "Schattenboxen ist eine schnelle Boxübung ohne Körperkontakt. Du schlägst in die Luft und bewegst dabei die Füße auf der Stelle oder auf kleinem Raum. Meist wird es in Runden auf Zeit gemacht, um den Puls zu erhöhen, die Koordination zu verbessern und die Ausdauer von Schultern und Oberkörper aufzubauen.",
+      "instructions": "Stell dich schulterbreit hin und nimm die Hände in die Deckung. Schlag schnelle Jabs, Haken und Uppercuts, dreh dabei die Hüfte und beweg die Füße auf der Stelle oder auf kleinem Raum. Halte die Hände oben und die Ellenbogen nah am Körper und schlag rhythmisch und kontrolliert. Bleib die ganze Runde in Bewegung und mach zwischen den Runden eine kurze Pause.",
+      "accessibility_modifications": null,
+      "source_hash": "39aaf2425b643ac2ae295c0460097823b00270a65f47c6e25e01ffb79f953dac",
+      "second_pass": true
+    },
+    {
+      "key": "Dumbbell Shadow Boxing",
+      "name": "Schattenboxen mit Kurzhanteln",
+      "description": "Schattenboxen mit Kurzhanteln ist eine mittelschwere Conditioning-Übung, bei der du Boxschläge mit leichten Kurzhanteln in den Händen ausführst. Die durchgehenden, kontrollierten Schlagkombinationen verbessern die Ausdauer der Schultern und fordern das Herz-Kreislauf-System.",
+      "instructions": "Stell dich schulterbreit hin und halte in jeder Hand eine leichte Kurzhantel. Schlag kontrollierte Boxschläge wie Jabs und Haken in einer durchgehenden Bewegung. Lass die Arme locker und konzentrier dich auf schnelle, präzise Schläge. Dreh den Oberkörper mit, um mehr Kraft in den Schlag zu bringen. Atme natürlich und halte für die gewünschte Dauer ein gleichmäßiges Tempo.",
+      "accessibility_modifications": null,
+      "source_hash": "8ae5beee2c87478602e61860820d1bfd303a721b1d237b42ed7947c1eee66632",
+      "second_pass": true
+    },
+    {
+      "key": "Glute Bridge",
+      "name": "Glute Bridge",
+      "description": "Die Glute Bridge ist eine Übung für den Unterkörper, die vor allem das Gesäß trainiert und auch Beinbeuger und unteren Rücken fordert. Du kannst sie nur mit dem eigenen Körpergewicht machen oder mit zusätzlichem Widerstand wie Langhantel, Kurzhanteln oder Widerstandsbändern. Sie aktiviert wirksam das Gesäß, passt zum Aufwärmen oder in den Hauptteil des Krafttrainings und lässt sich auf Zeit oder auf Wiederholungen ausführen.",
+      "instructions": "Leg dich mit gebeugten Knien auf den Rücken, die Füße stehen flach auf dem Boden. Heb die Hüfte langsam in Richtung Decke und spann am höchsten Punkt das Gesäß an. Senk die Hüfte wieder in die Ausgangsposition und bleib während der ganzen Bewegung kontrolliert. Mach die gewünschte Anzahl an Wiederholungen und achte dabei auf saubere Technik und Spannung im Gesäß.",
+      "accessibility_modifications": null,
+      "source_hash": "136e51eb24fcd3db42554f3a263973f64f703d2b4dfa87f2b64c6a01c0dfbb09",
+      "second_pass": true
+    },
+    {
+      "key": "Barbell Glute Bridge",
+      "name": "Glute Bridge mit Langhantel",
+      "description": "Die Glute Bridge mit Langhantel ist eine Kraftübung für den Unterkörper, die vor allem Gesäß und Beinbeuger trainiert. Du liegst dabei auf dem Boden, die Langhantel liegt quer über der Hüfte. Die Übung eignet sich als Hauptübung, als Aktivierung beim Aufwärmen oder als Finisher mit vielen Wiederholungen am Ende des Unterkörpertrainings.",
+      "instructions": "Leg dich mit gebeugten Knien auf den Boden, die Füße stehen flach. Leg eine Langhantel quer über die Hüfte, knapp über dem Schambein. Heb die Hüfte in Richtung Decke, spann dabei das Gesäß an und drück dich über die Fersen ab. Senk die Hüfte wieder in die Ausgangsposition und bleib während der ganzen Bewegung kontrolliert.",
+      "accessibility_modifications": null,
+      "source_hash": "e6df752567d775bda88ef12337d076183b68cb99a73f9dbce013fd0dbcd376dd",
+      "second_pass": true
+    },
+    {
+      "key": "Single-Leg Glute Bridge",
+      "name": "Glute Bridge einbeinig",
+      "description": "Die einbeinige Glute Bridge ist eine einseitige Übung für den Unterkörper. Du liegst auf dem Rücken, ein Fuß steht auf dem Boden und das andere Bein ist gestreckt. Du drückst dich über die Ferse des arbeitenden Beins ab und hebst so die Hüfte. Das trainiert Gesäß, Beinbeuger und unteren Rücken und fordert auch die Rumpfstabilität.",
+      "instructions": "Leg dich auf den Rücken, ein Fuß steht auf dem Boden und das andere Bein ist gestreckt. Drück dich über die Ferse des arbeitenden Beins ab, um die Hüfte zu heben, und spann dabei das Gesäß an. Halte den Rumpf während der ganzen Bewegung angespannt und den Körper stabil. Senk die Hüfte kontrolliert zurück in die Ausgangsposition.",
+      "accessibility_modifications": null,
+      "source_hash": "188ba61fd65fd5fa4c4f9c0b3e926c82974f9f1bd0e44c36d2ab33475e72d234",
+      "second_pass": true
+    },
+    {
+      "key": "Unilateral Glute Bridge",
+      "name": "Glute Bridge einseitig",
+      "description": "Leg dich auf den Rücken, ein Knie ist gebeugt und das andere Bein gestreckt. Drück dich über die Ferse des gebeugten Beins ab und heb die Hüfte, bis dein Körper von der Schulter bis zum Knie eine gerade Linie bildet. Das gestreckte Bein bleibt in einer Linie mit dem Oberkörper. Spann am höchsten Punkt das Gesäß an und halte kurz inne. Senk die Hüfte dann kontrolliert ab und mach weitere Wiederholungen, bevor du die Seite wechselst.",
+      "instructions": "Leg dich auf den Rücken, ein Knie ist gebeugt und das andere Bein gestreckt. Drück dich über die Ferse des gebeugten Beins ab, um die Hüfte zu heben. Dein Körper bildet dabei von der Schulter bis zum Knie eine gerade Linie. Spann am höchsten Punkt das Gesäß an und halte kurz inne. Senk die Hüfte kontrolliert ab und mach weitere Wiederholungen, bevor du die Seite wechselst.",
+      "accessibility_modifications": null,
+      "source_hash": "360b94e2929553694903002d90017afcef7d9f2be0d5e8ffee0fb70cedfc4ce0",
+      "second_pass": true
+    },
+    {
+      "key": "Pelvic Tilt Into Bridge",
+      "name": "Beckenkippen mit Übergang in die Brücke",
+      "description": "Leg dich mit gebeugten Knien auf den Rücken, die Füße stehen hüftbreit und flach auf dem Boden. Kipp das Becken sanft nach hinten, indem du den unteren Rücken in den Boden drückst und die Bauchmuskeln anspannst. Drück dich aus dieser Position über die Fersen ab und heb die Hüfte vom Boden, bis dein Körper von den Schultern bis zu den Knien eine gerade Linie bildet. Spann am höchsten Punkt das Gesäß an und halte kurz inne. Senk dann die Hüfte kontrolliert ab und lös die Kippung wieder, bis das Becken neutral steht. Mach kontrollierte Wiederholungen und achte auf eine fließende Bewegung und einen angespannten Rumpf.",
+      "instructions": "Leg dich mit gebeugten Knien auf den Rücken, die Füße stehen flach auf dem Boden. Drück den unteren Rücken in den Boden und spann die Bauchmuskeln an, sodass das Becken nach hinten kippt. Drück dich über die Fersen ab und heb die Hüfte, bis dein Körper von den Schultern bis zu den Knien eine gerade Linie bildet. Spann am höchsten Punkt das Gesäß an. Senk die Hüfte kontrolliert ab und lös die Kippung wieder, bis das Becken neutral steht.",
+      "accessibility_modifications": null,
+      "source_hash": "32c4fd40ce225acd799580aae0357b5d4ac542622b757863a7a22954a119c177",
+      "second_pass": true
+    },
+    {
+      "key": "HM Single-Leg Bridge",
+      "name": "HM Brücke einbeinig",
+      "description": "Leg dich auf den Rücken, ein Knie ist gebeugt und das andere Bein gestreckt. Spann den Rumpf an, drück dich über die Ferse des gebeugten Beins ab und heb die Hüfte, bis dein Körper von den Schultern bis zum Knie eine gerade Linie bildet. Das gestreckte Bein bleibt in einer Linie mit dem Oberkörper. Halte am höchsten Punkt kurz inne und spann das Gesäß an, dann senk die Hüfte kontrolliert ab. Mach erst alle Wiederholungen auf einer Seite, bevor du wechselst.",
+      "instructions": "Leg dich auf den Rücken, ein Knie ist gebeugt und das andere Bein gestreckt. Spann den Rumpf an und drück dich über die Ferse des gebeugten Beins ab, um die Hüfte zu heben. Heb sie, bis dein Körper von den Schultern bis zum Knie eine gerade Linie bildet, und spann am höchsten Punkt das Gesäß an. Senk die Hüfte kontrolliert ab. Wiederhole das erst auf einer Seite, bevor du zur anderen wechselst.",
+      "accessibility_modifications": null,
+      "source_hash": "62b1c3423444c7aeb599dd7ca23bee34f24da536bd592ae603499678ade7045d",
+      "second_pass": true
+    },
+    {
+      "key": "Side Bridge",
+      "name": "Seitliche Brücke",
+      "description": "Die seitliche Brücke ist eine isometrische Rumpfübung, die vor allem die schrägen Bauchmuskeln und die tiefe Rumpfmuskulatur trainiert. Sie baut seitliche Stabilität und Ausdauer im Rumpf auf. Sie wird auf Zeit gehalten und gehört oft zum Rumpftraining oder zum Aufwärmen, um die Wirbelsäule zu stabilisieren und die Kraft gegen seitliches Abknicken zu verbessern.",
+      "instructions": "Leg dich auf die Seite, die Füße übereinander und die Hände unter den Schultern. Heb die Hüfte vom Boden ab, sodass dein Körper von Kopf bis Ferse eine gerade Linie bildet. Spann den Rumpf an, halte die Position für die gewünschte Zeit und atme dabei natürlich weiter. Halte den Körper stabil und lass die Hüfte nicht absinken oder sich verdrehen.",
+      "accessibility_modifications": null,
+      "source_hash": "fdeb5d42f134b6d4ccb55e611852c6099b71beda1123a167e809cc2302e0990f",
+      "second_pass": true
+    },
+    {
+      "key": "Robertson Core-Engaged Dead Bug",
+      "name": "Robertson Dead Bug mit angespanntem Rumpf",
+      "description": "Leg dich auf den Rücken, die Arme sind in Richtung Decke gestreckt, Hüfte und Knie im Winkel von 90 Grad gebeugt. Spann den Rumpf an, als würdest du gleich einen Schlag abbekommen, und drück den unteren Rücken sanft in Richtung Boden. Senk langsam einen Arm und das gegenüberliegende Bein in Richtung Boden. Halte dabei die Rumpfspannung und geh nicht ins Hohlkreuz. Kehr in die Ausgangsposition zurück und wiederhole das auf der anderen Seite. Beweg dich durchgehend kontrolliert und atme gleichmäßig.",
+      "instructions": "Leg dich auf den Rücken, die Arme sind gestreckt, Hüfte und Knie im Winkel von 90 Grad gebeugt. Spann den Rumpf an und lass den unteren Rücken am Boden. Senk langsam einen Arm und das gegenüberliegende Bein in Richtung Boden. Halte dabei die Rumpfspannung und geh nicht ins Hohlkreuz. Kehr in die Ausgangsposition zurück und wiederhole das auf der anderen Seite, kontrolliert und mit gleichmäßiger Atmung.",
+      "accessibility_modifications": null,
+      "source_hash": "2ba509b42dba24eaf1ab7f6c2826cb0a7b2ea51c67af67fdbb5f0d95f7da6e82",
+      "second_pass": true
+    },
+    {
+      "key": "Burpee",
+      "name": "Burpee",
+      "description": "Der Burpee ist eine hochintensive Ganzkörperübung, die Kniebeuge, Plank und Sprung verbindet und so Kraft und Ausdauer aufbaut. Er wird oft im CrossFit und im Zirkeltraining eingesetzt, für Fettabbau und Conditioning.",
+      "instructions": "Stell dich schulterbreit hin. Geh in die Hocke, setz die Hände auf den Boden und spring mit den Füßen nach hinten in den Plank. Mach aus dem Plank einen Liegestütz, bring die Füße schnell zurück in die Hocke, steh auf und spring zum Abschluss in die Luft. Lande weich auf den Fußballen und wiederhole den Ablauf.",
+      "accessibility_modifications": null,
+      "source_hash": "190fbbc54c652f1d014a8f80d47d9dcc7fcadc9f9d555aae8a5da838cf0b41e5",
+      "second_pass": true
+    },
+    {
+      "key": "Holman Left Side Diagonal Burpee",
+      "name": "Holman Diagonaler Burpee links",
+      "description": "Geh aus dem Stand in die Hocke, setz die Hände auf den Boden und spring mit den Füßen nach hinten in einen Plank, der leicht nach links gedreht ist. Mach einen Liegestütz, wenn du willst. Spring dann mit den Füßen auf derselben diagonalen Linie zurück zu den Händen und explosiv nach oben, dreh dich dabei leicht nach links. Lande weich, richte deinen Stand neu aus und mach die gewünschte Anzahl an Wiederholungen. Halte dabei die Rumpfspannung und lande kontrolliert.",
+      "instructions": "Stell dich schulterbreit hin. Geh in die Hocke, setz die Hände auf den Boden und spring mit den Füßen nach hinten in einen Plank, der nach links gedreht ist. Mach einen Liegestütz, wenn du willst. Spring dann mit den Füßen zurück zu den Händen und explosiv nach oben, dreh dich dabei nach links. Lande weich auf beiden Füßen, richte deinen Stand neu aus und wiederhole die Übung.",
+      "accessibility_modifications": null,
+      "source_hash": "602e009fcfff34e0a7af78183d0c362efe11038b1e11c90a07cecdfdc5747fae",
+      "second_pass": true
+    },
+    {
+      "key": "Holman Right Side Diagonal Burpee",
+      "name": "Holman Diagonaler Burpee rechts",
+      "description": "Eine dynamische Burpee-Variante, bei der du dich diagonal nach rechts bewegst. Sie verbindet Kniebeuge, Plank und Sprung und fordert den Rumpf und den ganzen Körper.",
+      "instructions": "Stell dich schulterbreit hin. Geh in die Hocke und setz die Hände rechts neben den Füßen auf den Boden. Spring aus der Hocke mit den Füßen nach hinten in den Plank, komm schnell zurück in die Hocke und spring diagonal nach rechts oben. Lande weich auf beiden Füßen. Wiederhole das auf der linken Seite, dann ist eine ganze Wiederholung geschafft.",
+      "accessibility_modifications": null,
+      "source_hash": "40959e9c5f1c04612c35179b2577e55720c043b06782277eeeb48c4150e0d4b3",
+      "second_pass": true
+    },
+    {
+      "key": "Holman Alternating Weighted Diagonal Burpee",
+      "name": "Holman Diagonaler Burpee im Wechsel mit Gewicht",
+      "description": "Eine Burpee-Variante für den ganzen Körper mit Zusatzgewicht. Du bewegst dich bei jeder Wiederholung diagonal und forderst damit Koordination, Schnellkraft und Kondition. Aus dem Stand gehst du in die Hocke, legst das Gewicht ab und springst oder steigst mit den Füßen nach hinten in den Plank. Dann kommst du zurück in den Stand und führst das Gewicht diagonal vor dem Körper nach oben, bei jeder Wiederholung zur anderen Seite.",
+      "instructions": "Stell dich schulterbreit hin und halte ein Gewicht. Geh in die Hocke und leg das Gewicht auf den Boden, dann spring oder steig nach hinten in den Plank. Komm schnell zurück in den Stand und heb das Gewicht diagonal vor dem Körper nach oben, bei jeder Wiederholung zur anderen Seite. Halte den Rumpf angespannt und konzentrier dich während der ganzen Bewegung auf explosive Kraft.",
+      "accessibility_modifications": null,
+      "source_hash": "fe921f8bb6f7bfbb8240418d80082220d5f30c21320a05bf7ac96128924e8ed7",
+      "second_pass": true
+    },
+    {
+      "key": "MetaBurn Dumbbell Burpee",
+      "name": "MetaBurn Burpee mit Kurzhanteln",
+      "description": "Eine Burpee-Variante für den ganzen Körper mit Kurzhanteln in den Händen. Geh aus dem Stand mit einer Kurzhantel in jeder Hand in die Hocke, setz die Kurzhanteln auf dem Boden ab und spring oder steig mit den Füßen nach hinten in den Plank. Mach auf den Kurzhanteln einen Liegestütz und spring oder steig mit den Füßen zurück zu den Händen. Steh dann explosiv auf oder spring nach oben und behalte dabei die Kontrolle über die Gewichte.",
+      "instructions": "Stell dich hin und halte in jeder Hand eine Kurzhantel. Geh in die Hocke, setz die Kurzhanteln auf dem Boden ab und spring oder steig mit den Füßen nach hinten in den Plank. Mach auf den Kurzhanteln einen Liegestütz und spring oder steig mit den Füßen zurück zu den Händen. Steh explosiv auf oder spring nach oben und behalte dabei die Kontrolle über die Kurzhanteln.",
+      "accessibility_modifications": null,
+      "source_hash": "4a019f144dfeb97c2e164b30a4cd5953cbf00af89cbf41a892bab1b23018f3cf",
+      "second_pass": true
+    },
+    {
+      "key": "Holman Hands-Elevated Burpee",
+      "name": "Holman Burpee mit erhöhten Händen",
+      "description": "Eine Burpee-Variante für den ganzen Körper, bei der die Hände erhöht auf einer stabilen Fläche stehen. Das entlastet Handgelenke und unteren Rücken und fordert trotzdem den Rumpf und das Herz-Kreislauf-System.",
+      "instructions": "Stell dich vor eine stabile Fläche, zum Beispiel eine Bank oder einen Step. Setz die Hände schulterbreit darauf und spring mit den Füßen nach hinten in den Plank. Mach aus dem Plank einen Liegestütz, bring die Füße schnell nach vorn, steh auf und spring in die Luft. Lande weich auf den Fußballen und wiederhole den Ablauf.",
+      "accessibility_modifications": null,
+      "source_hash": "49ac17cf604b9d93df64f2f4ddc31521a5f0e4cff6052cfa166fbcfcc16240ce",
+      "second_pass": true
+    },
+    {
+      "key": "Gorilla Burpee",
+      "name": "Gorilla-Burpee",
+      "description": "Der Gorilla-Burpee ist eine Burpee-Variante für den ganzen Körper, bei der vor dem normalen Burpee ein Ausfallschritt nach hinten mit jedem Bein und eine tiefe Kniebeuge dazukommen. Das fordert den Unterkörper stärker, vor allem Quadrizeps, Gesäß und Beinbeuger. Rumpfstabilität und Oberkörper sind trotzdem gefragt. Du kannst ihn auf Zeit oder auf Wiederholungen in Zirkeln für Fettabbau oder Athletik machen.",
+      "instructions": "Stell dich schulterbreit hin. Geh in die Hocke, setz die Hände auf den Boden und spring mit den Füßen nach hinten in den Plank. Mach aus dem Plank mit jedem Bein einen Ausfallschritt nach hinten, immer im Wechsel, und danach einen Liegestütz. Komm schnell zurück in die Hocke und steh auf. Mach die gewünschte Anzahl an Wiederholungen.",
+      "accessibility_modifications": null,
+      "source_hash": "2a9b680aa4ffb92f595f1f3bbb8ae65c7129ac0d3ab4957243b2f7697a9b4309",
+      "second_pass": true
+    },
+    {
+      "key": "Single-leg Burpee",
+      "name": "Burpee einbeinig",
+      "description": "Der einbeinige Burpee ist eine fortgeschrittene Variante des klassischen Burpees, bei der immer nur ein Bein arbeitet. Du stehst auf einem Bein, beugst dich aus der Hüfte vor und setzt die Hände auf den Boden. Dann springst du mit dem arbeitenden Bein nach hinten in den Plank und wieder nach vorn und kommst explosiv in den Stand oder in einen kleinen Sprung. Dabei hältst du durchgehend das Gleichgewicht. Wenn du bei jeder Wiederholung das Bein wechselst, werden das arbeitende Bein, der Rumpf und die Schultern noch stärker gefordert. Außerdem brauchst du viel Gleichgewicht und Koordination.",
+      "instructions": "Stell dich auf ein Bein und heb den anderen Fuß an. Beug dich aus der Hüfte vor und setz die Hände auf den Boden, dann spring mit dem arbeitenden Bein nach hinten in den Plank. Spring mit dem Bein schnell wieder nach vorn und explosiv hoch in den Stand, ohne das Gleichgewicht zu verlieren. Wechsle bei jeder Wiederholung das Bein.",
+      "accessibility_modifications": null,
+      "source_hash": "d824a0ad7af6543bd4d3b949c60e34bac8f31a147b176c35d90f40d47848eaad",
+      "second_pass": true
+    }
+  ]
+}

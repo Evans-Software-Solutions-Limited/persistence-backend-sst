@@ -1,0 +1,403 @@
+{
+  "batch": "007",
+  "notes": [
+    {
+      "en": "Cross-Body Crunch / Cross Crunch / Elbow-to-Knee Crunch",
+      "note": "Three near-identical twisting crunches, told apart as \"Crunch über Kreuz\", \"Diagonaler Crunch\" and \"Crunch mit Ellenbogen zum Knie\"."
+    },
+    {
+      "en": "Reverse Crunch",
+      "note": "Kept in English, as German gyms do."
+    },
+    {
+      "en": "Butterfly / Cocoon / Psycho Crunch",
+      "note": "No fixed German names; kept in English and joined with a hyphen (\"Butterfly-Crunch\")."
+    },
+    {
+      "en": "Gorilla Chin",
+      "note": "\"Gorilla-Chin-up\". The text of \"Gorilla Chin/Crunch\" gives no grip, so \"Untergriff\" is not stated."
+    },
+    {
+      "en": "ab straps",
+      "note": "\"Bauchschlaufen\": the loops for hanging from the bar by the upper arms."
+    },
+    {
+      "en": "Kneeling Cable Crunch",
+      "note": "The English has the rope at chest height, pressed away from the body, and also a straight back during a crunch. Looks wrong; translated as it is."
+    },
+    {
+      "en": "Bench Oblique Crunch",
+      "note": "\"Schräger Crunch in Seitlage auf der Bank\", because you lie sideways."
+    },
+    {
+      "en": "Machine Crunch / Ab Machine Crunch",
+      "note": "\"Crunch an der Maschine\" and \"Crunch an der Bauchmaschine\". Seem to be the same exercise."
+    },
+    {
+      "en": "MetaBurn / Holman Side Plank Crunch",
+      "note": "The English says side plank with \"hands under shoulders\" (plural), although the top elbow moves. Translated as it is."
+    }
+  ],
+  "rows": [
+    {
+      "key": "Banded Crunch",
+      "name": "Crunch mit Widerstandsband",
+      "description": "Eine Bauchübung, bei der ein Widerstandsband für zusätzliche Last und konstante Spannung sorgt, während du die Wirbelsäule einrollst. Im Mittelpunkt steht der gerade Bauchmuskel, also das Sixpack.",
+      "instructions": "Befestige das Widerstandsband an einem stabilen Punkt über dir. Leg dich auf den Rücken, das Band ist an Schultern oder Brust befestigt, die Knie sind gebeugt und die Füße stehen flach auf. Heb die Schultern vom Boden ab, roll dich in Richtung Knie ein und halte das Band dabei auf Spannung. Senk den Oberkörper langsam zurück in die Ausgangsposition und kontrollier dabei die ganze Bewegung.",
+      "accessibility_modifications": null,
+      "source_hash": "cf55501b66febd5a782afde37e0ba52403373f6f2c021d5eedef13e2202770fb",
+      "second_pass": true
+    },
+    {
+      "key": "Bench Crunch",
+      "name": "Crunch auf der Flachbank",
+      "description": "Eine Bauchübung im Liegen auf einer Flachbank. Der untere Rücken drückt in das Polster der Bank, während sich Schultern und oberer Rücken von der Bank abrollen. So arbeitet vor allem der gerade Bauchmuskel, und es kommt weniger Schwung ins Spiel. Meist wird die Übung mit mittleren bis hohen Wiederholungszahlen gemacht, um Rumpfkraft und Kraftausdauer aufzubauen.",
+      "instructions": "Leg dich auf eine Flachbank und stell die Füße flach auf den Boden. Drück den unteren Rücken in das Polster der Bank, damit du stabil liegst. Roll Schultern und oberen Rücken von der Bank ab und heb den Oberkörper in Richtung Knie. Senk den Oberkörper kontrolliert zurück in die Ausgangsposition, damit die Bauchmuskeln gezielt arbeiten.",
+      "accessibility_modifications": null,
+      "source_hash": "72b8df55a600557a213a2013757e78f30df1467c0afa718aeff1d4fd2898ffe7",
+      "second_pass": true
+    },
+    {
+      "key": "Cross-Body Crunch",
+      "name": "Crunch über Kreuz",
+      "description": "Eine Bauchübung mit dem eigenen Körpergewicht: Du liegst auf dem Rücken und führst den Ellenbogen zum gegenüberliegenden Knie. Das trainiert den geraden und die schrägen Bauchmuskeln. Im Bauchtraining machst du sie mit kontrollierten Wiederholungen oder auf Zeit.",
+      "instructions": "Leg dich mit gebeugten Knien auf den Rücken und stell die Füße flach auf den Boden. Heb die Schultern vom Boden ab und führ einen Ellenbogen in Richtung des gegenüberliegenden Knies. Wechsle bei jeder Wiederholung die Seite, halte den Rumpf angespannt und beweg dich kontrolliert. Atme beim Crunch aus und auf dem Weg zurück in die Ausgangsposition ein.",
+      "accessibility_modifications": null,
+      "source_hash": "b460c760fe5607613cae1a85ae07070f5aba0932f3a10b211eb6bcfd5581c306",
+      "second_pass": true
+    },
+    {
+      "key": "BOSU Cross-Body Crunch",
+      "name": "Crunch über Kreuz auf dem BOSU-Ball",
+      "description": "Eine dynamische Rumpfübung auf instabilem Untergrund, die den geraden und die schrägen Bauchmuskeln fordert. Du liegst mit dem Rücken auf der Kuppel des BOSU-Balls, die Füße stehen auf dem Boden. Dann hebst du den Oberkörper an und führst einen Ellenbogen mit einer Drehung zum gegenüberliegenden Knie. Die Seiten wechseln sich ab, mit kontrollierten Wiederholungen oder auf Zeit.",
+      "instructions": "Leg dich mit dem Rücken auf die Kuppel des BOSU-Balls und stell die Füße auf den Boden. Heb den Oberkörper an und führ einen Ellenbogen mit einer Drehung in Richtung des gegenüberliegenden Knies. Wechsle kontrolliert die Seiten und halte den Rumpf angespannt. Mach die Wiederholungen langsam und bewusst, damit der gerade und die schrägen Bauchmuskeln gezielt arbeiten.",
+      "accessibility_modifications": null,
+      "source_hash": "db6bbf6d60263aee6ca2aa2293b6ab1854f286be458aced3b54ab428384cebd4",
+      "second_pass": true
+    },
+    {
+      "key": "Butterfly Crunch",
+      "name": "Butterfly-Crunch",
+      "description": "Eine Rumpfübung mit dem eigenen Körpergewicht in Rückenlage: Die Fußsohlen liegen aneinander, die Knie fallen nach außen. Aus dieser Butterfly-Position rollst du den oberen Rücken vom Boden hoch und trainierst so den geraden Bauchmuskel. Im Bauchtraining machst du sie kontrolliert auf Zeit oder auf Wiederholungen.",
+      "instructions": "Leg dich auf den Rücken, die Fußsohlen aneinander, und lass die Knie nach außen fallen. Spann den Rumpf an und roll den oberen Rücken vom Boden hoch, sodass Schultern und Kopf abheben. Beweg dich langsam und kontrolliert, damit der gerade Bauchmuskel gezielt arbeitet. Senk den Rücken zurück in die Ausgangsposition und wiederhole die Übung, bis du die gewünschte Wiederholungszahl erreicht hast.",
+      "accessibility_modifications": null,
+      "source_hash": "8096e51ea5ebb440bf406802b6736d5448eb5d478316eb8ad3c62946ca6538fd",
+      "second_pass": true
+    },
+    {
+      "key": "AM Cable Crunch",
+      "name": "AM Crunch am Kabelzug",
+      "description": "Ein kniender Crunch am Kabelzug mit Seil, der den geraden Bauchmuskel trainiert. Du kniest, hältst das Seil am Kopf oder seitlich davon und rollst die Wirbelsäule ein, sodass die Ellenbogen kontrolliert in Richtung Knie kommen. Mittlere bis hohe Wiederholungszahlen sorgen dafür, dass der Rumpf kräftig arbeitet.",
+      "instructions": "Knie dich vor einen Kabelzug mit Seil, das über Kopfhöhe eingehängt ist. Fass das Seil an den Enden und halte die Hände an den Schläfen oder neben dem Kopf. Roll die Wirbelsäule ein, führ die Ellenbogen in Richtung Knie und spann beim Crunch die Rumpfmuskeln an. Geh kontrolliert zurück in die Ausgangsposition und mach die gewünschte Anzahl an Wiederholungen.",
+      "accessibility_modifications": null,
+      "source_hash": "91b9ae21a66e6fc2f5117c60fb37356069df9a3553b5c056d99caffc7ca5a103",
+      "second_pass": true
+    },
+    {
+      "key": "Kneeling Cable Crunch",
+      "name": "Crunch kniend am Kabelzug",
+      "description": "Eine Isolationsübung für den Rumpf, bei der du vor dem Kabelzug kniest und ein Seil als Griff nutzt. Sie betont den geraden Bauchmuskel, also das Sixpack, und fordert auch die tiefe Rumpfmuskulatur. Meist wird sie mit mittleren bis hohen Wiederholungszahlen gemacht und steht oft am Anfang des Bauchtrainings.",
+      "instructions": "Knie dich mit dem Gesicht zum Kabelzug, das Seil ist auf Brusthöhe eingestellt. Halte das Seil mit beiden Händen und drück es vom Körper weg, um Spannung aufzubauen. Mach einen Crunch nach vorn, roll dich dabei ein und spann die Bauchmuskeln an. Geh dann kontrolliert zurück in die Ausgangsposition. Halte während der ganzen Übung den Rücken gerade und den Rumpf angespannt.",
+      "accessibility_modifications": null,
+      "source_hash": "506db47d461b5201f3e386af8f04ad3da17badf079ada100c4bc264a7587e992",
+      "second_pass": true
+    },
+    {
+      "key": "Standing Cable Crunch",
+      "name": "Crunch stehend am Kabelzug",
+      "description": "Eine Isolationsübung für den Rumpf am Kabelzug mit Seil. Sie trainiert vor allem den geraden Bauchmuskel und fordert auch die tiefe Rumpfmuskulatur. Meist wird sie mit mittleren bis hohen Wiederholungszahlen gemacht und steht oft am Anfang des Bauchtrainings, um Kraft und Definition in der Körpermitte aufzubauen.",
+      "instructions": "Stell dich mit dem Gesicht zum Kabelzug, das Seil ist auf Brusthöhe eingestellt. Halte das Seil mit beiden Händen und geh ein paar Schritte zurück, um Spannung aufzubauen. Mach einen Crunch nach unten und roll den Oberkörper in Richtung Hüfte ein. Die Arme bleiben dabei gestreckt. Geh zurück in die Ausgangsposition und spann die Rumpfmuskeln an, um die Bewegung zu kontrollieren.",
+      "accessibility_modifications": null,
+      "source_hash": "fece7d6b1f149cd1a6094a91c56c7201dbf9a5e7469b2e7cb54b69b5f9adda94",
+      "second_pass": true
+    },
+    {
+      "key": "Tyler Holt Weighted Knee-To-Chest Crunch",
+      "name": "Tyler Holt Knie-zur-Brust-Crunch mit Gewicht",
+      "description": "Eine Crunch-Variante am Kabelzug: Du liegst auf einer Matte, hältst den Kabelgriff und ziehst die Knie zur Brust, während du den Oberkörper einrollst. So trainierst du die Bauchmuskeln.",
+      "instructions": "Leg dich auf eine Matte und halte den Kabelgriff sicher in den Händen. Zieh die Knie zur Brust, heb gleichzeitig den Oberkörper von der Matte ab und spann beim Einrollen die Bauchmuskeln an. Halte die Arme gestreckt, nutz das Kabel als Widerstand und beweg dich langsam und kontrolliert. Senk den Oberkörper, streck die Beine und geh so zurück in die Ausgangsposition.",
+      "accessibility_modifications": null,
+      "source_hash": "b7567c8dd5406f55278b764ca03be99b4198cd9e32b6ad33cb8e8943b1bb84fc",
+      "second_pass": true
+    },
+    {
+      "key": "Gorilla Chin/Crunch",
+      "name": "Gorilla-Chin-up mit Crunch",
+      "description": "Eine Kombination aus Klimmzug und Knieheben: Du hängst an einer Stange, ziehst die Brust zur Stange und ziehst gleichzeitig die Knie mit einem Crunch zur Brust. Das trainiert die Bauchmuskeln und den Oberkörper.",
+      "instructions": "Häng dich schulterbreit an eine Stange. Zieh die Brust in Richtung Stange und heb dabei die Knie zur Brust. Halte den Rumpf angespannt und kontrollier die ganze Bewegung. Senk den Körper langsam zurück in die Ausgangsposition.",
+      "accessibility_modifications": null,
+      "source_hash": "eac8475fea56d7c9555134516e9ff2a4fc54aad2315b89a65ebc3b6b9f924f38",
+      "second_pass": true
+    },
+    {
+      "key": "Cocoon Crunch",
+      "name": "Cocoon-Crunch",
+      "description": "Eine Rumpfübung mit dem eigenen Körpergewicht für den geraden Bauchmuskel. Du ziehst gleichzeitig die Knie zur Brust und führst die Arme von über dem Kopf zur Mitte. Im Bauchtraining kannst du sie auf Zeit oder auf Wiederholungen machen.",
+      "instructions": "Leg dich mit gestreckten Beinen auf den Rücken und streck die Arme über den Kopf. Heb Arme und Beine vom Boden ab und zieh die Knie zur Brust. Roll dich dabei ein, führ die Arme nach vorn zu den Knien und spann die Bauchmuskeln an. Senk Arme und Beine kontrolliert zurück in die Ausgangsposition, damit der Rumpf gezielt arbeitet.",
+      "accessibility_modifications": null,
+      "source_hash": "df1a70152ff0020e5be925b0ee8d354a45951d80339326ac23390ad8c44656de",
+      "second_pass": true
+    },
+    {
+      "key": "Cross Crunch",
+      "name": "Diagonaler Crunch",
+      "description": "Leg dich mit gebeugten Knien auf den Rücken, die Hände liegen locker hinter dem Kopf. Heb die Schulterblätter vom Boden ab, führ den rechten Ellenbogen in Richtung des linken Knies und streck dabei das rechte Bein. Der Oberkörper dreht sich mit. Geh zurück in die Ausgangsposition und wiederhole die Übung zur anderen Seite. Mach die Crunches kontrolliert mit Drehung und im Wechsel, um den geraden und die schrägen Bauchmuskeln zu trainieren.",
+      "instructions": "Leg dich mit gebeugten Knien auf den Rücken, die Hände liegen locker hinter dem Kopf. Heb die Schulterblätter vom Boden ab, führ einen Ellenbogen in Richtung des gegenüberliegenden Knies und streck dabei das andere Bein. Dreh den Oberkörper mit, um den geraden und die schrägen Bauchmuskeln zu trainieren. Wechsle die Seiten in einer kontrollierten Drehbewegung.",
+      "accessibility_modifications": null,
+      "source_hash": "a7577d0a3356281f9147f9c164d49592bdda3dab911ef0ea315fed1319bc32cb",
+      "second_pass": true
+    },
+    {
+      "key": "Decline Crunch",
+      "name": "Crunch auf der Negativbank",
+      "description": "Eine wirksame Rumpfübung auf der Negativbank. Die Schräge erhöht den Widerstand und betont den geraden Bauchmuskel.",
+      "instructions": "Leg dich mit gebeugten Knien auf eine Negativbank und nimm die Hände hinter den Kopf. Heb die Schultern von der Bank ab und roll dich in Richtung Knie ein. Spann dabei bewusst die Bauchmuskeln an. Senk die Schultern kontrolliert zurück in die Ausgangsposition, damit du Nacken und Rücken nicht überlastest.",
+      "accessibility_modifications": null,
+      "source_hash": "fc0e868f5695b293ab2da9b1da91ee92a7495428aadf4e5ca83f55569b954581",
+      "second_pass": true
+    },
+    {
+      "key": "Double Crunch",
+      "name": "Doppel-Crunch",
+      "description": "Eine Rumpfübung mit dem eigenen Körpergewicht für den geraden Bauchmuskel. Knie und Ellenbogen bewegen sich gleichzeitig aufeinander zu, während der untere Rücken am Boden bleibt.",
+      "instructions": "Leg dich mit gebeugten Knien auf den Rücken und nimm die Hände hinter den Kopf. Heb die Schultern vom Boden ab und roll dich in Richtung Knie ein. Führ die Ellenbogen zu den Knien und spann die Bauchmuskeln an. Senk dich langsam zurück in die Ausgangsposition.",
+      "accessibility_modifications": null,
+      "source_hash": "43aa94a84b6418eb5c6a5d6232e13e143b1d6de75dbd4b087ae8c82417eba761",
+      "second_pass": true
+    },
+    {
+      "key": "Dumbbell Crunch",
+      "name": "Crunch mit Kurzhantel",
+      "description": "Eine mittelschwere Bauchübung, bei der eine Kurzhantel den Widerstand eines normalen Crunches erhöht. Das setzt einen stärkeren Reiz für Kraft und Muskelaufbau im Rumpf.",
+      "instructions": "Leg dich mit gebeugten Knien auf eine flache Unterlage und stell die Füße fest auf. Halte eine Kurzhantel nah an der Brust. Heb die Schultern vom Boden ab, roll dich in Richtung Knie ein und senk dich dann zurück in die Ausgangsposition. Atme ruhig weiter und überlaste den Nacken nicht.",
+      "accessibility_modifications": null,
+      "source_hash": "e4dcf8ab41ddd964f0235ae51d4f7a038c4725dfe40395bb6b580c419ebc0973",
+      "second_pass": true
+    },
+    {
+      "key": "Single-arm Dumbbell Crunch",
+      "name": "Crunch einarmig mit Kurzhantel",
+      "description": "Eine mittelschwere Rumpfübung: Du machst einen klassischen Crunch und hältst dabei eine Kurzhantel in einer Hand. Die einseitige Last fordert den geraden Bauchmuskel stärker. Außerdem müssen die schrägen Bauchmuskeln und die tiefe Rumpfmuskulatur einer Drehung widerstehen und die Wirbelsäule stabilisieren.",
+      "instructions": "Leg dich mit gebeugten Knien auf eine flache Unterlage und stell die Füße fest auf. Halte eine Kurzhantel in einer Hand mit gestrecktem Arm über Kopf. Heb die Schultern vom Boden ab und roll dich in Richtung Knie ein. Halte die Rumpfmuskeln angespannt und vermeide es, dich zu verdrehen oder zu überlasten. Senk die Schultern zurück in die Ausgangsposition und kontrollier dabei die ganze Bewegung.",
+      "accessibility_modifications": null,
+      "source_hash": "f0b2f6787f1fea3142229038739c9387c1f9d7b54ff77343398fb1677aaa91b8",
+      "second_pass": true
+    },
+    {
+      "key": "Feet-Elevated Crunch",
+      "name": "Crunch mit erhöhten Füßen",
+      "description": "Eine Rumpfübung, bei der die Füße erhöht liegen. Dadurch arbeiten die Hüftbeuger weniger mit und die Bauchmuskeln mehr, in einem kürzeren, aber intensiven Bewegungsumfang.",
+      "instructions": "Leg dich mit gebeugten Knien auf eine flache Unterlage und leg die Füße erhöht auf eine Bank oder Plattform. Nimm die Hände zur Unterstützung hinter den Kopf, aber zieh nicht am Nacken. Heb die Schultern vom Boden ab, roll dich in Richtung Knie ein und senk dich dann zurück in die Ausgangsposition.",
+      "accessibility_modifications": null,
+      "source_hash": "ff1b610bf81ec75d24055f0e3d30726a41273a9ac07b4ccb33c4bd33f8ca145a",
+      "second_pass": true
+    },
+    {
+      "key": "Hanging Crunch",
+      "name": "Crunch im Hang",
+      "description": "Eine mittelschwere Bauchübung, die den geraden Bauchmuskel trainiert. Du hängst an einer Stange oder in Bauchschlaufen und rollst die Wirbelsäule ein. Im Vergleich zum normalen Knieheben im Hang liegt der Schwerpunkt auf einem stärkeren Crunch am höchsten Punkt der Bewegung, damit der Rumpf mehr arbeitet.",
+      "instructions": null,
+      "accessibility_modifications": null,
+      "source_hash": "273ce14acdd7c76dae197e9ccd80fed9e904752e74cb0e6b88495f2d6c15b589",
+      "second_pass": true
+    },
+    {
+      "key": "Holman Knee Pull-In Crunch",
+      "name": "Holman Crunch mit Knieanziehen",
+      "description": "Leg dich mit gestreckten Beinen auf den Rücken, die Hände stützen locker den Kopf. Spann den Rumpf an, zieh die Knie zur Brust und roll dabei oberen Rücken und Schultern vom Boden hoch. Spann oben die Bauchmuskeln an. Streck die Beine langsam wieder aus, ohne dass sich der untere Rücken vom Boden wölbt. Mach die gewünschte Anzahl an Wiederholungen.",
+      "instructions": "Leg dich mit gestreckten Beinen auf den Rücken und stütz den Kopf mit den Händen. Zieh die Knie zur Brust, roll oberen Rücken und Schultern vom Boden hoch und spann oben die Bauchmuskeln an. Streck die Beine langsam wieder aus, ohne dass sich der untere Rücken vom Boden wölbt. Mach die gewünschte Anzahl an Wiederholungen.",
+      "accessibility_modifications": null,
+      "source_hash": "dbf598759970b622dd5cc386be2201217dde684726dc5935aa08c12437534c60",
+      "second_pass": true
+    },
+    {
+      "key": "Standing Dumbbell Knee Crunch",
+      "name": "Knie-Crunch stehend mit Kurzhanteln",
+      "description": "Eine Rumpfübung im Stehen: Du hältst Kurzhanteln über Kopf und ziehst ein Knie zur Brust. Dabei rollst du den Oberkörper leicht ein, damit die Bauchmuskeln arbeiten, während die Schultern das Gewicht stabilisieren.",
+      "instructions": "Stell dich schulterbreit hin und halte Kurzhanteln mit gestreckten Armen über Kopf. Heb ein Knie zur Brust und roll den Oberkörper leicht ein, um die Bauchmuskeln anzuspannen. Halte die Schultern stabil, damit du die Kurzhanteln kontrollierst und im Gleichgewicht bleibst. Senk das Knie zurück in die Ausgangsposition und wiederhole die Übung mit dem anderen Knie.",
+      "accessibility_modifications": null,
+      "source_hash": "348c8bfd299ec9428d0cb6ec6132afb900e5113176956c0d2cd9f64bf05d6cbb",
+      "second_pass": true
+    },
+    {
+      "key": "Elbow-to-Knee Crunch",
+      "name": "Crunch mit Ellenbogen zum Knie",
+      "description": "Eine Rumpfübung mit dem eigenen Körpergewicht für den geraden und die schrägen Bauchmuskeln. Ein Ellenbogen und das gegenüberliegende Knie kommen in einem kontrollierten Crunch zusammen. Im Bauchtraining macht man sie meist auf Wiederholungen oder auf Zeit.",
+      "instructions": "Leg dich mit gebeugten Knien auf den Rücken und nimm die Hände hinter den Kopf. Heb die Schultern vom Boden ab und roll dich in Richtung Knie ein. Führ einen Ellenbogen zum gegenüberliegenden Knie, bis sich beide in einem kontrollierten Crunch berühren. Wechsle bei jeder Wiederholung die Seite und halte den Rumpf während der ganzen Bewegung angespannt.",
+      "accessibility_modifications": null,
+      "source_hash": "40fb3bdc1b2fbcd02712e51a9321c1638bef248f706661dc109f303681bf6764",
+      "second_pass": true
+    },
+    {
+      "key": "MetaBurn Split-Leg Crunch",
+      "name": "MetaBurn Crunch mit einem gestreckten Bein",
+      "description": "Leg dich auf den Rücken, ein Bein gestreckt, das andere gebeugt. Die Hände stützen locker den Kopf. Spann den Rumpf an, roll die Schultern vom Boden hoch und führ den Brustkorb in Richtung Becken. Das gestreckte Bein bleibt dabei knapp über dem Boden. Senk dich kontrolliert und wiederhole die Übung. Wechsle nach der Hälfte oder zwischen den Sätzen die Beinposition, damit beide Seiten gleich viel arbeiten.",
+      "instructions": "Leg dich auf den Rücken, ein Bein gestreckt, das andere gebeugt. Nimm die Hände zur Unterstützung locker hinter den Kopf. Roll die Schultern vom Boden hoch und heb den Brustkorb in Richtung Becken. Das gestreckte Bein bleibt dabei knapp über dem Boden. Wechsle nach der Hälfte oder zwischen den Sätzen die Beine, damit beide Seiten gleich viel arbeiten.",
+      "accessibility_modifications": null,
+      "source_hash": "6e6d23fd10046994458502d67c45fe8a5ffdaefd7d5808a970879fe82d043acd",
+      "second_pass": true
+    },
+    {
+      "key": "Machine Crunch",
+      "name": "Crunch an der Maschine",
+      "description": "Ein Crunch im Sitzen an der Maschine: Du rollst den Oberkörper (und manchmal auch die Knie) gegen einen einstellbaren Widerstand ein und trainierst so die Bauchmuskeln. Meist mit mittleren bis hohen Wiederholungszahlen.",
+      "instructions": "Setz dich an die Maschine und fixier die Füße auf der Plattform. Stell einen passenden Widerstand ein und fass die Griffe. Roll den Oberkörper nach oben ein und heb das Gewicht mit den Bauchmuskeln. Senk es dann langsam zurück in die Ausgangsposition. Beweg dich kontrolliert und achte darauf, dass die Rumpfmuskeln arbeiten.",
+      "accessibility_modifications": null,
+      "source_hash": "d27d4ebb541b98584c9200b8161adc03c2625167f446f5140dd85fef527ac880",
+      "second_pass": true
+    },
+    {
+      "key": "Ab Machine Crunch",
+      "name": "Crunch an der Bauchmaschine",
+      "description": "Setz dich in die Bauchmaschine, der Rücken liegt am Polster an, die Hände sind an den Griffen. Spann den Rumpf an, roll den Oberkörper nach vorn ein und führ die Rippen in Richtung Hüfte. Der untere Rücken bleibt dabei am Polster. Halte unten kurz an und geh dann langsam und kontrolliert zurück in die Ausgangsposition, ohne die Gewichte aufschlagen zu lassen.",
+      "instructions": "Setz dich in die Bauchmaschine, der Rücken liegt am Polster an, die Hände sind an den Griffen. Spann den Rumpf an, roll den Oberkörper nach vorn ein und führ die Rippen in Richtung Hüfte. Lass den unteren Rücken am Polster und halte unten kurz an. Geh langsam und kontrolliert zurück in die Ausgangsposition.",
+      "accessibility_modifications": null,
+      "source_hash": "04326bfa2d6509f765bf87024944afe788942875cc85eb73c43b19caa446dc96",
+      "second_pass": true
+    },
+    {
+      "key": "Bench Oblique Crunch",
+      "name": "Schräger Crunch in Seitlage auf der Bank",
+      "description": "Eine mittelschwere Rumpfübung in Seitlage auf einer Bank, die die schrägen Bauchmuskeln betont. Mit einer kleinen, kontrollierten Bewegung hebst du den Oberkörper an, indem du die schrägen Bauchmuskeln anspannst. Der Unterkörper bleibt dabei stabil. Meist wird sie mit mittleren bis hohen Wiederholungszahlen gemacht, um Kraftausdauer und Definition an den Seiten des Bauchs aufzubauen.",
+      "instructions": "Leg dich seitlich auf eine Bank und fixier die Füße. Spann die schrägen Bauchmuskeln an und heb so den Oberkörper. Die Bewegung bleibt klein und kontrolliert. Halte den Unterkörper stabil und konzentrier dich darauf, dass die Kraft aus den schrägen Bauchmuskeln kommt. Geh langsam zurück in die Ausgangsposition und mach die gewünschte Anzahl an Wiederholungen.",
+      "accessibility_modifications": null,
+      "source_hash": "ab4e54e3613e8083c89addb56f334ef00ea35716fe8e8abeaf5005354fe3adec",
+      "second_pass": true
+    },
+    {
+      "key": "Kneeling Cable Oblique Crunch",
+      "name": "Schräger Crunch kniend am Kabelzug",
+      "description": "Eine Isolationsübung für den Rumpf, die du auf dem Boden kniend am Kabelzug mit Seil machst. Du hältst das Seil neben Kopf oder Schultern, rollst den Oberkörper ein und drehst ihn, sodass der Ellenbogen in Richtung Hüfte kommt. Das betont die schrägen und den geraden Bauchmuskel. Meist wird sie mit mittleren bis hohen Wiederholungszahlen gemacht, um Rumpfkraft und Definition aufzubauen.",
+      "instructions": "Knie dich so auf den Boden, dass der Kabelzug neben dir steht. Halte das Seil mit beiden Händen neben Kopf oder Schultern. Roll den Oberkörper ein und dreh ihn, sodass der Ellenbogen in Richtung Hüfte kommt. Spann dabei die schrägen Bauchmuskeln an. Geh zurück in die Ausgangsposition und wiederhole die Übung auf der anderen Seite.",
+      "accessibility_modifications": null,
+      "source_hash": "4789803b99b4d045c89d69c445126af83a8c6c0be0fa7d51b89e336e9dc5f39c",
+      "second_pass": true
+    },
+    {
+      "key": "Gorilla Chin Oblique Crunch",
+      "name": "Gorilla-Chin-up mit schrägem Crunch",
+      "description": "Eine Rumpfübung im Hang: Du machst einen Chin-up an der Stange und ziehst gleichzeitig die Knie zu einer Seite des Oberkörpers, um die schrägen Bauchmuskeln zu trainieren. Bei jeder Wiederholung wechselt die Seite. So verbindet die Übung Zugkraft im Oberkörper mit Rotationsarbeit für den Rumpf.",
+      "instructions": "Häng dich schulterbreit an eine Stange. Mach einen Chin-up und heb dabei die Knie zu einer Seite des Oberkörpers. Wechsle bei jeder Wiederholung die Seite, um die schrägen Bauchmuskeln zu trainieren. Kontrollier die Bewegung und vermeide Schwung.",
+      "accessibility_modifications": null,
+      "source_hash": "a6156acb6e39ff1db2a29d1a50f74023641c58113afbc1fe6f2264d2c7df626c",
+      "second_pass": true
+    },
+    {
+      "key": "Decline Oblique Crunch",
+      "name": "Schräger Crunch auf der Negativbank",
+      "description": "Eine Rumpfübung mit dem eigenen Körpergewicht auf der Negativbank. Sie betont die schrägen und den geraden Bauchmuskel. Du liegst mit fixierten Füßen auf dem Rücken, machst einen Crunch und drehst den Oberkörper zu einer Seite. Dann senkst du dich kontrolliert und wiederholst die Übung mit hoher Wiederholungszahl.",
+      "instructions": "Leg dich mit dem Rücken auf eine Negativbank und fixier die Füße. Mach einen Crunch, heb die Schultern von der Bank ab und dreh den Oberkörper zu einer Seite. Senk den Oberkörper kontrolliert und wiederhole die Übung auf der anderen Seite. Beweg dich langsam und kontrolliert, damit die schrägen Bauchmuskeln und der Rumpf gezielt arbeiten.",
+      "accessibility_modifications": null,
+      "source_hash": "a1cb1ddaf9047aae82f4d9eba1182fc71c35bb76d4b6252ad7a57366b8e7f2b8",
+      "second_pass": true
+    },
+    {
+      "key": "Feet-Elevated Oblique Crunch",
+      "name": "Schräger Crunch mit erhöhten Füßen",
+      "description": "Eine Crunch-Variante, bei der die Füße erhöht auf einer Bank oder einer ähnlichen Fläche liegen. Dadurch arbeiten die Hüftbeuger weniger mit und die schrägen und der gerade Bauchmuskel mehr. Der Oberkörper rollt sich diagonal ein, sodass eine Schulter in Richtung der gegenüberliegenden Hüfte kommt. Die Seiten wechseln sich ab, um die schrägen Bauchmuskeln zu trainieren.",
+      "instructions": "Leg dich auf den Rücken und leg die Füße erhöht auf eine Bank. Nimm die Hände zur Unterstützung hinter den Kopf, aber zieh nicht am Nacken. Roll den Oberkörper diagonal ein und führ eine Schulter in Richtung der gegenüberliegenden Hüfte. Wechsle dann die Seite, um die schrägen Bauchmuskeln zu trainieren. Senk dich kontrolliert zurück in die Ausgangsposition, damit du dich nicht überlastest.",
+      "accessibility_modifications": null,
+      "source_hash": "f517dabfdd7cb3e4da65e5ef939012c59e301e4fc9a1b29e9765f5fd47d4a597",
+      "second_pass": true
+    },
+    {
+      "key": "Hanging Oblique Crunch",
+      "name": "Schräger Crunch im Hang",
+      "description": "Eine mittelschwere Bauchübung, bei der du an einer Stange oder in Bauchschlaufen hängst. Du hebst die Knie mit einer Drehung zu einer Seite des Oberkörpers und trainierst so den geraden und die schrägen Bauchmuskeln. Bei jeder Wiederholung wechselt die Seite.",
+      "instructions": "Häng dich schulterbreit an eine Stange. Heb die Knie zur Brust und dreh sie dann zu einer Seite, sodass sie den Oberkörper berühren. Wechsle bei jeder Wiederholung die Seite und beweg dich kontrolliert, um die schrägen Bauchmuskeln zu trainieren. Senk die Knie langsam zurück in die Ausgangsposition.",
+      "accessibility_modifications": null,
+      "source_hash": "b45070b9a3b9c49f59a1a67b0d371d4acf04c43c715ca9809e7877102ac8f4b0",
+      "second_pass": true
+    },
+    {
+      "key": "Lying Oblique Crunch",
+      "name": "Schräger Crunch liegend",
+      "description": "Eine Rumpfübung mit dem eigenen Körpergewicht auf dem Boden, die die schrägen Bauchmuskeln trainiert. Du liegst mit gebeugten Knien auf dem Rücken, drehst den Oberkörper jeweils zu einer Seite und rollst ihn ein. Dabei spannst du bewusst die Seite der Taille an. Im Bauchtraining macht man sie meist mit kontrollierten Wiederholungen oder bis zur Ermüdung.",
+      "instructions": "Leg dich mit gebeugten Knien auf den Rücken und stell die Füße flach auf den Boden. Dreh den Oberkörper zu einer Seite, heb die Schultern vom Boden ab und roll dich in Richtung Hüfte ein. Spann dabei die Seite der Taille an und beweg dich kontrolliert. Geh zurück in die Ausgangsposition und wiederhole die Übung auf der anderen Seite.",
+      "accessibility_modifications": null,
+      "source_hash": "6a9d9a0fe71dced4c3a29e308e44980eaa1e031cdf478162a8f24f0906fbb8d9",
+      "second_pass": true
+    },
+    {
+      "key": "MetaBurn Side Plank Oblique Crunch",
+      "name": "MetaBurn Schräger Crunch im Seitstütz",
+      "description": "Heb aus dem Seitstütz die Hüfte an und mach einen kontrollierten Crunch, bei dem du den oberen Ellenbogen zum oberen Knie führst. Das trainiert die schrägen Bauchmuskeln und den Rumpf. Der Körper bleibt dabei von den Schultern bis zu den Füßen in einer geraden Linie.",
+      "instructions": "Beginn im Seitstütz, die Füße übereinander und die Hände unter den Schultern. Heb die Hüfte, sodass der Körper von den Schultern bis zu den Füßen eine gerade Linie bildet. Führ den oberen Ellenbogen in einem kontrollierten Crunch zum oberen Knie und halte den Rumpf angespannt. Senk dich zurück in die Ausgangsposition und wiederhole die Übung auf der anderen Seite.",
+      "accessibility_modifications": null,
+      "source_hash": "5c232b23c339c18eb4f7b93715d373bc790a8f3e9b54f72915644496f0473f34",
+      "second_pass": true
+    },
+    {
+      "key": "Cable Rope Oblique Crunch",
+      "name": "Schräger Crunch am Kabelzug mit Seil",
+      "description": "Eine Isolationsübung für den Rumpf, bei der du am Kabelzug mit Seil kniest. Du hältst das Seil neben dem Kopf, rollst den Oberkörper ein und drehst ihn zu einer Seite. Das betont die schrägen und den geraden Bauchmuskel. Meist wird sie mit mittleren bis hohen Wiederholungszahlen gemacht, um Rumpfkraft und Definition aufzubauen.",
+      "instructions": "Knie dich mit dem Gesicht zum Kabelzug, das Seil ist auf Kopfhöhe eingestellt. Halte das Seil mit beiden Händen neben dem Kopf. Roll den Oberkörper ein, dreh ihn zu einer Seite und spann die schrägen Bauchmuskeln an. Geh dann zurück in die Ausgangsposition und wiederhole die Übung auf der anderen Seite. Halte den Rumpf angespannt und kontrollier während der ganzen Übung die Bewegung.",
+      "accessibility_modifications": null,
+      "source_hash": "6191af6f3c61a40750bd5d01ed0e21822947653e65d592dce4d94466ab9e2629",
+      "second_pass": true
+    },
+    {
+      "key": "Suspended Oblique Crunch",
+      "name": "Schräger Crunch am Schlingentrainer",
+      "description": "Eine mittelschwere Rumpfübung in der Plank-Position, bei der die Füße in Schlaufen hängen. Du ziehst die Knie zu einer Seite des Oberkörpers. Das betont die schrägen Bauchmuskeln und die Stabilität des ganzen Rumpfs.",
+      "instructions": "Beginn in der Plank-Position, die Füße hängen in den Schlaufen. Spann den Rumpf an, zieh die Knie zu einer Seite des Oberkörpers und halte die Hüfte stabil. Halte die Position einen Moment und geh dann langsam zurück in die Ausgangsposition. Wechsle die Seiten, um die schrägen Bauchmuskeln auf beiden Seiten zu trainieren.",
+      "accessibility_modifications": null,
+      "source_hash": "772ba20a6abe5013e12709d9b9969cd1b4c5a99a166bc5ff1c8f421c6c688dc6",
+      "second_pass": true
+    },
+    {
+      "key": "Holman Elbow Plank to Alternating Side Plank Crunch",
+      "name": "Holman Unterarmstütz zum Seitstütz-Crunch im Wechsel",
+      "description": "Beginn im Unterarmstütz, die Ellenbogen unter den Schultern und der Körper in einer geraden Linie. Spann die Bauchmuskeln an und dreh dich in den Seitstütz. Die Füße liegen übereinander, der obere Arm zeigt zur Decke. Zieh aus dem Seitstütz das obere Knie zur Brust und führ dabei den oberen Ellenbogen in einem Crunch nach unten zum Knie. Geh zurück in den Seitstütz, dreh dich zurück in die Mitte in den Unterarmstütz und wiederhole die Übung auf der anderen Seite. Mach alle Wiederholungen im Wechsel und halte dabei die Hüfte gerade und den Rumpf angespannt.",
+      "instructions": "Beginn im Unterarmstütz, die Ellenbogen unter den Schultern und der Körper in einer geraden Linie. Dreh dich in den Seitstütz, leg die Füße übereinander und heb den oberen Arm zur Decke. Zieh das obere Knie zur Brust und führ den oberen Ellenbogen in einem Crunch nach unten zum Knie. Geh zurück in den Seitstütz, dreh dich dann zurück in die Mitte in den Unterarmstütz und wiederhole die Übung auf der anderen Seite.",
+      "accessibility_modifications": null,
+      "source_hash": "ad3e980e68f7ec864ecc674094b17b95b0fc2fecb106a5435c461a7b4336cb0d",
+      "second_pass": true
+    },
+    {
+      "key": "Holman Side Plank Crunch",
+      "name": "Holman Crunch im Seitstütz",
+      "description": "Führ im Seitstütz den oberen Ellenbogen und das obere Knie in einem kontrollierten Crunch zusammen. Der Körper bleibt dabei von Kopf bis Ferse in einer geraden Linie. Streck dich dann zurück in die Ausgangsposition, ohne die Hüfte absinken zu lassen.",
+      "instructions": "Beginn im Seitstütz, die Füße übereinander und die Hände unter den Schultern. Heb das obere Bein und führ den oberen Ellenbogen und das Knie in einem kontrollierten Crunch zusammen. Halte den Körper während der ganzen Bewegung von Kopf bis Ferse in einer geraden Linie. Geh zurück in die Ausgangsposition, ohne die Hüfte absinken zu lassen.",
+      "accessibility_modifications": null,
+      "source_hash": "aa082e8c0bd47f10081050f02e895fc81b13254ea71ca50507c017d4e2911006",
+      "second_pass": true
+    },
+    {
+      "key": "MetaBurn Psycho Crunch",
+      "name": "MetaBurn Psycho-Crunch",
+      "description": "Eine mittelschwere Rumpfübung, die den klassischen Crunch mit höherem Tempo und mehr Intensität verbindet. Das fordert die Bauchmuskeln und verbessert die Ausdauer im Rumpf.",
+      "instructions": "Beginn in der Crunch-Position mit gebeugten Knien und den Händen hinter dem Kopf. Heb die Schultern vom Boden ab und roll dich in schnellem Tempo in Richtung Knie ein. Beweg dich schnell, aber kontrolliert, und spann bei jedem Crunch oben die Bauchmuskeln an. Senk dich zurück in die Ausgangsposition und mach die gewünschte Anzahl an Wiederholungen.",
+      "accessibility_modifications": null,
+      "source_hash": "71c23d7c65f208c76ef409abc9582bb3fa180edca115257d4be43fa5f17ab4c2",
+      "second_pass": true
+    },
+    {
+      "key": "Reach Crunch",
+      "name": "Crunch mit den Armen zur Decke",
+      "description": "Eine Rumpfübung mit dem eigenen Körpergewicht: Du liegst auf dem Rücken, streckst die Arme zur Decke und machst einen kontrollierten Crunch. Dabei schiebst du die Hände nach oben, damit die Bauchmuskeln stärker arbeiten. Meist ist sie Teil von Bauchzirkeln und lässt sich auf Zeit oder auf Wiederholungen machen.",
+      "instructions": "Leg dich mit gebeugten Knien auf den Rücken und stell die Füße flach auf den Boden. Streck die Arme gerade nach oben zur Decke. Heb die Schultern vom Boden ab, schieb die Hände nach oben und roll dich in Richtung Knie ein. Senk die Schultern zurück in die Ausgangsposition und kontrollier dabei die ganze Bewegung.",
+      "accessibility_modifications": null,
+      "source_hash": "5df1e392f40fa94f7b63e99d52d949e62a5cc2b294557535eb8c416911813f85",
+      "second_pass": true
+    },
+    {
+      "key": "Reverse Crunch",
+      "name": "Reverse Crunch",
+      "description": "Eine Bauchübung, die den unteren Teil der Bauchmuskeln betont. Du rollst das Becken in Richtung Brustkorb ein, während der Oberkörper weitgehend ruhig bleibt. Du kannst sie auf dem Boden oder auf einer Flachbank machen, mit kontrollierten und bewussten Bewegungen.",
+      "instructions": "Leg dich auf eine flache Unterlage und streck die Arme über den Kopf oder leg sie neben dich. Roll das Becken in Richtung Brustkorb ein, heb so die Hüfte vom Boden ab und spann die unteren Bauchmuskeln an. Halte die Position einen Moment und senk die Hüfte dann langsam zurück in die Ausgangsposition. Halte den Oberkörper ruhig und beweg dich kontrolliert und bewusst.",
+      "accessibility_modifications": null,
+      "source_hash": "626d6220841b67d51838e9dc653e6e8aa266f8ee1881dc5ea1f4b16aea14a443",
+      "second_pass": true
+    },
+    {
+      "key": "Lying Bench Reverse Crunch",
+      "name": "Reverse Crunch liegend auf der Flachbank",
+      "description": "Eine Bauchübung im Liegen auf einer Flachbank. Du ziehst die Knie zur Brust und hebst dabei die Hüfte von der Bank ab, um die Bauchmuskeln anzuspannen. Wenn du den unteren Rücken in die Bank drückst, bleibt die Technik sauber und die Bauchmuskeln arbeiten stärker. Meist wird sie mit mittleren bis hohen Wiederholungszahlen gemacht, kontrolliert statt mit Schwung.",
+      "instructions": "Leg dich auf eine Flachbank, sodass die Füße über das Ende hinaushängen. Drück den unteren Rücken in die Bank, damit deine Technik sauber bleibt. Zieh die Knie zur Brust, heb die Hüfte von der Bank ab und spann so die Bauchmuskeln an. Senk die Hüfte kontrolliert zurück in die Ausgangsposition.",
+      "accessibility_modifications": null,
+      "source_hash": "f7fe9d24ed6639bee8a81fc8713cff5b1e509295fb04267e8c811393895254d1",
+      "second_pass": true
+    }
+  ]
+}
