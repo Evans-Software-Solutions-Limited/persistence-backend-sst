@@ -38,12 +38,12 @@ const startFailed = () => t("together:error.start");
 
 /** Canvas A2–A7: pick up to three partners, then start. Also reached from "Partners" while logging. */
 export function OnePhonePartnersContainer() {
-  const t = useT();
   const userId = useAuth().session?.userId ?? null;
   return userId ? <PickPartners key={userId} userId={userId} /> : null;
 }
 
 function PickPartners({ userId }: { userId: string }) {
+  const t = useT();
   const { storage } = useAdapters();
   const { workoutId } = useLocalSearchParams<{ workoutId?: string }>();
   const gate = useTogetherGate();
