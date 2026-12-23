@@ -19,6 +19,12 @@ import { Btn, Pill, toneHex } from "@/ui/components/foundation";
 import type { PillTone } from "@/ui/components/foundation";
 import { IconCheck } from "@/ui/components/icons";
 import { color } from "@/ui/theme/tokens";
+import { useT } from "@/ui/hooks/useT";
+import {
+  EQUIPMENT_TEXT_KEYS,
+  LEVEL_TEXT_KEYS,
+  MUSCLE_TEXT_KEYS,
+} from "@/ui/components/exercises/ExerciseFormFields/exerciseForm";
 
 /**
  * <CreateExercisePresenter> — full-screen "add a custom exercise" flow.
@@ -63,6 +69,7 @@ export function CreateExercisePresenter({
   onClose,
   onSave,
 }: CreateExerciseProps) {
+  const t = useT();
   const [value, setValue] = useState<NewExerciseInput>(EMPTY_NEW_EXERCISE);
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
@@ -125,7 +132,7 @@ export function CreateExercisePresenter({
     <ScreenShell
       template="pushed"
       bottomInset
-      title="New exercise"
+      title={t("train:exercise.create.title")}
       onBack={handleClose}
       testID="create-exercise-screen"
     >
@@ -168,7 +175,7 @@ export function CreateExercisePresenter({
                 color="$primary"
                 marginBottom={6}
               >
-                PREVIEW
+                {t("train:exercise.create.preview")}
               </Text>
               <Text
                 fontFamily="$display"
@@ -176,21 +183,21 @@ export function CreateExercisePresenter({
                 fontSize={16}
                 color="$text"
               >
-                {value.name.trim() || "Your exercise name"}
+                {value.name.trim() || t("train:exercise.create.previewName")}
               </Text>
               <View flexDirection="row" flexWrap="wrap" gap={5} marginTop={8}>
                 <Pill tone="primary" size="xs">
-                  {value.primaryMuscleLabel.toUpperCase()}
+                  {t(MUSCLE_TEXT_KEYS[value.primaryMuscleLabel]).toUpperCase()}
                 </Pill>
                 <Pill tone="neutral" size="xs">
-                  {value.equipmentLabel.toUpperCase()}
+                  {t(EQUIPMENT_TEXT_KEYS[value.equipmentLabel]).toUpperCase()}
                 </Pill>
                 <Pill tone={levelTone} size="xs">
-                  {value.level.toUpperCase()}
+                  {t(LEVEL_TEXT_KEYS[value.level]).toUpperCase()}
                 </Pill>
                 {secondaries.slice(0, 2).map((m) => (
                   <Pill key={m} tone="neutral" size="xs">
-                    {m.toUpperCase()}
+                    {t(MUSCLE_TEXT_KEYS[m]).toUpperCase()}
                   </Pill>
                 ))}
                 {secondaries.length > 2 ? (
@@ -225,7 +232,7 @@ export function CreateExercisePresenter({
               onPress={handleClose}
               testID="create-exercise-cancel"
             >
-              Cancel
+              {t("cancel")}
             </Btn>
           </View>
           <View flex={2}>
@@ -239,7 +246,9 @@ export function CreateExercisePresenter({
               disabled={saveDisabled}
               testID="create-exercise-save"
             >
-              {saved ? "Saved ✓" : "Save exercise"}
+              {saved
+                ? t("train:exercise.create.saved")
+                : t("train:exercise.create.save")}
             </Btn>
           </View>
         </View>

@@ -10,6 +10,7 @@ import {
 } from "react-native";
 import { AddExerciseListItem } from "./AddExerciseListItem";
 import { styles } from "./styles";
+import { useT } from "@/ui/hooks/useT";
 
 interface AddExerciseListProps {
   readonly exercises: any[]; // Using any to match the original
@@ -81,6 +82,7 @@ export function AddExerciseList({
   existingExerciseIds,
   contentContainerStyle,
 }: AddExerciseListProps) {
+  const t = useT();
   const selected = useMemo(
     () => new Set(selectedExerciseIds),
     [selectedExerciseIds],
@@ -128,7 +130,9 @@ export function AddExerciseList({
         ) : (
           <View style={styles.contentContainer}>
             <View style={styles.emptyState}>
-              <Text style={styles.emptyText}>No exercises found</Text>
+              <Text style={styles.emptyText}>
+                {t("train:workout.picker.none")}
+              </Text>
             </View>
           </View>
         )}

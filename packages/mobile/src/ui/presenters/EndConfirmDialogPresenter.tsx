@@ -22,6 +22,7 @@
 import { Text, View } from "@tamagui/core";
 import { Pressable, StyleSheet } from "react-native";
 import { Btn } from "@/ui/components/foundation/Btn";
+import { useT } from "@/ui/hooks/useT";
 import { color } from "@/ui/theme/tokens";
 
 export type EndConfirmDialogPresenterProps = {
@@ -42,12 +43,13 @@ export function EndConfirmDialogPresenter({
   onEnd,
   testID = "end-confirm-dialog",
 }: EndConfirmDialogPresenterProps) {
+  const t = useT();
   return (
     <Pressable
       style={styles.backdrop}
       onPress={onKeepGoing}
       testID={`${testID}-backdrop`}
-      accessibilityLabel="Dismiss end-workout dialog"
+      accessibilityLabel={t("train:session.end.dismiss")}
     >
       {/* Swallow touches on the card so they don't reach the backdrop. */}
       <View
@@ -56,12 +58,14 @@ export function EndConfirmDialogPresenter({
         testID={testID}
       >
         <Text color="$text" fontSize={20} fontWeight="700" marginBottom={8}>
-          {variant === "discard" ? "Discard workout?" : "End workout?"}
+          {variant === "discard"
+            ? t("train:session.end.discardTitle")
+            : t("train:session.end.endTitle")}
         </Text>
         <Text color="$text2" fontSize={13} marginBottom={16}>
           {variant === "discard"
-            ? "This workout won’t be saved. Your training partners keep their own progress."
-            : `Your progress so far (${elapsed}) won't be saved as a completed workout.`}
+            ? t("train:session.end.discardBody")
+            : t("train:session.end.endBody", { elapsed })}
         </Text>
         <View flexDirection="row" gap={10}>
           <View flex={1}>
@@ -73,7 +77,9 @@ export function EndConfirmDialogPresenter({
               onPress={onKeepGoing}
               testID={`${testID}-keep-going`}
             >
-              {variant === "discard" ? "Keep" : "Keep going"}
+              {variant === "discard"
+                ? t("train:session.end.keep")
+                : t("train:session.end.keepGoing")}
             </Btn>
           </View>
           <View flex={1}>
@@ -85,7 +91,9 @@ export function EndConfirmDialogPresenter({
               onPress={onEnd}
               testID={`${testID}-end`}
             >
-              {variant === "discard" ? "Discard" : "End"}
+              {variant === "discard"
+                ? t("train:session.end.discard")
+                : t("train:session.end.end")}
             </Btn>
           </View>
         </View>

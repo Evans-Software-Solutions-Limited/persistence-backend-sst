@@ -1,4 +1,6 @@
-import { useCallback, useRef, useState } from "react";
+import { t } from "@persistence/i18n";
+import { useCallback, useMemo, useRef, useState } from "react";
+import { useLanguage } from "./useT";
 import type {
   PlanGenerateInput,
   PlanGenerateResult,
@@ -48,35 +50,34 @@ export type UsePlanGenerate = {
 function classify(status: number | undefined): PlanGenerateFailure {
   if (status === 402) {
     return {
-      message: "Mealprint is a Premium+ feature.",
+      message: t("train:plans.mealprint.premium"),
       retryable: false,
       entitlementDenied: true,
     };
   }
   if (status === 429) {
     return {
-      message: "You've used all of today's plans — they reset tomorrow.",
+      message: t("train:plans.mealprint.noPlans"),
       retryable: false,
       entitlementDenied: false,
     };
   }
   if (status === 422) {
     return {
-      message: "Couldn't put together a plan that fits. Try again.",
+      message: t("train:plans.mealprint.noFit"),
       retryable: true,
       entitlementDenied: false,
     };
   }
   if (status === 503) {
     return {
-      message:
-        "Mealprint is unavailable right now. Try again in a few minutes.",
+      message: t("train:plans.mealprint.unavailable"),
       retryable: true,
       entitlementDenied: false,
     };
   }
   return {
-    message: "Couldn't reach Mealprint. Check your connection and try again.",
+    message: t("train:plans.mealprint.offline"),
     retryable: true,
     entitlementDenied: false,
   };
@@ -86,7 +87,17 @@ export function usePlanGenerate(): UsePlanGenerate {
   const { api } = useAdapters();
   const [stage, setStage] = useState<PlanGenerateStage>("idle");
   const [result, setResult] = useState<PlanGenerateResult | null>(null);
-  const [failure, setFailure] = useState<PlanGenerateFailure | null>(null);
+  // The status is kept and the message read from it, so it follows the
+  // language.
+  const [failed, setFailed] = useState<{ status?: number } | null>(null);
+  const language = useLanguage();
+  const failure = useMemo<PlanGenerateFailure | null>(
+    () =>
+      failed ? { ...classify(failed.status), status: failed.status } : null,
+    // The text is read in the language on screen.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [failed, language],
+  );
   const inFlightRef = useRef(false);
   const lastInputRef = useRef<PlanGenerateInput | null>(null);
 
@@ -96,15 +107,12 @@ export function usePlanGenerate(): UsePlanGenerate {
       inFlightRef.current = true;
       lastInputRef.current = input;
       setStage("generating");
-      setFailure(null);
+      setFailed(null);
       setResult(null);
       try {
         const response = await api.generatePlan(input);
         if (!response.ok) {
-          setFailure({
-            ...classify(response.error.status),
-            status: response.error.status,
-          });
+          setFailed({ status: response.error.status });
           setStage("error");
           return;
         }
@@ -132,14 +140,14 @@ export function usePlanGenerate(): UsePlanGenerate {
     if (!inFlightRef.current) lastInputRef.current = null;
     setStage(inFlightRef.current ? "generating" : "idle");
     setResult(null);
-    setFailure(null);
+    setFailed(null);
   }, []);
 
   const restore = useCallback(
     (input: PlanGenerateInput, stored: PlanGenerateResult) => {
       if (inFlightRef.current) return;
       lastInputRef.current = input;
-      setFailure(null);
+      setFailed(null);
       setResult(stored);
       setStage("ready");
     },

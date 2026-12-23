@@ -10,7 +10,7 @@ import type {
   WeekCheckIn,
 } from "../api/types";
 import type { CoachSession } from "../calendar/types";
-import { KIND_LABEL, clock, longDay, weekdayName } from "../calendar/lib";
+import { clock, kindLabel, longDay, weekdayName } from "../calendar/lib";
 import { kcalText } from "./mealPlans";
 import { NOT_SHARED } from "./sharing";
 
@@ -176,7 +176,7 @@ export function nextSession(
 /** "Thu 07:00 · Upper B" (the workout, or the kind of session). */
 export function nextSessionLine(s: CoachSession): string {
   const at = new Date(s.startsAt);
-  return `${weekdayName(at)} ${clock(at)} · ${s.workout?.name ?? KIND_LABEL[s.kind]}`;
+  return `${weekdayName(at)} ${clock(at)} · ${s.workout?.name ?? kindLabel(s.kind)}`;
 }
 
 // ─── C10f This week band (PER-222) ─────────────────────────────────────────

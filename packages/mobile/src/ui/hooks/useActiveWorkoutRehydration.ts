@@ -24,9 +24,12 @@
  *         (Revised 2026-06-07 — Hybrid architecture)
  */
 
+import { t } from "@persistence/i18n";
 import { useEffect, useRef } from "react";
 import { Alert } from "react-native";
 import { cancelSessionCommand } from "@/application/commands/session";
+import { sessionDisplayName } from "@/domain/services/sessionService";
+import { displayLocale } from "@/shared/utils/locale";
 import {
   pointerFromSession,
   STALE_THRESHOLD_HOURS,
@@ -39,8 +42,8 @@ import { useLoadoutGate } from "./useLoadoutGate";
 /** "We found a workout from {date}" — friendly, locale-aware. Exported for test. */
 export function formatStartedAt(startedAt: string): string {
   const ms = Date.parse(startedAt);
-  if (!Number.isFinite(ms)) return "earlier";
-  return new Date(ms).toLocaleString(undefined, {
+  if (!Number.isFinite(ms)) return t("train:session.resume.earlier");
+  return new Date(ms).toLocaleString(displayLocale(), {
     weekday: "short",
     hour: "numeric",
     minute: "2-digit",
@@ -64,11 +67,22 @@ function defaultConfirm(args: {
   onDiscard: () => void;
 }): void {
   Alert.alert(
-    "Resume workout?",
-    `We found "${args.name}" from ${formatStartedAt(args.startedAt)}. Resume where you left off, or discard it?`,
+    t("train:session.resume.title"),
+    t("train:session.resume.body", {
+      name: sessionDisplayName(args.name),
+      date: formatStartedAt(args.startedAt),
+    }),
     [
-      { text: "Discard", style: "destructive", onPress: args.onDiscard },
-      { text: "Resume", style: "default", onPress: args.onResume },
+      {
+        text: t("train:session.resume.discard"),
+        style: "destructive",
+        onPress: args.onDiscard,
+      },
+      {
+        text: t("train:session.resume.resume"),
+        style: "default",
+        onPress: args.onResume,
+      },
     ],
   );
 }
@@ -162,7 +176,10 @@ export function useActiveWorkoutRehydration(
               !result.ok &&
               result.error.kind === "together_completion_pending"
             ) {
-              Alert.alert("Workout saved on this device", result.error.message);
+              Alert.alert(
+                t("train:session.resume.savedTitle"),
+                result.error.message,
+              );
               return;
             }
             void useActiveWorkout.getState().end();

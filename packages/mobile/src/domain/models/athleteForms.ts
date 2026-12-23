@@ -1,3 +1,4 @@
+import { type Language, t } from "@persistence/i18n";
 import type { FormTrigger, Question } from "./coachForms";
 import type { PendingProgressPhoto, ProgressPhotoPose } from "./progressPhotos";
 
@@ -126,23 +127,21 @@ export type LocalFormState = {
    * still knows a kept weight came from Body. Absent on older drafts.
    */
   prefilled?: Record<string, string>;
+  /**
+   * PER-246: the app's language when `answers` was saved. Number answers are
+   * kept as typed, and "10,000" is ten in German. Absent (English) on older
+   * drafts.
+   */
+  language?: Language;
 };
 
-/** Exact copy for a 409 `request_closed` (PER-130 ticket, design C D6). */
-export const NO_LONGER_NEEDED = "This check-in is no longer needed";
-
 /**
- * C10q health-screening line, approved by Brad on 29 Nov (PER-154).
- * `{coach}` is the coach's first name, as in "Only Ellie sees your answers."
- * before it; `healthScreeningCopy` fills it in.
+ * C10q health-screening line, approved by Brad on 29 Nov (PER-154), with the
+ * coach's first name ("your coach" without one).
  */
-export const HEALTH_SCREENING_COPY =
-  "These questions help {coach} make sure your training is safe for you. Answer honestly, and tell {coach} if anything changes. If you have a medical condition or injury, are pregnant, or have been told to avoid exercise, check with a doctor before you start.";
-
-/** The health-screening line with the coach's first name ("your coach" without one). */
 export function healthScreeningCopy(coachFirstName: string | null): string {
-  const name = coachFirstName?.trim() || "your coach";
-  return HEALTH_SCREENING_COPY.replaceAll("{coach}", name);
+  const name = coachFirstName?.trim() || t("train:forms.join.yourCoachInline");
+  return t("train:forms.join.healthScreening", { name });
 }
 
 // ── PER-154: past responses, missed and paused ("Done and missed") ──────────

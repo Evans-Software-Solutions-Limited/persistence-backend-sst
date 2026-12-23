@@ -7,6 +7,7 @@ import {
 import { KeyboardAvoider } from "@/ui/components/foundation/KeyboardAvoider";
 import { ScreenShell } from "@/ui/components/ScreenShell";
 import { color, space } from "@/ui/theme/tokens";
+import { useT } from "@/ui/hooks/useT";
 
 /**
  * <LoadoutScaffold> — the chrome every Loadout step shares: a back/close header,
@@ -63,12 +64,14 @@ export function LoadoutScaffold({
   title,
   onBack,
   backIcon = "arrow",
-  backLabel = "Back",
+  backLabel,
   trailing,
   footer,
   children,
   testID,
 }: LoadoutScaffoldProps) {
+  const t = useT();
+  const label = backLabel ?? t("back");
   const shell = {
     title,
     action: trailing,
@@ -101,7 +104,7 @@ export function LoadoutScaffold({
       {...shell}
       template="sheet"
       onClose={onBack}
-      closeLabel={backLabel}
+      closeLabel={label}
       closeTestID={backTestID}
     >
       {page}
@@ -111,7 +114,7 @@ export function LoadoutScaffold({
       {...shell}
       template="pushed"
       onBack={onBack}
-      backLabel={backLabel}
+      backLabel={label}
       backTestID={backTestID}
     >
       {page}

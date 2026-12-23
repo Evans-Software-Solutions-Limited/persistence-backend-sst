@@ -1,19 +1,21 @@
+import { t } from "@persistence/i18n";
 import { Type } from "@sinclair/typebox";
 import { useForm } from "react-hook-form";
 import { schemaResolver } from "@/lib/form";
+import { useT } from "@/lib/useT";
 import {
-  DECLARATION_CONFIRM_LABEL,
-  DECLARATION_FOOTNOTE,
-  DECLARATION_INTRO,
-  DECLARATION_POINTS,
-  DECLARATION_TITLE,
+  declarationConfirmLabel,
+  declarationFootnote,
+  declarationIntro,
+  declarationPoints,
+  declarationTitle,
 } from "../lib/declaration";
 import { Dialog, Notice } from "../ui/parts";
 
 /** The one rule: the box is ticked (PER-147). */
 const declarationSchema = Type.Object({
   confirmed: Type.Literal(true, {
-    errorMessage: "Tick the box to confirm.",
+    errorMessage: () => t("webCoach:declaration.tickBox"),
   }),
 });
 const declarationResolver = schemaResolver<{ confirmed: boolean }>(
@@ -32,15 +34,16 @@ export function DeclarationDialog({
   onConfirm: () => void;
   onClose: () => void;
 }) {
+  const t = useT();
   const form = useForm<{ confirmed: boolean }>({
     resolver: declarationResolver,
     defaultValues: { confirmed: false },
   });
   const ticked = form.watch("confirmed");
   return (
-    <Dialog title={DECLARATION_TITLE} onClose={onClose}>
+    <Dialog title={declarationTitle()} onClose={onClose}>
       <p className="sub" style={{ margin: 0, color: "var(--ink-2)" }}>
-        {DECLARATION_INTRO}
+        {declarationIntro()}
       </p>
       <ul
         style={{
@@ -53,12 +56,12 @@ export function DeclarationDialog({
           lineHeight: "20px",
         }}
       >
-        {DECLARATION_POINTS.map((p) => (
-          <li key={p}>{p}</li>
+        {declarationPoints().map((p, i) => (
+          <li key={i}>{p}</li>
         ))}
       </ul>
       <p className="hint" style={{ margin: 0 }}>
-        {DECLARATION_FOOTNOTE}
+        {declarationFootnote()}
       </p>
       <label
         style={{
@@ -77,12 +80,12 @@ export function DeclarationDialog({
           }
           style={{ width: 20, height: 20, accentColor: "var(--violet)" }}
         />
-        {DECLARATION_CONFIRM_LABEL}
+        {declarationConfirmLabel()}
       </label>
       {error && <Notice tone="error">{error}</Notice>}
       <div className="footer-bar">
         <button type="button" className="btn sm ghost" onClick={onClose}>
-          Not now
+          {t("webCoach:declaration.notNow")}
         </button>
         <button
           type="button"
@@ -90,7 +93,9 @@ export function DeclarationDialog({
           disabled={!ticked || busy}
           onClick={() => void form.handleSubmit(() => onConfirm())()}
         >
-          {busy ? "Confirming…" : "Confirm and continue"}
+          {busy
+            ? t("webCoach:declaration.confirming")
+            : t("webCoach:declaration.confirmContinue")}
         </button>
       </div>
     </Dialog>

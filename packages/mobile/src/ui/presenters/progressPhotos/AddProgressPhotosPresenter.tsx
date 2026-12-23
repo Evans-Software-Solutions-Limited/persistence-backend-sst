@@ -9,7 +9,13 @@ import { IconCamera } from "@/ui/components/icons";
 import type { ProgressPhotoPose } from "@/domain/models/progressPhotos";
 import { color } from "@/ui/theme/tokens";
 import { KeyValueRow } from "../you/youKit";
-import { PhotoImage, PoseChip, type PhotoPoseLabel } from "./PhotoTile";
+import {
+  PhotoImage,
+  POSE_NAME_KEYS,
+  PoseChip,
+  type PhotoPoseLabel,
+} from "./PhotoTile";
+import { useT } from "@/ui/hooks/useT";
 
 /**
  * <AddProgressPhotosPresenter> — canvas Y3b Add photos (PER-137): Front,
@@ -48,7 +54,9 @@ export type AddProgressPhotosPresenterProps = {
 };
 
 function Slot(p: { slot: AddPhotoSlot; onPress(): void }) {
+  const t = useT();
   const s = p.slot;
+  const pose = t(POSE_NAME_KEYS[s.label]);
   const done = s.photo !== null;
   return (
     <Pressable
@@ -56,7 +64,9 @@ function Slot(p: { slot: AddPhotoSlot; onPress(): void }) {
       disabled={s.busy}
       accessibilityRole="button"
       accessibilityLabel={
-        done ? `${s.label} photo taken. Retake` : `${s.label} photo. Take it`
+        done
+          ? t("train:photos.add.taken", { pose })
+          : t("train:photos.add.take", { pose })
       }
       testID={`add-photo-slot-${s.pose}`}
       style={{ flex: 1 }}
@@ -89,7 +99,7 @@ function Slot(p: { slot: AddPhotoSlot; onPress(): void }) {
               cacheKey={s.photo!.uri}
               testID={`add-photo-image-${s.pose}`}
             />
-            <PoseChip label={`${s.label} ✓`} />
+            <PoseChip label={`${pose} ✓`} />
           </>
         ) : s.busy ? (
           <LoadingSpinner size="sm" testID={`add-photo-busy-${s.pose}`} />
@@ -102,10 +112,10 @@ function Slot(p: { slot: AddPhotoSlot; onPress(): void }) {
               fontSize={13}
               color="$text3"
             >
-              {s.label}
+              {pose}
             </Text>
             <Text fontFamily="$display" fontSize={11} color="$text3">
-              Tap to take
+              {t("train:photos.add.tapToTake")}
             </Text>
           </>
         )}
@@ -115,12 +125,13 @@ function Slot(p: { slot: AddPhotoSlot; onPress(): void }) {
 }
 
 export function AddProgressPhotosPresenter(p: AddProgressPhotosPresenterProps) {
+  const t = useT();
   const insets = useSafeAreaInsets();
   const enabled = p.canSave && !p.isSaving;
   return (
     <ScreenShell
       template="pushed"
-      title="Add photos"
+      title={t("train:photos.addPhotos")}
       onBack={p.onBack}
       backTestID="add-photos-back"
       testID="add-photos-screen"
@@ -133,8 +144,7 @@ export function AddProgressPhotosPresenter(p: AddProgressPhotosPresenterProps) {
         }}
       >
         <Text fontFamily="$body" fontSize={14} lineHeight={20} color="$text2">
-          Take all three, same spot and light each time. Adding older photos?
-          Pick them from your library and set the day they were taken.
+          {t("train:photos.add.intro")}
         </Text>
         <View flexDirection="row" gap={8} marginTop={14}>
           {p.slots.map((slot) => (
@@ -162,7 +172,7 @@ export function AddProgressPhotosPresenter(p: AddProgressPhotosPresenterProps) {
               fontSize={14}
               color="$text"
             >
-              Date
+              {t("train:photos.add.date")}
             </Text>
             <Text
               fontFamily="$mono"
@@ -175,7 +185,7 @@ export function AddProgressPhotosPresenter(p: AddProgressPhotosPresenterProps) {
             </Text>
             <DatePickerField
               variant="icon"
-              label="Day the photos were taken"
+              label={t("train:photos.add.dayTaken")}
               value={p.takenOn}
               maximumDate={p.maxDate}
               allowClear={false}
@@ -185,7 +195,10 @@ export function AddProgressPhotosPresenter(p: AddProgressPhotosPresenterProps) {
               testID="add-photos-date-picker"
             />
           </View>
-          <KeyValueRow label="Weight that day" value={p.weightLabel} />
+          <KeyValueRow
+            label={t("train:photos.add.weightThatDay")}
+            value={p.weightLabel}
+          />
         </View>
         <Text
           marginTop={10}
@@ -194,7 +207,7 @@ export function AddProgressPhotosPresenter(p: AddProgressPhotosPresenterProps) {
           lineHeight={17}
           color="$text3"
         >
-          Private to you and your coaches. Retake any photo before saving.
+          {t("train:photos.add.private")}
         </Text>
       </ScrollView>
       <View

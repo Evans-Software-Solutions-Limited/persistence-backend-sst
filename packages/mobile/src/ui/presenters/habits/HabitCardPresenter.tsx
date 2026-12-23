@@ -21,6 +21,7 @@ import {
 } from "@/domain/models/habit-config";
 import { LITRES_PER_CUP, litresToCups, type VolumeUnit } from "@/shared/utils";
 import { Row, Stepper, Switch, WeekFreq } from "./HabitControls";
+import { useT } from "@/ui/hooks/useT";
 
 /**
  * <HabitCardPresenter> — one habit's card on the setup screen (18-habit-setup,
@@ -107,9 +108,10 @@ export function HabitCardPresenter({
   volumeUnit = "l",
   testID,
 }: HabitCardProps) {
+  const t = useT();
   const meta = HABIT_CATEGORY_META[config.category];
   const tone = meta.tone;
-  const t = toneTokens(tone);
+  const colors = toneTokens(tone);
   const on = config.enabled;
   // Coach-aware lock (QA-6): the assigning coach can always edit; only the
   // athlete's self-view is locked out of a coach-assigned habit.
@@ -166,7 +168,11 @@ export function HabitCardPresenter({
   const targetFormat = isWaterCups
     ? (v: number) => String(v)
     : (v: number) => formatTarget(config.category, v);
-  const targetUnit = isWaterCups ? "cups" : meta.unit;
+  const targetUnit = isWaterCups
+    ? t("train:habits.unit.cups")
+    : meta.unit === "steps"
+      ? t("train:habits.unit.steps")
+      : meta.unit;
 
   return (
     <Card
@@ -185,8 +191,8 @@ export function HabitCardPresenter({
           alignItems="center"
           justifyContent="center"
           borderWidth={1}
-          backgroundColor={on ? t.dim : "$surface3"}
-          borderColor={on ? t.dim : "$border"}
+          backgroundColor={on ? colors.dim : "$surface3"}
+          borderColor={on ? colors.dim : "$border"}
           style={{ flexShrink: 0 }}
         >
           <Glyph size={21} color={on ? toneHex(tone).base : "#5A5A66"} />
@@ -203,7 +209,7 @@ export function HabitCardPresenter({
             </Text>
             {meta.target.readOnly ? (
               <Pill tone="gold" size="xs">
-                NUTRITION
+                {t("train:habits.card.nutrition")}
               </Pill>
             ) : null}
           </View>
@@ -219,7 +225,7 @@ export function HabitCardPresenter({
                 <CoachAttribution name={config.assignedByName} />
               ) : (
                 <Text fontFamily="$body" fontSize={11} color="$accentTrainer">
-                  Set by your coach
+                  {t("train:habits.card.byCoach")}
                 </Text>
               )}
             </View>
@@ -231,7 +237,7 @@ export function HabitCardPresenter({
           tone={tone}
           disabled={locked}
           testID={testID ? `${testID}-switch` : undefined}
-          accessibilityLabel={`${meta.name} habit`}
+          accessibilityLabel={t("train:habits.card.label", { name: meta.name })}
         />
       </View>
 
@@ -245,7 +251,7 @@ export function HabitCardPresenter({
                 <Pressable
                   testID={testID ? `${testID}-nutrition-link` : undefined}
                   accessibilityRole="button"
-                  accessibilityLabel="Adjust in Nutrition"
+                  accessibilityLabel={t("train:habits.card.adjust")}
                   onPress={onAdjustNutrition}
                 >
                   <View
@@ -268,7 +274,7 @@ export function HabitCardPresenter({
                       {formatTarget(config.category, displayTarget)}
                     </Text>
                     <Text fontFamily="$mono" fontSize={11} color="$gold">
-                      kcal
+                      {t("train:habits.unit.kcal")}
                     </Text>
                     <IconChevronR
                       size={13}
@@ -360,6 +366,7 @@ export function HabitCardPresenter({
 
 /** The "Starts Monday" tag shown next to a control with a queued edit. */
 function StartsMonday({ testID }: { testID?: string }) {
+  const t = useT();
   return (
     <Text
       fontFamily="$mono"
@@ -367,7 +374,7 @@ function StartsMonday({ testID }: { testID?: string }) {
       color="$text4"
       testID={testID ? `${testID}-starts-monday` : undefined}
     >
-      Starts Monday
+      {t("train:habits.card.startsMonday")}
     </Text>
   );
 }

@@ -1,6 +1,8 @@
 import { useEffect, useState } from "react";
 import { useSearchParams } from "react-router";
 import { useQueryClient } from "@tanstack/react-query";
+import { t as translate } from "@persistence/i18n";
+import { useT } from "@/lib/useT";
 import { isCoachApiError } from "../api/coachApi";
 import { useOnline, useRoster } from "../hooks/coachQueries";
 import { clockTime } from "../lib/people";
@@ -30,10 +32,11 @@ const CLOCK_MS = 60_000;
 export function CalendarContainer({ now: fixedNow }: { now?: Date }) {
   // The clock moves on each minute, so Edit and Cancel leave a session once
   // it starts. Tests pass a fixed start.
+  const t = useT();
   const [now, setNow] = useState(() => fixedNow ?? new Date());
   useEffect(() => {
-    const t = setInterval(() => setNow(new Date()), CLOCK_MS);
-    return () => clearInterval(t);
+    const timer = setInterval(() => setNow(new Date()), CLOCK_MS);
+    return () => clearInterval(timer);
   }, []);
   const [params, setParams] = useSearchParams();
   const start = weekStart(parseDay(params.get("week")) ?? now);
@@ -55,8 +58,8 @@ export function CalendarContainer({ now: fixedNow }: { now?: Date }) {
 
   useEffect(() => {
     if (!toast) return;
-    const t = setTimeout(() => setToast(null), TOAST_MS);
-    return () => clearTimeout(t);
+    const timer = setTimeout(() => setToast(null), TOAST_MS);
+    return () => clearTimeout(timer);
   }, [toast]);
 
   const open: CoachSession | null =
@@ -84,13 +87,17 @@ export function CalendarContainer({ now: fixedNow }: { now?: Date }) {
       await api.cancel(session.id, scope);
       await refreshSchedule(queryClient);
       closeSession();
-      setToast(scope === "series" ? "Sessions cancelled" : "Session cancelled");
+      setToast(
+        scope === "series"
+          ? translate("webCoach:calendar.cancelledSessions")
+          : translate("webCoach:calendar.cancelledSession"),
+      );
     } catch (e) {
       setConfirmCancel(false);
       setError(
         isCoachApiError(e) && e.offline
-          ? "You're offline. Cancelling needs a connection."
-          : "We couldn't cancel this session. Try again.",
+          ? translate("webCoach:calendar.cancelOffline")
+          : translate("webCoach:calendar.cancelFailed"),
       );
     } finally {
       setBusy(false);
@@ -107,8 +114,8 @@ export function CalendarContainer({ now: fixedNow }: { now?: Date }) {
         failed={
           range.isError
             ? online
-              ? "We couldn't load your calendar."
-              : "You're offline. Your calendar loads when you're back online."
+              ? t("webCoach:calendar.loadFailed")
+              : t("webCoach:calendar.loadOffline")
             : null
         }
         offlineAsOf={

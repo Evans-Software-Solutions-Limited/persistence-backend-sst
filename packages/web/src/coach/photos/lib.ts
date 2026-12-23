@@ -1,3 +1,6 @@
+import { t } from "@persistence/i18n";
+import { fixedNumber } from "@/lib/locale";
+import { dayMonth } from "../clients/sections/lib";
 import { isCoachApiError } from "../api/coachApi";
 import type {
   ClientPhoto,
@@ -7,21 +10,6 @@ import type {
 } from "./types";
 
 /** Pure helpers for the C3.4 Photos tab (PER-138). */
-
-const MONTHS = [
-  "Jan",
-  "Feb",
-  "Mar",
-  "Apr",
-  "May",
-  "Jun",
-  "Jul",
-  "Aug",
-  "Sep",
-  "Oct",
-  "Nov",
-  "Dec",
-];
 
 /**
  * The server's 403 codes, as the state the tab shows. `account_deleted` is
@@ -45,8 +33,7 @@ export function denialOf(e: unknown): PhotosDenial | null {
 
 /** "26 Oct" from a `YYYY-MM-DD` date (no time zone shift). */
 export function dateLabel(takenOn: string): string {
-  const [, m, d] = takenOn.split("-").map(Number);
-  return `${d} ${MONTHS[(m ?? 1) - 1]}`;
+  return dayMonth(takenOn);
 }
 
 function dayNumber(takenOn: string): number {
@@ -72,7 +59,7 @@ export function newestFirst(sets: readonly ClientPhotoSet[]): ClientPhotoSet[] {
 
 /** "6 sets · every 1–2 weeks" (canvas C3.4a). `sets` newest first. */
 export function cadenceLabel(sets: readonly ClientPhotoSet[]): string {
-  const count = `${sets.length} ${sets.length === 1 ? "set" : "sets"}`;
+  const count = t("webCoach:photos.sets", { count: sets.length });
   if (sets.length < 2) return count;
   const weeks = sets
     .slice(1)
@@ -84,9 +71,9 @@ export function cadenceLabel(sets: readonly ClientPhotoSet[]): string {
   const every =
     min === max
       ? min === 1
-        ? "every week"
-        : `every ${min} weeks`
-      : `every ${min}–${max} weeks`;
+        ? t("webCoach:photos.everyWeek")
+        : t("webCoach:photos.everyWeeks", { weeks: min })
+      : t("webCoach:photos.everyRange", { min, max });
   return `${count} · ${every}`;
 }
 
@@ -125,7 +112,7 @@ export function orderedPair(
   return sets.indexOf(a) > sets.indexOf(b) ? [a, b] : [b, a];
 }
 
-const one = (n: number) => n.toFixed(1);
+const one = (n: number) => fixedNumber(n, 1);
 
 export interface CompareStats {
   weight: { from: string; to: string };

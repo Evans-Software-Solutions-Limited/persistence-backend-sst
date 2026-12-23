@@ -6,8 +6,8 @@ import { clientRuleResolver, sendResolver } from "../lib/ruleForm";
 import { replyResolver } from "../lib/replyForm";
 import { settingsResolver } from "../lib/settingsForm";
 import {
-  TARGETS_MESSAGE,
-  WELCOME_MESSAGE,
+  targetsMessage,
+  welcomeMessage,
   setupProblem,
   setupResolver,
   setupServerFields,
@@ -126,13 +126,13 @@ describe("Set up (C11b)", () => {
       section: "nutrition_target",
       items: target({ dailyKcal: 2000, proteinG: null }),
     });
-    expect(firstMessage(e)).toBe(TARGETS_MESSAGE);
+    expect(firstMessage(e)).toBe(targetsMessage());
     expect(
       setupProblem(
         "nutrition_target",
         target({ dailyKcal: 20_001, proteinG: 1, carbsG: 1, fatG: 1 }),
       ),
-    ).toBe(TARGETS_MESSAGE);
+    ).toBe(targetsMessage());
     expect(
       setupProblem(
         "nutrition_target",
@@ -144,7 +144,7 @@ describe("Set up (C11b)", () => {
 
   it("the welcome message is checked trimmed", async () => {
     const long = target({ text: "x".repeat(1001) });
-    expect(draftError("welcome_message", long)).toBe(WELCOME_MESSAGE);
+    expect(draftError("welcome_message", long)).toBe(welcomeMessage());
     expect(
       draftError("welcome_message", target({ text: ` ${"x".repeat(1000)} ` })),
     ).toBeNull();
@@ -178,10 +178,10 @@ describe("Set up (C11b)", () => {
 
   it("a 422 lands on the section's own message", () => {
     expect(setupServerFields("nutrition_target").items!.message).toBe(
-      TARGETS_MESSAGE,
+      targetsMessage(),
     );
     expect(setupServerFields("welcome_message").items!.message).toBe(
-      WELCOME_MESSAGE,
+      welcomeMessage(),
     );
     expect(setupServerFields("meal_plan")).toEqual({});
   });

@@ -35,6 +35,7 @@ import {
   IconTrash,
 } from "@/ui/components/icons";
 import { color } from "@/ui/theme/tokens";
+import { useT } from "@/ui/hooks/useT";
 import type { ExerciseSet, SessionExercise } from "@/domain/models/session";
 import type { SessionExerciseTemplate } from "@/ui/presenters/ActiveSessionPresenter";
 import type { WeightUnit } from "@/shared/utils";
@@ -92,6 +93,7 @@ export type ActiveSupersetRowProps = {
 const DEFAULT_TEMPLATE: SessionExerciseTemplate = { restSeconds: 90 };
 
 export function ActiveSupersetRow(props: ActiveSupersetRowProps) {
+  const t = useT();
   const weightUnit = props.weightUnit ?? "kg";
   const leadExercise = props.exercises[0];
   const leadTemplate =
@@ -101,13 +103,14 @@ export function ActiveSupersetRow(props: ActiveSupersetRowProps) {
   const repRange = useMemo(() => {
     // Reps per set (PER-139): "10, 8, 8 reps" from the lead's targets.
     const perSet = leadTemplate.targetSetReps;
-    if (perSet && perSet.length > 0) return `${perSet.join(", ")} reps`;
+    if (perSet && perSet.length > 0)
+      return t("train:session.card.reps", { reps: perSet.join(", ") });
     const min = leadTemplate.targetRepsMin;
     const max = leadTemplate.targetRepsMax;
     if (min == null || max == null) return null;
-    if (min === max) return `${min} reps`;
-    return `${min}-${max} reps`;
-  }, [leadTemplate]);
+    if (min === max) return t("train:session.card.reps", { reps: min });
+    return t("train:session.card.reps", { reps: `${min}-${max}` });
+  }, [leadTemplate, t]);
 
   const setNumbers = useMemo(() => {
     const maxSetsFromExercises = props.exercises.reduce(
@@ -140,9 +143,12 @@ export function ActiveSupersetRow(props: ActiveSupersetRowProps) {
         <View style={styles.supersetLineStart} />
         <View style={styles.supersetBadge}>
           <Text style={styles.supersetBadgeText}>
-            SUPERSET OF {setNumbers.length} SET
-            {setNumbers.length === 1 ? "" : "S"}
-            {repRange ? ` - ${repRange.toUpperCase()}` : ""}
+            {repRange
+              ? t("train:session.superset.badgeReps", {
+                  count: setNumbers.length,
+                  reps: repRange.toUpperCase(),
+                })
+              : t("train:session.superset.badge", { count: setNumbers.length })}
           </Text>
         </View>
         <View style={styles.supersetLineContinue} />
@@ -157,11 +163,15 @@ export function ActiveSupersetRow(props: ActiveSupersetRowProps) {
               style={styles.setBlock}
             >
               <View style={styles.setHeader}>
-                <Text style={styles.setHeaderText}>SET {setNumber}</Text>
+                <Text style={styles.setHeaderText}>
+                  {t("train:session.superset.set", { number: setNumber })}
+                </Text>
                 <View style={styles.setHeaderActions}>
                   <TouchableOpacity
                     accessibilityRole="button"
-                    accessibilityLabel={`Start rest timer for superset set ${setNumber}`}
+                    accessibilityLabel={t("train:session.superset.startRest", {
+                      number: setNumber,
+                    })}
                     onPress={() => {
                       if (leadExercise) props.onStartRest(leadExercise.id);
                     }}
@@ -172,7 +182,9 @@ export function ActiveSupersetRow(props: ActiveSupersetRowProps) {
                   </TouchableOpacity>
                   <TouchableOpacity
                     accessibilityRole="button"
-                    accessibilityLabel={`Edit notes for superset set ${setNumber}`}
+                    accessibilityLabel={t("train:session.superset.editNotes", {
+                      number: setNumber,
+                    })}
                     onPress={() =>
                       props.onOpenSupersetNotes(exerciseIds, setNumber)
                     }
@@ -191,7 +203,13 @@ export function ActiveSupersetRow(props: ActiveSupersetRowProps) {
                         props.onRemoveSupersetSet(exerciseIds, setNumber)
                       }
                       accessibilityRole="button"
-                      accessibilityLabel={`Remove set ${setNumber} from superset ${props.supersetGroup}`}
+                      accessibilityLabel={t(
+                        "train:session.superset.removeSet",
+                        {
+                          number: setNumber,
+                          superset: props.supersetGroup,
+                        },
+                      )}
                       testID={`superset-${props.supersetGroup}-set-${setNumber}-remove`}
                     >
                       <IconTrash size={16} color={color.$error} />
@@ -204,15 +222,15 @@ export function ActiveSupersetRow(props: ActiveSupersetRowProps) {
                 <Text
                   style={[styles.columnHeader, styles.columnHeaderExercise]}
                 >
-                  Exercise
+                  {t("train:session.superset.exercise")}
                 </Text>
                 <Text
                   style={[styles.columnHeader, styles.columnHeaderPrevious]}
                 >
-                  Previous
+                  {t("train:session.superset.previous")}
                 </Text>
                 <Text style={[styles.columnHeader, styles.columnHeaderReps]}>
-                  Reps
+                  {t("train:session.superset.reps")}
                 </Text>
                 <Text style={[styles.columnHeader, styles.columnHeaderWeight]}>
                   {weightUnit}
@@ -269,7 +287,9 @@ export function ActiveSupersetRow(props: ActiveSupersetRowProps) {
                     }
                     style={styles.addExerciseToSupersetButton}
                     accessibilityRole="button"
-                    accessibilityLabel="Add exercise to superset"
+                    accessibilityLabel={t(
+                      "train:session.superset.addExerciseSpoken",
+                    )}
                     testID={`superset-${props.supersetGroup}-add-exercise`}
                   >
                     <IconPlus
@@ -278,7 +298,7 @@ export function ActiveSupersetRow(props: ActiveSupersetRowProps) {
                       strokeWidth={2.5}
                     />
                     <Text style={styles.addExerciseToSupersetText}>
-                      Add Exercise to Superset
+                      {t("train:session.superset.addExercise")}
                     </Text>
                   </TouchableOpacity>
                 </View>
@@ -293,11 +313,13 @@ export function ActiveSupersetRow(props: ActiveSupersetRowProps) {
           onPress={() => props.onLogSupersetSet(exerciseIds)}
           style={styles.button}
           accessibilityRole="button"
-          accessibilityHint="Add another superset set"
+          accessibilityHint={t("train:session.superset.addSetHint")}
           testID={`superset-${props.supersetGroup}-add-set`}
         >
           <IconPlus size={16} color={color.$primary} strokeWidth={2.5} />
-          <Text style={styles.buttonText}>ADD SET</Text>
+          <Text style={styles.buttonText}>
+            {t("train:session.card.addSet")}
+          </Text>
         </TouchableOpacity>
       </View>
     </View>

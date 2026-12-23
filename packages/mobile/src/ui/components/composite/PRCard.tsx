@@ -4,6 +4,7 @@ import { memo, type ReactNode } from "react";
 
 import { IconMedal } from "../icons";
 import { Skeleton } from "../Skeleton";
+import { useT } from "@/ui/hooks/useT";
 
 /**
  * <PRCard> — gold achievement carousel tile.
@@ -47,6 +48,7 @@ function PRCardBase({
   loading = false,
   testID,
 }: PRCardProps) {
+  const t = useT();
   const frame = (children: ReactNode) => (
     <View
       testID={testID}
@@ -60,7 +62,9 @@ function PRCardBase({
       overflow="hidden"
       backgroundColor="$surface2"
       accessibilityLabel={
-        loading ? "Loading personal record" : `Personal record: ${exerciseName}`
+        loading
+          ? t("train:records.loading")
+          : t("train:records.label", { name: exerciseName })
       }
     >
       {/* Faint gold tint over the solid surface-2 base. The prototype's
@@ -129,7 +133,7 @@ function PRCardBase({
           color="$gold"
           numberOfLines={1}
         >
-          NEW PR
+          {t("train:records.newPr")}
         </Text>
       </View>
 

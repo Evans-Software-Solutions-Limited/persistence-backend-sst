@@ -1,5 +1,6 @@
 import { Fragment, type MouseEvent, type ReactNode } from "react";
 import { Link } from "react-router";
+import { useT } from "@/lib/useT";
 import type { AdherenceByArea } from "../api/types";
 import type { InviteState } from "../lib/setup";
 import { firstName } from "../lib/people";
@@ -106,11 +107,12 @@ function fromControl(e: MouseEvent) {
 }
 
 export function InviteStatePill({ state }: { state: InviteState }) {
+  const t = useT();
   if (state === "expired") {
     return (
       <span className="pl plE" style={{ flex: "none" }}>
         <IconClock size={14} />
-        Code expired
+        {t("webCoach:clients.codeExpired")}
       </span>
     );
   }
@@ -124,7 +126,7 @@ export function InviteStatePill({ state }: { state: InviteState }) {
       }}
     >
       <IconClock size={14} />
-      Invited
+      {t("webCoach:clients.invited")}
     </span>
   );
 }
@@ -150,22 +152,23 @@ export function ClientsListView({
   onOpen,
   rowSlots,
 }: ClientsListViewProps) {
+  const t = useT();
   const offline = offlineAsOf !== null;
   return (
     <>
       <header className="cl-head">
         <div style={{ flex: 1, minWidth: 0 }}>
           <p className="eb">{seatsEyebrow(activeCount, seatLimit)}</p>
-          <h1 className="h1">Clients</h1>
+          <h1 className="h1">{t("webCoach:say.clients")}</h1>
         </div>
         {activeCount > 0 && (
           <label className="search-field cl-search">
             <IconSearch size={16} />
-            <span className="sr-only">Search clients</span>
+            <span className="sr-only">{t("webCoach:clients.search")}</span>
             <input
               type="search"
               className="fld"
-              placeholder="Search clients"
+              placeholder={t("webCoach:clients.search")}
               value={query}
               onChange={(e) => onQuery?.(e.target.value)}
             />
@@ -173,14 +176,23 @@ export function ClientsListView({
         )}
         <Link to="/coach/clients/new" className="btn v">
           <IconPlus size={16} />
-          Add a client
+          {t("webCoach:clients.add")}
         </Link>
       </header>
-      {offline && <OfflineBanner subject="your clients" asOf={offlineAsOf} />}
+      {offline && (
+        <OfflineBanner
+          subject={t("webCoach:clients.yourClients")}
+          asOf={offlineAsOf}
+        />
+      )}
       {error && <Notice tone="error">{error}</Notice>}
 
       {activeCount > 0 && counts && (
-        <div className="chips" role="group" aria-label="Filter clients">
+        <div
+          className="chips"
+          role="group"
+          aria-label={t("webCoach:clients.filterLabel")}
+        >
           {CLIENT_FILTERS.map((f) => (
             <button
               key={f.id}
@@ -189,19 +201,16 @@ export function ClientsListView({
               aria-pressed={filter === f.id}
               onClick={() => onFilter?.(f.id)}
             >
-              {f.label}
+              {t(f.labelKey)}
               <span className="chip-n">{counts[f.id]}</span>
             </button>
           ))}
         </div>
       )}
 
-      <section aria-label="Active clients">
+      <section aria-label={t("webCoach:clients.activeSection")}>
         {activeCount === 0 ? (
-          <p className="sub">
-            No active clients yet. Add a client and they appear here once they
-            accept.
-          </p>
+          <p className="sub">{t("webCoach:clients.noneActive")}</p>
         ) : (
           <table className="roster">
             <thead>
@@ -215,18 +224,20 @@ export function ClientsListView({
                     className="roster-sort"
                     onClick={() => onSort?.()}
                   >
-                    Client{" "}
+                    {t("webCoach:say.client")}{" "}
                     <span aria-hidden="true">
                       {sortDir === "asc" ? "↑" : "↓"}
                     </span>
                   </button>
                 </th>
-                <th scope="col">Programmes</th>
-                <th scope="col">Check-in</th>
-                <th scope="col">Active</th>
-                <th scope="col">Adherence</th>
+                <th scope="col">{t("webCoach:say.programmes")}</th>
+                <th scope="col">{t("webCoach:say.checkIn")}</th>
+                <th scope="col">{t("webCoach:clients.columnActive")}</th>
+                <th scope="col">{t("webCoach:clients.columnAdherence")}</th>
                 <th scope="col">
-                  <span className="sr-only">More</span>
+                  <span className="sr-only">
+                    {t("webCoach:clients.columnMore")}
+                  </span>
                 </th>
               </tr>
             </thead>
@@ -234,7 +245,7 @@ export function ClientsListView({
               {active.length === 0 && (
                 <tr>
                   <td colSpan={6} className="hint roster-none">
-                    No clients match.
+                    {t("webCoach:clients.noMatch")}
                   </td>
                 </tr>
               )}
@@ -278,7 +289,11 @@ export function ClientsListView({
                           className={`ibtn roster-x${open ? " on" : ""}`}
                           aria-expanded={open}
                           aria-controls={areaId}
-                          aria-label={`${open ? "Hide" : "Show"} more for ${r.name}`}
+                          aria-label={
+                            open
+                              ? t("webCoach:clients.hideMore", { name: r.name })
+                              : t("webCoach:clients.showMore", { name: r.name })
+                          }
                           onClick={() => onToggleExpand?.(r.clientId)}
                         >
                           <IconChevronDown size={16} />
@@ -320,7 +335,7 @@ export function ClientsListView({
               className="st"
               style={{ margin: 0, flex: "none" }}
             >
-              Invited
+              {t("webCoach:clients.invited")}
             </h2>
             <span
               className="mono"
@@ -349,10 +364,10 @@ export function ClientsListView({
                 onClick={() => onResend(r.profileId)}
               >
                 {busyId === r.profileId
-                  ? "Sending…"
+                  ? t("webCoach:say.sending")
                   : r.state === "none"
-                    ? "Send"
-                    : "Resend"}
+                    ? t("webCoach:say.send")
+                    : t("webCoach:clients.resend")}
               </button>
             </div>
           ))}
@@ -366,7 +381,9 @@ export function ClientsListView({
 const MAX_PROGRAMME_LINES = 2;
 
 function ProgrammeLines({ lines }: { lines: string[] }) {
-  if (lines.length === 0) return <span className="hint">No programme</span>;
+  const t = useT();
+  if (lines.length === 0)
+    return <span className="hint">{t("webCoach:say.noProgramme")}</span>;
   const shown = lines.slice(0, MAX_PROGRAMME_LINES);
   const more = lines.length - shown.length;
   return (
@@ -377,7 +394,7 @@ function ProgrammeLines({ lines }: { lines: string[] }) {
           {more > 0 && i === shown.length - 1 && (
             <span
               className="progs-more"
-              aria-label={`and ${more} more`}
+              aria-label={t("webCoach:clients.andMore", { count: more })}
             >{` +${more}`}</span>
           )}
         </span>
@@ -410,12 +427,13 @@ function ExpandedRow({
   name: string;
   slots: ClientRowSlots;
 }) {
+  const t = useT();
   return (
     <div className="roster-card" data-frame="client-row-area">
       <div className="rc-main">
         <Slot
           id="row-ai-summary"
-          title="AI weekly summary"
+          title={t("webCoach:aiSummary.title")}
           content={slots.aiSummary}
         />
       </div>
@@ -423,13 +441,13 @@ function ExpandedRow({
         {slots.thisWeek}
         <Slot
           id="row-muscles"
-          title="Muscles hit · last 7 days"
+          title={t("webCoach:training.musclesHit")}
           content={slots.muscles}
         />
         {slots.facts}
         <div className="rc-actions">
           <Link className="btn v" to={`/coach/clients/${clientId}`}>
-            Open {firstName(name)}
+            {t("webCoach:clients.open", { name: firstName(name) })}
           </Link>
           {/* PER-136: the same Messages tab link the client header uses. */}
           <Link
@@ -437,7 +455,7 @@ function ExpandedRow({
             to={`/coach/clients/${clientId}/messages`}
           >
             <IconChat size={16} />
-            Message
+            {t("webCoach:clients.message")}
           </Link>
         </div>
       </div>

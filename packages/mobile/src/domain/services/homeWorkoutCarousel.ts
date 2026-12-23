@@ -1,5 +1,7 @@
+import { currentLanguage, t } from "@persistence/i18n";
 import type { Workout } from "@/domain/models/workout";
 import type { TodaysTrainingItem } from "@/domain/models/progress";
+import { displayLocale } from "@/shared/utils/locale";
 import { weekdayName } from "./coachCalendar.service";
 
 export const HOME_CAROUSEL_LIMIT = 4;
@@ -30,7 +32,7 @@ export type HomePlan = {
 
 const exercisesLabel = (w: CarouselSource) => {
   const n = w.exercises?.length ?? 0;
-  return n === 0 ? null : n === 1 ? "1 exercise" : `${n} exercises`;
+  return n === 0 ? null : t("train:count.exercises", { count: n });
 };
 
 const join = (...parts: (string | null)[]) =>
@@ -38,15 +40,22 @@ const join = (...parts: (string | null)[]) =>
 
 /** "Used 12 times · last Mon"; the day only within the past week. */
 export function usedLine(use: WorkoutUse, now: Date): string {
-  const times = use.count === 1 ? "Used once" : `Used ${use.count} times`;
+  const times =
+    use.count === 1
+      ? t("train:home.carousel.usedOnce")
+      : t("train:home.carousel.usedTimes", { number: use.count });
   const last = use.lastAt ? new Date(use.lastAt) : null;
   if (!last || Number.isNaN(last.getTime())) return times;
   const midnight = (d: Date) =>
     new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
   const days = Math.round((midnight(now) - midnight(last)) / 86_400_000);
   if (days < 0 || days >= 7) return times;
-  if (days === 0) return `${times} · last today`;
-  return `${times} · last ${weekdayName(last)}`;
+  if (days === 0) return t("train:home.carousel.lastToday", { times });
+  const day =
+    currentLanguage() === "en"
+      ? weekdayName(last)
+      : last.toLocaleDateString(displayLocale(), { weekday: "short" });
+  return t("train:home.carousel.lastDay", { times, day });
 }
 
 /** The person's own workouts, most used first; equal use keeps list order. */
@@ -108,7 +117,11 @@ export function homeCarouselWorkouts(input: {
         title: w.name,
         mins: w.estimatedDurationMinutes,
         sub: join(
-          plan ? (plan.at === 0 ? `Next in ${plan.name}` : plan.name) : null,
+          plan
+            ? plan.at === 0
+              ? t("train:home.carousel.nextIn", { name: plan.name })
+              : plan.name
+            : null,
           exercisesLabel(w),
         ),
         chips: [],
@@ -127,11 +140,13 @@ export function homeCarouselWorkouts(input: {
         sub: !used?.count
           ? (label ?? "")
           : assigned.length > 0 && i === 0
-            ? join("Your most used", label)
+            ? join(t("train:home.carousel.yourMostUsed"), label)
             : usedLine(used, now),
         // H4 marks the top two; beside coach work (H1) the line says it.
         chips:
-          used?.count && assigned.length === 0 && i < 2 ? ["Most used"] : [],
+          used?.count && assigned.length === 0 && i < 2
+            ? [t("train:home.carousel.mostUsed")]
+            : [],
         coachAssigned: false,
       };
     },
@@ -145,8 +160,8 @@ export function homeCarouselWorkouts(input: {
           id: w.id,
           title: w.name,
           mins: w.estimatedDurationMinutes,
-          sub: join("Template", exercisesLabel(w)),
-          chips: ["Template"],
+          sub: join(t("train:home.carousel.template"), exercisesLabel(w)),
+          chips: [t("train:home.carousel.template")],
           coachAssigned: false,
         }));
   return items.slice(0, input.limit ?? HOME_CAROUSEL_LIMIT);
