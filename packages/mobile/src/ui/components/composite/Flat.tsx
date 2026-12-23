@@ -16,6 +16,7 @@ export type FlatTone =
   | "primary"
   | "trainer"
   | "gold"
+  | "ember"
   | "danger"
   | "success"
   | "neutral"
@@ -25,6 +26,7 @@ const INK: Record<FlatTone, string> = {
   primary: color.$primary,
   trainer: color.$accentTrainer,
   gold: color.$gold,
+  ember: color.$ember,
   danger: "#F87171",
   success: color.$success,
   neutral: color.$text2,
@@ -35,6 +37,7 @@ const FILL: Record<FlatTone, string> = {
   primary: "rgba(34,211,238,0.10)",
   trainer: "rgba(167,139,250,0.14)",
   gold: "rgba(245,197,24,0.12)",
+  ember: "rgba(251,146,60,0.12)",
   danger: "rgba(248,113,113,0.10)",
   success: "rgba(52,211,153,0.12)",
   neutral: color.$surface2,
@@ -308,8 +311,6 @@ export function RowChevron() {
  */
 export function FlatRow(p: {
   title: string;
-  /** Drawn in place of `title` when it has two tones; `title` is still read. */
-  titleNode?: ReactNode;
   detail?: string | null;
   /** The small uppercase line above the title. */
   eyebrow?: string | null;
@@ -355,7 +356,7 @@ export function FlatRow(p: {
             lineHeight={18}
             style={{ color: p.titleTone ? INK[p.titleTone] : color.$text }}
           >
-            {p.titleNode ?? p.title}
+            {p.title}
           </Text>
           {p.badge ?? null}
         </View>
