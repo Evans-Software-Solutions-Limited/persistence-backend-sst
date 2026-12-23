@@ -12,6 +12,7 @@ import { useHealthData } from "@/ui/hooks/useHealthData";
 import { useHealthWeightSync } from "@/ui/hooks/useHealthWeightSync";
 import { useClientRelationships } from "@/ui/hooks/useClientRelationships";
 import { useMyCoaches } from "@/ui/hooks/useMyCoaches";
+import { useLanguage } from "@/ui/hooks/useT";
 import { useTrainingLog } from "@/ui/hooks/useTrainingLog";
 import { useDrawer } from "@/state/drawer";
 import { initialsOf, KG_PER_LB, weightInUnit } from "@/shared/utils";
@@ -308,6 +309,7 @@ export function YouContainer({
       subtitle: coachSubtitle(roleOf.get(c.relationshipId) ?? null, c.since),
     }));
   }, [myCoaches.data, myCoaches.coaches, relationships.data]);
+  const language = useLanguage();
   const badges = useMemo<YouBadge[]>(
     () =>
       buildMilestoneTiers(achievements.data ?? []).map((t, i) => ({
@@ -315,7 +317,8 @@ export function YouContainer({
         earned: t.earned,
         icon: BADGE_ICONS[i] ?? "flame",
       })),
-    [achievements.data],
+    // oxlint-disable-next-line react/exhaustive-deps -- re-read in the new language
+    [achievements.data, language],
   );
 
   const tiles = useMemo(() => {

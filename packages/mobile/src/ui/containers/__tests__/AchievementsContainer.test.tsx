@@ -1,3 +1,4 @@
+import { setCurrentLanguage } from "@persistence/i18n";
 import { act, render } from "@testing-library/react-native";
 import type { CachedResourceState } from "@/ui/hooks/useCachedResource";
 import type { Achievement } from "@/domain/models/achievement";
@@ -88,6 +89,18 @@ beforeEach(() => {
 });
 
 describe("AchievementsContainer", () => {
+  it("renames the milestones when the language changes", () => {
+    render(<AchievementsContainer />);
+    const labels = () => mockProbe.last?.milestones.map((m) => m.label);
+    expect(labels()).toContain("4w");
+    try {
+      act(() => setCurrentLanguage("de"));
+      expect(labels()).toContain("4 W");
+    } finally {
+      act(() => setCurrentLanguage("en"));
+    }
+  });
+
   it("maps achievements into milestone tiers + passes the raw list + earnedCount through", () => {
     mockAchievementsState = cached<Achievement[]>({
       data: [achievement()],

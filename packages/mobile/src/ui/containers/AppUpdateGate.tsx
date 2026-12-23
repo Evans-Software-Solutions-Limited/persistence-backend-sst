@@ -4,6 +4,7 @@ import { requireOptionalNativeModule } from "expo";
 import Constants from "expo-constants";
 import { Sentry, isSentryEnabled } from "@/lib/sentry";
 import AsyncStorage from "@react-native-async-storage/async-storage";
+import { restoreLanguage } from "@/application/language";
 import { getApiBaseUrl } from "@/adapters/api";
 import { fetchPolicy, readPolicy } from "@/adapters/appUpdate/loadPolicy";
 import {
@@ -53,6 +54,9 @@ export function AppUpdateGate({ children }: { children: ReactNode }) {
       if (running) return;
       running = (async () => {
         if (!bootstrapped.current) {
+          // The app that restores the language is below this gate, and never
+          // starts when an update is required.
+          await restoreLanguage().catch(() => {});
           const cached = await readPolicy(AsyncStorage, environment);
           if (!alive) return;
           if (cached) setPolicy(cached);

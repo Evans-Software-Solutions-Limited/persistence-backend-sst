@@ -33,7 +33,7 @@ import {
 import { IOSPurchaseFlowContainer } from "@/ui/containers/IOSPurchaseFlowContainer";
 import { SubscriptionSelectionPresenter } from "@/ui/presenters/SubscriptionSelectionPresenter";
 import type { OnboardingRecommendationMode } from "@/ui/presenters/IOSPurchaseFlowPresenter";
-import { useT } from "@/ui/hooks/useT";
+import { useLanguage, useT } from "@/ui/hooks/useT";
 import { t } from "@persistence/i18n";
 import { displayLocale } from "@/shared/utils/locale";
 
@@ -283,9 +283,11 @@ function SubscriptionCatalogueContainer({
     return map;
   }, [tiersQuery.data]);
 
+  const language = useLanguage();
   const displayInfo = useMemo(
     () => getSubscriptionDisplayInfo(subscriptionData, tierDisplayNames),
-    [subscriptionData, tierDisplayNames],
+    // oxlint-disable-next-line react/exhaustive-deps -- re-read in the new language
+    [subscriptionData, tierDisplayNames, language],
   );
 
   // No purchase rail on this platform. The tap stays wired so the cards remain

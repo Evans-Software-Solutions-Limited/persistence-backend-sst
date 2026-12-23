@@ -22,6 +22,7 @@ import {
   isFoundingAccess as isFoundingAccessCheck,
   TRAINER_TIER_NAMES,
 } from "@/domain/services/subscriptionService";
+import { useLanguage } from "@/ui/hooks/useT";
 import type { PayUpFrontIntroOffer } from "@/domain/ports/purchases.port";
 import {
   findPackageForTier,
@@ -366,9 +367,11 @@ export function IOSPurchaseFlowContainer({
     return map;
   }, [tiersQuery.data]);
 
+  const language = useLanguage();
   const displayInfo = useMemo(
     () => getSubscriptionDisplayInfo(subscriptionData, tierDisplayNames),
-    [subscriptionData, tierDisplayNames],
+    // oxlint-disable-next-line react/exhaustive-deps -- re-read in the new language
+    [subscriptionData, tierDisplayNames, language],
   );
 
   const handleTierSelect = useCallback(
