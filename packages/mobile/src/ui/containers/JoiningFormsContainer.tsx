@@ -18,6 +18,7 @@ import {
   useAthleteForms,
 } from "@/ui/hooks/useAthleteForms";
 import { JoiningFormsPresenter } from "@/ui/presenters/athleteForms/JoiningFormsPresenter";
+import { useT } from "@/ui/hooks/useT";
 
 /**
  * `/forms/joining?coachId=` — PER-130, canvas C10q: a coach's joining forms
@@ -25,6 +26,7 @@ import { JoiningFormsPresenter } from "@/ui/presenters/athleteForms/JoiningForms
  * open it by itself again; the forms wait there.
  */
 export function JoiningFormsContainer() {
+  const t = useT();
   const router = useRouter();
   const { coachId } = useLocalSearchParams<{ coachId: string }>();
   const forms = useAthleteForms();
@@ -46,7 +48,7 @@ export function JoiningFormsContainer() {
 
   if (list.length === 0) return null;
   const coachName = list[0]!.coach.name ?? "";
-  const first = firstName(coachName) || "Your coach";
+  const first = firstName(coachName) || t("train:forms.yourCoach");
 
   return (
     <JoiningFormsPresenter

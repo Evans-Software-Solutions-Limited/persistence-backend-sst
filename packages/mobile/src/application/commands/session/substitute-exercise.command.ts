@@ -10,6 +10,7 @@
  *       specs/milestones/M3-active-session/EXECUTION_PLAN.md § 2 Commit 4
  */
 
+import { t } from "@persistence/i18n";
 import {
   substituteExercise,
   type IdFactory,
@@ -42,7 +43,7 @@ export function substituteExerciseCommand(
     return fail({
       kind: "session_not_found",
       code: "SESSION_NOT_FOUND",
-      message: "No active session — cannot substitute an exercise.",
+      message: t("train:sessionErrors.substitute"),
     });
   }
 

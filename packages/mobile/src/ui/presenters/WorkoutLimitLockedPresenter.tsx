@@ -2,6 +2,7 @@ import React from "react";
 import { StyleSheet, Text, TouchableOpacity, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { color } from "@/ui/theme/tokens";
+import { useT } from "@/ui/hooks/useT";
 
 /**
  * Free-tier over-limit RECORD lock — resolution screen.
@@ -36,9 +37,8 @@ export function WorkoutLimitLockedPresenter({
   onGoToWorkouts,
   onUpgrade,
 }: WorkoutLimitLockedPresenterProps) {
+  const t = useT();
   const overBy = Math.max(used - limit, 0);
-  const workoutNoun = used === 1 ? "workout" : "workouts";
-  const removeNoun = overBy === 1 ? "workout" : "workouts";
 
   return (
     <View style={styles.container} testID="workout-limit-locked">
@@ -47,12 +47,11 @@ export function WorkoutLimitLockedPresenter({
       </View>
 
       <Text style={styles.title}>
-        You have {used} {workoutNoun}
+        {t("train:workoutLimit.locked.title", { count: used })}
       </Text>
 
       <Text style={styles.body}>
-        Free includes {limit} — remove {overBy} {removeNoun} or upgrade to keep
-        them all.
+        {t("train:workoutLimit.locked.body", { count: overBy, limit })}
       </Text>
 
       <TouchableOpacity
@@ -61,7 +60,9 @@ export function WorkoutLimitLockedPresenter({
         activeOpacity={0.7}
         testID="workout-limit-locked-upgrade"
       >
-        <Text style={styles.primaryButtonText}>Upgrade</Text>
+        <Text style={styles.primaryButtonText}>
+          {t("train:workoutLimit.locked.upgrade")}
+        </Text>
       </TouchableOpacity>
 
       <TouchableOpacity
@@ -70,7 +71,9 @@ export function WorkoutLimitLockedPresenter({
         activeOpacity={0.7}
         testID="workout-limit-locked-go-to-workouts"
       >
-        <Text style={styles.secondaryButtonText}>Go to My Workouts</Text>
+        <Text style={styles.secondaryButtonText}>
+          {t("train:workoutLimit.locked.goToWorkouts")}
+        </Text>
       </TouchableOpacity>
     </View>
   );

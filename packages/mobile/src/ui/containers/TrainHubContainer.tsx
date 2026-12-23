@@ -3,7 +3,6 @@ import { QrCode, Settings } from "lucide-react-native";
 import { router, useFocusEffect } from "expo-router";
 import { useCallback, useEffect } from "react";
 
-import { coachLabel } from "@/domain/models/myCoaching";
 import { LIBRARY_SEGMENTS, useTrainSegment } from "@/ui/hooks/useTrainSegment";
 import { useClientRelationships } from "@/ui/hooks/useClientRelationships";
 import { useGetHome } from "@/ui/hooks/useGetHome";
@@ -23,12 +22,14 @@ import { TrainOverviewContainer } from "@/ui/containers/TrainOverviewContainer";
 import { TogetherHubContainer } from "./TogetherHubContainer";
 import { GymsSegmentContainer } from "@/ui/containers/GymsSegmentContainer";
 import { usePlanCoach } from "./coachTab/usePlanCoach";
+import { useT } from "@/ui/hooks/useT";
 
-const LIBRARY_TABS: readonly HeaderTab[] = LIBRARY_SEGMENTS.map((segment) => ({
-  id: segment,
-  label: segment,
-  testID: `train-library-${segment}`,
-}));
+/** What each library page's tab says; the segment itself stays as it is. */
+const LIBRARY_LABELS = {
+  Workouts: "train:trainHub.tabs.workouts",
+  Exercises: "train:trainHub.tabs.exercises",
+  Gyms: "train:trainHub.tabs.gyms",
+} as const;
 
 /**
  * <TrainHubContainer> — the Train tab (PER-242, canvas FINAL · Train D1–D7).
@@ -46,6 +47,12 @@ const LIBRARY_TABS: readonly HeaderTab[] = LIBRARY_SEGMENTS.map((segment) => ({
  * page's content belongs to its own container.
  */
 export function TrainHubContainer() {
+  const t = useT();
+  const libraryTabs: readonly HeaderTab[] = LIBRARY_SEGMENTS.map((segment) => ({
+    id: segment,
+    label: t(LIBRARY_LABELS[segment]),
+    testID: `train-library-${segment}`,
+  }));
   const segment = useTrainSegment((s) => s.segment);
   const setSegment = useTrainSegment((s) => s.setSegment);
   const librarySegment = useTrainSegment((s) => s.librarySegment);
@@ -94,16 +101,16 @@ export function TrainHubContainer() {
       ? [
           {
             id: "plan",
-            label: "Plan",
+            label: t("train:trainHub.tabs.plan"),
             badge: counts.plan,
             testID: "train-tab-plan",
           },
         ]
       : []),
-    { id: "library", label: "Library", testID: "train-tab-library" },
+    { id: "library", label: t("tabs.library"), testID: "train-tab-library" },
     {
       id: "together",
-      label: "Together",
+      label: t("train:trainHub.tabs.together"),
       badge: counts.together,
       testID: "train-tab-together",
     },
@@ -130,11 +137,19 @@ export function TrainHubContainer() {
 
   const { selected, thread, openThread } = planCoach;
   const unread = thread?.unread ?? 0;
+  const coachName = selected?.firstName.trim() || t("train:trainHub.yourCoach");
   const messages =
     page === "Training" && selected && openThread ? (
       <HeaderIconButton
         icon={IconMessage}
-        label={`Messages from ${coachLabel(selected.firstName)}${unread > 0 ? `, ${unread} unread` : ""}`}
+        label={
+          unread > 0
+            ? t("train:trainHub.messagesFromUnread", {
+                name: coachName,
+                number: unread,
+              })
+            : t("train:trainHub.messagesFrom", { name: coachName })
+        }
         badge={unread}
         onPress={openThread}
         testID="train-messages"
@@ -148,7 +163,7 @@ export function TrainHubContainer() {
         tabs,
         value: openTab,
         onChange: onTab,
-        accessibilityLabel: "Train",
+        accessibilityLabel: t("tabs.train"),
         testID: "train-tabs",
       }}
       actions={messages}
@@ -159,13 +174,13 @@ export function TrainHubContainer() {
         <SubTabs
           // Gyms is shown to EVERYONE, entitled or not — AC-7.2b makes the
           // page an advertising surface, and its own body renders the pitch.
-          tabs={LIBRARY_TABS}
+          tabs={libraryTabs}
           value={page}
           onChange={(id) => {
             const next = LIBRARY_SEGMENTS.find((s) => s === id);
             if (next) setSegment(next);
           }}
-          accessibilityLabel="Library"
+          accessibilityLabel={t("tabs.library")}
           testID="train-library-tabs"
         />
       ) : null}
@@ -203,11 +218,12 @@ export function TrainHubContainer() {
  * there.
  */
 function TogetherActions() {
+  const t = useT();
   return (
     <View flexDirection="row" justifyContent="flex-end" paddingHorizontal={10}>
       <HeaderIconButton
         icon={QrCode}
-        label="My code"
+        label={t("train:trainHub.myCode")}
         onPress={() =>
           router.push({
             pathname: "/(app)/together/partners",
@@ -217,7 +233,7 @@ function TogetherActions() {
       />
       <HeaderIconButton
         icon={Settings}
-        label="Together settings"
+        label={t("train:trainHub.togetherSettings")}
         onPress={() => router.push("/(app)/together/settings" as never)}
       />
     </View>

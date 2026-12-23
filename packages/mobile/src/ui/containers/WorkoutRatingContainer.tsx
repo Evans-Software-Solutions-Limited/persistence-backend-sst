@@ -10,6 +10,7 @@ import { completeTogetherSession } from "@/application/commands/session/complete
  * Spec: specs/05-active-session/requirements.md STORY-006
  */
 
+import { t as translate } from "@persistence/i18n";
 import { Alert } from "react-native";
 import { router, useLocalSearchParams } from "expo-router";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -20,6 +21,7 @@ import { useActiveWorkout } from "@/state/active-workout";
 import { useActiveSession } from "@/ui/hooks/useActiveSession";
 import { useAdapters } from "@/ui/hooks/useAdapters";
 import { useAuth } from "@/ui/hooks/useAuth";
+import { useT } from "@/ui/hooks/useT";
 import { WorkoutRatingPresenter } from "@/ui/presenters/WorkoutRatingPresenter";
 import type { SummaryTogether } from "@/ui/presenters/SessionSummaryPresenter";
 import { useOwnPerson } from "@/ui/hooks/useOwnPerson";
@@ -27,6 +29,7 @@ import { rosterSeen } from "@/ui/state/togetherRosterSeen";
 import type { Adapters } from "@/shared/types";
 
 export function WorkoutRatingContainer() {
+  const t = useT();
   const { storage, auth, togetherLobby, togetherCloud } = useAdapters();
   const params = useLocalSearchParams<{
     mode?: string;
@@ -174,17 +177,17 @@ export function WorkoutRatingContainer() {
           .catch((error: unknown) => {
             if (!isCurrent()) return;
             Alert.alert(
-              "Workout kept on this device",
+              t("train:sessionRating.keptTitle"),
               error instanceof Error && error.message === "review-required"
-                ? "Some changes need your review before saving. Your workout has not been discarded."
-                : "Could not confirm the save. Retry when connected, or go Back to end and discard this workout.",
+                ? t("train:sessionRating.reviewRequired")
+                : t("train:sessionRating.saveUnconfirmed"),
               [
-                { text: "OK" },
+                { text: t("train:sessionRating.ok") },
                 ...(error instanceof Error &&
                 error.message === "review-required"
                   ? [
                       {
-                        text: "Review changes",
+                        text: t("train:sessionRating.review"),
                         onPress: () => {
                           if (isCurrent())
                             router.push({
@@ -223,7 +226,10 @@ export function WorkoutRatingContainer() {
       if (!result.ok && result.error.kind === "together_completion_pending") {
         submitting.current = false;
         setIsSubmitting(false);
-        Alert.alert("Workout saved locally", result.error.message);
+        Alert.alert(
+          t("train:sessionRating.savedLocally"),
+          result.error.message,
+        );
         return;
       }
       // STORY-009 AC 9.4 — the session is finalized (or already was), so
@@ -282,7 +288,16 @@ export function WorkoutRatingContainer() {
       // /rate → /summary indefinitely if the user re-finishes.
       router.replace(summary);
     },
-    [userId, session, storage, auth, togetherLobby, togetherCloud, params.mode],
+    [
+      userId,
+      session,
+      storage,
+      auth,
+      togetherLobby,
+      togetherCloud,
+      params.mode,
+      t,
+    ],
   );
 
   const onBack = useCallback(() => {
@@ -305,8 +320,9 @@ export function WorkoutRatingContainer() {
               id: member.userId,
               name:
                 member.userId === userId
-                  ? "You"
-                  : (member.displayName ?? `Athlete ${index + 1}`),
+                  ? t("train:sessionRating.you")
+                  : (member.displayName ??
+                    t("train:sessionRating.athlete", { number: index + 1 })),
               own: member.userId === userId,
               avatarUrl:
                 member.userId === userId
@@ -320,10 +336,10 @@ export function WorkoutRatingContainer() {
             id: member.userId,
             name:
               member.userId === userId
-                ? "You"
+                ? t("train:sessionRating.you")
                 : (togetherLobby.shared?.getSnapshot().profiles[
                     member.userId
-                  ] ?? `Athlete ${index + 1}`),
+                  ] ?? t("train:sessionRating.athlete", { number: index + 1 })),
             own: member.userId === userId,
             ...(member.userId === userId
               ? { avatarName: own.name, avatarUrl: own.avatarUrl }
@@ -363,7 +379,11 @@ export function togetherRoster(
     return {
       self: people.find((p) => p.userId === userId)?.displayName ?? "",
       names: others.map(
-        (p) => p.displayName ?? `Athlete ${people.indexOf(p) + 1}`,
+        (p) =>
+          p.displayName ??
+          translate("train:sessionRating.athlete", {
+            number: people.indexOf(p) + 1,
+          }),
       ),
       connection: "Online",
     };
@@ -377,7 +397,11 @@ export function togetherRoster(
     return {
       self: seen.find((p) => p.userId === userId)?.displayName ?? "",
       names: others.map(
-        (p) => p.displayName ?? `Athlete ${seen.indexOf(p) + 1}`,
+        (p) =>
+          p.displayName ??
+          translate("train:sessionRating.athlete", {
+            number: seen.indexOf(p) + 1,
+          }),
       ),
       connection: "Nearby",
     };
@@ -393,7 +417,11 @@ export function togetherRoster(
   return {
     self: profiles[userId] ?? "",
     names: others.map(
-      (m) => profiles[m.userId] ?? `Athlete ${members.indexOf(m) + 1}`,
+      (m) =>
+        profiles[m.userId] ??
+        translate("train:sessionRating.athlete", {
+          number: members.indexOf(m) + 1,
+        }),
     ),
     connection: "Nearby",
   };

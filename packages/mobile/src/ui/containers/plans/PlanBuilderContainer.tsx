@@ -11,6 +11,9 @@ import {
 } from "@/ui/forms/planForms";
 import { router, type Href } from "expo-router";
 import { localIdFactory } from "@/application/commands/localId";
+import { t as translate, translator } from "@persistence/i18n";
+import { useRewriteNumbers } from "@/ui/hooks/useRewriteNumbers";
+import { useT } from "@/ui/hooks/useT";
 import type { NutritionPlan } from "@/domain/models/nutritionPlans";
 import type { UserMeal } from "@/domain/models/userMeals";
 import { entryDisplayLabel } from "@/domain/services";
@@ -63,9 +66,9 @@ export const AMOUNT_CHIPS: readonly { value: number; label: string }[] = [
   { value: 1.5, label: "1½" },
 ];
 
-export const NOT_ON_PHONE =
-  "That day isn't saved on this phone. Open it in Log once, then try again.";
-export const SAVE_FAILED = "Couldn't save the plan. Try again.";
+/** The English of two notices; the screen gets its own language. */
+export const NOT_ON_PHONE = translator("en")("train:plans.builder.notOnPhone");
+export const SAVE_FAILED = translator("en")("train:plans.builder.saveFailed");
 
 const sameName = (a: string, b: string) =>
   a.trim().toLowerCase() === b.trim().toLowerCase();
@@ -94,6 +97,7 @@ export function PlanBuilderContainer({
   onBack,
   onCreated,
 }: PlanBuilderContainerProps) {
+  const t = useT();
   const draft = usePlanDraft((s) => s.draft);
   const setDraft = usePlanDraft((s) => s.setDraft);
   const rename = usePlanDraft((s) => s.rename);
@@ -114,8 +118,12 @@ export function PlanBuilderContainer({
   const [mealsSheet, setMealsSheet] = useState(false);
   const [options, setOptions] = useState<PlanOptionsView>(null);
   const [amount, setAmount] = useState<AmountState | null>(null);
+  useRewriteNumbers((again) =>
+    setAmount((open) => open && { ...open, text: again(open.text) }),
+  );
   const [pastDayMeal, setPastDayMeal] = useState<string | null>(null);
-  const [notice, setNotice] = useState<string | null>(null);
+  // Read when shown, so a notice follows the language.
+  const [notice, setNotice] = useState<{ say: () => string } | null>(null);
   const [saving, setSaving] = useState(false);
 
   const lookups = useMemo(
@@ -149,7 +157,7 @@ export function PlanBuilderContainer({
       mode === "new" ? await plans.create(named) : await plans.save(named);
     setSaving(false);
     if (!saved) {
-      setNotice(SAVE_FAILED);
+      setNotice({ say: () => translate("train:plans.builder.saveFailed") });
       return;
     }
     if (mode === "new") onCreated?.(saved);
@@ -168,7 +176,7 @@ export function PlanBuilderContainer({
       if (!draft || !meal || !userId) return;
       const fuel = storage.getCachedFuelToday(userId, iso);
       if (!fuel) {
-        setNotice(NOT_ON_PHONE);
+        setNotice({ say: () => translate("train:plans.builder.notOnPhone") });
         return;
       }
       const dayMeals = planMealsFromDay(
@@ -180,12 +188,17 @@ export function PlanBuilderContainer({
       const items =
         dayMeals.find((m) => sameName(m.name, meal.name))?.items ?? [];
       if (items.length === 0) {
-        setNotice(`Nothing was logged in ${meal.name} that day.`);
+        setNotice({
+          say: () =>
+            translate("train:plans.builder.nothingLogged", { name: meal.name }),
+        });
         return;
       }
       const full = planMealFullText(draft, meal.id, items.length);
       if (full) {
-        setNotice(full);
+        setNotice({
+          say: () => planMealFullText(draft, meal.id, items.length) ?? full,
+        });
         return;
       }
       setNotice(null);
@@ -273,13 +286,13 @@ export function PlanBuilderContainer({
             });
         }}
         onAddMeal={() => setMealsSheet(true)}
-        notice={notice}
+        notice={notice?.say() ?? null}
         ctaLabel={
           mode === "edit"
-            ? "Save changes"
+            ? t("train:plans.builder.saveChanges")
             : empty
-              ? "Add something to save"
-              : "Save plan"
+              ? t("train:plans.builder.addSomething")
+              : t("train:plans.builder.save")
         }
         canSave={planSaveAccepts(saveContext)}
         saving={saving}
@@ -361,7 +374,7 @@ export function PlanBuilderContainer({
         maximumDate={localDayISO()}
         onSelectDate={onPickPastDay}
         onClose={() => setPastDayMeal(null)}
-        label="From a past day"
+        label={t("train:plans.builder.fromPastDay")}
         testID="plan-builder-calendar"
       />
 

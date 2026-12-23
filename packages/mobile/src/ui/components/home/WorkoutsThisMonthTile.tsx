@@ -2,6 +2,7 @@ import React from "react";
 import { StyleSheet, Text, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { color } from "@/ui/theme/tokens";
+import { useT } from "@/ui/hooks/useT";
 
 /**
  * Workouts-this-month MyProgress tile. Ported verbatim from
@@ -17,6 +18,7 @@ export function WorkoutsThisMonthTile({
   current,
   lastMonth,
 }: WorkoutsThisMonthTileProps) {
+  const t = useT();
   const isPositive = current >= lastMonth;
   const iconName = isPositive ? "trending-up" : "trending-down";
   const iconColor = isPositive ? color.$success : color.$error;
@@ -24,14 +26,15 @@ export function WorkoutsThisMonthTile({
   return (
     <View style={styles.container} testID="tile-workouts-month">
       <View style={styles.header}>
-        <Text style={styles.title}>Workouts This Month</Text>
+        <Text style={styles.title}>{t("train:home.monthTile.title")}</Text>
         <Ionicons name={iconName} size={20} color={iconColor} />
       </View>
       <Text style={styles.value}>{current}</Text>
       {lastMonth > 0 ? (
         <Text style={styles.comparison}>
-          {isPositive ? "+" : ""}
-          {current - lastMonth} vs last month
+          {t("train:home.monthTile.vsLast", {
+            number: `${isPositive ? "+" : ""}${current - lastMonth}`,
+          })}
         </Text>
       ) : null}
     </View>

@@ -1,3 +1,4 @@
+import { t } from "@persistence/i18n";
 import type {
   ActiveProgramme,
   TodaysTrainingItem,
@@ -277,5 +278,5 @@ export function programmeAllDone(
 
 /** "7 exercises · about 55 min" style meta for a row ("about 55 min"). */
 export function minutesLabel(minutes: number | null): string | null {
-  return minutes ? `about ${minutes} min` : null;
+  return minutes ? t("train:workout.aboutMinutes", { number: minutes }) : null;
 }

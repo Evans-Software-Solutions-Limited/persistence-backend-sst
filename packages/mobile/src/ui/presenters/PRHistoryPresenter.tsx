@@ -1,3 +1,5 @@
+import { t } from "@persistence/i18n";
+import { useT } from "@/ui/hooks/useT";
 import { Text, View } from "@tamagui/core";
 import { Card } from "@/ui/components/foundation";
 import { toneHex } from "@/ui/components/foundation/tones";
@@ -7,7 +9,12 @@ import {
   type PersonalRecord,
   unitForRecordType,
 } from "@/domain/models/record";
-import { weightInUnit, type WeightUnit } from "@/shared/utils";
+import {
+  fixedNumber,
+  plainNumber,
+  weightInUnit,
+  type WeightUnit,
+} from "@/shared/utils";
 import { relativeDate } from "./PRCarouselPresenter";
 import {
   activityDistanceFromMeters,
@@ -19,12 +26,18 @@ function recordDisplay(
   weightUnit: WeightUnit,
 ): { value: string | number; unit: string } {
   if (isWeightRecordType(record.recordType)) {
-    return { value: weightInUnit(record.value, weightUnit), unit: weightUnit };
+    return {
+      value: plainNumber(weightInUnit(record.value, weightUnit)),
+      unit: weightUnit,
+    };
   }
   if (record.recordType === "longest_distance") {
     const preferred = weightUnit === "lb" ? "imperial" : "metric";
     return {
-      value: activityDistanceFromMeters(record.value, preferred).toFixed(2),
+      value: fixedNumber(
+        activityDistanceFromMeters(record.value, preferred),
+        2,
+      ),
       unit: activityDistanceUnit(preferred),
     };
   }
@@ -36,7 +49,13 @@ function recordDisplay(
       unit: "",
     };
   }
-  return { value: record.value, unit: unitForRecordType(record.recordType) };
+  return {
+    value: plainNumber(record.value),
+    unit:
+      record.recordType === "max_reps"
+        ? t("train:records.reps")
+        : unitForRecordType(record.recordType),
+  };
 }
 
 /**
@@ -57,6 +76,7 @@ export function PRHistoryPresenter({
   weightUnit = "kg",
   testID = "pr-history",
 }: PRHistoryProps) {
+  useT(); // Re-renders when the language changes.
   return (
     <Card pad={0} radius={14} testID={testID}>
       {prs.map((p, i) => {

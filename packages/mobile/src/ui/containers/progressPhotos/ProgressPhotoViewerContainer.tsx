@@ -1,6 +1,8 @@
 import { useCallback, useState } from "react";
 import { Alert } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
+import { t as translate } from "@persistence/i18n";
+import { useT } from "@/ui/hooks/useT";
 import {
   changeProgressPhotoSetDateCommand,
   deleteProgressPhotoSetCommand,
@@ -12,12 +14,20 @@ import {
   weightVsLatestKg,
   type GallerySet,
 } from "@/domain/services/progressPhotos.service";
-import { localDayISO, weightInUnit, type WeightUnit } from "@/shared/utils";
+import {
+  fixedNumber,
+  localDayISO,
+  weightInUnit,
+  type WeightUnit,
+} from "@/shared/utils";
 import { useAdapters } from "@/ui/hooks/useAdapters";
 import { useAuth } from "@/ui/hooks/useAuth";
 import { useProfilePage } from "@/ui/hooks/useProfilePage";
 import { useProgressPhotos } from "@/ui/hooks/useProgressPhotos";
-import { ProgressPhotoViewerPresenter } from "@/ui/presenters/progressPhotos/ProgressPhotoViewerPresenter";
+import {
+  ProgressPhotoViewerPresenter,
+  VIEWER_STAT,
+} from "@/ui/presenters/progressPhotos/ProgressPhotoViewerPresenter";
 import { POSE_LABEL, poseFromLabel, weightLabel } from "./progressPhotoViews";
 
 /** "−0.5 kg" / "+0.3 kg" / "0.0 kg" in the athlete's unit. */
@@ -25,7 +35,7 @@ export function signedWeight(deltaKg: number, unit: WeightUnit): string {
   const value = weightInUnit(Math.abs(deltaKg), unit);
   const rounded = Math.round(value * 10) / 10;
   const sign = rounded === 0 ? "" : deltaKg < 0 ? "−" : "+";
-  return `${sign}${rounded.toFixed(1)} ${unit}`;
+  return `${sign}${fixedNumber(rounded, 1)} ${unit}`;
 }
 
 export function viewerData(
@@ -35,22 +45,36 @@ export function viewerData(
 ): { value: string; label: string }[] {
   const delta = weightVsLatestKg(set, latest);
   return [
-    { value: weightLabel(set.weightKg, unit) || "—", label: "Weight" },
     {
-      value: set.bodyFat == null ? "—" : `${set.bodyFat.toFixed(1)}%`,
-      label: "Body fat",
+      value: weightLabel(set.weightKg, unit) || "—",
+      label: VIEWER_STAT.weight,
+    },
+    {
+      value:
+        set.bodyFat == null
+          ? "—"
+          : translate("train:photos.viewer.percent", {
+              number: fixedNumber(set.bodyFat, 1),
+            }),
+      label: VIEWER_STAT.bodyFat,
     },
     {
       value:
         set.id === latest.id
-          ? "Latest"
+          ? translate("train:photos.viewer.latest")
           : delta == null
             ? "—"
             : signedWeight(delta, unit),
-      label: "vs latest",
+      label: VIEWER_STAT.vsLatest,
     },
   ];
 }
+
+const POSE_KEYS = {
+  front: "train:photos.pose.front",
+  side: "train:photos.pose.side",
+  back: "train:photos.pose.back",
+} as const satisfies Record<ProgressPhotoPose, string>;
 
 /** The empty viewer's controls do nothing. */
 const noop = () => undefined;
@@ -64,6 +88,7 @@ const noop = () => undefined;
  * the whole set (offline-safe) after a confirm.
  */
 export function ProgressPhotoViewerContainer() {
+  const t = useT();
   const router = useRouter();
   const params = useLocalSearchParams<{ setId?: string; pose?: string }>();
   const { storage } = useAdapters();
@@ -102,12 +127,14 @@ export function ProgressPhotoViewerContainer() {
     // PER-184: Delete sits in the dropdown now; close it under the confirm.
     setOpen(false);
     Alert.alert(
-      "Delete these photos?",
-      `The front, side and back photos from ${photoDateLabel(set.takenOn)} will be deleted.`,
+      t("train:photos.viewer.deleteTitle"),
+      t("train:photos.viewer.deleteBody", {
+        date: photoDateLabel(set.takenOn),
+      }),
       [
-        { text: "Cancel", style: "cancel" },
+        { text: t("cancel"), style: "cancel" },
         {
-          text: "Delete",
+          text: t("delete"),
           style: "destructive",
           onPress: () => {
             deleteProgressPhotoSetCommand(storage, userId, set.id);
@@ -119,7 +146,7 @@ export function ProgressPhotoViewerContainer() {
         },
       ],
     );
-  }, [set, userId, storage, sets, reloadAll, router]);
+  }, [set, userId, storage, sets, reloadAll, router, t]);
 
   if (!set || !latest) {
     return (
@@ -130,7 +157,7 @@ export function ProgressPhotoViewerContainer() {
         takenOn=""
         maxDate={localDayISO()}
         data={[]}
-        accessibilityLabel="No photos"
+        accessibilityLabel={t("train:photos.viewer.noPhotos")}
         open={false}
         dates={[]}
         onClose={() => router.back()}
@@ -156,7 +183,18 @@ export function ProgressPhotoViewerContainer() {
       takenOn={set.takenOn}
       maxDate={localDayISO()}
       data={viewerData(set, latest, unit)}
-      accessibilityLabel={`${POSE_LABEL[pose]} photo, ${dateLabel}${weight ? `, ${weight}` : ""}`}
+      accessibilityLabel={
+        weight
+          ? t("train:photos.viewer.labelWeight", {
+              pose: t(POSE_KEYS[pose]),
+              date: dateLabel,
+              weight,
+            })
+          : t("train:photos.viewer.label", {
+              pose: t(POSE_KEYS[pose]),
+              date: dateLabel,
+            })
+      }
       open={open}
       dates={sets.map((s) => ({
         id: s.id,

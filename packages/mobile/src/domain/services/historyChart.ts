@@ -9,6 +9,9 @@
  * window, and the summary says what changed.
  */
 
+import { currentLanguage, t as translate } from "@persistence/i18n";
+import { displayLocale, plainNumber } from "@/shared/utils";
+
 export type HistoryRange = "1m" | "3m" | "12m";
 
 /** Days in each range: 1M = 30, 3M = 90, 12M = 365. */
@@ -19,48 +22,53 @@ export const HISTORY_RANGE_DAYS: Record<HistoryRange, number> = {
 };
 
 export const HISTORY_RANGE_OPTIONS: { value: HistoryRange; label: string }[] = [
-  { value: "1m", label: "1M" },
-  { value: "3m", label: "3M" },
-  { value: "12m", label: "12M" },
+  {
+    value: "1m",
+    get label() {
+      return translate("train:history.range.1m");
+    },
+  },
+  {
+    value: "3m",
+    get label() {
+      return translate("train:history.range.3m");
+    },
+  },
+  {
+    value: "12m",
+    get label() {
+      return translate("train:history.range.12m");
+    },
+  },
 ];
 
 /** "3 months", for "−2.4 kg in 3 months". */
 export const HISTORY_RANGE_SPAN: Record<HistoryRange, string> = {
-  "1m": "a month",
-  "3m": "3 months",
-  "12m": "12 months",
+  get "1m"() {
+    return translate("train:history.span.1m");
+  },
+  get "3m"() {
+    return translate("train:history.span.3m");
+  },
+  get "12m"() {
+    return translate("train:history.span.12m");
+  },
 };
 
 /** "month", "3 months": for "the last month", "the last 3 months". */
 export const HISTORY_RANGE_LAST: Record<HistoryRange, string> = {
-  "1m": "month",
-  "3m": "3 months",
-  "12m": "12 months",
-};
-
-/** "the previous 3 months", for the steps comparison. */
-const PREVIOUS_SPAN: Record<HistoryRange, string> = {
-  "1m": "the previous month",
-  "3m": "the previous 3 months",
-  "12m": "the previous 12 months",
+  get "1m"() {
+    return translate("train:history.last.1m");
+  },
+  get "3m"() {
+    return translate("train:history.last.3m");
+  },
+  get "12m"() {
+    return translate("train:history.last.12m");
+  },
 };
 
 export const DAY_MS = 86_400_000;
-
-const MONTHS = [
-  "Jan",
-  "Feb",
-  "Mar",
-  "Apr",
-  "May",
-  "Jun",
-  "Jul",
-  "Aug",
-  "Sep",
-  "Oct",
-  "Nov",
-  "Dec",
-];
 
 /** A reading at an instant (ms since epoch). */
 export type TimedValue = { t: number; value: number };
@@ -80,7 +88,7 @@ export type ChangeView = {
 
 /** en-GB with fixed decimals: 8,240 / 78.4. */
 export function fmtNumber(n: number, digits = 0): string {
-  return n.toLocaleString("en-GB", {
+  return n.toLocaleString(displayLocale("en-GB"), {
     minimumFractionDigits: digits,
     maximumFractionDigits: digits,
   });
@@ -88,7 +96,14 @@ export function fmtNumber(n: number, digits = 0): string {
 
 /** A unit after a value: "78.4 kg", "18.2 %", "8,240 steps". */
 export function withUnit(n: number, unit: string, digits = 0): string {
-  return `${fmtNumber(n, digits)} ${unit}`;
+  const number = fmtNumber(n, digits);
+  // "steps" is also the chart's code for the unit, so it arrives in English.
+  return unit === "steps"
+    ? translate("train:history.stepsValue", {
+        count: Number(n.toFixed(digits)),
+        number,
+      })
+    : `${number} ${unit}`;
 }
 
 function tidy(n: number): number {
@@ -133,17 +148,27 @@ export function dayStart(day: string): number {
   return new Date(y!, m! - 1, d!).getTime();
 }
 
+/** "Sep", never en-GB's "Sept". */
+function monthShort(d: Date): string {
+  return d.toLocaleDateString(displayLocale("en-US"), { month: "short" });
+}
+
 /** "12 Oct". */
 export function shortDate(t: number): string {
   const d = new Date(t);
-  return `${d.getDate()} ${MONTHS[d.getMonth()]}`;
+  return currentLanguage() === "en"
+    ? `${d.getDate()} ${monthShort(d)}`
+    : d.toLocaleDateString(displayLocale(), {
+        day: "numeric",
+        month: "short",
+      });
 }
 
 /** "October 2026", for a list section. */
 export function monthTitle(t: number): string {
   const d = new Date(t);
   return new Date(d.getFullYear(), d.getMonth(), 1).toLocaleDateString(
-    "en-GB",
+    displayLocale("en-GB"),
     { month: "long", year: "numeric" },
   );
 }
@@ -173,10 +198,13 @@ export function xTicks(range: HistoryRange, now: Date): XTick[] {
   while (cursor.getTime() < end) {
     const m = cursor.getMonth();
     if (range === "3m") {
-      ticks.push({ t: cursor.getTime(), label: MONTHS[m]! });
+      ticks.push({ t: cursor.getTime(), label: monthShort(cursor) });
     } else if (m % 3 === 0) {
       const yy = String(cursor.getFullYear() % 100).padStart(2, "0");
-      ticks.push({ t: cursor.getTime(), label: `${MONTHS[m]} '${yy}` });
+      ticks.push({
+        t: cursor.getTime(),
+        label: `${monthShort(cursor)} '${yy}`,
+      });
     }
     cursor.setMonth(m + 1);
   }
@@ -242,10 +270,10 @@ export function axisLabel(value: number, unit: string): string {
   if (unit === "steps") {
     if (value === 0) return "0";
     return value >= 1000
-      ? `${Number((value / 1000).toFixed(1))}k`
+      ? `${plainNumber(Number((value / 1000).toFixed(1)))}k`
       : String(Math.round(value));
   }
-  return `${Number(value.toFixed(1))} ${unit}`;
+  return `${plainNumber(Number(value.toFixed(1)))} ${unit}`;
 }
 
 // ---------------------------------------------------------------------------
@@ -415,7 +443,14 @@ export function stepIndex(
 
 /** "25 Oct 2026". */
 export function fullDate(t: number): string {
-  return `${shortDate(t)} ${new Date(t).getFullYear()}`;
+  const d = new Date(t);
+  return currentLanguage() === "en"
+    ? `${shortDate(t)} ${d.getFullYear()}`
+    : d.toLocaleDateString(displayLocale(), {
+        day: "numeric",
+        month: "short",
+        year: "numeric",
+      });
 }
 
 export type ChartTooltip = {
@@ -441,7 +476,13 @@ export function chartTooltip(target: ChartTarget, unit: string): ChartTooltip {
     target.to != null &&
     target.to - target.from > DAY_MS * 1.5;
   if (weekly)
-    return { value, date: `w/c ${shortDate(target.from!)}`, note: "Daily avg" };
+    return {
+      value,
+      date: translate("train:history.weekOf", {
+        date: shortDate(target.from!),
+      }),
+      note: translate("train:history.dailyAvg"),
+    };
   return { value, date: fullDate(target.from ?? target.t), note: null };
 }
 
@@ -533,16 +574,21 @@ export function bodyRangeSummary(
   if (!baseline) return empty;
   const delta = latest.value - baseline.value;
   const direction = directionOf(delta, digits);
-  const span = before
-    ? `in ${HISTORY_RANGE_SPAN[range]}`
-    : `since ${shortDate(baseline.t)}`;
+  const when = before
+    ? translate("train:history.change.in", { span: HISTORY_RANGE_SPAN[range] })
+    : translate("train:history.change.since", {
+        date: shortDate(baseline.t),
+      });
   return {
     ...empty,
     change: {
       text:
         direction === "flat"
-          ? `No change ${span}`
-          : `${signedValue(delta, opts.unit, digits)} ${span}`,
+          ? translate("train:history.change.none", { when })
+          : translate("train:history.change.value", {
+              change: signedValue(delta, opts.unit, digits),
+              when,
+            }),
       direction,
       tone: toneOf(direction, opts.lowerIsBetter),
     },
@@ -579,8 +625,13 @@ export function tileChange(
   return {
     text:
       direction === "flat"
-        ? `No change · ${days} days`
-        : `${arrow} ${fmtNumber(Math.abs(Number(delta.toFixed(digits))), digits)} ${opts.unit} · ${days} days`,
+        ? translate("train:history.tile.none", { days })
+        : translate("train:history.tile.value", {
+            arrow,
+            value: fmtNumber(Math.abs(Number(delta.toFixed(digits))), digits),
+            unit: opts.unit,
+            days,
+          }),
     direction,
     tone: toneOf(direction, opts.lowerIsBetter),
   };
@@ -688,11 +739,15 @@ export function stepsRangeSummary(
   if (average != null && prevAverage != null) {
     const pct = Math.round(((average - prevAverage) / prevAverage) * 100);
     const direction = pct > 0 ? "up" : pct < 0 ? "down" : "flat";
+    const previousSpan = translate(`train:history.previous.${range}`);
     comparison = {
       text:
         direction === "flat"
-          ? `level with ${PREVIOUS_SPAN[range]}`
-          : `${direction} ${Math.abs(pct)} % on ${PREVIOUS_SPAN[range]}`,
+          ? translate("train:history.steps.level", { previous: previousSpan })
+          : translate(`train:history.steps.${direction}`, {
+              percent: Math.abs(pct),
+              previous: previousSpan,
+            }),
       direction,
       tone: toneOf(direction, false),
     };
@@ -715,13 +770,19 @@ export function stepsRangeSummary(
 // Lists
 // ---------------------------------------------------------------------------
 
-const WEEKDAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
-
 /** "Mon 14 Dec", or "Today". */
 export function rowDate(t: number, now: Date): string {
   const d = new Date(t);
-  if (startOfDay(d).getTime() === startOfDay(now).getTime()) return "Today";
-  return `${WEEKDAYS[d.getDay()]} ${d.getDate()} ${MONTHS[d.getMonth()]}`;
+  if (startOfDay(d).getTime() === startOfDay(now).getTime())
+    return translate("train:history.today");
+  if (currentLanguage() !== "en")
+    return d.toLocaleDateString(displayLocale(), {
+      weekday: "short",
+      day: "numeric",
+      month: "short",
+    });
+  const weekday = d.toLocaleDateString("en-US", { weekday: "short" });
+  return `${weekday} ${d.getDate()} ${monthShort(d)}`;
 }
 
 export type MonthGroup<T> = { key: string; title: string | null; items: T[] };
