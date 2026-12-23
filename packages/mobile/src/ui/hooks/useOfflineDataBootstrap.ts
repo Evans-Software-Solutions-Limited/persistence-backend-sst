@@ -13,6 +13,7 @@ import { useUserMode } from "@/state/user-mode";
 import { processSyncQueue } from "@/application/commands/sync.command";
 import {
   isExerciseCacheStale,
+  isLibraryInOldLanguage,
   refreshExerciseCache,
 } from "@/application/queries/exercises.query";
 import type { ApiPort } from "@/domain/ports/api.port";
@@ -216,6 +217,11 @@ export function useOfflineDataBootstrap(): void {
     oldNamesRef.current = false;
     useExerciseLibrary.getState().markChanged();
   }, [storage]);
+  // The app can also start with the old names: German since the last run, or
+  // from an update that brought it. Before the first refresh below.
+  useEffect(() => {
+    if (isLibraryInOldLanguage(storage)) oldNamesRef.current = true;
+  }, [storage]);
   // The exercise list and the pickers refresh the exercises too.
   useEffect(
     () => storage.subscribe(EXERCISE_TABLES, showNewNames),
@@ -237,7 +243,8 @@ export function useOfflineDataBootstrap(): void {
           ownerLibraryOnly: useUserMode.getState().isTrainerEligible,
           include: ["home", "workouts", "recentPRs"],
         });
-        if (result.ok) continue;
+        // A reply can arrive with a section missing.
+        if (result.ok && result.value.failed.length === 0) continue;
         // The next reconnect tries again.
         oldRepliesRef.current = true;
         return;

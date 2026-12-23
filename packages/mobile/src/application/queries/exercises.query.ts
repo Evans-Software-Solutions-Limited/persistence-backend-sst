@@ -31,6 +31,17 @@ function lastRefresh(storage: StoragePort, language: Language): string | null {
 }
 
 /**
+ * Whether the library on this phone is still in another language: German was
+ * never fetched, or a change was cut short. False on a first English start,
+ * which has nothing saved to show again.
+ */
+export function isLibraryInOldLanguage(storage: StoragePort): boolean {
+  const language = currentLanguage();
+  const at = storage.getLastSyncedAt(exerciseSyncKey(language));
+  return at === NEVER || (at === null && language !== "en");
+}
+
+/**
  * Exercise cache is considered stale after 24h.
  * Callers (UI containers) use this to decide whether to show a
  * "refreshing" indicator and trigger a background `refreshExerciseCache`.

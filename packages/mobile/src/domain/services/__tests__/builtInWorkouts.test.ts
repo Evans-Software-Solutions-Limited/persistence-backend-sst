@@ -1,19 +1,20 @@
 import german from "../../../../../seed/data/workouts.de.json";
 import { SYSTEM_USER_ID } from "@/domain/models/exercise";
-import { BUILT_IN_WORKOUT_NAMES, loggedWorkoutName } from "../builtInWorkouts";
+import { BUILT_IN_WORKOUT_TEXT, savedWorkoutText } from "../builtInWorkouts";
 
-const text: Record<string, string> = german.text;
-
-it("knows every built-in workout's German name as the server sends it", () => {
-  for (const [shown, english] of Object.entries(BUILT_IN_WORKOUT_NAMES))
-    expect(text[english]).toBe(shown);
+it("knows every built-in text's German exactly as the server sends it", () => {
+  expect(
+    Object.fromEntries(
+      Object.entries(BUILT_IN_WORKOUT_TEXT).map(([shown, en]) => [en, shown]),
+    ),
+  ).toEqual(german.text);
 });
 
-it("logs a built-in workout in English and leaves other names alone", () => {
-  const name = (name: string, createdBy: string) =>
-    loggedWorkoutName({ name, createdBy });
-  expect(name("Oberkörper", SYSTEM_USER_ID)).toBe("Upper Body");
-  expect(name("Upper Body", SYSTEM_USER_ID)).toBe("Upper Body");
-  expect(name("Oberkörper", "user-1")).toBe("Oberkörper");
-  expect(name("constructor", SYSTEM_USER_ID)).toBe("constructor");
+it("saves a built-in workout's text in English and leaves other text alone", () => {
+  expect(savedWorkoutText("Oberkörper", SYSTEM_USER_ID)).toBe("Upper Body");
+  expect(savedWorkoutText("Upper Body", SYSTEM_USER_ID)).toBe("Upper Body");
+  expect(savedWorkoutText("Oberkörper", "user-1")).toBe("Oberkörper");
+  expect(savedWorkoutText("Oberkörper", undefined)).toBe("Oberkörper");
+  expect(savedWorkoutText("constructor", SYSTEM_USER_ID)).toBe("constructor");
+  expect(savedWorkoutText(null, SYSTEM_USER_ID)).toBeNull();
 });

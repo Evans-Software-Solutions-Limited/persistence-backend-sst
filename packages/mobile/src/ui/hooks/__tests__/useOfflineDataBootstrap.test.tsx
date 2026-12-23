@@ -576,6 +576,37 @@ describe("changing the language (PER-246)", () => {
     expect(spy).toHaveBeenCalledTimes(1);
   });
 
+  it("asks again on reconnect when part of the reply was missing", async () => {
+    const { api, name, netInfo } = open();
+    await waitFor(() => expect(name()).toBe("Squat en"));
+    await settle();
+    const real = api.getBootstrap.bind(api);
+    const spy = jest
+      .spyOn(api, "getBootstrap")
+      .mockImplementationOnce(async (params) => {
+        const reply = await real(params);
+        if (reply.ok)
+          reply.value.sections.workouts = { ok: false, error: "timeout" };
+        return reply;
+      });
+    act(() => setCurrentLanguage("de"));
+    await waitFor(() => expect(spy).toHaveBeenCalledTimes(1));
+    await settle();
+    act(() => netInfo.setConnected(false));
+    act(() => netInfo.setConnected(true));
+    await waitFor(() => expect(spy).toHaveBeenCalledTimes(2));
+  });
+
+  it("tells open screens when the app started in German with English names", async () => {
+    act(() => setCurrentLanguage("de"));
+    const { revision } = useExerciseLibrary.getState();
+    const { name } = open();
+    await waitFor(() => expect(name()).toBe("Squat de"));
+    await waitFor(() =>
+      expect(useExerciseLibrary.getState().revision).toBe(revision + 1),
+    );
+  });
+
   it("waits for a connection to ask for them, and asks again after a failure", async () => {
     const { api, name, netInfo } = open();
     await waitFor(() => expect(name()).toBe("Squat en"));
