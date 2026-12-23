@@ -8,12 +8,14 @@ import { isLocalMealId, useGetMeal } from "@/ui/hooks/useGetMeal";
 import { useSearchFoods } from "@/ui/hooks/useSearchFoods";
 import { useUpdateMeal } from "@/ui/hooks/useUpdateMeal";
 import { useLeaveAfterSave } from "@/ui/hooks/useLeaveAfterSave";
+import { useRewriteNumbers } from "@/ui/hooks/useRewriteNumbers";
 import {
   MealEditPresenter,
   type MealEditResultVM,
   type MealEditRowVM,
 } from "@/ui/presenters/fuel/MealEditPresenter";
 import { LibraryEditGatePresenter } from "@/ui/presenters/fuel/LibraryEditGatePresenter";
+import { plainNumber } from "@/shared/utils";
 import { parseTypedNumber } from "@/shared/utils/typed-number";
 
 /**
@@ -95,7 +97,7 @@ export function MealEditForm({ meal }: { meal: Meal }) {
       .slice()
       .sort((a, b) => a.sortOrder - b.sortOrder)
       .flatMap((item): Row[] => {
-        const servingsText = String(item.servings);
+        const servingsText = plainNumber(item.servings);
         if (item.foodId) {
           return [
             {
@@ -120,6 +122,13 @@ export function MealEditForm({ meal }: { meal: Meal }) {
         }
         return [];
       }),
+  );
+  useRewriteNumbers(
+    useCallback((again) => {
+      setRows((prev) =>
+        prev.map((r) => ({ ...r, servingsText: again(r.servingsText) })),
+      );
+    }, []),
   );
   const [query, setQuery] = useState("");
   const search = useSearchFoods(query);

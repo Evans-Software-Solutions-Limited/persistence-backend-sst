@@ -1,3 +1,4 @@
+import { sameTypedNumber } from "@/shared/utils/typed-number";
 import { Type } from "@sinclair/typebox";
 import type {
   OnePhoneRatings,
@@ -113,6 +114,18 @@ export function reviewValues(workout: Content, unit: WeightUnit): ReviewValues {
   };
 }
 
+/** The same form with each weight's text passed through `text`. */
+export const mapWeights = (
+  values: ReviewValues,
+  text: (weight: string) => string,
+): ReviewValues => ({
+  ...values,
+  exercises: values.exercises.map((e) => ({
+    ...e,
+    sets: e.sets.map((s) => ({ ...s, weight: text(s.weight) })),
+  })),
+});
+
 /**
  * What accept sends: the workout as logged, with only the cells that were
  * retyped changed. An untouched weight keeps its exact kilograms, so showing
@@ -141,10 +154,12 @@ export function reviewedExecution(
         return {
           ...s,
           reps: Number(cell.reps.trim()),
-          weightKg:
-            cell.weight === weightToInputText(s.weightKg, unit)
-              ? s.weightKg
-              : Math.round(kilograms(cell.weight, unit) * 100) / 100,
+          weightKg: sameTypedNumber(
+            cell.weight,
+            weightToInputText(s.weightKg, unit),
+          )
+            ? s.weightKg
+            : Math.round(kilograms(cell.weight, unit) * 100) / 100,
         };
       }),
     })),
