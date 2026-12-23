@@ -201,7 +201,7 @@ function SharesList(p: { clientFirst: string; sharing: SharingAreas }) {
         color="$text3"
         marginTop={6}
       >
-        {`Only ${p.clientFirst} can change this, from their Coach tab.`}
+        {`Only ${p.clientFirst} can change this, from Train › Plan.`}
       </Text>
     </View>
   );

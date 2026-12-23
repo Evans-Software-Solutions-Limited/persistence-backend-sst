@@ -151,6 +151,20 @@ describe("TabBar", () => {
     expect(getByText("3")).toBeTruthy();
   });
 
+  it("says what a badge counts after the tab's name, when it's told", () => {
+    const { getByLabelText } = renderWithTheme(
+      <TabBar
+        tabs={COACH_TABS.map((t) =>
+          t.id === "clients" ? { ...t, badgeLabel: "3 need you" } : t,
+        )}
+        active="home"
+        mode="coach"
+        onChange={() => undefined}
+      />,
+    );
+    expect(getByLabelText("Clients, 3 need you")).toBeTruthy();
+  });
+
   it.each(["athlete", "coach"] as const)(
     "draws the unread badge in red in %s mode",
     (mode) => {

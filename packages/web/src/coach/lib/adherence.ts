@@ -248,7 +248,7 @@ function notSharedCell(key: "training" | "calories", area: string): BandCell {
     area,
     value: "–",
     status: { text: NOT_SHARED, tone: "idle" },
-    sub: "Set on their Coach tab",
+    sub: "Set in their Train › Plan",
   };
 }
 

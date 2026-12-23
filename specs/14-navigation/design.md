@@ -264,7 +264,7 @@ export default function TabsLayout() {
 
 > **Revised 2026-12-22 (PER-242, canvas FINAL · Athlete / Coach):** the bar is 66pt with a curved dip between the second and third of four tabs (straight with any other number), and a mode pill, ATHLETE or COACH, on its bottom edge in both modes. This replaces the COACH chrome dot.
 >
-> Both modes have four tabs: athlete **Home · Train · Fuel · You**, coached or not, and coach **Today · Clients · Library · You**. The athlete Coach tab (PER-126) became Train › Plan, and the coach Messages tab (PER-129) became a page over the tabs (`/chat`), opened from a header button on every coach tab. Train's badge is the sum of the counts on its own header tabs (`useTrainCounts`).
+> Both modes have four tabs: athlete **Home · Train · Fuel · You**, coached or not, and coach **Today · Clients · Library · You**. The athlete Coach tab (PER-126) became Train › Plan, and the coach Messages tab (PER-129) became a page over the tabs (`/chat`), opened from a header button on every coach tab. Train's badge is the sum of the counts on its own header tabs (`useTrainCounts`), and a screen reader hears what it's made of ("Train, 2 unread, 1 form to fill in").
 
 The `<TabBar>` foundation primitive owns all visual concerns (glass blur, accent shift, COACH chrome dot, active pill animation). This layout owns only the routing tree.
 
@@ -302,7 +302,7 @@ Sub-routes under `(app)/workouts/`, `(app)/exercises/`, `(app)/session/`, `(app)
 > - `useTrainSegment` still holds one flat, saved segment, so saved values and existing callers keep working: `"Training"` is Plan; `"Workouts"`, `"Exercises"` and `"Gyms"` are Library. `librarySegment` remembers which library page to return to.
 > - Plan with a coach is `<CoachTabContainer>` (the old Coach tab) with `<TrainOverviewContainer coach>` inside it; with only one's own programme it is `<TrainOverviewContainer>`. Until the relationship read is here, a coach's page shows the cached Home programme and workouts only when they're known to be that coach's (`homeWorkFromCoach`: by id, or by a name no other coach of theirs has).
 > - `usePlanCoach()` belongs to the hub: the header's Messages button and the page must agree on the coach, and the choice survives switching tabs.
-> - Links to Plan use `trainPlanRoute({ coachId?, sessionId? })`, which also primes the segment. Plan's tab shows unread messages from coaches; Together's shows workouts a partner logged that are waiting to be saved (`useOnePhoneWaitingCount`, PER-254).
+> - Links to Plan use `trainPlanRoute({ coachId?, sessionId? })`, which also primes the segment. Plan's tab shows unread messages and forms still to fill in, from the coaches the athlete has now (forms from the cache, so one sent offline drops off at once); Together's shows workouts a partner logged that are waiting to be saved (`useOnePhoneWaitingCount`, PER-254).
 
 ```tsx
 // packages/mobile/src/ui/containers/TrainHubContainer.tsx

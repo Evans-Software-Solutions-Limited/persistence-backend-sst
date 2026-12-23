@@ -49,6 +49,8 @@ export type TabSpec = {
   icon: TabBarIcon;
   label: string;
   badge?: string;
+  /** What a screen reader says for the badge, after the tab's name. */
+  badgeLabel?: string;
 };
 
 export type TabBarMode = "athlete" | "coach";
@@ -149,7 +151,11 @@ function TabBtn({
       onPress={onPress}
       accessibilityRole="tab"
       accessibilityState={{ selected: active }}
-      accessibilityLabel={tab.label}
+      accessibilityLabel={
+        tab.badge && tab.badgeLabel
+          ? `${tab.label}, ${tab.badgeLabel}`
+          : tab.label
+      }
       style={{ flex: 1 }}
     >
       <View

@@ -72,7 +72,7 @@ describe("InvitePreviewPresenter (C11j)", () => {
     expect(queryByTestId("invite-preview-sleep-help")).toBeNull();
     // The signed-off line under the rows.
     expect(getByTestId("invite-preview-areas-note").props.children).toBe(
-      "Ellie sees only what's ticked. Sleep, heart and body data is health data: we share it only with your consent, and you can change this any time on your Coach tab.",
+      "Ellie sees only what's ticked. Sleep, heart and body data is health data: we share it only with your consent, and you can change this any time in Train › Plan.",
     );
     // "Share everything", six area boxes and the "I agree" box, all unticked.
     expect(getAllByTestId("checkbox-off")).toHaveLength(8);
