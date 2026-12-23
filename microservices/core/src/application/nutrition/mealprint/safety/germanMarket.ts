@@ -547,20 +547,60 @@ interface EnglishLookalike {
   after?: readonly string[];
 }
 
+/**
+ * What a plant butter is made of: the English rules' own list, so the two always
+ * agree. Without `?? []` a missing list would exempt every "butter".
+ */
+const PLANT_BUTTERS = NAME_AXES.dairy.tokenQualifiers?.butter?.before ?? [];
+
+/** "Speckled lentils" hold no "Speck". */
+const SPECKLED: readonly EnglishLookalike[] = [
+  { word: "speckle" },
+  { word: "speckled" },
+];
+
+/** Singular: a plural counts as the same word. */
 const ENGLISH_LOOKALIKES: Readonly<
   Record<string, readonly EnglishLookalike[]>
 > = {
-  dairy: [
-    // The English rules' own list, so the two always agree. Without `?? []` a
-    // missing list would exempt every "butter".
+  meat: [
+    ...SPECKLED,
+    // A bare "Rind" is beef.
     {
-      word: "butter",
-      after: NAME_AXES.dairy.tokenQualifiers?.butter?.before ?? [],
+      word: "rind",
+      after: [
+        "cheese",
+        "citrus",
+        "grapefruit",
+        "lemon",
+        "lime",
+        "melon",
+        "orange",
+        "watermelon",
+      ],
     },
-    { word: "butterbean" },
-    { word: "butterbeans" },
   ],
-  gluten: [{ word: "broth" }, { word: "broths" }, { word: "toasting" }],
+  pork: SPECKLED,
+  // "Hering" is inside "Mothering Sunday cake".
+  seafood: [{ word: "gathering" }, { word: "mothering" }],
+  dairy: [
+    { word: "butter", after: PLANT_BUTTERS },
+    ...PLANT_BUTTERS.map((plant) => ({ word: `${plant}butter` })),
+    { word: "butterbean" },
+    // A cut, a fish and a lettuce.
+    { word: "butterflied" },
+    { word: "butterfly" },
+    { word: "butterfish" },
+    { word: "butterhead" },
+    // The Japanese menu, not "Käse".
+    { word: "omakase" },
+  ],
+  gluten: [
+    { word: "broth" },
+    { word: "brothy" },
+    { word: "brother" },
+    { word: "toasting" },
+  ],
 };
 
 interface SharedWords {
@@ -596,7 +636,7 @@ export const SHARED_WORDS: Readonly<Record<string, SharedWords>> = {
   },
   seafood: {
     claims: ["vegan", "vegetarian", "plantbased", "seafoodfree"],
-    words: ["sardines", "scampi", "surimi"],
+    words: ["sardine", "scampi", "surimi"],
   },
   shellfish: {
     claims: ["vegan", "vegetarian", "plantbased", "shellfishfree"],
@@ -622,7 +662,7 @@ export const SHARED_WORDS: Readonly<Record<string, SharedWords>> = {
   },
   gluten: {
     claims: ["glutenfree"],
-    words: ["strudel", "toast", "toasted", "toastie", "toasties"],
+    words: ["strudel", "toast", "toasted", "toastie", "toasty"],
   },
 };
 
@@ -787,7 +827,7 @@ function isEnglishAndFine(
   const shared = SHARED_WORDS[axisKey];
   return (
     shared !== undefined &&
-    shared.words.includes(words[index].text) &&
+    shared.words.some((word) => isSameWord(words[index].text, word)) &&
     hasEnglishClaimBefore(words, index, shared.claims)
   );
 }
@@ -810,16 +850,20 @@ function hasEnglishClaimBefore(
   });
 }
 
+/** Plurals count, as in the English rules: "Almond butters". */
+const isSameWord = (text: string, word: string): boolean =>
+  singularise(text) === singularise(word);
+
 function isLookalike(
   words: readonly NameWord[],
   index: number,
   { word, after }: EnglishLookalike,
 ): boolean {
   return (
-    words[index].text === word &&
+    isSameWord(words[index].text, word) &&
     (after === undefined ||
       (words[index].isCompound &&
-        after.includes(singularise(words[index - 1].text))))
+        after.some((entry) => isSameWord(words[index - 1].text, entry))))
   );
 }
 

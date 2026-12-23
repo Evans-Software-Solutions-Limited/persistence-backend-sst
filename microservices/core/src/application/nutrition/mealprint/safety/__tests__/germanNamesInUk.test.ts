@@ -10,6 +10,7 @@ import {
   AVOID_ALLERGENS,
   DIETARY_PATTERNS,
   NAME_TOKENS,
+  singularise,
   type DietaryPattern,
 } from "../../preferences/vocabulary";
 
@@ -240,7 +241,7 @@ describe("a claim clears only the food it describes", () => {
       GERMAN_NAME_AXES,
     ))
       for (const word of [...anywhere, ...wordStart, ...wholeWord]) {
-        if (SHARED_WORDS[axis]?.words.includes(word)) continue;
+        if (SHARED_WORDS[axis]?.words.includes(singularise(word))) continue;
         for (const shape of shapes)
           for (const pattern of DIETARY_PATTERNS) {
             const name = shape(word);
@@ -262,6 +263,23 @@ describe("English words that only look German", () => {
     ["Crunchy Peanut Butter", "vegan"],
     ["Peanut Butter", "dairy_free"],
     ["Smooth Almond Butter", "vegan"],
+    ["Almond butters", "vegan"],
+    ["Nut Butters", "dairy_free"],
+    ["Almondbutter", "dairy_free"],
+    ["Butterfly prawns", "dairy_free"],
+    ["Butterflied sea bass", "dairy_free"],
+    ["Butterfish fillet", "dairy_free"],
+    ["Butterhead lettuce", "vegan"],
+    ["Omakase tofu", "vegan"],
+    ["Lemon rind", "vegetarian"],
+    ["Candied Orange Rind", "vegan"],
+    ["Pickled watermelon rinds", "pescatarian"],
+    ["Cheese rind", "vegetarian"],
+    ["Speckled lentils", "vegan"],
+    ["Speckled eggs", "halal"],
+    ["Mothering Sunday cake", "vegetarian"],
+    ["Brothers Pear Cider", "gluten_free"],
+    ["Brothy beans", "gluten_free"],
     ["Cocoa Butter", "vegan"],
     ["Shea Butter", "dairy_free"],
     ["Apple-Butter", "dairy_free"],
@@ -304,10 +322,20 @@ describe("English words that only look German", () => {
     ["Peanut - butter", "vegan"],
     ["Peanut--butter", "vegan"],
     ["Almond Buttermilk", "dairy_free"],
-    ["Butterfly Chicken", "dairy_free"],
     ["Peanut Butterkeks", "gluten_free"],
     ["Broth mit Nudeln", "gluten_free"],
     ["Toasting Weizenbrot", "gluten_free"],
+    ["Rind mit Reis", "vegetarian"],
+    ["Pork rind", "vegetarian"],
+    ["Rinderhack", "vegetarian"],
+    ["Lemon, Rind", "vegetarian"],
+    ["Lemon Rinderhack", "vegetarian"],
+    ["Speck", "halal"],
+    ["Speckled Speck", "vegetarian"],
+    ["Hering", "vegetarian"],
+    ["Butterflied Lachs in Butter", "dairy_free"],
+    ["Omakase Käse", "dairy_free"],
+    ["Almondbutterkeks", "dairy_free"],
     // "Brot" + "hefe", not "broth".
     ["Brothefe", "gluten_free"],
     // The English rules still have their say on broth.
