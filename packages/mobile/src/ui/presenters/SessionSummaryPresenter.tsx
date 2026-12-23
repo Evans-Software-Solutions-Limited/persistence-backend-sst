@@ -17,6 +17,7 @@ import { Pressable, StyleSheet } from "react-native";
 import Carousel, {
   type ICarouselInstance,
 } from "react-native-reanimated-carousel";
+import { Image } from "expo-image";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { clearHomeIndicator } from "@/ui/components/foundation/clearHomeIndicator";
 import { Text, View, type TamaguiElement } from "@tamagui/core";
@@ -32,7 +33,7 @@ import {
   activityDistanceFromMeters,
   activityDistanceUnit,
 } from "@/shared/utils/activityUnits";
-import { IconMedal, IconShareUp } from "@/ui/components/icons";
+import { IconMedal, IconShareUp, IconUser } from "@/ui/components/icons";
 import { PLogoMark } from "@/ui/components/brand/PLogoMark";
 import { MuscleMap } from "@/ui/components/summary/MuscleMap";
 import { color } from "@/ui/theme/tokens";
@@ -59,11 +60,11 @@ import {
 import { carouselPan } from "@/ui/components/carouselPan";
 
 export type SummaryTogether = {
-  /** The athlete's own name, for their face. */
+  /** The athlete's own name, for their face; "" when unknown. */
   self: string;
   /** Everyone else in the session, in seat order. */
   names: readonly string[];
-  connection: "Nearby" | "Online";
+  connection: "Nearby" | "Online" | "One phone";
 };
 
 export type SessionSummaryPresenterProps = {
@@ -76,6 +77,8 @@ export type SessionSummaryPresenterProps = {
   rating: number | null;
   weightUnit?: WeightUnit;
   together?: SummaryTogether | null;
+  /** The athlete's own photo, for their face on Trained together. */
+  ownAvatarUrl?: string | null;
   initialPage?: number;
   onDetails(): void;
   /**
@@ -170,7 +173,11 @@ export function SessionSummaryPresenter(p: SessionSummaryPresenterProps) {
       ) : kind === "records" ? (
         <Records records={p.records} unit={unit} onDetails={p.onDetails} />
       ) : (
-        <Together model={p.model} together={p.together!} />
+        <Together
+          model={p.model}
+          together={p.together!}
+          ownAvatarUrl={p.ownAvatarUrl}
+        />
       )}
     </Pressable>
   );
@@ -807,9 +814,14 @@ function Records(p: {
 function Together(p: {
   model: WorkoutSummaryModel;
   together: SummaryTogether;
+  ownAvatarUrl?: string | null;
 }) {
-  const faces = [
-    { name: p.together.self, tone: color.$primary },
+  const [failed, setFailed] = useState<string | null>(null);
+  // Partners stay as initials: the page says only names are shared.
+  const photo =
+    p.ownAvatarUrl && p.ownAvatarUrl !== failed ? p.ownAvatarUrl : null;
+  const faces: { name: string; tone: string; photo?: string | null }[] = [
+    { name: p.together.self, tone: color.$primary, photo },
     ...p.together.names.map((name, i) => ({
       name,
       tone: togetherToneColor(
@@ -839,15 +851,33 @@ function Together(p: {
               alignItems="center"
               justifyContent="center"
               style={{ borderColor: f.tone }}
+              overflow={f.photo ? "hidden" : undefined}
             >
-              <Text
-                fontFamily="$display"
-                fontWeight="600"
-                fontSize={22}
-                style={{ color: f.tone }}
-              >
-                {f.name.trim().charAt(0).toUpperCase()}
-              </Text>
+              {f.photo ? (
+                <Image
+                  source={{ uri: f.photo }}
+                  style={{ width: 68, height: 68 }}
+                  contentFit="cover"
+                  cachePolicy="memory-disk"
+                  onError={() => setFailed(f.photo!)}
+                />
+              ) : f.name.trim() ? (
+                <Text
+                  fontFamily="$display"
+                  fontWeight="600"
+                  fontSize={22}
+                  style={{ color: f.tone }}
+                >
+                  {f.name.trim().charAt(0).toUpperCase()}
+                </Text>
+              ) : (
+                <IconUser
+                  size={30}
+                  color={color.$text3}
+                  strokeWidth={1.75}
+                  testID="together-avatar-icon"
+                />
+              )}
             </View>
           </View>
         ))}

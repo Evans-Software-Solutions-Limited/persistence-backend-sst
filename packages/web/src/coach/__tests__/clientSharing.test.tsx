@@ -33,7 +33,7 @@ const ALL_ON: SharingAreas = {
 const CANVAS: SharingAreas = { ...ALL_ON, sleep: false };
 const NOT_SHARED = (area: string) =>
   apiError(403, { code: "not_shared", area, message: "Not shared" });
-const LINE = "Not shared. Only Sam can change this, from their Coach tab.";
+const LINE = "Not shared. Only Sam can change this, from Train › Plan.";
 
 function detailWith(sharing?: SharingAreas) {
   return vi.fn().mockResolvedValue({
@@ -111,9 +111,7 @@ describe("Settings · Sam shares with you (C3.9a)", () => {
       "Sleep and heart data: Not shared",
     ]);
     expect(
-      within(region).getByText(
-        "Only Sam can change this, from their Coach tab.",
-      ),
+      within(region).getByText("Only Sam can change this, from Train › Plan."),
     ).toBeTruthy();
     // Read only: the coach can't change it.
     expect(within(region).queryByRole("switch")).toBeNull();
@@ -310,7 +308,7 @@ describe("This week band cells (PER-225)", () => {
         area: "Training",
         value: "–",
         status: { text: "Not shared", tone: "idle" },
-        sub: "Set on their Coach tab",
+        sub: "Set in their Train › Plan",
       },
     ]);
     expect(

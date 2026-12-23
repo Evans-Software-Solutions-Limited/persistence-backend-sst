@@ -19,8 +19,12 @@
  */
 
 import { ScreenShell } from "@/ui/components/ScreenShell";
-import { TogetherAthleteAvatar } from "./TogetherAthleteAvatar";
-import React, { useState } from "react";
+import { HeaderTextButton } from "@/ui/components/foundation/HeaderBar";
+import {
+  TogetherAthleteAvatar,
+  type TogetherAvatarTone,
+} from "./TogetherAthleteAvatar";
+import React, { useState, type ReactNode } from "react";
 import {
   Keyboard,
   Platform,
@@ -59,16 +63,41 @@ export const getDifficultyColor = (rating: number): string => {
 
 export type WorkoutRatingPresenterProps = {
   isLoading?: boolean;
-  group?: readonly { id: string; name: string; own: boolean }[];
+  group?: readonly {
+    id: string;
+    name: string;
+    own: boolean;
+    /** The name behind the avatar, where `name` says "You". */
+    avatarName?: string;
+    tone?: TogetherAvatarTone;
+    avatarUrl?: string | null;
+  }[];
   initialNotes?: string;
+  initialRating?: number;
   onSubmit: (rating: number, notes: string) => void;
   onBack: () => void;
   onDiscard?: () => void;
+  /** One phone (PER-254, canvas A9 and A11): the same screen in other words. */
+  onePhone?: {
+    title?: string;
+    subtitle?: string;
+    backLabel?: string;
+    /** Under the subtitle: whose rating this is. */
+    badge?: ReactNode;
+    /** What a partner's row in the group says, and the line under the group. */
+    partnerNote?: string;
+    groupNote?: string;
+    submitLabel?: string;
+    /** A partner's rating carries no notes. */
+    hideNotes?: boolean;
+    onSkip?: () => void;
+  };
 };
 
 export function WorkoutRatingPresenter(props: WorkoutRatingPresenterProps) {
-  const [rating, setRating] = useState(MIN_RATING);
+  const [rating, setRating] = useState(props.initialRating ?? MIN_RATING);
   const [notes, setNotes] = useState(props.initialNotes ?? "");
+  const one = props.onePhone;
   const accent = getDifficultyColor(rating);
   const message = getDifficultyMessage(rating);
 
@@ -84,11 +113,22 @@ export function WorkoutRatingPresenter(props: WorkoutRatingPresenterProps) {
     <ScreenShell
       template="pushed"
       topInset={Platform.OS === "android"}
-      title="Save your workout"
+      title={one?.title ?? "Save your workout"}
       onBack={props.onBack}
-      backLabel="Back to active session"
+      backLabel={one?.backLabel ?? "Back to active session"}
       backTestID="workout-rating-back"
       testID="workout-rating-screen"
+      action={
+        one?.onSkip ? (
+          <HeaderTextButton
+            label="Skip"
+            tone="quiet"
+            onPress={one.onSkip}
+            disabled={props.isLoading}
+            testID="workout-rating-skip"
+          />
+        ) : undefined
+      }
     >
       {/* PER-68: this route is an iOS page-sheet modal, so the sheet sits
             below the top of the window. The keyboard-aware scroll measures the
@@ -112,7 +152,10 @@ export function WorkoutRatingPresenter(props: WorkoutRatingPresenterProps) {
             <Text style={{ color: color.$error }}>Discard without saving</Text>
           </TouchableOpacity>
         )}
-        <Text style={styles.subtitle}>Review your effort before saving.</Text>
+        <Text style={styles.subtitle}>
+          {one?.subtitle ?? "Review your effort before saving."}
+        </Text>
+        {one?.badge}
 
         {!!props.group?.length && (
           <View
@@ -134,19 +177,23 @@ export function WorkoutRatingPresenter(props: WorkoutRatingPresenterProps) {
                 }}
               >
                 <TogetherAthleteAvatar
-                  name={member.name}
+                  name={member.avatarName ?? member.name}
                   selected={member.own}
+                  tone={member.tone}
+                  avatarUrl={member.avatarUrl}
                 />
                 <Text style={{ color: color.$text, flex: 1 }}>
                   {member.name}
                 </Text>
                 <Text style={{ color: color.$text2, fontSize: 12 }}>
-                  {member.own ? "Your rating below" : "Rates on their phone"}
+                  {member.own
+                    ? "Your rating below"
+                    : (one?.partnerNote ?? "Rates on their phone")}
                 </Text>
               </View>
             ))}
             <Text style={{ color: color.$text2, fontSize: 12 }}>
-              Everyone rates and saves their own workout.
+              {one?.groupNote ?? "Everyone rates and saves their own workout."}
             </Text>
           </View>
         )}
@@ -188,21 +235,23 @@ export function WorkoutRatingPresenter(props: WorkoutRatingPresenterProps) {
           </Text>
         </View>
 
-        <View style={styles.notesContainer}>
-          <Text style={styles.notesLabel}>Workout Notes (Optional)</Text>
-          <TextInput
-            style={styles.notesInput}
-            placeholder="Add any notes about your workout..."
-            placeholderTextColor={color.$text4}
-            value={notes}
-            onChangeText={setNotes}
-            multiline
-            numberOfLines={6}
-            textAlignVertical="top"
-            editable={!props.isLoading}
-            testID="workout-rating-notes"
-          />
-        </View>
+        {!one?.hideNotes && (
+          <View style={styles.notesContainer}>
+            <Text style={styles.notesLabel}>Workout Notes (Optional)</Text>
+            <TextInput
+              style={styles.notesInput}
+              placeholder="Add any notes about your workout..."
+              placeholderTextColor={color.$text4}
+              value={notes}
+              onChangeText={setNotes}
+              multiline
+              numberOfLines={6}
+              textAlignVertical="top"
+              editable={!props.isLoading}
+              testID="workout-rating-notes"
+            />
+          </View>
+        )}
 
         <TouchableOpacity
           style={[
@@ -215,7 +264,9 @@ export function WorkoutRatingPresenter(props: WorkoutRatingPresenterProps) {
           testID="workout-rating-submit"
         >
           <Text style={styles.submitLabel}>
-            {props.isLoading ? "Submitting..." : "Submit Workout"}
+            {props.isLoading
+              ? "Submitting..."
+              : (one?.submitLabel ?? "Submit Workout")}
           </Text>
         </TouchableOpacity>
       </KeyboardAwareScroll>

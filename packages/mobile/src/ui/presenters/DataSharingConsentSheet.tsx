@@ -91,7 +91,7 @@ export function DataSharingConsentSheet({
 
         <Text fontFamily="$body" fontSize={13} color="$text3" lineHeight={18}>
           Sleep and heart data is not shared unless you turn it on later from
-          your Coach tab.
+          Train › Plan.
         </Text>
 
         <Text fontFamily="$body" fontSize={13} color="$text3" lineHeight={18}>

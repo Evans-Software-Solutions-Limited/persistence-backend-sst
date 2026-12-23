@@ -23,6 +23,8 @@ export interface TogetherJoinRow {
   id: string;
   /** Partner name, or the workout name when the nearby host is not a partner. */
   title: string;
+  /** The host’s photo, when they are a partner. */
+  avatarUrl?: string | null;
   /** "Lower Body B · 3 of 4" */
   subtitle: string;
   kind: TogetherJoinRowKind;
@@ -95,6 +97,7 @@ export function TogetherJoinPresenter(p: {
       >
         <TogetherAthleteAvatar
           name={r.title}
+          avatarUrl={r.avatarUrl}
           size={36}
           tone={r.kind === "online" ? "info" : "neutral"}
         />

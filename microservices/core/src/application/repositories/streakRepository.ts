@@ -55,6 +55,23 @@ function normalizeDateCell(cell: unknown): string {
 }
 
 /**
+ * A user's completed gym sessions on local days [startDate, endDate]: the Gym
+ * habit's one rule, for the streak, the grid and the app's Gym bar alike.
+ */
+function gymSessionsIn(
+  userId: string,
+  startDate: string,
+  endDate: string,
+  tz: string,
+) {
+  return and(
+    eq(workoutSessions.userId, userId),
+    eq(workoutSessions.status, "completed"),
+    sql`(${workoutSessions.completedAt} AT TIME ZONE ${tz})::date BETWEEN ${startDate} AND ${endDate}`,
+  );
+}
+
+/**
  * DB-backed implementation of the streak engine + cron data ports
  * (06-progress-goals, Phase 06.2). All user-local time handling is pushed
  * into Postgres via `AT TIME ZONE` so the JS side only deals in instants and
@@ -380,13 +397,7 @@ export class StreakRepository implements StreakDataPort, StreakCronDataPort {
         const rows = await db
           .select({ c: sql<number>`count(*)::int` })
           .from(workoutSessions)
-          .where(
-            and(
-              eq(workoutSessions.userId, userId),
-              eq(workoutSessions.status, "completed"),
-              sql`(${workoutSessions.completedAt} AT TIME ZONE ${tz})::date BETWEEN ${startDate} AND ${endDate}`,
-            ),
-          );
+          .where(gymSessionsIn(userId, startDate, endDate, tz));
         sessionCount = rows[0]?.c ?? 0;
       }
 
@@ -539,22 +550,29 @@ export class StreakRepository implements StreakDataPort, StreakCronDataPort {
 
     const rows: HabitGridRow[] = [];
     for (const h of enabled) {
-      const qualifyingDays =
-        h.category === "gym"
-          ? await this.getCompletedWorkoutDaysInWindow(
-              userId,
-              startDate,
-              endDate,
-              tz,
-            )
-          : await this.getCalorieToleranceDaysInWindow(
-              userId,
-              startDate,
-              endDate,
-              tz,
-              calorieTarget,
-              h.tolerancePct != null ? Number(h.tolerancePct) : 0,
-            );
+      if (h.category === "gym") {
+        const byDay = await this.getGymSessionsByDay(
+          userId,
+          startDate,
+          endDate,
+          tz,
+        );
+        const sessions = window.map((d) => byDay.get(d) ?? 0);
+        rows.push({
+          goalId: h.goalId,
+          days: sessions.map((n) => n > 0),
+          sessions,
+        });
+        continue;
+      }
+      const qualifyingDays = await this.getCalorieToleranceDaysInWindow(
+        userId,
+        startDate,
+        endDate,
+        tz,
+        calorieTarget,
+        h.tolerancePct != null ? Number(h.tolerancePct) : 0,
+      );
       rows.push({
         goalId: h.goalId,
         days: window.map((d) => qualifyingDays.has(d)),
@@ -578,6 +596,9 @@ export class StreakRepository implements StreakDataPort, StreakCronDataPort {
    * (`derived-<goalId>-<date>`) is a caller-side signal: mobile must treat
    * any `derived-`-prefixed row as read-only and never route it through the
    * toggle mutation / sync-queue path.
+   *
+   * A Gym row's `value` is the sessions completed that day (PER-247), so the
+   * app can count the week's sessions as the streak does. Calories has none.
    */
   async getDerivedHabitCompletions(
     userId: string,
@@ -596,7 +617,8 @@ export class StreakRepository implements StreakDataPort, StreakCronDataPort {
           goalId: row.goalId,
           completedAt: new Date(`${date}T12:00:00.000Z`),
           localCompletedDate: date,
-          value: null,
+          // Text, as the numeric column's own values are.
+          value: row.sessions ? String(row.sessions[i]) : null,
         });
       });
     }
@@ -604,35 +626,30 @@ export class StreakRepository implements StreakDataPort, StreakCronDataPort {
   }
 
   /**
-   * The set of local days in [startDate, endDate] with >= 1 completed
-   * `workout_session` (Gym `count` rule). Bucketed identically to
-   * `getCollectionHabitAggregates`' session-count query (same `AT TIME ZONE`
-   * expr + `completed` status filter) so the grid and the collection streak
-   * can never disagree on which days count.
+   * Completed `workout_session`s on each local day in [startDate, endDate]
+   * (Gym `count` rule); a day with none is absent. The filter is the one
+   * `getCollectionHabitAggregates` counts with (`gymSessionsIn`), so the grid,
+   * the Gym bar and the collection streak can never disagree.
    */
-  private async getCompletedWorkoutDaysInWindow(
+  private async getGymSessionsByDay(
     userId: string,
     startDate: string,
     endDate: string,
     tz: string,
-  ): Promise<Set<string>> {
+  ): Promise<Map<string, number>> {
     const db = getDb();
     const dayExpr = sql<string>`(${workoutSessions.completedAt} AT TIME ZONE ${tz})::date`;
     const rows = await db
-      .select({ day: dayExpr })
+      .select({ day: dayExpr, sessions: sql<number>`count(*)::int` })
       .from(workoutSessions)
-      .where(
-        and(
-          eq(workoutSessions.userId, userId),
-          eq(workoutSessions.status, "completed"),
-          sql`(${workoutSessions.completedAt} AT TIME ZONE ${tz})::date BETWEEN ${startDate} AND ${endDate}`,
-        ),
-      )
+      .where(gymSessionsIn(userId, startDate, endDate, tz))
       // Ordinal GROUP BY — a second render of `dayExpr` here would bind a NEW
       // parameter than the one in SELECT, tripping Postgres 42803
       // (reference_drizzle_groupby_param_bug; mirrors VolumeRepository.dailyVolume).
       .groupBy(sql`1`);
-    return new Set(rows.map((r) => normalizeDateCell(r.day)));
+    return new Map(
+      rows.map((r) => [normalizeDateCell(r.day), Number(r.sessions)]),
+    );
   }
 
   /**

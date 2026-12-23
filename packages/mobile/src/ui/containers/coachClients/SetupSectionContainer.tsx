@@ -65,7 +65,7 @@ export function sectionSub(
     case "meal_plan":
       return `A list of meal ideas toward ${clientFirst}'s target. Optional.`;
     case "resource":
-      return `Shown on ${clientFirst}'s Coach tab when they accept.`;
+      return `Shown in ${clientFirst}'s Train › Plan when they accept.`;
     case "welcome_message":
       return `Sent from you the moment ${clientFirst} accepts.`;
   }

@@ -427,3 +427,44 @@ describe("count: 1", () => {
     expect((await post({ count: 1 })).status).toBe(422);
   });
 });
+
+// PER-259 — the slot and market the phone and preferences give reach the prompt.
+describe("breakfast swaps", () => {
+  it.each([undefined, 1, 3])(
+    "sends the breakfast rule for the person's market (count %s)",
+    async (count) => {
+      prefMocks.get.mockResolvedValue({
+        ...PREFS,
+        locale: "de-DE",
+        avoidAllergens: [],
+      });
+      model.toolInput = { meals: [meal("Eggs", ["eggs"])] };
+      const res = await post({
+        logSlot: "breakfast",
+        ...(count === undefined ? {} : { count }),
+      });
+      expect(res.status).toBe(200);
+      expect(model.prompts).toHaveLength(1);
+      expect(model.prompts[0]).toContain(
+        "The meal being replaced is breakfast.",
+      );
+      expect(model.prompts[0]).toContain("cold sliced meat, cheese or eggs");
+    },
+  );
+
+  it("still drops an excluded food from a breakfast option", async () => {
+    model.toolInput = {
+      meals: [meal("Salmon toast", ["salmon"]), meal("Eggs", ["eggs"])],
+    };
+    const res = await post({ logSlot: "breakfast", count: 3 });
+    const { data } = (await res.json()) as any;
+    expect(data.options.map((o: any) => o.name)).toEqual(["Eggs"]);
+    expect(model.prompts[0]).not.toContain("Salmon fillet");
+  });
+
+  it("sends no breakfast rule for a dinner swap", async () => {
+    model.toolInput = { meals: [meal("Chicken", ["chicken"])] };
+    await post();
+    expect(model.prompts[0]).not.toContain("breakfast rules");
+  });
+});

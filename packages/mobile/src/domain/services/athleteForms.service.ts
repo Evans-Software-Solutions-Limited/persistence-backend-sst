@@ -149,7 +149,7 @@ export type FormCard = {
   requestId: string;
   title: string;
   due: DueLine;
-  /** C10p "12 questions · about 5 min · photos", or C10r's late note. */
+  /** "12 questions" (PER-247, T1), or C10r's late note. */
   detail: string;
   /** A draft is saved on this phone. */
   started: boolean;
@@ -291,8 +291,8 @@ export function coachFormsView(input: {
         due,
         detail:
           due.tone === "late"
-            ? (lateNote(r, now) ?? sizeLine(questions))
-            : sizeLine(questions),
+            ? (lateNote(r, now) ?? plural(questions.length, "question"))
+            : plural(questions.length, "question"),
         started: !!local && Object.keys(local.answers).length > 0,
       };
     });
@@ -400,6 +400,22 @@ export function offlineLine(waitingTitles: readonly string[]): string {
     return `You’re offline. ${waitingTitles.length} forms are saved on this phone and send when you’re back.`;
   }
   return "You’re offline. Forms you fill in are saved on this phone and send when you’re back.";
+}
+
+/**
+ * Forms still to fill in, late ones included, from the coaches the athlete has
+ * now (Train's badge). A form from a coach they've left can't be opened from
+ * Plan, so it isn't counted and the number can always be cleared.
+ */
+export function dueCount(
+  requests: readonly AthleteFormRequest[],
+  locals: readonly LocalFormState[],
+  coachIds: ReadonlySet<string>,
+): number {
+  const byId = new Map(locals.map((l) => [l.requestId, l]));
+  return requests.filter(
+    (r) => coachIds.has(r.coach.id) && !isSubmitted(byId.get(r.id)),
+  ).length;
 }
 
 // ── Joining forms (C10q) ─────────────────────────────────────────────────────

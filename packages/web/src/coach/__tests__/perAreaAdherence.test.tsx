@@ -581,7 +581,7 @@ describe("C3.2 What Sam ate · 7 days", () => {
     expect(await screen.findByText("Calories · last 7 days")).toBeTruthy();
     expect(
       screen.getByText(
-        "Not shared. Only Sam can change this, from their Coach tab.",
+        "Not shared. Only Sam can change this, from Train › Plan.",
       ),
     ).toBeTruthy();
     expect(screen.queryByText(/What Sam ate/)).toBeNull();

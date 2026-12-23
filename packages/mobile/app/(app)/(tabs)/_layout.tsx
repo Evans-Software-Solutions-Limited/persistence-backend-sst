@@ -1,15 +1,13 @@
 import { Tabs } from "expo-router";
 import type { ComponentProps } from "react";
 import { useCallback, useEffect, useMemo } from "react";
-import { View } from "react-native";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { useUserMode } from "../../../src/state/user-mode";
 import { useMyCoaches } from "../../../src/ui/hooks/useMyCoaches";
 import { useTrainCounts } from "../../../src/ui/hooks/useTrainCounts";
 import { useChatSession } from "../../../src/ui/hooks/useChatSession";
 import { color } from "../../../src/ui/theme";
-import { TabBar, type TabSpec } from "../../../src/ui/components/foundation";
+import type { TabSpec } from "../../../src/ui/components/foundation";
 import { screenBackgroundLayout } from "../../../src/ui/components/ScreenBackground";
 import {
   IconApple,
@@ -17,9 +15,9 @@ import {
   IconDumbbell,
   IconHome,
 } from "../../../src/ui/components/icons";
+import { QuickActionsBar } from "../../../src/ui/containers/quickActions/QuickActionsBar";
 import { TabChromeProvider } from "../../../src/ui/navigation/TabChrome";
 import { COACH_TABS } from "../../../src/ui/navigation/coachTabs";
-import { tabBarBottomGap } from "../../../src/ui/navigation/tabBarGeometry";
 
 /** The props Expo Router hands the custom `tabBar` render callback. */
 type NavTabBarProps = Parameters<
@@ -59,13 +57,18 @@ export const ATHLETE_TABS: TabSpec[] = [
 ];
 
 /**
- * PER-242: Train's badge is everything waiting inside it (unread messages from
- * a coach on Plan), hidden at zero.
+ * PER-242: Train's badge is everything waiting inside it (unread messages and
+ * forms from a coach on Plan, workouts on Together), hidden at zero.
  */
-export function athleteTabsWithCount(waiting: number): TabSpec[] {
+export function athleteTabsWithCount(
+  waiting: number,
+  badgeLabel?: string,
+): TabSpec[] {
   if (waiting <= 0) return ATHLETE_TABS;
   const badge = waiting > 99 ? "99+" : String(waiting);
-  return ATHLETE_TABS.map((t) => (t.id === "train" ? { ...t, badge } : t));
+  return ATHLETE_TABS.map((t) =>
+    t.id === "train" ? { ...t, badge, badgeLabel } : t,
+  );
 }
 
 // PER-185: the coach tabs (and their icons) live in src/ui/navigation, so the
@@ -109,9 +112,9 @@ const COACH_TAB_HIDDEN_OPTIONS = { title: "Coach", href: null } as const;
 
 /**
  * Custom tab-bar mount. Maps the active Expo Router route name to the
- * primitive's `active` id and forwards taps to `navigation.navigate`. Renders
- * the foundation <TabBar> inside a safe-area-padded container that floats the
- * bar clear of the home indicator (`tabBarBottomGap`, AC 8.1).
+ * primitive's `active` id and forwards taps to `navigation.navigate`.
+ * <QuickActionsBar> draws the bar with P in its dip, clear of the home
+ * indicator (`tabBarBottomGap`, AC 8.1).
  */
 export function NavTabBar({
   props,
@@ -122,7 +125,6 @@ export function NavTabBar({
   tabs: TabSpec[];
   mode: "athlete" | "coach";
 }) {
-  const insets = useSafeAreaInsets();
   const { state, descriptors, emitter } = props;
   const focusedRoute = state.routes[state.index]!;
   const activeRoute = focusedRoute.name;
@@ -162,18 +164,13 @@ export function NavTabBar({
   };
 
   return (
-    <View
+    <QuickActionsBar
+      tabs={tabs}
+      active={activeRoute}
+      mode={mode}
+      onChange={handleChange}
       testID="nav-tab-bar-safe-area"
-      style={{ paddingBottom: tabBarBottomGap(insets.bottom) }}
-    >
-      <TabBar
-        tabs={tabs}
-        active={activeRoute}
-        mode={mode}
-        onChange={handleChange}
-        testID="nav-tab-bar"
-      />
-    </View>
+    />
   );
 }
 
@@ -189,11 +186,12 @@ export default function TabsLayout() {
     enabled: mode === "coach" || isCoached,
     registerPush: mode === "athlete" && !isTrainerEligible,
   });
-  const counts = useTrainCounts(coaches);
-  const waiting = counts.plan + counts.together;
+  const { count, label } = useTrainCounts(coaches, {
+    fetchForms: isCoached,
+  }).train;
   const tabs = useMemo(
-    () => (mode === "coach" ? COACH_TABS : athleteTabsWithCount(waiting)),
-    [mode, waiting],
+    () => (mode === "coach" ? COACH_TABS : athleteTabsWithCount(count, label)),
+    [mode, count, label],
   );
   const renderTabBar = useCallback(
     (props: NavTabBarProps) => (

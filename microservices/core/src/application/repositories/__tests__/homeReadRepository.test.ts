@@ -249,6 +249,7 @@ describe("HomeReadRepository", () => {
             dueDate: "2026-06-10",
             trainerRole: "personal_trainer",
             trainerName: "Bradley Evans",
+            assignedById: "coach-1",
           },
           {
             assignmentId: "wa2",
@@ -258,6 +259,7 @@ describe("HomeReadRepository", () => {
             dueDate: null,
             trainerRole: "physiotherapist",
             trainerName: "Jane Physio",
+            assignedById: "coach-2",
           },
           {
             assignmentId: "wa3",
@@ -268,6 +270,7 @@ describe("HomeReadRepository", () => {
             // No trainer profile joined (self/ad-hoc) → null attribution.
             trainerRole: null,
             trainerName: null,
+            assignedById: "u1",
           },
         ]),
     });
@@ -284,6 +287,7 @@ describe("HomeReadRepository", () => {
         dueDate: "2026-06-10",
         assignedByType: "personal_trainer",
         assignedByName: "Bradley Evans",
+        assignedById: "coach-1",
       },
       {
         assignmentId: "wa2",
@@ -293,6 +297,7 @@ describe("HomeReadRepository", () => {
         dueDate: null,
         assignedByType: "physiotherapist",
         assignedByName: "Jane Physio",
+        assignedById: "coach-2",
       },
       {
         assignmentId: "wa3",
@@ -302,6 +307,7 @@ describe("HomeReadRepository", () => {
         dueDate: "2026-06-11",
         assignedByType: null,
         assignedByName: null,
+        assignedById: "u1",
       },
     ]);
   });

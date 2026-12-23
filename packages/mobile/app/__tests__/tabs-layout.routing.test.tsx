@@ -44,6 +44,9 @@ jest.mock("@/ui/navigation/TabChrome", () => ({
 jest.mock("@/ui/hooks/useChat", () => ({
   useChatThreads: () => ({ threads: [] }),
 }));
+jest.mock("@/ui/hooks/useAthleteForms", () => ({
+  useAthleteForms: () => ({ data: null, requests: [], locals: [] }),
+}));
 jest.mock("@/ui/hooks/useOnePhoneWaiting", () => ({
   useOnePhoneWaitingCount: () => 0,
 }));
@@ -57,6 +60,11 @@ jest.mock("@/ui/components/ScreenBackground", () => ({
     () =>
     ({ children }: { children: unknown }) =>
       children,
+}));
+
+// PER-242: P reads the phone's running workout; `QuickActionsBar` tests that.
+jest.mock("@/ui/hooks/useRunningWorkout", () => ({
+  useRunningWorkout: () => null,
 }));
 
 // eslint-disable-next-line import/first

@@ -9,7 +9,7 @@ import type { CreatedByFilter } from "../../../../src/domain/models/exercise";
 export default function CreatedByScreen() {
   const pending = useExerciseFiltersPending();
   const items: { key: CreatedByFilter; label: string; sublabel?: string }[] = [
-    { key: "mine", label: "My Exercises", sublabel: "Exercises you created" },
+    { key: "mine", label: "My exercises", sublabel: "Exercises you created" },
     { key: "system", label: "System", sublabel: "Stock exercises" },
   ];
 

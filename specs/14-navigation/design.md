@@ -11,7 +11,7 @@ packages/mobile/
 ├── app/
 │   ├── _layout.tsx                ← root: deep-link redirect map, AdapterProvider, useUserMode rehydration
 │   ├── (app)/
-│   │   ├── _layout.tsx            ← mounts <ProfileDrawer> (composition: 08-profile-settings) + <ActiveWorkoutOverlay> (composition: 05-active-session)
+│   │   ├── _layout.tsx            ← mounts <ProfileDrawer> (composition: 08-profile-settings) + <QuickActionSheetsContainer> (PER-242)
 │   │   ├── (tabs)/
 │   │   │   ├── _layout.tsx        ← <TabsLayout> — reads useUserMode, swaps tab spec, passes mode to <TabBar>
 │   │   │   ├── index.tsx          ← Home (athlete) | Coach Home (coach) — content: 06 / 10
@@ -264,7 +264,7 @@ export default function TabsLayout() {
 
 > **Revised 2026-12-22 (PER-242, canvas FINAL · Athlete / Coach):** the bar is 66pt with a curved dip between the second and third of four tabs (straight with any other number), and a mode pill, ATHLETE or COACH, on its bottom edge in both modes. This replaces the COACH chrome dot.
 >
-> Both modes have four tabs: athlete **Home · Train · Fuel · You**, coached or not, and coach **Today · Clients · Library · You**. The athlete Coach tab (PER-126) became Train › Plan, and the coach Messages tab (PER-129) became a page over the tabs (`/chat`), opened from a header button on every coach tab. Train's badge is the sum of the counts on its own header tabs (`useTrainCounts`).
+> Both modes have four tabs: athlete **Home · Train · Fuel · You**, coached or not, and coach **Today · Clients · Library · You**. The athlete Coach tab (PER-126) became Train › Plan, and the coach Messages tab (PER-129) became a page over the tabs (`/chat`), opened from a header button on every coach tab. Train's badge is the sum of the counts on its own header tabs (`useTrainCounts`), and a screen reader hears what it's made of ("Train, 2 unread, 1 form to fill in").
 
 The `<TabBar>` foundation primitive owns all visual concerns (glass blur, accent shift, COACH chrome dot, active pill animation). This layout owns only the routing tree.
 
@@ -300,9 +300,9 @@ Sub-routes under `(app)/workouts/`, `(app)/exercises/`, `(app)/session/`, `(app)
 > **Revised 2026-12-22 (PER-242, canvas FINAL · Train D1–D7):** the `<Segmented>` row is replaced by tabs in the header: **Plan · Library · Together**, or **Library · Together** with no coach and no programme of one's own. Library has a second level (`<SubTabs>`): Workouts · Exercises · Gyms. The code below is the original design.
 >
 > - `useTrainSegment` still holds one flat, saved segment, so saved values and existing callers keep working: `"Training"` is Plan; `"Workouts"`, `"Exercises"` and `"Gyms"` are Library. `librarySegment` remembers which library page to return to.
-> - Plan with a coach is `<CoachTabContainer>` (the old Coach tab) with `<TrainOverviewContainer coach>` inside it; with only one's own programme it is `<TrainOverviewContainer>`. Until the relationship read is here, a coach's page shows the cached Home programme and workouts only when they're known to be that coach's (`homeWorkFromCoach`: by id, or by a name no other coach of theirs has).
+> - Plan with a coach is `<CoachTabContainer>` (the old Coach tab) with `<TrainOverviewContainer coach>` inside it; with only one's own programme it is `<TrainOverviewContainer>`. Until the relationship read is here, a coach's page shows the cached Home programme and workouts only when they're known to be that coach's (`homeWorkFromCoach`: by the assigner's id, which the programme and each workout carry, or on an older read by a name no other coach of theirs has).
 > - `usePlanCoach()` belongs to the hub: the header's Messages button and the page must agree on the coach, and the choice survives switching tabs.
-> - Links to Plan use `trainPlanRoute({ coachId?, sessionId? })`, which also primes the segment. Plan's tab shows unread messages from coaches; Together's shows workouts a partner logged that are waiting to be saved (`useOnePhoneWaitingCount`, PER-254).
+> - Links to Plan use `trainPlanRoute({ coachId?, sessionId? })`, which also primes the segment. Plan's tab shows unread messages and forms still to fill in, from the coaches the athlete has now (forms from the cache, so one sent offline drops off at once); Together's shows workouts a partner logged that are waiting to be saved (`useOnePhoneWaitingCount`, PER-254).
 
 ```tsx
 // packages/mobile/src/ui/containers/TrainHubContainer.tsx
@@ -454,7 +454,7 @@ The container's children (`WorkoutsListContainer`, `ExerciseListContainer`) are 
 // app/(app)/_layout.tsx
 import { Stack } from "expo-router";
 import { ProfileDrawerContainer } from "~/ui/containers/ProfileDrawerContainer";
-import { ActiveWorkoutOverlay } from "~/ui/containers/ActiveWorkoutOverlay";
+import { QuickActionSheetsContainer } from "~/ui/containers/quickActions/QuickActionSheetsContainer";
 import { useDrawer } from "~/state/drawer";
 
 export default function AppLayout() {
@@ -477,7 +477,7 @@ export default function AppLayout() {
           animation. Conditionally mounting on `drawerOpen` would unmount the
           tree the instant the user dismisses, killing the slide-down exit. */}
       <ProfileDrawerContainer />
-      <ActiveWorkoutOverlay /> {/* owned by 05-active-session */}
+      <QuickActionSheetsContainer /> {/* PER-242: the coach pickers P opens */}
     </>
   );
 }
@@ -595,13 +595,23 @@ Lifespan: 6 months from the Phase 2 nav-restructure ship date. Phase 5 cleanup (
 
 ---
 
-## Tab bar safe-area + ActiveWorkoutBar interaction
+## P and the quick actions
+
+> **Added 2026-12-22 (PER-242, canvas FA6–FA8 / FC5–FC7).**
+
+`<QuickActionsBar>` (`src/ui/containers/quickActions/`) is the tab bar with P in its dip. The tab layout and the client screen's own bar (`CoachStackTabBar`) both draw it. P opens one list over a dimmed page; the bar stays lit. The panel closes on P, the dimmed page, a tab, Android back, a route change or a mode change.
+
+- **Athlete:** Empty workout, From a saved workout, Train together, Log food, Weigh in. Talk to log is drawn but left out until it's scoped (Brad, 22 Dec 2026). Water and sleep are left out on purpose.
+- **Coach:** Train a client now, Schedule a session, Message a client, Add a client, Log a client's weight, and Athlete mode in the header. The pickers and the Schedule sheet are root-mounted (`QuickActionSheetsContainer`). With no plan for clients every client action opens the Clients tab, which explains it; so does Add a client with no seat left.
+- P stands 28pt above the bar. Anything pinned just above the bar keeps 40pt clear of it.
+
+---
+
+## Tab bar safe-area
 
 Tab bar visual height: 66pt plus the gap under it. Both live in `src/ui/navigation/tabBarGeometry.ts` (revised 2026-12-22, PER-242).
 
-When `useActiveWorkout().workout !== null && expanded === false`, the `<ActiveWorkoutBar>` (owned by `05-active-session`) floats at `bottom: tabBarHeight + 12`. The bar overlaps content but not the tab bar itself.
-
-When the active-workout overlay is expanded, the tab bar is hidden (the overlay covers the entire screen). The overlay re-shows the tab bar on minimise.
+A running workout is carried by P (`05-active-session` § The running workout on P). The session page is a full-screen modal over the tabs.
 
 ---
 

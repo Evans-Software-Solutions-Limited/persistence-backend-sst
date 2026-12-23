@@ -5,6 +5,12 @@ import { ExerciseCard } from "@/ui/components/exercises/ExerciseCard";
 import { cardPressStyle } from "@/ui/components/exercises/ExerciseCard/ExerciseCard";
 import { renderWithTheme } from "../../../../../__tests__/test-utils";
 
+type Node = { children: readonly unknown[] };
+const textOf = (node: unknown): string =>
+  typeof node === "string"
+    ? node
+    : (node as Node).children.map(textOf).join("");
+
 const buildExercise = (overrides: Partial<Exercise> = {}): Exercise =>
   ({
     id: "ex-1",
@@ -20,15 +26,52 @@ const buildExercise = (overrides: Partial<Exercise> = {}): Exercise =>
   }) as unknown as Exercise;
 
 describe("ExerciseCard (library)", () => {
-  it("renders name, capitalised difficulty, and label-derived pills", () => {
-    const { getByText } = renderWithTheme(
-      <ExerciseCard exercise={buildExercise()} onPress={jest.fn()} />,
+  it("shows the name, difficulty, muscles and equipment (canvas T5)", () => {
+    const { getByText, getByTestId, queryByText } = renderWithTheme(
+      <ExerciseCard
+        exercise={buildExercise({
+          primaryMuscleGroupLabels: ["Chest", "Triceps"],
+          equipmentLabels: ["Barbell", "EZ Bar", "Rack"],
+        })}
+        onPress={jest.fn()}
+        testID="card"
+      />,
     );
     expect(getByText("Bench Press")).toBeTruthy();
-    expect(getByText("Intermediate")).toBeTruthy(); // not "intermediate"
-    expect(getByText("Compound chest press.")).toBeTruthy();
-    expect(getByText("Chest")).toBeTruthy(); // from primaryMuscleGroupLabels
-    expect(getByText("Barbell")).toBeTruthy(); // from equipmentLabels
+    expect(getByText("intermediate")).toBeTruthy();
+    expect(textOf(getByTestId("card-detail"))).toBe(
+      "Chest, triceps · Barbell, EZ bar",
+    );
+    expect(getByTestId("card").props.accessibilityLabel).toBe(
+      "Open Bench Press, intermediate, Chest, triceps, Barbell, EZ bar",
+    );
+    expect(queryByText("Compound chest press.")).toBeNull();
+    expect(queryByText("MINE")).toBeNull();
+  });
+
+  it("counts the rest once there are three muscles or more", () => {
+    const { getByText } = renderWithTheme(
+      <ExerciseCard
+        exercise={buildExercise({
+          primaryMuscleGroupLabels: ["Quads", "Glutes", "Core"],
+        })}
+        onPress={jest.fn()}
+      />,
+    );
+    expect(getByText("Quads +2")).toBeTruthy();
+  });
+
+  it("marks your own exercise MINE", () => {
+    const { getByText, getByTestId } = renderWithTheme(
+      <ExerciseCard
+        exercise={buildExercise()}
+        mine
+        onPress={jest.fn()}
+        testID="card"
+      />,
+    );
+    expect(getByText("MINE")).toBeTruthy();
+    expect(getByTestId("card").props.accessibilityLabel).toContain("yours");
   });
 
   it("fires onPress with the exercise id", () => {
@@ -58,9 +101,10 @@ describe("ExerciseCard (library)", () => {
     expect(onLongPress).toHaveBeenCalledWith("ex-7");
   });
 
-  it("omits the description and tag row when there's no description or labels", () => {
-    const { queryByText } = renderWithTheme(
+  it("leaves the detail line out without labels", () => {
+    const { queryByTestId } = renderWithTheme(
       <ExerciseCard
+        testID="card"
         exercise={buildExercise({
           name: "Bare",
           description: null,
@@ -70,8 +114,7 @@ describe("ExerciseCard (library)", () => {
         onPress={jest.fn()}
       />,
     );
-    expect(queryByText("Compound chest press.")).toBeNull();
-    expect(queryByText("Chest")).toBeNull();
+    expect(queryByTestId("card-detail")).toBeNull();
   });
 
   it("handles undefined label arrays (pre-reference-list) gracefully", () => {
@@ -95,9 +138,10 @@ describe("ExerciseCard (library)", () => {
     expect(cardPressStyle({ pressed: false }).opacity).toBe(1);
   });
 
-  it("skips empty-string labels (unresolved UUIDs) and uses the first non-empty muscle", () => {
-    const { getByText } = renderWithTheme(
+  it("skips empty-string labels (unresolved UUIDs) and shows the known ones", () => {
+    const { getByTestId } = renderWithTheme(
       <ExerciseCard
+        testID="card"
         exercise={buildExercise({
           // Leading "" is an unresolved UUID — must not swallow the row.
           primaryMuscleGroupLabels: ["", "Back"],
@@ -107,13 +151,13 @@ describe("ExerciseCard (library)", () => {
         onPress={jest.fn()}
       />,
     );
-    expect(getByText("Back")).toBeTruthy();
-    expect(getByText("Barbell")).toBeTruthy();
+    expect(textOf(getByTestId("card-detail"))).toBe("Back · Barbell");
   });
 
-  it("renders no tag row when every label is an empty string", () => {
-    const { queryByText } = renderWithTheme(
+  it("leaves the detail line out when every label is an empty string", () => {
+    const { queryByTestId } = renderWithTheme(
       <ExerciseCard
+        testID="card"
         exercise={buildExercise({
           name: "All Unresolved",
           primaryMuscleGroupLabels: ["", ""],
@@ -122,9 +166,9 @@ describe("ExerciseCard (library)", () => {
         onPress={jest.fn()}
       />,
     );
-    expect(queryByText("Chest")).toBeNull();
-    expect(queryByText("Barbell")).toBeNull();
+    expect(queryByTestId("card-detail")).toBeNull();
   });
+
   it("shows a thumbnail when the exercise has a photo", () => {
     const { getByTestId, queryByTestId } = renderWithTheme(
       <ExerciseCard
@@ -162,5 +206,22 @@ describe("ExerciseCard (library)", () => {
     expect(getByText("Bench Press")).toBeTruthy();
     expect(queryByTestId("card-thumbnail")).toBeNull();
     expect(queryByTestId("card-video")).toBeNull();
+  });
+
+  it("shows muscles or equipment alone, with no stray dot", () => {
+    const detail = (over: Partial<Exercise>) => {
+      const view = renderWithTheme(
+        <ExerciseCard
+          exercise={buildExercise(over)}
+          onPress={jest.fn()}
+          testID="card"
+        />,
+      );
+      const text = textOf(view.getByTestId("card-detail"));
+      view.unmount();
+      return text;
+    };
+    expect(detail({ equipmentLabels: [] })).toBe("Chest");
+    expect(detail({ primaryMuscleGroupLabels: [] })).toBe("Barbell");
   });
 });

@@ -21,6 +21,7 @@ import { useAdapters } from "@/ui/hooks/useAdapters";
 import { useAuth } from "@/ui/hooks/useAuth";
 import { useOnePhoneSharing } from "@/ui/hooks/useOnePhoneSharing";
 import { usePartnerRequests } from "@/state/partner-requests";
+import { OwnQrRequestSheet } from "@/ui/containers/onePhone/OwnQrRequestSheet";
 import {
   TogetherPartnersPresenter,
   type PartnerRow,
@@ -471,7 +472,7 @@ function PartnersAccount({
     }
   }
   const available = !!api && !!userId;
-  return (
+  const screen = (
     <TogetherPartnersPresenter
       codeReady={!!ownCode}
       codeOffered={!viaLink || !!ownCode}
@@ -673,5 +674,11 @@ function PartnersAccount({
           );
       }}
     />
+  );
+  return (
+    <>
+      {screen}
+      <OwnQrRequestSheet qrShowing={qrShowing} />
+    </>
   );
 }

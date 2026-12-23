@@ -21,6 +21,8 @@ export default defineConfig({
     // plus coverage can coexist in several forks, each inheriting CI's 6 GB
     // heap ceiling. Keep one core file active per CI runner; retain isolation,
     // the complete test set and all coverage thresholds.
+    // PR checks have core to themselves on each runner, so they run three files
+    // at a time and split them in shards (see pr-checks.yml, PER-255).
     fileParallelism: !process.env.CI,
     // ⚠ Not arbitrary. Handler suites build their Elysia app through a dynamic
     // `import()` inside the first test, so that test pays module resolution and

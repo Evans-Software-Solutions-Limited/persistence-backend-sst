@@ -51,6 +51,9 @@ export function togetherStartFailedCopy(code?: string): string | undefined {
 export interface TogetherOnlineSheetMember {
   id: string;
   name: string;
+  /** The name behind the avatar, where `name` says "You". */
+  avatarName?: string;
+  avatarUrl?: string | null;
 }
 
 /** The sheet's one heading, given to the BottomSheet so nothing repeats it. */
@@ -261,7 +264,12 @@ export function TogetherOnlineSheetPresenter(p: {
         </Text>
         {p.members.slice(0, 4).map((m) => (
           <View key={m.id} flexDirection="row" alignItems="center" gap={10}>
-            <TogetherAthleteAvatar name={m.name} size={28} tone="neutral" />
+            <TogetherAthleteAvatar
+              name={m.avatarName ?? m.name}
+              avatarUrl={m.avatarUrl}
+              size={28}
+              tone="neutral"
+            />
             <Text fontFamily="$body" fontSize={14} color="$text">
               {m.name}
             </Text>

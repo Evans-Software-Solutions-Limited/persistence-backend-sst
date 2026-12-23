@@ -5,12 +5,17 @@ import { IconWifiOff, IconX, iconDefaults } from "@/ui/components/icons";
 import { TogetherAudienceSegment } from "./TogetherAudienceSegment";
 import {
   TogetherConnectionChoice,
+  type OnePhoneChoice,
   type TogetherConnection,
 } from "./TogetherConnectionChoice";
 import { TogetherEyebrow } from "./TogetherEyebrow";
 import { TogetherPill } from "./TogetherPill";
 import type { TogetherLobbyAudience } from "@/domain/ports/togetherLobby.port";
 import { color } from "@/ui/theme/tokens";
+
+/** Said under the choice while One phone is picked (canvas A1). */
+export const ONE_PHONE_LINE =
+  "Up to three training partners. Each one saves their own half later.";
 
 /** Canvas row 1b: one sheet with how you connect and who can join, preset from Together settings. */
 export function TogetherStartSheet(p: {
@@ -28,13 +33,21 @@ export function TogetherStartSheet(p: {
   onStart(): void;
   busy?: boolean;
   notice?: string;
+  /** Opened over Pick a workout (PER-254, canvas A1), for the workout just picked. */
+  picked?: {
+    workoutName: string;
+    nearbyAvailable: boolean;
+    onePhone: OnePhoneChoice;
+    onChoosePartners(): void;
+  };
 }) {
   const online = p.connection === "online";
+  const onePhone = !!p.picked?.onePhone.selected;
   return (
     <BottomSheet
       visible={p.visible}
       onClose={p.onClose}
-      height={p.wifiOff ? 66 : 59}
+      height={p.picked ? "content" : p.wifiOff ? 66 : 59}
       contentPadding={{ top: 4, bottom: 28 }}
       testID="together-start-sheet"
     >
@@ -57,8 +70,9 @@ export function TogetherStartSheet(p: {
               lineHeight={17}
               color="$text3"
             >
-              Picked from your Together settings. Change them for this session
-              here.
+              {p.picked
+                ? `${p.picked.workoutName}. Picked from your Together settings; change them for this session here.`
+                : "Picked from your Together settings. Change them for this session here."}
             </Text>
           </View>
           <TogetherPill
@@ -72,13 +86,25 @@ export function TogetherStartSheet(p: {
           value={p.connection}
           onChange={p.onConnectionChange}
           onlineAvailable={p.onlineAvailable}
+          nearbyAvailable={p.picked?.nearbyAvailable}
+          onePhone={p.picked?.onePhone}
         />
-        <TogetherEyebrow>Who can join</TogetherEyebrow>
-        <TogetherAudienceSegment
-          value={p.audience}
-          online={online}
-          onChange={p.onAudienceChange}
-        />
+        {onePhone ? (
+          <Text fontFamily="$body" fontSize={12} lineHeight={17} color="$text3">
+            {ONE_PHONE_LINE}
+          </Text>
+        ) : (
+          p.picked?.nearbyAvailable !== false && (
+            <>
+              <TogetherEyebrow>Who can join</TogetherEyebrow>
+              <TogetherAudienceSegment
+                value={p.audience}
+                online={online}
+                onChange={p.onAudienceChange}
+              />
+            </>
+          )
+        )}
         {p.wifiOff && (
           <View gap={14}>
             <View
@@ -138,8 +164,11 @@ export function TogetherStartSheet(p: {
           </Text>
         )}
         {!p.wifiOff && (
-          <TogetherBtn disabled={p.busy} onPress={p.onStart}>
-            Start the session
+          <TogetherBtn
+            disabled={p.busy}
+            onPress={onePhone ? p.picked!.onChoosePartners : p.onStart}
+          >
+            {onePhone ? "Choose partners" : "Start the session"}
           </TogetherBtn>
         )}
       </View>

@@ -31,7 +31,7 @@ describe("<TodaysTrainingSection>", () => {
   });
 
   it("renders a named coach-attribution line + Today due label", () => {
-    const { getByText, getByTestId } = renderWithTheme(
+    const { getByText } = renderWithTheme(
       <TodaysTrainingSection
         items={[item()]}
         onOpenWorkout={jest.fn()}
@@ -40,20 +40,18 @@ describe("<TodaysTrainingSection>", () => {
       />,
     );
     expect(getByText("Lower A")).toBeTruthy();
-    expect(getByTestId("todays-training-w-1-coach")).toBeTruthy();
-    expect(getByText(/45 min · Today/)).toBeTruthy();
+    expect(getByText("Set by Coach Coach Jane · 45 min · Today")).toBeTruthy();
   });
 
-  it("shows a fallback pill when the coach name is unresolved", () => {
-    const { getByText, queryByTestId } = renderWithTheme(
+  it("says a coach set it when the coach name is unresolved", () => {
+    const { getByText } = renderWithTheme(
       <TodaysTrainingSection
         items={[item({ assignedByName: null })]}
         onOpenWorkout={jest.fn()}
         todayISO={TODAY}
       />,
     );
-    expect(getByText("Set by coach")).toBeTruthy();
-    expect(queryByTestId("todays-training-w-1-coach")).toBeNull();
+    expect(getByText("Set by coach · 45 min · Today")).toBeTruthy();
   });
 
   it("attributes a physio with the role-neutral 'Set by' prefix", () => {
@@ -66,11 +64,10 @@ describe("<TodaysTrainingSection>", () => {
         todayISO={TODAY}
       />,
     );
-    expect(getByText(/Set by/)).toBeTruthy();
-    expect(getByText("Dr Lee")).toBeTruthy();
+    expect(getByText("Set by Dr Lee · 45 min · Today")).toBeTruthy();
   });
 
-  it("shows the physio fallback pill when the name is unresolved", () => {
+  it("says a physio set it when the name is unresolved", () => {
     const { getByText } = renderWithTheme(
       <TodaysTrainingSection
         items={[
@@ -80,7 +77,29 @@ describe("<TodaysTrainingSection>", () => {
         todayISO={TODAY}
       />,
     );
-    expect(getByText("From physio")).toBeTruthy();
+    expect(getByText("From physio · 45 min · Today")).toBeTruthy();
+  });
+
+  it("a later workout shows its date, a dateless one nothing, and a nameless one reads Workout", () => {
+    const { getByText } = renderWithTheme(
+      <TodaysTrainingSection
+        items={[
+          item({ dueDate: "2026-07-12", assignedByName: "Jane" }),
+          item({
+            assignmentId: "a-2",
+            workoutId: "w-2",
+            name: null,
+            dueDate: null,
+            assignedByType: null,
+          }),
+        ]}
+        onOpenWorkout={jest.fn()}
+        todayISO={TODAY}
+      />,
+    );
+    expect(getByText("Set by Coach Jane · 45 min · 2026-07-12")).toBeTruthy();
+    expect(getByText("Workout")).toBeTruthy();
+    expect(getByText("45 min")).toBeTruthy();
   });
 
   it("marks a past due date Overdue and fires onOpenWorkout", () => {
@@ -92,7 +111,8 @@ describe("<TodaysTrainingSection>", () => {
         todayISO={TODAY}
       />,
     );
-    expect(getByText(/Overdue/)).toBeTruthy();
+    // Nobody to name: just how long and when.
+    expect(getByText("45 min · Overdue")).toBeTruthy();
     fireEvent.press(getByTestId("todays-training-w-1"));
     expect(onOpen).toHaveBeenCalledWith("w-1");
   });

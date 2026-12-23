@@ -59,3 +59,11 @@ export function personNames(displayName: string | null | undefined) {
     initials: togetherInitials(full),
   };
 }
+/** "Jo", "Jo and Sam", "Jo, Sam and Kemi". */
+export const andNames = (names: readonly string[]) =>
+  names.length < 2
+    ? (names[0] ?? "")
+    : `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}`;
+/** "Thu 17 Dec · 18:05". */
+export const startedWhen = (iso: string) =>
+  `${parts(iso, { weekday: "short", day: "numeric", month: "short" })} · ${clock(iso)}`;

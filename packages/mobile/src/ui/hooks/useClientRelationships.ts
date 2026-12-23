@@ -8,9 +8,35 @@ import type {
 import type { ApiError, Result } from "@/shared/errors";
 import type { SharingAreas } from "@/domain/models/sharingAreas";
 import { useAuth } from "./useAuth";
-import { noteReadSent } from "@/domain/services/programmeOrder.service";
+import {
+  noteReadSent,
+  readSentAt,
+} from "@/domain/services/programmeOrder.service";
 
 const relationshipCache = new Map<string, ClientTrainerRelationship[]>();
+
+/** Every mounted `useClientRelationships` drops an ended one through this. */
+const droppers = new Set<(relationshipId: string) => void>();
+
+/** The list without one relationship, still knowing when it was read. */
+function without(
+  list: ClientTrainerRelationship[],
+  relationshipId: string,
+): ClientTrainerRelationship[] {
+  if (!list.some((r) => r.relationshipId === relationshipId)) return list;
+  const next = list.filter((r) => r.relationshipId !== relationshipId);
+  const readAt = readSentAt(list);
+  if (readAt) noteReadSent(next, readAt);
+  return next;
+}
+
+/** Coaching ended: forget the relationship everywhere it's shown, now. */
+export function dropClientRelationship(relationshipId: string): void {
+  for (const [key, list] of relationshipCache) {
+    relationshipCache.set(key, without(list, relationshipId));
+  }
+  for (const drop of [...droppers]) drop(relationshipId);
+}
 
 export type ClientRelationshipsState = {
   data: ClientTrainerRelationship[];
@@ -68,6 +94,9 @@ export function useClientRelationships(
   const [error, setError] = useState<ApiError | null>(null);
   const [pendingIds, setPendingIds] = useState<Set<string>>(new Set());
 
+  // Requests on their way: one sent before coaching ended still lists it.
+  const inFlightRef = useRef(0);
+
   const load = useCallback(
     async (mode: "initial" | "refresh", silent?: boolean) => {
       if (!enabled) return;
@@ -76,7 +105,10 @@ export function useClientRelationships(
       const showSpinner = mode === "refresh" && !silent;
       if (showSpinner) setIsRefreshing(true);
       const sentAt = new Date().toISOString();
-      const result = await api.getClientRelationships(status);
+      inFlightRef.current += 1;
+      const result = await api
+        .getClientRelationships(status)
+        .finally(() => (inFlightRef.current -= 1));
       // PER-140: Train's Next needs when this read was requested (#598).
       if (result.ok) noteReadSent(result.value, sentAt);
       if (result.ok) {
@@ -126,6 +158,18 @@ export function useClientRelationships(
     setPendingIds(new Set());
     void load("initial");
   }, [cacheKey, enabled, isAuthLoading, load]);
+
+  useEffect(() => {
+    const drop = (relationshipId: string) => {
+      setData((prev) => without(prev, relationshipId));
+      // Ask again; the newer request replaces the one already out.
+      if (inFlightRef.current > 0) void load("refresh", true);
+    };
+    droppers.add(drop);
+    return () => {
+      droppers.delete(drop);
+    };
+  }, [load]);
 
   const refresh = useCallback(
     (opts?: { silent?: boolean }) => load("refresh", opts?.silent),
