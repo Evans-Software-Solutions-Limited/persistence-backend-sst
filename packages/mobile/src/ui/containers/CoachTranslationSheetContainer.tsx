@@ -11,7 +11,8 @@ import { useT } from "@/ui/hooks/useT";
 import { ChatTranslationSheet } from "@/ui/presenters/chat/ChatTranslationSheet";
 
 /**
- * M3's options for text a coach or client wrote (PER-246): the same sheet as chat's.
+ * M3's options for text a coach or client wrote (PER-246): the same sheet as
+ * chat's.
  * Mounted at the root, after the sheets that show such text.
  */
 export function CoachTranslationSheetContainer() {

@@ -32,8 +32,8 @@ import { translationOn } from "./translationSwitch";
 
 /**
  * Finds translations of coach-written text for the client reading it
- * (PER-246, L9), and of client-written text for their coach. Callers have already read the originals through their own
- * access rules and pass them in: this never decides what someone may read, it
+ * (PER-246, L9), and of client-written text for their coach. Callers have
+ * already read the originals through their own access rules and pass them in: this never decides what someone may read, it
  * only adds to it. The original is never replaced.
  *
  * Nothing here can reach the Claude API. A text with no translation yet is
