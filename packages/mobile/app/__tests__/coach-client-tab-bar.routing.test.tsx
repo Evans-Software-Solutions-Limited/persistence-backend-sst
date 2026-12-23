@@ -39,6 +39,14 @@ jest.mock("react-native-reanimated/mock", () => {
   };
 });
 
+// PER-242: P reads the phone's running workout; `QuickActionsBar` tests that.
+jest.mock("@/ui/hooks/useRunningWorkout", () => ({
+  useRunningWorkout: () => null,
+}));
+jest.mock("@/ui/containers/quickActions/useCoachQuickActions", () => ({
+  useCoachQuickActions: () => [],
+}));
+
 // eslint-disable-next-line import/first
 import { router, Stack, Tabs } from "expo-router";
 // eslint-disable-next-line import/first
@@ -56,6 +64,8 @@ import { SafeAreaProvider } from "react-native-safe-area-context";
 import { TamaguiProvider } from "@tamagui/core";
 // eslint-disable-next-line import/first
 import config from "../../tamagui.config";
+// eslint-disable-next-line import/first
+import { useUserMode } from "../../src/state/user-mode";
 // eslint-disable-next-line import/first
 import { CoachStackTabBar } from "../../src/ui/containers/CoachStackTabBar";
 
@@ -96,12 +106,14 @@ const TREE = {
     <Tabs screenOptions={{ headerShown: false }}>
       <Tabs.Screen name="index" />
       <Tabs.Screen name="clients" />
+      <Tabs.Screen name="train" />
       <Tabs.Screen name="library" />
       <Tabs.Screen name="you" />
     </Tabs>
   ),
   "(app)/(tabs)/index": page("today"),
   "(app)/(tabs)/clients": page("clients"),
+  "(app)/(tabs)/train": page("train"),
   "(app)/(tabs)/library": page("library"),
   "(app)/(tabs)/you": page("you"),
   "(app)/clients/[id]/index": ClientScreen,
@@ -169,4 +181,21 @@ it("a client sub-screen still pushes over the client screen, and back returns", 
   expect(screen.getByTestId("page-habits")).toBeTruthy();
   await act(async () => router.back());
   expect(app.getPathname()).toBe("/clients/c-4");
+});
+
+it("Athlete mode from a client leaves them, and lands on the one set of tabs (PER-242)", async () => {
+  useUserMode.setState({ mode: "coach", isTrainerEligible: true });
+  const app = await renderRouter(TREE, { initialUrl: "/clients" });
+  await act(async () => router.push("/clients/c-5"));
+  await act(async () => {
+    fireEvent.press(screen.getByTestId("p-button"));
+  });
+  await act(async () => {
+    fireEvent.press(screen.getByTestId("quick-actions-athlete-mode"));
+  });
+  expect(useUserMode.getState().mode).toBe("athlete");
+  expect(app.getPathname()).toBe("/train");
+  const names = routeNames(app.getRouterState());
+  expect(names).not.toContain("clients/[id]/index");
+  expect(names.filter((n) => n === "(tabs)")).toHaveLength(1);
 });

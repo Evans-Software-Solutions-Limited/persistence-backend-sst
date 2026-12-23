@@ -145,6 +145,26 @@ describe("CoachCalendarContainer (C4b)", () => {
     expect(mockBack).not.toHaveBeenCalled();
   });
 
+  it("opens on the session a queue row asked for", async () => {
+    const h = setUp();
+    const v = h.render(
+      <CoachCalendarContainer
+        now={now}
+        onShowQueue={mockShowQueue}
+        openSessionId="next"
+      />,
+    );
+    await settle();
+    expect(v.getByText("Bring bands")).toBeTruthy();
+    v.unmount();
+    // No session asked for: just the day.
+    const plain = h.render(
+      <CoachCalendarContainer now={now} onShowQueue={mockShowQueue} />,
+    );
+    await settle();
+    expect(plain.queryByText("Bring bands")).toBeNull();
+  });
+
   it("moves between days and weeks, reading again past the cache", async () => {
     const h = setUp();
     const v = h.render(

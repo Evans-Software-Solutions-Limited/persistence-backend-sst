@@ -158,6 +158,16 @@ export function TogetherPartnerPresenter(p: {
   weightUnit?: WeightUnit;
   /** This partner's app is known to share empty rows (`togetherEmptyRowsSeen`). */
   sharesEmptyRows?: boolean;
+  /**
+   * One phone (PER-254, canvas A8): the numbers are typed for this partner and
+   * nothing is sent yet, so there is no "changes X’s record" bar and no
+   * delivery dot. Each caption names whose sets they are.
+   */
+  onePhone?: {
+    /** "8–10 reps", by planned exercise. */
+    reps: Readonly<Record<string, string>>;
+    note?: string;
+  };
 }) {
   const access = togetherPartnerAccess(p.snapshot, p.ownerId, p.accountId);
   const editable = p.editable && access.editable;
@@ -355,17 +365,23 @@ export function TogetherPartnerPresenter(p: {
   };
   const caption = (e: PartnerExercise) => {
     const n = Math.max(e.targetSets, e.rows.length);
-    return e.skipped ? "Skipped" : `${n} ${n === 1 ? "set" : "sets"}`;
+    const sets = e.skipped ? "Skipped" : `${n} ${n === 1 ? "set" : "sets"}`;
+    return p.onePhone
+      ? [`${first}’s sets`, sets, p.onePhone.reps[e.planExerciseId]]
+          .filter(Boolean)
+          .join(" · ")
+      : sets;
   };
   return (
     <View gap={16} testID="together-partner-view">
-      {bar(
-        editable
-          ? `Logging for ${first} · changes ${first}’s record`
-          : projection
-            ? `${owner} · read-only. Fill-in is off.`
-            : `${owner} · waiting for ${first}’s sets`,
-      )}
+      {!p.onePhone &&
+        bar(
+          editable
+            ? `Logging for ${first} · changes ${first}’s record`
+            : projection
+              ? `${owner} · read-only. Fill-in is off.`
+              : `${owner} · waiting for ${first}’s sets`,
+        )}
       {/* No inset of its own: the cards sit at the same width as your own
           workout (the screen pads both); only the bar lines up with the strip. */}
       <View testID="together-partner-list">
@@ -418,7 +434,7 @@ export function TogetherPartnerPresenter(p: {
               caption={caption(e)}
               previousSetsBySetNumber={previous}
               restSeconds={0}
-              syncStateBySetId={sync}
+              syncStateBySetId={p.onePhone ? undefined : sync}
               onCommitSet={(setId) => {
                 if (editable) p.outbox.commit(setId, e.planExerciseId);
               }}
@@ -442,6 +458,17 @@ export function TogetherPartnerPresenter(p: {
         {!exercises.length && (
           <Text color="$text3" fontFamily="$body" fontSize={12}>
             {`Waiting for ${first}’s plan.`}
+          </Text>
+        )}
+        {!!p.onePhone?.note && (
+          <Text
+            paddingHorizontal={4}
+            color="$text3"
+            fontFamily="$body"
+            fontSize={12}
+            lineHeight={17}
+          >
+            {p.onePhone.note}
           </Text>
         )}
         {p.outbox.failed && (

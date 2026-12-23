@@ -3,7 +3,7 @@ import React from "react";
 import { RefreshControl } from "react-native";
 
 import type { Workout } from "@/domain/models/workout";
-import type { WorkoutSplit } from "@/domain/services/workoutSplit";
+import { workoutLine } from "@/domain/services/workoutLibrary.service";
 import { WorkoutsListPresenter } from "../WorkoutsListPresenter";
 import { renderWithTheme as render } from "../../../../__tests__/test-utils";
 
@@ -21,16 +21,21 @@ const buildWorkout = (overrides: Partial<Workout> = {}): Workout => ({
   ...overrides,
 });
 
+const items = (list: Workout[]) =>
+  list.map((workout) => ({ workout, detail: workoutLine(workout) }));
+
 const baseProps = {
   isInitialLoading: false,
   error: null,
   isRefreshing: false,
-  saved: [] as Workout[],
-  templates: [] as Workout[],
-  splits: new Map<string, WorkoutSplit>(),
+  assigned: items([]),
+  mine: items([]),
+  templates: items([]),
   userWorkoutLimit: undefined,
   isAtLimit: false,
   currentUserId: "test-user",
+  onStartEmpty: jest.fn(),
+  onLogPast: jest.fn(),
   onCreate: jest.fn(),
   onUpgrade: jest.fn(),
   onOpen: jest.fn(),
@@ -64,7 +69,7 @@ describe("WorkoutsListPresenter", () => {
       <WorkoutsListPresenter
         {...baseProps}
         error={{ kind: "api", code: "network", message: "Lost connection" }}
-        saved={[buildWorkout({ id: "wo-1", name: "Cached Push" })]}
+        mine={items([buildWorkout({ id: "wo-1", name: "Cached Push" })])}
       />,
     );
     expect(getByText("Cached Push")).toBeTruthy();
@@ -75,44 +80,79 @@ describe("WorkoutsListPresenter", () => {
     const { getByText, queryByText, getByTestId } = render(
       <WorkoutsListPresenter {...baseProps} />,
     );
-    expect(getByText("MY WORKOUTS · 0 SAVED")).toBeTruthy();
+    expect(getByText("My workouts 0")).toBeTruthy();
     expect(getByText("No workouts yet")).toBeTruthy();
-    // The only Create path is the top CTA — the empty state has no button.
+    // The only Create path is in the heading — the empty state has no button.
     expect(getByTestId("create-workout-cta")).toBeTruthy();
     // No Browse Exercises button (prototype has none) + no Templates section.
     expect(queryByText("Browse Exercises")).toBeNull();
-    expect(queryByText(/^TEMPLATES/)).toBeNull();
+    expect(queryByText(/^Templates/)).toBeNull();
   });
 
-  it("renders the two eyebrow sections when populated", () => {
-    const { getByText } = render(
+  it("shows Assigned, My workouts and Templates, shortened until Show all", () => {
+    const named = (prefix: string, n: number, createdBy: string) =>
+      items(
+        Array.from({ length: n }, (_, i) =>
+          buildWorkout({
+            id: `${prefix}${i + 1}`,
+            name: `${prefix} ${i + 1}`,
+            createdBy,
+          }),
+        ),
+      );
+    const { getByText, queryByText, getByTestId, queryByTestId } = render(
       <WorkoutsListPresenter
         {...baseProps}
-        saved={[
-          buildWorkout({ id: "wo-1", name: "Push Day" }),
-          buildWorkout({ id: "wo-2", name: "Coach Pull", createdBy: "coach" }),
-        ]}
-        templates={[
-          buildWorkout({ id: "wo-3", name: "PPL Legs", createdBy: "system" }),
-        ]}
+        assigned={named("Coach", 4, "t1")}
+        assignedFrom="from Jordan"
+        mine={named("Own", 7, "test-user")}
+        templates={named("Template", 2, "system")}
       />,
     );
-    expect(getByText("MY WORKOUTS · 2 SAVED")).toBeTruthy();
-    expect(getByText("TEMPLATES · 1")).toBeTruthy();
-    expect(getByText("Push Day")).toBeTruthy();
-    expect(getByText("Coach Pull")).toBeTruthy();
-    expect(getByText("PPL Legs")).toBeTruthy();
+    expect(getByText("Assigned from Jordan · 4")).toBeTruthy();
+    expect(getByText("My workouts 7")).toBeTruthy();
+    expect(getByText("Templates 2")).toBeTruthy();
+    expect(getByText("Coach 2")).toBeTruthy();
+    expect(queryByText("Coach 3")).toBeNull();
+    expect(queryByText("Own 3")).toBeNull();
+    expect(queryByText("Template 2")).toBeNull();
+
+    fireEvent.press(getByText("Show all 4 assigned"));
+    expect(getByText("Coach 4")).toBeTruthy();
+    expect(queryByTestId("workouts-assigned-all")).toBeNull();
+    // The other sections stay short.
+    expect(queryByText("Own 3")).toBeNull();
+    fireEvent.press(getByText("Show all 7 workouts"));
+    expect(getByText("Own 7")).toBeTruthy();
+    fireEvent.press(getByTestId("workouts-templates-all"));
+    expect(getByText("Template 2")).toBeTruthy();
   });
 
-  it("renders the split badge for a workout when a split is supplied", () => {
-    const { getByText } = render(
+  it("offers no Show all when everything already shows, and only a count without one coach", () => {
+    const { getByText, queryByText } = render(
       <WorkoutsListPresenter
         {...baseProps}
-        saved={[buildWorkout({ id: "wo-7", name: "Upper Body" })]}
-        splits={new Map<string, WorkoutSplit>([["wo-7", "push"]])}
+        assigned={items([buildWorkout({ createdBy: "t1" })])}
       />,
     );
-    expect(getByText("PUSH")).toBeTruthy();
+    expect(getByText("Assigned 1")).toBeTruthy();
+    expect(queryByText(/^Show all/)).toBeNull();
+  });
+
+  it("starts an empty workout and opens Log past workout from the top", () => {
+    const onStartEmpty = jest.fn();
+    const onLogPast = jest.fn();
+    const { getByLabelText, getByTestId } = render(
+      <WorkoutsListPresenter
+        {...baseProps}
+        onStartEmpty={onStartEmpty}
+        onLogPast={onLogPast}
+      />,
+    );
+    fireEvent.press(getByLabelText("Start an empty workout"));
+    expect(onStartEmpty).toHaveBeenCalledTimes(1);
+    fireEvent.press(getByTestId("log-past-workout-cta"));
+    expect(onLogPast).toHaveBeenCalledTimes(1);
   });
 
   it("renders the WorkoutLimitIndicator when isAtLimit is true", () => {
@@ -122,7 +162,7 @@ describe("WorkoutsListPresenter", () => {
     expect(getByText("Workout Limit Reached")).toBeTruthy();
   });
 
-  it("fires onCreate from the Create Workout CTA", () => {
+  it("fires onCreate from Create in the heading", () => {
     const onCreate = jest.fn();
     const { getByTestId } = render(
       <WorkoutsListPresenter {...baseProps} onCreate={onCreate} />,
@@ -131,7 +171,7 @@ describe("WorkoutsListPresenter", () => {
     expect(onCreate).toHaveBeenCalledTimes(1);
   });
 
-  it("disables the Create Workout CTA at the cap (isAtLimit) and does not fire onCreate", () => {
+  it("disables Create at the cap (isAtLimit) and does not fire onCreate", () => {
     const onCreate = jest.fn();
     const { getByTestId } = render(
       <WorkoutsListPresenter
@@ -167,7 +207,7 @@ describe("WorkoutsListPresenter", () => {
     const { getByTestId, getByLabelText } = render(
       <WorkoutsListPresenter
         {...baseProps}
-        saved={[buildWorkout({ id: "wo-7", name: "Upper Body" })]}
+        mine={items([buildWorkout({ id: "wo-7", name: "Upper Body" })])}
         onOpen={onOpen}
         onStart={onStart}
       />,
@@ -178,21 +218,23 @@ describe("WorkoutsListPresenter", () => {
     expect(onStart).toHaveBeenCalledWith("wo-7");
   });
 
-  it("renders template rows with a chevron (no Play) and opens them on press", () => {
+  it("opens a template on press and starts it from Play", () => {
     const onOpen = jest.fn();
-    const { getByTestId, queryByLabelText } = render(
+    const onStart = jest.fn();
+    const { getByTestId, getByLabelText } = render(
       <WorkoutsListPresenter
         {...baseProps}
-        templates={[
+        templates={items([
           buildWorkout({ id: "tpl-1", name: "PPL Push", createdBy: "system" }),
-        ]}
+        ])}
         onOpen={onOpen}
+        onStart={onStart}
       />,
     );
-    // Templates have no Play button.
-    expect(queryByLabelText("Start PPL Push")).toBeNull();
     fireEvent.press(getByTestId("workout-row-tpl-1"));
     expect(onOpen).toHaveBeenCalledWith("tpl-1");
+    fireEvent.press(getByLabelText("Start PPL Push"));
+    expect(onStart).toHaveBeenCalledWith("tpl-1");
   });
 
   it("wires long-press only on saved rows the current user owns", () => {
@@ -201,12 +243,17 @@ describe("WorkoutsListPresenter", () => {
       <WorkoutsListPresenter
         {...baseProps}
         currentUserId="test-user"
-        saved={[buildWorkout({ id: "wo-mine", createdBy: "test-user" })]}
+        mine={items([buildWorkout({ id: "wo-mine", createdBy: "test-user" })])}
+        assigned={items([buildWorkout({ id: "wo-coach", createdBy: "t1" })])}
         onLongPress={onLongPress}
       />,
     );
+    fireEvent(getByTestId("workout-row-wo-coach"), "longPress");
     fireEvent(getByTestId("workout-row-wo-mine"), "longPress");
-    expect(onLongPress).toHaveBeenCalledTimes(1);
+    // fireEvent climbs to the presenter's own prop when a row has no handler,
+    // so go by the workout each call names.
+    const asked = onLongPress.mock.calls.map(([w]) => w?.id).filter(Boolean);
+    expect(asked).toEqual(["wo-mine"]);
   });
 
   it("invokes onRefresh from the RefreshControl", () => {

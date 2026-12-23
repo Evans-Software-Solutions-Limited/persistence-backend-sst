@@ -62,6 +62,11 @@ jest.mock("@/ui/components/ScreenBackground", () => ({
       children,
 }));
 
+// PER-242: P reads the phone's running workout; `QuickActionsBar` tests that.
+jest.mock("@/ui/hooks/useRunningWorkout", () => ({
+  useRunningWorkout: () => null,
+}));
+
 // eslint-disable-next-line import/first
 import { router, Stack, useLocalSearchParams } from "expo-router";
 // eslint-disable-next-line import/first

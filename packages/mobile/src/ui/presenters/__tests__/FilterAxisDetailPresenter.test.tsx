@@ -125,6 +125,17 @@ describe("FilterAxisDetailPresenter", () => {
     expect(getByText("No matches")).toBeTruthy();
   });
 
+  it("shows an item's second line", () => {
+    const { getByText } = renderWithTheme(
+      <FilterAxisDetailPresenter
+        items={[{ key: "mine", label: "Mine", sublabel: "Exercises I made" }]}
+        selectedKeys={[]}
+        onToggle={() => {}}
+      />,
+    );
+    expect(getByText("Exercises I made")).toBeTruthy();
+  });
+
   it("also matches against sublabel when searching", () => {
     const { queryByText } = renderWithTheme(
       <FilterAxisDetailPresenter

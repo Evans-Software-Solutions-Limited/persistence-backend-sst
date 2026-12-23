@@ -42,6 +42,8 @@ describe("athlete screens show the cyan glow", () => {
           isRefreshing={false}
           onSelect={noop}
           onRefresh={noop}
+          onLeave={noop}
+          isLeaving={false}
         />,
       ),
     );
@@ -141,7 +143,7 @@ describe("coach-mode screens show the violet glow", () => {
         <CoachTodayPresenter
           dateLabel="Thu 3 Dec"
           cells={[]}
-          next={null}
+          sessions={[]}
           filters={[]}
           filter="all"
           rows={[]}
@@ -156,6 +158,8 @@ describe("coach-mode screens show the violet glow", () => {
           onShowCalendar={noop}
           onOpenPerson={noop}
           onAction={noop}
+          onOpenSession={noop}
+          onSessionAction={noop}
         />,
       ),
     );

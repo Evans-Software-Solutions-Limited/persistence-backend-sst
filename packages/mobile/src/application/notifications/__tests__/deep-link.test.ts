@@ -285,8 +285,14 @@ describe("PER-254: a workout a partner logged for me", () => {
       ).toBe(route);
     },
   );
-  it("sends the sender's own notice, and a bad id, Home", () => {
-    for (const path of [`sent/${id}`, "sent", "..", ""])
+  it("opens the sender's own workout from its link", () => {
+    const link = `persistencemobile://together/sent-workouts/sent/${id}`;
+    const sent = `/(app)/together/sent-workouts/sent/${id}`;
+    expect(resolveNotificationRoute(link, "sent_workout", id)).toBe(sent);
+    expect(redirectSystemPathForDeepLink(link)).toBe(sent);
+  });
+  it("sends a bad id Home", () => {
+    for (const path of ["sent", "sent/..", `sent/${id}/x`, "..", ""])
       expect(
         resolveNotificationRoute(
           `persistencemobile://together/sent-workouts/${path}`,

@@ -512,7 +512,7 @@ export function HeaderBackButton({
 }: {
   onPress: () => void;
   label?: string;
-  /** `minimise`: a chevron down, for a page that shrinks to the floating bar. */
+  /** `minimise`: a chevron down, for a page that carries on without you (the workout). */
   kind?: "back" | "close" | "minimise";
   disabled?: boolean;
   testID?: string;

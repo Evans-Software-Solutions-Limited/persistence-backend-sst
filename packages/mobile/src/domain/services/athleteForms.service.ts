@@ -149,7 +149,7 @@ export type FormCard = {
   requestId: string;
   title: string;
   due: DueLine;
-  /** C10p "12 questions · about 5 min · photos", or C10r's late note. */
+  /** "12 questions" (PER-247, T1), or C10r's late note. */
   detail: string;
   /** A draft is saved on this phone. */
   started: boolean;
@@ -291,8 +291,8 @@ export function coachFormsView(input: {
         due,
         detail:
           due.tone === "late"
-            ? (lateNote(r, now) ?? sizeLine(questions))
-            : sizeLine(questions),
+            ? (lateNote(r, now) ?? plural(questions.length, "question"))
+            : plural(questions.length, "question"),
         started: !!local && Object.keys(local.answers).length > 0,
       };
     });

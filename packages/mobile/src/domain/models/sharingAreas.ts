@@ -100,3 +100,24 @@ export function withEveryArea(
   for (const r of sharingAreaRows(showSleep)) next[r.area] = on;
   return next;
 }
+
+const SHORT: Record<SharingArea, string> = {
+  workouts: "workouts",
+  food: "food",
+  body: "weight",
+  habits: "habits",
+  photos: "photos",
+  sleep: "sleep",
+};
+
+/** "Workouts, food, weight": what a coach can see now, or "Nothing". */
+export function sharingSummary(
+  areas: SharingAreas,
+  showSleep = SLEEP_AREA_ENABLED,
+): string {
+  const line = sharingAreaRows(showSleep)
+    .filter((r) => areas[r.area])
+    .map((r) => SHORT[r.area])
+    .join(", ");
+  return line ? line[0]!.toUpperCase() + line.slice(1) : "Nothing";
+}

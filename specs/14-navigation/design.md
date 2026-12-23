@@ -11,7 +11,7 @@ packages/mobile/
 ├── app/
 │   ├── _layout.tsx                ← root: deep-link redirect map, AdapterProvider, useUserMode rehydration
 │   ├── (app)/
-│   │   ├── _layout.tsx            ← mounts <ProfileDrawer> (composition: 08-profile-settings) + <ActiveWorkoutOverlay> (composition: 05-active-session)
+│   │   ├── _layout.tsx            ← mounts <ProfileDrawer> (composition: 08-profile-settings) + <QuickActionSheetsContainer> (PER-242)
 │   │   ├── (tabs)/
 │   │   │   ├── _layout.tsx        ← <TabsLayout> — reads useUserMode, swaps tab spec, passes mode to <TabBar>
 │   │   │   ├── index.tsx          ← Home (athlete) | Coach Home (coach) — content: 06 / 10
@@ -454,7 +454,7 @@ The container's children (`WorkoutsListContainer`, `ExerciseListContainer`) are 
 // app/(app)/_layout.tsx
 import { Stack } from "expo-router";
 import { ProfileDrawerContainer } from "~/ui/containers/ProfileDrawerContainer";
-import { ActiveWorkoutOverlay } from "~/ui/containers/ActiveWorkoutOverlay";
+import { QuickActionSheetsContainer } from "~/ui/containers/quickActions/QuickActionSheetsContainer";
 import { useDrawer } from "~/state/drawer";
 
 export default function AppLayout() {
@@ -477,7 +477,7 @@ export default function AppLayout() {
           animation. Conditionally mounting on `drawerOpen` would unmount the
           tree the instant the user dismisses, killing the slide-down exit. */}
       <ProfileDrawerContainer />
-      <ActiveWorkoutOverlay /> {/* owned by 05-active-session */}
+      <QuickActionSheetsContainer /> {/* PER-242: the coach pickers P opens */}
     </>
   );
 }
@@ -595,13 +595,23 @@ Lifespan: 6 months from the Phase 2 nav-restructure ship date. Phase 5 cleanup (
 
 ---
 
-## Tab bar safe-area + ActiveWorkoutBar interaction
+## P and the quick actions
+
+> **Added 2026-12-22 (PER-242, canvas FA6–FA8 / FC5–FC7).**
+
+`<QuickActionsBar>` (`src/ui/containers/quickActions/`) is the tab bar with P in its dip. The tab layout and the client screen's own bar (`CoachStackTabBar`) both draw it. P opens one list over a dimmed page; the bar stays lit. The panel closes on P, the dimmed page, a tab, Android back, a route change or a mode change.
+
+- **Athlete:** Empty workout, From a saved workout, Train together, Log food, Weigh in. Talk to log is drawn but left out until it's scoped (Brad, 22 Dec 2026). Water and sleep are left out on purpose.
+- **Coach:** Train a client now, Schedule a session, Message a client, Add a client, Log a client's weight, and Athlete mode in the header. The pickers and the Schedule sheet are root-mounted (`QuickActionSheetsContainer`). With no plan for clients every client action opens the Clients tab, which explains it; so does Add a client with no seat left.
+- P stands 28pt above the bar. Anything pinned just above the bar keeps 40pt clear of it.
+
+---
+
+## Tab bar safe-area
 
 Tab bar visual height: 66pt plus the gap under it. Both live in `src/ui/navigation/tabBarGeometry.ts` (revised 2026-12-22, PER-242).
 
-When `useActiveWorkout().workout !== null && expanded === false`, the `<ActiveWorkoutBar>` (owned by `05-active-session`) floats at `bottom: tabBarHeight + 12`. The bar overlaps content but not the tab bar itself.
-
-When the active-workout overlay is expanded, the tab bar is hidden (the overlay covers the entire screen). The overlay re-shows the tab bar on minimise.
+A running workout is carried by P (`05-active-session` § The running workout on P). The session page is a full-screen modal over the tabs.
 
 ---
 

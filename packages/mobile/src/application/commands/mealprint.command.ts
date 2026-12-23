@@ -38,7 +38,7 @@ export type MealprintCommandDeps = {
  * ## Coalescing
  *
  * ⚠ **The queue is coalesced on a still-pending entry**, the same way
- * `setWaterCommand` is. Preferences are edited in a form with a dozen controls
+ * `addWaterCommand` is. Preferences are edited in a form with a dozen controls
  * and a Save button, but the editor is reachable repeatedly and an offline user
  * can save four times before a flush — each write is a FULL replacement of the
  * row (last-write-wins), so stacking them means replaying three requests whose
