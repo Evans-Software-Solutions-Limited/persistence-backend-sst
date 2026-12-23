@@ -142,3 +142,26 @@ describe("resolveIngredientFood", () => {
     );
   });
 });
+
+it("names the new food in its owner's language (PER-246)", async () => {
+  const estimate = vi.fn(async () => ({
+    name: "Rote Linsen",
+    kcal: 350,
+    proteinG: 24,
+    carbsG: 60,
+    fatG: 1,
+    confidence: 0.9,
+  }));
+  const create = vi.fn(async (_userId: string, food: { name: string }) => food);
+  const foodRepo = { create } as never;
+  await resolveIngredientFood("red lentils", "u", {
+    foodRepo,
+    estimate,
+    language: "de",
+  });
+  expect(estimate).toHaveBeenCalledWith(
+    { name: "red lentils", language: "de" },
+    { client: undefined },
+  );
+  expect(create.mock.calls[0][1].name).toBe("Rote Linsen");
+});

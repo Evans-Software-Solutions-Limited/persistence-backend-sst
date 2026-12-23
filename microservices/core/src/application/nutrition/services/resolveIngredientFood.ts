@@ -1,3 +1,4 @@
+import type { Language } from "@persistence/i18n";
 import { estimateFoodMacros } from "./recipeExtraction";
 import type {
   FoodDTO,
@@ -22,11 +23,16 @@ export async function resolveIngredientFood(
     foodRepo: Pick<FoodRepository, "create">;
     estimate?: typeof estimateFoodMacros;
     client?: MinimalBedrockClient;
+    /** Whose food it is: the new food is named in their language. */
+    language?: Language;
   },
 ): Promise<{ food: FoodDTO; source: "ai" }> {
   const estimate = deps.estimate ?? estimateFoodMacros;
 
-  const macros = await estimate({ name }, { client: deps.client });
+  const macros = await estimate(
+    { name, ...(deps.language ? { language: deps.language } : {}) },
+    { client: deps.client },
+  );
 
   // Macros are per-100g, so the created food's serving is 100 g — the
   // recipe-ingredient scaling math (quantity × unit → grams) then scales

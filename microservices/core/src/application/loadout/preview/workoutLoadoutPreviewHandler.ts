@@ -1,3 +1,4 @@
+import { answerLanguageFor } from "../../ai/answerLanguage";
 import { AiUsageMeter } from "../../ai/provider/aiUsageMeter";
 import { AI_BUDGET_EXHAUSTED_BODY, hasAiBudget } from "../../ai/aiBudget";
 import Elysia, { t } from "elysia";
@@ -317,18 +318,24 @@ export const workoutLoadoutPreviewHandler = new Elysia()
         // reads join the batch rather than sitting on the critical path between
         // the shortlist and the model call: they are static data, and this request
         // already spends ~2.6 s in Bedrock inside a hard 30 s budget.
-        const [loggedIds, loadableIds, muscleGroups, equipmentTypes] =
-          await Promise.all([
-            ctx.ExerciseRepository.listPreviouslyLoggedExerciseIds(
-              userId,
-              candidates.map((candidate) => candidate.id),
-            ),
-            ctx.ExerciseRepository.findEquipmentTypeIdsByName([
-              ...LOADABLE_EQUIPMENT_NAMES,
-            ]),
-            ctx.ExerciseRepository.getMuscleGroups(),
-            ctx.ExerciseRepository.getEquipmentTypes(),
-          ]);
+        const [
+          loggedIds,
+          loadableIds,
+          muscleGroups,
+          equipmentTypes,
+          answerLanguage,
+        ] = await Promise.all([
+          ctx.ExerciseRepository.listPreviouslyLoggedExerciseIds(
+            userId,
+            candidates.map((candidate) => candidate.id),
+          ),
+          ctx.ExerciseRepository.findEquipmentTypeIdsByName([
+            ...LOADABLE_EQUIPMENT_NAMES,
+          ]),
+          ctx.ExerciseRepository.getMuscleGroups(),
+          ctx.ExerciseRepository.getEquipmentTypes(),
+          answerLanguageFor(userId),
+        ]);
 
         if (loadableIds.length !== LOADABLE_EQUIPMENT_NAMES.length) {
           // A check that cannot fire is worse than no check, because it reads as a
@@ -434,6 +441,7 @@ export const workoutLoadoutPreviewHandler = new Elysia()
                 candidates: offered,
                 equipmentTypeIds: context,
                 lookups,
+                ...answerLanguage,
               },
               { timeoutMs: attemptMs },
             ),

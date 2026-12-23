@@ -1,3 +1,4 @@
+import { answerIn, type AnswerLanguage } from "../../../ai/answerLanguage";
 import { describeMealContext, type MealPreferenceContext } from "./mealContext";
 /**
  * Mealprint (spec-26 design § 1 stage 2) — candidate-constrained composition for
@@ -179,7 +180,8 @@ export interface RemainingBudget {
   fatG: number;
 }
 
-export interface SuggestPromptInput extends MealPreferenceContext {
+export interface SuggestPromptInput
+  extends MealPreferenceContext, AnswerLanguage {
   shape: SuggestShape;
   /** Defaults to `"on_plan"` at the handler; required here so every caller is explicit. */
   occasion: SuggestOccasion;
@@ -369,7 +371,7 @@ export function buildSuggestPrompt(input: SuggestPromptInput): string {
     "the database; anything you returned would be discarded.",
   );
 
-  return lines.join("\n");
+  return answerIn(input.language, lines.join("\n"), "`name` and `reason`");
 }
 
 const TOOL_SCHEMA = {
