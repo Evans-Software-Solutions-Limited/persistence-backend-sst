@@ -2754,6 +2754,8 @@ export type ApiProfile = {
   isProfilePublic?: boolean;
   /** Whether bundled templates appear in the user's workout library. */
   showTemplateWorkouts?: boolean;
+  /** PER-246: the language of the app, notifications and emails. */
+  language?: "en" | "de" | null;
   createdAt: string;
   updatedAt: string;
   /**

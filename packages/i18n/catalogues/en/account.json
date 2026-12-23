@@ -1,1 +1,84 @@
-{}
+{
+  "menu": {
+    "account": "Account",
+    "profileDetails": "Profile details",
+    "achievements": "Achievements",
+    "unlocked": "{{number}} unlocked",
+    "viewAchievements": "View your achievements",
+    "health": "Health & integrations",
+    "appleHealthConnected": "Apple Health connected",
+    "healthConnectConnected": "Health Connect connected",
+    "notConnected": "Not connected",
+    "subscription": "Subscription",
+    "manageSubscription": "Manage subscription",
+    "free": "FREE",
+    "freeTrial": "FREE TRIAL",
+    "ends": "Ends {{date}}",
+    "preferences": "Preferences",
+    "dailyReminder": "Daily reminder · 7:00 AM",
+    "privacy": "Privacy",
+    "privacySub": "Data & policy · Account",
+    "deletionSection": "Account deletion",
+    "deleteAccount": "Delete account",
+    "deleteAccountSub": "Permanently delete your account and data",
+    "loadFailed": "Couldn't load profile",
+    "loadFailedBody": "We couldn't load your profile. Check your connection and try again.",
+    "retry": "Retry loading profile"
+  },
+  "mode": {
+    "coaching": "Coaching {{number}} clients",
+    "coachingYours": "Coaching your clients",
+    "trainer": "Trainer Mode",
+    "athleteHint": "Athletes feel like normal users",
+    "manageClients": "Switch to manage your clients",
+    "toAthlete": "Switch to athlete mode",
+    "toCoach": "Switch to coach mode",
+    "athlete": "Athlete",
+    "switch": "Switch"
+  },
+  "signOut": {
+    "title": "Sign out?",
+    "body": "You'll need to sign back in to access your workouts.",
+    "action": "Sign out",
+    "working": "Signing out…",
+    "dismiss": "Dismiss sign-out confirmation"
+  },
+  "avatar": {
+    "title": "Profile Picture",
+    "remove": "Remove Profile Picture",
+    "cameraAccess": "We need camera access to take a profile picture.",
+    "libraryAccess": "We need photo-library access to choose a profile picture.",
+    "uploadFailed": "Upload failed",
+    "uploadFailedBody": "Couldn't upload your photo. Check your connection and try again.",
+    "removeFailed": "Remove failed",
+    "removeFailedBody": "Couldn't remove your photo. Check your connection and try again.",
+    "updateFailed": "We couldn't update your profile picture. Please try again."
+  },
+  "delete": {
+    "title": "Delete Account?",
+    "body": "Your account will be scheduled for deletion. All your data — profile, workouts, sessions, nutrition, measurements, and goals — will be permanently removed after 30 days. You can restore your account by signing in again within that window.\n\nIf you have an active Apple subscription, cancel it separately in Settings → Subscriptions.",
+    "confirm": "Delete Account",
+    "scheduleTitle": "Schedule deletion?",
+    "scheduleBody": "Last chance — your account will be deactivated now and permanently deleted in 30 days unless you sign back in before then.",
+    "scheduledTitle": "Account scheduled for deletion",
+    "scheduledBody": "You've been signed out. Your account is permanently deleted on {{date}} unless you sign back in before then to restore it.",
+    "in30Days": "in 30 days",
+    "failed": "Couldn't delete your account"
+  },
+  "language": {
+    "englishSub": "English (UK)",
+    "germanSub": "German",
+    "note": "Messages and notes from people who write in another language are translated for you. You can always see the original.",
+    "footer": "Notifications and emails follow this language too. Your phone’s language is used until you pick one.",
+    "footerSwitched": "Notifications and emails now come in English too.",
+    "switched": "Persistence is now in English",
+    "offline": "You're offline. The app is already in English. Exercise names follow when you're back online."
+  },
+  "permissions": {
+    "NSHealthShareUsageDescription": "Persistence needs access to your health data to track your fitness progress, including steps, workouts, and activity levels.",
+    "NSHealthUpdateUsageDescription": "Persistence saves the weigh-ins and sleep you log in the app to Health, so your other apps stay in sync. Nothing is written unless you log it.",
+    "NSPhotoLibraryUsageDescription": "Persistence needs access to your photos so you can choose a profile picture, snap a photo of your meals for AI food logging, or use a photo of your gym so Loadout can read the equipment.",
+    "NSCameraUsageDescription": "Persistence uses the camera to scan Together lobby QR codes and food barcodes, take a profile picture, snap photos of your meals for AI food logging, and photograph your gym so Loadout can read the equipment.",
+    "NSUserTrackingUsageDescription": "Allow Persistence to measure app installs from our advertising. Your workouts, health data and activity are never shared."
+  }
+}

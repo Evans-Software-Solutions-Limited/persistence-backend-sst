@@ -11,6 +11,7 @@ import Constants from "expo-constants";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { SSTApiAdapter, getApiBaseUrl } from "@/adapters/api";
 import { createTogetherProvisioning } from "@/adapters/together/createTogetherProvisioning";
+import { restoreLanguage } from "@/application/language";
 import { bootstrapSettled } from "@/application/bootstrap/gate";
 import { bindTogetherProvisioning } from "@/adapters/together/bindTogetherProvisioning";
 import { SupabaseAuthAdapter } from "@/adapters/auth";
@@ -259,6 +260,7 @@ export function AppProviders({ children }: { children: ReactNode }) {
           return adapters._auth.clearLocalSession();
         }
       })
+      .then(restoreLanguage)
       .then(() => {
         if (!cancelled) setStorageStatus({ settled: true, error: null });
       })

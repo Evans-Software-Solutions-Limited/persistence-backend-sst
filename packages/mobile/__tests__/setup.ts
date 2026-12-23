@@ -435,6 +435,11 @@ jest.mock("expo-camera", () => {
 
 // Mock expo-haptics (M9 — water tracker + add-confirm feedback). The native
 // taptic engine is a no-op in Jest; tests assert the calls fire via jest.fn().
+// An English phone, whatever this computer is set to.
+jest.mock("expo-localization", () => ({
+  getLocales: jest.fn(() => [{ languageTag: "en-GB" }]),
+}));
+
 jest.mock("expo-haptics", () => ({
   __esModule: true,
   selectionAsync: jest.fn(async () => undefined),

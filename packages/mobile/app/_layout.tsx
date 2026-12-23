@@ -40,6 +40,7 @@ import { useReferenceListBootstrap } from "@/ui/hooks/useReferenceListBootstrap"
 import { useChatDeviceRelease } from "@/ui/hooks/useChatDeviceRelease";
 import { initAuthCallbackCapture } from "@/ui/hooks/useAuthCallbackUrl";
 import { usePurchasesIdentity } from "../src/ui/hooks/usePurchasesIdentity";
+import { useAccountLanguage } from "../src/ui/hooks/useAccountLanguage";
 import { usePushNotifications } from "../src/ui/hooks/usePushNotifications";
 import { useUserModeEligibility } from "../src/ui/hooks/useUserModeEligibility";
 import { useMetaAttribution } from "../src/ui/hooks/useMetaAttribution";
@@ -216,6 +217,12 @@ function AuthCallbackCaptureBootstrap() {
   useEffect(() => {
     initAuthCallbackCapture();
   }, []);
+  return null;
+}
+
+/** Follows the signed-in account's language (PER-246). */
+function AccountLanguage() {
+  useAccountLanguage();
   return null;
 }
 
@@ -559,6 +566,7 @@ function RootLayout() {
                 navigator below draws its own per screen, and this one then
                 steps aside. */}
               <ScreenBackground>
+                <AccountLanguage />
                 <AuthGate />
               </ScreenBackground>
             </AppProviders>

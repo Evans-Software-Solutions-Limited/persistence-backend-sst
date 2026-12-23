@@ -1,1 +1,84 @@
-{}
+{
+  "menu": {
+    "account": "Konto",
+    "profileDetails": "Profildaten",
+    "achievements": "Erfolge",
+    "unlocked": "{{number}} freigeschaltet",
+    "viewAchievements": "Sieh dir deine Erfolge an",
+    "health": "Gesundheit & Verbindungen",
+    "appleHealthConnected": "Apple Health verbunden",
+    "healthConnectConnected": "Health Connect verbunden",
+    "notConnected": "Nicht verbunden",
+    "subscription": "Abo",
+    "manageSubscription": "Abo verwalten",
+    "free": "GRATIS",
+    "freeTrial": "GRATIS TESTEN",
+    "ends": "Endet am {{date}}",
+    "preferences": "Einstellungen",
+    "dailyReminder": "Tägliche Erinnerung · 07:00",
+    "privacy": "Datenschutz",
+    "privacySub": "Daten & Richtlinien · Konto",
+    "deletionSection": "Konto löschen",
+    "deleteAccount": "Konto löschen",
+    "deleteAccountSub": "Dein Konto und deine Daten endgültig löschen",
+    "loadFailed": "Profil nicht geladen",
+    "loadFailedBody": "Wir konnten dein Profil nicht laden. Prüfe deine Verbindung und versuche es noch einmal.",
+    "retry": "Profil erneut laden"
+  },
+  "mode": {
+    "coaching": "Du betreust {{number}} Kunden",
+    "coachingYours": "Du betreust deine Kunden",
+    "trainer": "Trainermodus",
+    "athleteHint": "Athleten nutzen die App ganz normal",
+    "manageClients": "Wechseln, um Kunden zu betreuen",
+    "toAthlete": "Zum Athletenmodus wechseln",
+    "toCoach": "Zum Trainermodus wechseln",
+    "athlete": "Athlet",
+    "switch": "Wechseln"
+  },
+  "signOut": {
+    "title": "Abmelden?",
+    "body": "Du musst dich wieder anmelden, um deine Workouts zu sehen.",
+    "action": "Abmelden",
+    "working": "Wird abgemeldet …",
+    "dismiss": "Abmelden abbrechen"
+  },
+  "avatar": {
+    "title": "Profilbild",
+    "remove": "Profilbild entfernen",
+    "cameraAccess": "Wir brauchen Zugriff auf die Kamera, um ein Profilbild aufzunehmen.",
+    "libraryAccess": "Wir brauchen Zugriff auf deine Fotos, damit du ein Profilbild auswählen kannst.",
+    "uploadFailed": "Hochladen fehlgeschlagen",
+    "uploadFailedBody": "Dein Foto konnte nicht hochgeladen werden. Prüfe deine Verbindung und versuche es noch einmal.",
+    "removeFailed": "Entfernen fehlgeschlagen",
+    "removeFailedBody": "Dein Foto konnte nicht entfernt werden. Prüfe deine Verbindung und versuche es noch einmal.",
+    "updateFailed": "Wir konnten dein Profilbild nicht ändern. Bitte versuche es noch einmal."
+  },
+  "delete": {
+    "title": "Konto löschen?",
+    "body": "Dein Konto wird zum Löschen vorgemerkt. Alle deine Daten (Profil, Workouts, Einheiten, Ernährung, Messwerte und Ziele) werden nach 30 Tagen endgültig gelöscht. Du kannst dein Konto wiederherstellen, wenn du dich in dieser Zeit wieder anmeldest.\n\nWenn du ein laufendes Apple-Abo hast, kündige es separat unter Einstellungen → Abonnements.",
+    "confirm": "Konto löschen",
+    "scheduleTitle": "Löschung vormerken?",
+    "scheduleBody": "Letzte Chance: Dein Konto wird jetzt deaktiviert und in 30 Tagen endgültig gelöscht, es sei denn, du meldest dich vorher wieder an.",
+    "scheduledTitle": "Konto zum Löschen vorgemerkt",
+    "scheduledBody": "Du wurdest abgemeldet. Endgültige Löschung deines Kontos: {{date}}. Melde dich vorher wieder an, um es wiederherzustellen.",
+    "in30Days": "in 30 Tagen",
+    "failed": "Dein Konto konnte nicht gelöscht werden"
+  },
+  "language": {
+    "englishSub": "Englisch (UK)",
+    "germanSub": "Deutsch",
+    "note": "Nachrichten und Notizen von Personen, die in einer anderen Sprache schreiben, werden für dich übersetzt. Das Original kannst du immer ansehen.",
+    "footer": "Mitteilungen und E-Mails richten sich auch nach dieser Sprache. Bis du eine auswählst, gilt die Sprache deines Handys.",
+    "footerSwitched": "Mitteilungen und E-Mails kommen ab jetzt auch auf Deutsch.",
+    "switched": "Persistence ist jetzt auf Deutsch",
+    "offline": "Du bist offline. Die App ist schon auf Deutsch. Übungsnamen folgen, sobald du wieder online bist."
+  },
+  "permissions": {
+    "NSHealthShareUsageDescription": "Persistence braucht Zugriff auf deine Gesundheitsdaten, um deinen Fortschritt zu verfolgen, zum Beispiel Schritte, Workouts und Aktivität.",
+    "NSHealthUpdateUsageDescription": "Persistence speichert Gewicht und Schlaf, die du in der App einträgst, in Health, damit deine anderen Apps auf dem gleichen Stand bleiben. Es wird nur gespeichert, was du selbst einträgst.",
+    "NSPhotoLibraryUsageDescription": "Persistence braucht Zugriff auf deine Fotos, damit du ein Profilbild auswählen, Mahlzeiten per KI eintragen oder ein Foto deines Studios nutzen kannst, auf dem Loadout die Geräte erkennt.",
+    "NSCameraUsageDescription": "Persistence nutzt die Kamera, um QR-Codes für Together und Barcodes von Lebensmitteln zu scannen, ein Profilbild aufzunehmen, Mahlzeiten für die KI zu fotografieren und dein Studio aufzunehmen, damit Loadout die Geräte erkennt.",
+    "NSUserTrackingUsageDescription": "Erlaube Persistence zu messen, welche Installationen durch unsere Werbung entstehen. Deine Workouts, Gesundheitsdaten und Aktivitäten werden nie geteilt."
+  }
+}

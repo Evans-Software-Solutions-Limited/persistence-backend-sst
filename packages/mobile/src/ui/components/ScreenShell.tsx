@@ -12,6 +12,7 @@ import {
   type HeaderTabsProps,
 } from "./foundation/HeaderBar";
 import { IconBell, IconMessage } from "./icons";
+import { useT } from "@/ui/hooks/useT";
 
 /**
  * <ScreenShell> — the one page layout (PER-242): the top safe area, the
@@ -110,6 +111,7 @@ export function ScreenShell(props: ScreenShellProps) {
 }
 
 function ShellHeader(props: ScreenShellProps) {
+  const t = useT();
   switch (props.template) {
     case "tab":
       return <TabShellHeader {...props} />;
@@ -140,7 +142,7 @@ function ShellHeader(props: ScreenShellProps) {
             <HeaderBackButton
               kind="close"
               onPress={props.onClose}
-              label={props.closeLabel ?? "Close"}
+              label={props.closeLabel ?? t("close")}
               disabled={props.closeDisabled}
               testID={props.closeTestID}
             />
@@ -152,6 +154,7 @@ function ShellHeader(props: ScreenShellProps) {
 }
 
 function TabShellHeader({ title, tabs, actions, headerTestID }: TabShellProps) {
+  const t = useT();
   const chrome = useTabChrome();
   const accent = chrome.mode === "coach" ? "trainer" : "primary";
   return (
@@ -176,8 +179,8 @@ function TabShellHeader({ title, tabs, actions, headerTestID }: TabShellProps) {
               icon={IconMessage}
               label={
                 chrome.messages.unread > 0
-                  ? `Messages, ${chrome.messages.unread} unread`
-                  : "Messages"
+                  ? t("messagesUnread", { number: chrome.messages.unread })
+                  : t("messages")
               }
               badge={chrome.messages.unread}
               onPress={chrome.messages.onOpen}
@@ -188,8 +191,8 @@ function TabShellHeader({ title, tabs, actions, headerTestID }: TabShellProps) {
             icon={IconBell}
             label={
               chrome.unread > 0
-                ? `Notifications, ${chrome.unread} new`
-                : "Notifications"
+                ? t("notificationsNew", { number: chrome.unread })
+                : t("notifications")
             }
             badge={chrome.unread}
             onPress={chrome.onOpenNotifications}

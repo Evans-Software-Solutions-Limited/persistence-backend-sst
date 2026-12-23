@@ -39,7 +39,9 @@ export const youApi = {
    * Edit profile: the same `PATCH /profile` the app's Edit Profile screen
    * uses. The server edits only the signed-in user's own row.
    */
-  updateProfile: async (input: { fullName: string }): Promise<CoachProfile> =>
+  updateProfile: async (
+    input: Partial<Pick<CoachProfile, "fullName" | "language">>,
+  ): Promise<CoachProfile> =>
     (
       await coachFetch<{ data: CoachProfile }>("/profile", {
         method: "PATCH",

@@ -3,7 +3,11 @@ import os from "node:os";
 import path from "node:path";
 import type { ConfigContext, ExpoConfig } from "expo/config";
 
+import germanAccount from "../../i18n/catalogues/de/account.json";
+import englishAccount from "../../i18n/catalogues/en/account.json";
+import release from "../../i18n/src/release.json";
 import getConfig, { resolveGoogleServicesFile } from "../app.config";
+import appJson from "../app.json";
 
 /**
  * `app.config.ts` extends `app.json` via the `({ config })` dynamic-config
@@ -309,5 +313,58 @@ describe("app.config.ts: Firebase google-services.json per variant (PER-149)", (
       "./firebase/google-services.development.json",
     );
     expect(warn).not.toHaveBeenCalled();
+  });
+});
+
+describe("German permission prompts (PER-246)", () => {
+  const originalVariant = process.env.APP_VARIANT;
+  const originalMeta = {
+    id: process.env.EXPO_PUBLIC_META_APP_ID,
+    token: process.env.EXPO_PUBLIC_META_CLIENT_TOKEN,
+  };
+  const restore = (key: string, value: string | undefined) => {
+    if (value === undefined) delete process.env[key];
+    else process.env[key] = value;
+  };
+  let warn: jest.SpyInstance;
+  beforeEach(() => {
+    warn = jest.spyOn(console, "warn").mockImplementation(() => {});
+  });
+  afterEach(() => {
+    warn.mockRestore();
+    restore("APP_VARIANT", originalVariant);
+    restore("EXPO_PUBLIC_META_APP_ID", originalMeta.id);
+    restore("EXPO_PUBLIC_META_CLIENT_TOKEN", originalMeta.token);
+  });
+
+  it("are left out of a production build while German is hidden", () => {
+    process.env.APP_VARIANT = "production";
+    expect(release.germanInProduction).toBe(false);
+    expect(invoke().locales).toBeUndefined();
+  });
+
+  it("are in every other build", () => {
+    process.env.APP_VARIANT = "staging";
+    expect(invoke().locales).toEqual({
+      de: { ios: germanAccount.permissions },
+    });
+  });
+
+  it("translate the prompts the app really shows, and every one of them", () => {
+    process.env.EXPO_PUBLIC_META_APP_ID = "1";
+    process.env.EXPO_PUBLIC_META_CLIENT_TOKEN = "token";
+    const meta = (invoke().plugins ?? []).find(
+      (plugin) =>
+        Array.isArray(plugin) && plugin[0] === "react-native-fbsdk-next",
+    ) as [string, { iosUserTrackingPermission: string }];
+    const shown = Object.fromEntries(
+      Object.entries(appJson.expo.ios.infoPlist).filter(([key]) =>
+        key.endsWith("UsageDescription"),
+      ),
+    );
+    expect(englishAccount.permissions).toEqual({
+      ...shown,
+      NSUserTrackingUsageDescription: meta[1].iosUserTrackingPermission,
+    });
   });
 });

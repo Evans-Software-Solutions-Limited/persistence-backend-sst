@@ -70,6 +70,9 @@ export type ProfilePageProfile = {
   isProfilePublic: boolean;
   /** Optional for caches written before this preference shipped. */
   showTemplateWorkouts?: boolean;
+  /** PER-246: null = not known yet; missing = a cache or server from before
+   *  it existed. */
+  language?: "en" | "de" | null;
   /** ISO timestamp — drives the "member since" copy. */
   createdAt: string;
   /**

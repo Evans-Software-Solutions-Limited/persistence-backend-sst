@@ -3,6 +3,8 @@ import { Link } from "react-router";
 import { COMPANY, COMPANY_URL } from "./config";
 import { SectionLink } from "./SectionLink";
 import { CONSENT_REOPEN_EVENT } from "./ConsentBanner";
+import { languagesOffered, showLanguage } from "@/lib/language";
+import { useLanguage, useT } from "@/lib/useT";
 
 export function MarketingFooter() {
   return (
@@ -57,6 +59,7 @@ export function MarketingFooter() {
               Evans Software Solutions ↗
             </a>
           </div>
+          <LanguageLinks />
         </div>
         <div className="footer-bar">
           <span className="footer-copy">© 2026 {COMPANY}</span>
@@ -64,5 +67,30 @@ export function MarketingFooter() {
         </div>
       </div>
     </footer>
+  );
+}
+
+/** The web's language, once there is one to choose (canvas W2, PER-246). */
+function LanguageLinks() {
+  const t = useT();
+  const selected = useLanguage();
+  const languages = languagesOffered();
+  if (languages.length < 2) return null;
+  return (
+    <div className="footer-col">
+      <h4>{t("language.title")}</h4>
+      {languages.map((language) => (
+        <button
+          key={language}
+          type="button"
+          className="footer-linkbtn"
+          lang={language}
+          aria-pressed={language === selected}
+          onClick={() => showLanguage(language)}
+        >
+          {t(`language.${language}`)}
+        </button>
+      ))}
+    </div>
   );
 }

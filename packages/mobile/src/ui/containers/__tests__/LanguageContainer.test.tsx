@@ -1,0 +1,106 @@
+import { currentLanguage, setCurrentLanguage } from "@persistence/i18n";
+import { act, fireEvent } from "@testing-library/react-native";
+
+import { PROFILE_PAGE_FIXTURE } from "@/adapters/api/__tests__/fixtures/profile-page.fixture";
+import { InMemoryStorageAdapter } from "@/adapters/storage/__tests__/in-memory-storage.adapter";
+import { useAdapters } from "@/ui/hooks/useAdapters";
+import { useAuth } from "@/ui/hooks/useAuth";
+import { useOnlineStatus } from "@/ui/hooks/useOnlineStatus";
+import { renderWithTheme } from "../../../../__tests__/test-utils";
+import { LanguageContainer } from "../LanguageContainer";
+
+const mockExtra: { appVariant?: string } = {};
+jest.mock("expo-constants", () => ({
+  __esModule: true,
+  default: {
+    get expoConfig() {
+      return { extra: mockExtra };
+    },
+  },
+}));
+
+const mockBack = jest.fn();
+jest.mock("expo-router", () => ({ useRouter: () => ({ back: mockBack }) }));
+jest.mock("@/ui/hooks/useAdapters");
+jest.mock("@/ui/hooks/useAuth");
+jest.mock("@/ui/hooks/useOnlineStatus");
+
+const USER = "user-1";
+let storage: InMemoryStorageAdapter;
+
+beforeEach(() => {
+  jest.useFakeTimers();
+  storage = new InMemoryStorageAdapter();
+  storage.cacheProfilePage(USER, PROFILE_PAGE_FIXTURE);
+  setCurrentLanguage("en");
+  mockExtra.appVariant = "staging";
+  (useAdapters as jest.Mock).mockReturnValue({ storage });
+  (useAuth as jest.Mock).mockReturnValue({ session: { userId: USER } });
+  (useOnlineStatus as jest.Mock).mockReturnValue(true);
+});
+afterEach(() => jest.useRealTimers());
+afterAll(() => {
+  setCurrentLanguage("en");
+});
+
+const checked = (el: { props: Record<string, any> }) =>
+  el.props.accessibilityState.checked;
+
+it("lists both languages with the one in use picked", () => {
+  const view = renderWithTheme(<LanguageContainer />);
+  expect(view.getByText("Language")).toBeTruthy();
+  expect(view.getByText("English (UK)")).toBeTruthy();
+  expect(view.getByText("German")).toBeTruthy();
+  expect(checked(view.getByTestId("language-en"))).toBe(true);
+  expect(checked(view.getByTestId("language-de"))).toBe(false);
+  expect(view.getByTestId("language-footer").props.children).toContain(
+    "Your phone’s language is used until you pick one.",
+  );
+});
+
+it("switches the page at once, says so, and saves it to the account", () => {
+  const view = renderWithTheme(<LanguageContainer />);
+  fireEvent.press(view.getByTestId("language-de"));
+
+  expect(currentLanguage()).toBe("de");
+  expect(view.getByText("Sprache")).toBeTruthy();
+  expect(view.getByText("Persistence ist jetzt auf Deutsch")).toBeTruthy();
+  expect(
+    view.getByText(
+      "Mitteilungen und E-Mails kommen ab jetzt auch auf Deutsch.",
+    ),
+  ).toBeTruthy();
+  expect(view.queryByTestId("language-offline")).toBeNull();
+  expect(checked(view.getByTestId("language-de"))).toBe(true);
+  expect(storage.getCachedProfilePage(USER)?.payload.profile.language).toBe(
+    "de",
+  );
+  const [entry] = storage.getQueuedEntriesForEntity("profile", USER);
+  expect(JSON.parse(entry!.payload)).toEqual({ language: "de" });
+
+  act(() => void jest.runAllTimers());
+  expect(view.queryByText("Persistence ist jetzt auf Deutsch")).toBeNull();
+});
+
+it("switches offline too, and says what follows later", () => {
+  (useOnlineStatus as jest.Mock).mockReturnValue(false);
+  const view = renderWithTheme(<LanguageContainer />);
+  expect(view.queryByTestId("language-offline")).toBeNull();
+  fireEvent.press(view.getByTestId("language-de"));
+  expect(view.getByTestId("language-offline")).toBeTruthy();
+  expect(view.getByText(/Übungsnamen folgen/)).toBeTruthy();
+  expect(storage.getQueuedEntriesForEntity("profile", USER)).toHaveLength(1);
+});
+
+it("does nothing when the language in use is pressed", () => {
+  const view = renderWithTheme(<LanguageContainer />);
+  fireEvent.press(view.getByTestId("language-en"));
+  expect(storage.getQueuedEntriesForEntity("profile", USER)).toHaveLength(0);
+  expect(view.queryByText("Persistence is now in English")).toBeNull();
+});
+
+it("goes back", () => {
+  const view = renderWithTheme(<LanguageContainer />);
+  fireEvent.press(view.getByLabelText("Back"));
+  expect(mockBack).toHaveBeenCalledTimes(1);
+});

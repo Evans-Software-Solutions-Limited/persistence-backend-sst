@@ -12,6 +12,7 @@ import {
 } from "react-native";
 
 import { type Tone, NEUTRAL_HEX, toneHex, toneTokens } from "./tones";
+import { useT } from "@/ui/hooks/useT";
 
 /**
  * <IconBtn> — circular icon button for header / floating / row actions.
@@ -89,6 +90,7 @@ export function IconBtn({
   accessibilityState,
   testID,
 }: IconBtnProps) {
+  const t = useT();
   const resolved = resolveTone(tone);
   const bg = active ? "$primaryDim" : resolved.bg;
   const border = active ? "$primaryDim" : resolved.border;
@@ -150,7 +152,7 @@ export function IconBtn({
           alignItems="center"
           justifyContent="center"
           testID={testID ? `${testID}-badge` : undefined}
-          accessibilityLabel={`${badgeCount} unread`}
+          accessibilityLabel={t("unread", { number: badgeCount })}
         >
           <Text
             color="#fff"

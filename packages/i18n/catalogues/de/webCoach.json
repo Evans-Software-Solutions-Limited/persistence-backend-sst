@@ -1,1 +1,15 @@
-{}
+{
+  "shell": {
+    "main": "Hauptmenü",
+    "unreadSuffix": " ungelesen",
+    "checking": "Sitzung wird geprüft …",
+    "offline": "Du bist offline. Stell eine Verbindung her, um deinen Coach-Bereich zu öffnen.",
+    "loadFailed": "Wir konnten dein Konto nicht laden."
+  },
+  "menu": {
+    "label": "Dein Konto",
+    "settings": "Kontoeinstellungen",
+    "billing": "Abrechnung",
+    "saveFailed": "Wir konnten deine Sprache nicht speichern. Versuche es noch einmal."
+  }
+}

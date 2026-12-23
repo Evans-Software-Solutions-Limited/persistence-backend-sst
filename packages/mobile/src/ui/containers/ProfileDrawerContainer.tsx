@@ -9,6 +9,7 @@ import { useDeleteAccountFlow } from "@/ui/hooks/useDeleteAccountFlow";
 import { useGetAchievements } from "@/ui/hooks/useGetAchievements";
 import { useHealthData } from "@/ui/hooks/useHealthData";
 import { useModeSwitch } from "@/ui/hooks/useModeSwitch";
+import { languagesOffered } from "@/application/language";
 import { useMySubscription } from "@/ui/hooks/useMySubscription";
 import { useProfilePage } from "@/ui/hooks/useProfilePage";
 import { computeAge, initialsOf } from "@/shared/utils";
@@ -198,6 +199,11 @@ export function ProfileDrawerContainer() {
       onOpenSubscription={() => pushFrom("/(auth)/subscription-selection")}
       onOpenNotifications={() => pushFrom("/(app)/profile/notifications")}
       onOpenSettings={() => pushFrom("/(app)/profile/privacy-settings")}
+      onOpenLanguage={
+        languagesOffered().length > 1
+          ? () => pushFrom("/(app)/profile/language")
+          : undefined
+      }
       onDeleteAccount={onDeleteAccount}
       onSignOut={onSignOut}
     />

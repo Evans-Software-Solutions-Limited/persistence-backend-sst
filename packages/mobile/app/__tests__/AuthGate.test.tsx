@@ -132,6 +132,12 @@ jest.mock("../../src/ui/hooks/usePushNotifications", () => ({
   usePushNotifications: (enabled: boolean) => mockUsePushNotifications(enabled),
 }));
 
+// Same rationale; covered in src/ui/hooks/__tests__/useAccountLanguage.test.tsx.
+const mockUseAccountLanguage = jest.fn();
+jest.mock("../../src/ui/hooks/useAccountLanguage", () => ({
+  useAccountLanguage: () => mockUseAccountLanguage(),
+}));
+
 // Mock useActiveWorkoutRehydration — the real hook calls useAdapters/useAuth
 // (05-active-session) and throws without an AdapterProvider in scope. Same
 // passthrough-AppProviders reasoning as the two bootstraps above; its own
@@ -1060,6 +1066,14 @@ describe("PushNotificationsBootstrap (push-token wiring, 09.2)", () => {
 
     expect(mockUsePushNotifications).toHaveBeenCalledWith(true);
   });
+});
+
+it("follows the account's language from the root (PER-246)", () => {
+  mockUseAccountLanguage.mockClear();
+  mockUseAuth.mockReturnValue({ session: null, isLoading: true });
+  mockUseSegments.mockReturnValue([]);
+  render(<RootLayout />);
+  expect(mockUseAccountLanguage).toHaveBeenCalled();
 });
 
 describe("ColdStartBootstrap (cold-start bootstrap wiring, PER-80)", () => {

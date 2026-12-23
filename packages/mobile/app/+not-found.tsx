@@ -1,4 +1,5 @@
 import { ComingSoon } from "@/ui/components/ComingSoon";
+import { useT } from "@/ui/hooks/useT";
 
 /**
  * Expo Router's file-based-routing convention: this route renders whenever
@@ -13,11 +14,12 @@ import { ComingSoon } from "@/ui/components/ComingSoon";
  * screen in the app.
  */
 export default function NotFoundScreen() {
+  const t = useT();
   return (
     <ComingSoon
       icon="alert-circle-outline"
-      title="Screen not found"
-      description="We couldn't find the screen you were looking for."
+      title={t("notFound.title")}
+      description={t("notFound.body")}
       safeAreaTop
       testID="not-found"
     />
