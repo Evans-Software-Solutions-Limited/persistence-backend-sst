@@ -26,7 +26,7 @@ import { coreApiDomain, hostedZoneId, supabaseUrl, webDomain } from "./domains";
 import { avatarsBucket, coachPrivateMediaBucket } from "./storage";
 import { aiJobQueue } from "./jobs";
 import { clientInviteQueue } from "./invites";
-import { chatTranslationQueue } from "./translation";
+import { chatTranslationQueue, contentTranslationQueue } from "./translation";
 import { togetherEnvironment, togetherQueue } from "./together";
 
 // PER-104: staging runs on the Claude API, everything else on Bedrock. To roll
@@ -147,12 +147,14 @@ export const coreRoute = coreAPI.route("$default", {
   //
   // `chatTranslationQueue` (PER-246): Stream's webhook publishes the ids of
   // messages to translate; `infra/translation.ts` consumes.
+  // `contentTranslationQueue`: the same for coaching text a client has read.
   link: [
     avatarsBucket,
     coachPrivateMediaBucket,
     aiJobQueue,
     clientInviteQueue,
     chatTranslationQueue,
+    contentTranslationQueue,
     ...(togetherQueue ? [togetherQueue] : []),
   ],
   // ⚠ EXPLICIT, and load-bearing for every AI endpoint. SST defaults a Lambda to

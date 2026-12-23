@@ -1,4 +1,4 @@
-import { SendMessageCommand, SQSClient } from "@aws-sdk/client-sqs";
+import { sendToQueue } from "../translation/translationQueues";
 
 /**
  * The queue of chat messages to translate (`infra/translation.ts`). A queued
@@ -8,38 +8,11 @@ export interface ChatTranslationQueue {
   send(messageId: string): Promise<void>;
 }
 
-/** Stream gives the webhook 6 seconds; queueing must not use them up. */
-const SEND_TIMEOUT_MS = 2_000;
-
-function queueUrl(): string {
-  try {
-    // eslint-disable-next-line @typescript-eslint/no-require-imports
-    const { Resource } = require("sst");
-    if (Resource.ChatTranslationQueue?.url) {
-      return Resource.ChatTranslationQueue.url as string;
-    }
-  } catch {
-    // No linked resources outside a deployed Lambda: fall through.
-  }
-  const url = process.env.CHAT_TRANSLATION_QUEUE_URL?.trim();
-  if (!url) throw new Error("chat translation queue is not configured");
-  return url;
-}
-
-let client: SQSClient | null = null;
-
 export const sqsChatTranslationQueue: ChatTranslationQueue = {
-  async send(messageId) {
-    const QueueUrl = queueUrl();
-    client ??= new SQSClient({});
-    await client.send(
-      new SendMessageCommand({
-        QueueUrl,
-        MessageBody: JSON.stringify({ messageId }),
-      }),
-      { abortSignal: AbortSignal.timeout(SEND_TIMEOUT_MS) },
-    );
-  },
+  send: (messageId) =>
+    sendToQueue("ChatTranslationQueue", "CHAT_TRANSLATION_QUEUE_URL", {
+      messageId,
+    }),
 };
 
 /** The message id in a queue body; null when it isn't one of ours. */
