@@ -197,6 +197,10 @@ describe("the account menu (canvas W2)", () => {
       "We couldn't save your language. Try again.",
     );
     expect(screen.getByText("Clients")).toBeTruthy();
+    // Nothing brings the German back afterwards.
+    await act(() => new Promise((resolve) => setTimeout(resolve, 50)));
+    expect(currentLanguage()).toBe("en");
+    expect(screen.getByText("Clients")).toBeTruthy();
   });
 
   it("works from the keyboard", async () => {

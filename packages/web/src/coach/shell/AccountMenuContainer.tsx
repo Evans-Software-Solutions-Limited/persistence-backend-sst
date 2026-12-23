@@ -39,20 +39,19 @@ export function AccountMenuContainer({
     if (next === (choosing.current ?? language)) return;
     choosing.current = next;
     setError(null);
-    const keep = async (value: Language) => {
-      if (!(await showLanguage(value))) throw new Error("not fetched");
-      if (choosing.current !== next) return;
-      queryClient.setQueryData<CoachProfile>(coachKeys.profile, (old) =>
-        old ? { ...old, language: value } : old,
-      );
-    };
     try {
-      await keep(next);
+      if (!(await showLanguage(next))) throw new Error("not fetched");
       if (choosing.current !== next) return;
       await api.updateProfile({ language: next });
+      if (choosing.current !== next) return;
+      // Only once it's saved: the page follows the profile, so an unsaved
+      // choice there could bring the language back after a failure.
+      queryClient.setQueryData<CoachProfile>(coachKeys.profile, (old) =>
+        old ? { ...old, language: next } : old,
+      );
     } catch {
       if (choosing.current !== next) return;
-      await keep(language).catch(() => {});
+      await showLanguage(language);
       setError(t("webCoach:menu.saveFailed"));
     } finally {
       if (choosing.current === next) choosing.current = null;
