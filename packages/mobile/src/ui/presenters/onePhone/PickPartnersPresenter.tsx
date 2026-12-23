@@ -100,6 +100,8 @@ export function PickPartnersPresenter(p: {
   onAlone(): void;
   onBack(): void;
   busy?: boolean;
+  /** Changing who's in a one-phone workout that's already running. */
+  running?: boolean;
   notice?: string;
   toast: { kind: "sent" | "accepted"; message: string } | null;
 }) {
@@ -382,7 +384,7 @@ export function PickPartnersPresenter(p: {
             disabled={p.busy}
             testID="one-phone-start"
           >
-            {`Start with ${andNames(names)}`}
+            {`${p.running ? "Continue" : "Start"} with ${andNames(names)}`}
           </TogetherBtn>
         ) : (
           <DimBtn>Choose at least one partner</DimBtn>

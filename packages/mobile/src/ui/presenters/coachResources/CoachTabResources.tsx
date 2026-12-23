@@ -3,6 +3,7 @@ import { FileText, Image as ImageGlyph } from "lucide-react-native";
 
 import type { AthleteResource } from "@/domain/models/coachResources";
 import { typeLabel } from "@/domain/services/coachResources.service";
+import { LoadingSpinner } from "@/ui/components/LoadingSpinner";
 import { FlatRow, RowIcon, SectionHeading } from "@/ui/components/composite";
 import { IconLink, IconVideo } from "@/ui/components/icons";
 
@@ -23,29 +24,30 @@ export function CoachTabResources(p: {
   rows: AthleteResource[] | null;
   onOpen: (assignmentId: string) => void;
 }) {
-  const line =
-    p.rows === null
-      ? "Loading resources…"
-      : p.rows.length === 0
-        ? `Nothing from ${p.firstName} yet. Files and links ${p.firstName} shares show here.`
-        : null;
   return (
     <View gap={6} testID="coach-tab-resources">
       <SectionHeading title="Resources" meta={p.rows?.length || null} />
-      {line ? (
+      {p.rows === null ? (
+        <View alignItems="center" paddingVertical={8}>
+          <LoadingSpinner
+            accessibilityLabel="Loading resources"
+            testID="coach-tab-resources-loading"
+          />
+        </View>
+      ) : p.rows.length === 0 ? (
         <Text
           fontFamily="$body"
           fontSize={13}
           lineHeight={18}
           color="$text3"
           paddingVertical={8}
-          testID={`coach-tab-resources-${p.rows === null ? "loading" : "empty"}`}
+          testID="coach-tab-resources-empty"
         >
-          {line}
+          {`Nothing from ${p.firstName} yet. Files and links ${p.firstName} shares show here.`}
         </Text>
       ) : (
         <View>
-          {p.rows?.map((r, i) => (
+          {p.rows.map((r, i) => (
             <FlatRow
               key={r.assignmentId}
               first={i === 0}

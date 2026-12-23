@@ -190,6 +190,7 @@ function PickPartners({ userId }: { userId: string }) {
         }}
         onBack={() => router.back()}
         busy={busy}
+        running={!!live}
         notice={
           notice ||
           (list.online && list.state === "failed" ? LOAD_FAILED : undefined)

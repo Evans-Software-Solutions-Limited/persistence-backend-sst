@@ -322,6 +322,38 @@ describe("athlete actions (FA7)", () => {
   });
 });
 
+describe("Coach mode for an athlete who coaches", () => {
+  it("isn't offered to an athlete who doesn't coach", async () => {
+    const v = await setup("athlete");
+    await openPanel(v);
+    expect(v.getByText("Quick actions")).toBeTruthy();
+    expect(v.queryByTestId("quick-actions-coach-mode")).toBeNull();
+    expect(v.queryByText("Coach mode")).toBeNull();
+  });
+
+  it("switches, closes the panel and lands on the matching tab", async () => {
+    useUserMode.setState({ mode: "athlete", isTrainerEligible: true });
+    const v = await setup("athlete", { active: "train" });
+    await openPanel(v);
+    expect(v.queryByText("Athlete mode")).toBeNull();
+    await act(async () => {
+      fireEvent.press(v.getByRole("button", { name: "Coach mode" }));
+    });
+    expect(useUserMode.getState().mode).toBe("coach");
+    expect(mockRouter.navigate).toHaveBeenCalledWith("/(app)/(tabs)/clients");
+    expect(v.queryByTestId("quick-actions-panel")).toBeNull();
+  });
+
+  it("goes away if they stop coaching while the panel is open", async () => {
+    useUserMode.setState({ mode: "athlete", isTrainerEligible: true });
+    const v = await setup("athlete");
+    await openPanel(v);
+    expect(v.getByText("Coach mode")).toBeTruthy();
+    act(() => useUserMode.getState().setEligibility(false));
+    expect(v.queryByText("Coach mode")).toBeNull();
+  });
+});
+
 describe("a workout running (FA8, FC7)", () => {
   async function running(
     mode: "athlete" | "coach",
@@ -474,6 +506,7 @@ describe("coach actions (FC6)", () => {
 
   it("Athlete mode switches, landing on the matching tab", async () => {
     const v = await coach(makeSub(), "clients");
+    expect(v.queryByText("Coach mode")).toBeNull();
     await act(async () => {
       fireEvent.press(v.getByTestId("quick-actions-athlete-mode"));
     });
