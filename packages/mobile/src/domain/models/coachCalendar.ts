@@ -77,13 +77,38 @@ export type CoachCalendarRange = {
   asOf: string;
 };
 
+/** The dates one read covered: `[from, to)`. */
+export type CalendarSpan = Pick<CoachCalendarRange, "from" | "to">;
+
+/** A queued edit or cancel, as the phone replays it over the server's copy. */
+export type QueuedSessionWrite = {
+  sessionId: string;
+  scope: SessionScope;
+  cancel: boolean;
+  /** When the coach made it. */
+  at: string;
+  workoutName: string | null;
+};
+
 /**
- * What the phone keeps (`cached_coach_calendar`, one row per coach): the
- * last range read, plus a note that a queued edit lost to a change made on
- * another device, so the calendar can say so once.
+ * What the phone keeps (`cached_coach_calendar`, one row per coach): one list
+ * of sessions and forms, and the dates it is complete for. `from`/`to` are
+ * the weeks the calendar last browsed; `today` is the weeks around today,
+ * which Coach Today reads (PER-247). A date in neither isn't loaded, whatever
+ * the list holds. `conflict` notes that a queued edit lost to a change made
+ * on another device, so the calendar can say so once.
  */
 export type CoachCalendarCache = CoachCalendarRange & {
   conflict?: boolean;
+  /** Absent until Today has read, or in a row an older version wrote. */
+  today?: CalendarSpan;
+  /**
+   * The server's copy of each session a queued write changes. `sessions`
+   * holds what the phone shows: these with the queued writes replayed.
+   */
+  originals?: Record<string, CoachSession>;
+  /** Queued edits and cancels by queue row id; not in older versions. */
+  queued?: Record<string, QueuedSessionWrite>;
   /**
    * Per queued "this and later" edit that may already be on the server
    * (queue row id): the later occurrences the phone held when it was sent,

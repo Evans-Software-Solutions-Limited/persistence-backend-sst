@@ -17,21 +17,31 @@ jest.mock("expo-router", () => ({
 }));
 
 jest.mock("@/ui/containers/CoachTodayContainer", () => ({
-  CoachTodayContainer: (p: { onShowCalendar(): void }) => {
+  CoachTodayContainer: (p: { onShowCalendar(id?: string): void }) => {
     const { Pressable, Text } = jest.requireActual("react-native");
     return (
-      <Pressable testID="queue-body" onPress={p.onShowCalendar}>
-        <Text>Queue body</Text>
-      </Pressable>
+      <>
+        <Pressable testID="queue-body" onPress={() => p.onShowCalendar()}>
+          <Text>Queue body</Text>
+        </Pressable>
+        <Pressable testID="queue-open" onPress={() => p.onShowCalendar("s1")}>
+          <Text>Open</Text>
+        </Pressable>
+      </>
     );
   },
 }));
 jest.mock("@/ui/containers/CoachCalendarContainer", () => ({
-  CoachCalendarContainer: (p: { onShowQueue(): void; now?: () => Date }) => {
+  CoachCalendarContainer: (p: {
+    onShowQueue(): void;
+    openSessionId?: string | null;
+    now?: () => Date;
+  }) => {
     const { Pressable, Text } = jest.requireActual("react-native");
     return (
       <Pressable testID="calendar-body" onPress={p.onShowQueue}>
         <Text>{p.now ? "Calendar body (clock)" : "Calendar body"}</Text>
+        <Text>{`Session: ${p.openSessionId ?? "none"}`}</Text>
       </Pressable>
     );
   },
@@ -85,6 +95,15 @@ describe("CoachTodayTabsContainer", () => {
     fireEvent.press(v.getByTestId("queue-body"));
     expect(v.getByTestId("calendar-body")).toBeTruthy();
     expect(mockSetParams).not.toHaveBeenCalled();
+  });
+
+  it("opens a session from the queue once; the tab alone opens none", () => {
+    const v = render(<CoachTodayTabsContainer />);
+    fireEvent.press(v.getByTestId("queue-open"));
+    expect(v.getByText("Session: s1")).toBeTruthy();
+    fireEvent.press(v.getByTestId("calendar-body"));
+    fireEvent.press(v.getByTestId("queue-body"));
+    expect(v.getByText("Session: none")).toBeTruthy();
   });
 
   it("ignores a view it doesn't know", () => {
