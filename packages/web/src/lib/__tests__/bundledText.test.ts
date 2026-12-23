@@ -80,11 +80,12 @@ it("an English page brings no German, and only its own areas", async () => {
     .filter(isLanguage)
     .map((chunk) => chunk.code)
     .join("\n");
-  const onlyGerman = ["common", "webCoach"].flatMap((area) => {
-    const same = new Set(words("en", area));
-    // Short words could be part of the code.
-    return words("de", area).filter((w) => w.length > 7 && !same.has(w));
-  });
+  const areas = ["common", "webCoach"];
+  const inEnglish = areas.flatMap((area) => words("en", area)).join("\n");
+  // Short words could be part of the code, and "Programm" is in "Programme".
+  const onlyGerman = areas
+    .flatMap((area) => words("de", area))
+    .filter((w) => w.length > 7 && !inEnglish.includes(w));
   const found = onlyGerman.filter((text) => german.includes(text));
   expect(found.length).toBeGreaterThan(10);
   // The languages' own names are shown in every language.

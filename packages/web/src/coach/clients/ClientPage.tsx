@@ -2,6 +2,7 @@ import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { Link, Navigate, useNavigate, useParams } from "react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useT } from "@/lib/useT";
 import { isCoachApiError } from "../api/coachApi";
 import type { ClientSettings, RosterClient, SettingsPatch } from "../api/types";
 import {
@@ -11,7 +12,7 @@ import {
   useOnline,
   useRoster,
 } from "../hooks/coachQueries";
-import { CONFLICT_NOTICE } from "../lib/draft";
+import { conflictNotice } from "../lib/draft";
 import { clockTime, firstName, initials, lastActive } from "../lib/people";
 import {
   applyPatch,
@@ -21,7 +22,7 @@ import {
   untouchedBy,
 } from "../lib/settings";
 import {
-  SETTINGS_SERVER_FIELDS,
+  settingsServerFields,
   settingsResolver,
   settingsValues,
   type SettingsFormValues,
@@ -66,6 +67,7 @@ const WEB_TABS: Record<string, ClientTab> = {
   messages: "Messages", // PER-136 (C3.6)
   overview: "Overview", // PER-151 (C3 frame)
   training: "Training", // PER-151 (C3.1 frame)
+  // oxlint-disable-next-line copy/no-hard-coded-copy -- the tab's id, not copy
   body: "Body", // PER-218 (C3.5a)
   habits: "Habits", // PER-218 (C3.5c)
   notes: "Notes", // PER-218 (C3.8a)
@@ -80,6 +82,7 @@ const segmentOf = (tab: ClientTab) =>
  * tickets.
  */
 export function ClientPage() {
+  const t = useT();
   const { clientId = "", tab } = useParams();
   const roster = useRoster();
   if (!tab || !WEB_TABS[tab]) {
@@ -92,12 +95,12 @@ export function ClientPage() {
   if (!client) {
     return (
       <>
-        <BackLink to="/coach/clients" label="Clients" />
+        <BackLink to="/coach/clients" label={t("webCoach:say.clients")} />
         <LoadError
           message={
             roster.data
-              ? "This client isn't one of your active clients."
-              : "We couldn't load this client."
+              ? t("webCoach:clientPage.notYours")
+              : t("webCoach:say.clientLoadFailed")
           }
           onRetry={() => roster.refetch()}
         />
@@ -118,6 +121,7 @@ function ActiveClientPage({
   client: RosterClient;
   tab: string;
 }) {
+  const t = useT();
   const selected = WEB_TABS[tab]!;
   const coachApi = useCoachApi();
   const assign = useAssignFromClient(client);
@@ -132,14 +136,14 @@ function ActiveClientPage({
   const checkIns = unreviewedCount(responses.data?.data);
   return (
     <>
-      <BackLink to="/coach/clients" label="Clients" />
+      <BackLink to="/coach/clients" label={t("webCoach:say.clients")} />
       <ClientHeader client={client} onAssign={assign.start} />
       <ClientTabs
         selected={selected}
         open={OPEN_TABS}
         locked={false}
         lockedReason=""
-        hrefFor={(t) => `/coach/clients/${client.id}/${segmentOf(t)}`}
+        hrefFor={(to) => `/coach/clients/${client.id}/${segmentOf(to)}`}
         counts={{ "Check-ins": checkIns }}
       />
       {assign.element}
@@ -229,6 +233,7 @@ function ClientHeader({
   client: RosterClient;
   onAssign: () => void;
 }) {
+  const t = useT();
   const api = useSectionsApi();
   // PER-203: age, height and "client since" come from the Client Detail
   // read the Overview shares (same key), so the header waits for nothing.
@@ -254,20 +259,21 @@ function ClientHeader({
       {/* PER-136 (C3.6a): Message opens the client's Messages tab. */}
       <Link className="btn v sm" to={`/coach/clients/${client.id}/messages`}>
         <IconChat size={16} />
-        Message
+        {t("webCoach:clients.message")}
       </Link>
       {/* PER-144: header calendar button (C4c). */}
       {client.status === "active" && <ScheduleFromClient client={client} />}
       {/* PER-203 (K2a): Assign a programme to this client. */}
       <button type="button" className="btn ghost sm" onClick={onAssign}>
         <IconPlus size={16} />
-        Assign
+        {t("webCoach:clientPage.assign")}
       </button>
     </header>
   );
 }
 
 function ClientSettingsPage({ client }: { client: RosterClient }) {
+  const t = useT();
   const api = useCoachApi();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
@@ -344,16 +350,16 @@ function ClientSettingsPage({ client }: { client: RosterClient }) {
       if (isCoachApiError(e) && e.code === "revision_conflict") {
         const latest = e.body?.current as ClientSettings | undefined;
         queryClient.setQueryData(key, latest ?? before);
-        setNotice(CONFLICT_NOTICE);
+        setNotice(conflictNotice());
       } else {
         queryClient.setQueryData(key, before);
-        if (applyServerErrors(e, form.setError, SETTINGS_SERVER_FIELDS)) return;
+        if (applyServerErrors(e, form.setError, settingsServerFields())) return;
         setError(
           isCoachApiError(e) && e.offline
-            ? "You're offline. Settings change when you're back online."
+            ? t("webCoach:clientPage.settingsOffline")
             : isCoachApiError(e)
               ? e.message
-              : "We couldn't save that change.",
+              : t("webCoach:clientPage.changeFailed"),
         );
       }
     } finally {
@@ -369,8 +375,8 @@ function ClientSettingsPage({ client }: { client: RosterClient }) {
         <LoadError
           message={
             online
-              ? "We couldn't load these settings."
-              : "You're offline. Settings load when you're back online."
+              ? t("webCoach:clientPage.settingsLoadFailed")
+              : t("webCoach:clientPage.settingsLoadOffline")
           }
           onRetry={() => settingsQ.refetch()}
         />
@@ -416,10 +422,10 @@ function ClientSettingsPage({ client }: { client: RosterClient }) {
               setConfirmEnd(false);
               setError(
                 isCoachApiError(e) && e.offline
-                  ? "You're offline. Ending coaching needs a connection."
+                  ? t("webCoach:clientPage.endOffline")
                   : isCoachApiError(e)
                     ? e.message
-                    : "We couldn't end coaching. Try again.",
+                    : t("webCoach:clientPage.endFailed"),
               );
             } finally {
               setEnding(false);

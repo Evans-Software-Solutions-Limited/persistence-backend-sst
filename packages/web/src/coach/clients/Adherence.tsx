@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Link } from "react-router";
 import { useQuery } from "@tanstack/react-query";
+import { useT } from "@/lib/useT";
 import type {
   AdherenceByArea,
   ClientAdherence,
@@ -14,13 +15,12 @@ import {
   useOnline,
 } from "../hooks/coachQueries";
 import {
-  NOT_TRACKED,
   areaFigures,
-  areaLabel,
   bandCells,
   nextSession,
   nextSessionLine,
   weightLine,
+  type Area,
   type BandCell,
 } from "../lib/adherence";
 import { clockTime } from "../lib/people";
@@ -33,6 +33,12 @@ import { areaTones } from "./roster";
  * never blended, and only tracked areas show.
  */
 
+/** What each area is called on screen; `Area` itself is its id. */
+const AREA_KEYS = {
+  Training: "webCoach:adherence.training",
+  Calories: "webCoach:adherence.calories",
+} as const satisfies Record<Area, string>;
+
 /**
  * C8 Adherence column: one line per tracked area, or "Not tracked". PER-202:
  * each figure is coloured on its own (green met, amber behind), never one
@@ -43,17 +49,25 @@ export function AdherenceCell({
 }: {
   byArea: AdherenceByArea | null | undefined;
 }) {
+  const t = useT();
   const figures = areaFigures(byArea);
   if (figures === null) return <span className="hint">–</span>;
   if (figures.length === 0) {
-    return <span className="hint">{NOT_TRACKED}</span>;
+    return <span className="hint">{t("webCoach:adherence.notTracked")}</span>;
   }
   const tones = areaTones(byArea);
   return (
-    <span className="adh" aria-label={areaLabel(figures)}>
+    <span
+      className="adh"
+      aria-label={t("webCoach:adherence.label", {
+        figures: figures
+          .map((f) => `${t(AREA_KEYS[f.area])} ${f.value}`)
+          .join(", "),
+      })}
+    >
       {figures.map((f) => (
         <span key={f.area} aria-hidden="true">
-          {f.area}{" "}
+          {t(AREA_KEYS[f.area])}{" "}
           <b className="mono" data-tone={tones[f.area] ?? undefined}>
             {f.value}
           </b>
@@ -84,6 +98,7 @@ export interface ThisWeekBandProps {
  * screen readers.
  */
 export function ThisWeekBand(p: ThisWeekBandProps) {
+  const t = useT();
   const r = p.report;
   const [mountedAt] = useState(() => Date.now());
   const cells = r ? bandCells(r, p.now ?? mountedAt) : [];
@@ -94,22 +109,24 @@ export function ThisWeekBand(p: ThisWeekBandProps) {
       data-slot="this-week"
     >
       <h2 id="slot-this-week-h" className="sr-only">
-        This week
+        {t("webCoach:adherence.thisWeek")}
       </h2>
       {p.offlineAsOf && (
         <p className="hint" style={{ margin: "2px 0 6px" }}>
-          Offline · as of {p.offlineAsOf}
+          {t("webCoach:adherence.offlineAsOf", { time: p.offlineAsOf })}
         </p>
       )}
       {!r ? (
         <p className="hint" style={{ margin: "2px 0 6px" }}>
-          {p.loading ? "Loading…" : (p.error ?? "Nothing to show yet.")}
+          {p.loading
+            ? t("common:loadingEllipsis")
+            : (p.error ?? t("webCoach:adherence.nothingYet"))}
         </p>
       ) : cells.length === 0 ? (
         <p className="hint" style={{ margin: "2px 0 6px" }}>
-          {NOT_TRACKED}. Choose what to track in{" "}
+          {t("webCoach:adherence.chooseBefore")}{" "}
           <Link className="lk" to={p.settingsHref}>
-            Settings
+            {t("webCoach:adherence.settingsLink")}
           </Link>
           .
         </p>
@@ -117,7 +134,7 @@ export function ThisWeekBand(p: ThisWeekBandProps) {
         <div
           className="week-band"
           role="list"
-          aria-label="This week by area"
+          aria-label={t("webCoach:adherence.byArea")}
           style={{
             gridTemplateColumns: `repeat(${cells.length}, minmax(0, 1fr))`,
           }}
@@ -156,6 +173,7 @@ function BandCellView({ cell }: { cell: BandCell }) {
 
 /** The band on a client's Overview, from `GET …/adherence?window=7d`. */
 export function ThisWeekBandContainer({ client }: { client: RosterClient }) {
+  const t = useT();
   const api = useCoachApi();
   const online = useOnline();
   const q = useQuery({
@@ -170,8 +188,8 @@ export function ThisWeekBandContainer({ client }: { client: RosterClient }) {
       loading={q.isPending}
       error={
         online
-          ? "We couldn’t load this week."
-          : "You’re offline. This week loads when you’re back online."
+          ? t("webCoach:adherence.weekFailed")
+          : t("webCoach:adherence.weekOffline")
       }
       offlineAsOf={
         !online && q.data && q.dataUpdatedAt ? clockTime(q.dataUpdatedAt) : null
@@ -195,31 +213,36 @@ export interface RowFactsProps {
  * is its own label/value row, so the label never runs into the value.
  */
 export function RowFacts({ nextSession: next, weight }: RowFactsProps) {
+  const t = useT();
   return (
     <div className="row-facts" data-slot="row-facts">
       <div className="kv">
-        <span>Next session</span>
+        <span>{t("webCoach:adherence.nextSession")}</span>
         <b className="mono">
-          {next === undefined ? "…" : (next ?? "None booked")}
+          {next === undefined
+            ? "…"
+            : (next ?? t("webCoach:adherence.noneBooked"))}
         </b>
       </div>
       <div className="kv">
-        <span>Weight</span>
+        <span>{t("webCoach:say.weight")}</span>
         <b className="mono">
-          {weight === undefined ? "…" : (weight ?? "No weigh-ins this week")}
+          {weight === undefined
+            ? "…"
+            : (weight ?? t("webCoach:adherence.noWeighIns"))}
         </b>
       </div>
     </div>
   );
 }
 
-const COULD_NOT_LOAD = "Couldn’t load";
-
 /** How far ahead the expanded row looks for a booked session. */
 export const NEXT_SESSION_DAYS = 28;
 
 /** Reads the calendar (PER-123) and the client's weigh-ins for one row. */
 export function RowFactsContainer({ clientId }: { clientId: string }) {
+  // Next session and weight are made here, so this renders with the language.
+  const t = useT();
   const api = useCoachApi();
   const calendar = useCalendarApi();
   const [now] = useState(() => Date.now());
@@ -244,10 +267,10 @@ export function RowFactsContainer({ clientId }: { clientId: string }) {
     const s = nextSession(sessions.data.sessions, clientId, now);
     next = s ? nextSessionLine(s) : null;
   } else if (sessions.isError) {
-    next = COULD_NOT_LOAD;
+    next = t("webCoach:adherence.couldNotLoad");
   }
   let weight: string | null | undefined;
   if (trend.data) weight = weightLine(trend.data);
-  else if (trend.isError) weight = COULD_NOT_LOAD;
+  else if (trend.isError) weight = t("webCoach:adherence.couldNotLoad");
   return <RowFacts nextSession={next} weight={weight} />;
 }

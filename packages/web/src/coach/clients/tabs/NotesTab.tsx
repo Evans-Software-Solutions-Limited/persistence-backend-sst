@@ -1,13 +1,14 @@
 import { useState } from "react";
 import { useForm, useWatch } from "react-hook-form";
 import { applyServerErrors } from "@/lib/form";
+import { useT } from "@/lib/useT";
 import { isCoachApiError } from "../../api/coachApi";
 import { Notice } from "../../ui/parts";
 import { SectionLine, type SectionState } from "../sections/parts";
 import { stateLine } from "../sections/stateLine";
 import {
-  NOTE_SERVER_FIELDS,
   noteResolver,
+  noteServerFields,
   type NoteFormValues,
   type NoteMode,
 } from "./forms";
@@ -38,6 +39,7 @@ export function NotesTabView({
   /** Throws when the API refuses; resolves when saved. */
   onSave: (values: NoteFormValues) => Promise<void>;
 }) {
+  const t = useT();
   const [filter, setFilter] = useState<NoteFilter>("all");
   const entries = state.kind === "ready" ? state.data.entries : [];
   const counts = noteCounts(entries);
@@ -45,10 +47,14 @@ export function NotesTabView({
     filter === "all" ? entries : entries.filter((e) => e.kind === filter);
   return (
     <div className="ctab-grid notes-grid">
-      <section aria-label="Notes timeline">
+      <section aria-label={t("webCoach:notes.timeline")}>
         {stateLine(state, { what: "notes", clientFirst }) ?? (
           <>
-            <div className="chips" role="group" aria-label="Show">
+            <div
+              className="chips"
+              role="group"
+              aria-label={t("webCoach:notes.show")}
+            >
               {NOTE_FILTERS.map((f) => (
                 <button
                   key={f.key}
@@ -57,15 +63,15 @@ export function NotesTabView({
                   aria-pressed={filter === f.key}
                   onClick={() => setFilter(f.key)}
                 >
-                  {f.label} <b className="mono chip-n">{counts[f.key]}</b>
+                  {t(f.labelKey)} <b className="mono chip-n">{counts[f.key]}</b>
                 </button>
               ))}
             </div>
             {shown.length === 0 ? (
               <SectionLine>
                 {filter === "all"
-                  ? `No notes on ${clientFirst} yet.`
-                  : "Nothing here yet."}
+                  ? t("webCoach:overview.noNotes", { name: clientFirst })
+                  : t("webCoach:notes.nothing")}
               </SectionLine>
             ) : (
               <ol className="notes-list">
@@ -73,7 +79,7 @@ export function NotesTabView({
                   <li key={`${e.kind}-${e.id}`} className="note-item">
                     <span className="note-meta">
                       <span className="pl" data-kind={e.kind}>
-                        {NOTE_PILL[e.kind]}
+                        {t(NOTE_PILL[e.kind])}
                       </span>
                       <span className="mono note-day">{noteDay(e.at)}</span>
                     </span>
@@ -88,7 +94,7 @@ export function NotesTabView({
       <section className="notes-new" aria-labelledby="notes-new-head">
         <div className="ctab-head">
           <h2 id="notes-new-head" className="eb">
-            New note
+            {t("webCoach:notes.new")}
           </h2>
         </div>
         <NoteComposer clientFirst={clientFirst} onSave={onSave} />
@@ -104,6 +110,7 @@ function NoteComposer({
   clientFirst: string;
   onSave: (values: NoteFormValues) => Promise<void>;
 }) {
+  const t = useT();
   const [error, setError] = useState<string | null>(null);
   const [saved, setSaved] = useState<string | null>(null);
   const form = useForm<NoteFormValues>({
@@ -128,30 +135,34 @@ function NoteComposer({
       form.reset({ mode: values.mode, text: "" });
       setSaved(
         values.mode === "brief"
-          ? `Brief sent to ${clientFirst}.`
-          : "Note saved.",
+          ? t("webCoach:notes.briefSent", { name: clientFirst })
+          : t("webCoach:notes.saved"),
       );
     } catch (e) {
-      if (applyServerErrors(e, form.setError, NOTE_SERVER_FIELDS)) return;
+      if (applyServerErrors(e, form.setError, noteServerFields())) return;
       setError(
         isCoachApiError(e) && e.offline
-          ? "You're offline. Try again when you're back online."
+          ? t("webCoach:say.offlineRetry")
           : isCoachApiError(e)
             ? e.message
             : values.mode === "brief"
-              ? "We couldn't send that brief. Try again."
-              : "We couldn't save that note. Try again.",
+              ? t("webCoach:notes.sendFailed")
+              : t("webCoach:notes.saveFailed"),
       );
     }
   });
 
   return (
     <form noValidate onSubmit={(e) => void submit(e)}>
-      <div className="note-modes" role="tablist" aria-label="Note type">
+      <div
+        className="note-modes"
+        role="tablist"
+        aria-label={t("webCoach:notes.type")}
+      >
         {(
           [
-            ["private", "Private note"],
-            ["brief", `Brief to ${clientFirst}`],
+            ["private", t("webCoach:notes.privateNote")],
+            ["brief", t("webCoach:notes.briefTo", { name: clientFirst })],
           ] as const
         ).map(([m, label]) => (
           <button
@@ -167,15 +178,17 @@ function NoteComposer({
       </div>
       {error && <Notice tone="error">{error}</Notice>}
       <label className="sr-only" htmlFor="note-text">
-        {mode === "brief" ? `Brief to ${clientFirst}` : "Private note"}
+        {mode === "brief"
+          ? t("webCoach:notes.briefTo", { name: clientFirst })
+          : t("webCoach:notes.privateNote")}
       </label>
       <textarea
         id="note-text"
         className="note-box"
         placeholder={
           mode === "brief"
-            ? `${clientFirst} gets this as a notification…`
-            : "Only you see private notes…"
+            ? t("webCoach:notes.briefPlaceholder", { name: clientFirst })
+            : t("webCoach:notes.privatePlaceholder")
         }
         aria-invalid={!!errors.text}
         aria-describedby={errors.text ? "note-text-err" : undefined}
@@ -198,11 +211,11 @@ function NoteComposer({
       >
         {isSubmitting
           ? mode === "brief"
-            ? "Sending…"
-            : "Saving…"
+            ? t("webCoach:say.sending")
+            : t("webCoach:say.saving")
           : mode === "brief"
-            ? "Send brief"
-            : "Save note"}
+            ? t("webCoach:notes.sendBrief")
+            : t("webCoach:notes.saveNote")}
       </button>
     </form>
   );

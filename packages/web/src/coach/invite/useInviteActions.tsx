@@ -1,4 +1,5 @@
 import { useRef, useState } from "react";
+import { t } from "@persistence/i18n";
 import { useQueryClient } from "@tanstack/react-query";
 import { isCoachApiError, newIdempotencyKey } from "../api/coachApi";
 import type { IssuedInvite } from "../api/types";
@@ -22,18 +23,17 @@ import { DeclarationDialog } from "./DeclarationDialog";
  * list's Resend (C11e).
  */
 
-export const OFFLINE_INVITE =
-  "You're offline. Sending an invite needs a connection.";
+export const offlineInvite = () => t("webCoach:invite.offlineSend");
 
 export function inviteErrorMessage(e: unknown): string {
   if (isCoachApiError(e)) {
-    if (e.offline) return OFFLINE_INVITE;
+    if (e.offline) return offlineInvite();
     if (e.code === "profile_not_editable") {
-      return "This client has already accepted or the invite was cancelled.";
+      return t("webCoach:invite.notEditable");
     }
     return e.message;
   }
-  return "Something went wrong. Try again.";
+  return t("webCoach:invite.failed");
 }
 
 export function useInviteActions(
@@ -83,7 +83,7 @@ export function useInviteActions(
 
   async function issue(profileId: string): Promise<IssuedInvite | null> {
     if (!online) {
-      setError(OFFLINE_INVITE);
+      setError(offlineInvite());
       return null;
     }
     try {
@@ -121,7 +121,7 @@ export function useInviteActions(
     } catch (e) {
       setDeclarationError(
         isCoachApiError(e) && e.code === "declaration_version_mismatch"
-          ? "The declaration has changed. Reload the page to read the new version."
+          ? t("webCoach:declaration.changed")
           : inviteErrorMessage(e),
       );
     } finally {
@@ -131,7 +131,7 @@ export function useInviteActions(
 
   async function cancel(profileId: string): Promise<boolean> {
     if (!online) {
-      setError("You're offline. Cancelling an invite needs a connection.");
+      setError(t("webCoach:invite.offlineCancel"));
       return false;
     }
     setBusyId(profileId);

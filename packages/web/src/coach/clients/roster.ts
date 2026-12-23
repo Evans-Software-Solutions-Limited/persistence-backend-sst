@@ -1,3 +1,6 @@
+import { currentLanguage, t } from "@persistence/i18n";
+import { displayLocale } from "@/lib/locale";
+import { weekdayName } from "../lib/schedule";
 import type {
   AdherenceByArea,
   RosterCheckIn,
@@ -24,21 +27,21 @@ export type ClientFilter =
   | "inPerson"
   | "online";
 
-export const CLIENT_FILTERS: readonly { id: ClientFilter; label: string }[] = [
-  { id: "all", label: "All" },
-  { id: "attention", label: "Need attention" },
-  { id: "toReview", label: "To review" },
-  { id: "noProgramme", label: "No programme" },
-  { id: "ending", label: "Ending soon" },
-  { id: "inPerson", label: "In person" },
-  { id: "online", label: "Online" },
-];
+/** Each chip's text is a catalogue key, read where the chip is drawn. */
+export const CLIENT_FILTERS = [
+  { id: "all", labelKey: "webCoach:clients.filterAll" },
+  { id: "attention", labelKey: "webCoach:clients.filterAttention" },
+  { id: "toReview", labelKey: "webCoach:clients.filterToReview" },
+  { id: "noProgramme", labelKey: "webCoach:say.noProgramme" },
+  { id: "ending", labelKey: "webCoach:clients.filterEnding" },
+  { id: "inPerson", labelKey: "webCoach:say.inPerson" },
+  { id: "online", labelKey: "webCoach:clients.filterOnline" },
+] as const satisfies readonly { id: ClientFilter; labelKey: string }[];
 
 /** A programme counts as ending within this many days (as the iPhone list). */
 export const ENDING_WITHIN_DAYS = 14;
 
 const DAY_MS = 86_400_000;
-const WEEKDAY = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 const MONTH = [
   "Jan",
   "Feb",
@@ -60,8 +63,8 @@ export function seatsEyebrow(
   limit: number | null | undefined,
 ): string {
   return typeof limit === "number"
-    ? `${activeCount} of ${limit} seats`
-    : `${activeCount} active`;
+    ? t("webCoach:clients.seats", { active: activeCount, count: limit })
+    : t("webCoach:clients.activeCount", { number: activeCount });
 }
 
 /** Training behind, or a check-in overdue (the iPhone list's rule). */
@@ -174,8 +177,12 @@ export function visibleClients(
 /** "Lean bulk · wk 6/12"; "Cut · wk 4" when indefinite. */
 export function programmeLine(p: RosterProgramme): string {
   return p.weeks === null
-    ? `${p.name} · wk ${p.week}`
-    : `${p.name} · wk ${p.week}/${p.weeks}`;
+    ? t("webCoach:clients.programmeWeek", { name: p.name, week: p.week })
+    : t("webCoach:clients.programmeWeekOf", {
+        name: p.name,
+        week: p.week,
+        weeks: p.weeks,
+      });
 }
 
 /** Every programme line; an older server's single label as the only one. */
@@ -185,14 +192,24 @@ export function programmeLines(c: RosterClient): string[] {
   return c.programLabel ? [c.programLabel] : [];
 }
 
+/** "12 Nov"; German "12. Nov.". */
+function dayMonth(d: Date): string {
+  return currentLanguage() === "en"
+    ? `${d.getDate()} ${MONTH[d.getMonth()]}`
+    : d.toLocaleDateString(displayLocale(), {
+        day: "numeric",
+        month: "short",
+      });
+}
+
 /** "Today", a weekday within the last 6 days, else "12 Nov". */
 function dayLabel(iso: string, now: number): string {
-  const t = new Date(iso).getTime();
-  const ago = Math.round((startOfDay(now) - startOfDay(t)) / DAY_MS);
-  const d = new Date(t);
-  if (ago <= 0) return "Today";
-  if (ago < 7) return WEEKDAY[d.getDay()]!;
-  return `${d.getDate()} ${MONTH[d.getMonth()]}`;
+  const at = new Date(iso).getTime();
+  const ago = Math.round((startOfDay(now) - startOfDay(at)) / DAY_MS);
+  const d = new Date(at);
+  if (ago <= 0) return t("webCoach:say.today");
+  if (ago < 7) return weekdayName(d.getDay() || 7, "abbr");
+  return dayMonth(d);
 }
 
 export type CheckInTone = "review" | "overdue" | "reviewed";
@@ -215,13 +232,19 @@ export function checkInLine(
     const days = Math.floor((now - new Date(checkIn.at).getTime()) / DAY_MS);
     return {
       day: "",
-      text: days >= 1 ? `Overdue ${days} d` : "Overdue",
+      text:
+        days >= 1
+          ? t("webCoach:clients.overdueDays", { count: days })
+          : t("webCoach:clients.overdue"),
       tone: "overdue",
     };
   }
   return {
     day: dayLabel(checkIn.at, now),
-    text: checkIn.state === "toReview" ? "to review" : "reviewed",
+    text:
+      checkIn.state === "toReview"
+        ? t("webCoach:clients.toReview")
+        : t("webCoach:clients.reviewed"),
     tone: checkIn.state === "toReview" ? "review" : "reviewed",
   };
 }
