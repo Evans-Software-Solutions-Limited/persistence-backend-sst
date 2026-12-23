@@ -16,6 +16,10 @@
  * repositories/streakRepository.ts + the streakCron handler.
  */
 
+import {
+  notice,
+  type TemplateRef,
+} from "../notifications/text/notificationText";
 import type { UserStreak } from "@persistence/db";
 import {
   periodEndISO,
@@ -120,6 +124,7 @@ export interface StreakNotification {
   type: "streak_milestone" | "streak_at_risk" | "freeze_token_applied";
   title: string;
   message: string;
+  template?: TemplateRef;
   data: Record<string, unknown>;
   relatedEntityId: string | null;
 }
@@ -243,11 +248,7 @@ async function tryAdvance(
     await deps.notifier.notify({
       userId: streak.userId,
       type: "freeze_token_applied",
-      title: "Streak protected",
-      message:
-        gapTokensSpent === 1
-          ? "You missed a period, so a freeze token kept your streak alive."
-          : `You missed ${gapTokensSpent} periods, so ${gapTokensSpent} freeze tokens kept your streak alive.`,
+      ...notice("streakProtected", { periods: gapTokensSpent }),
       data: {
         streakType: streak.streakType,
         streakId: streak.id,
@@ -281,8 +282,7 @@ async function tryAdvance(
       await deps.notifier.notify({
         userId: streak.userId,
         type: "streak_milestone",
-        title: "Streak milestone!",
-        message: milestoneMessage(streak.streakType as StreakType, threshold),
+        ...milestoneNotice(streak.streakType as StreakType, threshold),
         data: {
           streakType: streak.streakType,
           threshold,
@@ -297,16 +297,19 @@ async function tryAdvance(
   return { updated, milestones };
 }
 
-/** Human-readable milestone copy. Weekly streaks count weeks; daily count days. */
-export function milestoneMessage(
+/** Milestone copy. Weekly streaks count weeks; daily count days. */
+const milestoneNotice = (streakType: StreakType, threshold: number) =>
+  notice("streakMilestone", {
+    count: threshold,
+    unit:
+      streakType === "workout_streak" || streakType === "measurement_streak"
+        ? "week"
+        : "day",
+  });
+export const milestoneMessage = (
   streakType: StreakType,
   threshold: number,
-): string {
-  const isWeekly =
-    streakType === "workout_streak" || streakType === "measurement_streak";
-  const unit = isWeekly ? (threshold === 1 ? "week" : "weeks") : "days";
-  return `You hit a ${threshold}-${unit} streak. Keep it going!`;
-}
+): string => milestoneNotice(streakType, threshold).message;
 
 /**
  * On-write entrypoint. For every active streak matching the event's type,
