@@ -1,3 +1,5 @@
+import { t } from "@persistence/i18n";
+import { displayLocale } from "@/lib/locale";
 import { dayMonth, num, signed } from "../sections/lib";
 import type {
   HabitsMonth,
@@ -31,37 +33,37 @@ function meanOf(...vs: (string | number | null | undefined)[]): number | null {
 export const MEASURES = [
   {
     key: "weight",
-    label: "Weight",
+    label: () => t("webCoach:say.weight"),
     unit: "kg",
     read: (m: Measurement) => toNum(m.weightKg),
   },
   {
     key: "bodyFat",
-    label: "Body fat",
+    label: () => t("webCoach:body.field.bodyFat"),
     unit: "%",
     read: (m: Measurement) => toNum(m.bodyFatPercentage),
   },
   {
     key: "waist",
-    label: "Waist",
+    label: () => t("webCoach:body.field.waist"),
     unit: "cm",
     read: (m: Measurement) => toNum(m.waistCm),
   },
   {
     key: "chest",
-    label: "Chest",
+    label: () => t("webCoach:body.field.chest"),
     unit: "cm",
     read: (m: Measurement) => toNum(m.chestCm),
   },
   {
     key: "arm",
-    label: "Arm",
+    label: () => t("webCoach:body.field.arm"),
     unit: "cm",
     read: (m: Measurement) => meanOf(m.leftArmCm, m.rightArmCm),
   },
   {
     key: "thigh",
-    label: "Thigh",
+    label: () => t("webCoach:body.field.thigh"),
     unit: "cm",
     read: (m: Measurement) => meanOf(m.leftThighCm, m.rightThighCm),
   },
@@ -108,7 +110,7 @@ export function measureTable(rows: readonly Measurement[]): {
     const from = inWeek[inWeek.length - 1];
     out.push({
       key: measure.key,
-      label: measure.label,
+      label: measure.label(),
       unit: measure.unit,
       now: latest.v,
       week: from ? Math.round((latest.v - from.v) * 10) / 10 : null,
@@ -294,10 +296,14 @@ const PLAN_UNIT: Record<string, string> = {
 
 /** A habit's plan as "Set by you" words it: "8,000 a day", "3× a week". */
 export function habitPlan(h: Habit): string {
-  const per = h.period === "weekly" ? "a week" : "a day";
-  if (h.targetValue == null) return h.period === "weekly" ? "Weekly" : "Daily";
+  const weekly = h.period === "weekly";
+  if (h.targetValue == null)
+    return weekly ? t("webCoach:habits.weekly") : t("webCoach:habits.daily");
   const unit = PLAN_UNIT[h.unit.toLowerCase()] ?? "";
-  return `${h.targetValue.toLocaleString("en-GB")}${unit} ${per}`;
+  const target = `${h.targetValue.toLocaleString(displayLocale("en-GB"))}${unit}`;
+  return weekly
+    ? t("webCoach:habits.planWeek", { target })
+    : t("webCoach:habits.planDay", { target });
 }
 
 /**
@@ -308,8 +314,8 @@ export function habitPlan(h: Habit): string {
 export const HABIT_CHOICES = [
   {
     category: "steps",
-    label: "Steps",
-    unit: "steps a day",
+    labelKey: "webCoach:habits.choice.steps",
+    unitKey: "webCoach:habits.unit.steps",
     min: 1000,
     max: 30000,
     step: 500,
@@ -317,8 +323,8 @@ export const HABIT_CHOICES = [
   },
   {
     category: "water",
-    label: "Water",
-    unit: "L a day",
+    labelKey: "webCoach:habits.choice.water",
+    unitKey: "webCoach:habits.unit.water",
     min: 0.1,
     max: 20,
     step: 0.1,
@@ -326,8 +332,8 @@ export const HABIT_CHOICES = [
   },
   {
     category: "sleep",
-    label: "Sleep",
-    unit: "h a day",
+    labelKey: "webCoach:habits.choice.sleep",
+    unitKey: "webCoach:habits.unit.sleep",
     min: 1,
     max: 24,
     step: 0.5,
@@ -335,8 +341,8 @@ export const HABIT_CHOICES = [
   },
   {
     category: "gym",
-    label: "Gym",
-    unit: "sessions a week",
+    labelKey: "webCoach:habits.choice.gym",
+    unitKey: "webCoach:habits.unit.gym",
     min: 1,
     max: 14,
     step: 1,
@@ -356,12 +362,12 @@ export function habitsToAdd(habits: readonly Habit[]): HabitChoice[] {
 
 export type NoteFilter = "all" | NoteKind;
 
-export const NOTE_FILTERS: { key: NoteFilter; label: string }[] = [
-  { key: "all", label: "All" },
-  { key: "private", label: "Private" },
-  { key: "brief", label: "Briefs" },
-  { key: "session", label: "Sessions" },
-];
+export const NOTE_FILTERS = [
+  { key: "all", labelKey: "webCoach:notes.all" },
+  { key: "private", labelKey: "webCoach:notes.private" },
+  { key: "brief", labelKey: "webCoach:notes.briefs" },
+  { key: "session", labelKey: "webCoach:notes.sessions" },
+] as const;
 
 /** Entries per filter ("All 5", "Private 2", …). */
 export function noteCounts(
@@ -378,11 +384,11 @@ export function noteCounts(
 }
 
 /** The pill on each entry. */
-export const NOTE_PILL: Record<NoteKind, string> = {
-  private: "Private",
-  brief: "Brief sent",
-  session: "Session",
-};
+export const NOTE_PILL = {
+  private: "webCoach:notes.pill.private",
+  brief: "webCoach:notes.pill.brief",
+  session: "webCoach:notes.pill.session",
+} as const satisfies Record<NoteKind, string>;
 
 /** An entry's day: "14 Oct". */
 export const noteDay = (at: string) => dayMonth(at);

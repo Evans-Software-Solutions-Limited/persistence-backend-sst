@@ -1,11 +1,19 @@
+import type { Translate } from "@persistence/i18n";
+import { useT } from "@/lib/useT";
 /** Live session — mirrors packages/mobile ActiveSessionPresenter + SetLogger. */
-const sets = [
-  { n: 1, prev: "8 reps • 60 kg", reps: "8", kg: "60" },
-  { n: 2, prev: "8 reps • 62.5 kg", reps: "8", kg: "62.5" },
+const sets = (t: Translate) => [
+  { n: 1, prev: t("marketing:mock.workout.prev1"), reps: "8", kg: "60" },
+  {
+    n: 2,
+    prev: t("marketing:mock.workout.prev2"),
+    reps: "8",
+    kg: t("marketing:mock.workout.kg2"),
+  },
   { n: 3, prev: null, reps: "", kg: "" },
 ];
 
 export function ActiveWorkoutScreen() {
+  const t = useT();
   return (
     <div className="app-ui">
       <div className="app-status">
@@ -16,7 +24,7 @@ export function ActiveWorkoutScreen() {
       <div className="aw-head">
         <span className="aw-chev">⌄</span>
         <div className="aw-center">
-          <b>Push Day</b>
+          <b>{t("marketing:mock.workout.title")}</b>
           <span className="aw-timer">
             <svg
               viewBox="0 0 24 24"
@@ -32,7 +40,7 @@ export function ActiveWorkoutScreen() {
             24:18
           </span>
         </div>
-        <span className="aw-end">End</span>
+        <span className="aw-end">{t("marketing:mock.workout.end")}</span>
       </div>
 
       <div className="aw-ex">
@@ -51,8 +59,8 @@ export function ActiveWorkoutScreen() {
             </svg>
           </span>
           <div className="aw-ex-info">
-            <b>Barbell Bench Press</b>
-            <span>4 sets × 8–10 reps</span>
+            <b>{t("marketing:mock.workout.exercise")}</b>
+            <span>{t("marketing:mock.workout.range")}</span>
           </div>
           <div className="aw-ex-actions">
             <svg
@@ -93,13 +101,13 @@ export function ActiveWorkoutScreen() {
         </div>
 
         <div className="aw-cols">
-          <span>SET</span>
-          <span>PREV</span>
-          <span>REPS</span>
-          <span>KG</span>
+          <span>{t("marketing:mock.workout.set")}</span>
+          <span>{t("marketing:mock.workout.prev")}</span>
+          <span>{t("marketing:mock.workout.reps")}</span>
+          <span>{t("marketing:mock.workout.kg")}</span>
           <span />
         </div>
-        {sets.map((s) => (
+        {sets(t).map((s) => (
           <div className="aw-set" key={s.n}>
             <span className="s">{s.n}</span>
             <span className={`p${s.prev ? "" : " none"}`}>{s.prev ?? "—"}</span>
@@ -111,7 +119,7 @@ export function ActiveWorkoutScreen() {
 
         <div className="aw-actions">
           <span>
-            <b>＋</b> ADD SET
+            <b>＋</b> {t("marketing:mock.workout.addSet")}
           </span>
           <span className="rest">
             <svg
@@ -125,14 +133,16 @@ export function ActiveWorkoutScreen() {
               <circle cx="12" cy="13" r="8" />
               <path d="M12 9v4l2 2M9 2h6" />
             </svg>
-            90S REST
+            {t("marketing:mock.workout.rest")}
           </span>
         </div>
       </div>
 
       <div className="aw-addex">
         <span className="aw-addex-line" />
-        <span className="aw-addex-link">⊕ Add Exercise</span>
+        <span className="aw-addex-link">
+          {t("marketing:mock.workout.addExercise")}
+        </span>
       </div>
 
       <div className="aw-finish">
@@ -146,7 +156,7 @@ export function ActiveWorkoutScreen() {
         >
           <polyline points="20 6 9 17 4 12" />
         </svg>
-        Finish Workout
+        {t("marketing:mock.workout.finish")}
       </div>
     </div>
   );

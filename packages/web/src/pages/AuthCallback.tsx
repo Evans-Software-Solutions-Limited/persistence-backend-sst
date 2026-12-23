@@ -1,3 +1,4 @@
+import { useT } from "@/lib/useT";
 import { useEffect, useMemo, useState, type CSSProperties } from "react";
 import { Link } from "react-router";
 
@@ -58,6 +59,7 @@ function readHash(): string {
 }
 
 const AuthCallback = () => {
+  const t = useT();
   const [hash] = useState(readHash);
 
   const { deepLink, error } = useMemo(() => {
@@ -74,9 +76,9 @@ const AuthCallback = () => {
 
   useEffect(() => {
     document.title = error
-      ? "Link didn't work · Persistence"
-      : "Email confirmed · Persistence";
-  }, [error]);
+      ? t("marketing:callback.failedTab")
+      : t("marketing:callback.confirmedTab");
+  }, [error, t]);
 
   // Keep this route out of search indexes — it only ever holds a one-off token.
   useEffect(() => {
@@ -126,30 +128,28 @@ const AuthCallback = () => {
         {error ? (
           <>
             <h1 style={{ fontSize: "1.75rem", fontWeight: 700 }}>
-              Link didn&apos;t work
+              {t("marketing:callback.failed")}
             </h1>
             <p style={{ color: "var(--muted-foreground)" }}>{error}</p>
             <p style={{ color: "var(--muted-foreground)" }}>
-              This link may have expired or already been used. Request a new one
-              from the Persistence app on your phone.
+              {t("marketing:callback.failedBody")}
             </p>
           </>
         ) : (
           <>
             <h1 style={{ fontSize: "1.75rem", fontWeight: 700 }}>
-              Email confirmed ✓
+              {t("marketing:callback.confirmed")}
             </h1>
             <p style={{ color: "var(--muted-foreground)" }}>
-              Open the Persistence app to continue. If it didn&apos;t open
-              automatically, tap the button below on your phone.
+              {t("marketing:callback.confirmedBody")}
             </p>
             <a href={deepLink} style={button}>
-              Open the app
+              {t("marketing:callback.open")}
             </a>
           </>
         )}
         <Link to="/" style={{ color: "var(--primary)", fontWeight: 600 }}>
-          ← Back to home
+          {t("marketing:login.home")}
         </Link>
       </div>
     </main>

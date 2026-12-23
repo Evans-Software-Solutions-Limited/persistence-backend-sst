@@ -2,7 +2,9 @@ import { useEffect, useState } from "react";
 import { useForm } from "react-hook-form";
 import { useNavigate, useParams } from "react-router";
 import { useQueryClient } from "@tanstack/react-query";
+import { t as translate } from "@persistence/i18n";
 import { applyServerErrors, fieldMessages } from "@/lib/form";
+import { useT } from "@/lib/useT";
 import { isCoachApiError } from "../api/coachApi";
 import { useOnline } from "../hooks/coachQueries";
 import { LoadError, Loading } from "../ui/parts";
@@ -13,12 +15,12 @@ import {
   type BuilderEntry,
 } from "./ProgrammeBuilder";
 import {
-  PROGRAMME_SERVER_CODES,
-  PROGRAMME_SERVER_FIELDS,
   emptyProgramme,
   entryKey,
   moveEntry,
   programmeResolver,
+  programmeServerCodes,
+  programmeServerFields,
   programmeValues,
   sameProgramme,
   toProgramInput,
@@ -36,10 +38,10 @@ import type { CoachWorkout } from "./types";
 import { setCount } from "./workoutBuilder";
 import { WorkoutBuilderContainer } from "./WorkoutBuilderContainer";
 
-export const SAVE_FAILED =
-  "Couldn’t save. Your changes are still here — try again.";
-const OFFLINE_SAVE =
-  "You’re offline. Your changes stay here; save when you’re back online.";
+const saveFailedMessage = () =>
+  translate("webCoachTools:programmeBuilder.saveFailed");
+const offlineSaveMessage = () =>
+  translate("webCoachTools:programmeBuilder.offlineStays");
 
 const ERROR_KEYS = [
   "name",
@@ -57,6 +59,7 @@ const ERROR_KEYS = [
  * programme's unsaved edits stay; the new workout joins the end.
  */
 export function ProgrammeBuilderContainer() {
+  const t = useT();
   const { programId } = useParams();
   const isNew = !programId;
   const api = useLibraryApi();
@@ -99,8 +102,8 @@ export function ProgrammeBuilderContainer() {
         <LoadError
           message={
             isCoachApiError(detail.error) && detail.error.status === 404
-              ? "This programme isn’t in your library."
-              : "Couldn’t load this programme. Check your connection and try again."
+              ? t("webCoachTools:programmes.notInLibrary")
+              : t("webCoachTools:programmes.loadFailed")
           }
           onRetry={() => void detail.refetch()}
         />
@@ -118,7 +121,7 @@ export function ProgrammeBuilderContainer() {
     const fromDetail = namesFromDetail.get(e.workoutId);
     return {
       key: e.key,
-      name: w?.name ?? fromDetail?.name ?? "Workout",
+      name: w?.name ?? fromDetail?.name ?? t("webCoachTools:say.workout"),
       line: workoutLine(
         w ? w.exercises.length : null,
         w?.estimatedDurationMinutes ??
@@ -135,7 +138,7 @@ export function ProgrammeBuilderContainer() {
         .map((w) => ({
           id: w.id,
           name: w.name,
-          line: `${w.exercises.length} ${w.exercises.length === 1 ? "exercise" : "exercises"} · ${setCount(w)} sets`,
+          line: `${t("webCoachTools:programmes.exerciseCount", { count: w.exercises.length })} · ${t("webCoachTools:programmeBuilder.setCount", { count: setCount(w) })}`,
         }))
     : null;
 
@@ -176,7 +179,7 @@ export function ProgrammeBuilderContainer() {
       void navigate(`/coach/library/programmes/${saved.id}`);
     } catch (e) {
       const code = isCoachApiError(e) ? e.code : null;
-      const mapped = code ? PROGRAMME_SERVER_CODES[code] : undefined;
+      const mapped = code ? programmeServerCodes()[code] : undefined;
       if (mapped) {
         form.setError(mapped.field, {
           type: "server",
@@ -184,11 +187,11 @@ export function ProgrammeBuilderContainer() {
         });
         return;
       }
-      if (applyServerErrors(e, form.setError, PROGRAMME_SERVER_FIELDS)) return;
-      if (isCoachApiError(e) && e.offline) setNotice(OFFLINE_SAVE);
+      if (applyServerErrors(e, form.setError, programmeServerFields())) return;
+      if (isCoachApiError(e) && e.offline) setNotice(offlineSaveMessage());
       else if (isCoachApiError(e) && e.status === 404) {
-        setError("This programme isn’t in your library any more.");
-      } else setError(SAVE_FAILED);
+        setError(t("webCoachTools:programmeBuilder.gone"));
+      } else setError(saveFailedMessage());
     } finally {
       setBusy(false);
     }
@@ -198,7 +201,7 @@ export function ProgrammeBuilderContainer() {
     return (
       <WorkoutBuilderContainer
         embedded={{
-          backLabel: values.name.trim() || "Programme",
+          backLabel: values.name.trim() || t("webCoachTools:say.programme"),
           onCancel: () => setCreating(false),
           onSaved: (w) => {
             setMade((m) => [...m, w]);
@@ -218,7 +221,11 @@ export function ProgrammeBuilderContainer() {
     <ProgrammeBuilder
       isNew={isNew}
       backTo={backTo}
-      backLabel={isNew ? "Programmes" : (detail.data?.name ?? "Programme")}
+      backLabel={
+        isNew
+          ? t("webCoachTools:say.programmes")
+          : (detail.data?.name ?? t("webCoachTools:say.programme"))
+      }
       values={values}
       entries={entries}
       errors={fieldMessages(form.formState.errors, ERROR_KEYS)}

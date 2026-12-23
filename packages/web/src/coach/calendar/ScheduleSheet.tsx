@@ -1,7 +1,8 @@
 import type { UseFormReturn } from "react-hook-form";
+import { useT } from "@/lib/useT";
 import { firstName } from "../lib/people";
 import { Dialog, Notice } from "../ui/parts";
-import { KIND_LABEL, lengthLabel, reminderLabel, weekdayName } from "./lib";
+import { kindLabel, lengthLabel, reminderLabel, weekdayName } from "./lib";
 import {
   LENGTH_OPTIONS,
   REMINDER_OPTIONS,
@@ -63,6 +64,7 @@ export function ScheduleSheet({
   onSubmit,
   onClose,
 }: ScheduleSheetProps) {
+  const t = useT();
   const { register, watch, setValue, formState } = form;
   const errors = formState.errors;
   const kind = watch("kind");
@@ -72,15 +74,17 @@ export function ScheduleSheet({
   const own = kind === "own_training";
   const title =
     mode === "edit"
-      ? "Edit session"
+      ? t("webCoach:schedule.editSession")
       : fixedClient
-        ? `Schedule with ${firstName(fixedClient.name)}`
-        : "Schedule";
+        ? t("webCoach:schedule.withName", {
+            name: firstName(fixedClient.name),
+          })
+        : t("webCoach:schedule.title");
   const gets = fixedClient
-    ? `${firstName(fixedClient.name)} gets`
+    ? t("webCoach:schedule.nameGets", { name: firstName(fixedClient.name) })
     : bookedNames.length === 1
-      ? `${firstName(bookedNames[0]!)} gets`
-      : "Clients get";
+      ? t("webCoach:schedule.nameGets", { name: firstName(bookedNames[0]!) })
+      : t("webCoach:schedule.clientsGet");
 
   return (
     <Dialog title={title} onClose={onClose}>
@@ -92,7 +96,11 @@ export function ScheduleSheet({
           onSubmit();
         }}
       >
-        <div className="tabs" role="tablist" aria-label="Kind of session">
+        <div
+          className="tabs"
+          role="tablist"
+          aria-label={t("webCoach:schedule.kind")}
+        >
           {kinds.map((k) => (
             <button
               key={k}
@@ -112,16 +120,16 @@ export function ScheduleSheet({
                 }
               }}
             >
-              {KIND_LABEL[k]}
+              {kindLabel(k)}
             </button>
           ))}
         </div>
 
         {!own && !fixedClient && mode === "create" && (
           <fieldset className="cal-clients">
-            <legend className="fl">Who</legend>
+            <legend className="fl">{t("webCoach:schedule.who")}</legend>
             {clients.length === 0 ? (
-              <span className="hint">No active clients yet.</span>
+              <span className="hint">{t("webCoach:schedule.noClients")}</span>
             ) : (
               clients.map((c) => (
                 <label key={c.id} className="cal-check">
@@ -150,11 +158,18 @@ export function ScheduleSheet({
           </fieldset>
         )}
         {mode === "edit" && bookedNames.length > 0 && (
-          <Row label="With" value={bookedNames.join(", ")} />
+          <Row
+            label={t("webCoach:schedule.bookedWith")}
+            value={bookedNames.join(", ")}
+          />
         )}
 
         <div className="cal-pair">
-          <Field label="Date" error={errors.date?.message} wide>
+          <Field
+            label={t("webCoach:schedule.date")}
+            error={errors.date?.message}
+            wide
+          >
             <input
               className="fld"
               type="date"
@@ -162,7 +177,10 @@ export function ScheduleSheet({
               {...register("date")}
             />
           </Field>
-          <Field label="Time" error={errors.time?.message}>
+          <Field
+            label={t("webCoach:schedule.time")}
+            error={errors.time?.message}
+          >
             <input
               className="fld"
               type="time"
@@ -173,7 +191,10 @@ export function ScheduleSheet({
           </Field>
         </div>
         <div className="cal-pair">
-          <Field label="Length" error={errors.durationMin?.message}>
+          <Field
+            label={t("webCoach:schedule.length")}
+            error={errors.durationMin?.message}
+          >
             <select
               className="fld"
               aria-invalid={!!errors.durationMin}
@@ -187,22 +208,30 @@ export function ScheduleSheet({
             </select>
           </Field>
           {kind === "in_person" && (
-            <Field label="Where" error={errors.location?.message} wide>
+            <Field
+              label={t("webCoach:schedule.where")}
+              error={errors.location?.message}
+              wide
+            >
               <input
                 className="fld"
-                placeholder="Studio A"
+                placeholder={t("webCoach:schedule.studio")}
                 aria-invalid={!!errors.location}
                 {...register("location")}
               />
             </Field>
           )}
           {kind === "video" && (
-            <Field label="Video link" error={errors.videoUrl?.message} wide>
+            <Field
+              label={t("webCoach:schedule.videoLink")}
+              error={errors.videoUrl?.message}
+              wide
+            >
               <input
                 className="fld"
                 type="url"
                 inputMode="url"
-                placeholder="https://"
+                placeholder={t("webCoach:schedule.linkPlaceholder")}
                 aria-invalid={!!errors.videoUrl}
                 {...register("videoUrl")}
               />
@@ -211,14 +240,14 @@ export function ScheduleSheet({
         </div>
 
         <label className="cal-row">
-          <span>Workout</span>
+          <span>{t("webCoach:say.workout")}</span>
           <select
             className="fld"
-            aria-label="Workout"
+            aria-label={t("webCoach:say.workout")}
             aria-invalid={!!errors.workoutId}
             {...register("workoutId")}
           >
-            <option value="">None</option>
+            <option value="">{t("webCoach:schedule.none")}</option>
             {workoutChoices(workouts, linkedWorkout).map((w) => (
               <option key={w.id} value={w.id}>
                 {w.name}
@@ -234,17 +263,22 @@ export function ScheduleSheet({
 
         {mode === "create" ? (
           <label className="cal-row">
-            <span>Repeats</span>
+            <span>{t("webCoach:schedule.repeats")}</span>
             <select
               className="fld"
-              aria-label="Repeats"
+              aria-label={t("webCoach:schedule.repeats")}
               {...register("repeatWeeks", { valueAsNumber: true })}
             >
               {REPEAT_OPTIONS.map((n) => (
                 <option key={n} value={n}>
                   {n === 1
-                    ? "Doesn't repeat"
-                    : `Weekly${start ? ` on ${weekdayName(start)}` : ""} · ${n} weeks`}
+                    ? t("webCoach:schedule.noRepeat")
+                    : start
+                      ? t("webCoach:schedule.weeklyOn", {
+                          day: weekdayName(start),
+                          count: n,
+                        })
+                      : t("webCoach:schedule.weekly", { count: n })}
                 </option>
               ))}
             </select>
@@ -252,21 +286,25 @@ export function ScheduleSheet({
         ) : (
           scope && (
             <div className="cal-row">
-              <span>Change</span>
-              <div className="seg" role="group" aria-label="Change">
+              <span>{t("webCoach:schedule.change")}</span>
+              <div
+                className="seg"
+                role="group"
+                aria-label={t("webCoach:schedule.change")}
+              >
                 <button
                   type="button"
                   aria-pressed={scope === "this"}
                   onClick={() => onScope("this")}
                 >
-                  This session
+                  {t("webCoach:schedule.thisSession")}
                 </button>
                 <button
                   type="button"
                   aria-pressed={scope === "series"}
                   onClick={() => onScope("series")}
                 >
-                  This and later
+                  {t("webCoach:schedule.andLater")}
                 </button>
               </div>
             </div>
@@ -284,15 +322,21 @@ export function ScheduleSheet({
               {reminderChoices(values.reminderMinutes).map((m) => (
                 <option key={m} value={m}>
                   {m === 0
-                    ? "Invite only"
-                    : `Invite + reminder ${reminderLabel(m)} before`}
+                    ? t("webCoach:schedule.inviteOnly")
+                    : t("webCoach:schedule.inviteReminder", {
+                        time: reminderLabel(m),
+                      })}
                 </option>
               ))}
             </select>
           </label>
         )}
 
-        <Field label="Notes" error={errors.notes?.message} wide>
+        <Field
+          label={t("webCoach:say.notes")}
+          error={errors.notes?.message}
+          wide
+        >
           <textarea
             className="fld"
             rows={2}
@@ -303,7 +347,11 @@ export function ScheduleSheet({
 
         {error && <Notice tone="error">{error}</Notice>}
         <button className="btn v" type="submit" disabled={busy}>
-          {busy ? "Saving…" : mode === "edit" ? "Save" : "Schedule"}
+          {busy
+            ? t("webCoach:say.saving")
+            : mode === "edit"
+              ? t("webCoach:say.save")
+              : t("webCoach:schedule.title")}
         </button>
       </form>
     </Dialog>

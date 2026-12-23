@@ -22,6 +22,8 @@ import {
   type CoachEvent,
 } from "@persistence/db";
 import { getDb } from "@persistence/db/client";
+import { DEFAULT_LANGUAGE, type Language } from "@persistence/i18n";
+import { translatedNames } from "../../repositories/exerciseRepository";
 import { hhmm } from "../forms/scheduleRepository";
 import { loadCoachPrefs } from "./coachEvents";
 import { emailAvailable, publicPayload } from "./coachEmail";
@@ -171,6 +173,45 @@ function dto(row: Row, sharing: Map<string, SharingAreas>): CoachEventDTO {
   };
 }
 
+/** A new-record event's saved records; anything else has none. */
+const savedRecords = (e: { kind: string; payload: Record<string, unknown> }) =>
+  e.kind === "record_hit" && Array.isArray(e.payload.records)
+    ? (e.payload.records as { exerciseId?: string; exerciseName?: string }[])
+    : [];
+
+/**
+ * PER-246: the event keeps the English names it was saved with. They are
+ * looked up by exercise here, once for the page, so the coach reads them in
+ * their own language. A client's custom exercise keeps its saved name.
+ */
+async function withExerciseNames(
+  events: CoachEventDTO[],
+  language: Language,
+): Promise<CoachEventDTO[]> {
+  const names = await translatedNames(
+    getDb(),
+    events.flatMap((e) =>
+      savedRecords(e).flatMap((r) => (r.exerciseId ? [r.exerciseId] : [])),
+    ),
+    language,
+  );
+  if (names.size === 0) return events;
+  return events.map((e) => {
+    const records = savedRecords(e);
+    if (records.length === 0) return e;
+    return {
+      ...e,
+      payload: {
+        ...e.payload,
+        records: records.map((r) => ({
+          ...r,
+          exerciseName: names.get(r.exerciseId ?? "") ?? r.exerciseName,
+        })),
+      },
+    };
+  });
+}
+
 // ─── Feed ────────────────────────────────────────────────────────────────────
 
 export const FEED_DEFAULT_LIMIT = 50;
@@ -198,6 +239,8 @@ export interface FeedQuery {
   since?: Date;
   cursor?: { occurredAt: Date; id: string };
   limit: number;
+  /** Of the exercise names in new-record events. English when absent. */
+  language?: Language;
 }
 
 export interface FeedPage {
@@ -246,7 +289,10 @@ export async function listFeed(
     .leftJoin(clientProfile, eq(clientProfile.id, coachEvents.clientId))
     .where(and(visible(trainerId), isNull(coachEvents.readAt)));
   const out: FeedPage = {
-    data: page.map((r) => dto(r, sharing)),
+    data: await withExerciseNames(
+      page.map((r) => dto(r, sharing)),
+      q.language ?? DEFAULT_LANGUAGE,
+    ),
     nextCursor: rows.length > q.limit && last ? encodeCursor(last.event) : null,
     unreadCount: Number(unread[0]?.n ?? 0),
   };

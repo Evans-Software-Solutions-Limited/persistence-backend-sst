@@ -1,3 +1,6 @@
+import { currentLanguage, t } from "@persistence/i18n";
+import { displayLocale, fixedNumber } from "@/lib/locale";
+import { weekdayName } from "../../lib/schedule";
 import type {
   BodyTrendPoint,
   ClientDetailSlice,
@@ -26,7 +29,6 @@ const MONTHS = [
   "Nov",
   "Dec",
 ];
-const WEEKDAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 
 /** A `YYYY-MM-DD` day as a UTC date, so no time zone shifts it. */
 function utcDay(date: string): Date {
@@ -36,7 +38,8 @@ function utcDay(date: string): Date {
 
 /** "Mon" for a `YYYY-MM-DD` day. */
 export function weekday(date: string): string {
-  return WEEKDAYS[utcDay(date).getUTCDay()]!;
+  // `weekdayName` counts from 1 (Monday).
+  return weekdayName(((utcDay(date).getUTCDay() + 6) % 7) + 1, "abbr");
 }
 
 /** "M" for a `YYYY-MM-DD` day (the strip's letter). */
@@ -51,23 +54,38 @@ export function weekdayLetter(date: string): string {
  */
 export function dayMonth(dateOrIso: string): string {
   if (dateOrIso.length > 10) {
-    const t = new Date(dateOrIso);
-    if (!Number.isNaN(t.getTime()))
-      return `${t.getDate()} ${MONTHS[t.getMonth()]}`;
+    const at = new Date(dateOrIso);
+    if (!Number.isNaN(at.getTime()))
+      return writtenDay(
+        new Date(Date.UTC(at.getFullYear(), at.getMonth(), at.getDate())),
+      );
   }
-  const d = utcDay(dateOrIso.slice(0, 10));
-  return `${d.getUTCDate()} ${MONTHS[d.getUTCMonth()]}`;
+  return writtenDay(utcDay(dateOrIso.slice(0, 10)));
+}
+
+/** A UTC day as "24 Oct", or as the language writes it ("24. Okt."). */
+function writtenDay(d: Date): string {
+  if (currentLanguage() === "en")
+    return `${d.getUTCDate()} ${MONTHS[d.getUTCMonth()]}`;
+  return new Intl.DateTimeFormat(displayLocale(), {
+    day: "numeric",
+    month: "short",
+    timeZone: "UTC",
+  }).format(d);
 }
 
 /** "Fri 24" for a `YYYY-MM-DD` day (session rows). */
 export function dayLabel(date: string): string {
-  return `${weekday(date)} ${utcDay(date).getUTCDate()}`;
+  return t("webCoach:trainingSection.dayLabel", {
+    weekday: weekday(date),
+    day: utcDay(date).getUTCDate(),
+  });
 }
 
 /** Volume: "18.6 t" from 1 t up, "850 kg" below. */
 export function volume(kg: number): string {
-  if (kg >= 1000) return `${(kg / 1000).toFixed(1)} t`;
-  return `${Math.round(kg).toLocaleString("en-GB")} kg`;
+  if (kg >= 1000) return `${fixedNumber(kg / 1000, 1)} t`;
+  return `${Math.round(kg).toLocaleString(displayLocale("en-GB"))} kg`;
 }
 
 /** Total time: "4:05 h". */
@@ -83,7 +101,7 @@ export function minutes(seconds: number): string {
 
 /** Up to one decimal, no trailing ".0": 142.5, 160. */
 export function num(n: number): string {
-  return (Math.round(n * 10) / 10).toLocaleString("en-GB", {
+  return (Math.round(n * 10) / 10).toLocaleString(displayLocale("en-GB"), {
     maximumFractionDigits: 1,
   });
 }
@@ -92,7 +110,8 @@ const REPS: Record<string, number> = { "3rm": 3, "5rm": 5, "10rm": 10 };
 
 /** A record's result: "142.5 kg", "160 kg × 8", "4,200 kg volume". */
 export function recordValue(type: string, value: number): string {
-  if (type === "max_volume") return `${num(value)} kg volume`;
+  if (type === "max_volume")
+    return t("webCoach:trainingSection.volumeRecord", { value: num(value) });
   const reps = REPS[type];
   return reps ? `${num(value)} kg × ${reps}` : `${num(value)} kg`;
 }
@@ -110,16 +129,18 @@ export function sessionsLine(week: TrainingWeek): {
 
 /** A coach change as one line: "Lunges → Split squats". */
 export function changeText(c: CoachChanges["changes"][number]): string {
-  const name = c.name ?? "A workout";
+  const name = c.name ?? t("webCoach:trainingSection.aWorkout");
   switch (c.kind) {
     case "programme_added":
-      return `${c.name ?? "A"} programme added`;
+      return c.name == null
+        ? t("webCoach:trainingSection.aProgrammeAdded")
+        : t("webCoach:trainingSection.programmeAdded", { name: c.name });
     case "workout_added":
-      return `${name} added`;
+      return t("webCoach:trainingSection.added", { name });
     case "workout_removed":
-      return `${name} removed`;
+      return t("webCoach:trainingSection.removed", { name });
     case "workout_swapped":
-      return `${c.fromName ?? "A workout"} → ${c.name ?? "another workout"}`;
+      return `${c.fromName ?? t("webCoach:trainingSection.aWorkout")} → ${c.name ?? t("webCoach:trainingSection.anotherWorkout")}`;
   }
 }
 
@@ -142,8 +163,8 @@ function plainDayNumber(date: string): number | null {
 /** A change's day: a plain day as written, a timestamp on the local day. */
 function changeDayNumber(at: string): number | null {
   if (at.length <= 10) return plainDayNumber(at);
-  const t = new Date(at);
-  return Number.isNaN(t.getTime()) ? null : localDayNumber(t);
+  const d = new Date(at);
+  return Number.isNaN(d.getTime()) ? null : localDayNumber(d);
 }
 
 /** A live programme as {@link changeWhen} needs it. */
@@ -190,7 +211,9 @@ export function changeWhen(
     else if (n === live.start && p.sequence) live.sequence = true;
   }
   if (live === null || live.sequence) return dayMonth(at);
-  return `Wk ${Math.floor((day - live.start) / 7) + 1}`;
+  return t("webCoach:trainingSection.changeWeek", {
+    week: Math.floor((day - live.start) / 7) + 1,
+  });
 }
 
 const UNIT: Record<string, string> = {
@@ -203,7 +226,7 @@ const UNIT: Record<string, string> = {
 /** A habit's target as the canvas words it: "Steps 8,000", "Water 3 L". */
 export function habitTarget(h: HabitsWeek["habits"][number]): string | null {
   if (h.targetValue == null || h.targetValue <= 1) return null;
-  return `${h.targetValue.toLocaleString("en-GB")}${UNIT[h.unit.toLowerCase()] ?? ""}`;
+  return `${h.targetValue.toLocaleString(displayLocale("en-GB"))}${UNIT[h.unit.toLowerCase()] ?? ""}`;
 }
 
 /** The Body section's numbers from the goal and the 30-day trend. */
@@ -261,7 +284,12 @@ export function signed(n: number): string {
 
 /** "Jan" from a `YYYY-MM-DD` target date. */
 export function monthOf(date: string): string {
-  return MONTHS[utcDay(date).getUTCMonth()]!;
+  const d = utcDay(date);
+  if (currentLanguage() === "en") return MONTHS[d.getUTCMonth()]!;
+  return new Intl.DateTimeFormat(displayLocale(), {
+    month: "short",
+    timeZone: "UTC",
+  }).format(d);
 }
 
 /** "18.6 t" split for the big figure: value "18.6", unit "t". */

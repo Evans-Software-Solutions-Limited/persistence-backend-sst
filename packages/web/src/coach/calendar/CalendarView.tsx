@@ -1,4 +1,5 @@
 import { Link } from "react-router";
+import { useT } from "@/lib/useT";
 import { IconBack, IconChevron, IconPlus } from "../ui/icons";
 import { LoadError, Loading, OfflineBanner, Toast } from "../ui/parts";
 import {
@@ -62,11 +63,12 @@ export function CalendarView({
   onOpenSession: (s: CoachSession) => void;
   onOpenForms: (g: FormsDueGroup) => void;
 }) {
+  const t = useT();
   const days = Array.from({ length: 7 }, (_, i) => addDays(weekStart, i));
   const thisWeek = days.some((d) => sameDay(d, now));
 
   return (
-    <section className="cal" aria-label="Calendar">
+    <section className="cal" aria-label={t("webCoach:calendar.title")}>
       <header className="cal-head">
         <div>
           {/* C4a draws only the week eyebrow; the week arrows and This week
@@ -77,7 +79,7 @@ export function CalendarView({
             <button
               type="button"
               className="cal-step"
-              aria-label="Previous week"
+              aria-label={t("webCoach:calendar.previousWeek")}
               onClick={onPrev}
             >
               <IconBack size={14} />
@@ -85,42 +87,49 @@ export function CalendarView({
             <button
               type="button"
               className="cal-step"
-              aria-label="Next week"
+              aria-label={t("webCoach:calendar.nextWeek")}
               onClick={onNext}
             >
               <IconChevron size={14} />
             </button>
             {!thisWeek && (
               <button type="button" className="cal-today" onClick={onThisWeek}>
-                This week
+                {t("webCoach:calendar.thisWeek")}
               </button>
             )}
           </div>
-          <div className="cal-tabs" role="tablist" aria-label="Today">
+          <div
+            className="cal-tabs"
+            role="tablist"
+            aria-label={t("webCoach:say.today")}
+          >
             <Link role="tab" aria-selected="false" to="/coach/today">
-              Queue
+              {t("webCoach:calendar.queue")}
             </Link>
             <span role="tab" aria-selected="true">
-              Calendar
+              {t("webCoach:calendar.title")}
             </span>
           </div>
         </div>
-        <ul className="cal-legend" aria-label="Key">
+        <ul className="cal-legend" aria-label={t("webCoach:calendar.key")}>
           {LEGEND.map((l) => (
             <li key={l.key}>
               <span style={{ background: KIND_TONE[l.key] }} />
-              {l.label}
+              {t(l.labelKey)}
             </li>
           ))}
         </ul>
         <button type="button" className="btn v sm" onClick={onSchedule}>
           <IconPlus size={16} />
-          Schedule
+          {t("webCoach:calendar.schedule")}
         </button>
       </header>
 
       {offlineAsOf !== null && (
-        <OfflineBanner subject="your calendar" asOf={offlineAsOf || null} />
+        <OfflineBanner
+          subject={t("webCoach:calendar.subject")}
+          asOf={offlineAsOf || null}
+        />
       )}
 
       {loading ? (
@@ -154,6 +163,7 @@ function WeekGrid({
   onOpenSession: (s: CoachSession) => void;
   onOpenForms: (g: FormsDueGroup) => void;
 }) {
+  const t = useT();
   const sessions = data?.sessions ?? [];
   const groups = groupFormsDue(data?.formsDue ?? []);
   const timed = [
@@ -185,7 +195,7 @@ function WeekGrid({
         {days.map((d) => (
           <span key={d.toISOString()} className={sameDay(d, now) ? "on" : ""}>
             {dayHead(d)}
-            {sameDay(d, now) ? " · today" : ""}
+            {sameDay(d, now) ? t("webCoach:calendar.todaySuffix") : ""}
           </span>
         ))}
       </div>
@@ -235,7 +245,11 @@ function WeekGrid({
                         onClick={() => onOpenForms(g)}
                         style={{ borderLeftColor: KIND_TONE.forms }}
                       >
-                        <b>{g.formTitle} due</b>
+                        <b>
+                          {t("webCoach:calendar.formDue", {
+                            name: g.formTitle,
+                          })}
+                        </b>
                         <span>{clientsLabel(g.items.length)}</span>
                       </button>
                     </li>
@@ -275,12 +289,7 @@ function WeekGrid({
             />
           )}
       </div>
-      {empty && (
-        <p className="sub cal-empty">
-          Nothing booked this week. Sessions you schedule land here and in
-          Today.
-        </p>
-      )}
+      {empty && <p className="sub cal-empty">{t("webCoach:calendar.empty")}</p>}
     </div>
   );
 }

@@ -1,3 +1,5 @@
+import { displayLocale } from "@/lib/locale";
+import { useT } from "@/lib/useT";
 import { membershipTierLabel, isCoachMembership } from "@/lib/membershipTier";
 import { useOpenApp } from "@/lib/useOpenApp";
 import { useEffect, useState, type FormEvent, type ReactNode } from "react";
@@ -46,6 +48,7 @@ function AccountForm({
   apple: () => Promise<void>;
   setEmail: (email: string) => void;
 }) {
+  const t = useT();
   const [mode, setMode] = useState<"signin" | "signup">("signin");
   const [password, setPassword] = useState("");
   const [consent, setConsent] = useState(false);
@@ -63,25 +66,24 @@ function AccountForm({
         onClick={() => void apple()}
       >
         <IconBrandApple size={20} aria-hidden="true" />
-        Continue with Apple
+        {t("marketing:redeem.apple")}
       </Button>
       <p className="redeem-small">
-        Use Apple to sign in or create your account, including Hide My Email. By
-        continuing, you agree to the{" "}
+        {t("marketing:redeem.appleBefore")}{" "}
         <a href="/terms" target="_blank" rel="noreferrer">
-          Terms
+          {t("marketing:redeem.terms")}
         </a>{" "}
-        and acknowledge the{" "}
+        {t("marketing:redeem.acknowledge")}{" "}
         <a href="/privacy" target="_blank" rel="noreferrer">
-          Privacy Policy
+          {t("marketing:redeem.privacy")}
         </a>
-        .
+        {t("marketing:redeem.privacyAfter")}
       </p>
-      <p className="redeem-small">Or continue with email</p>
+      <p className="redeem-small">{t("marketing:redeem.orEmail")}</p>
       <div
         className="redeem-segments"
         role="group"
-        aria-label="Account options"
+        aria-label={t("marketing:redeem.options")}
       >
         <button
           type="button"
@@ -92,7 +94,7 @@ function AccountForm({
             setPassword("");
           }}
         >
-          Sign in
+          {t("marketing:redeem.signIn")}
         </button>
         <button
           type="button"
@@ -103,11 +105,11 @@ function AccountForm({
             setPassword("");
           }}
         >
-          Create account
+          {t("marketing:redeem.create")}
         </button>
       </div>
       <form onSubmit={submit}>
-        <Field id="account-email" label="Membership account email">
+        <Field id="account-email" label={t("marketing:redeem.accountEmail")}>
           <Input
             id="account-email"
             type="email"
@@ -121,7 +123,11 @@ function AccountForm({
         </Field>
         <Field
           id="redeem-password"
-          label={mode === "signup" ? "Create a password" : "Password"}
+          label={
+            mode === "signup"
+              ? t("marketing:redeem.createPassword")
+              : t("marketing:redeem.password")
+          }
         >
           <Input
             id="redeem-password"
@@ -137,10 +143,7 @@ function AccountForm({
           />
         </Field>
         {mode === "signup" && (
-          <p className="redeem-small">
-            Use at least 8 characters. Choose a long, unique password or
-            passphrase; common or previously exposed passwords are rejected.
-          </p>
+          <p className="redeem-small">{t("marketing:redeem.passwordHint")}</p>
         )}
         {mode === "signup" && (
           <label className="redeem-check">
@@ -152,24 +155,24 @@ function AccountForm({
               onChange={(e) => setConsent(e.target.checked)}
             />
             <span>
-              I agree to the{" "}
+              {t("marketing:redeem.agree")}{" "}
               <a href="/terms" target="_blank" rel="noreferrer">
-                Terms
+                {t("marketing:redeem.terms")}
               </a>{" "}
-              and acknowledge the{" "}
+              {t("marketing:redeem.agreeAcknowledge")}{" "}
               <a href="/privacy" target="_blank" rel="noreferrer">
-                Privacy Policy
+                {t("marketing:redeem.privacy")}
               </a>
-              .
+              {t("marketing:redeem.privacyAfter")}
             </span>
           </label>
         )}
         <Button type="submit" disabled={busy}>
           {busy
-            ? "Please wait…"
+            ? t("marketing:redeem.wait")
             : mode === "signup"
-              ? "Create my account"
-              : "Sign in"}
+              ? t("marketing:redeem.createMine")
+              : t("marketing:redeem.signIn")}
           <IconArrowRight size={18} />
         </Button>
       </form>
@@ -180,26 +183,22 @@ function AccountForm({
           disabled={busy}
           onClick={() => void emailLink()}
         >
-          Email me a sign-in link
+          {t("marketing:redeem.emailLink")}
         </Button>
       )}
-      <p className="redeem-small">
-        Use the same account you use in the app. A voucher never changes an
-        existing account's password. If you normally use Apple, choose Continue
-        with Apple above. Google users can request a sign-in link using their
-        account email.
-      </p>
+      <p className="redeem-small">{t("marketing:redeem.sameAccount")}</p>
     </>
   );
 }
 
 export default function RedeemPage() {
+  const t = useT();
   const flow = useRedemption();
   const destination = useOpenApp();
   const [otp, setOtp] = useState("");
   useEffect(() => {
     const previous = document.title;
-    document.title = "Redeem your membership · Persistence";
+    document.title = t("marketing:redeem.tab");
     const meta = document.createElement("meta");
     meta.name = "robots";
     meta.content = "noindex, nofollow";
@@ -213,7 +212,7 @@ export default function RedeemPage() {
       meta.remove();
       referrer.remove();
     };
-  }, []);
+  }, [t]);
   const submit = (action: () => Promise<void>) => (e: FormEvent) => {
     e.preventDefault();
     void action();
@@ -229,43 +228,43 @@ export default function RedeemPage() {
             height={48}
           />
           <span>
-            Persistence<small>Business memberships</small>
+            {t("marketing:app.name")}
+            <small>{t("marketing:redeem.business")}</small>
           </span>
         </a>
       </header>
       <div className="redeem-grid">
         <section className="redeem-intro">
-          <span className="redeem-eyebrow">YOUR NEXT CHAPTER</span>
+          <span className="redeem-eyebrow">
+            {t("marketing:redeem.eyebrow")}
+          </span>
           <h1>
-            A stronger you.
+            {t("marketing:redeem.line1")}
             <br />
-            <em>Supported by your team.</em>
+            <em>{t("marketing:redeem.line2")}</em>
           </h1>
-          <p>
-            Activate your membership with the code from your employer. Train,
-            fuel and track your progress in Persistence.
-          </p>
+          <p>{t("marketing:redeem.intro")}</p>
           <div className="redeem-trust">
             <IconShieldCheck size={22} />
-            <span>One code. Your account. Securely verified.</span>
+            <span>{t("marketing:redeem.trust")}</span>
           </div>
         </section>
         <section
           className="redeem-card"
-          aria-label="Membership redemption"
+          aria-label={t("marketing:redeem.region")}
           aria-busy={flow.busy}
         >
           <IconTicket size={26} className="redeem-accent" aria-hidden="true" />
           <h2>
             {flow.stage === "complete"
-              ? "You're ready to train"
+              ? t("marketing:redeem.title.complete")
               : flow.stage === "account"
-                ? "Your membership account"
+                ? t("marketing:redeem.title.account")
                 : flow.stage === "verify"
-                  ? "Verify your eligibility email"
+                  ? t("marketing:redeem.title.verify")
                   : flow.stage === "confirm"
-                    ? "Make it yours"
-                    : "Redeem your membership"}
+                    ? t("marketing:redeem.title.confirm")
+                    : t("marketing:redeem.title.details")}
           </h2>
           {flow.error && (
             <p role="alert" className="redeem-error">
@@ -283,16 +282,13 @@ export default function RedeemPage() {
               disabled={flow.busy}
               onClick={() => void flow.retrySignIn()}
             >
-              Retry sign-in
+              {t("marketing:redeem.retry")}
             </Button>
           )}
           {flow.stage === "details" && (
             <form onSubmit={submit(flow.details)}>
-              <p>
-                Enter your membership code. You can then continue with Apple or
-                your membership account email.
-              </p>
-              <Field id="voucher-code" label="Membership code">
+              <p>{t("marketing:redeem.enterCode")}</p>
+              <Field id="voucher-code" label={t("marketing:redeem.code")}>
                 <Input
                   id="voucher-code"
                   required
@@ -309,7 +305,10 @@ export default function RedeemPage() {
               </Field>
               {flow.requiresEligibilityEmail && (
                 <>
-                  <Field id="eligibility-email" label="Eligibility email">
+                  <Field
+                    id="eligibility-email"
+                    label={t("marketing:redeem.eligibilityEmail")}
+                  >
                     <Input
                       id="eligibility-email"
                       type="email"
@@ -327,21 +326,20 @@ export default function RedeemPage() {
                     />
                   </Field>
                   <p className="redeem-small">
-                    This code is restricted to an eligible email. Enter the
-                    address your provider assigned or an address at their
-                    permitted domain. If it differs from your membership email,
-                    we'll send a verification code.
+                    {t("marketing:redeem.restricted")}
                   </p>
                 </>
               )}
               {flow.account && (
                 <p className="redeem-small">
-                  Signed in as{" "}
+                  {t("marketing:redeem.signedInAs")}{" "}
                   <strong className="redeem-email">{flow.account.email}</strong>
                 </p>
               )}
               <Button type="submit" disabled={flow.busy}>
-                {flow.busy ? "Please wait…" : "Continue"}
+                {flow.busy
+                  ? t("marketing:redeem.wait")
+                  : t("marketing:redeem.continue")}
                 <IconArrowRight size={18} />
               </Button>
             </form>
@@ -361,17 +359,17 @@ export default function RedeemPage() {
           {flow.stage === "verify" && flow.challenge && (
             <form onSubmit={submit(() => flow.verify(otp))}>
               <p>
-                Enter the verification code sent to{" "}
+                {t("marketing:redeem.sentBefore")}{" "}
                 <strong className="redeem-email">
                   {flow.challenge.eligibilityEmail}
                 </strong>
-                . Your membership will belong to{" "}
+                {t("marketing:redeem.belongsBefore")}{" "}
                 <strong className="redeem-email">
                   {flow.challenge.accountEmail}
                 </strong>
                 .
               </p>
-              <Field id="eligibility-otp" label="Email verification code">
+              <Field id="eligibility-otp" label={t("marketing:redeem.otp")}>
                 <Input
                   id="eligibility-otp"
                   required
@@ -385,42 +383,37 @@ export default function RedeemPage() {
                 />
               </Field>
               <Button type="submit" disabled={flow.busy}>
-                {flow.busy ? "Verifying…" : "Verify email"}
+                {flow.busy
+                  ? t("marketing:redeem.verifying")
+                  : t("marketing:redeem.verify")}
               </Button>
               <p className="redeem-small">
-                Code expired or email not received? Choose Edit details below to
-                request a fresh code.
+                {t("marketing:redeem.codeExpired")}
               </p>
             </form>
           )}
           {flow.stage === "confirm" && flow.challenge && (
             <>
-              <p>
-                Your eligibility is verified. Confirm the account that will
-                receive access.
-              </p>
+              <p>{t("marketing:redeem.verified")}</p>
               <dl className="redeem-summary">
-                <dt>Provided by</dt>
+                <dt>{t("marketing:redeem.providedBy")}</dt>
                 <dd>{flow.challenge.businessName}</dd>
-                <dt>Membership</dt>
+                <dt>{t("marketing:redeem.membership")}</dt>
                 <dd>
                   {membershipTierLabel(flow.challenge.tierName)} ·{" "}
-                  {flow.challenge.months} months
+                  {t("marketing:redeem.months", {
+                    count: flow.challenge.months,
+                  })}
                 </dd>
-                <dt>Eligibility email</dt>
+                <dt>{t("marketing:redeem.eligibilityEmail")}</dt>
                 <dd>{flow.challenge.eligibilityEmail}</dd>
-                <dt>Membership account</dt>
+                <dt>{t("marketing:redeem.account")}</dt>
                 <dd>{flow.challenge.accountEmail}</dd>
               </dl>
-              <p className="redeem-small">
-                Access starts now and does not auto-renew. This code can only be
-                used once.
-              </p>
+              <p className="redeem-small">{t("marketing:redeem.startsNow")}</p>
               {isCoachMembership(flow.challenge.tierName) ? (
                 <p className="redeem-small">
-                  This coach membership activates coaching capabilities on the
-                  verified membership account shown above. Use that account when
-                  signing in to Persistence.
+                  {t("marketing:redeem.coachActivates")}
                 </p>
               ) : null}
               <Button
@@ -428,7 +421,9 @@ export default function RedeemPage() {
                 disabled={flow.busy}
                 onClick={() => void flow.redeem()}
               >
-                {flow.busy ? "Activating…" : "Activate membership"}
+                {flow.busy
+                  ? t("marketing:redeem.activating")
+                  : t("marketing:redeem.activate")}
                 <IconCheck size={18} />
               </Button>
             </>
@@ -439,25 +434,28 @@ export default function RedeemPage() {
                 <IconCheck size={28} />
               </div>
               <p>
-                {membershipTierLabel(flow.result.tierName)} is active for{" "}
+                {membershipTierLabel(flow.result.tierName)}{" "}
+                {t("marketing:redeem.activeFor")}{" "}
                 <strong className="redeem-email">
                   {flow.result.accountEmail}
                 </strong>
                 .
               </p>
               <p>
-                Available until{" "}
-                {new Date(flow.result.expiresAt).toLocaleDateString("en-GB", {
-                  day: "numeric",
-                  month: "long",
-                  year: "numeric",
-                })}
+                {t("marketing:redeem.until")}{" "}
+                {new Date(flow.result.expiresAt).toLocaleDateString(
+                  displayLocale("en-GB"),
+                  {
+                    day: "numeric",
+                    month: "long",
+                    year: "numeric",
+                  },
+                )}
                 .
               </p>
               {isCoachMembership(flow.result.tierName) ? (
                 <p className="redeem-small">
-                  Your coach membership and coaching capabilities are ready.
-                  Sign in to the account above in Persistence to continue.
+                  {t("marketing:redeem.coachReady")}
                 </p>
               ) : null}
               <Button asChild>
@@ -466,13 +464,9 @@ export default function RedeemPage() {
                   <IconArrowRight size={18} />
                 </a>
               </Button>
-              <p className="redeem-small">
-                Sign in to that account in the app and finish onboarding if
-                you're new. If the plan hasn't refreshed yet, reopen the app and
-                check your subscription.
-              </p>
+              <p className="redeem-small">{t("marketing:redeem.signInHint")}</p>
               <a href={destination.storeHref} className="redeem-text-link">
-                Get the app
+                {t("marketing:store.getApp")}
               </a>
             </>
           )}
@@ -486,7 +480,7 @@ export default function RedeemPage() {
                 flow.restart();
               }}
             >
-              Edit details
+              {t("marketing:redeem.edit")}
             </button>
           )}
           {flow.account && flow.stage !== "complete" && (
@@ -496,11 +490,12 @@ export default function RedeemPage() {
               disabled={flow.busy}
               onClick={flow.changeAccount}
             >
-              Change account
+              {t("marketing:redeem.change")}
             </button>
           )}
           <footer className="redeem-footer">
-            Need a hand? <a href="/support">Contact Persistence</a>
+            {t("marketing:redeem.help")}{" "}
+            <a href="/support">{t("marketing:redeem.contact")}</a>
           </footer>
         </section>
       </div>

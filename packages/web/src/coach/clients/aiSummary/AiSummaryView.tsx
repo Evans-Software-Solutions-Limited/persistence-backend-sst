@@ -1,8 +1,9 @@
 import { useId } from "react";
 import { Link } from "react-router";
+import { useT } from "@/lib/useT";
 import { IconChat, IconClock } from "../../ui/icons";
 import {
-  STATUS_WORDS,
+  STATUS_KEYS,
   firstSummaryDay,
   summaryAge,
   summaryLines,
@@ -42,8 +43,6 @@ export type AiSummaryState =
   | { kind: "error"; offline: boolean }
   | { kind: "ready"; summary: WeeklySummary; offlineAsOf: string | null };
 
-const TITLE = "AI weekly summary";
-
 export function AiSummaryView({
   place,
   state,
@@ -61,11 +60,15 @@ export function AiSummaryView({
   /** PER-203: "Ask Sam" opens this (the client's Messages tab). */
   askHref?: string;
 }) {
+  const t = useT();
   const headingId = useId();
   const s = state.kind === "ready" ? state.summary : null;
   const headline = s ? (s.headline ?? s.summary) : null;
   const range = headline && s ? summaryRange(s.coversDate) : null;
-  const title = range ? `${TITLE} · ${range}` : TITLE;
+  const name = t("webCoach:aiSummary.title");
+  const title = range
+    ? t("webCoach:aiSummary.titleRange", { title: name, range })
+    : name;
   const age = headline && s ? summaryAge(s.generatedAt, now) : null;
 
   const header =
@@ -75,14 +78,22 @@ export function AiSummaryView({
         <h2 id={headingId} className="eb ai-sum-eb">
           {title}
         </h2>
-        {age && <span className="ai-sum-meta">Updated {age}</span>}
+        {age && (
+          <span className="ai-sum-meta">
+            {t("webCoach:aiSummary.updated", { age })}
+          </span>
+        )}
       </div>
     ) : (
       <div className="ai-sum-head">
         <h2 id={headingId} className="ai-sum-title">
           {title}
         </h2>
-        {age && <span className="ai-sum-meta">Updated {age}</span>}
+        {age && (
+          <span className="ai-sum-meta">
+            {t("webCoach:aiSummary.updated", { age })}
+          </span>
+        )}
       </div>
     );
 
@@ -117,23 +128,26 @@ function Body({
   onRetry: () => void;
   askHref?: string;
 }) {
+  const t = useT();
   const retry = (
     <button type="button" className="lk" onClick={onRetry}>
-      Try again
+      {t("common:tryAgain")}
     </button>
   );
   switch (state.kind) {
     case "loading":
       return (
         <div className="ai-sum-skel" aria-busy="true">
-          <span className="sr-only">Loading…</span>
+          <span className="sr-only">{t("common:loadingEllipsis")}</span>
           <Bars />
         </div>
       );
     case "generating":
       return (
         <div className="ai-sum-skel" aria-busy="true">
-          <span className="ai-sum-gen">Generating today&apos;s summary…</span>
+          <span className="ai-sum-gen">
+            {t("webCoach:aiSummary.generating")}
+          </span>
           <Bars />
         </div>
       );
@@ -145,11 +159,11 @@ function Body({
             <IconClock size={16} />
           </span>
           <span>
-            First week, too early to say.
+            {t("webCoach:aiSummary.firstWeek")}
             {day && (
               <>
                 {" "}
-                The first one comes on <b>{day}</b>.
+                {t("webCoach:aiSummary.firstOn")} <b>{day}</b>.
               </>
             )}
           </span>
@@ -158,29 +172,26 @@ function Body({
     }
     case "empty":
       return (
-        <p className="hint ai-sum-line">
-          No summary yet — one will be generated from this client’s recent
-          training and nutrition.
-        </p>
+        <p className="hint ai-sum-line">{t("webCoach:aiSummary.empty")}</p>
       );
     case "unavailable":
       return (
         <p className="hint ai-sum-line" role="status">
-          The AI summary isn&apos;t available right now. {retry}
+          {t("webCoach:aiSummary.unavailable")} {retry}
         </p>
       );
     case "denied":
       return (
         <p className="hint ai-sum-line" role="status">
-          You no longer have access to {clientFirst}&apos;s AI summary.
+          {t("webCoach:aiSummary.denied", { name: clientFirst })}
         </p>
       );
     case "error":
       return (
         <p className="hint ai-sum-line" role="status">
           {state.offline
-            ? `You're offline. ${clientFirst}'s AI summary will show when you're back online.`
-            : `We couldn't load ${clientFirst}'s AI summary.`}{" "}
+            ? t("webCoach:aiSummary.offline", { name: clientFirst })
+            : t("webCoach:aiSummary.loadFailed", { name: clientFirst })}{" "}
           {retry}
         </p>
       );
@@ -188,10 +199,7 @@ function Body({
       const s = state.summary;
       if (!headline) {
         return (
-          <p className="hint ai-sum-line">
-            No summary yet — one will be generated from this client’s recent
-            training and nutrition.
-          </p>
+          <p className="hint ai-sum-line">{t("webCoach:aiSummary.empty")}</p>
         );
       }
       const lines = s.headline ? summaryLines(s.areas) : [];
@@ -200,8 +208,10 @@ function Body({
         <>
           {state.offlineAsOf && (
             <p className="hint ai-sum-line" role="status">
-              Offline · showing {clientFirst}&apos;s summary as of{" "}
-              {state.offlineAsOf}
+              {t("webCoach:aiSummary.offlineShowing", {
+                name: clientFirst,
+                time: state.offlineAsOf,
+              })}
             </p>
           )}
           <p className="ai-sum-headline">{headline}</p>
@@ -209,7 +219,7 @@ function Body({
             <div
               className="ai-sum-areas"
               role="list"
-              aria-label={`How ${clientFirst} did, by area`}
+              aria-label={t("webCoach:aiSummary.areas", { name: clientFirst })}
             >
               {lines.map((line) => (
                 <div
@@ -226,7 +236,7 @@ function Body({
                   <span className="ai-sum-label">{line.label}</span>
                   <span className="ai-sum-text">
                     <span className="sr-only">
-                      {STATUS_WORDS[line.status]}:{" "}
+                      {t(STATUS_KEYS[line.status])}:{" "}
                     </span>
                     {line.text}
                   </span>
@@ -237,11 +247,14 @@ function Body({
           {ask && askHref ? (
             <div className="ai-sum-ask ai-sum-ask-k2">
               <p>
-                <span className="violet">Worth a check-in:</span> {ask}
+                <span className="violet">
+                  {t("webCoach:aiSummary.worthCheckIn")}
+                </span>{" "}
+                {ask}
               </p>
               <Link className="btn v sm ai-sum-askbtn" to={askHref}>
                 <IconChat size={16} />
-                Ask {clientFirst}
+                {t("webCoach:aiSummary.ask", { name: clientFirst })}
               </Link>
             </div>
           ) : ask ? (
@@ -250,7 +263,10 @@ function Body({
                 <IconChat size={14} />
               </span>
               <span>
-                <span className="violet">Worth a check-in:</span> {ask}
+                <span className="violet">
+                  {t("webCoach:aiSummary.worthCheckIn")}
+                </span>{" "}
+                {ask}
               </span>
             </p>
           ) : null}

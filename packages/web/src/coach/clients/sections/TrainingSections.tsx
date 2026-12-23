@@ -1,4 +1,5 @@
 import { useId, useState } from "react";
+import { useT } from "@/lib/useT";
 import { FrameSection } from "../frame";
 import {
   changeText,
@@ -38,19 +39,26 @@ export function LastSevenDaysSection({
   state,
   clientFirst,
 }: Common & { state: SectionState<TrainingWeek> }) {
+  const t = useT();
   const line = stateLine(state, { what: "training", clientFirst });
   if (line || state.kind !== "ready")
     return (
-      <FrameSection id="last-7-days" title="Last 7 days">
+      <FrameSection
+        id="last-7-days"
+        title={t("webCoach:trainingSection.last7Days")}
+      >
         {line}
       </FrameSection>
     );
   const week = state.data;
   if (week.totals.workouts === 0)
     return (
-      <FrameSection id="last-7-days" title="Last 7 days">
+      <FrameSection
+        id="last-7-days"
+        title={t("webCoach:trainingSection.last7Days")}
+      >
         <SectionLine>
-          No workouts from {clientFirst} in the last 7 days.
+          {t("webCoach:overview.noWorkouts", { name: clientFirst })}
         </SectionLine>
       </FrameSection>
     );
@@ -58,28 +66,45 @@ export function LastSevenDaysSection({
   const vol = volumeParts(week.totals.volumeKg);
   const time = hours(week.totals.durationSeconds).replace(/ h$/, "");
   return (
-    <FrameSection id="last-7-days" title="Last 7 days">
+    <FrameSection
+      id="last-7-days"
+      title={t("webCoach:trainingSection.last7Days")}
+    >
       <div className="ov-figs t7-figs">
         <BigFigure
           value={sessions.value}
           unit={sessions.of != null ? `/${sessions.of}` : ""}
           label={
             sessions.of != null
-              ? `${sessions.value} of ${sessions.of} sessions`
-              : `${sessions.value} sessions`
+              ? t("webCoach:overview.ofSessions", {
+                  done: sessions.value,
+                  count: week.sessionsTarget!,
+                })
+              : t("webCoach:overview.sessions", { count: week.totals.workouts })
           }
         />
         <BigFigure
           value={vol.value}
           unit={vol.unit}
-          label={`${vol.value} ${vol.unit === "t" ? "tonnes" : vol.unit} lifted`}
+          label={
+            vol.unit === "t"
+              ? t("webCoach:overview.tonnesLifted", { value: vol.value })
+              : t("webCoach:overview.lifted", {
+                  value: vol.value,
+                  unit: vol.unit,
+                })
+          }
         />
-        <BigFigure value={time} unit="h" label={`${time} hours`} />
+        <BigFigure
+          value={time}
+          unit="h"
+          label={t("webCoach:trainingSection.hoursLabel", { time })}
+        />
       </div>
       <div className="t7-days">
         <DayDots week={week} />
       </div>
-      <ol className="t7-list" aria-label="Workouts">
+      <ol className="t7-list" aria-label={t("webCoach:say.workouts")}>
         {week.sessions.map((s) => (
           <li key={s.id} className="t7-row">
             <span className="mono t7-d">{dayLabel(s.date)}</span>
@@ -87,7 +112,11 @@ export function LastSevenDaysSection({
             <span className="t7-s">
               {minutes(s.durationSeconds)} · {volume(s.volumeKg)}
             </span>
-            {s.record && <span className="pl gold">PR</span>}
+            {s.record && (
+              <span className="pl gold">
+                {t("webCoach:trainingSection.pr")}
+              </span>
+            )}
           </li>
         ))}
       </ol>
@@ -100,13 +129,16 @@ export function RecordsSection({
   state,
   clientFirst,
 }: Common & { state: SectionState<ClientDetailSlice["prs"]> }) {
+  const t = useT();
   const line = stateLine(state, { what: "records", clientFirst });
   return (
-    <FrameSection id="records" title="Records">
+    <FrameSection id="records" title={t("webCoach:trainingSection.records")}>
       {line ??
         (state.kind === "ready" &&
           (state.data.length === 0 ? (
-            <SectionLine>No records from {clientFirst} yet.</SectionLine>
+            <SectionLine>
+              {t("webCoach:trainingSection.noRecords", { name: clientFirst })}
+            </SectionLine>
           ) : (
             state.data.map((r, i) => (
               <div key={`${r.exerciseName}-${r.type}-${i}`} className="row">
@@ -145,6 +177,7 @@ export function CoachChangesSection({
   state: SectionState<CoachChanges>;
   programmes?: readonly ChangeProgramme[];
 }) {
+  const t = useT();
   const [all, setAll] = useState(false);
   const headingId = "slot-coach-changes-h";
   const listId = useId();
@@ -160,7 +193,7 @@ export function CoachChangesSection({
     >
       <div className="cc-head">
         <h2 id={headingId} className="st" style={{ margin: 0 }}>
-          Coach changes
+          {t("webCoach:trainingSection.coachChanges")}
         </h2>
         {more && (
           <button
@@ -170,14 +203,16 @@ export function CoachChangesSection({
             aria-controls={listId}
             onClick={() => setAll((a) => !a)}
           >
-            {all ? "Fewer" : "All"}
+            {all
+              ? t("webCoach:trainingSection.fewer")
+              : t("webCoach:trainingSection.all")}
           </button>
         )}
       </div>
       {line ??
         (changes.length === 0 ? (
           <SectionLine>
-            {`You haven't changed ${clientFirst}'s training yet.`}
+            {t("webCoach:trainingSection.noChanges", { name: clientFirst })}
           </SectionLine>
         ) : (
           <ul className="cc-list" id={listId}>

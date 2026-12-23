@@ -93,8 +93,8 @@ export function BlueLightCardThanksPresenter(view: BlcThanksView) {
                   {BLC_COPY.thanks.openApp}
                 </a>
                 <div className="store-btns">
-                  <AppStoreCta variant="store" />
-                  <PlayStoreCta variant="store" />
+                  <AppStoreCta variant="store" language="en" />
+                  <PlayStoreCta variant="store" language="en" />
                 </div>
                 <p className="blc-thanks-body">{BLC_COPY.thanks.paidNote}</p>
               </>

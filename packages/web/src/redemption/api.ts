@@ -1,3 +1,4 @@
+import { t } from "@persistence/i18n";
 import { activeSession, signOut } from "./auth";
 
 export interface Challenge {
@@ -27,10 +28,7 @@ async function post<T>(
 ): Promise<T> {
   const session = authenticated ? await activeSession() : null;
   const base = import.meta.env.VITE_CORE_API_URL?.replace(/\/$/, "");
-  if (!base)
-    throw new Error(
-      "Online redemption is not configured. Please contact Persistence support.",
-    );
+  if (!base) throw new Error(t("marketing:redeem.error.notConfigured"));
   const res = await fetch(`${base}/vouchers/${path}`, {
     method: "POST",
     headers: {
@@ -43,20 +41,16 @@ async function post<T>(
   if (!res.ok) {
     if (authenticated && res.status === 401) {
       signOut();
-      throw new Error(
-        "Your sign-in has expired. Change account below and sign in again.",
-      );
+      throw new Error(t("marketing:redeem.error.sessionExpired"));
     }
     throw new Error(
       typeof result.message === "string"
         ? result.message
-        : "Redemption could not be completed. Please try again.",
+        : t("marketing:redeem.error.redeemFailed"),
     );
   }
   if (!result.data)
-    throw new Error(
-      "The server returned an incomplete response. Please try again.",
-    );
+    throw new Error(t("marketing:redeem.error.serverIncomplete"));
   return result.data as T;
 }
 export const voucherApi = {

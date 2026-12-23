@@ -1,12 +1,13 @@
 import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { applyServerErrors } from "@/lib/form";
+import { useT } from "@/lib/useT";
 import {
-  LINK_SERVER_FIELDS,
+  linkServerFields,
   RESOURCE_FILE_ACCEPT,
   RESOURCE_TITLE_MAX,
   RESOURCE_URL_MAX,
-  UPLOAD_SERVER_FIELDS,
+  uploadServerFields,
   linkResolver,
   resourceError,
   titleFromFileName,
@@ -41,6 +42,7 @@ export function LinkDialog({
   onClose: () => void;
   hint?: string;
 }) {
+  const t = useT();
   const [error, setError] = useState<string | null>(null);
   // Same keys on every Save while this dialog is open (a retry after a lost
   // answer must not add the link twice).
@@ -56,13 +58,15 @@ export function LinkDialog({
     try {
       await onSave(values, keys);
     } catch (e) {
-      if (applyServerErrors(e, form.setError, LINK_SERVER_FIELDS)) return;
-      setError(resourceError(e, null, "We couldn't add that link."));
+      if (applyServerErrors(e, form.setError, linkServerFields())) return;
+      setError(
+        resourceError(e, null, t("webCoachTools:resources.addLinkFailed")),
+      );
     }
   });
 
   return (
-    <Dialog title="Add a link" onClose={onClose}>
+    <Dialog title={t("webCoachTools:resources.addLinkTitle")} onClose={onClose}>
       <form
         noValidate
         onSubmit={(e) => void submit(e)}
@@ -71,7 +75,7 @@ export function LinkDialog({
         {error && <Notice tone="error">{error}</Notice>}
         <div>
           <label className="fl" htmlFor="resource-link-title">
-            Name
+            {t("webCoachTools:resources.name")}
           </label>
           <input
             id="resource-link-title"
@@ -90,14 +94,14 @@ export function LinkDialog({
         </div>
         <div>
           <label className="fl" htmlFor="resource-link-url">
-            Link
+            {t("webCoachTools:resources.link")}
           </label>
           <input
             id="resource-link-url"
             className="fld"
             type="url"
             inputMode="url"
-            placeholder="https://"
+            placeholder={t("webCoachTools:resources.urlPlaceholder")}
             maxLength={RESOURCE_URL_MAX}
             aria-invalid={!!errors.url}
             aria-describedby={errors.url ? "resource-link-url-err" : undefined}
@@ -111,10 +115,12 @@ export function LinkDialog({
         {hint && <span className="hint">{hint}</span>}
         <div style={{ display: "flex", gap: 8, justifyContent: "flex-end" }}>
           <button type="button" className="btn sm ghost" onClick={onClose}>
-            Cancel
+            {t("common:cancel")}
           </button>
           <button type="submit" className="btn v sm" disabled={isSubmitting}>
-            {isSubmitting ? "Adding…" : "Add link"}
+            {isSubmitting
+              ? t("webCoachTools:resources.adding")
+              : t("webCoachTools:resources.addLink")}
           </button>
         </div>
       </form>
@@ -133,6 +139,7 @@ export function UploadDialog({
   offline: boolean;
   hint?: string;
 }) {
+  const t = useT();
   const [error, setError] = useState<string | null>(null);
   // Same keys on every Save for the chosen file; a new file gets new ones.
   const [keys, setKeys] = useState<ResourceKeys>(newResourceKeys);
@@ -147,13 +154,15 @@ export function UploadDialog({
     try {
       await onSave(values, keys);
     } catch (e) {
-      if (applyServerErrors(e, form.setError, UPLOAD_SERVER_FIELDS)) return;
-      setError(resourceError(e, null, "We couldn't upload that file."));
+      if (applyServerErrors(e, form.setError, uploadServerFields())) return;
+      setError(
+        resourceError(e, null, t("webCoachTools:resources.uploadFailed")),
+      );
     }
   });
 
   return (
-    <Dialog title="Upload a file" onClose={onClose}>
+    <Dialog title={t("webCoachTools:resources.uploadTitle")} onClose={onClose}>
       <form
         noValidate
         onSubmit={(e) => void submit(e)}
@@ -161,14 +170,13 @@ export function UploadDialog({
       >
         {offline && (
           <Notice tone="info">
-            Uploading needs a connection. You can upload once you're back
-            online.
+            {t("webCoachTools:resources.uploadOffline")}
           </Notice>
         )}
         {error && <Notice tone="error">{error}</Notice>}
         <div>
           <label className="fl" htmlFor="resource-file">
-            File
+            {t("webCoachTools:resources.file")}
           </label>
           <input
             id="resource-file"
@@ -190,13 +198,13 @@ export function UploadDialog({
             }}
           />
           <span className="hint" id="resource-file-hint">
-            PDF, JPEG or PNG, up to 25 MB.
+            {t("webCoachTools:resources.fileRules")}
           </span>
           <FieldError id="resource-file-err" message={errors.file?.message} />
         </div>
         <div>
           <label className="fl" htmlFor="resource-file-title">
-            Name
+            {t("webCoachTools:resources.name")}
           </label>
           <input
             id="resource-file-title"
@@ -216,14 +224,16 @@ export function UploadDialog({
         {hint && <span className="hint">{hint}</span>}
         <div style={{ display: "flex", gap: 8, justifyContent: "flex-end" }}>
           <button type="button" className="btn sm ghost" onClick={onClose}>
-            Cancel
+            {t("common:cancel")}
           </button>
           <button
             type="submit"
             className="btn v sm"
             disabled={isSubmitting || offline}
           >
-            {isSubmitting ? "Uploading…" : "Upload"}
+            {isSubmitting
+              ? t("webCoachTools:resources.uploading")
+              : t("webCoachTools:resources.upload")}
           </button>
         </div>
       </form>
