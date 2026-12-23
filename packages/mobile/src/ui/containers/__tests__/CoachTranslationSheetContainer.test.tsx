@@ -1,6 +1,6 @@
 import { act, fireEvent } from "@testing-library/react-native";
 import * as Clipboard from "expo-clipboard";
-import { Alert } from "react-native";
+import { Alert, Text } from "react-native";
 import { setCurrentLanguage } from "@persistence/i18n";
 
 import { InMemoryApiAdapter } from "@/adapters/api/__tests__/in-memory-api.adapter";
@@ -11,6 +11,7 @@ import {
   type CoachTextScreen,
   SCREENS,
 } from "@/ui/components/translation/__tests__/coachTextScreens";
+import { CoachText } from "@/ui/components/translation/CoachText";
 import { AdapterProvider } from "@/ui/hooks/useAdapters";
 import { renderWithTheme } from "../../../../__tests__/test-utils";
 import { CoachTranslationSheetContainer } from "../CoachTranslationSheetContainer";
@@ -139,6 +140,34 @@ describe("the options", () => {
       open: true,
       options: { shown: "Nice work Monday.", coachName: "Jordan Reid" },
     });
+  });
+
+  it("don't name a language the app has no name for", () => {
+    const { v, menu } = open({
+      ...named("Meal plan note"),
+      ids: ["fr"],
+      ui: () => (
+        <CoachText
+          coachName={null}
+          shown={{
+            texts: ["Eat first."],
+            line: { ids: ["fr"], from: null, showsOriginal: false },
+          }}
+        >
+          <Text>Eat first.</Text>
+        </CoachText>
+      ),
+    });
+    expect(v.getByText("Translated")).toBeTruthy();
+    // Another accessibility action does nothing.
+    fireEvent(
+      v.getByTestId("coach-translation-action-fr"),
+      "accessibilityAction",
+      { nativeEvent: { actionName: "activate" } },
+    );
+    expect(useCoachTranslations.getState().open).toBe(false);
+    menu();
+    expect(v.queryByText(/German|English/)).toBeNull();
   });
 
   it("don't name a coach the screen doesn't know", () => {

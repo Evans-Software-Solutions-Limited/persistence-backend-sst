@@ -16,12 +16,17 @@ export type CoachTextLine = {
   showsOriginal: boolean;
 };
 
-export type ShownCoachText = {
+/** Some of it has a translation, so it has a line. */
+export type TranslatedCoachText = {
   /** The text to show for each part, in order. */
   texts: string[];
-  /** Null when everything shows as the coach wrote it. */
-  line: CoachTextLine | null;
+  line: CoachTextLine;
 };
+
+/** No line: everything shows as the coach wrote it. */
+export type ShownCoachText =
+  | TranslatedCoachText
+  | { texts: string[]; line: null };
 
 /** The line stands for all its parts, so the first one names it. */
 export const lineKey = (line: CoachTextLine): string => line.ids[0]!;

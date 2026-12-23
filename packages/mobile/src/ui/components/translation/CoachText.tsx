@@ -7,6 +7,7 @@ import {
   lineKey,
   type ShownCoachText,
   shownCoachText,
+  type TranslatedCoachText,
 } from "@/domain/services/coachText.service";
 import { useCoachTranslations } from "@/state/coach-translations";
 import { useLanguage } from "@/ui/hooks/useT";
@@ -30,10 +31,9 @@ export function useCoachText(): (
 
 /** Holding translated text, or a screen reader's action on its line. */
 export function openCoachTextOptions(
-  shown: ShownCoachText,
+  shown: TranslatedCoachText,
   coachName: string | null,
 ): void {
-  if (!shown.line) return;
   useCoachTranslations.getState().openOptions({
     line: shown.line,
     shown: shown.texts.filter(Boolean).join("\n"),
@@ -43,12 +43,11 @@ export function openCoachTextOptions(
 
 /** M8's line on its own, for a row that handles its own long press. */
 export function CoachTextLine(p: {
-  shown: ShownCoachText;
+  shown: TranslatedCoachText;
   coachName: string | null;
 }) {
   const toggleOriginal = useCoachTranslations((s) => s.toggleOriginal);
   const { line } = p.shown;
-  if (!line) return null;
   const key = lineKey(line);
   return (
     <TranslationLine
@@ -70,19 +69,20 @@ export function CoachText(p: {
   coachName: string | null;
   children: ReactNode;
 }) {
-  if (!p.shown.line) return <>{p.children}</>;
+  const { shown, coachName } = p;
+  if (!shown.line) return <>{p.children}</>;
   return (
     <View>
       {/* Not one element to a screen reader: the text inside stays as it was. */}
       <Pressable
         accessible={false}
-        onLongPress={() => openCoachTextOptions(p.shown, p.coachName)}
-        testID={`coach-translated-${lineKey(p.shown.line)}`}
+        onLongPress={() => openCoachTextOptions(shown, coachName)}
+        testID={`coach-translated-${lineKey(shown.line)}`}
       >
         {p.children}
       </Pressable>
       <View marginTop={6}>
-        <CoachTextLine shown={p.shown} coachName={p.coachName} />
+        <CoachTextLine shown={shown} coachName={coachName} />
       </View>
     </View>
   );
