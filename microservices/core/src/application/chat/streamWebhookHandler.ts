@@ -6,12 +6,20 @@ import {
   deliverCoachEvents,
   recordCoachEvent,
 } from "../coaching/events/coachEvents";
+import { translationOn } from "../translation/translationSwitch";
+import { hasWords } from "../translation/text";
 import { NotificationDispatcher } from "../notifications/push/notificationDispatcher";
 import { channelByStreamId } from "./chatChannels";
 import { recipientLanguage } from "../notifications/text/recipientLanguage";
 import { messagePreview } from "./chatPushTemplates";
 import { noteCoachMessageForAthlete } from "./coachMessageNotice";
+import {
+  type ChatTranslationQueue,
+  sqsChatTranslationQueue,
+} from "./chatTranslationQueue";
+import { currentTranslation, translationKeys } from "./messageTranslation";
 import { getStreamConfig, STREAM_CHANNEL_TYPE } from "./streamClient";
+import { readerOf } from "./translateChatMessage";
 
 /**
  * `POST /chat/stream-webhook` (PER-120, design E §4). Mounted on the raw Hono
@@ -30,7 +38,11 @@ import { getStreamConfig, STREAM_CHANNEL_TYPE } from "./streamClient";
  * `chat_channels.coach_replied_at` (PER-222: the This week band's "replied"
  * signal), never earlier than a time already stamped (Stream may deliver out
  * of order), and writes or bumps the athlete's one unread in-app row for
- * the thread (`coachMessageNotice.ts`). Every other event type is acknowledged and ignored. Message
+ * the thread (`coachMessageNotice.ts`).
+ *
+ * With translation switched on (PER-246), a new or edited message between two
+ * people who read different languages also has its id queued for translation.
+ * Every other event type is acknowledged and ignored. Message
  * text is never stored: the coach's push carries a preview of it
  * (`messagePreview`), straight from this request.
  */
@@ -75,6 +87,8 @@ interface StreamWebhookEvent {
     user?: { id?: unknown };
     text?: unknown;
     attachments?: unknown;
+    shadowed?: unknown;
+    translation?: unknown;
   };
 }
 
@@ -91,12 +105,47 @@ async function recordCoachReply(
     .where(eq(chatChannels.relationshipId, relationshipId));
 }
 
+/**
+ * Queue a message's id if its reader needs a translation it doesn't have. Our
+ * own save also comes back as `message.updated`: its signature matches, so it
+ * stops here. An edit, or a translation the sender made up, doesn't match.
+ * Never throws: if queueing fails the apps show the original and "Try again".
+ */
+async function queueTranslation(
+  chat: { trainerId: string; clientId: string },
+  message: { id: string; senderId: string } & NonNullable<
+    StreamWebhookEvent["message"]
+  >,
+  secret: string,
+  queue: ChatTranslationQueue,
+): Promise<void> {
+  if (!translationOn()) return;
+  const text = typeof message.text === "string" ? message.text : "";
+  if (message.shadowed === true || !hasWords(text)) return;
+  try {
+    const reader = await readerOf(chat, message.senderId);
+    if (!reader?.language) return;
+    const saved = currentTranslation(
+      { id: message.id, text, translation: message.translation },
+      reader.language,
+      translationKeys(secret),
+    );
+    if (!saved) await queue.send(message.id);
+  } catch (err) {
+    console.error("[chat-translation] not queued", {
+      messageId: message.id,
+      error: err instanceof Error ? err.name : "unknown error",
+    });
+  }
+}
+
 const str = (v: unknown): string | null =>
   typeof v === "string" && v !== "" ? v : null;
 
 export async function handleStreamWebhook(
   request: Request,
   dispatcher: NotificationDispatcher = new NotificationDispatcher(),
+  translationQueue: ChatTranslationQueue = sqsChatTranslationQueue,
 ): Promise<Response> {
   const config = getStreamConfig();
   if (!config) {
@@ -123,7 +172,10 @@ export async function handleStreamWebhook(
     return json(400, { code: "invalid_body", message: "Invalid JSON" });
   }
 
-  if (event.type !== "message.new") return json(200, { ignored: true });
+  const edited = event.type === "message.updated";
+  if (event.type !== "message.new" && !(edited && translationOn())) {
+    return json(200, { ignored: true });
+  }
   const channelId = str(event.channel_id);
   const messageId = str(event.message?.id);
   const senderId = str(event.message?.user?.id) ?? str(event.user?.id);
@@ -144,6 +196,15 @@ export async function handleStreamWebhook(
   if (!channel || channel.state !== "active") {
     return json(200, { ignored: true });
   }
+
+  await queueTranslation(
+    channel,
+    { ...event.message, id: messageId, senderId },
+    config.apiSecret,
+    translationQueue,
+  );
+  // An edit tells nobody anything new: no event, no push, no notice.
+  if (edited) return json(200, { ok: true });
 
   const sentAt = str(event.message?.created_at) ?? str(event.created_at);
   const parsed = sentAt ? new Date(sentAt) : new Date();

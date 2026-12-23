@@ -11,6 +11,7 @@ import {
 } from "./api";
 import { aiJobDlq, aiJobWorker } from "./jobs";
 import { clientInviteDlq, clientInviteWorker } from "./invites";
+import { chatTranslationDlq, chatTranslationWorker } from "./translation";
 import {
   togetherDlq,
   togetherQueue,
@@ -508,6 +509,45 @@ export const clientInviteWorkerErrorsAlarm = alarm(
     metricName: "Errors",
     dimensions: {
       FunctionName: clientInviteWorker.apply((sub) => sub.nodes.function.name),
+    },
+    statistic: "Sum",
+    period: 900,
+    evaluationPeriods: 1,
+    threshold: 5,
+    comparisonOperator: "GreaterThanOrEqualToThreshold",
+  },
+);
+
+/**
+ * ─── Chat translation (`infra/translation.ts`) ───
+ *
+ * People still see the original when this fails, so nothing else would show
+ * it. Same shapes (and the same latching caveat) as the pairs above.
+ */
+export const chatTranslationDlqAlarm = alarm("chat-translation-dlq", {
+  alarmDescription:
+    "A chat message could not be translated after three tries; its reader sees the original. Check the worker's logs for the reason (status codes only, never text): the Claude API key or credits, or Stream.",
+  namespace: "AWS/SQS",
+  metricName: "ApproximateNumberOfMessagesVisible",
+  dimensions: { QueueName: chatTranslationDlq.nodes.queue.name },
+  statistic: "Maximum",
+  period: 300,
+  evaluationPeriods: 1,
+  threshold: 1,
+  comparisonOperator: "GreaterThanOrEqualToThreshold",
+});
+
+export const chatTranslationWorkerErrorsAlarm = alarm(
+  "chat-translation-worker-errors",
+  {
+    alarmDescription:
+      "The chat translation worker is throwing repeatedly (a throw is its retry). The Claude API, Stream or the database is likely failing.",
+    namespace: "AWS/Lambda",
+    metricName: "Errors",
+    dimensions: {
+      FunctionName: chatTranslationWorker.apply(
+        (sub) => sub.nodes.function.name,
+      ),
     },
     statistic: "Sum",
     period: 900,
