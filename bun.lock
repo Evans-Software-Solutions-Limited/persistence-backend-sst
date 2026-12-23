@@ -46,6 +46,7 @@
         "undici": "^6.21.0",
       },
       "devDependencies": {
+        "@babel/parser": "^7.29.3",
         "@electric-sql/pglite": "0.5.4",
         "@types/aws-lambda": "^8",
         "@types/node": "^22",

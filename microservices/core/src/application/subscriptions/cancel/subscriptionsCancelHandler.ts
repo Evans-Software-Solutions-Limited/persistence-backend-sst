@@ -52,7 +52,7 @@ type CancelSuccess = {
   message: string;
 };
 
-type CancelError = { error: string };
+type CancelError = { code: string; error: string };
 
 function unixToIso(seconds: number | null | undefined): string | null {
   if (seconds === null || seconds === undefined || seconds === 0) return null;
@@ -118,12 +118,16 @@ export const subscriptionsCancelHandler = new Elysia()
         // 404 covers both "doesn't exist" and "exists but belongs to
         // another user" — never disclose which.
         ctx.set.status = 404;
-        return { error: "Subscription not found" };
+        return {
+          code: "subscription_not_found",
+          error: "Subscription not found",
+        };
       }
 
       if (subscription.metadata?.source === "business_voucher") {
         ctx.set.status = 409;
         return {
+          code: "subscription_prepaid_no_renewal",
           error:
             "This prepaid business membership does not renew. Contact support to change access.",
         };
@@ -143,7 +147,10 @@ export const subscriptionsCancelHandler = new Elysia()
         subscription.paymentStatus === "canceled"
       ) {
         ctx.set.status = 400;
-        return { error: "Subscription is already cancelled" };
+        return {
+          code: "subscription_already_cancelled",
+          error: "Subscription is already cancelled",
+        };
       }
 
       // Refuse cancels on mid-change-of-tier rows. The row's
@@ -173,6 +180,7 @@ export const subscriptionsCancelHandler = new Elysia()
         );
         ctx.set.status = 409;
         return {
+          code: "subscription_change_pending",
           error:
             "A previous subscription change is still being processed. Please wait a few minutes and try again.",
         };
@@ -189,7 +197,10 @@ export const subscriptionsCancelHandler = new Elysia()
         // doesn't), keeping the response shape consistent with the
         // other "no actionable subscription" branches.
         ctx.set.status = 404;
-        return { error: "Stripe subscription id not found on this row" };
+        return {
+          code: "subscription_cancel_failed",
+          error: "Stripe subscription id not found on this row",
+        };
       }
 
       const stripe = getStripe();
@@ -233,7 +244,10 @@ export const subscriptionsCancelHandler = new Elysia()
               `[subscriptions:cancel] stripe.subscriptions.cancel failed for ${stripeSubscriptionId}: ${message}`,
             );
             ctx.set.status = 502;
-            return { error: `Failed to cancel subscription: ${message}` };
+            return {
+              code: "subscription_cancel_failed",
+              error: `Failed to cancel subscription: ${message}`,
+            };
           }
         }
         const canceledAtSeconds = cancelled?.canceled_at;
@@ -277,6 +291,7 @@ export const subscriptionsCancelHandler = new Elysia()
             );
             ctx.set.status = 502;
             return {
+              code: "subscription_cancel_failed",
               error: `Failed to schedule subscription cancellation: ${message}`,
             };
           }
@@ -335,6 +350,7 @@ export const subscriptionsCancelHandler = new Elysia()
         );
         ctx.set.status = 500;
         return {
+          code: "subscription_record_failed",
           error:
             "Cancellation succeeded on Stripe but the local record could not be updated. Please contact support.",
         };

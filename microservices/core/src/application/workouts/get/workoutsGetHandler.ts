@@ -26,7 +26,7 @@ export const workoutsGetHandler = new Elysia()
 
       if (!workout) {
         ctx.set.status = 404;
-        return { error: "Workout not found" };
+        return { code: "workout_not_found", error: "Workout not found" };
       }
 
       if (workout.variationKind === "loadout") {

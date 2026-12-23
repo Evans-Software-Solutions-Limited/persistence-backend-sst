@@ -34,7 +34,7 @@ import { FoundingGrantService } from "../../founding/foundingGrantService";
  *     misconfig). Caller's error handler logs structurally.
  */
 
-type MeError = { error: string };
+type MeError = { code?: string; error: string };
 
 export const subscriptionsMeHandler = new Elysia()
   .derive(async ({ headers }) => ({
@@ -64,7 +64,10 @@ export const subscriptionsMeHandler = new Elysia()
           `[subscriptions:me] findForUser failed for user=${userId}: ${message}`,
         );
         ctx.set.status = 500;
-        return { error: "Failed to load subscription state" };
+        return {
+          code: "subscription_load_failed",
+          error: "Failed to load subscription state",
+        };
       }
 
       if (sub === null) {
@@ -72,7 +75,7 @@ export const subscriptionsMeHandler = new Elysia()
         // Surface as 404 so the mobile shows a "profile not found"
         // state rather than treating it as a network blip.
         ctx.set.status = 404;
-        return { error: "User profile not found" };
+        return { code: "profile_not_found", error: "User profile not found" };
       }
 
       return { data: sub };

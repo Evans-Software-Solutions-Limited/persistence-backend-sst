@@ -40,7 +40,7 @@ export const practiceHandler = new Elysia()
     const trainers = new TrainerRepository();
     if (!(await trainers.isTrainer(trainerId))) {
       ctx.set.status = 403;
-      return { message: "Forbidden" };
+      return { code: "forbidden", message: "Forbidden" };
     }
 
     const now = new Date();

@@ -106,13 +106,17 @@ export const workoutVariationsCreateHandler = new Elysia()
 
       if (name.trim().length === 0) {
         ctx.set.status = 400;
-        return { error: "Variation name is required" };
+        return {
+          code: "variation_name_required",
+          error: "Variation name is required",
+        };
       }
 
       const badIndex = findInvalidRepRangeIndex(exercises);
       if (badIndex !== null) {
         ctx.set.status = 400;
         return {
+          code: "exercise_reps_range_invalid",
           error: "targetRepsMin cannot exceed targetRepsMax for any exercise",
         };
       }

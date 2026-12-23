@@ -42,7 +42,10 @@ export const workoutsUpdateHandler = new Elysia()
 
       if (name !== undefined && name.trim().length === 0) {
         ctx.set.status = 400;
-        return { error: "Workout name cannot be empty" };
+        return {
+          code: "workout_name_required",
+          error: "Workout name cannot be empty",
+        };
       }
 
       if (exercises) {
@@ -50,6 +53,7 @@ export const workoutsUpdateHandler = new Elysia()
         if (badIndex !== null) {
           ctx.set.status = 400;
           return {
+            code: "exercise_reps_range_invalid",
             error: "targetRepsMin cannot exceed targetRepsMax for any exercise",
           };
         }
@@ -73,7 +77,7 @@ export const workoutsUpdateHandler = new Elysia()
 
       if (!workout) {
         ctx.set.status = 404;
-        return { error: "Workout not found" };
+        return { code: "workout_not_found", error: "Workout not found" };
       }
 
       return { data: workout };

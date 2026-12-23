@@ -169,6 +169,7 @@ describe("accountDeleteHandler (Cluster 2a soft-delete)", () => {
     const res = await accountDeleteHandler.handle(del());
     expect(res.status).toBe(500);
     expect(await res.json()).toEqual({
+      code: "account_delete_unavailable",
       error: "Account deletion is not configured",
     });
     expect(softDelete).not.toHaveBeenCalled();
@@ -187,6 +188,9 @@ describe("accountDeleteHandler (Cluster 2a soft-delete)", () => {
     softDelete.mockRejectedValueOnce(new Error("db down"));
     const res = await accountDeleteHandler.handle(del());
     expect(res.status).toBe(500);
-    expect(await res.json()).toEqual({ error: "Failed to delete account" });
+    expect(await res.json()).toEqual({
+      code: "account_delete_failed",
+      error: "Failed to delete account",
+    });
   });
 });
