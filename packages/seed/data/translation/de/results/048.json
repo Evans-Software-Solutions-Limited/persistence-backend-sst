@@ -1,0 +1,403 @@
+{
+  "batch": "048",
+  "notes": [
+    {
+      "en": "Suicides",
+      "note": "„Linienläufe“, so heißt der Drill im deutschen Hallensport; „Suicides“ wäre in einer deutschen App unpassend."
+    },
+    {
+      "en": "Two-Way Kettlebell Swing",
+      "note": "„in zwei Höhen“, weil Brusthöhe und über Kopf wechseln; „Zwei-Wege-Swing“ sagt niemand."
+    },
+    {
+      "en": "leg swing",
+      "note": "„Beinschwung“."
+    },
+    {
+      "en": "hand tap",
+      "note": "„Handtippen“; bei Holman Feet-Elevated Hand Tap, Straight Plank with Hand Tap und Hand Tap to Shoulder Tap beschreibt der englische Text nur Schultertippen, so übernommen."
+    },
+    {
+      "en": "belly touch",
+      "note": "„Bauch am Boden“; der englische Text senkt die Brust zum Boden, so übernommen."
+    },
+    {
+      "en": "Single-Leg Squat With Knee Tap",
+      "note": "Fast gleich wie „Single-Leg Knee-Tap Squat“ (045, „Kniebeuge einbeinig mit Knietippen“); nur durch die Wortstellung unterschieden."
+    },
+    {
+      "en": "Neck Bridge Supine",
+      "note": "Der englische Text beschreibt eher eine Glute Bridge als eine Nackenbrücke; so übernommen."
+    },
+    {
+      "en": "Bear Crawl Shoulder Tap",
+      "note": "Der englische Text verlangt eine gerade Linie von Kopf bis Ferse, was zur Bear-Crawl-Position nicht passt; so übernommen."
+    },
+    {
+      "en": "Exercise Ball Superman",
+      "note": "Anleitung setzt erst die Hände auf den Boden und hebt dann auch die Hüfte vom Ball; im Englischen fraglich, so übernommen."
+    }
+  ],
+  "rows": [
+    {
+      "key": "Triceps Stretch",
+      "name": "Trizepsdehnung",
+      "description": "Heb im Stehen oder Sitzen einen Arm über den Kopf und beug den Ellenbogen, sodass die Hand nach unten zum oberen Rücken reicht. Zieh den Ellenbogen mit der anderen Hand sanft in Richtung Kopf, bis du eine Dehnung an der Rückseite des Oberarms spürst. Halte die Dehnung und wechsle dann die Seite.",
+      "instructions": "Stell oder setz dich hin und achte auf eine gute Haltung. Heb einen Arm über den Kopf und beug den Ellenbogen, sodass die Hand zum oberen Rücken reicht. Zieh den Ellenbogen mit der anderen Hand sanft in Richtung Kopf, bis du eine Dehnung an der Rückseite des Oberarms spürst. Halte die Dehnung und wechsle dann die Seite, um den anderen Arm zu dehnen.",
+      "accessibility_modifications": null,
+      "source_hash": "233cd1bfd6ae39a50cc6f2435994a8e9d5411aeffd40aa247a4687d95a98fd13",
+      "second_pass": true
+    },
+    {
+      "key": "Overhead Triceps Stretch",
+      "name": "Trizepsdehnung über Kopf",
+      "description": "Heb im Stehen oder Sitzen einen Arm über den Kopf und beug den Ellenbogen, sodass die Hand zum oberen Rücken kommt. Zieh mit der anderen Hand sanft am Ellenbogen, um den Trizeps zu dehnen. Halte die Dehnung und wechsle dann die Seite.",
+      "instructions": "Stell oder setz dich hin und achte auf eine gute Haltung. Heb einen Arm über den Kopf und beug den Ellenbogen, sodass die Hand zum oberen Rücken kommt. Zieh mit der anderen Hand sanft am Ellenbogen, um den Trizeps zu dehnen, und halte die Dehnung ein paar Sekunden. Wechsle den Arm, um die andere Seite zu dehnen.",
+      "accessibility_modifications": null,
+      "source_hash": "6a48cb1f83cde978ea5e9854806fd26e93e6713ff8f4efdf7a09236681ff8674",
+      "second_pass": true
+    },
+    {
+      "key": "Standing Torso Twist Stretch",
+      "name": "Dehnung mit Rumpfdrehung stehend",
+      "description": "Eine dynamische Dehnung im Stehen, bei der du den Oberkörper von Seite zu Seite drehst. Das wärmt den Latissimus und den Rumpf auf, vor allem die schrägen Bauchmuskeln, bevor du etwas mit Drehbewegungen machst.",
+      "instructions": "Stell dich schulterbreit hin. Halte die Arme auf Schulterhöhe zu den Seiten ausgestreckt. Dreh den Oberkörper nach links, Füße und Hüfte zeigen weiter nach vorn, dreh ihn dann nach rechts und wiederhole die Bewegung. Wechsle weiter langsam und kontrolliert die Seite.",
+      "accessibility_modifications": null,
+      "source_hash": "9af970b79f17f7c90cc3647e2ccaf856acd1666fc616314c74b731bc1f63a321",
+      "second_pass": true
+    },
+    {
+      "key": "Upward Stretch",
+      "name": "Dehnung nach oben",
+      "description": "Stell dich aufrecht hin und streck beide Arme über den Kopf. Streck dich dabei aus den Schultern und dem oberen Rücken heraus und halte den Rumpf angespannt. Halte die Dehnung am höchsten Punkt, konzentrier dich darauf, die Seiten des Oberkörpers und die Schultern zu strecken, und löse sie dann sanft.",
+      "instructions": "Stell dich aufrecht und schulterbreit hin. Streck beide Arme über den Kopf und streck dich dabei aus den Schultern und dem oberen Rücken heraus. Halte die Dehnung am höchsten Punkt und konzentrier dich darauf, die Seiten des Oberkörpers und die Schultern zu strecken. Löse die Dehnung sanft und geh in die Ausgangsposition zurück.",
+      "accessibility_modifications": null,
+      "source_hash": "f2bfb26d92294642679dca5396fae5f49590ce552546cb18d871f72e12218492",
+      "second_pass": true
+    },
+    {
+      "key": "One Arm Against Wall Stretch",
+      "name": "Einarmige Dehnung an der Wand",
+      "description": "Stell dich seitlich zu einer Wand. Der wandnahe Arm ist gestreckt, die Handfläche liegt etwa auf Schulterhöhe flach an der Wand. Dreh den Oberkörper sanft von der Wand weg und lass den Arm gestreckt, um Latissimus und Schulter zu dehnen. Halte die Dehnung, ohne zu wippen, und wechsle dann die Seite.",
+      "instructions": "Stell dich seitlich zu einer Wand. Der wandnahe Arm ist gestreckt und die Handfläche liegt flach an der Wand. Dreh den Oberkörper sanft von der Wand weg und lass den Arm gestreckt. Halte die Dehnung ein paar Sekunden, ohne zu wippen. Wechsle die Seite, um den anderen Arm zu dehnen.",
+      "accessibility_modifications": null,
+      "source_hash": "60d8056eee693db78d491bcdd4ee5d142e85bc3387f1bb224f0fa2ca9cea61f6",
+      "second_pass": true
+    },
+    {
+      "key": "Suicides",
+      "name": "Linienläufe",
+      "description": "Ein hochintensiver Laufdrill, bei dem du zwischen markierten Linien hin- und hersprintest und immer wieder die Richtung wechselst, um Schnelligkeit, Kondition und Rumpfstabilität aufzubauen.",
+      "instructions": "Stell dich zu Beginn schulterbreit an eine markierte Linie. Sprinte zur gegenüberliegenden Linie, wechsle schnell die Richtung und lauf zurück zur Startlinie. Wiederhole dieses Hin und Her und konzentrier dich auf schnelle Richtungswechsel und explosives Tempo. Halte während der ganzen Übung den Rumpf angespannt und achte auf eine saubere Lauftechnik.",
+      "accessibility_modifications": null,
+      "source_hash": "c5917ddb99f5da24d817e7f1c3a7c8f80f8ba897d8f46123f1174a217d0c065e",
+      "second_pass": true
+    },
+    {
+      "key": "Superman",
+      "name": "Superman",
+      "description": "Der Superman ist eine isometrische Halteübung mit dem eigenen Körpergewicht. Du liegst auf dem Bauch und hältst Arme und Beine gestreckt über dem Boden. Das beansprucht die gesamte hintere Muskelkette, besonders den unteren Rücken, das Gesäß und den oberen Rücken.",
+      "instructions": "Leg dich bäuchlings auf den Boden und streck die Arme nach vorn aus. Heb Arme und Beine gestreckt vom Boden ab. Halte diese Position für die gewünschte Zeit und spann dabei den unteren Rücken, das Gesäß und den oberen Rücken an. Der Rumpf bleibt die ganze Zeit angespannt und der Körper stabil.",
+      "accessibility_modifications": null,
+      "source_hash": "b8352bc4946588fd20359280582ec893c86db4accef6e9ed7374ed60d90866a4",
+      "second_pass": true
+    },
+    {
+      "key": "MetaBurn Alternating Superman",
+      "name": "MetaBurn Superman im Wechsel",
+      "description": "Leg dich auf den Bauch, die Arme sind über den Kopf ausgestreckt und die Beine gestreckt. Heb gleichzeitig den rechten Arm und das linke Bein vom Boden ab und spann dabei bewusst den unteren Rücken und das Gesäß an. Senk beide kontrolliert und wiederhole die Übung auf der anderen Seite. Wechsle die Seiten für die gewünschte Anzahl an Wiederholungen. Der Kopf bleibt dabei in neutraler Position und der Rumpf angespannt.",
+      "instructions": "Leg dich auf den Bauch, die Arme sind über den Kopf ausgestreckt und die Beine gestreckt. Heb den rechten Arm und das linke Bein vom Boden ab und spann dabei den unteren Rücken und das Gesäß an. Senk beide kontrolliert und wiederhole die Übung auf der anderen Seite mit dem linken Arm und dem rechten Bein. Der Kopf bleibt während der ganzen Übung in neutraler Position und der Rumpf angespannt.",
+      "accessibility_modifications": null,
+      "source_hash": "28e1aee784fc8beac76b059e99a62f476899c4603881cc862ccdfc6c7e5a0a33",
+      "second_pass": true
+    },
+    {
+      "key": "Exercise Ball Superman",
+      "name": "Superman auf dem Gymnastikball",
+      "description": "Der Superman auf dem Gymnastikball ist eine mittelschwere Übung für die hintere Muskelkette, bei der du bäuchlings auf dem Ball liegst. Mit angespanntem Rumpf streckst du die Hüfte und hebst Brust und Arme an. Das beansprucht die Rückenstrecker, das Gesäß, die Beinbeuger und den oberen Rücken. Die Übung kannst du auf Zeit oder auf Wiederholungen machen, beim Aufwärmen, im Krafttraining oder in einer Mobility- oder Regenerationseinheit.",
+      "instructions": "Leg dich mit der Brust nach unten auf einen Gymnastikball und spann den Rumpf an. Setz die Hände vor dem Ball auf den Boden, um im Gleichgewicht zu bleiben. Heb Arme, Brust und Hüfte langsam vom Ball ab und spann dabei das Gesäß und die Muskeln im unteren Rücken an. Halte die Position kurz und geh dann langsam in die Ausgangsposition zurück.",
+      "accessibility_modifications": null,
+      "source_hash": "7fc87dd4304e625dbef65a2bacd7d14b36e709a0521cf1650ff7b6904fa2c4d9",
+      "second_pass": true
+    },
+    {
+      "key": "Seated Straight-Bar Curl Superset",
+      "name": "Curl-Supersatz sitzend mit gerader Stange",
+      "description": "Eine Variante des Langhantel-Curls im Sitzen, bei der du zwischen weitem und engem Griff wechselst. Mach zuerst Curls mit breiterem Griff, die den Bizeps eher klassisch betonen. Wechsle dann zu einem engeren Griff, um den Zugwinkel zu verändern und andere Fasern des Bizeps zu beanspruchen. Wechsle die Griffe im Supersatz, um die Zeit unter Spannung und den Pump in den Armen zu erhöhen.",
+      "instructions": "Setz dich auf eine Bank, die Füße stehen auf dem Boden. Halte eine gerade Stange mit weitem Griff, curl sie nach oben in Richtung Schultern und spann den Bizeps an. Wechsle zu einem engen Griff und wiederhole die Bewegung. Wechsle so im Supersatz zwischen weitem und engem Griff. Halte den Rumpf angespannt und führ die Stange kontrolliert in die Ausgangsposition zurück.",
+      "accessibility_modifications": null,
+      "source_hash": "2ff6f301500aadf28952479eae689d9a124e5e0ccdc3016e5dee9c2dd42588d6",
+      "second_pass": true
+    },
+    {
+      "key": "Neck Bridge Supine",
+      "name": "Nackenbrücke in Rückenlage",
+      "description": "Leg dich auf den Rücken, die Knie sind gebeugt und die Füße stehen flach auf dem Boden. Drück dich über die Füße und den oberen Rücken nach oben und heb die Hüfte in eine sanfte Brücke. Der Nacken bleibt dabei neutral und der Rumpf angespannt. Senk die Hüfte kontrolliert und wiederhole die Bewegung. Konzentrier dich auf die Aktivierung des Gesäßes und eine stabile Wirbelsäule, statt den Nacken extrem zu überstrecken.",
+      "instructions": "Leg dich auf den Rücken, die Knie sind gebeugt und die Füße stehen flach auf dem Boden. Drück dich über die Füße und den oberen Rücken nach oben und heb die Hüfte in eine sanfte Brücke. Halte den Nacken neutral und den Rumpf angespannt und konzentrier dich auf die Aktivierung des Gesäßes. Senk die Hüfte kontrolliert in die Ausgangsposition, ohne den Nacken extrem zu überstrecken.",
+      "accessibility_modifications": null,
+      "source_hash": "959d43f8c9165b7664e3f2f85ae2e0cc089b2b850a05f81daea3f75663ac3605",
+      "second_pass": true
+    },
+    {
+      "key": "Holman Elbow Plank Swim",
+      "name": "Holman Schwimmen im Unterarmstütz",
+      "description": "Streck im Unterarmstütz im Wechsel einen Arm mit einer kontrollierten „Schwimmbewegung“ nach vorn. Der Rumpf bleibt dabei stabil und die Wirbelsäule neutral. Halte die Hüfte auf einer Höhe, vermeide Drehungen und spann während der ganzen Bewegung die Bauchmuskeln an.",
+      "instructions": "Beginn im Unterarmstütz, die Hüfte ist auf einer Höhe und der Rumpf angespannt. Streck im Wechsel einen Arm kontrolliert nach vorn und halte den Ellenbogen dabei nah am Körper. Die Wirbelsäule bleibt neutral und der Rumpf stabil, ohne dass sich die Hüfte dreht oder bewegt. Spann während der ganzen Übung die Bauchmuskeln an und konzentrier dich auf langsame, kontrollierte Armbewegungen.",
+      "accessibility_modifications": null,
+      "source_hash": "f512efef015e331112157a317937636ba8beb99a0cf12ee750d0a5e1e20bc113",
+      "second_pass": true
+    },
+    {
+      "key": "MetaBurn Swimmer",
+      "name": "MetaBurn Schwimmer",
+      "description": "Leg dich auf den Bauch, die Arme sind über den Kopf ausgestreckt und die Beine gestreckt. Heb gleichzeitig den rechten Arm und das linke Bein ein paar Zoll vom Boden ab, der Kopf bleibt in neutraler Position. Senk beide, wechsle die Seite und heb den linken Arm und das rechte Bein. Wechsle weiter mit einer kontrollierten Bewegung wie beim Schwimmen die Seite, um den unteren Rücken und die hintere Muskelkette zu stärken.",
+      "instructions": "Leg dich auf den Bauch, die Arme sind über den Kopf ausgestreckt und die Beine gestreckt. Heb den rechten Arm und das linke Bein ein paar Zoll vom Boden ab, der Kopf bleibt neutral. Senk beide, wechsle die Seite und heb den linken Arm und das rechte Bein. Bleib während der ganzen Bewegung kontrolliert. Wechsle weiter wie beim Schwimmen die Seite.",
+      "accessibility_modifications": null,
+      "source_hash": "28f4e219a63d4f2917aae83f2f508d66c7647f64a3c5ed1b412fcc12f94ad2dc",
+      "second_pass": true
+    },
+    {
+      "key": "Swimming",
+      "name": "Schwimmen",
+      "description": "Durchgehendes Schwimmen in moderatem Tempo, um den Puls zu erhöhen und die Ausdauer zu verbessern. Dabei arbeiten Oberkörper, Rumpf und Beine.",
+      "instructions": "Beginn im Wasser, der Körper ist in waagerechter Position. Spann den Rumpf an und zieh dich mit den Armen vorwärts. Mach die Armzüge im Wechsel, um ein moderates Tempo zu halten. Lass die Beine locker und unterstütz den Schwung mit einem Kraulbeinschlag. Atme natürlich und dreh den Kopf zur Seite, wenn du Luft holen musst.",
+      "accessibility_modifications": null,
+      "source_hash": "cafceed708c8e59e3ac14434c25d91dd8136920f3ce477a57341dc70810059f7",
+      "second_pass": true
+    },
+    {
+      "key": "Dumbbell Fix Dumbbell Swing",
+      "name": "Dumbbell Fix Kurzhantel-Swing",
+      "description": "Ein Swing aus der Hüfte mit einer Kurzhantel, bei dem du das Gewicht mit der Hüfte kraftvoll nach vorn schwingst. Er trainiert die hintere Muskelkette, während die Wirbelsäule neutral und der Rumpf kontrolliert angespannt bleiben.",
+      "instructions": "Stell dich schulterbreit hin und halte eine Kurzhantel mit beiden Händen. Beug dich mit geradem Rücken und angespanntem Rumpf aus der Hüfte vor und schwing die Kurzhantel zwischen den Beinen nach hinten. Schieb dann die Hüfte kraftvoll nach vorn und schwing die Kurzhantel bis auf Brusthöhe, die Arme bleiben gestreckt. Kontrollier die Abwärtsbewegung und wiederhole die Übung.",
+      "accessibility_modifications": null,
+      "source_hash": "b3b499155f324c99b63727badf0cb4accce68dcbf899f253e24f1bdf5c0ba8d6",
+      "second_pass": true
+    },
+    {
+      "key": "Kettlebell Swing",
+      "name": "Kettlebell-Swing",
+      "description": "Der Kettlebell-Swing ist eine Schnellkraftübung aus der Hüfte für die hintere Muskelkette. Er baut Explosivkraft in Beinbeugern und Gesäß auf, und Rücken und Rumpf arbeiten zur Stabilisierung mit. Du kannst die Übung für Kraft, Schnellkraft oder Ausdauer einsetzen.",
+      "instructions": "Stell dich schulterbreit hin, die Zehen zeigen leicht nach außen und die Kettlebell steht zwischen den Füßen auf dem Boden. Beug dich aus der Hüfte vor und greif die Kettlebell mit beiden Händen am Griff, der Rücken bleibt gerade und der Rumpf angespannt. Schwing die Kettlebell zwischen den Beinen nach hinten und dann nach oben bis auf Brusthöhe. Die Kraft kommt dabei aus Hüfte und Beinen, nicht aus den Armen. Kontrollier den Swing und wiederhole ihn mit einer flüssigen, explosiven Bewegung.",
+      "accessibility_modifications": null,
+      "source_hash": "2b983894b1f41e12550cf8ab996fb7913b9e3e5698a8a0050ecbef3a3a4b5170",
+      "second_pass": true
+    },
+    {
+      "key": "Single-arm Kettlebell Swing",
+      "name": "Kettlebell-Swing einarmig",
+      "description": "Der einarmige Kettlebell-Swing ist eine Schnellkraftübung aus der Hüfte für Beinbeuger und Gesäß, bei der auch Rücken und Rumpf arbeiten. Weil immer nur ein Arm schwingt, sind Griffkraft und Rumpfstabilität gegen Rotation stärker gefordert. Damit eignet sich die Übung, um im Kraft- oder Zirkeltraining Explosivkraft und Ausdauer aufzubauen.",
+      "instructions": "Stell dich schulterbreit hin und halte eine Kettlebell in einer Hand. Beug dich mit geradem Rücken aus der Hüfte vor und schwing die Kettlebell zwischen den Beinen nach hinten. Schwing die Kettlebell mit der Kraft der Hüfte schnell nach vorn bis auf Brusthöhe, der Arm bleibt gestreckt. Kontrollier die Kettlebell, wenn sie wieder nach unten schwingt. Mach die gewünschte Anzahl an Wiederholungen und wechsle dann den Arm.",
+      "accessibility_modifications": null,
+      "source_hash": "6d0500f7b30787dba7084c2eed82c09763cd1e195a69078e9828ab5fc882334e",
+      "second_pass": true
+    },
+    {
+      "key": "Taylor Single-Arm Kettlebell Swing",
+      "name": "Taylor Kettlebell-Swing einarmig",
+      "description": "Eine dynamische Übung aus der Hüfte, bei der du eine Kettlebell mit einem Arm zwischen die Beine und dann bis auf Brusthöhe schwingst. Im Vordergrund stehen ein explosiver Hüftstoß und die Rumpfstabilität.",
+      "instructions": "Stell dich schulterbreit hin und halte eine Kettlebell in einer Hand. Beug dich aus der Hüfte vor und schwing die Kettlebell mit gestrecktem Arm zwischen den Beinen nach hinten. Schieb die Hüfte explosiv nach vorn und schwing die Kettlebell bis auf Brusthöhe. Spann dabei den Rumpf an und lass den Arm gestreckt. Senk die Kettlebell wieder zwischen die Beine und wiederhole die Bewegung kontrolliert.",
+      "accessibility_modifications": null,
+      "source_hash": "d972bfef6e6f6be55e4ca75ef5bc260e3e221aaf8e845b54c68a79776c13560a",
+      "second_pass": true
+    },
+    {
+      "key": "HM Kettlebell Swing",
+      "name": "HM Kettlebell-Swing",
+      "description": "Eine dynamische Übung aus der Hüfte, bei der du eine Kettlebell zwischen die Beine und mit einer kraftvollen Hüftstreckung bis auf Brusthöhe schwingst. Sie trainiert die hintere Muskelkette und den Rumpf.",
+      "instructions": "Stell dich schulterbreit hin, die Zehen zeigen leicht nach außen. Halte eine Kettlebell mit beiden Händen, sie hängt zwischen deinen Beinen. Beug dich aus der Hüfte vor und schwing die Kettlebell zwischen den Beinen nach hinten und dann mit einer kraftvollen Hüftstreckung bis auf Brusthöhe. Halte den Rumpf angespannt, kontrollier den Swing und geh nicht zu stark ins Hohlkreuz.",
+      "accessibility_modifications": null,
+      "source_hash": "fa4b4196cddf832ae7bef6cb331348b8523f232670dd8c552573019d172eeb9b",
+      "second_pass": true
+    },
+    {
+      "key": "Holman Kettlebell Swing",
+      "name": "Holman Kettlebell-Swing",
+      "description": "Eine hüftdominante Variante des Kettlebell-Swings für die hintere Muskelkette, bei der auch der Quadrizeps für Kraft und Stabilität arbeitet. Du beugst dich aus der Hüfte vor, drückst dich über die Beine nach oben und schwingst die Kettlebell mit einer kräftigen, explosiven Bewegung bis auf Brusthöhe.",
+      "instructions": "Stell dich schulterbreit hin, die Zehen zeigen leicht nach außen und die Kettlebell steht zwischen den Füßen auf dem Boden. Beug dich aus der Hüfte vor, greif die Kettlebell mit beiden Händen am Griff und schwing sie zwischen den Beinen nach hinten. Hol die Kraft aus Hüfte und Beinen und schwing die Kettlebell mit einer kräftigen, explosiven Bewegung bis auf Brusthöhe. Kontrollier die Abwärtsbewegung und lass die Kettlebell zwischen den Beinen zurück in die Ausgangsposition schwingen.",
+      "accessibility_modifications": null,
+      "source_hash": "4fcaf9f3f1d001c38dbed7b6161782cf60a5b79dc96978f02ca6fe57d95144ca",
+      "second_pass": true
+    },
+    {
+      "key": "Taylor Kettlebell Swing",
+      "name": "Taylor Kettlebell-Swing",
+      "description": "Eine hüftdominante Variante des Kettlebell-Swings mit Schwerpunkt auf einer kraftvollen Hüftstreckung. Sie trainiert das Gesäß und die hintere Muskelkette, und Rumpf und Schultern arbeiten zur Stabilisierung mit.",
+      "instructions": "Stell dich schulterbreit hin und greif die Kettlebell mit beiden Händen. Beug dich aus der Hüfte vor und schwing die Kettlebell zwischen den Beinen nach hinten. Stoß dann die Hüfte nach vorn und schwing die Kettlebell bis auf Brusthöhe. Halte den Rumpf angespannt und den Rücken gerade und hol die Kraft aus der Hüfte. Kontrollier den Swing ohne ruckartige Bewegungen und mach die gewünschte Anzahl an Wiederholungen.",
+      "accessibility_modifications": null,
+      "source_hash": "f8239e02707bb1d96de6515c4f25a1fec0caace27d423575997bc1fa7e89e2bc",
+      "second_pass": true
+    },
+    {
+      "key": "Two-Way Kettlebell Swing",
+      "name": "Kettlebell-Swing in zwei Höhen",
+      "description": "Bei diesem Kettlebell-Swing wechselst du zwischen einem Swing auf Brusthöhe (Russian) und einem Swing über Kopf (American). Bei beiden Varianten treibt eine kraftvolle Bewegung aus der Hüfte die Kettlebell an und trainiert Beinbeuger, Gesäß und Rumpf. Der Swing über Kopf fordert zusätzlich Schultern und oberen Rücken stärker. Mach die Übung auf Zeit oder auf Wiederholungen und halte dabei die Wirbelsäule neutral und den Rumpf angespannt. Wenn der Swing über Kopf in den Schultern oder im unteren Rücken unangenehm ist, bleib bei Swings auf Brusthöhe.",
+      "instructions": "Stell dich schulterbreit hin und halte eine Kettlebell mit beiden Händen. Beug dich aus der Hüfte vor und schwing die Kettlebell zwischen den Beinen nach hinten. Schieb dann die Hüfte nach vorn und schwing die Kettlebell bis auf Brusthöhe. Mach im Wechsel dazu einen Swing über Kopf und schwing die Kettlebell nach oben, bis die Arme über dem Kopf ganz gestreckt sind. Der Rumpf bleibt dabei angespannt und die Wirbelsäule neutral. Geh in die Ausgangsposition zurück, wiederhole den Ablauf und wechsle dabei zwischen Swings auf Brusthöhe und über Kopf.",
+      "accessibility_modifications": null,
+      "source_hash": "244c7c6c8e4d1533749543c91c3770fd0938be6b3e4b8bbba01474fd0d7f5f9d",
+      "second_pass": true
+    },
+    {
+      "key": "Alternating Leg Swing",
+      "name": "Beinschwung im Wechsel",
+      "description": "Stell dich aufrecht hin und schwing ein Bein kontrolliert vor und zurück. Wechsle die Beine, um Beinbeuger und Hüftbeuger dynamisch zu dehnen und den Unterkörper aufzuwärmen.",
+      "instructions": "Stell dich aufrecht und hüftbreit hin. Schwing ein Bein gestreckt und kontrolliert vor und zurück. Wechsle die Beine und schwing das andere Bein vor und zurück. Halte den Oberkörper während der ganzen Übung ruhig und achte auf deine Haltung.",
+      "accessibility_modifications": null,
+      "source_hash": "593de42996431d6caf97bd7006de42c195d6458ebfd72d4710a638bc89d518c5",
+      "second_pass": true
+    },
+    {
+      "key": "Holman Right Side Elbow Plank with Left Leg Swing",
+      "name": "Holman Seitstütz rechts auf dem Unterarm mit Beinschwung links",
+      "description": "Geh in den Seitstütz auf dem rechten Unterarm. Der Körper bildet eine gerade Linie, und du stützt dich auf den rechten Unterarm und die Außenseite des rechten Fußes. Spann Bauch und Gesäß an und schwing das linke Bein kontrolliert nach vorn und leicht nach oben. Die Hüftknochen bleiben dabei übereinander und der Rumpf angespannt. Führ das Bein in die Ausgangsposition zurück, ohne die Hüfte absinken zu lassen. Mach die gewünschte Anzahl an Wiederholungen und wechsle dann die Seite.",
+      "instructions": "Geh in den Seitstütz auf dem rechten Unterarm, der Körper bildet eine gerade Linie. Stütz dich auf den rechten Unterarm und die Außenseite des rechten Fußes und spann Bauch und Gesäß an. Schwing das linke Bein kontrolliert nach vorn und leicht nach oben. Die Hüftknochen bleiben dabei übereinander und der Rumpf angespannt. Führ das linke Bein in die Ausgangsposition zurück, ohne die Hüfte absinken zu lassen, und wiederhole die Bewegung.",
+      "accessibility_modifications": null,
+      "source_hash": "5d73cc307b6a77bb5db97d27a17dcae61ad41ad7c122d2a8bd987cb86d9b137c",
+      "second_pass": true
+    },
+    {
+      "key": "Holman Left Side Elbow Plank with Right Leg Swing",
+      "name": "Holman Seitstütz links auf dem Unterarm mit Beinschwung rechts",
+      "description": "Geh in den Seitstütz auf dem linken Unterarm. Halte den Körper in einer geraden Linie, heb das rechte Bein und schwing es kontrolliert vor und zurück. Bauch und Gesäß bleiben angespannt. Lass die Hüfte nicht absinken und nicht zu stark rotieren und atme während der ganzen Bewegung gleichmäßig.",
+      "instructions": "Beginn im Seitstütz auf dem linken Unterarm, der Körper bildet eine gerade Linie. Heb das rechte Bein an und schwing es kontrolliert vor und zurück. Halte Bauch und Gesäß angespannt, damit du stabil bleibst und die Hüfte nicht rotiert. Atme während der ganzen Bewegung gleichmäßig, um Gleichgewicht und Kontrolle zu behalten.",
+      "accessibility_modifications": null,
+      "source_hash": "cea95b79161cb5084291f1689c40f50733e4590949fa55be06ded1da2a6f22cc",
+      "second_pass": true
+    },
+    {
+      "key": "Standing Leg Swing",
+      "name": "Beinschwung stehend",
+      "description": "Der Beinschwung im Stehen ist eine dynamische Aufwärmübung. Du stehst auf einem Bein und schwingst das andere vor dir nach vorn und oben, als würdest du einen imaginären Football wegkicken. Das dehnt die Beinbeuger dynamisch und bereitet den Unterkörper auf die Belastung vor.",
+      "instructions": "Stell dich auf ein Bein, der andere Fuß ist vom Boden abgehoben. Schwing das angehobene Bein gestreckt nach vorn und oben, als würdest du einen Ball kicken. Senk das Bein wieder in die Ausgangsposition und wiederhole die Übung mit dem anderen Bein. Wechsle das Bein nach ein paar Wiederholungen, damit beide Seiten im Gleichgewicht und symmetrisch bleiben.",
+      "accessibility_modifications": null,
+      "source_hash": "d4e9bffeb5fea98de71e14e61472eab0b7a24e73c68c3f539c947aea6cffbe88",
+      "second_pass": true
+    },
+    {
+      "key": "Sledgehammer Swing",
+      "name": "Vorschlaghammer-Swing",
+      "description": "Der Vorschlaghammer-Swing ist eine dynamische Konditionsübung für den ganzen Körper. Du schwingst einen Hammer immer wieder von über dem Kopf nach unten auf einen Reifen, mit einer kraftvollen Hüftrotation und angespanntem Rumpf. Das fordert die Bauchmuskeln und trainiert zugleich Schultern, Rücken und Unterkörper für funktionelle Schnellkraft und Ausdauer.",
+      "instructions": "Stell dich schulterbreit mit dem Gesicht zum Reifen hin. Halte den Vorschlaghammer mit beiden Händen, die Arme sind über den Kopf gestreckt. Schwing den Hammer nach unten und triff kontrolliert den Reifen. Die Kraft kommt dabei aus der Hüftrotation und dem angespannten Rumpf. Geh in die Ausgangsposition zurück und wiederhole die Bewegung für die gewünschte Anzahl an Wiederholungen.",
+      "accessibility_modifications": null,
+      "source_hash": "0d99140ab88c9bf84ec93153181dcabd54f67f20b093bd30237dcf70b82decaf",
+      "second_pass": true
+    },
+    {
+      "key": "Vertical Swing",
+      "name": "Vertikaler Swing",
+      "description": "Stell dich schulterbreit hin und halte eine Kurzhantel mit beiden Händen zwischen den Beinen. Beug dich mit geradem Rücken aus der Hüfte vor. Schieb die Hüfte dann explosiv nach vorn und schwing die Kurzhantel etwa bis auf Brusthöhe, die Arme bleiben locker und der Rumpf angespannt. Schwing die Kurzhantel kontrolliert wieder nach unten und beug dich dabei aus der Hüfte vor. Mach die gewünschte Anzahl an Wiederholungen.",
+      "instructions": "Stell dich schulterbreit hin und halte eine Kurzhantel mit beiden Händen zwischen den Beinen. Beug dich mit geradem Rücken aus der Hüfte vor. Schieb die Hüfte dann nach vorn und schwing die Kurzhantel bis auf Brusthöhe, die Arme bleiben locker. Halte den Rumpf während der ganzen Bewegung angespannt. Schwing die Kurzhantel kontrolliert wieder nach unten, beug dich dabei aus der Hüfte vor und mach die gewünschte Anzahl an Wiederholungen.",
+      "accessibility_modifications": null,
+      "source_hash": "95f75a63e50aa4b3ea5089d1551361dfe27282530b55259bc1e68ce6e42bdb86",
+      "second_pass": true
+    },
+    {
+      "key": "Shoulder T",
+      "name": "Schulter-T",
+      "description": "Vorgebeugtes Seitheben für die hintere Schulter, bei dem Arme und Oberkörper ein T bilden. Du machst die Übung ohne Gewicht oder mit leichtem Widerstand, um die hintere Schulter aufzuwärmen und zu aktivieren.",
+      "instructions": "Halte ein leichtes Gewicht oder nutz nur dein Körpergewicht und stell dich schulterbreit hin. Beug Hüfte und Knie, halte den Rücken gerade und lehn dich leicht nach vorn. Heb die Arme seitlich an, bis sie ein T bilden, und spann am höchsten Punkt die hintere Schulter an. Senk die Arme wieder in die Ausgangsposition und kontrollier dabei die ganze Bewegung.",
+      "accessibility_modifications": null,
+      "source_hash": "411f529b048873cec3b3d4f4b6922c88b81abeb46f643314013e9cd34f99eb2b",
+      "second_pass": true
+    },
+    {
+      "key": "Holman Weighted Burpee to Belly Touch to Standing T",
+      "name": "Holman Burpee mit Gewicht und Bauch am Boden zum T im Stehen",
+      "description": "Stell dich hin, in jeder Hand ein Gewicht. Beug dich aus der Hüfte vor und setz die Gewichte auf dem Boden ab. Spring oder steig dann mit den Füßen nach hinten in den hohen Plank. Senk die Brust, bis sie leicht den Boden berührt, drück dich wieder hoch und spring oder steig mit den Füßen zu den Händen. Richte dich auf und heb dabei die Arme seitlich auf Schulterhöhe in eine T-Position. Der Rumpf bleibt angespannt und die Wirbelsäule neutral. Senk die Gewichte wieder neben den Körper und mach die gewünschte Anzahl an Wiederholungen.",
+      "instructions": "Stell dich hin, in jeder Hand ein Gewicht. Beug dich dann aus der Hüfte vor und setz die Gewichte auf dem Boden ab. Spring oder steig mit den Füßen nach hinten in den hohen Plank, senk die Brust, bis sie leicht den Boden berührt, und drück dich wieder hoch. Spring oder steig schnell mit den Füßen zu den Händen, richte dich auf und heb die Arme seitlich auf Schulterhöhe in eine T-Position. Senk die Gewichte wieder neben den Körper und wiederhole die Bewegung.",
+      "accessibility_modifications": null,
+      "source_hash": "07c2d081b9ad1faf593bba24b6b0d487e3a9e16cfd6b2e9e32bf270fc5f36fff",
+      "second_pass": true
+    },
+    {
+      "key": "Holman Feet-Elevated Hand Tap",
+      "name": "Holman Handtippen mit erhöhten Füßen",
+      "description": "Geh in die Liegestützposition, die Füße stehen erhöht auf einer Box oder einem Step und die Hände unter den Schultern auf dem Boden. Spann den Rumpf an, sodass der Körper von den Schultern bis zu den Fersen eine gerade Linie bildet. Heb bei stabilem Oberkörper eine Hand vom Boden ab, tipp die gegenüberliegende Schulter an und setz die Hand wieder auf den Boden. Wechsle dabei die Seiten. Die Hüfte schwankt möglichst wenig, und die Bauchmuskeln bleiben während der ganzen Bewegung angespannt.",
+      "instructions": "Geh in die Liegestützposition, die Füße stehen erhöht auf einer Box oder einem Step. Halte die Hände unter den Schultern und den Rumpf angespannt, sodass der Körper von den Schultern bis zu den Fersen eine gerade Linie bildet. Heb eine Hand vom Boden ab, tipp die gegenüberliegende Schulter an und setz die Hand wieder auf den Boden. Wechsle dabei die Seiten und lass die Hüfte möglichst wenig schwanken. Halte die Bauchmuskeln während der ganzen Bewegung angespannt.",
+      "accessibility_modifications": null,
+      "source_hash": "51de3cf27f844f550c06c68978e783f3888d0389510f966e8ece22068ff1d24b",
+      "second_pass": true
+    },
+    {
+      "key": "Holman Shoulder Tap to Hand Tap",
+      "name": "Holman Schultertippen zum Handtippen",
+      "description": "Tipp im hohen Plank im Wechsel erst die gegenüberliegende Schulter und dann die gegenüberliegende Hand an. Der Rumpf bleibt dabei angespannt und die Hüfte stabil. Beweg dich kontrolliert, damit sich der Oberkörper nicht dreht, und halte eine gerade Linie von Kopf bis Ferse.",
+      "instructions": "Beginn im hohen Plank, die Hände sind unter den Schultern und die Zehen auf dem Boden. Spann den Rumpf an und halte die Hüfte stabil. Tipp im Wechsel erst die gegenüberliegende Schulter und dann die gegenüberliegende Hand kontrolliert an, ohne den Oberkörper zu drehen. Halte während der ganzen Bewegung eine gerade Linie von Kopf bis Ferse.",
+      "accessibility_modifications": null,
+      "source_hash": "0c5132d7c29cc770b1979b0350c6308c1f1cabc8ee467c0c98b2b9c7520cb44f",
+      "second_pass": true
+    },
+    {
+      "key": "Holman Straight Plank with Hand Tap",
+      "name": "Holman Hoher Plank mit Handtippen",
+      "description": "Geh in den hohen Plank mit gestreckten Armen, die Hände sind unter den Schultern und der Körper bildet eine gerade Linie von Kopf bis Ferse. Heb eine Hand und tipp die gegenüberliegende Schulter an, der Rumpf bleibt dabei stabil und die Hüfte dreht sich nicht. Setz die Hand dann wieder auf den Boden. Wechsle die Seiten für die gewünschte Zeit oder Anzahl an Wiederholungen. Die Hüfte bleibt durchgehend auf einer Höhe und die Bauchmuskeln angespannt.",
+      "instructions": "Geh in den hohen Plank mit gestreckten Armen, die Hände sind unter den Schultern und der Körper bildet eine gerade Linie. Heb eine Hand und tipp die gegenüberliegende Schulter an, der Rumpf bleibt dabei stabil und die Hüfte auf einer Höhe. Setz die Hand wieder auf den Boden und wechsle die Seite. Halte den Rumpf angespannt, ohne die Hüfte zu drehen. Während der ganzen Übung bleiben die Bauchmuskeln angespannt und der Körper gerade.",
+      "accessibility_modifications": null,
+      "source_hash": "adb248512f24e930ca0a5b2b26a69044eba9939a97bbee2f755d934cdf8a1617",
+      "second_pass": true
+    },
+    {
+      "key": "Single-Leg Squat With Knee Tap",
+      "name": "Einbeinige Kniebeuge mit Knietippen",
+      "description": "Eine anspruchsvolle Variante der einbeinigen Kniebeuge. Du balancierst auf einem Bein und senkst die Hüfte, bis das hintere Knie leicht den Boden oder ein Polster antippt, ohne dass der hintere Fuß den Boden berührt. Die Übung baut einseitige Beinkraft, Stabilität und Koordination auf. Sie betont den Quadrizeps, und Gesäß und Rumpf arbeiten mit.",
+      "instructions": "Stell dich auf ein Bein, der andere Fuß ist angehoben. Senk die Hüfte mit geradem Rücken und angespanntem Rumpf in die Kniebeuge, bis das hintere Knie leicht den Boden antippt. Halte dein Gewicht auf der Ferse und drück dich zurück in die Ausgangsposition. Wiederhole die Übung mit dem anderen Bein, damit beide Seiten im Gleichgewicht und symmetrisch bleiben.",
+      "accessibility_modifications": null,
+      "source_hash": "66086462203e618f659c1dbf92c2f68fbcf48287074cbfafae1a7bee81fa075d",
+      "second_pass": true
+    },
+    {
+      "key": "Shoulder Tap",
+      "name": "Schultertippen",
+      "description": "Spann im hohen Plank (der oberen Liegestützposition) den Rumpf an und stell die Füße für mehr Stabilität weiter auseinander. Heb eine Hand und tipp die gegenüberliegende Schulter an, ohne die Hüfte zu drehen, und setz die Hand dann wieder auf den Boden. Wiederhole das mit der anderen Hand. Einmal Tippen mit jeder Hand ist eine Wiederholung.",
+      "instructions": "Beginn im hohen Plank, die Füße stehen für mehr Stabilität weit auseinander. Spann den Rumpf an, sodass der Körper eine gerade Linie von Kopf bis Ferse bildet. Heb eine Hand und tipp die gegenüberliegende Schulter an, die Hüfte bleibt dabei ruhig. Setz die Hand wieder auf den Boden und wiederhole das mit der anderen Hand. Beide Hände im Wechsel ergeben eine Wiederholung.",
+      "accessibility_modifications": null,
+      "source_hash": "b173c98c8ba8151f426998a04b70b7fc4875f31496fff43f0a9c1bdef88c7878",
+      "second_pass": true
+    },
+    {
+      "key": "Bear Crawl Shoulder Tap",
+      "name": "Schultertippen im Bear Crawl",
+      "description": "Bei dieser Übung hältst du die Bear-Crawl-Position statisch und hebst im Wechsel eine Hand, um die gegenüberliegende Schulter anzutippen. Das fordert Rumpfstabilität, Schulterkraft und Koordination und bringt den Puls nach oben.",
+      "instructions": "Beginn in der Bear-Crawl-Position, Hände und Füße sind auf dem Boden. Spann den Rumpf an und halte eine gerade Linie von Kopf bis Ferse. Heb eine Hand und tipp die gegenüberliegende Schulter an. Geh dann in die Ausgangsposition zurück und wiederhole das mit der anderen Hand. Wechsle die Hände langsam und kontrolliert, um Rumpf und Schultern zu fordern.",
+      "accessibility_modifications": null,
+      "source_hash": "1dac753693f1aeb40bda1a0e3d270193190c325f5d167292ed8860692278217f",
+      "second_pass": true
+    },
+    {
+      "key": "Holman Feet-Elevated Shoulder Tap",
+      "name": "Holman Schultertippen mit erhöhten Füßen",
+      "description": "Geh in die Liegestützposition, die Füße stehen erhöht auf einer Box oder Bank und die Hände auf dem Boden. Der Körper bildet eine gerade Linie von Kopf bis Ferse. Spann den Rumpf an, damit die Hüfte auf einer Höhe bleibt. Heb dann eine Hand und tipp die gegenüberliegende Schulter an, der Oberkörper dreht sich dabei möglichst wenig. Wechsle die Seiten mit kontrolliertem, gleichmäßigem Tippen und halte Bauch und Gesäß die ganze Zeit angespannt.",
+      "instructions": "Geh in die Liegestützposition, die Füße stehen erhöht auf einer Box oder Bank. Halte den Körper in einer geraden Linie von Kopf bis Ferse und spann den Rumpf an. Heb eine Hand und tipp die gegenüberliegende Schulter an, der Oberkörper dreht sich dabei möglichst wenig. Wechsle dann die Seiten und tipp kontrolliert. Halte Bauch und Gesäß während der ganzen Übung angespannt.",
+      "accessibility_modifications": null,
+      "source_hash": "110b8344410df12d2c00f352f66a169625d5885cf222fb17e737f1a521e6de9a",
+      "second_pass": true
+    },
+    {
+      "key": "Holman Straight Plank Shoulder Tap",
+      "name": "Holman Schultertippen im hohen Plank",
+      "description": "Tipp im hohen Plank mit gestreckten Armen im Wechsel jede Schulter mit der gegenüberliegenden Hand an. Die Hüfte bleibt dabei auf einer Höhe und der Rumpf angespannt. Beweg dich langsam und kontrolliert, damit der Körper möglichst wenig schwankt und der Plank während des ganzen Satzes stabil bleibt.",
+      "instructions": "Beginn im hohen Plank mit gestreckten Armen, die Hände sind unter den Schultern und die Zehen auf dem Boden. Spann den Rumpf an und halte die Hüfte auf einer Höhe. Tipp im Wechsel jede Schulter mit der gegenüberliegenden Hand an und beweg dich dabei langsam und kontrolliert. Halte den Körper während der ganzen Übung stabil und unter Spannung.",
+      "accessibility_modifications": null,
+      "source_hash": "1ffb4438a32dccd8e777dc6ec41f6f224d956401a4c8187a1b6308d476a1ebb4",
+      "second_pass": true
+    },
+    {
+      "key": "Holman Bear Crawl to Shoulder Tap",
+      "name": "Holman Bear Crawl zum Schultertippen",
+      "description": "Beginn in der Bear-Crawl-Position, die Knie schweben knapp über dem Boden. Kriech vorwärts, die Hüfte bleibt dabei tief und der Rumpf angespannt. Halte zwischendurch an, heb eine Hand und tipp die gegenüberliegende Schulter an, ohne dass sich der Oberkörper dreht. Wechsle beim Kriechen weiter die Seiten, halte den Rücken fest und stabil und beweg dich kontrolliert.",
+      "instructions": "Beginn in der Bear-Crawl-Position, die Knie berühren fast den Boden. Halte die Hüfte tief und den Rumpf angespannt, während du vorwärtskriechst. Heb zwischendurch eine Hand und tipp die gegenüberliegende Schulter an. Geh dann in die Bear-Crawl-Position zurück und wiederhole das auf der anderen Seite. Halte den Rücken während der ganzen Übung fest und stabil und beweg dich kontrolliert.",
+      "accessibility_modifications": null,
+      "source_hash": "a912b7a99368c2b329ab8624b2bf6bac52698897d7b0ce49f9880fd357acd759",
+      "second_pass": true
+    },
+    {
+      "key": "Holman Straight Plank Hand Tap to Shoulder Tap",
+      "name": "Holman Handtippen zum Schultertippen im hohen Plank",
+      "description": "Beginn im hohen Plank, die Hände sind unter den Schultern, der Körper bildet eine gerade Linie von Kopf bis Ferse und der Rumpf ist angespannt. Heb eine Hand und tipp die gegenüberliegende Schulter an, die Hüfte bleibt dabei so ruhig wie möglich. Setz die Hand wieder ab und wiederhole das auf der anderen Seite. Halte den Rumpf während der ganzen Bewegung angespannt, ohne dass die Hüfte schwankt oder der untere Rücken durchhängt.",
+      "instructions": "Beginn im hohen Plank, die Hände sind unter den Schultern und der Körper bildet eine gerade Linie. Heb eine Hand und tipp die gegenüberliegende Schulter an, die Hüfte bleibt dabei ruhig und der Rumpf angespannt. Setz die Hand wieder ab und wiederhole das auf der anderen Seite. Halte weiter den Rumpf angespannt und die Hüfte stabil. Lass den unteren Rücken während der ganzen Bewegung nicht durchhängen.",
+      "accessibility_modifications": null,
+      "source_hash": "1939607fd65c5c6190b85440e462481de5ec8704498fda630f932fa6fc158157",
+      "second_pass": true
+    }
+  ]
+}
