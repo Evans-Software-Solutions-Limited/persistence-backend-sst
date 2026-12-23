@@ -21,6 +21,8 @@ import {
 } from "@/adapters/api/sst-api.adapter";
 // eslint-disable-next-line import/first
 import { ok } from "@/shared/errors";
+// eslint-disable-next-line import/first
+import { setCurrentLanguage } from "@persistence/i18n";
 
 type FetchImpl = (input: any, init?: any) => Promise<Response>;
 
@@ -3324,5 +3326,75 @@ describe("SSTApiAdapter.updateCoachSharing (PER-212)", () => {
     expect(result.ok).toBe(false);
     if (result.ok) return;
     expect(result.error.status).toBe(404);
+  });
+});
+
+describe("the exercise reads' language (PER-246)", () => {
+  afterEach(() => setCurrentLanguage("en"));
+
+  const row = (names: { name: string; nameEn?: string }) => ({
+    id: "bench",
+    ...names,
+    description: null,
+    instructions: null,
+    category: "strength",
+    difficultyLevel: "beginner",
+    primaryMuscles: [],
+    secondaryMuscles: [],
+    equipmentRequired: [],
+    videoUrl: null,
+    thumbnailUrl: null,
+    createdBy: null,
+  });
+  /** Each read's `lang`, and the exercise it gave. */
+  async function readAll(names: { name: string; nameEn?: string }) {
+    const fetchMock = installFetchMock(async (input) =>
+      Response.json({
+        data: String(input).includes("/exercises/bench")
+          ? row(names)
+          : {
+              data: [row(names)],
+              meta: { total: 1, offset: 0, limit: 20 },
+            },
+      }),
+    );
+    const adapter = new SSTApiAdapter();
+    const list = await adapter.getExercises(undefined, 0, 20);
+    const search = await adapter.searchExercises("bench");
+    const one = await adapter.getExercise("bench");
+    return {
+      lang: fetchMock.mock.calls.map(([url]) =>
+        new URL(String(url)).searchParams.get("lang"),
+      ),
+      read: [
+        list.ok && list.value.data[0],
+        search.ok && search.value.data[0],
+        one.ok && one.value,
+      ],
+    };
+  }
+
+  it("asks for German and keeps the English name beside it", async () => {
+    setCurrentLanguage("de");
+    const names = { name: "Bankdrücken", nameEn: "Bench Press" };
+    const { lang, read } = await readAll(names);
+    expect(lang).toEqual(["de", "de", "de"]);
+    for (const exercise of read) expect(exercise).toMatchObject(names);
+  });
+
+  it("asks for no language in English, as before", async () => {
+    const { lang, read } = await readAll({ name: "Bench Press" });
+    expect(lang).toEqual([null, null, null]);
+    for (const exercise of read) expect(exercise).not.toHaveProperty("nameEn");
+  });
+
+  it("reads the language a refresh started in, whatever is on screen", async () => {
+    const fetchMock = installFetchMock(async () =>
+      Response.json({
+        data: { data: [], meta: { total: 0, offset: 0, limit: 1 } },
+      }),
+    );
+    await new SSTApiAdapter().getExercises(undefined, 0, 1, "de");
+    expect(String(fetchMock.mock.calls[0][0])).toContain("lang=de");
   });
 });

@@ -9,6 +9,7 @@ import {
 import { InMemoryApiAdapter } from "@/adapters/api/__tests__/in-memory-api.adapter";
 import { InMemoryStorageAdapter } from "@/adapters/storage/__tests__/in-memory-storage.adapter";
 import type { Exercise } from "@/domain/models/exercise";
+import { type Language, setCurrentLanguage } from "@persistence/i18n";
 
 const buildExercise = (overrides: Partial<Exercise> = {}): Exercise => ({
   id: overrides.id ?? "e1",
@@ -168,7 +169,12 @@ describe("refreshExerciseCache", () => {
     await refreshExerciseCache(api, storage, { search: "bench" });
     // Third arg is the bulk page size — see REFRESH_PAGE_SIZE docstring for
     // why small defaults are a crash risk on a 2k-row library.
-    expect(spy).toHaveBeenCalledWith({ search: "bench" }, 0, REFRESH_PAGE_SIZE);
+    expect(spy).toHaveBeenCalledWith(
+      { search: "bench" },
+      0,
+      REFRESH_PAGE_SIZE,
+      "en",
+    );
   });
 
   it("leaves the cache untouched on API failure", async () => {
@@ -210,8 +216,20 @@ describe("refreshExerciseCache", () => {
       expect(result.value.map((e) => e.id)).toEqual(["e1", "e2"]);
     }
 
-    expect(spy).toHaveBeenNthCalledWith(1, undefined, 0, REFRESH_PAGE_SIZE);
-    expect(spy).toHaveBeenNthCalledWith(2, undefined, 1, REFRESH_PAGE_SIZE);
+    expect(spy).toHaveBeenNthCalledWith(
+      1,
+      undefined,
+      0,
+      REFRESH_PAGE_SIZE,
+      "en",
+    );
+    expect(spy).toHaveBeenNthCalledWith(
+      2,
+      undefined,
+      1,
+      REFRESH_PAGE_SIZE,
+      "en",
+    );
     expect(storage.getCachedExercises()).toHaveLength(2);
   });
 
@@ -293,5 +311,123 @@ describe("refreshExerciseCache", () => {
     const queryResult = getExercisesQuery(storage);
     expect(queryResult.isStale).toBe(true);
     expect(queryResult.lastSyncedAt).toBeNull();
+  });
+});
+
+describe("a library in pages, in two languages (PER-246)", () => {
+  let api: InMemoryApiAdapter;
+  let storage: InMemoryStorageAdapter;
+  let library: string[];
+  let calls: { offset: number; language?: Language }[];
+  /** Runs while a page is on its way. */
+  let during: (call: number) => void;
+
+  /** The server: a slice of the whole library, and how many there are. */
+  beforeEach(() => {
+    api = new InMemoryApiAdapter();
+    storage = new InMemoryStorageAdapter();
+    void storage.initialize();
+    library = ["a", "b", "c"];
+    calls = [];
+    during = () => {};
+    jest
+      .spyOn(api, "getExercises")
+      .mockImplementation(
+        async (_filters, offset = 0, limit = 20, language) => {
+          calls.push({ offset, language });
+          during(calls.length);
+          const page = library.slice(offset, offset + limit);
+          return {
+            ok: true,
+            value: {
+              data: page.map((id) =>
+                buildExercise({ id, name: `${id} ${language}` }),
+              ),
+              cursor: null,
+              hasMore: offset + page.length < library.length,
+            },
+          };
+        },
+      );
+  });
+  afterEach(() => setCurrentLanguage("en"));
+
+  const names = () => storage.getCachedExercises().map((e) => e.name);
+  const stale = () => getExercisesQuery(storage).isStale;
+
+  it.each([
+    ["ends exactly on a page", 2 * REFRESH_PAGE_SIZE, 0, 2],
+    ["also has custom exercises", 2 * REFRESH_PAGE_SIZE, 3, 3],
+    ["fits in one page", REFRESH_PAGE_SIZE, 0, 1],
+  ])(
+    "misses and repeats nothing when it %s",
+    async (_name, system, custom, pages) => {
+      library = [
+        ...Array.from({ length: custom }, (_, i) => `mine-${i}`),
+        ...Array.from({ length: system }, (_, i) => `library-${i}`),
+      ];
+      const result = await refreshExerciseCache(api, storage);
+      expect(result.ok && result.value.map((e) => e.id)).toEqual(library);
+      expect(storage.getCachedExercises()).toHaveLength(library.length);
+      expect(calls.map((c) => c.offset)).toEqual(
+        Array.from({ length: pages }, (_, i) => i * REFRESH_PAGE_SIZE),
+      );
+    },
+  );
+
+  it("needs one refresh after a switch, and keeps the old names until then", async () => {
+    await refreshExerciseCache(api, storage);
+    setCurrentLanguage("de");
+    expect(names()).toEqual(["a en", "b en", "c en"]);
+    expect(stale()).toBe(true);
+    expect(getExercisesQuery(storage).lastSyncedAt).toBeNull();
+
+    await refreshExerciseCache(api, storage);
+    expect(names()).toEqual(["a de", "b de", "c de"]);
+    expect(stale()).toBe(false);
+    // The English is gone, so going back needs one again.
+    setCurrentLanguage("en");
+    expect(stale()).toBe(true);
+  });
+
+  it("needs nothing when switched back before a refresh reached the server", async () => {
+    await refreshExerciseCache(api, storage);
+    setCurrentLanguage("de");
+    api.getExercises = async () => ({
+      ok: false,
+      error: { kind: "api", code: "network", message: "offline" },
+    });
+    await refreshExerciseCache(api, storage);
+    expect(names()).toEqual(["a en", "b en", "c en"]);
+    setCurrentLanguage("en");
+    expect(stale()).toBe(false);
+  });
+
+  it("stays out of date in both when only some of the pages arrived", async () => {
+    library = Array.from({ length: REFRESH_PAGE_SIZE + 1 }, (_, i) => `e${i}`);
+    await refreshExerciseCache(api, storage);
+    setCurrentLanguage("de");
+    during = () => {
+      if (calls.at(-1)!.offset > 0) throw new Error("connection lost");
+    };
+    await expect(refreshExerciseCache(api, storage)).rejects.toThrow("lost");
+    expect(stale()).toBe(true);
+    setCurrentLanguage("en");
+    expect(stale()).toBe(true);
+  });
+
+  it("starts again in the new language when it changes during a refresh", async () => {
+    during = (call) => {
+      if (call === 1) setCurrentLanguage("de");
+    };
+    const result = await refreshExerciseCache(api, storage);
+    expect(calls.map((c) => c.language)).toEqual(["en", "de"]);
+    expect(result.ok && result.value.map((e) => e.name)).toEqual([
+      "a de",
+      "b de",
+      "c de",
+    ]);
+    expect(names()).toEqual(["a de", "b de", "c de"]);
+    expect(stale()).toBe(false);
   });
 });

@@ -8,7 +8,7 @@ import {
 } from "@/application/bootstrap/freshness";
 import { processSyncQueue } from "@/application/commands/sync.command";
 import {
-  getExercisesQuery,
+  isExerciseCacheStale,
   refreshExerciseCache,
 } from "@/application/queries/exercises.query";
 import type { ApiPort } from "@/domain/ports/api.port";
@@ -17,6 +17,7 @@ import type { StoragePort } from "@/domain/ports/storage.port";
 import { localDayISO } from "@/shared/utils";
 import { useAdapters } from "./useAdapters";
 import { useAuth } from "./useAuth";
+import { useLanguage } from "./useT";
 import { liveUserMealEdits } from "./useUserMeals";
 import { livePlanEdits } from "@/application/commands/nutritionPlans.command";
 import { mergePlansResponse } from "@/domain/services/nutritionPlans.service";
@@ -95,7 +96,7 @@ export async function warmOfflineData({
   // Prioritise it ahead of secondary labels and Progress enrichments so the
   // two primary offline tabs become usable as early in the sequence as possible.
   await run(async () => {
-    if (!getExercisesQuery(storage).isStale) return;
+    if (!isExerciseCacheStale(storage)) return;
     await refreshExerciseCache(api, storage);
   });
 
@@ -274,4 +275,29 @@ export function useOfflineDataBootstrap(): void {
       unsubscribe();
     };
   }, [netInfo, userId, warm]);
+
+  // PER-246: after a change of language, fetch the exercises again, once. One
+  // at a time: a refresh still running moves to the new language by itself, so
+  // the next in line finds nothing left to do. Offline or after a failure the
+  // library stays stale, and the next warm-up picks it up.
+  const language = useLanguage();
+  const lastLanguageRef = useRef(language);
+  const refreshingRef = useRef<Promise<void>>(Promise.resolve());
+  useEffect(() => {
+    if (lastLanguageRef.current === language) return;
+    lastLanguageRef.current = language;
+    if (!userId) return;
+    let cancelled = false;
+    refreshingRef.current = refreshingRef.current
+      .then(async () => {
+        await inFlightRef.current?.promise;
+        if (cancelled || !isExerciseCacheStale(storage)) return;
+        if (!(await netInfo.isConnected()) || cancelled) return;
+        await refreshExerciseCache(api, storage);
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [api, language, netInfo, storage, userId]);
 }

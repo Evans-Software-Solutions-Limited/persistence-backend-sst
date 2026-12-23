@@ -2,6 +2,25 @@ import type { Exercise, ExerciseFilters } from "@/domain/models/exercise";
 import type { ApiPort } from "@/domain/ports/api.port";
 import type { StoragePort } from "@/domain/ports/storage.port";
 import { fail, ok, type ApiError, type Result } from "@/shared/errors";
+import {
+  type Language,
+  SUPPORTED_LANGUAGES,
+  currentLanguage,
+} from "@persistence/i18n";
+
+/**
+ * `sync_metadata` key for the last full refresh in a language (PER-246).
+ * English keeps the key it always had, so installed apps stay fresh.
+ */
+const syncKey = (language: Language) =>
+  language === "en" ? "exercises" : `exercises:${language}`;
+/** Marks a language whose rows another one has started to replace. */
+const NEVER = new Date(0).toISOString();
+
+function lastRefresh(storage: StoragePort, language: Language): string | null {
+  const at = storage.getLastSyncedAt(syncKey(language));
+  return at === NEVER ? null : at;
+}
 
 /**
  * Exercise cache is considered stale after 24h.
@@ -15,7 +34,7 @@ export type GetExercisesQueryResult = {
   /**
    * ISO timestamp of the last completed full refresh of the exercise
    * library, or null if no full refresh has ever succeeded. Matches
-   * `sync_metadata.last_synced_at` for entity "exercises".
+   * `sync_metadata.last_synced_at` for the language on screen.
    *
    * This is specifically the sync-complete marker, not the per-row cache
    * age. A progressively-cached library from a truncated or failed
@@ -56,11 +75,21 @@ export function getExercisesQuery(
   now: () => number = Date.now,
 ): GetExercisesQueryResult {
   const exercises = storage.getCachedExercises(filters);
-  const lastSyncedAt = storage.getLastSyncedAt("exercises");
-  const isStale =
-    lastSyncedAt === null ||
-    now() - Date.parse(lastSyncedAt) > EXERCISE_CACHE_STALE_AFTER_MS;
-  return { exercises, lastSyncedAt, isStale };
+  const lastSyncedAt = lastRefresh(storage, currentLanguage());
+  return {
+    exercises,
+    lastSyncedAt,
+    isStale: isExerciseCacheStale(storage, now),
+  };
+}
+
+/** Whether the library needs a refresh, without reading its rows. */
+export function isExerciseCacheStale(
+  storage: StoragePort,
+  now: () => number = Date.now,
+): boolean {
+  const at = lastRefresh(storage, currentLanguage());
+  return at === null || now() - Date.parse(at) > EXERCISE_CACHE_STALE_AFTER_MS;
 }
 
 /**
@@ -94,34 +123,13 @@ export async function getExerciseQuery(
 export const REFRESH_MAX_PAGES = 100;
 
 /**
- * Page size used by the full-library refresh walk.
+ * Page size of the full-library refresh walk (PER-246).
  *
- * The exercise library is ~2.3k rows in production. The UI's "initial
- * cache fill" is driven by this constant: smaller pages mean more round-
- * trips through AppSync/Lambda/Supabase pooler, which multiplies latency,
- * memory pressure on the JS thread, and Lambda cold-starts during dev.
- *
- * Sizing math for this catalogue:
- *   - ~2.3k rows × ~800 bytes/row ≈ 1.8 MB JSON payload
- *   - Lambda sync-response hard cap: 6 MB
- *   - API Gateway default response size: 10 MB
- *   - gzip over HTTP: typical 4–6x compression on JSON
- *
- * 2500 keeps the full library in a single round-trip for the current
- * catalogue while leaving ~3 MB of raw-payload headroom. `REFRESH_MAX_PAGES`
- * below still caps any runaway walk if the library grows past ~500k rows.
- *
- * Trade-off: a single-page refresh defers any UI feedback until the whole
- * response lands. At typical connection speeds and JSON sizes that's sub-
- * second and visually equivalent to a progressive fill, but if the library
- * scales beyond ~10k rows, drop this back to ~2000 and let the walk
- * populate progressively via `storage.cacheExercises` after each page.
- *
- * The handler still honours an explicit `?limit=` query param (capped
- * server-side at MAX_LIMIT = 1000), so per-screen pagination can use
- * smaller sizes when rendering a bounded scroll window.
+ * The library is ~2.3k rows, so this takes two requests. In one, German is
+ * 4.4 MB as Lambda returns it, too close to its 6 MB limit; each page here is
+ * about 2.4 MB. Smaller pages would only add round trips.
  */
-export const REFRESH_PAGE_SIZE = 2500;
+export const REFRESH_PAGE_SIZE = 1250;
 
 /**
  * Refresh the full cached exercise library from the API and update
@@ -144,22 +152,39 @@ export const REFRESH_PAGE_SIZE = 2500;
  * Returns the merged list on success; returns the API error unchanged on
  * upstream failure. On any failure the existing cache rows are untouched,
  * so callers can still read stale-but-usable data via `getExercisesQuery`.
+ *
+ * Reads the language on screen (PER-246). The other language's rows stay
+ * readable until their replacements arrive. If the language changes during the
+ * walk, it starts again in the new one, so it never mixes the two.
  */
 export async function refreshExerciseCache(
   api: ApiPort,
   storage: StoragePort,
   filters?: ExerciseFilters,
 ): Promise<Result<Exercise[], ApiError>> {
+  const language = currentLanguage();
   const all: Exercise[] = [];
   let offset = 0;
   let reachedEnd = false;
 
   for (let page = 0; page < REFRESH_MAX_PAGES; page++) {
-    const result = await api.getExercises(filters, offset, REFRESH_PAGE_SIZE);
+    const result = await api.getExercises(
+      filters,
+      offset,
+      REFRESH_PAGE_SIZE,
+      language,
+    );
+    if (currentLanguage() !== language)
+      return refreshExerciseCache(api, storage, filters);
     if (!result.ok) return result;
 
     const { data, hasMore } = result.value;
-    if (data.length > 0) storage.cacheExercises(data);
+    if (data.length > 0) {
+      for (const other of SUPPORTED_LANGUAGES)
+        if (other !== language && lastRefresh(storage, other))
+          storage.setLastSyncedAt(syncKey(other), NEVER);
+      storage.cacheExercises(data);
+    }
     all.push(...data);
 
     if (!hasMore || data.length === 0) {
@@ -177,6 +202,6 @@ export async function refreshExerciseCache(
     });
   }
 
-  storage.setLastSyncedAt("exercises", new Date().toISOString());
+  storage.setLastSyncedAt(syncKey(language), new Date().toISOString());
   return ok(all);
 }

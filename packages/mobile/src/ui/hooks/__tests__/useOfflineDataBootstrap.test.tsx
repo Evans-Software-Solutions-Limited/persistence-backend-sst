@@ -1,5 +1,6 @@
 import { act, renderHook, waitFor } from "@testing-library/react-native";
 import type { ReactNode } from "react";
+import { type Language, setCurrentLanguage } from "@persistence/i18n";
 
 import { InMemoryApiAdapter } from "@/adapters/api/__tests__/in-memory-api.adapter";
 import { InMemoryAuthAdapter } from "@/adapters/auth/__tests__/in-memory-auth.adapter";
@@ -505,5 +506,86 @@ describe("useOfflineDataBootstrap", () => {
     act(() => netInfo.setConnected(true));
 
     await waitFor(() => expect(fuelSpy).toHaveBeenCalledTimes(1));
+  });
+});
+
+describe("changing the language (PER-246)", () => {
+  beforeEach(() => {
+    mockProcessSyncQueue.mockReset();
+    mockProcessSyncQueue.mockResolvedValue(EMPTY_SYNC_RESULT);
+  });
+  afterEach(() => act(() => setCurrentLanguage("en")));
+
+  /** A server with one exercise, named after the language asked for. */
+  function open(connected = true, session: AuthSession | null = SESSION) {
+    const made = makeAdapters(connected, session);
+    const asked: (Language | undefined)[] = [];
+    jest
+      .spyOn(made.api, "getExercises")
+      .mockImplementation(async (_filters, _offset, _limit, language) => {
+        asked.push(language);
+        return ok({
+          data: [{ ...exercise(), name: `Squat ${language}` }],
+          cursor: null,
+          hasMore: false,
+        });
+      });
+    const hook = renderHook(() => useOfflineDataBootstrap(), {
+      wrapper: wrapper(made.adapters),
+    });
+    const name = () => made.storage.getCachedExercise("exercise-1")?.name;
+    return { ...made, asked, name, hook };
+  }
+  /** Long enough for any second refresh to show. */
+  const settle = () =>
+    act(() => new Promise<void>((resolve) => setTimeout(resolve, 50)));
+
+  it("fetches the exercises again once, and not for the same language", async () => {
+    const { asked, name } = open();
+    await waitFor(() => expect(name()).toBe("Squat en"));
+    act(() => setCurrentLanguage("de"));
+    expect(name()).toBe("Squat en");
+    await waitFor(() => expect(name()).toBe("Squat de"));
+    await settle();
+    expect(asked).toEqual(["en", "de"]);
+  });
+
+  it("ends in the last language chosen", async () => {
+    const { asked, name } = open();
+    await waitFor(() => expect(name()).toBe("Squat en"));
+    act(() => setCurrentLanguage("de"));
+    act(() => setCurrentLanguage("en"));
+    await settle();
+    expect(name()).toBe("Squat en");
+    expect(asked.length).toBeLessThanOrEqual(3);
+  });
+
+  it("keeps the old names offline, then catches up on reconnect", async () => {
+    const { asked, name, netInfo } = open();
+    await waitFor(() => expect(name()).toBe("Squat en"));
+    await settle();
+    act(() => netInfo.setConnected(false));
+    act(() => setCurrentLanguage("de"));
+    await settle();
+    expect(name()).toBe("Squat en");
+    act(() => netInfo.setConnected(true));
+    await waitFor(() => expect(name()).toBe("Squat de"));
+    await settle();
+    expect(asked).toEqual(["en", "de"]);
+  });
+
+  it("asks for nothing when signed out, or after leaving", async () => {
+    const signedOut = open(true, null);
+    act(() => setCurrentLanguage("de"));
+    await settle();
+    expect(signedOut.asked).toEqual([]);
+
+    const left = open();
+    await waitFor(() => expect(left.name()).toBe("Squat de"));
+    await settle();
+    act(() => setCurrentLanguage("en"));
+    left.hook.unmount();
+    await settle();
+    expect(left.asked).toEqual(["de"]);
   });
 });

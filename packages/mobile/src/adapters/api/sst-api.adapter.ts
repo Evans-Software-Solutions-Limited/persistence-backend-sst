@@ -1,3 +1,4 @@
+import { type Language, currentLanguage } from "@persistence/i18n";
 import type { UploadFile } from "@/domain/models/uploadFile";
 import { uploadBody } from "@/shared/utils/localFile";
 import { createOnePhoneApi } from "@/adapters/onePhone/onePhoneApi";
@@ -1064,8 +1065,12 @@ export class SSTApiAdapter implements ApiPort {
     filters?: ExerciseFilters,
     offset?: number,
     limit?: number,
+    language: Language = currentLanguage(),
   ): Promise<Result<PaginatedResult<Exercise>, ApiError>> {
-    const params = this.buildExerciseQueryParams(filters, offset, limit);
+    const params = {
+      ...this.buildExerciseQueryParams(filters, offset, limit),
+      ...langParam(language),
+    };
     const result = await this.requestEnvelope<ApiExercisesPage>("/exercises", {
       params,
     });
@@ -1103,6 +1108,7 @@ export class SSTApiAdapter implements ApiPort {
       this.buildExerciseQueryParams(filters, offset, limit) ?? {};
     const params: Record<string, string | number | string[] | undefined> = {
       ...baseParams,
+      ...langParam(currentLanguage()),
       q,
     };
     const result = await this.requestEnvelope<ApiExercisesPage>(
@@ -1275,7 +1281,9 @@ export class SSTApiAdapter implements ApiPort {
   }
 
   async getExercise(id: string): Promise<Result<Exercise, ApiError>> {
-    const result = await this.requestEnvelope<ApiExercise>(`/exercises/${id}`);
+    const result = await this.requestEnvelope<ApiExercise>(`/exercises/${id}`, {
+      params: langParam(currentLanguage()),
+    });
     if (!result.ok) return result;
     return ok(this.enrichExerciseLabels(mapApiExerciseToDomain(result.value)));
   }
@@ -4348,6 +4356,10 @@ function referenceListPath(kind: ReferenceListKind): string {
   }
 }
 
+/** English is what the server sends when no language is asked for. */
+const langParam = (language: Language): { lang?: Language } =>
+  language === "en" ? {} : { lang: language };
+
 function mapApiExerciseToDomain(api: ApiExercise): Exercise {
   // A row is system-authored when it has no owner OR carries the system
   // sentinel. Normalise both to a null `createdBy` so ownership checks
@@ -4358,6 +4370,7 @@ function mapApiExerciseToDomain(api: ApiExercise): Exercise {
   return {
     id: api.id,
     name: api.name,
+    ...(api.nameEn && { nameEn: api.nameEn }),
     description: api.description,
     instructions: api.instructions,
     category: api.category as ExerciseCategory,

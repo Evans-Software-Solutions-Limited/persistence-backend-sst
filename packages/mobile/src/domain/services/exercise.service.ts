@@ -38,7 +38,18 @@ export function tokenizeSearch(term: string): string[] {
 }
 
 /**
- * Score an exercise against a search term for relevance ranking.
+ * How well an exercise matches a search. In another language it is found by its
+ * English name too (PER-246), and ranks by whichever name matches better.
+ */
+export function scoreExercise(exercise: Exercise, term: string): number {
+  const score = scoreByName(exercise.name, exercise.description, term);
+  return exercise.nameEn
+    ? Math.max(score, scoreByName(exercise.nameEn, null, term))
+    : score;
+}
+
+/**
+ * Score a name and description against a search term for relevance ranking.
  *
  * Tokenises the term into lowercased alphanumeric tokens and AND-matches
  * every token against the exercise's name (and description as a tier-1
@@ -52,10 +63,14 @@ export function tokenizeSearch(term: string): string[] {
  *   1 — every token appears in name+description combined (description fallback)
  *   0 — at least one token doesn't match anywhere
  */
-export function scoreExercise(exercise: Exercise, term: string): number {
+function scoreByName(
+  name: string,
+  description: string | null,
+  term: string,
+): number {
   const termLower = term.toLowerCase().trim();
   if (termLower.length === 0) return 0;
-  const nameLower = exercise.name.toLowerCase();
+  const nameLower = name.toLowerCase();
   if (nameLower === termLower) return 4;
 
   const tokens = tokenizeSearch(term);
@@ -78,7 +93,7 @@ export function scoreExercise(exercise: Exercise, term: string): number {
 
   // Tier 1: every token appears in name + description combined. Final
   // fallback before "no match".
-  const desc = exercise.description?.toLowerCase() ?? "";
+  const desc = description?.toLowerCase() ?? "";
   const combined = `${nameLower} ${desc}`;
   const allInCombined = tokens.every((t) => combined.includes(t));
   if (allInCombined) return 1;
