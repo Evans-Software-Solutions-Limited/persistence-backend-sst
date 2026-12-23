@@ -33,17 +33,21 @@ export function habitTargetLabel(h: HabitConfig): string {
   }
 }
 
-/** How many days (or gym sessions) a week the habit asks for. */
+/**
+ * How many days a week the habit asks for. Gym's target is set in sessions,
+ * but its bar counts days trained, so two sessions in a day fill one segment.
+ */
 export function habitWeekTarget(h: HabitConfig): number {
   return h.category === "gym"
     ? Math.round(h.targetValue)
     : (h.daysPerWeek ?? 7);
 }
 
-const UNIT: Partial<Record<HabitConfig["category"], string>> = {
-  gym: "sessions",
-  sleep: "nights",
-};
+/** "3 of 4 days this week", "1 of 1 day this week", "5 of 6 nights this week". */
+function weekLine(h: HabitConfig, hits: number, of: number): string {
+  const unit = h.category === "sleep" ? "night" : "day";
+  return `${hits} of ${of} ${unit}${of === 1 ? "" : "s"} this week`;
+}
 
 export function PlanHabits(p: {
   title: string;
@@ -97,10 +101,7 @@ function HabitBar(p: {
   const meta = HABIT_CATEGORY_META[habit.category];
   const colour = toneTokens(meta.tone).base;
   const of = habitWeekTarget(habit);
-  const footer =
-    hits === null
-      ? null
-      : `${hits} of ${of} ${UNIT[habit.category] ?? "days"} this week`;
+  const footer = hits === null ? null : weekLine(habit, hits, of);
   return (
     <View
       gap={6}
