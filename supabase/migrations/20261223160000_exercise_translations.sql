@@ -41,6 +41,10 @@ CREATE TABLE IF NOT EXISTS exercise_translations (
     CHECK (status IN ('machine', 'reviewed'))
 );
 
+-- Lists read one language's rows, not the whole table. Timed at 5 and 10
+-- languages: this beat putting language first in the primary key.
+CREATE INDEX IF NOT EXISTS exercise_translations_language_idx
+  ON exercise_translations (language);
 CREATE INDEX IF NOT EXISTS exercise_translations_de_search_vector_idx
   ON exercise_translations USING gin (search_vector) WHERE language = 'de';
 CREATE INDEX IF NOT EXISTS exercise_translations_de_name_trgm_idx

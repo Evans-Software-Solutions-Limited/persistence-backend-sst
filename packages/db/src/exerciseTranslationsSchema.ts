@@ -1,4 +1,5 @@
 import {
+  index,
   pgTable,
   primaryKey,
   text,
@@ -29,5 +30,8 @@ export const exerciseTranslations = pgTable(
       .notNull()
       .defaultNow(),
   },
-  (t) => [primaryKey({ columns: [t.exerciseId, t.language] })],
+  (t) => [
+    primaryKey({ columns: [t.exerciseId, t.language] }),
+    index("exercise_translations_language_idx").on(t.language),
+  ],
 );
