@@ -56,17 +56,21 @@ export function downloadWhenLoaded(
 }
 
 /**
- * Fetches what this page still needs in a language. Rejects when something
- * couldn't be fetched; calling it again tries only that part.
+ * Fetches what this page still needs in a language, parts added while it waits
+ * included. Rejects when something couldn't be fetched; calling it again tries
+ * only that part.
  */
 export async function loadLanguage(language: Language): Promise<void> {
-  const waiting = downloads.get(language) ?? new Set();
-  await Promise.all(
-    [...waiting].map(async (download) => {
-      addText(language, await download());
-      waiting.delete(download);
-    }),
-  );
+  for (;;) {
+    const waiting = downloads.get(language);
+    if (!waiting?.size) return;
+    await Promise.all(
+      [...waiting].map(async (download) => {
+        addText(language, await download());
+        waiting.delete(download);
+      }),
+    );
+  }
 }
 
 const translators = new Map<Language, Translate>();

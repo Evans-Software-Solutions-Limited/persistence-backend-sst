@@ -70,3 +70,19 @@ it("fetches each part once, and tries a failed one again", async () => {
   expect(good).toHaveBeenCalledTimes(1);
   expect(bad).toHaveBeenCalledTimes(2);
 });
+
+it("also waits for a part that is added while it is fetching", async () => {
+  let arrive = () => {};
+  downloadWhenLoaded("de", async () => {
+    await new Promise<void>((resolve) => (arrive = resolve));
+    return { train: { first: "Erstens" } };
+  });
+  const ready = loadLanguage("de");
+  // The coach workspace arrives while the page's own German is on its way.
+  downloadWhenLoaded("de", async () => ({ fuel: { late: "Später" } }));
+  arrive();
+  await ready;
+  const de = translator("de") as unknown as (key: string) => string;
+  expect(de("train:first")).toBe("Erstens");
+  expect(de("fuel:late")).toBe("Später");
+});
