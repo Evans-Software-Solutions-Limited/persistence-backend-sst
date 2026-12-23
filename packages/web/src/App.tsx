@@ -39,11 +39,16 @@ import {
 } from "./lib/metaPixel";
 import { initTradedoubler, teardownTradedoubler } from "./lib/tradedoubler";
 import { hasConsent, subscribe } from "./lib/consent";
+import { loadCoachLanguage } from "./lib/language";
 
 const queryClient = new QueryClient();
 
 /** The web coach workspace (PER-124), its own chunk. */
-const CoachApp = lazy(() => import("./coach/CoachApp"));
+const CoachApp = lazy(async () => {
+  const app = await import("./coach/CoachApp");
+  await loadCoachLanguage();
+  return app;
+});
 const coachQueryClient = new QueryClient();
 
 /**

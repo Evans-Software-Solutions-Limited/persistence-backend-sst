@@ -1,39 +1,28 @@
 import { type TFunction, createInstance } from "i18next";
-import { NAMESPACES, type Namespace, catalogues } from "./catalogues";
+import {
+  type Catalogue,
+  type EnglishText,
+  NAMESPACES,
+  type Namespace,
+} from "./areas";
 import { DEFAULT_LANGUAGE, type Language } from "./languages";
+import { ensurePluralRules } from "./plurals";
 
 declare module "i18next" {
   interface CustomTypeOptions {
     defaultNS: "common";
-    resources: (typeof catalogues)["en"];
+    resources: EnglishText;
   }
 }
 
-/**
- * For JavaScript engines without `Intl.PluralRules`: i18next would always pick
- * the plural there. English and German share one rule.
- */
-class OneOrOther {
-  static supportedLocalesOf(locales: string | string[]) {
-    return [locales].flat();
-  }
-  select(n: number) {
-    return n === 1 ? "one" : "other";
-  }
-  resolvedOptions() {
-    return { pluralCategories: ["one", "other"] };
-  }
-}
-export function ensurePluralRules(intl: { PluralRules?: unknown } = Intl) {
-  intl.PluralRules ??= OneOrOther;
-}
 ensurePluralRules();
 
 const i18n = createInstance();
 void i18n.init({
   lng: DEFAULT_LANGUAGE,
   fallbackLng: DEFAULT_LANGUAGE,
-  resources: catalogues,
+  // Each app adds its own: see `web`, `webCoach`, `mobile` and `server`.
+  resources: {},
   ns: [...NAMESPACES],
   defaultNS: "common",
   initAsync: false,
@@ -44,12 +33,57 @@ void i18n.init({
 /** `t("close")` is in `common`; any other namespace is named: `t("errors:x")`. */
 export type Translate = TFunction<["common", ...Namespace[]]>;
 
+type Text = Readonly<Partial<Record<Namespace, Catalogue>>>;
+
+export function addText(language: Language, text: Text): void {
+  for (const [area, catalogue] of Object.entries(text))
+    i18n.addResourceBundle(language, area, catalogue);
+}
+
+const unread = new Map<Language, () => Text>();
+/** Text that is on the device: read the first time the language is used. */
+export function readWhenUsed(language: Language, read: () => Text): void {
+  unread.set(language, read);
+}
+
+const downloads = new Map<Language, Set<() => Promise<Text>>>();
+/** Text to fetch: `loadLanguage` does that, before the language is shown. */
+export function downloadWhenLoaded(
+  language: Language,
+  download: () => Promise<Text>,
+): void {
+  downloads.set(language, (downloads.get(language) ?? new Set()).add(download));
+}
+
+/**
+ * Fetches what this page still needs in a language, parts added while it waits
+ * included. Rejects when something couldn't be fetched; calling it again tries
+ * only that part.
+ */
+export async function loadLanguage(language: Language): Promise<void> {
+  for (;;) {
+    const waiting = downloads.get(language);
+    if (!waiting?.size) return;
+    await Promise.all(
+      [...waiting].map(async (download) => {
+        addText(language, await download());
+        waiting.delete(download);
+      }),
+    );
+  }
+}
+
 const translators = new Map<Language, Translate>();
 /**
  * `t` for one language. The server uses this, because each message has its own
  * reader; the apps use `t` below or their `useT` hook.
  */
 export function translator(language: Language): Translate {
+  const read = unread.get(language);
+  if (read) {
+    unread.delete(language);
+    addText(language, read());
+  }
   let translate = translators.get(language);
   if (!translate) {
     translate = i18n.getFixedT(language) as unknown as Translate;
