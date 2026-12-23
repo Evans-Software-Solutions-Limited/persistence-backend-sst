@@ -1,4 +1,5 @@
 /* eslint-disable @typescript-eslint/no-require-imports -- Native modules load lazily so a binary without them still shares text. */
+import { t } from "@persistence/i18n";
 import { Share } from "react-native";
 
 /** The two native calls an image share needs (PER-99). */
@@ -62,7 +63,7 @@ export async function shareViewImage(
     try {
       if (await native.available()) {
         const uri = await native.capture(view);
-        await native.share(uri, "Share workout");
+        await native.share(uri, t("train:session.share.dialogTitle"));
         return "image";
       }
     } catch {
