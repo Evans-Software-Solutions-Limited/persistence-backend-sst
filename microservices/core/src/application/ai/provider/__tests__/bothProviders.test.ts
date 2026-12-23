@@ -472,3 +472,17 @@ describe("the client", () => {
     });
   });
 });
+
+// PER-259 — production is on Bedrock and staging on the Claude API.
+it.each(["bedrock", "anthropic"] as const)(
+  "the day plan's breakfast rule reaches the model on %s",
+  async (provider) => {
+    configure(provider, V5);
+    const call = CALLS.find((c) => c.name.startsWith("day plan"))!;
+    answer(call);
+    await call.run();
+    expect(JSON.stringify(sdk.calls[0].body.messages)).toContain(
+      "Breakfast must be a dish people commonly eat in the morning",
+    );
+  },
+);

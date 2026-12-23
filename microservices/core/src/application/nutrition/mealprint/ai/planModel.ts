@@ -37,6 +37,7 @@ import {
 } from "../../services/aiBedrockClient";
 import { capModelProse } from "../../../loadout/modelProse";
 import type { MealprintCandidate } from "../../../repositories/mealprintCandidateRepository";
+import { describeDayMealTiming, describeSwapMealTiming } from "./mealTiming";
 import {
   capName,
   capReason,
@@ -276,6 +277,10 @@ export function buildPlanPrompt(input: PlanPromptInput): string {
     "8. Share ingredients between the day's meals where it suits them (the same",
     "   chicken, rice, yoghurt or fruit in two meals) so the shopping list stays",
     "   short. Use the same candidate id for a shared food. Never repeat a whole dish.",
+    // A swap without `count` is a one-meal "day" with the slot it replaces.
+    ...(input.targetLogSlot === undefined
+      ? describeDayMealTiming(input)
+      : describeSwapMealTiming(input)),
     "",
     "Do NOT return calories or macro numbers. The server computes every number from",
     "the database; anything you returned would be discarded.",
@@ -385,6 +390,7 @@ function buildAlternativesPrompt(
     "6. `logSlot` is the slot of the meal being replaced (targetLogSlot above).",
     "7. `name` is what the user sees: a short dish name, no preamble.",
     "8. `reason` is one short sentence on how the option fits the day.",
+    ...describeSwapMealTiming(input),
     "",
     "Do NOT return calories or macro numbers. The server computes every number from",
     "the database; anything you returned would be discarded.",
