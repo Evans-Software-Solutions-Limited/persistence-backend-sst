@@ -1,5 +1,6 @@
 import { useEffect } from "react";
 import { useQueryClient } from "@tanstack/react-query";
+import { currentLanguage } from "@persistence/i18n";
 import { followAccountLanguage } from "@/lib/language";
 import type { CoachProfile } from "../api/types";
 import { coachKeys } from "../hooks/coachQueries";
@@ -18,12 +19,13 @@ export function useCoachLanguage(profile: CoachProfile | undefined): void {
     if (!language) return;
     api
       .updateProfile({ language })
-      .then(() =>
+      .then(() => {
+        // A choice made in the menu meanwhile wins, saved yet or not.
+        if (currentLanguage() !== language) return;
         queryClient.setQueryData<CoachProfile>(coachKeys.profile, (old) =>
-          // A choice made in the menu meanwhile wins.
           old && old.language === null ? { ...old, language } : old,
-        ),
-      )
+        );
+      })
       // Still unset, so the next visit tries again.
       .catch(() => {});
   }, [api, queryClient, saved]);
