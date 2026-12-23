@@ -1,6 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { act, fireEvent, screen, waitFor } from "@testing-library/react";
-import { currentLanguage, setCurrentLanguage } from "@persistence/i18n";
+import {
+  currentLanguage,
+  onLanguageChange,
+  setCurrentLanguage,
+} from "@persistence/i18n";
 import { COACH_PLANS_PATH } from "@/lib/coachPlans";
 import { MarketingFooter } from "@/marketing/MarketingFooter";
 import { languagesOffered, restoreLanguage } from "@/lib/language";
@@ -201,6 +205,34 @@ describe("the account menu (canvas W2)", () => {
     await act(() => new Promise((resolve) => setTimeout(resolve, 50)));
     expect(currentLanguage()).toBe("en");
     expect(screen.getByText("Clients")).toBeTruthy();
+  });
+
+  it("isn't undone when the browser's language is saved after it", async () => {
+    browser("de-DE");
+    const saved: (() => void)[] = [];
+    const updateProfile = vi.fn(
+      () => new Promise((resolve) => saved.push(() => resolve(COACH))),
+    );
+    const shown: string[] = [];
+    const stop = onLanguageChange(() => shown.push(currentLanguage()));
+    open({ language: null, updateProfile });
+    expect(await screen.findByText("Kunden")).toBeTruthy();
+    await openMenu();
+    fireEvent.click(screen.getByRole("menuitemradio", { name: /English/ }));
+    expect(await screen.findByText("Clients")).toBeTruthy();
+    await waitFor(() =>
+      expect(updateProfile.mock.calls).toEqual([
+        [{ language: "de" }],
+        [{ language: "en" }],
+      ]),
+    );
+    // First the browser's German, then the choice.
+    for (const finish of saved) {
+      finish();
+      await act(() => new Promise((resolve) => setTimeout(resolve, 50)));
+    }
+    stop();
+    expect(shown).toEqual(["de", "en"]);
   });
 
   it("works from the keyboard", async () => {
