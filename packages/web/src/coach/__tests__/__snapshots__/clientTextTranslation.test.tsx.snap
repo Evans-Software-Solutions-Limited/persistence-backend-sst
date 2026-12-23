@@ -1,0 +1,9 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`Check-ins tab > off, it is exactly as before 1`] = `"<div class="cmp"><span>Stress</span><span>“Viel Arbeit”</span><span>“Ruhig”</span></div>"`;
+
+exports[`Notifications, a workout's note > off, it is exactly as before 1`] = `"<span class="nt-qtx"><span class="nt-qtop"><span class="nt-etitle">Upper B done</span><span class="sr-only">(new)</span></span><span class="nt-facts">Tue 18:30 · rated 4/5 · “Rücken gezwickt”</span></span>"`;
+
+exports[`Overview, latest check-in > off, it is exactly as before 1`] = `"<div><div class="persistence-coach"><section class="sec-block" aria-labelledby="slot-check-in-h" data-slot="check-in"><div style="display: flex; align-items: center; gap: 8px; justify-content: space-between;"><h2 id="slot-check-in-h" class="st" style="margin: 0px;">Latest check-in</h2><a class="lk" href="/" data-discover="true">All check-ins</a></div><div style="display: flex; align-items: center; gap: 8px;"><span class="sub" style="flex: 1 1 0%;">Weekly check-in · Sun 22 Nov</span><span class="pl plV">New</span></div><div class="ov-kv"><span>Stress</span><span class="mono">“Viel Arbeit”</span></div><div class="ov-kv"><span>Any pain?</span><span class="mono">Yes: Linkes Knie</span></div><div class="ov-kv"><span>Sleep</span><span class="mono">7</span></div><a class="btn v sm ov-review" href="/" data-discover="true">Review check-in</a></section></div></div>"`;
+
+exports[`This week, beside the chat > off, it is exactly as before 1`] = `"<div><div class="persistence-coach"><section class="chat-week" aria-label="Sam this week"><p class="eb">Sam this week</p><div class="kv"><span title="Next">Next</span><b class="mono">None booked</b></div><div class="kv"><span title="Any pain?">Any pain?</span><b class="mono" data-tone="warn">“Linkes Knie”</b></div><div class="kv"><span title="Programme">Programme</span><b class="mono">Lean bulk · Wk 6 / 12</b></div></section></div></div>"`;

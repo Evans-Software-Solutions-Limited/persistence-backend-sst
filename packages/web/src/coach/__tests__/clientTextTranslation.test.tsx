@@ -124,10 +124,10 @@ const PLACES: Place[] = [
         <CheckInSection
           state={{ kind: "ready", data: [latest(on)] }}
           clientFirst="Sam"
-          link={{ label: "All check-ins", href: "/check-ins" }}
+          link={{ label: "All check-ins", to: "/check-ins" }}
           settingsHref="/settings"
         />,
-        { route: "/", path: "/" },
+        { route: "/", path: "/", api: fakeApi() },
       );
       return container;
     },
@@ -144,7 +144,7 @@ const PLACES: Place[] = [
           name="Sam Patel"
           rows={weekRows(ROSTER.data[0]!, null, latest(on), now)}
         />,
-        { route: "/", path: "/" },
+        { route: "/", path: "/", api: fakeApi() },
       );
       return container;
     },
