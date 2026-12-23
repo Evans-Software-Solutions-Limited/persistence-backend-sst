@@ -19,6 +19,7 @@ import {
   IconX,
 } from "../ui/icons";
 import { BackLink, Notice, OfflineBanner, Toggle } from "../ui/parts";
+import { useNumberText } from "@/lib/useNumberText";
 
 export interface FormEditorProps {
   isNew: boolean;
@@ -253,7 +254,6 @@ function QuestionPanel({
 }) {
   const choice = q.type === "single_choice" || q.type === "multiple_choice";
   const sources = prefillFor(q.type);
-  const num = (raw: string) => (raw === "" ? undefined : Number(raw));
   return (
     <>
       <span style={{ font: "600 13px var(--font)", color: "var(--violet)" }}>
@@ -363,24 +363,18 @@ function QuestionPanel({
         <div style={{ display: "flex", gap: 12, flexWrap: "wrap" }}>
           <label>
             <span className="fl">Lowest, optional</span>
-            <input
-              className="fld"
-              type="number"
-              style={{ width: 120 }}
-              value={q.min ?? ""}
+            <LimitInput
+              value={q.min}
               disabled={busy}
-              onChange={(e) => onChange({ ...q, min: num(e.target.value) })}
+              onChange={(min) => onChange({ ...q, min })}
             />
           </label>
           <label>
             <span className="fl">Highest, optional</span>
-            <input
-              className="fld"
-              type="number"
-              style={{ width: 120 }}
-              value={q.max ?? ""}
+            <LimitInput
+              value={q.max}
               disabled={busy}
-              onChange={(e) => onChange({ ...q, max: num(e.target.value) })}
+              onChange={(max) => onChange({ ...q, max })}
             />
           </label>
           <label>
@@ -501,5 +495,26 @@ function QuestionPanel({
         </button>
       </div>
     </>
+  );
+}
+
+/** A number question's lowest or highest answer; blank is no limit. */
+function LimitInput(p: {
+  value: number | undefined;
+  disabled: boolean;
+  onChange: (value: number | undefined) => void;
+}) {
+  const field = useNumberText(p.value ?? null, (v) =>
+    p.onChange(v ?? undefined),
+  );
+  return (
+    <input
+      className="fld"
+      inputMode="decimal"
+      style={{ width: 120 }}
+      value={field.text}
+      disabled={p.disabled}
+      onChange={(e) => field.onChangeText(e.target.value)}
+    />
   );
 }

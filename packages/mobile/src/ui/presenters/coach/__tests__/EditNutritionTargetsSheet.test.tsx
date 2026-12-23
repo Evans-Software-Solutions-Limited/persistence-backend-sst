@@ -91,6 +91,7 @@ beforeEach(() => {
 describe("parseTargetField", () => {
   it("parses whole numbers, rejects blank/negative/decimals", () => {
     expect(parseTargetField("2400")).toBe(2400);
+    expect(parseTargetField("2,400")).toBe(2400);
     expect(parseTargetField("0")).toBe(0);
     expect(parseTargetField("")).toBeNull();
     expect(parseTargetField("  ")).toBeNull();

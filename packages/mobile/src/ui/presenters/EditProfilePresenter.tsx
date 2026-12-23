@@ -21,6 +21,7 @@ import type {
   ProfilePageHeightUnit,
   ProfilePageWeightUnit,
 } from "@/domain/models/profilePage";
+import { parseTypedNumber } from "@/shared/utils/typed-number";
 
 /**
  * Edit Profile screen — pure presenter. Shell-refreshed for 08-profile-
@@ -178,8 +179,8 @@ export function EditProfilePresenter({
   const [inchesText, setInchesText] = useState("");
 
   const seedFeetInchesFromCm = (cmString: string) => {
-    const cmNum = parseFloat(cmString);
-    if (Number.isNaN(cmNum)) {
+    const cmNum = parseTypedNumber(cmString);
+    if (cmNum === null) {
       setFeetText("");
       setInchesText("");
     } else {
@@ -209,9 +210,9 @@ export function EditProfilePresenter({
       onHeightCmChange("");
       return;
     }
-    const feet = trimmedFeet === "" ? 0 : parseFloat(trimmedFeet);
-    const inches = trimmedInches === "" ? 0 : parseFloat(trimmedInches);
-    if (Number.isNaN(feet) || Number.isNaN(inches)) return;
+    const feet = trimmedFeet === "" ? 0 : parseTypedNumber(trimmedFeet);
+    const inches = trimmedInches === "" ? 0 : parseTypedNumber(trimmedInches);
+    if (feet === null || inches === null) return;
     onHeightCmChange(feetInchesToCm(feet, inches).toFixed(1));
   };
   const onFeetChange = (text: string) => {

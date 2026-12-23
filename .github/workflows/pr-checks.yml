@@ -38,6 +38,7 @@ jobs:
       infra: ${{ steps.filter.outputs.infra }}
       mobile: ${{ steps.filter.outputs.mobile }}
       scripts: ${{ steps.filter.outputs.scripts }}
+      i18n: ${{ steps.filter.outputs.i18n }}
     steps:
       - uses: dorny/paths-filter@v3
         id: filter
@@ -58,6 +59,8 @@ jobs:
               - packages/mobile/**
             scripts:
               - scripts/**
+            i18n:
+              - packages/i18n/**
             infra:
               - infra/**
               - sst.config.ts
@@ -75,6 +78,7 @@ jobs:
              [ "${{ steps.filter.outputs.api-utils }}" == "true" ] || \
              [ "${{ steps.filter.outputs.mobile }}" == "true" ] || \
              [ "${{ steps.filter.outputs.scripts }}" == "true" ] || \
+             [ "${{ steps.filter.outputs.i18n }}" == "true" ] || \
              [ "${{ steps.filter.outputs.infra }}" == "true" ]; then
             echo "has-changes=true" >> "$GITHUB_OUTPUT"
           else
@@ -89,6 +93,9 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+        with:
+          # The merge commit and its parents: the first is the base branch.
+          fetch-depth: 2
 
       - name: Setup
         uses: ./.github/actions/setup
@@ -98,6 +105,9 @@ jobs:
 
       - name: Lint
         run: bun run lint
+
+      - name: English copy is unchanged
+        run: bun run i18n:check-english HEAD^1
 
       - name: Prettier
         run: bun run prettier:check

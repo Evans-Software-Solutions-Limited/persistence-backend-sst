@@ -15,6 +15,7 @@ import {
 import type { Food } from "@/domain/models/nutrition";
 import type { MacroSum } from "@/domain/services";
 import { color } from "@/ui/theme/tokens";
+import { useNumberText } from "@/ui/hooks/useNumberText";
 
 /**
  * <RecipeCreatePresenter> — the manual create-recipe form (recipes.jsx
@@ -93,12 +94,6 @@ export type RecipeCreatePresenterProps = {
   testID?: string;
 };
 
-function parseNumberInput(text: string): number | null {
-  if (text.trim() === "") return null;
-  const n = Number(text);
-  return Number.isFinite(n) ? n : null;
-}
-
 function FieldLabel({ children }: { children: ReactNode }) {
   return (
     <Text
@@ -162,6 +157,7 @@ function IngredientRow({
   onChangeUnit: (unit: string) => void;
   onRemove: () => void;
 }) {
+  const quantity = useNumberText(row.quantity, onChangeQuantity);
   return (
     <View
       gap={8}
@@ -181,8 +177,8 @@ function IngredientRow({
           testID={`recipe-create-row-${row.id}-name`}
         />
         <TextInput
-          value={row.quantity === null ? "" : String(row.quantity)}
-          onChangeText={(t) => onChangeQuantity(parseNumberInput(t))}
+          value={quantity.text}
+          onChangeText={quantity.onChangeText}
           placeholder="0"
           keyboardType="decimal-pad"
           placeholderTextColor={color.$text3}
@@ -361,6 +357,7 @@ export function RecipeCreatePresenter(props: RecipeCreatePresenterProps) {
     onBack,
     testID = "recipe-create-screen",
   } = props;
+  const servingsField = useNumberText(servings, onServingsChange);
 
   // Whether the pills currently show anything — not "is a food linked", since
   // a linked row with no quantity set still contributes 0 (recipe-import
@@ -423,8 +420,8 @@ export function RecipeCreatePresenter(props: RecipeCreatePresenterProps) {
         <View>
           <FieldLabel>SERVES</FieldLabel>
           <TextInput
-            value={servings === null ? "" : String(servings)}
-            onChangeText={(t) => onServingsChange(parseNumberInput(t))}
+            value={servingsField.text}
+            onChangeText={servingsField.onChangeText}
             placeholder="2"
             keyboardType="number-pad"
             placeholderTextColor={color.$text3}

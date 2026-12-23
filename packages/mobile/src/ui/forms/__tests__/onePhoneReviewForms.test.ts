@@ -106,3 +106,11 @@ it("reads the effort from either field", () => {
   expect(effortOf({ difficultyRanking: null, overallRpe: 7 })).toBe(7);
   expect(effortOf({ difficultyRanking: null, overallRpe: null })).toBeNull();
 });
+
+it("reads a comma as a decimal mark in a corrected weight (PER-246)", () => {
+  const values = reviewValues(workout, "kg");
+  values.exercises[0].sets[0].weight = "82,5";
+  expect(
+    reviewedExecution(workout, values, "kg").exercises[1].sets[0].weightKg,
+  ).toBe(82.5);
+});

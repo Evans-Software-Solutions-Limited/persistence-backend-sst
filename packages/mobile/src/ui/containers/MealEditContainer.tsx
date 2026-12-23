@@ -13,6 +13,7 @@ import {
   type MealEditRowVM,
 } from "@/ui/presenters/fuel/MealEditPresenter";
 import { LibraryEditGatePresenter } from "@/ui/presenters/fuel/LibraryEditGatePresenter";
+import { parseTypedNumber } from "@/shared/utils/typed-number";
 
 /**
  * `/(app)/fuel/meal-edit?id=` — Edit meal. Waits for `GET /meals/:id` (the
@@ -59,13 +60,6 @@ type Row = {
 };
 
 const UNAVAILABLE = "Food no longer available";
-
-function parseServings(text: string): number | null {
-  const t = text.trim().replace(",", ".");
-  if (t === "") return null;
-  const n = Number(t);
-  return Number.isFinite(n) ? n : null;
-}
 
 const round = (n: number) => Math.round(n);
 
@@ -134,7 +128,7 @@ export function MealEditForm({ meal }: { meal: Meal }) {
     () =>
       rows.map((r, i) => ({
         ...(r.kind === "food" ? { foodId: r.id } : { recipeId: r.id }),
-        servings: parseServings(r.servingsText) ?? 0,
+        servings: parseTypedNumber(r.servingsText) ?? 0,
         sortOrder: i,
       })),
     [rows],
@@ -146,7 +140,7 @@ export function MealEditForm({ meal }: { meal: Meal }) {
     UNAVAILABLE;
   const rowVMs: MealEditRowVM[] = rows.map((r, i) => {
     const t = mealItemsTotals([items[i]!], getFood, getRecipe);
-    const typed = parseServings(r.servingsText);
+    const typed = parseTypedNumber(r.servingsText);
     return {
       key: r.key,
       name: rowName(r),
@@ -224,7 +218,7 @@ export function MealEditForm({ meal }: { meal: Meal }) {
     name.trim().length > 0 &&
     rows.length > 0 &&
     rows.every((r) => {
-      const n = parseServings(r.servingsText);
+      const n = parseTypedNumber(r.servingsText);
       return n !== null && n > 0;
     }) &&
     !saving;
