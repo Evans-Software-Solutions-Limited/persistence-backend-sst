@@ -3,6 +3,8 @@ import { Text, View } from "@tamagui/core";
 import { BottomSheet, Card, Btn } from "@/ui/components/foundation";
 import { toneHex } from "@/ui/components/foundation/tones";
 import { IconMinus, IconPlus, IconCheck } from "@/ui/components/icons";
+import { useT } from "@/ui/hooks/useT";
+import { currentLanguage } from "@persistence/i18n";
 
 /**
  * <SleepLogSheetPresenter> — sleep quick-log sheet (specs/20-sleep-quicklog
@@ -47,6 +49,7 @@ export function SleepLogSheetPresenter({
   saving = false,
   testID = "sleep-log-sheet",
 }: SleepLogSheetProps) {
+  const t = useT();
   const defaultTotal = defaultDurationMinutes ?? 8 * 60;
   const [hours, setHours] = useState<number>(Math.floor(defaultTotal / 60));
   const [minutes, setMinutes] = useState<number>(
@@ -88,8 +91,8 @@ export function SleepLogSheetPresenter({
     <BottomSheet
       visible={visible}
       onClose={onClose}
-      title="Log sleep"
-      eyebrow="LOG"
+      title={t("train:body.sleep.title")}
+      eyebrow={t("train:body.sleep.eyebrow")}
       accent="success"
       height="peek"
       testID={testID}
@@ -104,7 +107,7 @@ export function SleepLogSheetPresenter({
             textAlign="center"
             marginBottom={12}
           >
-            LAST NIGHT
+            {t("train:body.sleep.lastNight")}
           </Text>
           <View
             flexDirection="row"
@@ -122,7 +125,7 @@ export function SleepLogSheetPresenter({
                   alignItems="center"
                   justifyContent="center"
                   onPress={() => adjustHours(-1)}
-                  accessibilityLabel="Decrease hours"
+                  accessibilityLabel={t("train:body.sleep.decreaseHours")}
                 >
                   <IconMinus size={16} color={toneHex("success").base} />
                 </View>
@@ -145,13 +148,13 @@ export function SleepLogSheetPresenter({
                   alignItems="center"
                   justifyContent="center"
                   onPress={() => adjustHours(1)}
-                  accessibilityLabel="Increase hours"
+                  accessibilityLabel={t("train:body.sleep.increaseHours")}
                 >
                   <IconPlus size={16} color={toneHex("success").base} />
                 </View>
               </View>
               <Text fontFamily="$mono" color="$text3" fontSize={12}>
-                hours
+                {t("train:body.sleep.hours")}
               </Text>
             </View>
 
@@ -165,7 +168,7 @@ export function SleepLogSheetPresenter({
                   alignItems="center"
                   justifyContent="center"
                   onPress={() => adjustMinutes(-1)}
-                  accessibilityLabel="Decrease minutes"
+                  accessibilityLabel={t("train:body.sleep.decreaseMinutes")}
                 >
                   <IconMinus size={16} color={toneHex("success").base} />
                 </View>
@@ -188,13 +191,13 @@ export function SleepLogSheetPresenter({
                   alignItems="center"
                   justifyContent="center"
                   onPress={() => adjustMinutes(1)}
-                  accessibilityLabel="Increase minutes"
+                  accessibilityLabel={t("train:body.sleep.increaseMinutes")}
                 >
                   <IconPlus size={16} color={toneHex("success").base} />
                 </View>
               </View>
               <Text fontFamily="$mono" color="$text3" fontSize={12}>
-                mins
+                {t("train:body.sleep.mins")}
               </Text>
             </View>
           </View>
@@ -209,7 +212,16 @@ export function SleepLogSheetPresenter({
           icon={<IconCheck size={16} color={toneHex("success").ink} />}
           onPress={() => onSave({ durationMinutes })}
         >
-          {saving ? "Logged ✓" : `Log ${hours}h ${minutes}m`}
+          {saving
+            ? t("train:body.sleep.logged")
+            : t("train:body.sleep.log", {
+                hours,
+                // German reads as a clock time: "7:05 h".
+                minutes:
+                  currentLanguage() === "en"
+                    ? String(minutes)
+                    : String(minutes).padStart(2, "0"),
+              })}
         </Btn>
       </View>
     </BottomSheet>

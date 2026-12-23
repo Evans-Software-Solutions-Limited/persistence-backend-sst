@@ -9,6 +9,8 @@ import { Text, View } from "@tamagui/core";
 import { Card } from "@/ui/components/foundation";
 import { toneHex } from "@/ui/components/foundation/tones";
 import { computePath } from "./charts";
+import { useT } from "@/ui/hooks/useT";
+import { fixedNumber } from "@/shared/utils";
 
 /**
  * <BodyTrendPresenter> — You/Progress body trends (06-progress-goals,
@@ -55,14 +57,14 @@ function TrendHeader({
       </Text>
       <View flexDirection="row" alignItems="baseline" gap={4} marginTop={4}>
         <Text fontFamily="$mono" fontSize={20} fontWeight="600" color="$text">
-          {value != null ? value.toFixed(1) : "--"}
+          {value != null ? fixedNumber(value, 1) : "--"}
         </Text>
         <Text fontFamily="$mono" fontSize={11} color="$text3">
           {unit}
         </Text>
       </View>
       <Text fontSize={11} marginTop={4} color={down ? "$success" : "$ember"}>
-        {down ? "▼" : "▲"} {Math.abs(delta).toFixed(1)} {unit}
+        {down ? "▼" : "▲"} {fixedNumber(Math.abs(delta), 1)} {unit}
       </Text>
     </>
   );
@@ -76,6 +78,7 @@ export function BodyTrendPresenter({
   onOpenDetails,
   testID = "body-trend",
 }: BodyTrendProps) {
+  const t = useT();
   const { line, area, lastPoint } = computePath(
     weight.series,
     { w: W, h: H },
@@ -93,11 +96,11 @@ export function BodyTrendPresenter({
           pad={14}
           radius={14}
           onPress={onOpenWeight ?? onOpenDetails}
-          accessibilityLabel="Open weight history"
+          accessibilityLabel={t("train:body.trend.openWeight")}
           testID={`${testID}-weight-card`}
         >
           <TrendHeader
-            label="WEIGHT"
+            label={t("train:body.trend.weight")}
             value={weight.current}
             unit={weight.unit}
             delta={weight.delta}
@@ -135,11 +138,11 @@ export function BodyTrendPresenter({
           pad={14}
           radius={14}
           onPress={onOpenBodyFat ?? onOpenDetails}
-          accessibilityLabel="Open body fat history"
+          accessibilityLabel={t("train:body.trend.openBodyFat")}
           testID={`${testID}-body-fat-card`}
         >
           <TrendHeader
-            label="BODY FAT"
+            label={t("train:body.trend.bodyFat")}
             value={bodyFat.current}
             unit="%"
             delta={bodyFat.delta}

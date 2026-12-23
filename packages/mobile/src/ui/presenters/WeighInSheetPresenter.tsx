@@ -11,11 +11,18 @@ import { Text, View } from "@tamagui/core";
 import { BottomSheet, Card, Btn } from "@/ui/components/foundation";
 import { toneHex } from "@/ui/components/foundation/tones";
 import { IconMinus, IconPlus, IconCheck } from "@/ui/components/icons";
-import { KG_PER_LB, localDayISO } from "@/shared/utils";
+import {
+  displayLocale,
+  fixedNumber,
+  KG_PER_LB,
+  localDayISO,
+  plainNumber,
+} from "@/shared/utils";
 import { DatePickerField } from "@/ui/components/DatePickerField";
 import { computePath } from "./charts";
 import { parseTypedNumber } from "@/shared/utils/typed-number";
 import { useNumberText } from "@/ui/hooks/useNumberText";
+import { useT } from "@/ui/hooks/useT";
 
 /**
  * <WeighInSheetPresenter> — body-weight log sheet (06-progress-goals,
@@ -46,9 +53,9 @@ const weightParts = (kg: number, format: WeightFormat): [string, string] => {
   const pounds = kg / KG_PER_LB;
   if (format === "st+lb") {
     const total = Math.round(pounds * 10) / 10;
-    return [String(Math.floor(total / 14)), (total % 14).toFixed(1)];
+    return [String(Math.floor(total / 14)), fixedNumber(total % 14, 1)];
   }
-  return [(format === "kg" ? kg : pounds).toFixed(1), ""];
+  return [fixedNumber(format === "kg" ? kg : pounds, 1), ""];
 };
 
 const parseWeight = (
@@ -116,7 +123,8 @@ export function WeighInSheetPresenter({
   testID = "weigh-in-sheet",
   context = "weight",
 }: WeighInSheetProps) {
-  const fmt = (v: number) => v.toFixed(1);
+  const t = useT();
+  const fmt = (v: number) => fixedNumber(v, 1);
   const toDisplay = (kgValue: number, u: WeighInUnit) =>
     u === "kg" ? kgValue : kgValue / KG_PER_LB;
 
@@ -265,16 +273,15 @@ export function WeighInSheetPresenter({
   );
   const dateLabel =
     displayOffset === 0
-      ? "Today"
+      ? t("train:body.weighIn.today")
       : displayOffset === -1
-        ? "Yesterday"
+        ? t("train:body.weighIn.yesterday")
         : displayOffset >= -3
-          ? `${-displayOffset}d ago`
-          : new Date(`${day}T12:00:00`).toLocaleDateString("en-GB", {
-              day: "numeric",
-              month: "short",
-              year: "numeric",
-            });
+          ? t("train:body.weighIn.daysAgo", { number: -displayOffset })
+          : new Date(`${day}T12:00:00`).toLocaleDateString(
+              displayLocale("en-GB"),
+              { day: "numeric", month: "short", year: "numeric" },
+            );
 
   // Sparkline over history + the live value.
   const series = [...history.slice(0, -1), kg];
@@ -288,8 +295,12 @@ export function WeighInSheetPresenter({
     <BottomSheet
       visible={visible}
       onClose={onClose}
-      title={context === "bodyFat" ? "Log body fat" : "Log weight"}
-      eyebrow="LOG"
+      title={
+        context === "bodyFat"
+          ? t("train:body.weighIn.titleBodyFat")
+          : t("train:body.weighIn.titleWeight")
+      }
+      eyebrow={t("train:body.weighIn.eyebrow")}
       accent="primary"
       height="tall"
       testID={testID}
@@ -308,7 +319,7 @@ export function WeighInSheetPresenter({
               textAlign="center"
               marginBottom={12}
             >
-              BODY WEIGHT
+              {t("train:body.weighIn.bodyWeight")}
             </Text>
             <View
               flexDirection="row"
@@ -324,7 +335,7 @@ export function WeighInSheetPresenter({
                 alignItems="center"
                 justifyContent="center"
                 onPress={() => adjust(-1)}
-                accessibilityLabel="Decrease weight"
+                accessibilityLabel={t("train:body.weighIn.decrease")}
               >
                 <IconMinus size={18} color={toneHex("primary").base} />
               </View>
@@ -343,7 +354,7 @@ export function WeighInSheetPresenter({
                     if (validWeight) setParts(kg, unit);
                   }}
                   inputMode="decimal"
-                  accessibilityLabel="Weight value"
+                  accessibilityLabel={t("train:body.weighIn.value")}
                   testID="weigh-in-input"
                   style={{
                     flex: 1,
@@ -369,7 +380,9 @@ export function WeighInSheetPresenter({
                         if (validWeight) setParts(kg, unit);
                       }}
                       inputMode="decimal"
-                      accessibilityLabel={`Weight ${secondaryLabel}`}
+                      accessibilityLabel={t("train:body.weighIn.remainder", {
+                        unit: secondaryLabel,
+                      })}
                       testID="weigh-in-remainder-input"
                       style={{
                         flex: 1,
@@ -396,7 +409,7 @@ export function WeighInSheetPresenter({
                 alignItems="center"
                 justifyContent="center"
                 onPress={() => adjust(1)}
-                accessibilityLabel="Increase weight"
+                accessibilityLabel={t("train:body.weighIn.increase")}
               >
                 <IconPlus size={18} color={toneHex("primary").base} />
               </View>
@@ -423,7 +436,9 @@ export function WeighInSheetPresenter({
                     alignItems="center"
                     backgroundColor={on ? "$primary" : "transparent"}
                     onPress={() => onChangeUnit(u)}
-                    accessibilityLabel={`Use ${u}`}
+                    accessibilityLabel={t("train:body.weighIn.useUnit", {
+                      unit: u,
+                    })}
                   >
                     <Text
                       fontFamily="$body"
@@ -445,8 +460,9 @@ export function WeighInSheetPresenter({
                 marginTop={12}
                 accessibilityRole="alert"
               >
-                Enter a valid weight
-                {unit === "st+lb" ? " with pounds below 14" : ""}.
+                {unit === "st+lb"
+                  ? t("train:body.weighIn.invalidStones")
+                  : t("train:body.weighIn.invalid")}
               </Text>
             )}
           </Card>
@@ -467,7 +483,7 @@ export function WeighInSheetPresenter({
               letterSpacing={1.5}
               color="$text3"
             >
-              BODY FAT
+              {t("train:body.weighIn.bodyFat")}
             </Text>
             <View flexDirection="row" alignItems="baseline" gap={4}>
               <TextInput
@@ -476,7 +492,7 @@ export function WeighInSheetPresenter({
                 inputMode="decimal"
                 placeholder="—"
                 placeholderTextColor="#8A8A98"
-                accessibilityLabel="Body fat percentage"
+                accessibilityLabel={t("train:body.weighIn.bodyFatLabel")}
                 testID="weigh-in-bodyfat-input"
                 style={{
                   minWidth: 56,
@@ -507,13 +523,13 @@ export function WeighInSheetPresenter({
             color="$text3"
             marginBottom={8}
           >
-            DATE
+            {t("train:body.weighIn.date")}
           </Text>
           <View flexDirection="row" alignItems="center" gap={6}>
             {visible ? (
               <DatePickerField
                 variant="icon"
-                label="Log date"
+                label={t("train:body.weighIn.logDate")}
                 value={day}
                 maximumDate={todayISO}
                 allowClear={false}
@@ -534,10 +550,10 @@ export function WeighInSheetPresenter({
                 const on = day === addDaysISO(todayISO, off);
                 const lbl =
                   off === 0
-                    ? "Today"
+                    ? t("train:body.weighIn.today")
                     : off === -1
-                      ? "Yesterday"
-                      : `${-off}d ago`;
+                      ? t("train:body.weighIn.yesterday")
+                      : t("train:body.weighIn.daysAgo", { number: -off });
                 return (
                   <View
                     key={off}
@@ -590,7 +606,7 @@ export function WeighInSheetPresenter({
                   letterSpacing={1.5}
                   color="$text3"
                 >
-                  TREND · LAST {series.length}
+                  {t("train:body.weighIn.trend", { number: series.length })}
                 </Text>
                 <Text
                   fontFamily="$body"
@@ -607,7 +623,7 @@ export function WeighInSheetPresenter({
                 fontWeight="600"
                 color={down ? "$success" : "$ember"}
               >
-                {down ? "▼" : "▲"} {Math.abs(deltaDisplay).toFixed(1)}{" "}
+                {down ? "▼" : "▲"} {fixedNumber(Math.abs(deltaDisplay), 1)}{" "}
                 {payloadUnit}
               </Text>
             </View>
@@ -657,14 +673,20 @@ export function WeighInSheetPresenter({
           }}
         >
           {saving
-            ? "Logged ✓"
+            ? t("train:body.weighIn.logged")
             : context === "bodyFat"
               ? bodyFat == null
-                ? "Enter body fat to log"
-                : `Log ${bodyFat}% · ${dateLabel}`
+                ? t("train:body.weighIn.enterBodyFat")
+                : t("train:body.weighIn.logBodyFat", {
+                    value: plainNumber(bodyFat),
+                    date: dateLabel,
+                  })
               : canSaveWeight
-                ? `Log ${displayLabel} · ${dateLabel}`
-                : "Enter weight to log"}
+                ? t("train:body.weighIn.logWeight", {
+                    weight: displayLabel,
+                    date: dateLabel,
+                  })
+                : t("train:body.weighIn.enterWeight")}
         </Btn>
       </View>
     </BottomSheet>
