@@ -1,6 +1,8 @@
 import { Text, View } from "@tamagui/core";
 import { useEffect, useState, useRef } from "react";
 import { TextInput } from "@/ui/components/foundation/TextInput";
+import { useRewriteNumbers } from "@/ui/hooks/useRewriteNumbers";
+import { plainNumber } from "@/shared/utils/locale";
 
 import { IconMinus, IconPlus } from "@/ui/components/icons";
 
@@ -50,7 +52,7 @@ export function Stepper({
   onBlur,
   testID,
 }: StepperProps) {
-  const [buffer, setBuffer] = useState(String(value));
+  const [buffer, setBuffer] = useState(plainNumber(value));
 
   /**
    * Commit on unmount as well as on blur.
@@ -71,8 +73,9 @@ export function Stepper({
     [],
   );
   useEffect(() => {
-    setBuffer(String(value));
+    setBuffer(plainNumber(value));
   }, [value]);
+  useRewriteNumbers(setBuffer);
 
   return (
     <View flex={1} opacity={disabled ? 0.55 : 1}>
