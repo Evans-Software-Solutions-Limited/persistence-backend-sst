@@ -12,7 +12,14 @@ import { t } from "@persistence/i18n";
  * Changing it means bumping `DECLARATION_VERSION` here AND
  * `COACH_DECLARATION_VERSION` on the API (default `2026-11-v1` in
  * microservices/core/src/application/coaching/declaration.ts), so every coach
- * is asked again. The platform verifies nothing and never says "verified".
+ * is asked again.
+ *
+ * In German too, the hash is of the words the coach saw, so it differs from
+ * the English one. The version is the same while both say the same thing. The
+ * German must be final before German is released: any change to it after that
+ * means bumping the version, as for the English (PER-246).
+ *
+ * The platform verifies nothing and never says "verified".
  */
 
 export const DECLARATION_VERSION = "2026-11-v1";

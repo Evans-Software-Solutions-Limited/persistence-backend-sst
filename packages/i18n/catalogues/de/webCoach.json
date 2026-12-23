@@ -293,7 +293,12 @@
     "dayRecord": "trainiert, neuer Rekord",
     "dayRest": "Ruhetag",
     "dayUpcoming": "steht noch aus",
-    "rest": "Ruhe"
+    "rest": "Ruhe",
+    "lastJustNow": "gerade eben",
+    "lastMinutes": "vor {{number}} Min.",
+    "lastHours": "vor {{number}} Std.",
+    "lastDays": "vor {{number}} T.",
+    "lastWeeks": "vor {{number}} Wo."
   },
   "clientPage": {
     "notYours": "Dieser Kunde gehört nicht zu deinen aktiven Kunden.",
@@ -302,7 +307,7 @@
     "since": "dabei seit {{date}}",
     "programmeWeek": "{{name}} Woche {{week}}",
     "programmeWeekOf": "{{name}} Woche {{week}} von {{weeks}}",
-    "activeAgo": "aktiv vor {{time}}",
+    "activeAgo": "aktiv {{time}}",
     "settingsOffline": "Du bist offline. Einstellungen kannst du ändern, sobald du wieder online bist.",
     "changeFailed": "Diese Änderung konnte nicht gespeichert werden.",
     "settingsLoadFailed": "Wir konnten diese Einstellungen nicht laden.",

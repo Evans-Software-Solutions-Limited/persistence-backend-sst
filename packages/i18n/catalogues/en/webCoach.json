@@ -293,7 +293,12 @@
     "dayRecord": "trained, new record",
     "dayRest": "rest",
     "dayUpcoming": "to come",
-    "rest": "Rest"
+    "rest": "Rest",
+    "lastJustNow": "just now",
+    "lastMinutes": "{{number}}m",
+    "lastHours": "{{number}}h",
+    "lastDays": "{{number}}d",
+    "lastWeeks": "{{number}}w"
   },
   "clientPage": {
     "notYours": "This client isn't one of your active clients.",

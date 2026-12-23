@@ -21,6 +21,7 @@ import {
   musclesText,
   setsText,
 } from "../training/review";
+import { lastActive } from "../lib/people";
 import { MusclesView } from "../training/MusclesView";
 import { ROSTER, fakeApi, renderCoach } from "./helpers";
 import { fakeLibraryApi } from "./libraryFixtures";
@@ -39,6 +40,23 @@ const switchTo = (language: "en" | "de") =>
 const NOW = new Date(2026, 10, 20, 12).getTime();
 
 describe("the client screens in German", () => {
+  it("says when a client was last active, in the list and the header", () => {
+    const active = (hoursAgo: number) =>
+      lastActive(new Date(NOW - hoursAgo * 3_600_000).toISOString(), NOW);
+    const all = () => [0, 0.5, 2, 72, 24 * 21].map(active);
+    expect(all()).toEqual(["just now", "30m", "2h", "3d", "3w"]);
+    switchTo("de");
+    expect(all()).toEqual([
+      "gerade eben",
+      "vor 30 Min.",
+      "vor 2 Std.",
+      "vor 3 T.",
+      "vor 3 Wo.",
+    ]);
+    expect(headerMeta(null, null, active(2), NOW)).toBe("aktiv vor 2 Std.");
+    expect(headerMeta(null, null, active(0), NOW)).toBe("aktiv gerade eben");
+  });
+
   it("words the roster's lines, with plurals and dates", () => {
     const reviewed = {
       state: "reviewed" as const,
