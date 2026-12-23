@@ -46,8 +46,11 @@ export interface ChatMessage {
   createdAt: string;
   attachments: ChatAttachment[];
   system?: boolean;
-  /** The sender's app language, when it isn't English (PER-246). */
-  senderLanguage?: "de";
+  /**
+   * The sender's app language (PER-246). Missing on a message read while
+   * translation was off: nobody knows whether it needs translating.
+   */
+  senderLanguage?: "de" | "en";
   translation?: ChatTranslation;
 }
 

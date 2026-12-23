@@ -192,13 +192,15 @@ export function useChatThread(routeId: string): ChatThreadState {
     };
   }, [channelId]);
 
-  // Load once connected (and again after a reconnect).
+  // Load once connected (and again after a reconnect, or when translation is
+  // switched on with the thread open: only a fresh read has translations).
+  const translates = status === "ready" && !!deps && deps.chat.translates();
   useEffect(() => {
     if (status === "ready") void reload();
     else if (deps && userId && channelId) {
       void markChatReadCommand(deps, userId, channelId);
     }
-  }, [status, reload, deps, userId, channelId]);
+  }, [status, translates, reload, deps, userId, channelId]);
 
   // A message arriving while the thread is open is read straight away.
   const unread = thread?.unread ?? 0;
