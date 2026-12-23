@@ -282,7 +282,38 @@ describe("MealEditContainer", () => {
         items: [{ foodId: "f-oats", servings: 1.125 }, { servings: 1 }],
       });
     } finally {
-      setCurrentLanguage("en");
+      await act(async () => setCurrentLanguage("en"));
+    }
+  });
+
+  it("keeps a portion of 1.125 when the language changes while the meal is open (PER-246)", async () => {
+    const { api, storage, Wrapper } = makeAdapters();
+    storage.cacheRecipe(USER, bowl);
+    const items = meal.items.map((i) =>
+      i.foodId ? { ...i, servings: 1.125 } : i,
+    );
+    jest.spyOn(api, "getMeal").mockResolvedValue(ok({ ...meal, items }));
+    mockParams.id = "m1";
+    render(
+      <Wrapper>
+        <MealEditContainer />
+      </Wrapper>,
+    );
+    await waitFor(() => expect(mockProbe.meal).not.toBeNull());
+    expect(mealVM().rows[0]!.servingsText).toBe("1.125");
+    try {
+      await act(async () => setCurrentLanguage("de"));
+      expect(mealVM().rows[0]!.servingsText).toBe("1,125");
+      act(() => mealVM().onServingsChange(mealVM().rows[1]!.key, "2"));
+      await act(async () => {
+        mealVM().onSave();
+      });
+      await waitFor(() => expect(mockRouterBack).toHaveBeenCalled());
+      expect(putBodies("/meals/m1").pop()).toMatchObject({
+        items: [{ servings: 1.125 }, { servings: 2 }],
+      });
+    } finally {
+      await act(async () => setCurrentLanguage("en"));
     }
   });
 

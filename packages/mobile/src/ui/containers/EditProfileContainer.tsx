@@ -11,6 +11,8 @@ import { useAdapters } from "@/ui/hooks/useAdapters";
 import { useAuth } from "@/ui/hooks/useAuth";
 import { useAvatarUpload } from "@/ui/hooks/useAvatarUpload";
 import { useProfilePage } from "@/ui/hooks/useProfilePage";
+import { useRewriteNumbers } from "@/ui/hooks/useRewriteNumbers";
+import { useLanguage } from "@/ui/hooks/useT";
 import type {
   ProfileGender,
   ProfilePageHeightUnit,
@@ -98,7 +100,9 @@ export function EditProfileContainer({
   const avatarUrl = profilePage.payload?.profile.avatarUrl ?? null;
   const avatar = useAvatarUpload(avatarUrl);
 
+  const language = useLanguage();
   const initial: Snapshot | null = useMemo(() => {
+    void language; // The height is written for the language on screen.
     const p = profilePage.payload?.profile;
     if (!p) return null;
     return {
@@ -111,7 +115,7 @@ export function EditProfileContainer({
       heightUnit: p.heightUnit,
       isProfilePublic: p.isProfilePublic,
     };
-  }, [profilePage.payload]);
+  }, [profilePage.payload, language]);
 
   const [fullName, setFullName] = useState("");
   const [fitnessLevel, setFitnessLevel] =
@@ -119,6 +123,9 @@ export function EditProfileContainer({
   const [dateOfBirth, setDateOfBirth] = useState("");
   const [gender, setGender] = useState<ProfileGender | null>(null);
   const [heightCm, setHeightCm] = useState("");
+  useRewriteNumbers(
+    useCallback((again) => setHeightCm((text) => again(text)), []),
+  );
   const [weightUnit, setWeightUnit] = useState<ProfilePageWeightUnit>("kg");
   const [heightUnit, setHeightUnit] = useState<ProfilePageHeightUnit>("cm");
   const [isProfilePublic, setIsProfilePublic] = useState(false);
