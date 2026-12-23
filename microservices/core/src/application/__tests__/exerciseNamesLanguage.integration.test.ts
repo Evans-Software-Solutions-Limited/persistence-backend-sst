@@ -43,6 +43,12 @@ vi.mock("../entitlement/assertEntitlement", async (original) => ({
   assertEntitlement: async () => ({ allowed: true }),
   evaluateWorkoutTotalCapLock: async () => ({ allowed: true }),
 }));
+vi.mock("../notifications/push/notificationDispatcher", () => ({
+  NotificationDispatcher: class {
+    async createAndDispatch() {}
+    async dispatchExisting() {}
+  },
+}));
 vi.mock("../ai/aiBudget", () => ({
   AI_BUDGET_EXHAUSTED_BODY: {},
   hasAiBudget: async () => true,
@@ -55,6 +61,7 @@ vi.mock("../loadout/engine/remapModel", async (original) => ({
 import { coreErrorHandler } from "../../shared/errorHandler";
 import { bootstrapHandler } from "../bootstrap/bootstrapHandler";
 import { clientSectionsRoutes } from "../coaching/clientSections/clientSectionsHandlers";
+import { coachNotificationsRoutes } from "../coaching/events/coachNotificationsHandlers";
 import { practiceHandler } from "../coaching/practice/practiceHandlers";
 import { dashboardHandler } from "../dashboard/dashboardHandler";
 import { exercisesSubstitutesHandler } from "../exercises/substitutes/exercisesSubstitutesHandler";
@@ -66,6 +73,7 @@ import { SYSTEM_USER_ID } from "../repositories/exerciseRepository";
 import { sessionsGetHandler } from "../sessions/get/sessionsGetHandler";
 import { sessionsRecordHandler } from "../sessions/record/sessionsRecordHandler";
 import { trainersClientDetailGetHandler } from "../trainers/clients/trainersClientDetailGetHandler";
+import { trainersMeRecordClientSessionHandler } from "../trainers/sessions/trainersMeRecordClientSessionHandler";
 import { trainingRoutes } from "../trainingRoutes";
 import { workoutsCreateHandler } from "../workouts/create/workoutsCreateHandler";
 import { workoutsGetHandler } from "../workouts/get/workoutsGetHandler";
@@ -95,8 +103,8 @@ function ddl(table: PgTable) {
   return `create table "${name}" (${parts.join(",")});`;
 }
 
-const [anna, ben, coach, chest, barbell, dumbbell] = Array.from(
-  { length: 6 },
+const [anna, ben, coach, otherCoach, chest, barbell, dumbbell] = Array.from(
+  { length: 7 },
   () => randomUUID(),
 );
 const id = {
@@ -120,6 +128,7 @@ const app = new Elysia()
   .use(coreErrorHandler)
   .use(bootstrapHandler)
   .use(clientSectionsRoutes)
+  .use(coachNotificationsRoutes)
   .use(practiceHandler)
   .use(dashboardHandler)
   .use(exercisesSubstitutesHandler)
@@ -130,6 +139,7 @@ const app = new Elysia()
   .use(sessionsGetHandler)
   .use(sessionsRecordHandler)
   .use(trainersClientDetailGetHandler)
+  .use(trainersMeRecordClientSessionHandler)
   .use(trainingRoutes)
   .use(workoutsCreateHandler)
   .use(workoutsGetHandler)
@@ -213,6 +223,7 @@ beforeAll(async () => {
     { id: anna, fullName: "Anna", timezone: "UTC" },
     { id: ben, fullName: "Ben", timezone: "UTC" },
     { id: coach, fullName: "Kim", role: "personal_trainer", timezone: "UTC" },
+    { id: otherCoach, fullName: "Lee", role: "personal_trainer" },
     { id: SYSTEM_USER_ID, fullName: "System" },
   ]);
   await db.insert(schema.ptClientRelationships).values(
@@ -636,6 +647,134 @@ describe("answers to a save", () => {
       "Bankdrücken",
       "Bens Row",
     ]);
+  });
+});
+
+describe("the coach's notice of a new record", () => {
+  const FEED = "/trainers/me/notifications?kind=record_hit";
+  const shown = async (lang?: string) =>
+    (await ok(coach, FEED, lang)).json.data as Json[];
+  const names = (events: Json[]) =>
+    events.map((e) => e.payload.records.map((r: Json) => r.exerciseName));
+
+  beforeAll(async () => {
+    // Only this one: the sessions saved above wrote theirs too.
+    await pg.exec("delete from coach_events");
+    // Anna's app is in German; what is saved for her coach is still English.
+    await ok(anna, "/sessions/record", "de", "POST", {
+      clientSessionId: randomUUID(),
+      name: "Heavy",
+      status: "completed",
+      startedAt: NOW.toISOString(),
+      completedAt: NOW.toISOString(),
+      exercises: [id.bench, id.plank, id.annas].map(
+        (exerciseId, sortOrder) => ({
+          exerciseId,
+          sortOrder,
+          sets: [{ setNumber: 1, reps: 1, weightKg: 250, isCompleted: true }],
+        }),
+      ),
+    });
+  });
+
+  it("shows the names in the coach's language, and keeps the saved ones", async () => {
+    const english = await shown();
+    expect(names(english)).toHaveLength(1);
+    const once = (events: Json[]) => [...new Set(names(events)[0])].sort();
+    expect(once(english)).toEqual(["Annas Curl", "Bench Press", "Plank"]);
+    const german = await shown("de");
+    expect(once(german)).toEqual(["Annas Curl", "Bankdrücken", "Plank"]);
+    // Everything else in the notice is the same.
+    expect(JSON.parse(inEnglish(JSON.stringify(german)))).toEqual(english);
+    expect(await shown("en")).toEqual(english);
+    expect(await hidden(() => shown("de"))).toEqual(english);
+    const saved = await pg.query<{ payload: Json }>(
+      "select payload from coach_events where kind = 'record_hit'",
+    );
+    expect(JSON.stringify(saved.rows)).toContain("Bench Press");
+    expect(JSON.stringify(saved.rows)).not.toContain("Bankdrücken");
+  });
+
+  it("keeps the saved name of a custom or deleted exercise", async () => {
+    const gone = randomUUID();
+    await pg.query(
+      `insert into coach_events (trainer_id, client_id, kind, payload, dedupe_key, occurred_at)
+       values ($1, $2, 'record_hit', $3, 'custom', now())`,
+      [
+        coach,
+        anna,
+        JSON.stringify({
+          records: [
+            { exerciseId: id.annas, exerciseName: "Annas old name" },
+            { exerciseId: gone, exerciseName: "Gone" },
+            { exerciseId: id.bench, exerciseName: "Bench Press" },
+          ],
+        }),
+      ],
+    );
+    expect(names(await shown("de"))).toContainEqual([
+      "Annas old name",
+      "Gone",
+      "Bankdrücken",
+    ]);
+  });
+
+  it("leaves other notices alone, and refuses an unknown language", async () => {
+    const other = "/trainers/me/notifications?kind=workout_completed";
+    const english = await ok(coach, other);
+    expect(english.json.data).toHaveLength(1);
+    expect((await ok(coach, other, "de")).json.data).toEqual(english.json.data);
+    expect((await call(coach, FEED, "fr")).status).toBe(422);
+  });
+
+  it("isn't shown to anyone but that coach", async () => {
+    expect((await call(ben, FEED, "de")).status).toBe(403);
+    const { json } = await ok(otherCoach, FEED, "de");
+    expect(json.data).toEqual([]);
+  });
+});
+
+describe("a session the coach logs", () => {
+  it("answers with the records' names in the coach's language", async () => {
+    let weightKg = 300;
+    const log = async (lang?: string, actor = coach) => {
+      weightKg += 10;
+      return call(
+        actor,
+        `/trainers/me/clients/${anna}/sessions/record`,
+        lang,
+        "POST",
+        {
+          clientSessionId: randomUUID(),
+          status: "completed",
+          startedAt: NOW.toISOString(),
+          completedAt: NOW.toISOString(),
+          exercises: [id.bench, id.plank, id.annas].map(
+            (exerciseId, sortOrder) => ({
+              exerciseId,
+              sortOrder,
+              sets: [{ setNumber: 1, reps: 5, weightKg, isCompleted: true }],
+            }),
+          ),
+        },
+      );
+    };
+    const names = async (response: ReturnType<typeof log>) => {
+      const { status, json, text } = await response;
+      expect(status, text).toBe(201);
+      return [
+        ...new Set(json.data.personalRecords.map((r: Json) => r.exerciseName)),
+      ].sort();
+    };
+    const english = ["Annas Curl", "Bench Press", "Plank"];
+    expect(await names(log("de"))).toEqual([
+      "Annas Curl",
+      "Bankdrücken",
+      "Plank",
+    ]);
+    expect(await names(log())).toEqual(english);
+    expect(await hidden(() => names(log("de")))).toEqual(english);
+    expect((await log("de", otherCoach)).status).toBe(403);
   });
 });
 
