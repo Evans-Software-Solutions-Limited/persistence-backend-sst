@@ -42,6 +42,7 @@ import { AddExerciseList } from "../AddExercisePopover/AddExerciseList";
 import { ExerciseDetailsModal } from "../AddExercisePopover/ExerciseDetailsModal";
 import { toPickerExerciseRow } from "../AddExercisePopover/picker-row";
 import { styles } from "../AddExercisePopover/styles";
+import { useT } from "@/ui/hooks/useT";
 
 export type AddExerciseToSupersetPopoverProps = {
   readonly visible: boolean;
@@ -239,6 +240,7 @@ function AddExerciseToSupersetPopoverPresenter({
   isLoading,
   existingExerciseIds,
 }: AddExerciseToSupersetPopoverPresenterProps) {
+  const t = useT();
   const insets = useSafeAreaInsets();
   const hasSelection = selectedExerciseId !== null;
   // AddExerciseList accepts an `selectedExerciseIds: string[]` array;
@@ -263,11 +265,13 @@ function AddExerciseToSupersetPopoverPresenter({
               style={styles.backButton}
               testID="superset-picker-details-back"
               accessibilityRole="button"
-              accessibilityLabel="Back to list"
+              accessibilityLabel={t("train:workout.picker.backToList")}
             >
               <Ionicons name="arrow-back" size={24} color={color.$text} />
             </TouchableOpacity>
-            <Text style={styles.detailsTitle}>Exercise Details</Text>
+            <Text style={styles.detailsTitle}>
+              {t("train:workout.picker.detailsTitle")}
+            </Text>
             <View style={styles.headerSpacer} />
           </View>
           <ScrollView showsVerticalScrollIndicator={false}>
@@ -296,11 +300,13 @@ function AddExerciseToSupersetPopoverPresenter({
               style={styles.backButton}
               testID="superset-picker-close"
               accessibilityRole="button"
-              accessibilityLabel="Close"
+              accessibilityLabel={t("close")}
             >
               <Ionicons name="arrow-back" size={24} color={color.$text} />
             </TouchableOpacity>
-            <Text style={styles.modalTitle}>Add to Superset</Text>
+            <Text style={styles.modalTitle}>
+              {t("train:workout.picker.addToSuperset")}
+            </Text>
             {/* No "Create" CTA in this flow — adding to a superset is a
               quick action; the user creates new exercises elsewhere. */}
             <View style={styles.headerSpacer} />
@@ -316,7 +322,7 @@ function AddExerciseToSupersetPopoverPresenter({
               />
               <TextInput
                 style={styles.searchInput}
-                placeholder="Search exercises..."
+                placeholder={t("train:workout.picker.search")}
                 placeholderTextColor={color.$text3}
                 value={searchQuery}
                 onChangeText={onSearchChange}
@@ -330,7 +336,7 @@ function AddExerciseToSupersetPopoverPresenter({
                   style={styles.clearButton}
                   testID="superset-picker-clear-search"
                   accessibilityRole="button"
-                  accessibilityLabel="Clear search"
+                  accessibilityLabel={t("train:workout.picker.clearSearch")}
                 >
                   <Ionicons
                     name="close-circle"
@@ -378,7 +384,7 @@ function AddExerciseToSupersetPopoverPresenter({
                   !hasSelection && styles.footerButtonTextDisabled,
                 ]}
               >
-                Add
+                {t("train:workout.picker.add")}
               </Text>
             </TouchableOpacity>
           </View>

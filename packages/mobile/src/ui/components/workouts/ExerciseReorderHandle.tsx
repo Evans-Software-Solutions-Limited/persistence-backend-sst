@@ -3,6 +3,7 @@ import { AccessibilityInfo, View } from "react-native";
 import * as Haptics from "expo-haptics";
 import { IconGrip } from "@/ui/components/icons";
 import { color } from "@/ui/theme/tokens";
+import { useT } from "@/ui/hooks/useT";
 
 export type ExerciseReorderHandleProps = {
   label: string;
@@ -25,6 +26,7 @@ export function ExerciseReorderHandle({
   onMove,
   draggable = false,
 }: ExerciseReorderHandleProps) {
+  const t = useT();
   const move = useCallback(
     (direction: -1 | 1) => {
       const next = position + direction;
@@ -32,10 +34,10 @@ export function ExerciseReorderHandle({
       onMove(direction);
       void Haptics.selectionAsync();
       void AccessibilityInfo.announceForAccessibility(
-        `${label} moved to position ${next} of ${total}`,
+        t("train:workout.reorder.moved", { label, position: next, total }),
       );
     },
-    [label, onMove, position, total],
+    [label, onMove, position, total, t],
   );
 
   // A one-item list has nothing to move: both action filters below collapse to
@@ -54,22 +56,36 @@ export function ExerciseReorderHandle({
       accessible
       testID={`reorder-${position}`}
       accessibilityRole="adjustable"
-      accessibilityLabel={`Reorder ${label}, position ${position} of ${total}`}
+      accessibilityLabel={t("train:workout.reorder.handle", {
+        label,
+        position,
+        total,
+      })}
       accessibilityHint={
         draggable
           ? canMove
-            ? "Hold and drag to move, or use Move up and Move down actions"
-            : "Hold and drag to move"
+            ? t("train:workout.reorder.hintDragOrActions")
+            : t("train:workout.reorder.hintDrag")
           : canMove
-            ? "Use Move up and Move down actions"
+            ? t("train:workout.reorder.hintActions")
             : undefined
       }
       accessibilityActions={[
         ...(canMove && position > 1
-          ? [{ name: "decrement" as const, label: "Move up" }]
+          ? [
+              {
+                name: "decrement" as const,
+                label: t("train:workout.reorder.moveUp"),
+              },
+            ]
           : []),
         ...(canMove && position < total
-          ? [{ name: "increment" as const, label: "Move down" }]
+          ? [
+              {
+                name: "increment" as const,
+                label: t("train:workout.reorder.moveDown"),
+              },
+            ]
           : []),
       ]}
       onAccessibilityAction={(event) => {
