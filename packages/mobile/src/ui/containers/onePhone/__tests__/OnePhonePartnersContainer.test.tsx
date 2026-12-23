@@ -435,7 +435,8 @@ describe("the list (A2, A5–A7)", () => {
     expect(r.getByText("2 of 3")).toBeTruthy();
     await tick(r, sam);
     await tick(r, kemi);
-    await press(r, "Start with Jo and Kemi");
+    expect(r.queryByText(/^Start with/)).toBeNull();
+    await press(r, "Continue with Jo and Kemi");
     const now = store.getState().live!;
     expect(activePartners(now).map((p) => p.userId)).toEqual([
       jo.userId,
@@ -457,7 +458,7 @@ it("frees the place of someone in the workout who turned logging off", async () 
   friends(friend(sam));
   const r = await mount();
   expect(r.getByText("1 of 3")).toBeTruthy();
-  expect(r.getByText("Start with Sam")).toBeTruthy();
+  expect(r.getByText("Continue with Sam")).toBeTruthy();
 });
 
 describe("adding a partner in place (A3–A4b)", () => {
