@@ -138,5 +138,7 @@ it("every file that calls a model is covered above", () => {
     "nutrition/services/recipeExtraction.ts",
     "recipes/services/aiRecipeFromText.ts",
     "trainers/services/clientSummaryAi.ts",
+    // Always told which language to write in: see `translationPrompt`.
+    "translation/translator.ts",
   ]);
 });
