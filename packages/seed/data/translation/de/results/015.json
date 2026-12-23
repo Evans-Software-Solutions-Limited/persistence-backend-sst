@@ -35,7 +35,7 @@
     },
     {
       "en": "Roundhouse Elbow",
-      "note": "\"Roundhouse-Ellenbogenschlag\"; Roundhouse is the martial-arts term also used in German."
+      "note": "\"Roundhouse-Ellbogenschlag\"; Roundhouse is the martial-arts term also used in German."
     },
     {
       "en": "Roc Everest",
@@ -74,8 +74,8 @@
     {
       "key": "Plank Up-Down",
       "name": "Plank Up-Down",
-      "description": "Der Plank Up-Down ist eine Rumpfübung mit dem eigenen Körpergewicht. Du wechselst dabei mit einem Arm nach dem anderen zwischen dem hohen Plank auf den Händen und dem tiefen Plank auf den Ellenbogen. Das fordert Trizeps und Rumpf stärker als ein normaler Plank. Du kannst die Übung auf Zeit oder auf Wiederholungen machen.",
-      "instructions": "Beginn im hohen Plank, die Hände unter den Schultern und die Zehen auf dem Boden. Senk einen Arm auf den Ellenbogen ab, der Rumpf bleibt dabei angespannt und der Körper gerade. Wechsle schnell zum anderen Arm und bring den ersten Arm zurück in den hohen Plank. Mach mit den Armen im Wechsel weiter, bis die gewünschte Zeit oder Wiederholungszahl erreicht ist, und halte den Rumpf durchgehend stabil.",
+      "description": "Der Plank Up-Down ist eine Rumpfübung mit dem eigenen Körpergewicht. Du wechselst dabei mit einem Arm nach dem anderen zwischen dem hohen Plank auf den Händen und dem tiefen Plank auf den Ellbogen. Das fordert Trizeps und Rumpf stärker als ein normaler Plank. Du kannst die Übung auf Zeit oder auf Wiederholungen machen.",
+      "instructions": "Beginn im hohen Plank, die Hände unter den Schultern und die Zehen auf dem Boden. Senk einen Arm auf den Ellbogen ab, der Rumpf bleibt dabei angespannt und der Körper gerade. Wechsle schnell zum anderen Arm und bring den ersten Arm zurück in den hohen Plank. Mach mit den Armen im Wechsel weiter, bis die gewünschte Zeit oder Wiederholungszahl erreicht ist, und halte den Rumpf durchgehend stabil.",
       "accessibility_modifications": null,
       "source_hash": "1110216dc1ccb9b1ad2c212ded838b0623fce360fd85faf4960c4402b8cba598",
       "second_pass": true
@@ -111,7 +111,7 @@
       "key": "Kneeling Arm Drill",
       "name": "Arm-Drill kniend",
       "description": "Im Knien schwingst du die Arme schnell vor und zurück wie beim Laufen. Das schult die Koordination der Schultern und die Kondition des Oberkörpers und belastet den Unterkörper kaum.",
-      "instructions": "Beginn auf Händen und Knien, die Knie hüftbreit auseinander. Schwing die Arme schnell und im Wechsel vor und zurück, als würdest du laufen. Halte die Ellenbogen leicht gebeugt und den Rumpf angespannt, um das Gleichgewicht zu halten. Konzentrier dich auf schnelle, leichte Armbewegungen und halte ein gleichmäßiges Tempo.",
+      "instructions": "Beginn auf Händen und Knien, die Knie hüftbreit auseinander. Schwing die Arme schnell und im Wechsel vor und zurück, als würdest du laufen. Halte die Ellbogen leicht gebeugt und den Rumpf angespannt, um das Gleichgewicht zu halten. Konzentrier dich auf schnelle, leichte Armbewegungen und halte ein gleichmäßiges Tempo.",
       "accessibility_modifications": null,
       "source_hash": "d2274543ba3432f995d67778ffb3d4e89929c78efb61324c40ece9ce8a4fc243",
       "second_pass": true
@@ -191,8 +191,8 @@
     {
       "key": "Holman Elbow Plank to Stacked Plank Hip Drop",
       "name": "Holman Unterarmstütz zum Seitstütz mit Hüftabsenken",
-      "description": "Beginn im Unterarmstütz, die Ellenbogen unter den Schultern, der Körper in einer geraden Linie und der Rumpf angespannt. Dreh den Körper zu einer Seite in den Seitstütz, leg die Füße übereinander und lass die Hüfte oben. Senk die Hüfte dann langsam und kontrolliert in Richtung Boden und heb sie wieder in den Seitstütz. Dreh dich über den Unterarmstütz in der Mitte zurück und wiederhole die Übung auf der anderen Seite. Wechsle die Seiten und halte dabei durchgehend den Bauch angespannt und die Wirbelsäule neutral.",
-      "instructions": "Beginn im Unterarmstütz, die Ellenbogen unter den Schultern und der Rumpf angespannt. Dreh dich zu einer Seite in den Seitstütz, leg die Füße übereinander und heb die Hüfte an. Senk die Hüfte kontrolliert in Richtung Boden und heb sie dann wieder in den Seitstütz. Wechsle die Seiten und halte dabei durchgehend den Bauch angespannt und die Wirbelsäule neutral.",
+      "description": "Beginn im Unterarmstütz, die Ellbogen unter den Schultern, der Körper in einer geraden Linie und der Rumpf angespannt. Dreh den Körper zu einer Seite in den Seitstütz, leg die Füße übereinander und lass die Hüfte oben. Senk die Hüfte dann langsam und kontrolliert in Richtung Boden und heb sie wieder in den Seitstütz. Dreh dich über den Unterarmstütz in der Mitte zurück und wiederhole die Übung auf der anderen Seite. Wechsle die Seiten und halte dabei durchgehend den Bauch angespannt und die Wirbelsäule neutral.",
+      "instructions": "Beginn im Unterarmstütz, die Ellbogen unter den Schultern und der Rumpf angespannt. Dreh dich zu einer Seite in den Seitstütz, leg die Füße übereinander und heb die Hüfte an. Senk die Hüfte kontrolliert in Richtung Boden und heb sie dann wieder in den Seitstütz. Wechsle die Seiten und halte dabei durchgehend den Bauch angespannt und die Wirbelsäule neutral.",
       "accessibility_modifications": null,
       "source_hash": "016770b31a601088fb375fe71abc03190b08e3078e5e43b630394ad0c1bb4797",
       "second_pass": true
@@ -244,9 +244,9 @@
     },
     {
       "key": "Band Roundhouse Elbow",
-      "name": "Roundhouse-Ellenbogenschlag mit Band",
-      "description": "Der Roundhouse-Ellenbogenschlag mit Band ist eine explosive Rotationsübung für die Schnellkraft mit Widerstandsbändern. Er trainiert vor allem die schrägen und geraden Bauchmuskeln und schult die Koordination des ganzen Körpers und die Schlagtechnik. Das Band ist hinter dir befestigt. Dreh aus einer sportlichen Grundstellung Hüfte und Oberkörper, führ den Ellenbogen in einem Halbkreis kraftvoll quer vor den Körper und geh kontrolliert zurück. Die Übung passt ins Bauchtraining, ins Konditionstraining für Kampfsportler oder ins allgemeine Krafttraining.",
-      "instructions": "Stell dich in eine sportliche Grundstellung, das Widerstandsband ist hinter dir befestigt. Dreh Hüfte und Oberkörper und führ den Ellenbogen in einem Halbkreis kraftvoll quer vor den Körper. Halte den Rumpf angespannt und bleib während der ganzen Bewegung kontrolliert. Geh kontrolliert zurück in die Ausgangsposition und wiederhole die Bewegung kraftvoll und präzise.",
+      "name": "Roundhouse-Ellbogenschlag mit Band",
+      "description": "Der Roundhouse-Ellbogenschlag mit Band ist eine explosive Rotationsübung für die Schnellkraft mit Widerstandsbändern. Er trainiert vor allem die schrägen und geraden Bauchmuskeln und schult die Koordination des ganzen Körpers und die Schlagtechnik. Das Band ist hinter dir befestigt. Dreh aus einer sportlichen Grundstellung Hüfte und Oberkörper, führ den Ellbogen in einem Halbkreis kraftvoll quer vor den Körper und geh kontrolliert zurück. Die Übung passt ins Bauchtraining, ins Konditionstraining für Kampfsportler oder ins allgemeine Krafttraining.",
+      "instructions": "Stell dich in eine sportliche Grundstellung, das Widerstandsband ist hinter dir befestigt. Dreh Hüfte und Oberkörper und führ den Ellbogen in einem Halbkreis kraftvoll quer vor den Körper. Halte den Rumpf angespannt und bleib während der ganzen Bewegung kontrolliert. Geh kontrolliert zurück in die Ausgangsposition und wiederhole die Bewegung kraftvoll und präzise.",
       "accessibility_modifications": null,
       "source_hash": "d5cbc68aef9c19230599960047bdb47ee0a04af2bb78f586b9fe7341f758d448",
       "second_pass": true
@@ -299,8 +299,8 @@
     {
       "key": "Chain Handle Extension",
       "name": "Trizepsstrecken mit Kettengriff",
-      "description": "Eine Isolationsübung für den Trizeps, bei der du die Ellenbogen mit einem Ketten- oder Kabelgriff gegen den Widerstand streckst. Im Mittelpunkt steht die vollständige Streckung der Arme, um Kraft und Stabilität im Trizeps aufzubauen.",
-      "instructions": "Stell dich schulterbreit mit dem Gesicht zum Kettengriff. Halte den Kettengriff mit den Handflächen nach unten, die Arme sind in einem Winkel von 90 Grad ausgestreckt. Streck die Ellenbogen, bis die Arme ganz durchgestreckt sind. Die Oberarme bleiben ruhig, nur die Unterarme bewegen sich. Senk den Griff kontrolliert zurück in die Ausgangsposition.",
+      "description": "Eine Isolationsübung für den Trizeps, bei der du die Ellbogen mit einem Ketten- oder Kabelgriff gegen den Widerstand streckst. Im Mittelpunkt steht die vollständige Streckung der Arme, um Kraft und Stabilität im Trizeps aufzubauen.",
+      "instructions": "Stell dich schulterbreit mit dem Gesicht zum Kettengriff. Halte den Kettengriff mit den Handflächen nach unten, die Arme sind in einem Winkel von 90 Grad ausgestreckt. Streck die Ellbogen, bis die Arme ganz durchgestreckt sind. Die Oberarme bleiben ruhig, nur die Unterarme bewegen sich. Senk den Griff kontrolliert zurück in die Ausgangsposition.",
       "accessibility_modifications": null,
       "source_hash": "f81d1024deaa56665d04d1a9fc67da3dae905de5755529dac3cdccb85f3faf2b",
       "second_pass": true
@@ -389,7 +389,7 @@
     {
       "key": "Single-arm cable triceps extension",
       "name": "Trizepsstrecken einarmig am Kabelzug",
-      "description": "Das einarmige Trizepsstrecken am Kabelzug ist eine Isolationsübung für den Trizeps, bei der du den Ellenbogen gegen den gleichmäßigen Widerstand des Kabels streckst. Meist wird die Übung mit mittleren bis hohen Wiederholungszahlen im Oberkörper- oder Armtraining ausgeführt.",
+      "description": "Das einarmige Trizepsstrecken am Kabelzug ist eine Isolationsübung für den Trizeps, bei der du den Ellbogen gegen den gleichmäßigen Widerstand des Kabels streckst. Meist wird die Übung mit mittleren bis hohen Wiederholungszahlen im Oberkörper- oder Armtraining ausgeführt.",
       "instructions": "Stell dich mit dem Gesicht zum Kabelzug, das Kabel ist auf Brusthöhe. Halte einen Griff in einer Hand, der Arm ist gebeugt und der Oberarm bleibt ruhig. Streck den Arm gerade nach hinten, der Oberarm bleibt dabei stabil. Senk den Arm dann zurück in die Ausgangsposition. Wiederhole die Übung mit dem anderen Arm.",
       "accessibility_modifications": null,
       "source_hash": "3c07f2421f8621f17b5b584e1e5714d316f86337143511d765f9f53b4805a9ad",
@@ -398,8 +398,8 @@
     {
       "key": "Kneeling Cable Triceps Extension",
       "name": "Trizepsstrecken kniend am Kabelzug",
-      "description": "Das Trizepsstrecken kniend am Kabelzug ist eine Isolationsübung für den Trizeps, bei der du meist mit dem Rücken zur Kabelrolle kniest. Im Mittelpunkt steht das Strecken der Ellenbogen, um Masse und Kraft im Trizeps aufzubauen. Andere Muskelgruppen helfen dabei möglichst wenig mit.",
-      "instructions": "Knie dich mit dem Rücken zur Kabelrolle hin, das Seil ist auf Schulterhöhe. Halte das Seil mit beiden Händen und streck die Arme ganz aus, die Oberarme bleiben ruhig. Beug die Ellenbogen und senk das Seil hinter den Kopf. Streck dann die Arme zurück in die Ausgangsposition und spann den Trizeps an. Halte während der ganzen Übung den Rumpf angespannt und den Rücken gerade.",
+      "description": "Das Trizepsstrecken kniend am Kabelzug ist eine Isolationsübung für den Trizeps, bei der du meist mit dem Rücken zur Kabelrolle kniest. Im Mittelpunkt steht das Strecken der Ellbogen, um Masse und Kraft im Trizeps aufzubauen. Andere Muskelgruppen helfen dabei möglichst wenig mit.",
+      "instructions": "Knie dich mit dem Rücken zur Kabelrolle hin, das Seil ist auf Schulterhöhe. Halte das Seil mit beiden Händen und streck die Arme ganz aus, die Oberarme bleiben ruhig. Beug die Ellbogen und senk das Seil hinter den Kopf. Streck dann die Arme zurück in die Ausgangsposition und spann den Trizeps an. Halte während der ganzen Übung den Rumpf angespannt und den Rücken gerade.",
       "accessibility_modifications": null,
       "source_hash": "d10a8c38d0e09f0a9f5bf9e51531dd37b0132ed0ba8d65ec7ec2bc87d2041d32",
       "second_pass": true
@@ -407,8 +407,8 @@
     {
       "key": "Low Cable Triceps Extension",
       "name": "Trizepsstrecken am unteren Kabelzug",
-      "description": "Stell dich mit dem Gesicht zum unteren Kabelzug mit gerader Stange oder Seil. Fass den Griff mit beiden Händen und halte die Ellenbogen nah am Körper. Streck die Ellenbogen und führ die Arme nach unten, bis sie ganz gestreckt sind, und spann unten den Trizeps an. Beug die Ellenbogen und führ das Gewicht kontrolliert zurück in die Ausgangsposition, ohne dass die Ellenbogen nach vorn wandern.",
-      "instructions": "Stell dich mit dem Gesicht zum unteren Kabelzug mit gerader Stange oder Seil. Fass den Griff mit beiden Händen und halte die Ellenbogen nah am Körper. Streck die Ellenbogen und führ die Arme nach unten, bis sie ganz gestreckt sind, und spann dabei den Trizeps an. Beug die Ellenbogen und führ das Gewicht kontrolliert zurück in die Ausgangsposition.",
+      "description": "Stell dich mit dem Gesicht zum unteren Kabelzug mit gerader Stange oder Seil. Fass den Griff mit beiden Händen und halte die Ellbogen nah am Körper. Streck die Ellbogen und führ die Arme nach unten, bis sie ganz gestreckt sind, und spann unten den Trizeps an. Beug die Ellbogen und führ das Gewicht kontrolliert zurück in die Ausgangsposition, ohne dass die Ellbogen nach vorn wandern.",
+      "instructions": "Stell dich mit dem Gesicht zum unteren Kabelzug mit gerader Stange oder Seil. Fass den Griff mit beiden Händen und halte die Ellbogen nah am Körper. Streck die Ellbogen und führ die Arme nach unten, bis sie ganz gestreckt sind, und spann dabei den Trizeps an. Beug die Ellbogen und führ das Gewicht kontrolliert zurück in die Ausgangsposition.",
       "accessibility_modifications": null,
       "source_hash": "6ac1307122504eeeed8eb18796a6f7d4f7c43213bf32857bebd77796646ed4ee",
       "second_pass": true
@@ -416,8 +416,8 @@
     {
       "key": "Single-arm low cable triceps extension",
       "name": "Trizepsstrecken einarmig am unteren Kabelzug",
-      "description": "Eine eingelenkige Isolationsübung für den Trizeps. Du drückst den Griff am unteren Kabelzug über den Kopf, bis der Ellenbogen ganz gestreckt ist, und machst kontrollierte Wiederholungen in mittlerer bis hoher Zahl.",
-      "instructions": "Stell dich mit dem Gesicht zum Kabelzug, das Kabel ist tief eingestellt. Halte den Griff mit einer Hand und streck den Arm über den Kopf, der Oberarm bleibt ruhig. Beug den Ellenbogen und senk den Griff hinter den Kopf. Drück den Griff dann wieder nach oben in die Ausgangsposition, bis der Ellenbogen ganz gestreckt ist. Wiederhole die Übung mit dem anderen Arm.",
+      "description": "Eine eingelenkige Isolationsübung für den Trizeps. Du drückst den Griff am unteren Kabelzug über den Kopf, bis der Ellbogen ganz gestreckt ist, und machst kontrollierte Wiederholungen in mittlerer bis hoher Zahl.",
+      "instructions": "Stell dich mit dem Gesicht zum Kabelzug, das Kabel ist tief eingestellt. Halte den Griff mit einer Hand und streck den Arm über den Kopf, der Oberarm bleibt ruhig. Beug den Ellbogen und senk den Griff hinter den Kopf. Drück den Griff dann wieder nach oben in die Ausgangsposition, bis der Ellbogen ganz gestreckt ist. Wiederhole die Übung mit dem anderen Arm.",
       "accessibility_modifications": null,
       "source_hash": "094a9dd1fcc8a08d0bc736958abb0395efafc657ef098f4ff15f63632c6d3a20",
       "second_pass": true
@@ -425,8 +425,8 @@
     {
       "key": "Lying Cable Triceps Extension",
       "name": "Trizepsstrecken liegend am Kabelzug",
-      "description": "Das Trizepsstrecken liegend am Kabelzug ist eine Isolationsübung auf einer Bank oder auf dem Boden, die den Trizeps durch das Strecken der Ellenbogen trainiert. Meist wird die Übung im Armtraining mit mittleren bis hohen Wiederholungszahlen ausgeführt, damit der Trizeps richtig brennt und Pump bekommt.",
-      "instructions": "Leg dich auf eine Flachbank oder auf den Boden und drück den Rücken gegen die Unterlage. Halte das Seil am Kabelzug mit gestreckten Armen über dem Kopf. Beug die Ellenbogen und senk das Seil hinter den Kopf. Streck dann die Arme, um in die Ausgangsposition zurückzukehren. Kontrollier die Bewegung durchgehend, um den Trizeps gezielt zu trainieren.",
+      "description": "Das Trizepsstrecken liegend am Kabelzug ist eine Isolationsübung auf einer Bank oder auf dem Boden, die den Trizeps durch das Strecken der Ellbogen trainiert. Meist wird die Übung im Armtraining mit mittleren bis hohen Wiederholungszahlen ausgeführt, damit der Trizeps richtig brennt und Pump bekommt.",
+      "instructions": "Leg dich auf eine Flachbank oder auf den Boden und drück den Rücken gegen die Unterlage. Halte das Seil am Kabelzug mit gestreckten Armen über dem Kopf. Beug die Ellbogen und senk das Seil hinter den Kopf. Streck dann die Arme, um in die Ausgangsposition zurückzukehren. Kontrollier die Bewegung durchgehend, um den Trizeps gezielt zu trainieren.",
       "accessibility_modifications": null,
       "source_hash": "26fe64322c0fe9c08d1dfcb08bac6c22a2385b4c0efc947025c0099de4669096",
       "second_pass": true

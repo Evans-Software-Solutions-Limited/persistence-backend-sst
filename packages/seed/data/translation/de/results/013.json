@@ -192,8 +192,8 @@
     {
       "key": "Rack Delivery",
       "name": "Rack Delivery",
-      "description": "Du stehst und hältst die Langhantel in den Händen. Übe, die Stange flüssig in die Front-Rack-Position auf den Schultern zu bringen. Achte dabei auf hohe Ellenbogen, einen angespannten Rumpf und lockere Handgelenke und bleib während der ganzen Bewegung kontrolliert.",
-      "instructions": "Stell dich schulterbreit hin und halte die Langhantel mit etwas mehr als schulterbreitem Griff. Führ die Stange nach oben zu den Schultern, die Ellenbogen sind hoch und der Rumpf ist angespannt. Achte darauf, die Handgelenke locker zu lassen und die Kontrolle zu behalten, während du die Stange in die Front-Rack-Position führst. Halte den Rücken gerade und spann den Rumpf an, um das Gewicht zu stützen.",
+      "description": "Du stehst und hältst die Langhantel in den Händen. Übe, die Stange flüssig in die Front-Rack-Position auf den Schultern zu bringen. Achte dabei auf hohe Ellbogen, einen angespannten Rumpf und lockere Handgelenke und bleib während der ganzen Bewegung kontrolliert.",
+      "instructions": "Stell dich schulterbreit hin und halte die Langhantel mit etwas mehr als schulterbreitem Griff. Führ die Stange nach oben zu den Schultern, die Ellbogen sind hoch und der Rumpf ist angespannt. Achte darauf, die Handgelenke locker zu lassen und die Kontrolle zu behalten, während du die Stange in die Front-Rack-Position führst. Halte den Rücken gerade und spann den Rumpf an, um das Gewicht zu stützen.",
       "accessibility_modifications": null,
       "source_hash": "bb0a8471e37c4ac15f095bf1bc8748f12cdb8383bfc98f3c23296fb1acaf7143",
       "second_pass": true
@@ -210,8 +210,8 @@
     {
       "key": "Parallel Bar Dip",
       "name": "Dip am Barren",
-      "description": "Ein Dip mit dem eigenen Körpergewicht am Barren. Der Oberkörper bleibt aufrechter und die Ellenbogen bleiben nah am Körper. Das betont den Trizeps, Brust und Schultern arbeiten mit. Meist sind die Knie dabei gebeugt und die Beine überkreuzt. Die Übung eignet sich für den Kraftaufbau (weniger Wiederholungen) und für den Muskelaufbau (mehr Wiederholungen).",
-      "instructions": "Stell dich vor einen Barren und fass die Holme schulterbreit. Beug die Ellenbogen und senk den Körper ab, bis die Oberarme parallel zum Boden sind. Die Ellenbogen bleiben nah am Körper. Streck die Arme, um in die Ausgangsposition zurückzukehren, und streck die Ellenbogen dabei ganz durch. Halte die Knie gebeugt und die Beine überkreuzt, damit du während der ganzen Bewegung Balance und Kontrolle behältst.",
+      "description": "Ein Dip mit dem eigenen Körpergewicht am Barren. Der Oberkörper bleibt aufrechter und die Ellbogen bleiben nah am Körper. Das betont den Trizeps, Brust und Schultern arbeiten mit. Meist sind die Knie dabei gebeugt und die Beine überkreuzt. Die Übung eignet sich für den Kraftaufbau (weniger Wiederholungen) und für den Muskelaufbau (mehr Wiederholungen).",
+      "instructions": "Stell dich vor einen Barren und fass die Holme schulterbreit. Beug die Ellbogen und senk den Körper ab, bis die Oberarme parallel zum Boden sind. Die Ellbogen bleiben nah am Körper. Streck die Arme, um in die Ausgangsposition zurückzukehren, und streck die Ellbogen dabei ganz durch. Halte die Knie gebeugt und die Beine überkreuzt, damit du während der ganzen Bewegung Balance und Kontrolle behältst.",
       "accessibility_modifications": null,
       "source_hash": "8bc4e39a89424dc12ac2d04ad7e37d12527d84e5d6ec57f65b24289d83139a06",
       "second_pass": true
@@ -220,7 +220,7 @@
       "key": "Russian Bar Dip",
       "name": "Russian Dip am Barren",
       "description": "Der Russian Dip am Barren ist eine fortgeschrittene Variante des normalen Dips. Er betont Brust und Trizeps durch einen größeren Bewegungsumfang und mehr Zeit unter Spannung. Du senkst den Körper am Barren ab, bis die Unterarme auf den Holmen aufliegen. Dann verlagerst du dich nach vorn und drückst dich wieder bis zur vollständigen Streckung hoch.",
-      "instructions": "Fass die Holme eines Barrens schulterbreit. Senk den Körper ab, bis die Unterarme auf den Holmen aufliegen, und dehn dabei Brust und Trizeps. Verlagere dich nach vorn, die Ellenbogen bleiben nah am Körper, und drück dich wieder bis zur vollständigen Streckung hoch. Kontrollier die ganze Bewegung, um Verletzungen zu vermeiden.",
+      "instructions": "Fass die Holme eines Barrens schulterbreit. Senk den Körper ab, bis die Unterarme auf den Holmen aufliegen, und dehn dabei Brust und Trizeps. Verlagere dich nach vorn, die Ellbogen bleiben nah am Körper, und drück dich wieder bis zur vollständigen Streckung hoch. Kontrollier die ganze Bewegung, um Verletzungen zu vermeiden.",
       "accessibility_modifications": null,
       "source_hash": "e694ddc8abc0a6622d0dc7d616252c66090bf9652df42ee41579342dbe0ba1c0",
       "second_pass": true
@@ -228,8 +228,8 @@
     {
       "key": "Bench Dip",
       "name": "Dip an der Bank",
-      "description": "Der Dip an der Bank ist eine Trizepsübung mit dem eigenen Körpergewicht. Die Hände stützen sich hinter dir auf eine Bank, die Füße stehen auf dem Boden oder einer anderen Fläche. Du beugst die Ellenbogen und senkst den Körper ab, dann drückst du dich wieder hoch und streckst die Arme. Das betont den Trizeps.",
-      "instructions": "Setz dich auf die Kante einer Bank, fass die Kante mit den Händen und stell die Füße auf den Boden. Beug die Ellenbogen und senk den Körper ab, bis die Arme im Winkel von 90 Grad gebeugt sind. Streck die Arme, um in die Ausgangsposition zurückzukehren. Streck dabei die Ellenbogen durch und arbeite bewusst aus dem Trizeps. Halte den Rumpf angespannt und den Körper während der ganzen Bewegung gerade.",
+      "description": "Der Dip an der Bank ist eine Trizepsübung mit dem eigenen Körpergewicht. Die Hände stützen sich hinter dir auf eine Bank, die Füße stehen auf dem Boden oder einer anderen Fläche. Du beugst die Ellbogen und senkst den Körper ab, dann drückst du dich wieder hoch und streckst die Arme. Das betont den Trizeps.",
+      "instructions": "Setz dich auf die Kante einer Bank, fass die Kante mit den Händen und stell die Füße auf den Boden. Beug die Ellbogen und senk den Körper ab, bis die Arme im Winkel von 90 Grad gebeugt sind. Streck die Arme, um in die Ausgangsposition zurückzukehren. Streck dabei die Ellbogen durch und arbeite bewusst aus dem Trizeps. Halte den Rumpf angespannt und den Körper während der ganzen Bewegung gerade.",
       "accessibility_modifications": null,
       "source_hash": "9d58166e2ab1c31b2b9a8647c1bc6667455f03b214538c952032b3914224b6b8",
       "second_pass": true
@@ -238,7 +238,7 @@
       "key": "Feet-Elevated Bench Dip",
       "name": "Dip an der Bank mit erhöhten Füßen",
       "description": "Der Dip an der Bank mit erhöhten Füßen ist eine Übung mit dem eigenen Körpergewicht für den Trizeps, bei der auch Brust und Schultern mitarbeiten. Die erhöhten Füße steigern die Belastung für den Oberkörper. Wenn du möchtest, kannst du zusätzliches Gewicht auf die Hüfte legen. Falls normale Dips an der Bank in den Schultern unangenehm sind, kann es die Schultern entlasten, die Übung zwischen zwei Bänken oder Stühlen auszuführen.",
-      "instructions": "Stütz die Hände auf die Kante einer Bank, die Füße liegen erhöht auf einer anderen Bank oder Fläche. Beug die Ellenbogen und senk den Körper ab, bis die Oberarme parallel zum Boden sind. Streck die Arme, um in die Ausgangsposition zurückzukehren, und streck die Ellenbogen dabei ganz durch. Halte den Rumpf angespannt und kontrollier die Bewegung während der ganzen Übung.",
+      "instructions": "Stütz die Hände auf die Kante einer Bank, die Füße liegen erhöht auf einer anderen Bank oder Fläche. Beug die Ellbogen und senk den Körper ab, bis die Oberarme parallel zum Boden sind. Streck die Arme, um in die Ausgangsposition zurückzukehren, und streck die Ellbogen dabei ganz durch. Halte den Rumpf angespannt und kontrollier die Bewegung während der ganzen Übung.",
       "accessibility_modifications": null,
       "source_hash": "f4e37bf6b55efb1d9951c33b9fd5a33eff2389e843100b59ea5cd1987cf300e8",
       "second_pass": true
@@ -247,7 +247,7 @@
       "key": "Weighted Bench Dip",
       "name": "Dip an der Bank mit Gewicht",
       "description": "Der Dip an der Bank mit Gewicht ist eine Kraftübung vor allem für den Trizeps. Die Hände stützen sich hinter dir auf eine Bank, die Füße sind nach vorn gestreckt. Eine Hantelscheibe auf dem Schoß erhöht die Last über das Körpergewicht hinaus und hilft, Masse und Kraft im Trizeps aufzubauen.",
-      "instructions": "Setz dich auf die Kante einer Bank, fass die Kante mit den Händen und streck die Füße nach vorn. Leg dir eine Hantelscheibe auf den Schoß, um den Widerstand zu erhöhen. Beug die Ellenbogen und senk den Körper ab, bis die Arme im Winkel von 90 Grad gebeugt sind. Drück dich wieder in die Ausgangsposition hoch, bis Arme und Ellenbogen gestreckt sind.",
+      "instructions": "Setz dich auf die Kante einer Bank, fass die Kante mit den Händen und streck die Füße nach vorn. Leg dir eine Hantelscheibe auf den Schoß, um den Widerstand zu erhöhen. Beug die Ellbogen und senk den Körper ab, bis die Arme im Winkel von 90 Grad gebeugt sind. Drück dich wieder in die Ausgangsposition hoch, bis Arme und Ellbogen gestreckt sind.",
       "accessibility_modifications": null,
       "source_hash": "127f9116afba102283d6b9b209f356ac1454e3e1537b451c741154a45f4888b9",
       "second_pass": true
@@ -255,8 +255,8 @@
     {
       "key": "Chest Dip",
       "name": "Brust-Dip",
-      "description": "Ein Dip mit dem eigenen Körpergewicht am Barren. Der Oberkörper ist nach vorn geneigt und die Ellenbogen zeigen nach außen. Das betont die Brust, Trizeps und Schultern arbeiten mit. Die Übung wird häufig für Kraft und Muskelaufbau im Oberkörper eingesetzt.",
-      "instructions": "Stell dich vor einen Barren und fass die Holme schulterbreit. Beug die Ellenbogen und senk den Körper ab, bis die Arme im Winkel von 90 Grad gebeugt sind. Lehn dich dabei nach vorn, um die Brust zu betonen. Die Ellenbogen zeigen während der ganzen Bewegung nach außen und der Rumpf bleibt angespannt. Streck die Arme und drück dich wieder in die Ausgangsposition hoch.",
+      "description": "Ein Dip mit dem eigenen Körpergewicht am Barren. Der Oberkörper ist nach vorn geneigt und die Ellbogen zeigen nach außen. Das betont die Brust, Trizeps und Schultern arbeiten mit. Die Übung wird häufig für Kraft und Muskelaufbau im Oberkörper eingesetzt.",
+      "instructions": "Stell dich vor einen Barren und fass die Holme schulterbreit. Beug die Ellbogen und senk den Körper ab, bis die Arme im Winkel von 90 Grad gebeugt sind. Lehn dich dabei nach vorn, um die Brust zu betonen. Die Ellbogen zeigen während der ganzen Bewegung nach außen und der Rumpf bleibt angespannt. Streck die Arme und drück dich wieder in die Ausgangsposition hoch.",
       "accessibility_modifications": null,
       "source_hash": "2988f897ba42e40a6e6c821ff794f20273376e6802d7ae39e40585dcd08226a3",
       "second_pass": true
@@ -283,7 +283,7 @@
       "key": "Ring Dip",
       "name": "Dip an den Ringen",
       "description": "Der Dip an den Ringen ist eine Kraftübung für den Oberkörper an Turnringen. Er betont Trizeps, Brust und Schultern. Weil die Ringe instabil sind, verlangt er viel Rumpfstabilität. Er ist schwerer als normale Dips am Barren und im Turnen und im CrossFit als Steigerung für fortgeschrittene Drückkraft beliebt.",
-      "instructions": "Greif die Ringe, die Hände zeigen nach vorn und der Körper ist gerade. Beug die Ellenbogen und senk den Körper ab, bis die Arme im Winkel von 90 Grad gebeugt sind. Der Rumpf bleibt angespannt. Streck die Arme und drück dich wieder in die Ausgangsposition hoch. Kontrollier die Bewegung dabei mit Trizeps und Brust. Halte den Körper stabil und die Ringe während der ganzen Übung ruhig.",
+      "instructions": "Greif die Ringe, die Hände zeigen nach vorn und der Körper ist gerade. Beug die Ellbogen und senk den Körper ab, bis die Arme im Winkel von 90 Grad gebeugt sind. Der Rumpf bleibt angespannt. Streck die Arme und drück dich wieder in die Ausgangsposition hoch. Kontrollier die Bewegung dabei mit Trizeps und Brust. Halte den Körper stabil und die Ringe während der ganzen Übung ruhig.",
       "accessibility_modifications": null,
       "source_hash": "b4e65f92b6d969b0aa08600bfa78f8cb471bd81cfe1252f79055bb9dc71f9b6a",
       "second_pass": true
@@ -291,8 +291,8 @@
     {
       "key": "Triceps Dip",
       "name": "Trizeps-Dip",
-      "description": "Der Trizeps-Dip ist eine Übung mit dem eigenen Körpergewicht am Barren oder an einer Dip-Station. Er trainiert vor allem den Trizeps, Brust und Schultern arbeiten mit. Mit aufrechtem Oberkörper, gebeugten Knien und Ellenbogen nah am Körper eignet er sich für den Kraftaufbau (weniger Wiederholungen) und für den Muskelaufbau (mehr Wiederholungen).",
-      "instructions": "Stell dich vor eine Dip-Station und fass die Holme mit den Händen. Beug die Ellenbogen und senk den Körper ab, bis die Arme im Winkel von 90 Grad gebeugt sind. Der Oberkörper bleibt aufrecht und die Knie bleiben leicht gebeugt. Streck die Arme, um in die Ausgangsposition zurückzukehren, und streck die Ellenbogen dabei ganz durch. Halte die Ellenbogen während der ganzen Bewegung nah am Körper.",
+      "description": "Der Trizeps-Dip ist eine Übung mit dem eigenen Körpergewicht am Barren oder an einer Dip-Station. Er trainiert vor allem den Trizeps, Brust und Schultern arbeiten mit. Mit aufrechtem Oberkörper, gebeugten Knien und Ellbogen nah am Körper eignet er sich für den Kraftaufbau (weniger Wiederholungen) und für den Muskelaufbau (mehr Wiederholungen).",
+      "instructions": "Stell dich vor eine Dip-Station und fass die Holme mit den Händen. Beug die Ellbogen und senk den Körper ab, bis die Arme im Winkel von 90 Grad gebeugt sind. Der Oberkörper bleibt aufrecht und die Knie bleiben leicht gebeugt. Streck die Arme, um in die Ausgangsposition zurückzukehren, und streck die Ellbogen dabei ganz durch. Halte die Ellbogen während der ganzen Bewegung nah am Körper.",
       "accessibility_modifications": null,
       "source_hash": "b5045f18f4b507bc32917dffeeeb80ab33f17252e2a37adb4360c732a64326f8",
       "second_pass": true
@@ -300,8 +300,8 @@
     {
       "key": "Holman Chair Triceps Dip",
       "name": "Holman Trizeps-Dip am Stuhl",
-      "description": "Stütz die Hände hinter dir auf die Kante eines stabilen Stuhls, die Finger zeigen nach vorn. Die Füße stehen auf dem Boden und die Beine sind gebeugt. Halte den Rücken nah am Stuhl, beug die Ellenbogen und senk den Körper ab, bis die Oberarme ungefähr parallel zum Boden sind. Drück dich dann über die Handflächen hoch, streck die Ellenbogen und kehr in die Ausgangsposition zurück. Spann dabei bewusst den Trizeps an.",
-      "instructions": "Setz dich auf den Boden und stütz die Hände hinter dir auf die Kante eines stabilen Stuhls, die Finger zeigen nach vorn. Stell die Füße flach auf den Boden, die Beine sind gebeugt. Beug die Ellenbogen und senk den Körper ab, bis die Oberarme parallel zum Boden sind. Drück dich über die Handflächen hoch, streck die Ellenbogen und kehr in die Ausgangsposition zurück. Spann dabei den Trizeps an.",
+      "description": "Stütz die Hände hinter dir auf die Kante eines stabilen Stuhls, die Finger zeigen nach vorn. Die Füße stehen auf dem Boden und die Beine sind gebeugt. Halte den Rücken nah am Stuhl, beug die Ellbogen und senk den Körper ab, bis die Oberarme ungefähr parallel zum Boden sind. Drück dich dann über die Handflächen hoch, streck die Ellbogen und kehr in die Ausgangsposition zurück. Spann dabei bewusst den Trizeps an.",
+      "instructions": "Setz dich auf den Boden und stütz die Hände hinter dir auf die Kante eines stabilen Stuhls, die Finger zeigen nach vorn. Stell die Füße flach auf den Boden, die Beine sind gebeugt. Beug die Ellbogen und senk den Körper ab, bis die Oberarme parallel zum Boden sind. Drück dich über die Handflächen hoch, streck die Ellbogen und kehr in die Ausgangsposition zurück. Spann dabei den Trizeps an.",
       "accessibility_modifications": null,
       "source_hash": "24a50252d046d6b72f9114786ae2e007ec11ebf41087509ea02d0ff5aeddbb8b",
       "second_pass": true
@@ -309,8 +309,8 @@
     {
       "key": "Holman Couch Triceps Dip",
       "name": "Holman Trizeps-Dip am Sofa",
-      "description": "Stütz die Hände hinter dir auf die Kante eines stabilen Sofas. Die Finger zeigen nach vorn, die Beine sind gestreckt und die Fersen stehen auf dem Boden. Beug die Ellenbogen und senk den Körper ab, bis die Oberarme ungefähr parallel zum Boden sind. Der Rücken bleibt nah am Sofa. Drück dich über die Handflächen hoch, bis die Arme gestreckt sind und du wieder in der Ausgangsposition bist. Spann während der ganzen Bewegung bewusst den Trizeps an.",
-      "instructions": "Stütz die Hände hinter dir auf die Kante eines stabilen Sofas, die Finger zeigen nach vorn. Streck die Beine, die Fersen stehen auf dem Boden und der Rücken bleibt nah am Sofa. Beug die Ellenbogen und senk den Körper ab, bis die Oberarme parallel zum Boden sind. Drück dich über die Handflächen hoch, bis die Arme gestreckt sind und du wieder in der Ausgangsposition bist. Spann dabei den Trizeps an.",
+      "description": "Stütz die Hände hinter dir auf die Kante eines stabilen Sofas. Die Finger zeigen nach vorn, die Beine sind gestreckt und die Fersen stehen auf dem Boden. Beug die Ellbogen und senk den Körper ab, bis die Oberarme ungefähr parallel zum Boden sind. Der Rücken bleibt nah am Sofa. Drück dich über die Handflächen hoch, bis die Arme gestreckt sind und du wieder in der Ausgangsposition bist. Spann während der ganzen Bewegung bewusst den Trizeps an.",
+      "instructions": "Stütz die Hände hinter dir auf die Kante eines stabilen Sofas, die Finger zeigen nach vorn. Streck die Beine, die Fersen stehen auf dem Boden und der Rücken bleibt nah am Sofa. Beug die Ellbogen und senk den Körper ab, bis die Oberarme parallel zum Boden sind. Drück dich über die Handflächen hoch, bis die Arme gestreckt sind und du wieder in der Ausgangsposition bist. Spann dabei den Trizeps an.",
       "accessibility_modifications": null,
       "source_hash": "01b290a52888e25e7cef39232478b97eaa2790e309bbd097c1044ae69b9a0768",
       "second_pass": true
@@ -318,8 +318,8 @@
     {
       "key": "Machine Triceps Dip",
       "name": "Trizeps-Dip an der Maschine",
-      "description": "Setz dich in die Trizeps-Dip-Maschine, der Rücken liegt am Polster an und die Hände sind an den Griffen. Die Ellenbogen sind gebeugt und liegen eng am Körper. Drück die Griffe nach unten, indem du die Ellenbogen streckst, bis die Arme fast gestreckt sind. Kehr dann langsam in die Ausgangsposition zurück. So trainierst du den Trizeps.",
-      "instructions": "Setz dich in die Maschine, der Rücken liegt am Polster an und die Hände sind an den Griffen. Beug die Ellenbogen und halte sie eng am Körper. Drück die Griffe nach unten, indem du die Ellenbogen streckst, bis die Arme fast gestreckt sind. Kehr langsam in die Ausgangsposition zurück, um die Übung abzuschließen.",
+      "description": "Setz dich in die Trizeps-Dip-Maschine, der Rücken liegt am Polster an und die Hände sind an den Griffen. Die Ellbogen sind gebeugt und liegen eng am Körper. Drück die Griffe nach unten, indem du die Ellbogen streckst, bis die Arme fast gestreckt sind. Kehr dann langsam in die Ausgangsposition zurück. So trainierst du den Trizeps.",
+      "instructions": "Setz dich in die Maschine, der Rücken liegt am Polster an und die Hände sind an den Griffen. Beug die Ellbogen und halte sie eng am Körper. Drück die Griffe nach unten, indem du die Ellbogen streckst, bis die Arme fast gestreckt sind. Kehr langsam in die Ausgangsposition zurück, um die Übung abzuschließen.",
       "accessibility_modifications": null,
       "source_hash": "a5edadc893293d5879ec4bcee6507f9f27538e04fc31f46025c3208c54ee0511",
       "second_pass": true
@@ -327,8 +327,8 @@
     {
       "key": "Holman Step Triceps Dip",
       "name": "Holman Trizeps-Dip am Step",
-      "description": "Stütz die Hände hinter dir auf die Kante eines Steps oder einer niedrigen Box. Die Finger zeigen nach vorn, die Beine sind gestreckt oder die Knie gebeugt. Beug die Ellenbogen gerade nach hinten und senk den Körper ab, bis die Oberarme ungefähr parallel zum Boden sind. Der Rücken bleibt nah am Step. Drück dich über die Handflächen hoch, bis die Arme gestreckt sind und du wieder in der Ausgangsposition bist. Spann während der ganzen Bewegung bewusst den Trizeps an.",
-      "instructions": "Stütz die Hände auf die Kante eines Steps oder einer niedrigen Box, die Finger zeigen nach vorn. Beug die Ellenbogen gerade nach hinten und senk den Körper ab, bis die Oberarme parallel zum Boden sind. Halte den Rücken nah am Step und drück dich über die Handflächen hoch, bis die Arme gestreckt sind. Kehr in die Ausgangsposition zurück und spann während der ganzen Bewegung den Trizeps an.",
+      "description": "Stütz die Hände hinter dir auf die Kante eines Steps oder einer niedrigen Box. Die Finger zeigen nach vorn, die Beine sind gestreckt oder die Knie gebeugt. Beug die Ellbogen gerade nach hinten und senk den Körper ab, bis die Oberarme ungefähr parallel zum Boden sind. Der Rücken bleibt nah am Step. Drück dich über die Handflächen hoch, bis die Arme gestreckt sind und du wieder in der Ausgangsposition bist. Spann während der ganzen Bewegung bewusst den Trizeps an.",
+      "instructions": "Stütz die Hände auf die Kante eines Steps oder einer niedrigen Box, die Finger zeigen nach vorn. Beug die Ellbogen gerade nach hinten und senk den Körper ab, bis die Oberarme parallel zum Boden sind. Halte den Rücken nah am Step und drück dich über die Handflächen hoch, bis die Arme gestreckt sind. Kehr in die Ausgangsposition zurück und spann während der ganzen Bewegung den Trizeps an.",
       "accessibility_modifications": null,
       "source_hash": "433c4aaa56e3a3bfd1886178b39bf441c85ead4a3402b5c691b2a2830becc911",
       "second_pass": true
@@ -390,8 +390,8 @@
     {
       "key": "Robertson Push-up to Down Dog",
       "name": "Robertson Liegestütz zum herabschauenden Hund",
-      "description": "Beginn im hohen Plank, die Hände sind unter den Schultern und der Körper bildet eine gerade Linie. Senk dich kontrolliert in einen Liegestütz ab, die Ellenbogen sind etwa 45 Grad vom Körper abgewinkelt. Drück dich wieder ganz nach oben und schieb die Hüfte dann sofort nach oben und hinten in den herabschauenden Hund. Schieb dabei die Brust Richtung Oberschenkel und dehn Schultern und Beinbeuger. Halte kurz inne, kehr dann in den hohen Plank zurück und mach so viele Wiederholungen wie gewünscht.",
-      "instructions": "Beginn im hohen Plank, die Hände sind unter den Schultern und der Körper bildet eine gerade Linie. Senk dich in einen Liegestütz ab, die Ellenbogen stehen im Winkel von 45 Grad ab. Drück dich wieder hoch und schieb die Hüfte dann nach oben und hinten in den herabschauenden Hund. Dehn dabei Schultern und Beinbeuger. Kehr in den hohen Plank zurück und wiederhole die Übung.",
+      "description": "Beginn im hohen Plank, die Hände sind unter den Schultern und der Körper bildet eine gerade Linie. Senk dich kontrolliert in einen Liegestütz ab, die Ellbogen sind etwa 45 Grad vom Körper abgewinkelt. Drück dich wieder ganz nach oben und schieb die Hüfte dann sofort nach oben und hinten in den herabschauenden Hund. Schieb dabei die Brust Richtung Oberschenkel und dehn Schultern und Beinbeuger. Halte kurz inne, kehr dann in den hohen Plank zurück und mach so viele Wiederholungen wie gewünscht.",
+      "instructions": "Beginn im hohen Plank, die Hände sind unter den Schultern und der Körper bildet eine gerade Linie. Senk dich in einen Liegestütz ab, die Ellbogen stehen im Winkel von 45 Grad ab. Drück dich wieder hoch und schieb die Hüfte dann nach oben und hinten in den herabschauenden Hund. Dehn dabei Schultern und Beinbeuger. Kehr in den hohen Plank zurück und wiederhole die Übung.",
       "accessibility_modifications": null,
       "source_hash": "0d73ea71f796fe63b19ba70611b757630245eef642cf7b0024c230832066da13",
       "second_pass": true
@@ -408,17 +408,17 @@
     {
       "key": "Shoulder Dislocation Stretch with Dowel",
       "name": "Schulterdehnung Over-and-Back mit Stab",
-      "description": "Stell dich aufrecht hin und halte einen Holzstab oder etwas Ähnliches im weiten Obergriff vor den Oberschenkeln. Heb den Stab mit gestreckten Ellenbogen und angespanntem Rumpf langsam nach oben und über den Kopf. Führ ihn im Bogen weiter hinter den Körper, so weit es angenehm und schmerzfrei geht. Kehr die Bewegung um und geh in die Ausgangsposition zurück. Beweg dich langsam und kontrolliert, öffne bewusst Schultern und Brust und behalte eine gute Haltung. Über die Griffweite kannst du die Dehnung schwächer oder stärker machen.",
-      "instructions": "Stell dich aufrecht hin und halte einen Holzstab im weiten Obergriff vor den Oberschenkeln. Heb den Stab nach oben und über den Kopf, die Ellenbogen bleiben gestreckt und der Rumpf angespannt. Führ ihn dann im Bogen weiter hinter den Körper, so weit es angenehm ist. Kehr die Bewegung um und geh in die Ausgangsposition zurück. Beweg dich dabei langsam und kontrollier die Dehnung. Pass bei Bedarf die Griffweite an, um die Dehnung stärker oder schwächer zu machen.",
+      "description": "Stell dich aufrecht hin und halte einen Holzstab oder etwas Ähnliches im weiten Obergriff vor den Oberschenkeln. Heb den Stab mit gestreckten Ellbogen und angespanntem Rumpf langsam nach oben und über den Kopf. Führ ihn im Bogen weiter hinter den Körper, so weit es angenehm und schmerzfrei geht. Kehr die Bewegung um und geh in die Ausgangsposition zurück. Beweg dich langsam und kontrolliert, öffne bewusst Schultern und Brust und behalte eine gute Haltung. Über die Griffweite kannst du die Dehnung schwächer oder stärker machen.",
+      "instructions": "Stell dich aufrecht hin und halte einen Holzstab im weiten Obergriff vor den Oberschenkeln. Heb den Stab nach oben und über den Kopf, die Ellbogen bleiben gestreckt und der Rumpf angespannt. Führ ihn dann im Bogen weiter hinter den Körper, so weit es angenehm ist. Kehr die Bewegung um und geh in die Ausgangsposition zurück. Beweg dich dabei langsam und kontrollier die Dehnung. Pass bei Bedarf die Griffweite an, um die Dehnung stärker oder schwächer zu machen.",
       "accessibility_modifications": null,
       "source_hash": "5a765967ccd9b278ba8931c1b74c5a58493f511b33691e6698ffe5f97a31ebdf",
       "second_pass": true
     },
     {
       "key": "Holman Kettlebell Up to Elbow Down",
-      "name": "Holman Aufrichten auf den Ellenbogen mit Kettlebell",
-      "description": "Eine mittelschwere Rumpfübung mit der Kettlebell, bei der du dich aus dem Liegen oder aus einer zurückgelehnten Position auf den Ellenbogen aufrichtest und wieder absenkst. Im Mittelpunkt stehen eine kontrollierte Drehung des Rumpfs und die Rumpfstabilität.",
-      "instructions": "Leg dich auf den Rücken, die Knie sind gebeugt und die Füße stehen flach auf dem Boden. Halte eine Kettlebell in einer Hand, der Arm ist über den Kopf gestreckt. Heb den Oberkörper bis auf Ellenbogenhöhe an, dreh dabei den Rumpf und halte ihn fest angespannt. Senk dich dann langsam in die Ausgangsposition ab. Wiederhole die Übung auf der anderen Seite, um die Kraft ausgeglichen aufzubauen.",
+      "name": "Holman Aufrichten auf den Ellbogen mit Kettlebell",
+      "description": "Eine mittelschwere Rumpfübung mit der Kettlebell, bei der du dich aus dem Liegen oder aus einer zurückgelehnten Position auf den Ellbogen aufrichtest und wieder absenkst. Im Mittelpunkt stehen eine kontrollierte Drehung des Rumpfs und die Rumpfstabilität.",
+      "instructions": "Leg dich auf den Rücken, die Knie sind gebeugt und die Füße stehen flach auf dem Boden. Halte eine Kettlebell in einer Hand, der Arm ist über den Kopf gestreckt. Heb den Oberkörper bis auf Ellbogenhöhe an, dreh dabei den Rumpf und halte ihn fest angespannt. Senk dich dann langsam in die Ausgangsposition ab. Wiederhole die Übung auf der anderen Seite, um die Kraft ausgeglichen aufzubauen.",
       "accessibility_modifications": null,
       "source_hash": "c570c866b3773e3e699cf557486143e206c53a75cbfb06f649cb04821b456865",
       "second_pass": true

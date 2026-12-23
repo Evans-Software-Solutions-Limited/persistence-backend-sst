@@ -48,7 +48,7 @@
       "key": "Single-arm Dumbbell Arc Row",
       "name": "Bogenrudern einarmig mit Kurzhantel",
       "description": "Das einarmige Bogenrudern mit Kurzhantel ist eine Kraftübung für den Latissimus und den oberen Rücken. Du ziehst die Kurzhantel in einem Bogen. Das verbessert das Muskelgefühl und trainiert den Rücken aus einem etwas anderen Winkel als klassisches Rudern.",
-      "instructions": "Halte eine Kurzhantel mit gestrecktem Arm in einer Hand. Beug die Knie leicht und lehn dich mit geradem Rücken aus der Hüfte nach vorn. Zieh die Kurzhantel in einem Bogen nach oben, bis der Ellenbogen um 90 Grad gebeugt ist. Der Ellenbogen bleibt dabei nah am Körper. Senk die Kurzhantel zurück in die Ausgangsposition und kontrollier dabei die ganze Bewegung.",
+      "instructions": "Halte eine Kurzhantel mit gestrecktem Arm in einer Hand. Beug die Knie leicht und lehn dich mit geradem Rücken aus der Hüfte nach vorn. Zieh die Kurzhantel in einem Bogen nach oben, bis der Ellbogen um 90 Grad gebeugt ist. Der Ellbogen bleibt dabei nah am Körper. Senk die Kurzhantel zurück in die Ausgangsposition und kontrollier dabei die ganze Bewegung.",
       "accessibility_modifications": null,
       "source_hash": "f3c9f703fa6432926e5e24df176b8bdbb30f38cac34780d2d2303058322f2e93",
       "second_pass": true
@@ -56,8 +56,8 @@
     {
       "key": "Holman Standing Flat Back Row",
       "name": "Holman Rudern stehend mit geradem Rücken",
-      "description": "Beug dich im Stand mit geradem Rücken aus der Hüfte vor und halte in jeder Hand eine Kurzhantel, die Arme sind zum Boden gestreckt. Halte den Oberkörper ruhig und den Rumpf angespannt. Zieh die Kurzhanteln zu den unteren Rippen, indem du die Ellenbogen nah am Körper nach hinten führst, und spann oben den Latissimus an. Senk die Gewichte kontrolliert, bis die Arme ganz gestreckt sind, ohne den Rücken rund zu machen. Mach die gewünschte Anzahl an Wiederholungen.",
-      "instructions": "Beug dich im Stand mit geradem Rücken aus der Hüfte vor und halte in jeder Hand eine Kurzhantel. Halte den Oberkörper ruhig und den Rumpf angespannt und zieh dann die Kurzhanteln zu den unteren Rippen, indem du die Ellenbogen nach hinten führst. Spann oben den Latissimus an. Senk die Gewichte kontrolliert, bis die Arme ganz gestreckt sind, ohne den Rücken rund zu machen.",
+      "description": "Beug dich im Stand mit geradem Rücken aus der Hüfte vor und halte in jeder Hand eine Kurzhantel, die Arme sind zum Boden gestreckt. Halte den Oberkörper ruhig und den Rumpf angespannt. Zieh die Kurzhanteln zu den unteren Rippen, indem du die Ellbogen nah am Körper nach hinten führst, und spann oben den Latissimus an. Senk die Gewichte kontrolliert, bis die Arme ganz gestreckt sind, ohne den Rücken rund zu machen. Mach die gewünschte Anzahl an Wiederholungen.",
+      "instructions": "Beug dich im Stand mit geradem Rücken aus der Hüfte vor und halte in jeder Hand eine Kurzhantel. Halte den Oberkörper ruhig und den Rumpf angespannt und zieh dann die Kurzhanteln zu den unteren Rippen, indem du die Ellbogen nach hinten führst. Spann oben den Latissimus an. Senk die Gewichte kontrolliert, bis die Arme ganz gestreckt sind, ohne den Rücken rund zu machen.",
       "accessibility_modifications": null,
       "source_hash": "e126eab49d7aa92875c2d4ba397db03c130cc5e1e5f690aac8ca4d252e0fc8f7",
       "second_pass": true
@@ -74,8 +74,8 @@
     {
       "key": "Partner Facing Feet-Elevated Side Plank With Band Row",
       "name": "Partner-Seitstütz mit erhöhten Füßen und Rudern mit Band",
-      "description": "Halte im Seitstütz mit erhöhten Füßen, den Körper zum Partner gedreht, ein Widerstandsband, das dein Partner auf Brusthöhe fixiert. Halte eine gerade Linie von den Schultern bis zu den Füßen und spann die geraden und die schrägen Bauchmuskeln an. Zieh dann das Band, indem du den Ellenbogen zu den Rippen führst, die Hüfte bleibt dabei oben. Führ das Band kontrolliert in die Ausgangsposition zurück und mach weitere Wiederholungen, bevor du die Seite wechselst.",
-      "instructions": "Beginn im Seitstütz mit erhöhten Füßen, der Körper ist zum Partner gedreht. Halte ein Widerstandsband, das dein Partner auf Brusthöhe fixiert, und halte eine gerade Linie von den Schultern bis zu den Füßen. Zieh das Band, indem du den Ellenbogen zu den Rippen führst, die Hüfte bleibt oben und der Rumpf angespannt. Führ das Band kontrolliert in die Ausgangsposition zurück und wiederhole die Übung.",
+      "description": "Halte im Seitstütz mit erhöhten Füßen, den Körper zum Partner gedreht, ein Widerstandsband, das dein Partner auf Brusthöhe fixiert. Halte eine gerade Linie von den Schultern bis zu den Füßen und spann die geraden und die schrägen Bauchmuskeln an. Zieh dann das Band, indem du den Ellbogen zu den Rippen führst, die Hüfte bleibt dabei oben. Führ das Band kontrolliert in die Ausgangsposition zurück und mach weitere Wiederholungen, bevor du die Seite wechselst.",
+      "instructions": "Beginn im Seitstütz mit erhöhten Füßen, der Körper ist zum Partner gedreht. Halte ein Widerstandsband, das dein Partner auf Brusthöhe fixiert, und halte eine gerade Linie von den Schultern bis zu den Füßen. Zieh das Band, indem du den Ellbogen zu den Rippen führst, die Hüfte bleibt oben und der Rumpf angespannt. Führ das Band kontrolliert in die Ausgangsposition zurück und wiederhole die Übung.",
       "accessibility_modifications": null,
       "source_hash": "7c6ab1c27bd213b3dd3fae8da357b63d26a4e8cd45df6bf46a5e748bea1df738",
       "second_pass": true
@@ -83,8 +83,8 @@
     {
       "key": "30 Back Standing Low Cable Bar Row",
       "name": "30 Back Rudern stehend am unteren Kabelzug mit Stange",
-      "description": "Stell dich mit dem Gesicht zum unteren Kabelzug, an dem eine gerade Stange hängt. Fass die Stange im Obergriff oder im neutralen Griff, geh einen Schritt zurück, um Spannung aufzubauen, und beug dich leicht aus der Hüfte vor. Halte dabei den Rücken gerade und den Rumpf angespannt. Zieh die Stange zu den unteren Rippen, indem du die Ellenbogen nach hinten führst und die Schulterblätter zusammenziehst. Streck dann langsam die Arme und geh kontrolliert zurück in die Ausgangsposition.",
-      "instructions": "Stell dich mit dem Gesicht zum unteren Kabelzug, an dem eine gerade Stange hängt. Fass die Stange im Obergriff oder im neutralen Griff und geh einen Schritt zurück, um Spannung aufzubauen. Beug dich mit geradem Rücken und angespanntem Rumpf leicht aus der Hüfte vor und zieh dann die Stange zu den unteren Rippen, indem du die Ellenbogen nach hinten führst. Streck langsam die Arme und geh kontrolliert zurück in die Ausgangsposition.",
+      "description": "Stell dich mit dem Gesicht zum unteren Kabelzug, an dem eine gerade Stange hängt. Fass die Stange im Obergriff oder im neutralen Griff, geh einen Schritt zurück, um Spannung aufzubauen, und beug dich leicht aus der Hüfte vor. Halte dabei den Rücken gerade und den Rumpf angespannt. Zieh die Stange zu den unteren Rippen, indem du die Ellbogen nach hinten führst und die Schulterblätter zusammenziehst. Streck dann langsam die Arme und geh kontrolliert zurück in die Ausgangsposition.",
+      "instructions": "Stell dich mit dem Gesicht zum unteren Kabelzug, an dem eine gerade Stange hängt. Fass die Stange im Obergriff oder im neutralen Griff und geh einen Schritt zurück, um Spannung aufzubauen. Beug dich mit geradem Rücken und angespanntem Rumpf leicht aus der Hüfte vor und zieh dann die Stange zu den unteren Rippen, indem du die Ellbogen nach hinten führst. Streck langsam die Arme und geh kontrolliert zurück in die Ausgangsposition.",
       "accessibility_modifications": null,
       "source_hash": "8711ec792a6463abfb4876f503edd33480abc542cd3cfdca84ddfd1e0f364938",
       "second_pass": true
@@ -93,7 +93,7 @@
       "key": "One-Arm Long Bar Row",
       "name": "Long-Bar-Rudern einarmig",
       "description": "Einarmiges Long-Bar-Rudern ist Langhantelrudern nach Landmine-Art, bei dem du mit einem Arm nach dem anderen den mittleren Rücken trainierst. Ein Ende der Langhantel ist nah am Boden fixiert. Du beugst dich aus der Hüfte vor, fasst das freie Ende der Stange und ziehst es zum Oberkörper. Der Schwerpunkt liegt auf dem Latissimus und dem mittleren Rücken, auch Bizeps und Griffkraft sind gefordert.",
-      "instructions": "Stell dich hin, ein Ende der Langhantel ist nah am Boden fixiert. Beug dich aus der Hüfte vor und fass das freie Ende der Stange mit einer Hand. Zieh die Stange zum Oberkörper, der Ellenbogen bleibt nah am Körper, und führ sie dann kontrolliert in die Ausgangsposition zurück. Wechsle den Arm, um die Übung auf beiden Seiten zu machen.",
+      "instructions": "Stell dich hin, ein Ende der Langhantel ist nah am Boden fixiert. Beug dich aus der Hüfte vor und fass das freie Ende der Stange mit einer Hand. Zieh die Stange zum Oberkörper, der Ellbogen bleibt nah am Körper, und führ sie dann kontrolliert in die Ausgangsposition zurück. Wechsle den Arm, um die Übung auf beiden Seiten zu machen.",
       "accessibility_modifications": null,
       "source_hash": "d7f448218ef387b2be3b419ab44be75dd38ad159f3373551184e22938d7690c0",
       "second_pass": true
@@ -129,7 +129,7 @@
       "key": "Bent Over Barbell Row",
       "name": "Rudern vorgebeugt mit Langhantel",
       "description": "Vorgebeugtes Rudern mit der Langhantel ist eine Mehrgelenksübung für den ganzen Rücken. Der Schwerpunkt liegt auf dem Latissimus und dem unteren Rücken, auch der obere Rücken und die Hilfsmuskeln arbeiten mit. Du beugst dich mit geradem Rücken aus der Hüfte vor und ziehst die Langhantel zum Oberkörper. Die Übung wird häufig genutzt, um Kraft und Masse im Rücken aufzubauen, und als Zusatzübung für Kreuzheben und andere schwere Zugübungen.",
-      "instructions": "Stell dich schulterbreit hin und halte eine Langhantel etwas weiter als schulterbreit. Beug dich mit geradem Rücken und angespanntem Rumpf aus der Hüfte leicht nach vorn. Zieh die Langhantel auf Höhe des Oberkörpers, die Ellenbogen bleiben nah am Körper, und zieh dabei die Schulterblätter zusammen. Senk die Langhantel zurück in die Ausgangsposition und kontrollier dabei die ganze Bewegung.",
+      "instructions": "Stell dich schulterbreit hin und halte eine Langhantel etwas weiter als schulterbreit. Beug dich mit geradem Rücken und angespanntem Rumpf aus der Hüfte leicht nach vorn. Zieh die Langhantel auf Höhe des Oberkörpers, die Ellbogen bleiben nah am Körper, und zieh dabei die Schulterblätter zusammen. Senk die Langhantel zurück in die Ausgangsposition und kontrollier dabei die ganze Bewegung.",
       "accessibility_modifications": null,
       "source_hash": "4e66e950c2ad048a85944df1cab40c14aad99f92276d37ebc430a8987cb2956e",
       "second_pass": true
@@ -137,8 +137,8 @@
     {
       "key": "Bent-Over Barbell Row",
       "name": "Rudern vorgebeugt mit Langhantel",
-      "description": "Stell dich hüftbreit hin und halte eine Langhantel im Obergriff. Beug dich aus der Hüfte vor, bis der Oberkörper etwa im Winkel von 45 Grad zum Boden ist, der Rücken bleibt gerade und der Rumpf angespannt. Zieh die Langhantel zu den unteren Rippen, indem du die Ellenbogen nach hinten führst, und spann oben die Rückenmuskeln an. Senk die Stange kontrolliert, bis die Arme ganz gestreckt sind, und wiederhole die Übung.",
-      "instructions": "Stell dich hüftbreit hin und halte eine Langhantel im Obergriff. Beug dich aus der Hüfte auf 45 Grad vor, der Rücken bleibt gerade und der Rumpf angespannt. Zieh die Langhantel zu den unteren Rippen, indem du die Ellenbogen nach hinten führst, und spann dabei die Rückenmuskeln an. Senk die Stange kontrolliert, bis die Arme ganz gestreckt sind.",
+      "description": "Stell dich hüftbreit hin und halte eine Langhantel im Obergriff. Beug dich aus der Hüfte vor, bis der Oberkörper etwa im Winkel von 45 Grad zum Boden ist, der Rücken bleibt gerade und der Rumpf angespannt. Zieh die Langhantel zu den unteren Rippen, indem du die Ellbogen nach hinten führst, und spann oben die Rückenmuskeln an. Senk die Stange kontrolliert, bis die Arme ganz gestreckt sind, und wiederhole die Übung.",
+      "instructions": "Stell dich hüftbreit hin und halte eine Langhantel im Obergriff. Beug dich aus der Hüfte auf 45 Grad vor, der Rücken bleibt gerade und der Rumpf angespannt. Zieh die Langhantel zu den unteren Rippen, indem du die Ellbogen nach hinten führst, und spann dabei die Rückenmuskeln an. Senk die Stange kontrolliert, bis die Arme ganz gestreckt sind.",
       "accessibility_modifications": null,
       "source_hash": "afc3b7bb8c9d3fa351ee4f6bbc8c766c40a814cf2a73c5b5886a505645ba40b8",
       "second_pass": true
@@ -146,8 +146,8 @@
     {
       "key": "Underhand Bent-Over Barbell Row",
       "name": "Rudern vorgebeugt im Untergriff mit Langhantel",
-      "description": "Stell dich hüftbreit hin und halte eine Langhantel im Untergriff (supiniert). Beug dich mit geradem Rücken aus der Hüfte vor, bis der Oberkörper etwa im Winkel von 45 Grad zum Boden ist. Halte den Rumpf angespannt und den Rücken neutral und zieh die Langhantel zu den unteren Rippen, indem du die Ellenbogen nah am Körper nach hinten führst. Spann oben den Rücken an und senk die Stange dann kontrolliert, bis die Arme ganz gestreckt sind, ohne den Rücken rund zu machen.",
-      "instructions": "Stell dich hüftbreit hin und halte eine Langhantel im Untergriff. Beug dich mit geradem Rücken aus der Hüfte vor, bis der Oberkörper um 45 Grad geneigt ist. Zieh die Langhantel zu den unteren Rippen, indem du die Ellenbogen nach hinten führst. Der Rumpf bleibt dabei angespannt und der Rücken neutral. Spann oben den Rücken an und senk die Stange kontrolliert, bis die Arme ganz gestreckt sind, ohne den Rücken rund zu machen.",
+      "description": "Stell dich hüftbreit hin und halte eine Langhantel im Untergriff (supiniert). Beug dich mit geradem Rücken aus der Hüfte vor, bis der Oberkörper etwa im Winkel von 45 Grad zum Boden ist. Halte den Rumpf angespannt und den Rücken neutral und zieh die Langhantel zu den unteren Rippen, indem du die Ellbogen nah am Körper nach hinten führst. Spann oben den Rücken an und senk die Stange dann kontrolliert, bis die Arme ganz gestreckt sind, ohne den Rücken rund zu machen.",
+      "instructions": "Stell dich hüftbreit hin und halte eine Langhantel im Untergriff. Beug dich mit geradem Rücken aus der Hüfte vor, bis der Oberkörper um 45 Grad geneigt ist. Zieh die Langhantel zu den unteren Rippen, indem du die Ellbogen nach hinten führst. Der Rumpf bleibt dabei angespannt und der Rücken neutral. Spann oben den Rücken an und senk die Stange kontrolliert, bis die Arme ganz gestreckt sind, ohne den Rücken rund zu machen.",
       "accessibility_modifications": null,
       "source_hash": "0fd198c146d519aed48ea61c6ce18db79600ad4634b96deef6cb065b5e5d4f8b",
       "second_pass": true
@@ -156,7 +156,7 @@
       "key": "Reverse Barbell Row",
       "name": "Langhantelrudern im Untergriff",
       "description": "Eine Variante des Langhantelruderns im Untergriff. Sie betont Latissimus und Bizeps und kräftigt zugleich den oberen Rücken.",
-      "instructions": "Halte eine Langhantel schulterbreit im Untergriff. Beug die Knie leicht und lehn dich mit geradem Rücken aus der Hüfte nach vorn. Zieh die Langhantel zur Brust, spann dabei den Latissimus an und führ die Ellenbogen nah am Körper. Senk die Langhantel zurück in die Ausgangsposition und kontrollier dabei die ganze Bewegung.",
+      "instructions": "Halte eine Langhantel schulterbreit im Untergriff. Beug die Knie leicht und lehn dich mit geradem Rücken aus der Hüfte nach vorn. Zieh die Langhantel zur Brust, spann dabei den Latissimus an und führ die Ellbogen nah am Körper. Senk die Langhantel zurück in die Ausgangsposition und kontrollier dabei die ganze Bewegung.",
       "accessibility_modifications": null,
       "source_hash": "7a26addee362aa0077b9a64535f2963c2e7c1c0a53a40e5b46881e858f0d5226",
       "second_pass": true
@@ -164,8 +164,8 @@
     {
       "key": "Close-Grip Seated Cable Row",
       "name": "Rudern sitzend am Kabelzug mit engem Griff",
-      "description": "Setz dich mit einem engen Griff an die Ruderstation am Kabelzug, die Füße gegen die Fußplatte gestemmt und die Knie leicht gebeugt. Halte die Brust oben und den Rücken neutral und zieh den Griff zu den unteren Rippen, indem du die Ellenbogen nach hinten führst und die Schulterblätter zusammenziehst. Halte kurz inne, streck dann langsam die Arme und geh kontrolliert zurück in die Ausgangsposition.",
-      "instructions": "Setz dich mit einem engen Griff an die Ruderstation am Kabelzug, die Füße gegen die Fußplatte gestemmt und die Knie leicht gebeugt. Halte die Brust oben und den Rücken neutral. Zieh den Griff zu den unteren Rippen, indem du die Ellenbogen nach hinten führst und die Schulterblätter zusammenziehst. Streck langsam die Arme und geh kontrolliert zurück in die Ausgangsposition.",
+      "description": "Setz dich mit einem engen Griff an die Ruderstation am Kabelzug, die Füße gegen die Fußplatte gestemmt und die Knie leicht gebeugt. Halte die Brust oben und den Rücken neutral und zieh den Griff zu den unteren Rippen, indem du die Ellbogen nach hinten führst und die Schulterblätter zusammenziehst. Halte kurz inne, streck dann langsam die Arme und geh kontrolliert zurück in die Ausgangsposition.",
+      "instructions": "Setz dich mit einem engen Griff an die Ruderstation am Kabelzug, die Füße gegen die Fußplatte gestemmt und die Knie leicht gebeugt. Halte die Brust oben und den Rücken neutral. Zieh den Griff zu den unteren Rippen, indem du die Ellbogen nach hinten führst und die Schulterblätter zusammenziehst. Streck langsam die Arme und geh kontrolliert zurück in die Ausgangsposition.",
       "accessibility_modifications": null,
       "source_hash": "7e1218e00c3d2532a30d51d1c0b4d51ccc5fff26880dd83b8c25e9b6e2bdb61f",
       "second_pass": true
@@ -173,8 +173,8 @@
     {
       "key": "Wide-Grip Seated Cable Row",
       "name": "Rudern sitzend am Kabelzug mit weitem Griff",
-      "description": "Setz dich an die Ruderstation am Kabelzug, an der eine breite Stange hängt. Stell die Füße auf die Fußplatte, halte die Wirbelsäule neutral und fass die Stange weit im Obergriff. Zieh die Stange zum Oberbauch oder zur unteren Brust, indem du die Ellenbogen nach hinten führst und die Schulterblätter zusammenziehst. Streck dann langsam die Arme und geh kontrolliert zurück in die Ausgangsposition.",
-      "instructions": "Setz dich an die Ruderstation am Kabelzug, an der eine breite Stange hängt. Stell die Füße auf die Fußplatte, fass die Stange weit im Obergriff und halte die Wirbelsäule neutral. Zieh die Stange zum Oberbauch, indem du die Ellenbogen nach hinten führst und die Schulterblätter zusammenziehst. Streck langsam und kontrolliert die Arme und geh so zurück in die Ausgangsposition.",
+      "description": "Setz dich an die Ruderstation am Kabelzug, an der eine breite Stange hängt. Stell die Füße auf die Fußplatte, halte die Wirbelsäule neutral und fass die Stange weit im Obergriff. Zieh die Stange zum Oberbauch oder zur unteren Brust, indem du die Ellbogen nach hinten führst und die Schulterblätter zusammenziehst. Streck dann langsam die Arme und geh kontrolliert zurück in die Ausgangsposition.",
+      "instructions": "Setz dich an die Ruderstation am Kabelzug, an der eine breite Stange hängt. Stell die Füße auf die Fußplatte, fass die Stange weit im Obergriff und halte die Wirbelsäule neutral. Zieh die Stange zum Oberbauch, indem du die Ellbogen nach hinten führst und die Schulterblätter zusammenziehst. Streck langsam und kontrolliert die Arme und geh so zurück in die Ausgangsposition.",
       "accessibility_modifications": null,
       "source_hash": "c64c67bc43d908aeb18320ae6124f8fd0415f4816143c941422f9470d2c40395",
       "second_pass": true
@@ -201,7 +201,7 @@
       "key": "One-Arm Dumbbell Row",
       "name": "Einarmiges Kurzhantelrudern",
       "description": "Eine einseitige Ruderübung, bei der du dich mit einem Knie und einer Hand auf einer Bank abstützt. Mit dem anderen Arm ziehst du eine Kurzhantel zur Hüfte und baust so Kraft und Stabilität im Rücken auf.",
-      "instructions": "Stütz dich mit einem Knie und einer Hand auf einer Bank ab. Halte mit dem anderen Arm eine Kurzhantel, der Arm ist gestreckt. Zieh die Kurzhantel zur Hüfte, beug dabei den Ellenbogen und spann die Rückenmuskeln an. Senk die Kurzhantel zurück in die Ausgangsposition und kontrollier dabei die ganze Bewegung.",
+      "instructions": "Stütz dich mit einem Knie und einer Hand auf einer Bank ab. Halte mit dem anderen Arm eine Kurzhantel, der Arm ist gestreckt. Zieh die Kurzhantel zur Hüfte, beug dabei den Ellbogen und spann die Rückenmuskeln an. Senk die Kurzhantel zurück in die Ausgangsposition und kontrollier dabei die ganze Bewegung.",
       "accessibility_modifications": null,
       "source_hash": "20ecb698c2295f572cc0ae0ff0623e559c8ea0942495b48ced83e55427e0b00f",
       "second_pass": true
@@ -219,7 +219,7 @@
       "key": "Single-arm Dumbbell Row",
       "name": "Rudern einarmig mit Kurzhantel",
       "description": "Einarmiges Rudern mit Kurzhantel ist eine einseitige Rückenübung für den Latissimus und den oberen Rücken. Mit mittleren bis hohen Wiederholungszahlen pro Arm hilft die Übung, Kraft und Muskeln aufzubauen.",
-      "instructions": "Halte eine Kurzhantel in einer Hand, der Arm hängt von der Schulter gerade nach unten. Beug die Knie leicht und lehn dich mit geradem Rücken aus der Hüfte nach vorn. Zieh die Kurzhantel an deine Seite, bis der Ellenbogen um 90 Grad gebeugt ist, und spann dabei den Latissimus und den oberen Rücken an. Senk die Kurzhantel zurück in die Ausgangsposition und wiederhole die Übung mit dem anderen Arm.",
+      "instructions": "Halte eine Kurzhantel in einer Hand, der Arm hängt von der Schulter gerade nach unten. Beug die Knie leicht und lehn dich mit geradem Rücken aus der Hüfte nach vorn. Zieh die Kurzhantel an deine Seite, bis der Ellbogen um 90 Grad gebeugt ist, und spann dabei den Latissimus und den oberen Rücken an. Senk die Kurzhantel zurück in die Ausgangsposition und wiederhole die Übung mit dem anderen Arm.",
       "accessibility_modifications": null,
       "source_hash": "12561000a8db2c79877f50719fbe904dcee0405206974afe2aad88a96a2f77d8",
       "second_pass": true
@@ -228,7 +228,7 @@
       "key": "Dumbbell Fix Single-Arm Dumbbell Row",
       "name": "Dumbbell Fix Rudern einarmig mit Kurzhantel",
       "description": "Eine einseitige Ruderübung, bei der du dich aus der Hüfte vorbeugst und mit einem Arm nach dem anderen eine Kurzhantel zum Oberkörper ziehst. So baust du Kraft im Rücken auf und verbesserst die muskuläre Balance.",
-      "instructions": "Stell dich schulterbreit hin und halte eine Kurzhantel in einer Hand. Beug dich mit geradem Rücken aus der Hüfte vor und beug die Knie leicht. Zieh die Kurzhantel zum Oberkörper, der Ellenbogen bleibt nah am Körper, und senk die Kurzhantel dann zurück in die Ausgangsposition. Wiederhole die Übung mit dem anderen Arm und wechsle die Seiten, um das Gleichgewicht zu wahren und die Rückenmuskeln gleichmäßig zu trainieren.",
+      "instructions": "Stell dich schulterbreit hin und halte eine Kurzhantel in einer Hand. Beug dich mit geradem Rücken aus der Hüfte vor und beug die Knie leicht. Zieh die Kurzhantel zum Oberkörper, der Ellbogen bleibt nah am Körper, und senk die Kurzhantel dann zurück in die Ausgangsposition. Wiederhole die Übung mit dem anderen Arm und wechsle die Seiten, um das Gleichgewicht zu wahren und die Rückenmuskeln gleichmäßig zu trainieren.",
       "accessibility_modifications": null,
       "source_hash": "952e31a79dc06df3673ecf058d95e640535c99adc5d1c2344719a28e4622ec79",
       "second_pass": true
@@ -237,7 +237,7 @@
       "key": "Single-Arm Bench Dumbbell Row",
       "name": "Kurzhantelrudern einarmig auf der Bank",
       "description": "Einarmiges Kurzhantelrudern auf der Bank trainiert den Latissimus und den mittleren Rücken. Du ziehst eine Kurzhantel zur Hüfte und stützt dich mit der anderen Hand und dem anderen Knie auf einer Bank ab. Die zusätzliche Stabilität hilft dir, gezielt mit dem Rücken zu arbeiten.",
-      "instructions": "Stütz dich mit der rechten Hand und dem rechten Knie auf einer Bank ab. Halte in der linken Hand eine Kurzhantel, der Arm ist gestreckt und der Rücken gerade. Zieh die Kurzhantel zur linken Hüfte, indem du den Ellenbogen beugst und die Rückenmuskeln anspannst. Wechsle den Arm und wiederhole die Übung auf der anderen Seite.",
+      "instructions": "Stütz dich mit der rechten Hand und dem rechten Knie auf einer Bank ab. Halte in der linken Hand eine Kurzhantel, der Arm ist gestreckt und der Rücken gerade. Zieh die Kurzhantel zur linken Hüfte, indem du den Ellbogen beugst und die Rückenmuskeln anspannst. Wechsle den Arm und wiederhole die Übung auf der anderen Seite.",
       "accessibility_modifications": null,
       "source_hash": "be9c85e1ad46a71466ac357688bfa2107503a9da2b5c4446fbc0b819f6d97b51",
       "second_pass": true
@@ -246,7 +246,7 @@
       "key": "Incline Dumbbell Row",
       "name": "Rudern auf der Schrägbank mit Kurzhanteln",
       "description": "Rudern auf der Schrägbank mit Kurzhanteln ist eine Zugübung für den Oberkörper, bei der du bäuchlings auf einer Schrägbank liegst. Du hältst in jeder Hand eine Kurzhantel, ziehst die Gewichte zum Oberkörper und ziehst dabei die Schulterblätter zusammen. Das trainiert den Latissimus und den oberen Rücken, auch der Bizeps arbeitet mit. Die schräge Position betont den unteren Teil des Latissimus und belastet den unteren Rücken weniger als Rudern im Stehen. Meist machst du die Übung mit mittleren bis hohen Wiederholungszahlen, zum Beispiel 8–12 Wiederholungen pro Satz, im Oberkörper- oder Rückentraining.",
-      "instructions": "Leg dich bäuchlings auf eine Schrägbank, die Füße stehen flach auf dem Boden. Halte in jeder Hand eine Kurzhantel, die Arme hängen von den Schultern gerade nach unten. Zieh die Kurzhanteln an die Seiten, die Ellenbogen bleiben nah am Körper, und zieh die Schulterblätter zusammen. Senk die Kurzhanteln kontrolliert und ohne Schwung zurück in die Ausgangsposition.",
+      "instructions": "Leg dich bäuchlings auf eine Schrägbank, die Füße stehen flach auf dem Boden. Halte in jeder Hand eine Kurzhantel, die Arme hängen von den Schultern gerade nach unten. Zieh die Kurzhanteln an die Seiten, die Ellbogen bleiben nah am Körper, und zieh die Schulterblätter zusammen. Senk die Kurzhanteln kontrolliert und ohne Schwung zurück in die Ausgangsposition.",
       "accessibility_modifications": null,
       "source_hash": "1ced662caccdc2c2d3716271fb8774edd6fe81be63d727fb91958d3810888f35",
       "second_pass": true
@@ -254,8 +254,8 @@
     {
       "key": "30° Incline Dumbbell Row",
       "name": "Rudern auf der 30°-Schrägbank mit Kurzhanteln",
-      "description": "Leg dich mit der Brust nach unten auf eine Bank, die auf etwa 30 Grad eingestellt ist. Halte in jeder Hand eine Kurzhantel, die Arme sind zum Boden gestreckt. Zieh die Kurzhanteln zu den unteren Rippen, indem du die Ellenbogen nach hinten führst und die Schulterblätter zusammenziehst, und senk die Kurzhanteln dann kontrolliert. Das trainiert den mittleren Rücken und belastet den unteren Rücken möglichst wenig.",
-      "instructions": "Leg dich mit der Brust nach unten auf eine Schrägbank mit 30 Grad Neigung und halte in jeder Hand eine Kurzhantel. Zieh die Kurzhanteln zu den unteren Rippen, indem du die Ellenbogen nach hinten führst. Zieh beim Anheben die Schulterblätter zusammen und bleib während der ganzen Bewegung kontrolliert. Senk die Kurzhanteln kontrolliert zurück in die Ausgangsposition.",
+      "description": "Leg dich mit der Brust nach unten auf eine Bank, die auf etwa 30 Grad eingestellt ist. Halte in jeder Hand eine Kurzhantel, die Arme sind zum Boden gestreckt. Zieh die Kurzhanteln zu den unteren Rippen, indem du die Ellbogen nach hinten führst und die Schulterblätter zusammenziehst, und senk die Kurzhanteln dann kontrolliert. Das trainiert den mittleren Rücken und belastet den unteren Rücken möglichst wenig.",
+      "instructions": "Leg dich mit der Brust nach unten auf eine Schrägbank mit 30 Grad Neigung und halte in jeder Hand eine Kurzhantel. Zieh die Kurzhanteln zu den unteren Rippen, indem du die Ellbogen nach hinten führst. Zieh beim Anheben die Schulterblätter zusammen und bleib während der ganzen Bewegung kontrolliert. Senk die Kurzhanteln kontrolliert zurück in die Ausgangsposition.",
       "accessibility_modifications": null,
       "source_hash": "ca4f165ab9e68d415b4546bcaea6caf07ee02b1c858beaf9fffc914171cb73b9",
       "second_pass": true
@@ -264,7 +264,7 @@
       "key": "Bent-Over Dumbbell Row",
       "name": "Rudern vorgebeugt mit Kurzhanteln",
       "description": "Eine Kraftübung, bei der du dich aus der Hüfte vorbeugst und Kurzhanteln zum Oberkörper ziehst. Sie trainiert die Rückenmuskeln, besonders den mittleren Rücken und den Latissimus.",
-      "instructions": "Halte Kurzhanteln so, dass die Handflächen zum Körper zeigen. Beug dich mit geradem Rücken aus der Hüfte vor und beug die Knie leicht. Zieh die Kurzhanteln an den Seiten zum Oberkörper, die Ellenbogen bleiben nah am Körper. Senk die Kurzhanteln zurück in die Ausgangsposition und kontrollier dabei die ganze Bewegung.",
+      "instructions": "Halte Kurzhanteln so, dass die Handflächen zum Körper zeigen. Beug dich mit geradem Rücken aus der Hüfte vor und beug die Knie leicht. Zieh die Kurzhanteln an den Seiten zum Oberkörper, die Ellbogen bleiben nah am Körper. Senk die Kurzhanteln zurück in die Ausgangsposition und kontrollier dabei die ganze Bewegung.",
       "accessibility_modifications": null,
       "source_hash": "afab61bafb1eb43b8361014a84ca3428bd48f4d3906a3a3e755b9868b6ce81c4",
       "second_pass": true
@@ -273,7 +273,7 @@
       "key": "30 Back Bent-Over Dumbbell Row",
       "name": "30 Back Rudern vorgebeugt mit Kurzhanteln",
       "description": "Eine Variante des vorgebeugten Ruderns mit Kurzhanteln für den mittleren Rücken. Du beugst dich aus der Hüfte vor und ziehst die Kurzhanteln zum Oberkörper. Der Rücken bleibt dabei gerade und die Bewegung kontrolliert.",
-      "instructions": "Halte Kurzhanteln so, dass die Handflächen zum Körper zeigen. Beug dich mit geradem Rücken aus der Hüfte vor und beug die Knie leicht. Zieh die Kurzhanteln an deine Seiten, bis die Ellenbogen um 90 Grad gebeugt sind, und spann dabei die Muskeln im mittleren Rücken an. Senk die Kurzhanteln zurück in die Ausgangsposition und bleib während der ganzen Übung kontrolliert.",
+      "instructions": "Halte Kurzhanteln so, dass die Handflächen zum Körper zeigen. Beug dich mit geradem Rücken aus der Hüfte vor und beug die Knie leicht. Zieh die Kurzhanteln an deine Seiten, bis die Ellbogen um 90 Grad gebeugt sind, und spann dabei die Muskeln im mittleren Rücken an. Senk die Kurzhanteln zurück in die Ausgangsposition und bleib während der ganzen Übung kontrolliert.",
       "accessibility_modifications": null,
       "source_hash": "de13b1e32b1cef3bbdbf650381f3a2726a575636a4638cda50d225b8567b4515",
       "second_pass": true
@@ -281,8 +281,8 @@
     {
       "key": "Dumbbell Fix Bent-Over Dumbbell Row",
       "name": "Dumbbell Fix Rudern vorgebeugt mit Kurzhanteln",
-      "description": "Eine Variante des vorgebeugten Ruderns mit Kurzhanteln für den mittleren Rücken. Beug dich mit geradem Rücken aus der Hüfte vor und halte in jeder Hand eine Kurzhantel, die Arme sind zum Boden gestreckt. Zieh dann die Gewichte zum Oberkörper, indem du die Ellenbogen nach hinten führst und die Schulterblätter zusammenziehst. Senk die Kurzhanteln kontrolliert und wiederhole die Übung, der Rumpf bleibt dabei stabil und die Wirbelsäule neutral.",
-      "instructions": "Beug dich mit geradem Rücken aus der Hüfte vor. Halte in jeder Hand eine Kurzhantel, die Arme sind zum Boden gestreckt. Zieh die Kurzhanteln zum Oberkörper, indem du die Ellenbogen nach hinten führst und die Schulterblätter zusammenziehst. Senk die Kurzhanteln kontrolliert in die Ausgangsposition und halte dabei den Rumpf stabil und die Wirbelsäule neutral.",
+      "description": "Eine Variante des vorgebeugten Ruderns mit Kurzhanteln für den mittleren Rücken. Beug dich mit geradem Rücken aus der Hüfte vor und halte in jeder Hand eine Kurzhantel, die Arme sind zum Boden gestreckt. Zieh dann die Gewichte zum Oberkörper, indem du die Ellbogen nach hinten führst und die Schulterblätter zusammenziehst. Senk die Kurzhanteln kontrolliert und wiederhole die Übung, der Rumpf bleibt dabei stabil und die Wirbelsäule neutral.",
+      "instructions": "Beug dich mit geradem Rücken aus der Hüfte vor. Halte in jeder Hand eine Kurzhantel, die Arme sind zum Boden gestreckt. Zieh die Kurzhanteln zum Oberkörper, indem du die Ellbogen nach hinten führst und die Schulterblätter zusammenziehst. Senk die Kurzhanteln kontrolliert in die Ausgangsposition und halte dabei den Rumpf stabil und die Wirbelsäule neutral.",
       "accessibility_modifications": null,
       "source_hash": "1b1ecd8ea59e10a2bdd88670d288089bc7651e5f6bd18262e7a43d8f44fc3658",
       "second_pass": true
@@ -290,8 +290,8 @@
     {
       "key": "Unilateral Bent-Over Dumbbell Row",
       "name": "Rudern vorgebeugt einarmig mit Kurzhantel",
-      "description": "Halte aus der Hüfte vorgebeugt eine Kurzhantel in einer Hand, der Oberkörper ist nach vorn geneigt und der Rücken gerade. Zieh die Kurzhantel zur Hüfte, indem du den Ellenbogen nach oben und hinten führst, spann oben die Rückenmuskeln an und senk die Kurzhantel dann kontrolliert. Mach alle Wiederholungen auf einer Seite, bevor du wechselst.",
-      "instructions": "Stell dich schulterbreit hin und halte eine Kurzhantel in einer Hand. Beug dich mit geradem Rücken aus der Hüfte vor, der Arm ist gestreckt. Zieh die Kurzhantel zur Hüfte, indem du den Ellenbogen nach oben und hinten führst, und spann oben die Rückenmuskeln an. Senk die Kurzhantel kontrolliert und wechsle erst nach allen Wiederholungen auf die andere Seite.",
+      "description": "Halte aus der Hüfte vorgebeugt eine Kurzhantel in einer Hand, der Oberkörper ist nach vorn geneigt und der Rücken gerade. Zieh die Kurzhantel zur Hüfte, indem du den Ellbogen nach oben und hinten führst, spann oben die Rückenmuskeln an und senk die Kurzhantel dann kontrolliert. Mach alle Wiederholungen auf einer Seite, bevor du wechselst.",
+      "instructions": "Stell dich schulterbreit hin und halte eine Kurzhantel in einer Hand. Beug dich mit geradem Rücken aus der Hüfte vor, der Arm ist gestreckt. Zieh die Kurzhantel zur Hüfte, indem du den Ellbogen nach oben und hinten führst, und spann oben die Rückenmuskeln an. Senk die Kurzhantel kontrolliert und wechsle erst nach allen Wiederholungen auf die andere Seite.",
       "accessibility_modifications": null,
       "source_hash": "dd547ff3f13f3a07a059cb28127de769f48c2990ace4175ebb6ace2e842854d8",
       "second_pass": true
@@ -300,7 +300,7 @@
       "key": "Band Resisted Dumbbell Row",
       "name": "Kurzhantelrudern mit Bandwiderstand",
       "description": "Eine Ruderübung, bei der ein fixiertes Widerstandsband um die Kurzhantel gelegt ist. Das erhöht die Spannung während der ganzen Zugbewegung. Die Übung trainiert den Latissimus und den oberen Rücken.",
-      "instructions": "Befestige das Widerstandsband auf Schulterhöhe. Stell dich schulterbreit hin und halte eine Kurzhantel, um die das Band gelegt ist. Beug die Knie leicht, lehn dich nach vorn und zieh die Kurzhantel an deine Seite, bis der Ellenbogen um 90 Grad gebeugt ist. Geh langsam zurück in die Ausgangsposition und kontrollier dabei die ganze Bewegung.",
+      "instructions": "Befestige das Widerstandsband auf Schulterhöhe. Stell dich schulterbreit hin und halte eine Kurzhantel, um die das Band gelegt ist. Beug die Knie leicht, lehn dich nach vorn und zieh die Kurzhantel an deine Seite, bis der Ellbogen um 90 Grad gebeugt ist. Geh langsam zurück in die Ausgangsposition und kontrollier dabei die ganze Bewegung.",
       "accessibility_modifications": null,
       "source_hash": "acae58e94622f9064bf90406bffa57dcbb35d55322ed849afed7280f477a3f2f",
       "second_pass": true
@@ -381,7 +381,7 @@
       "key": "Single-arm kettlebell row",
       "name": "Rudern einarmig mit Kettlebell",
       "description": "Einarmiges Rudern mit Kettlebell baut Muskeln und Kraft in Rücken und Rumpf auf. Die Übung ähnelt dem einarmigen Rudern mit Kurzhantel, aber mit der Kettlebell fühlen sich Griff und Belastung anders an.",
-      "instructions": "Halte eine Kettlebell in einer Hand und stell dich schulterbreit hin. Beug die Knie leicht und lehn dich mit geradem Rücken aus der Hüfte nach vorn. Zieh die Kettlebell an deine Seite, der Ellenbogen bleibt nah am Körper, und senk die Kettlebell dann zurück in die Ausgangsposition. Wiederhole die Übung mit dem anderen Arm, um beide Seiten gleich zu trainieren.",
+      "instructions": "Halte eine Kettlebell in einer Hand und stell dich schulterbreit hin. Beug die Knie leicht und lehn dich mit geradem Rücken aus der Hüfte nach vorn. Zieh die Kettlebell an deine Seite, der Ellbogen bleibt nah am Körper, und senk die Kettlebell dann zurück in die Ausgangsposition. Wiederhole die Übung mit dem anderen Arm, um beide Seiten gleich zu trainieren.",
       "accessibility_modifications": null,
       "source_hash": "1753b8d6f8ae4bd036302433a92524b9fc32bb75b1d211ea41110467d14c69ee",
       "second_pass": true
@@ -390,7 +390,7 @@
       "key": "Two-Arm Kettlebell Row",
       "name": "Rudern beidarmig mit zwei Kettlebells",
       "description": "Eine vorgebeugte Ruderübung mit zwei Kettlebells, die den oberen und mittleren Rücken kräftigt. Auch der Bizeps und der Rumpf arbeiten für die Stabilität mit.",
-      "instructions": "Halte zwei Kettlebells so, dass die Handflächen zum Körper zeigen. Beug die Knie leicht und lehn dich mit geradem Rücken aus der Hüfte nach vorn. Lass die Arme von den Schultern gerade nach unten hängen und zieh dann die Kettlebells an deine Seiten, bis die Ellenbogen um 90 Grad gebeugt sind. Senk die Kettlebells zurück in die Ausgangsposition, zieh dabei die Schulterblätter zusammen und spann den Rumpf an, um stabil zu bleiben.",
+      "instructions": "Halte zwei Kettlebells so, dass die Handflächen zum Körper zeigen. Beug die Knie leicht und lehn dich mit geradem Rücken aus der Hüfte nach vorn. Lass die Arme von den Schultern gerade nach unten hängen und zieh dann die Kettlebells an deine Seiten, bis die Ellbogen um 90 Grad gebeugt sind. Senk die Kettlebells zurück in die Ausgangsposition, zieh dabei die Schulterblätter zusammen und spann den Rumpf an, um stabil zu bleiben.",
       "accessibility_modifications": null,
       "source_hash": "698ad299cf7c4c0660da2012db01709a6df1705cc5845105207d414f9bf208c4",
       "second_pass": true

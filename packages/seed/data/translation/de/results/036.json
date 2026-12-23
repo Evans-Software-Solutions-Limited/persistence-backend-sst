@@ -67,8 +67,8 @@
     {
       "key": "RG Alternating Seated Dumbbell Lateral Raise",
       "name": "RG Seitheben sitzend mit Kurzhanteln im Wechsel",
-      "description": "Setz dich aufrecht auf eine Bank und halte in jeder Hand eine Kurzhantel seitlich am Körper, die Handflächen zeigen nach innen. Heb eine Kurzhantel mit ruhigem Oberkörper und leicht gebeugtem Ellenbogen zur Seite, bis der Arm etwa parallel zum Boden ist. Heb dabei aus der Schulter, statt die Schulter hochzuziehen. Senk die Kurzhantel kontrolliert und wiederhole die Bewegung auf der anderen Seite. Wechsle die Arme, bis du die gewünschte Anzahl an Wiederholungen erreicht hast, und bleib dabei stabil und aufrecht sitzen.",
-      "instructions": "Setz dich aufrecht auf eine Bank und halte in jeder Hand eine Kurzhantel, die Handflächen zeigen nach innen. Heb eine Kurzhantel zur Seite, bis der Arm parallel zum Boden ist, der Ellenbogen bleibt leicht gebeugt. Senk die Kurzhantel kontrolliert, wiederhole die Bewegung auf der anderen Seite und wechsle so die Arme. Halte den Körper während der ganzen Übung stabil.",
+      "description": "Setz dich aufrecht auf eine Bank und halte in jeder Hand eine Kurzhantel seitlich am Körper, die Handflächen zeigen nach innen. Heb eine Kurzhantel mit ruhigem Oberkörper und leicht gebeugtem Ellbogen zur Seite, bis der Arm etwa parallel zum Boden ist. Heb dabei aus der Schulter, statt die Schulter hochzuziehen. Senk die Kurzhantel kontrolliert und wiederhole die Bewegung auf der anderen Seite. Wechsle die Arme, bis du die gewünschte Anzahl an Wiederholungen erreicht hast, und bleib dabei stabil und aufrecht sitzen.",
+      "instructions": "Setz dich aufrecht auf eine Bank und halte in jeder Hand eine Kurzhantel, die Handflächen zeigen nach innen. Heb eine Kurzhantel zur Seite, bis der Arm parallel zum Boden ist, der Ellbogen bleibt leicht gebeugt. Senk die Kurzhantel kontrolliert, wiederhole die Bewegung auf der anderen Seite und wechsle so die Arme. Halte den Körper während der ganzen Übung stabil.",
       "accessibility_modifications": null,
       "source_hash": "b948a2be1f48586e5fa4294871f768c99666cd4f43ec699ce01d12f38ae49b6d",
       "second_pass": true
@@ -77,7 +77,7 @@
       "key": "Single-arm incline lateral raise",
       "name": "Seitheben einarmig auf der Schrägbank",
       "description": "Das einarmige Seitheben auf der Schrägbank ist eine Isolationsübung für die Schultern, bei der du seitlich auf einer um 45 Grad geneigten Schrägbank liegst. Du hebst den arbeitenden Arm mit einer leichten Kurzhantel zur Seite und trainierst so den seitlichen Kopf der Schultermuskulatur über einen größeren Bewegungsumfang und mit sauberer Technik. Üblich sind mittlere bis hohe Wiederholungszahlen.",
-      "instructions": "Leg dich seitlich auf eine um 45 Grad geneigte Schrägbank, die Füße stehen flach auf dem Boden. Halte eine leichte Kurzhantel in einer Hand, der Arm liegt seitlich am Körper. Heb die Kurzhantel mit gestrecktem Ellenbogen zur Seite, bis der Arm auf Schulterhöhe ist. Senk die Kurzhantel zurück in die Ausgangsposition und kontrollier die Bewegung während der ganzen Übung.",
+      "instructions": "Leg dich seitlich auf eine um 45 Grad geneigte Schrägbank, die Füße stehen flach auf dem Boden. Halte eine leichte Kurzhantel in einer Hand, der Arm liegt seitlich am Körper. Heb die Kurzhantel mit gestrecktem Ellbogen zur Seite, bis der Arm auf Schulterhöhe ist. Senk die Kurzhantel zurück in die Ausgangsposition und kontrollier die Bewegung während der ganzen Übung.",
       "accessibility_modifications": null,
       "source_hash": "51f8a1b5992532be7696adebe3461dc3e32f253fd52803a8622ace76a989030a",
       "second_pass": true
@@ -103,8 +103,8 @@
     {
       "key": "Plate Lateral Raise",
       "name": "Seitheben mit Hantelscheiben",
-      "description": "Das Seitheben mit Hantelscheiben ist eine Isolationsübung für die Schultern, die den seitlichen Deltamuskel trainiert. Du hältst leichte Hantelscheiben seitlich am Körper, hebst die Arme mit leicht gebeugten Ellenbogen zur Seite bis auf Schulterhöhe und senkst sie dann kontrolliert. In einem Schulter- oder Oberkörpertraining sind mittlere bis hohe Wiederholungszahlen üblich, um die Schultern breiter und definierter zu machen.",
-      "instructions": "Halte leichte Hantelscheiben seitlich am Körper, die Ellenbogen sind leicht gebeugt. Heb die Arme zur Seite bis auf Schulterhöhe, die Ellenbogen bleiben leicht gebeugt. Senk die Scheiben kontrolliert zurück in die Ausgangsposition. Behalte ein langsames, gleichmäßiges Tempo bei, um den seitlichen Deltamuskel wirksam zu trainieren.",
+      "description": "Das Seitheben mit Hantelscheiben ist eine Isolationsübung für die Schultern, die den seitlichen Deltamuskel trainiert. Du hältst leichte Hantelscheiben seitlich am Körper, hebst die Arme mit leicht gebeugten Ellbogen zur Seite bis auf Schulterhöhe und senkst sie dann kontrolliert. In einem Schulter- oder Oberkörpertraining sind mittlere bis hohe Wiederholungszahlen üblich, um die Schultern breiter und definierter zu machen.",
+      "instructions": "Halte leichte Hantelscheiben seitlich am Körper, die Ellbogen sind leicht gebeugt. Heb die Arme zur Seite bis auf Schulterhöhe, die Ellbogen bleiben leicht gebeugt. Senk die Scheiben kontrolliert zurück in die Ausgangsposition. Behalte ein langsames, gleichmäßiges Tempo bei, um den seitlichen Deltamuskel wirksam zu trainieren.",
       "accessibility_modifications": null,
       "source_hash": "686634d0d11328ff0e65e6e7ab4d4a51a54c064f911cd12f5144d903bdbb69b5",
       "second_pass": true
@@ -121,8 +121,8 @@
     {
       "key": "Cable Seated Lateral Raise",
       "name": "Seitheben sitzend am Kabelzug",
-      "description": "Setz dich mit dem Rücken zum unteren Kabelzug aufrecht auf eine Bank und halte in jeder Hand einen D-Griff seitlich am Körper. Heb die Arme mit leicht gebeugten Ellenbogen und angespanntem Rumpf zur Seite, bis sie auf Schulterhöhe sind. Die Handflächen zeigen dabei nach unten und die Schultern bleiben weg von den Ohren. Halte oben kurz inne und senk die Griffe dann kontrolliert zurück in die Ausgangsposition. Halte die Kabel während der ganzen Bewegung unter Spannung.",
-      "instructions": "Setz dich mit dem Rücken zum unteren Kabelzug aufrecht auf eine Bank und halte in jeder Hand einen D-Griff. Beug die Ellenbogen leicht und spann den Rumpf an. Heb die Arme zur Seite, bis sie auf Schulterhöhe sind, die Handflächen zeigen nach unten und die Schultern bleiben locker. Senk die Griffe kontrolliert zurück in die Ausgangsposition und halte die Kabel dabei unter Spannung.",
+      "description": "Setz dich mit dem Rücken zum unteren Kabelzug aufrecht auf eine Bank und halte in jeder Hand einen D-Griff seitlich am Körper. Heb die Arme mit leicht gebeugten Ellbogen und angespanntem Rumpf zur Seite, bis sie auf Schulterhöhe sind. Die Handflächen zeigen dabei nach unten und die Schultern bleiben weg von den Ohren. Halte oben kurz inne und senk die Griffe dann kontrolliert zurück in die Ausgangsposition. Halte die Kabel während der ganzen Bewegung unter Spannung.",
+      "instructions": "Setz dich mit dem Rücken zum unteren Kabelzug aufrecht auf eine Bank und halte in jeder Hand einen D-Griff. Beug die Ellbogen leicht und spann den Rumpf an. Heb die Arme zur Seite, bis sie auf Schulterhöhe sind, die Handflächen zeigen nach unten und die Schultern bleiben locker. Senk die Griffe kontrolliert zurück in die Ausgangsposition und halte die Kabel dabei unter Spannung.",
       "accessibility_modifications": null,
       "source_hash": "f103fb0ebafa42529a2089191195a2c96d33c976995c81fce41c94a572a97ecc",
       "second_pass": true
@@ -148,8 +148,8 @@
     {
       "key": "MetaBurn Biceps Curl To Lateral Raise",
       "name": "MetaBurn Bizepscurl zum Seitheben",
-      "description": "Stell dich hin und halte die Kurzhanteln seitlich am Körper, die Handflächen zeigen nach vorn. Beug die Arme und führ die Gewichte zu den Schultern, die Ellenbogen bleiben nah am Oberkörper und du holst keinen Schwung. Senk die Kurzhanteln kontrolliert wieder neben den Körper. Dreh dann die Handflächen nach innen und heb die Kurzhanteln mit leicht gebeugten Ellenbogen zur Seite, bis die Arme etwa parallel zum Boden sind. Senk die Kurzhanteln langsam und wiederhole den Ablauf. Der Rumpf bleibt durchgehend stabil und die Wirbelsäule neutral.",
-      "instructions": "Stell dich hin und halte die Kurzhanteln seitlich am Körper, die Handflächen zeigen nach vorn. Beug die Arme und führ die Gewichte zu den Schultern, die Ellenbogen bleiben nah am Oberkörper. Senk die Kurzhanteln wieder, dreh dann die Handflächen nach innen und heb die Kurzhanteln zur Seite, bis die Arme parallel zum Boden sind. Senk die Kurzhanteln langsam, der Rumpf bleibt durchgehend stabil und die Wirbelsäule neutral.",
+      "description": "Stell dich hin und halte die Kurzhanteln seitlich am Körper, die Handflächen zeigen nach vorn. Beug die Arme und führ die Gewichte zu den Schultern, die Ellbogen bleiben nah am Oberkörper und du holst keinen Schwung. Senk die Kurzhanteln kontrolliert wieder neben den Körper. Dreh dann die Handflächen nach innen und heb die Kurzhanteln mit leicht gebeugten Ellbogen zur Seite, bis die Arme etwa parallel zum Boden sind. Senk die Kurzhanteln langsam und wiederhole den Ablauf. Der Rumpf bleibt durchgehend stabil und die Wirbelsäule neutral.",
+      "instructions": "Stell dich hin und halte die Kurzhanteln seitlich am Körper, die Handflächen zeigen nach vorn. Beug die Arme und führ die Gewichte zu den Schultern, die Ellbogen bleiben nah am Oberkörper. Senk die Kurzhanteln wieder, dreh dann die Handflächen nach innen und heb die Kurzhanteln zur Seite, bis die Arme parallel zum Boden sind. Senk die Kurzhanteln langsam, der Rumpf bleibt durchgehend stabil und die Wirbelsäule neutral.",
       "accessibility_modifications": null,
       "source_hash": "8b147d4ce0e85344f9a8ae957d9fd195b08cf77b4f85a3b88dc5fd5e740015cb",
       "second_pass": true
@@ -274,8 +274,8 @@
     {
       "key": "Standing Dumbbell Scap Raise",
       "name": "Schulterblattheben stehend mit Kurzhanteln",
-      "description": "Stell dich aufrecht hin und halte die Kurzhanteln seitlich am Körper, die Arme sind gestreckt und die Schulterblätter locker. Zieh die Schultern gerade nach oben zu den Ohren, ohne die Ellenbogen zu beugen, und konzentrier dich darauf, die Schulterblätter kraftvoll nach oben zu ziehen. Senk die Schultern dann langsam und kontrolliert. Halte den Nacken neutral und roll die Schultern nicht nach vorn oder hinten.",
-      "instructions": "Stell dich aufrecht hin und halte die Kurzhanteln seitlich am Körper, die Arme sind gestreckt. Die Schulterblätter bleiben locker und der Nacken neutral. Zieh die Schultern gerade nach oben zu den Ohren und drück die Schulterblätter zusammen, senk die Schultern dann langsam und kontrolliert. Beug die Ellenbogen nicht und roll die Schultern nicht nach vorn oder hinten.",
+      "description": "Stell dich aufrecht hin und halte die Kurzhanteln seitlich am Körper, die Arme sind gestreckt und die Schulterblätter locker. Zieh die Schultern gerade nach oben zu den Ohren, ohne die Ellbogen zu beugen, und konzentrier dich darauf, die Schulterblätter kraftvoll nach oben zu ziehen. Senk die Schultern dann langsam und kontrolliert. Halte den Nacken neutral und roll die Schultern nicht nach vorn oder hinten.",
+      "instructions": "Stell dich aufrecht hin und halte die Kurzhanteln seitlich am Körper, die Arme sind gestreckt. Die Schulterblätter bleiben locker und der Nacken neutral. Zieh die Schultern gerade nach oben zu den Ohren und drück die Schulterblätter zusammen, senk die Schultern dann langsam und kontrolliert. Beug die Ellbogen nicht und roll die Schultern nicht nach vorn oder hinten.",
       "accessibility_modifications": null,
       "source_hash": "5ca07989e045d740a1d5831f3ebd5180ceed5396dda3e87192f72acb6cdd3c94",
       "second_pass": true
@@ -283,8 +283,8 @@
     {
       "key": "Dumbbell Incline Shoulder Raise",
       "name": "Schulter-Frontheben auf der Schrägbank mit Kurzhanteln",
-      "description": "Leg dich mit dem Rücken auf eine Schrägbank und halte die Kurzhanteln mit gestreckten Armen seitlich am Körper. Heb die Kurzhanteln mit leicht gebeugten Ellenbogen nach vorn und oben bis auf Schulterhöhe. Konzentrier dich darauf, aus den Schultern zu heben und nicht aus den Armen. Halte oben kurz inne und senk die Gewichte dann kontrolliert in die Ausgangsposition.",
-      "instructions": "Leg dich mit dem Rücken auf eine Schrägbank und halte die Kurzhanteln mit gestreckten Armen seitlich am Körper. Heb die Kurzhanteln mit leicht gebeugten Ellenbogen nach vorn und oben bis auf Schulterhöhe. Konzentrier dich darauf, aus den Schultern zu heben und nicht aus den Armen. Senk die Gewichte kontrolliert in die Ausgangsposition.",
+      "description": "Leg dich mit dem Rücken auf eine Schrägbank und halte die Kurzhanteln mit gestreckten Armen seitlich am Körper. Heb die Kurzhanteln mit leicht gebeugten Ellbogen nach vorn und oben bis auf Schulterhöhe. Konzentrier dich darauf, aus den Schultern zu heben und nicht aus den Armen. Halte oben kurz inne und senk die Gewichte dann kontrolliert in die Ausgangsposition.",
+      "instructions": "Leg dich mit dem Rücken auf eine Schrägbank und halte die Kurzhanteln mit gestreckten Armen seitlich am Körper. Heb die Kurzhanteln mit leicht gebeugten Ellbogen nach vorn und oben bis auf Schulterhöhe. Konzentrier dich darauf, aus den Schultern zu heben und nicht aus den Armen. Senk die Gewichte kontrolliert in die Ausgangsposition.",
       "accessibility_modifications": null,
       "source_hash": "e035e9856beb589e50afb64b86ad87eb368fbf1cc619fb952439c183d4c0240c",
       "second_pass": true
@@ -328,8 +328,8 @@
     {
       "key": "AA Cable Leaning Side Raise",
       "name": "AA Seitheben zur Seite gelehnt am Kabelzug",
-      "description": "Stell dich seitlich zu einem Kabelzug und halte den Griff mit der äußeren Hand. Lehn den Körper vom Gerät weg, um den Bewegungsumfang zu vergrößern, und heb dann den Arm mit leicht gebeugtem Ellenbogen zur Seite bis auf Schulterhöhe. Führ das Gewicht kontrolliert zurück in die Ausgangsposition und mach die gewünschte Anzahl an Wiederholungen, bevor du die Seite wechselst.",
-      "instructions": "Stell dich seitlich zu einem Kabelzug und halte den Griff mit der äußeren Hand. Lehn den Körper vom Gerät weg, um den Bewegungsumfang zu vergrößern. Heb den Arm zur Seite bis auf Schulterhöhe, der Ellenbogen bleibt leicht gebeugt. Führ das Gewicht kontrolliert zurück in die Ausgangsposition, um die Wiederholung abzuschließen.",
+      "description": "Stell dich seitlich zu einem Kabelzug und halte den Griff mit der äußeren Hand. Lehn den Körper vom Gerät weg, um den Bewegungsumfang zu vergrößern, und heb dann den Arm mit leicht gebeugtem Ellbogen zur Seite bis auf Schulterhöhe. Führ das Gewicht kontrolliert zurück in die Ausgangsposition und mach die gewünschte Anzahl an Wiederholungen, bevor du die Seite wechselst.",
+      "instructions": "Stell dich seitlich zu einem Kabelzug und halte den Griff mit der äußeren Hand. Lehn den Körper vom Gerät weg, um den Bewegungsumfang zu vergrößern. Heb den Arm zur Seite bis auf Schulterhöhe, der Ellbogen bleibt leicht gebeugt. Führ das Gewicht kontrolliert zurück in die Ausgangsposition, um die Wiederholung abzuschließen.",
       "accessibility_modifications": null,
       "source_hash": "e311f039a7bffc4c6e779bea4513a1660395d51ecf976960890e482f0d0fa5c4",
       "second_pass": true
@@ -346,7 +346,7 @@
     {
       "key": "Holman Alternating Front Raise to Side Raise",
       "name": "Holman Frontheben zum Seitheben im Wechsel",
-      "description": "Stell dich aufrecht hin und halte in jeder Hand eine Kurzhantel, die Arme hängen seitlich am Körper und die Handflächen zeigen zu den Oberschenkeln. Heb einen Arm mit leicht gebeugtem Ellenbogen und angespanntem Rumpf gerade vor dir bis auf Schulterhöhe und senk ihn dann kontrolliert. Heb als Nächstes den anderen Arm zur Seite bis auf Schulterhöhe und senk ihn wieder. Wechsle weiter zwischen Frontheben und Seitheben. Behalte ein kontrolliertes Tempo bei, hol keinen Schwung und lehn dich nicht zurück.",
+      "description": "Stell dich aufrecht hin und halte in jeder Hand eine Kurzhantel, die Arme hängen seitlich am Körper und die Handflächen zeigen zu den Oberschenkeln. Heb einen Arm mit leicht gebeugtem Ellbogen und angespanntem Rumpf gerade vor dir bis auf Schulterhöhe und senk ihn dann kontrolliert. Heb als Nächstes den anderen Arm zur Seite bis auf Schulterhöhe und senk ihn wieder. Wechsle weiter zwischen Frontheben und Seitheben. Behalte ein kontrolliertes Tempo bei, hol keinen Schwung und lehn dich nicht zurück.",
       "instructions": "Stell dich aufrecht hin und halte die Kurzhanteln seitlich am Körper, die Handflächen zeigen zu den Oberschenkeln. Heb einen Arm gerade vor dir bis auf Schulterhöhe und senk ihn dann. Heb im Wechsel dazu den anderen Arm zur Seite bis auf Schulterhöhe und senk ihn dann. Wechsle weiter zwischen Frontheben und Seitheben, das Tempo bleibt kontrolliert und der Rumpf angespannt.",
       "accessibility_modifications": null,
       "source_hash": "650eae66471807770bed36812b19433568045d56c1cdc60b583bbb8b8af37c45",
@@ -355,8 +355,8 @@
     {
       "key": "Incline Dumbbell Y Raise",
       "name": "Y-Heben auf der Schrägbank mit Kurzhanteln",
-      "description": "Leg dich mit der Brust auf eine Schrägbank und halte die Kurzhanteln, die Arme hängen gerade nach unten. Heb die Arme mit leicht gebeugten Ellenbogen und nach oben zeigenden Daumen in einer Y-Form, in einem Winkel von etwa 45 Grad zum Kopf, bis sie in einer Linie mit dem Körper sind. Konzentrier dich darauf, den oberen Rücken und die Schultern anzuspannen. Senk die Gewichte kontrolliert und wiederhole die Bewegung.",
-      "instructions": "Leg dich mit der Brust auf eine Schrägbank und halte die Kurzhanteln, die Arme hängen gerade nach unten. Heb die Arme in einer Y-Form in einem Winkel von 45 Grad zum Kopf, die Ellenbogen bleiben leicht gebeugt und die Daumen zeigen nach oben. Konzentrier dich beim Heben darauf, den oberen Rücken und die Schultern anzuspannen. Senk die Gewichte kontrolliert in die Ausgangsposition.",
+      "description": "Leg dich mit der Brust auf eine Schrägbank und halte die Kurzhanteln, die Arme hängen gerade nach unten. Heb die Arme mit leicht gebeugten Ellbogen und nach oben zeigenden Daumen in einer Y-Form, in einem Winkel von etwa 45 Grad zum Kopf, bis sie in einer Linie mit dem Körper sind. Konzentrier dich darauf, den oberen Rücken und die Schultern anzuspannen. Senk die Gewichte kontrolliert und wiederhole die Bewegung.",
+      "instructions": "Leg dich mit der Brust auf eine Schrägbank und halte die Kurzhanteln, die Arme hängen gerade nach unten. Heb die Arme in einer Y-Form in einem Winkel von 45 Grad zum Kopf, die Ellbogen bleiben leicht gebeugt und die Daumen zeigen nach oben. Konzentrier dich beim Heben darauf, den oberen Rücken und die Schultern anzuspannen. Senk die Gewichte kontrolliert in die Ausgangsposition.",
       "accessibility_modifications": null,
       "source_hash": "5e300edf2da3290bbd78103e23792ad1da5559188a6ca515faccf9dbd5f9b97c",
       "second_pass": true

@@ -58,8 +58,8 @@
     {
       "key": "Holman Weighted Half Jack to Biceps Curl",
       "name": "Holman Halber Hampelmann mit Gewicht zum Bizepscurl",
-      "description": "Stell dich aufrecht hin und halte in jeder Hand eine Kurzhantel seitlich am Körper. Stell die Füße mit einem Schritt weiter als hüftbreit auseinander und führ gleichzeitig die Kurzhanteln mit einem Bizepscurl nach oben. Die Ellenbogen bleiben dabei nah am Oberkörper. Stell die Füße wieder zusammen und senk die Kurzhanteln kontrolliert zurück in die Ausgangsposition. Halte die Knie durchgehend leicht gebeugt und den Rumpf angespannt und wiederhole die Bewegung rhythmisch und kontrolliert wie einen halben Hampelmann.",
-      "instructions": "Stell dich aufrecht hin und halte in jeder Hand eine Kurzhantel seitlich am Körper. Stell die Füße mit einem Schritt weit auseinander und führ die Kurzhanteln mit einem Bizepscurl nach oben, die Ellenbogen bleiben dabei nah am Oberkörper. Stell die Füße wieder zusammen und senk die Kurzhanteln kontrolliert zurück in die Ausgangsposition. Halte während der ganzen Bewegung die Knie leicht gebeugt und den Rumpf angespannt.",
+      "description": "Stell dich aufrecht hin und halte in jeder Hand eine Kurzhantel seitlich am Körper. Stell die Füße mit einem Schritt weiter als hüftbreit auseinander und führ gleichzeitig die Kurzhanteln mit einem Bizepscurl nach oben. Die Ellbogen bleiben dabei nah am Oberkörper. Stell die Füße wieder zusammen und senk die Kurzhanteln kontrolliert zurück in die Ausgangsposition. Halte die Knie durchgehend leicht gebeugt und den Rumpf angespannt und wiederhole die Bewegung rhythmisch und kontrolliert wie einen halben Hampelmann.",
+      "instructions": "Stell dich aufrecht hin und halte in jeder Hand eine Kurzhantel seitlich am Körper. Stell die Füße mit einem Schritt weit auseinander und führ die Kurzhanteln mit einem Bizepscurl nach oben, die Ellbogen bleiben dabei nah am Oberkörper. Stell die Füße wieder zusammen und senk die Kurzhanteln kontrolliert zurück in die Ausgangsposition. Halte während der ganzen Bewegung die Knie leicht gebeugt und den Rumpf angespannt.",
       "accessibility_modifications": null,
       "source_hash": "a9202dc2e9c8c4495874ddca67a12f1128ede1ac3f2017f2e268488eb3cbd43a",
       "second_pass": true
@@ -113,7 +113,7 @@
       "key": "Standing One-Arm Cable Curl",
       "name": "Kabelcurl stehend einarmig",
       "description": "Eine eingelenkige Isolationsübung für den Bizeps am Kabelzug. Mit strenger, kontrollierter Technik entsteht möglichst wenig Schwung, und der Bizeps bleibt über den ganzen Bewegungsumfang unter möglichst hoher Spannung.",
-      "instructions": "Stell dich mit dem Gesicht zum Kabelzug, das Kabel ist auf Schulterhöhe eingestellt. Halte den Griff mit einer Hand und lass den Oberarm still. Führ den Griff in Richtung Schulter, der Ellenbogen bleibt dabei nah am Körper. Senk den Griff dann langsam zurück in die Ausgangsposition. Wechsle den Arm, um den anderen Bizeps zu trainieren.",
+      "instructions": "Stell dich mit dem Gesicht zum Kabelzug, das Kabel ist auf Schulterhöhe eingestellt. Halte den Griff mit einer Hand und lass den Oberarm still. Führ den Griff in Richtung Schulter, der Ellbogen bleibt dabei nah am Körper. Senk den Griff dann langsam zurück in die Ausgangsposition. Wechsle den Arm, um den anderen Bizeps zu trainieren.",
       "accessibility_modifications": null,
       "source_hash": "fd7495777ddc4e8c2033c5c3577ebee2676aa8aa7eedbc0e25b6b6d03d19c62f",
       "second_pass": true
@@ -121,8 +121,8 @@
     {
       "key": "Standing Biceps Cable Curl",
       "name": "Bizepscurl stehend am Kabelzug",
-      "description": "Eine Bizepsübung mit einer geraden Stange am tief eingestellten Kabelzug, die den Bizeps durchgehend unter Spannung hält. Stell dich mit dem Gesicht zum Kabelzug, fass die Stange im Untergriff und führ sie in Richtung Schultern. Die Ellenbogen bleiben dabei nah am Körper. Kontrollier das Gewicht auf dem Weg nach unten. Im Oberkörper- oder Armtraining macht man die Übung meist mit mittleren bis hohen Wiederholungszahlen (8–12).",
-      "instructions": "Stell dich schulterbreit mit dem Gesicht zum Kabelzug. Fass die Stange im Untergriff und lass die Ellenbogen nah am Körper. Führ die Stange in Richtung Schultern und spann oben den Bizeps an. Senk die Stange zurück in die Ausgangsposition und kontrollier das Gewicht während der ganzen Bewegung.",
+      "description": "Eine Bizepsübung mit einer geraden Stange am tief eingestellten Kabelzug, die den Bizeps durchgehend unter Spannung hält. Stell dich mit dem Gesicht zum Kabelzug, fass die Stange im Untergriff und führ sie in Richtung Schultern. Die Ellbogen bleiben dabei nah am Körper. Kontrollier das Gewicht auf dem Weg nach unten. Im Oberkörper- oder Armtraining macht man die Übung meist mit mittleren bis hohen Wiederholungszahlen (8–12).",
+      "instructions": "Stell dich schulterbreit mit dem Gesicht zum Kabelzug. Fass die Stange im Untergriff und lass die Ellbogen nah am Körper. Führ die Stange in Richtung Schultern und spann oben den Bizeps an. Senk die Stange zurück in die Ausgangsposition und kontrollier das Gewicht während der ganzen Bewegung.",
       "accessibility_modifications": null,
       "source_hash": "3470c8a2a612b5c99df8e30aebef08e60b4851b35e763ff66f9aee1fed75cee5",
       "second_pass": true
@@ -130,7 +130,7 @@
     {
       "key": "30° Arms High Cable Curl",
       "name": "30° Arms Curl am hohen Kabelzug",
-      "description": "Stell dich zwischen zwei hoch eingestellte Kabelzüge. Heb die Arme seitlich an, bis sie etwa 30 Grad über Schulterhöhe sind, die Ellenbogen sind leicht gebeugt. Fass die Griffe so, dass die Handflächen nach oben zeigen. Spann den Bizeps an und führ die Griffe in Richtung Kopf. Die Oberarme bleiben dabei fixiert und die Schultern stabil. Halte die Spannung am Ende der Bewegung und streck die Ellenbogen dann langsam und kontrolliert zurück in die Ausgangsposition.",
+      "description": "Stell dich zwischen zwei hoch eingestellte Kabelzüge. Heb die Arme seitlich an, bis sie etwa 30 Grad über Schulterhöhe sind, die Ellbogen sind leicht gebeugt. Fass die Griffe so, dass die Handflächen nach oben zeigen. Spann den Bizeps an und führ die Griffe in Richtung Kopf. Die Oberarme bleiben dabei fixiert und die Schultern stabil. Halte die Spannung am Ende der Bewegung und streck die Ellbogen dann langsam und kontrolliert zurück in die Ausgangsposition.",
       "instructions": "Stell dich zwischen zwei hoch eingestellte Kabelzüge und heb die Arme 30 Grad über Schulterhöhe. Fass die Griffe so, dass die Handflächen nach oben zeigen. Spann den Bizeps an und führ die Griffe in Richtung Kopf. Halte während der ganzen Bewegung die Oberarme fixiert und die Schultern stabil. Führ die Griffe langsam und kontrolliert zurück in die Ausgangsposition.",
       "accessibility_modifications": null,
       "source_hash": "0d893d4c35f2a4ad3eed6653a7c630ed49269ad385f5ad1a465b5f2993af7362",
@@ -139,8 +139,8 @@
     {
       "key": "30 Arms BFR High Cable Curl",
       "name": "30 Arms BFR-Curl am hohen Kabelzug",
-      "description": "Ein isolierter Bizepscurl am hoch eingestellten Kabelzug. Meist macht man ihn mit Blutflussrestriktion (BFR), damit die Muskeln auch mit leichteren Gewichten stärker aktiviert werden. Stell dich mit dem Rücken oder mit dem Gesicht zum Kabelzug und halte die Ellenbogen hoch und leicht vor dem Körper. Führ den Griff in Richtung Kopf und halte den Bizeps dabei durchgehend unter Spannung.",
-      "instructions": "Stell dich mit dem Gesicht zum Kabelzug und halte die Ellenbogen hoch und leicht vor dem Körper. Halte den Griff so, dass die Handflächen von dir weg zeigen. Führ den Griff in Richtung Kopf. Der Bizeps bleibt dabei durchgehend unter Spannung und die Ellenbogen bleiben an ihrem Platz. Halte die Oberarme still und beweg beim Curl nur die Unterarme.",
+      "description": "Ein isolierter Bizepscurl am hoch eingestellten Kabelzug. Meist macht man ihn mit Blutflussrestriktion (BFR), damit die Muskeln auch mit leichteren Gewichten stärker aktiviert werden. Stell dich mit dem Rücken oder mit dem Gesicht zum Kabelzug und halte die Ellbogen hoch und leicht vor dem Körper. Führ den Griff in Richtung Kopf und halte den Bizeps dabei durchgehend unter Spannung.",
+      "instructions": "Stell dich mit dem Gesicht zum Kabelzug und halte die Ellbogen hoch und leicht vor dem Körper. Halte den Griff so, dass die Handflächen von dir weg zeigen. Führ den Griff in Richtung Kopf. Der Bizeps bleibt dabei durchgehend unter Spannung und die Ellbogen bleiben an ihrem Platz. Halte die Oberarme still und beweg beim Curl nur die Unterarme.",
       "accessibility_modifications": null,
       "source_hash": "1a4c8b4af9d1b0611d611c1a99c4bbea164d89a129208a16d28613eb054c2a71",
       "second_pass": true
@@ -148,8 +148,8 @@
     {
       "key": "Overhead Cable Curl",
       "name": "Kabelcurl über Kopf",
-      "description": "Der Kabelcurl über Kopf, auch Crucifix Curl genannt, ist eine Bizepsübung zwischen zwei Kabelzügen mit zwei D-Griffen. Die Arme sind seitlich ausgestreckt und die Ellenbogen auf Schulterhöhe. Aus dieser Position führst du beide Hände in Richtung Ohren. So arbeitet die Schulter kaum mit, es entsteht wenig Schwung und der Bizeps-Peak wird betont. Im Armtraining macht man die Übung meist mit mittleren bis hohen Wiederholungszahlen, zum Beispiel 8–12 Wiederholungen pro Satz.",
-      "instructions": "Stell dich zwischen zwei Kabelzüge, die D-Griffe sind auf Schulterhöhe. Halte in jeder Hand einen Griff, die Arme sind seitlich ausgestreckt und die Handflächen zeigen nach vorn. Führ die Hände mit einem Curl in Richtung Ohren. Die Ellenbogen bleiben dabei still und die Oberarme auf Schulterhöhe. Führ die Hände zurück in die Ausgangsposition und kontrollier dabei die ganze Bewegung.",
+      "description": "Der Kabelcurl über Kopf, auch Crucifix Curl genannt, ist eine Bizepsübung zwischen zwei Kabelzügen mit zwei D-Griffen. Die Arme sind seitlich ausgestreckt und die Ellbogen auf Schulterhöhe. Aus dieser Position führst du beide Hände in Richtung Ohren. So arbeitet die Schulter kaum mit, es entsteht wenig Schwung und der Bizeps-Peak wird betont. Im Armtraining macht man die Übung meist mit mittleren bis hohen Wiederholungszahlen, zum Beispiel 8–12 Wiederholungen pro Satz.",
+      "instructions": "Stell dich zwischen zwei Kabelzüge, die D-Griffe sind auf Schulterhöhe. Halte in jeder Hand einen Griff, die Arme sind seitlich ausgestreckt und die Handflächen zeigen nach vorn. Führ die Hände mit einem Curl in Richtung Ohren. Die Ellbogen bleiben dabei still und die Oberarme auf Schulterhöhe. Führ die Hände zurück in die Ausgangsposition und kontrollier dabei die ganze Bewegung.",
       "accessibility_modifications": null,
       "source_hash": "82f8ed299c97124a7f33d5e7cc809a34d4aacf7374cab2ce0c9c25e51d68406c",
       "second_pass": true
@@ -157,8 +157,8 @@
     {
       "key": "Reverse Cable Curl",
       "name": "Kabelcurl im Obergriff",
-      "description": "Stell dich mit dem Gesicht zum Kabelzug, an dem unten eine gerade Stange eingehängt ist. Fass die Stange etwa schulterbreit im Obergriff (proniert). Die Ellenbogen bleiben nah am Körper und die Oberarme still. Beug die Ellenbogen und führ die Stange nach oben, bis die Unterarme senkrecht sind. Halte oben die Spannung und senk die Stange dann langsam und kontrolliert zurück in die Ausgangsposition.",
-      "instructions": "Stell dich mit dem Gesicht zum Kabelzug, an dem unten eine gerade Stange eingehängt ist. Fass die Stange schulterbreit im Obergriff. Beug die Ellenbogen und führ die Stange nach oben, bis die Unterarme senkrecht sind. Die Oberarme bleiben dabei still. Halte am höchsten Punkt der Bewegung die Spannung und senk die Stange dann kontrolliert wieder.",
+      "description": "Stell dich mit dem Gesicht zum Kabelzug, an dem unten eine gerade Stange eingehängt ist. Fass die Stange etwa schulterbreit im Obergriff (proniert). Die Ellbogen bleiben nah am Körper und die Oberarme still. Beug die Ellbogen und führ die Stange nach oben, bis die Unterarme senkrecht sind. Halte oben die Spannung und senk die Stange dann langsam und kontrolliert zurück in die Ausgangsposition.",
+      "instructions": "Stell dich mit dem Gesicht zum Kabelzug, an dem unten eine gerade Stange eingehängt ist. Fass die Stange schulterbreit im Obergriff. Beug die Ellbogen und führ die Stange nach oben, bis die Unterarme senkrecht sind. Die Oberarme bleiben dabei still. Halte am höchsten Punkt der Bewegung die Spannung und senk die Stange dann kontrolliert wieder.",
       "accessibility_modifications": null,
       "source_hash": "8d80d0fc805e23ff8f3a67b6edd8ba9f94fc4919f3c4bcb8cdedcc480083061b",
       "second_pass": true
@@ -220,8 +220,8 @@
     {
       "key": "Drag Curl",
       "name": "Drag Curl",
-      "description": "Der Drag Curl ist eine Curl-Variante mit der Langhantel für den Bizeps. Du ziehst die Stange dabei dicht am Oberkörper entlang nach oben. So arbeitet die vordere Schulter möglichst wenig mit und die Beugung im Ellenbogen steht im Vordergrund. Im Oberkörper- oder Armtraining macht man meist 8–15 Wiederholungen pro Satz.",
-      "instructions": "Stell dich schulterbreit hin und halte eine Langhantel so, dass die Handflächen nach vorn zeigen. Lass die Stange nah am Körper und die Ellenbogen an den Seiten. Zieh die Stange dicht am Oberkörper entlang nach oben und beug die Arme, bis du eine angenehme Höhe erreichst. Senk die Stange zurück in die Ausgangsposition und kontrollier dabei die ganze Bewegung.",
+      "description": "Der Drag Curl ist eine Curl-Variante mit der Langhantel für den Bizeps. Du ziehst die Stange dabei dicht am Oberkörper entlang nach oben. So arbeitet die vordere Schulter möglichst wenig mit und die Beugung im Ellbogen steht im Vordergrund. Im Oberkörper- oder Armtraining macht man meist 8–15 Wiederholungen pro Satz.",
+      "instructions": "Stell dich schulterbreit hin und halte eine Langhantel so, dass die Handflächen nach vorn zeigen. Lass die Stange nah am Körper und die Ellbogen an den Seiten. Zieh die Stange dicht am Oberkörper entlang nach oben und beug die Arme, bis du eine angenehme Höhe erreichst. Senk die Stange zurück in die Ausgangsposition und kontrollier dabei die ganze Bewegung.",
       "accessibility_modifications": null,
       "source_hash": "c60e15834203fc41c37ecc20c1ff2a46263338b3e553d656fce820f2e3062950",
       "second_pass": true
@@ -229,8 +229,8 @@
     {
       "key": "MetaBurn Dumbbell Drag Curl",
       "name": "MetaBurn Drag Curl mit Kurzhanteln",
-      "description": "Eine Curl-Variante für den Bizeps, bei der du die Kurzhanteln nah am Oberkörper entlang nach oben ziehst. Die Ellenbogen wandern dabei leicht nach hinten. Das erhöht die Spannung im Bizeps über den ganzen Bewegungsumfang.",
-      "instructions": "Stell dich schulterbreit hin und halte die Kurzhanteln so, dass die Handflächen nach vorn zeigen. Führ die Kurzhanteln nah am Oberkörper nach oben, die Ellenbogen wandern dabei leicht nach hinten. Spann beim Heben bewusst den Bizeps an und senk die Kurzhanteln dann langsam zurück in die Ausgangsposition. Halte während der ganzen Übung den Rumpf angespannt und den Rücken gerade.",
+      "description": "Eine Curl-Variante für den Bizeps, bei der du die Kurzhanteln nah am Oberkörper entlang nach oben ziehst. Die Ellbogen wandern dabei leicht nach hinten. Das erhöht die Spannung im Bizeps über den ganzen Bewegungsumfang.",
+      "instructions": "Stell dich schulterbreit hin und halte die Kurzhanteln so, dass die Handflächen nach vorn zeigen. Führ die Kurzhanteln nah am Oberkörper nach oben, die Ellbogen wandern dabei leicht nach hinten. Spann beim Heben bewusst den Bizeps an und senk die Kurzhanteln dann langsam zurück in die Ausgangsposition. Halte während der ganzen Übung den Rumpf angespannt und den Rücken gerade.",
       "accessibility_modifications": null,
       "source_hash": "43f8aa3f74dac3f00e3e50e16a670e9d022f165b63e8d5f2ae60157843b9b1ef",
       "second_pass": true
@@ -238,8 +238,8 @@
     {
       "key": "Smith Machine Drag Curl",
       "name": "Drag Curl an der Multipresse",
-      "description": "Eine Curl-Variante für den Bizeps an der Multipresse. Du ziehst die Stange nah am Oberkörper nach oben. Das betont die Beugung im Ellenbogen und die Anspannung im Bizeps, die Schulter arbeitet weniger mit. Im Arm- oder Oberkörpertraining macht man die Übung meist mit mittleren bis hohen Wiederholungszahlen (8–15 pro Satz).",
-      "instructions": "Stell dich in die Multipresse, die Stange ist auf Höhe der Oberschenkel. Fass die Stange im Untergriff, die Oberarme bleiben still und nah am Oberkörper. Zieh die Stange an den Oberschenkeln entlang nach oben, beug dabei die Ellenbogen und spann den Bizeps an. Senk die Stange zurück in die Ausgangsposition und kontrollier dabei die ganze Bewegung.",
+      "description": "Eine Curl-Variante für den Bizeps an der Multipresse. Du ziehst die Stange nah am Oberkörper nach oben. Das betont die Beugung im Ellbogen und die Anspannung im Bizeps, die Schulter arbeitet weniger mit. Im Arm- oder Oberkörpertraining macht man die Übung meist mit mittleren bis hohen Wiederholungszahlen (8–15 pro Satz).",
+      "instructions": "Stell dich in die Multipresse, die Stange ist auf Höhe der Oberschenkel. Fass die Stange im Untergriff, die Oberarme bleiben still und nah am Oberkörper. Zieh die Stange an den Oberschenkeln entlang nach oben, beug dabei die Ellbogen und spann den Bizeps an. Senk die Stange zurück in die Ausgangsposition und kontrollier dabei die ganze Bewegung.",
       "accessibility_modifications": null,
       "source_hash": "5815397014ca2be8c364494a0b87a36f1b91bbaa2a4c23c3bcf256df5becc0a8",
       "second_pass": true
@@ -261,7 +261,7 @@
     {
       "key": "Preacher Hammer Dumbbell Curl",
       "name": "Hammer-Scottcurl mit Kurzhantel",
-      "description": "Setz dich an eine Scottbank und halte eine Kurzhantel im neutralen Griff (Hammergriff), der Oberarm liegt auf dem Polster. Der Ellenbogen bleibt fest auf dem Polster. Führ die Kurzhantel in Richtung Schulter und spann oben den Bizeps an. Senk das Gewicht kontrolliert, bis der Arm fast ganz gestreckt ist, und wiederhole die Übung.",
+      "description": "Setz dich an eine Scottbank und halte eine Kurzhantel im neutralen Griff (Hammergriff), der Oberarm liegt auf dem Polster. Der Ellbogen bleibt fest auf dem Polster. Führ die Kurzhantel in Richtung Schulter und spann oben den Bizeps an. Senk das Gewicht kontrolliert, bis der Arm fast ganz gestreckt ist, und wiederhole die Übung.",
       "instructions": "Setz dich an eine Scottbank und leg den Oberarm auf das Polster. Halte eine Kurzhantel im neutralen Griff, die Handfläche zeigt zum Körper. Führ die Kurzhantel in Richtung Schulter und spann oben den Bizeps an. Senk das Gewicht kontrolliert zurück in die Ausgangsposition.",
       "accessibility_modifications": null,
       "source_hash": "1a6ffa9cd631d1d77c8a92111bc1907c68f281da0d067c72426cad53606e308d",
@@ -297,8 +297,8 @@
     {
       "key": "Lying Supine Dumbbell Curl",
       "name": "Kurzhantel-Curl auf dem Rücken liegend",
-      "description": "Leg dich mit dem Rücken auf eine flache Unterlage und halte in jeder Hand eine Kurzhantel. Die Arme sind zur Decke gestreckt, die Handflächen zeigen nach vorn. Die Oberarme bleiben stabil und die Ellenbogen nah am Körper. Beug die Ellenbogen und führ die Kurzhanteln in Richtung Schultern. Spann am Ende der Bewegung den Bizeps an und führ die Gewichte dann langsam und kontrolliert zurück in die Ausgangsposition.",
-      "instructions": "Leg dich auf den Rücken und halte in jeder Hand eine Kurzhantel, die Arme sind gestreckt und die Handflächen zeigen nach vorn. Lass die Oberarme stabil und nah am Körper. Beug die Ellenbogen, führ die Kurzhanteln in Richtung Schultern und spann am Ende der Bewegung den Bizeps an. Führ die Kurzhanteln kontrolliert zurück in die Ausgangsposition.",
+      "description": "Leg dich mit dem Rücken auf eine flache Unterlage und halte in jeder Hand eine Kurzhantel. Die Arme sind zur Decke gestreckt, die Handflächen zeigen nach vorn. Die Oberarme bleiben stabil und die Ellbogen nah am Körper. Beug die Ellbogen und führ die Kurzhanteln in Richtung Schultern. Spann am Ende der Bewegung den Bizeps an und führ die Gewichte dann langsam und kontrolliert zurück in die Ausgangsposition.",
+      "instructions": "Leg dich auf den Rücken und halte in jeder Hand eine Kurzhantel, die Arme sind gestreckt und die Handflächen zeigen nach vorn. Lass die Oberarme stabil und nah am Körper. Beug die Ellbogen, führ die Kurzhanteln in Richtung Schultern und spann am Ende der Bewegung den Bizeps an. Führ die Kurzhanteln kontrolliert zurück in die Ausgangsposition.",
       "accessibility_modifications": null,
       "source_hash": "fb1b106cf0809fc919572bea7760649f62d9891c883c3bd34f121e25b8cb65de",
       "second_pass": true
@@ -369,8 +369,8 @@
     {
       "key": "30 Arms Standing Alternating Hammer Curl",
       "name": "30 Arms Hammercurl stehend im Wechsel",
-      "description": "Stell dich aufrecht hin und halte die Kurzhanteln im neutralen Griff seitlich am Körper (Handflächen nach innen). Lass die Ellenbogen nah am Oberkörper und führ eine Kurzhantel in Richtung Schulter, ohne das Handgelenk zu drehen. Spann oben Bizeps und Unterarm an. Senk die Kurzhantel kontrolliert und wechsle dann zum anderen Arm. Halte den Oberkörper stabil und schwing die Gewichte nicht.",
-      "instructions": "Stell dich aufrecht hin und halte die Kurzhanteln im neutralen Griff seitlich am Körper. Lass die Ellenbogen nah am Oberkörper und führ eine Kurzhantel in Richtung Schulter, ohne das Handgelenk zu drehen. Senk die Kurzhantel kontrolliert und wechsle dann zum anderen Arm. Halte den Oberkörper während der ganzen Übung stabil.",
+      "description": "Stell dich aufrecht hin und halte die Kurzhanteln im neutralen Griff seitlich am Körper (Handflächen nach innen). Lass die Ellbogen nah am Oberkörper und führ eine Kurzhantel in Richtung Schulter, ohne das Handgelenk zu drehen. Spann oben Bizeps und Unterarm an. Senk die Kurzhantel kontrolliert und wechsle dann zum anderen Arm. Halte den Oberkörper stabil und schwing die Gewichte nicht.",
+      "instructions": "Stell dich aufrecht hin und halte die Kurzhanteln im neutralen Griff seitlich am Körper. Lass die Ellbogen nah am Oberkörper und führ eine Kurzhantel in Richtung Schulter, ohne das Handgelenk zu drehen. Senk die Kurzhantel kontrolliert und wechsle dann zum anderen Arm. Halte den Oberkörper während der ganzen Übung stabil.",
       "accessibility_modifications": null,
       "source_hash": "7e9dc8f11ac8de1aa9dc8835cac4aadbbe4796cca781cd898b6da5832f9d1fba",
       "second_pass": true
@@ -378,8 +378,8 @@
     {
       "key": "30° Arms Hammer Curl",
       "name": "30° Arms Hammercurl",
-      "description": "Diesen Hammercurl machst du im Sitzen auf einer Bank mit etwa 30 Grad Neigung. Halte in jeder Hand eine Kurzhantel im neutralen Griff (Handflächen zueinander), die Arme hängen gerade nach unten. Die Ellenbogen bleiben nah am Körper und die Oberarme stabil. Führ die Kurzhanteln in Richtung Schultern und spann oben Bizeps und Unterarme an. Senk die Gewichte kontrolliert zurück in die Ausgangsposition und mach die gewünschte Anzahl an Wiederholungen.",
-      "instructions": "Setz dich auf eine Schrägbank mit 30 Grad Neigung und halte in jeder Hand eine Kurzhantel, die Handflächen zeigen zueinander. Lass die Ellenbogen nah am Körper und die Oberarme stabil. Führ die Kurzhanteln in Richtung Schultern und spann oben Bizeps und Unterarme an. Senk die Gewichte kontrolliert zurück in die Ausgangsposition.",
+      "description": "Diesen Hammercurl machst du im Sitzen auf einer Bank mit etwa 30 Grad Neigung. Halte in jeder Hand eine Kurzhantel im neutralen Griff (Handflächen zueinander), die Arme hängen gerade nach unten. Die Ellbogen bleiben nah am Körper und die Oberarme stabil. Führ die Kurzhanteln in Richtung Schultern und spann oben Bizeps und Unterarme an. Senk die Gewichte kontrolliert zurück in die Ausgangsposition und mach die gewünschte Anzahl an Wiederholungen.",
+      "instructions": "Setz dich auf eine Schrägbank mit 30 Grad Neigung und halte in jeder Hand eine Kurzhantel, die Handflächen zeigen zueinander. Lass die Ellbogen nah am Körper und die Oberarme stabil. Führ die Kurzhanteln in Richtung Schultern und spann oben Bizeps und Unterarme an. Senk die Gewichte kontrolliert zurück in die Ausgangsposition.",
       "accessibility_modifications": null,
       "source_hash": "61692a23ef4cbf365b4106c05cddd6afaffbd180ee72e83b5217a25560ebe826",
       "second_pass": true
@@ -387,8 +387,8 @@
     {
       "key": "Seated Biceps Hammer Curl",
       "name": "Bizeps-Hammercurl sitzend",
-      "description": "Setz dich aufrecht auf eine Bank, die Füße flach auf dem Boden. Halte in jeder Hand eine Kurzhantel im neutralen Griff (Hammergriff), die Arme hängen seitlich am Körper. Die Ellenbogen bleiben nah am Oberkörper und die Oberarme still. Führ die Kurzhanteln in Richtung Schultern und behalte dabei den neutralen Griff bei. Spann oben den Bizeps an und senk die Gewichte dann langsam und kontrolliert zurück in die Ausgangsposition.",
-      "instructions": "Setz dich aufrecht auf eine Bank und halte in jeder Hand eine Kurzhantel im neutralen Griff. Lass die Ellenbogen nah am Oberkörper und die Oberarme still und führ die Kurzhanteln in Richtung Schultern. Spann am höchsten Punkt der Bewegung den Bizeps an. Senk die Kurzhanteln langsam und kontrolliert zurück in die Ausgangsposition.",
+      "description": "Setz dich aufrecht auf eine Bank, die Füße flach auf dem Boden. Halte in jeder Hand eine Kurzhantel im neutralen Griff (Hammergriff), die Arme hängen seitlich am Körper. Die Ellbogen bleiben nah am Oberkörper und die Oberarme still. Führ die Kurzhanteln in Richtung Schultern und behalte dabei den neutralen Griff bei. Spann oben den Bizeps an und senk die Gewichte dann langsam und kontrolliert zurück in die Ausgangsposition.",
+      "instructions": "Setz dich aufrecht auf eine Bank und halte in jeder Hand eine Kurzhantel im neutralen Griff. Lass die Ellbogen nah am Oberkörper und die Oberarme still und führ die Kurzhanteln in Richtung Schultern. Spann am höchsten Punkt der Bewegung den Bizeps an. Senk die Kurzhanteln langsam und kontrolliert zurück in die Ausgangsposition.",
       "accessibility_modifications": null,
       "source_hash": "de61342f4bcecf1013fffb9e9de2093d3e4b0eda4e7075f08a922c104c5c335d",
       "second_pass": true
@@ -405,7 +405,7 @@
     {
       "key": "Incline Hammer Curl",
       "name": "Hammercurl auf der Schrägbank",
-      "description": "Setz dich zurückgelehnt auf eine Schrägbank und halte in jeder Hand eine Kurzhantel. Die Arme hängen gerade nach unten und die Handflächen zeigen zueinander. Die Oberarme bleiben still und die Ellenbogen nah am Körper. Führ die Kurzhanteln im Hammergriff bis auf Schulterhöhe und senk sie dann kontrolliert zurück in die Ausgangsposition.",
+      "description": "Setz dich zurückgelehnt auf eine Schrägbank und halte in jeder Hand eine Kurzhantel. Die Arme hängen gerade nach unten und die Handflächen zeigen zueinander. Die Oberarme bleiben still und die Ellbogen nah am Körper. Führ die Kurzhanteln im Hammergriff bis auf Schulterhöhe und senk sie dann kontrolliert zurück in die Ausgangsposition.",
       "instructions": null,
       "accessibility_modifications": null,
       "source_hash": "ce5d29693a0d113ad69d81ff12afe728f25e1aba5f05e65dc6a03e0490ccb6d6",

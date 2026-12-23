@@ -70,8 +70,8 @@
     {
       "key": "Seated Bent-Over One-Arm Dumbbell Triceps Extension",
       "name": "Trizepsstrecken einarmig sitzend vorgebeugt mit Kurzhantel",
-      "description": "Setz dich auf die Kante einer Bank oder Box und halte eine Kurzhantel im neutralen Griff in einer Hand. Beug dich mit geradem Rücken und angespanntem Rumpf aus der Hüfte vor. Lass den arbeitenden Arm gerade nach unten hängen, der Oberarm ist nah am Oberkörper. Halte den Oberarm ruhig, streck den Ellenbogen, bis der Arm gerade ist, und spann oben den Trizeps an. Beug den Ellenbogen dann langsam, um in die Ausgangsposition zurückzukehren. Mach die gewünschten Wiederholungen und wechsle dann den Arm.",
-      "instructions": "Setz dich auf die Kante einer Bank und halte eine Kurzhantel im neutralen Griff in einer Hand. Beug dich mit geradem Rücken und angespanntem Rumpf aus der Hüfte vor, der arbeitende Arm hängt gerade nach unten. Streck den Ellenbogen, bis der Arm gerade ist, und spann oben den Trizeps an. Senk die Kurzhantel langsam zurück in die Ausgangsposition, wiederhole die Bewegung und wechsle dann den Arm.",
+      "description": "Setz dich auf die Kante einer Bank oder Box und halte eine Kurzhantel im neutralen Griff in einer Hand. Beug dich mit geradem Rücken und angespanntem Rumpf aus der Hüfte vor. Lass den arbeitenden Arm gerade nach unten hängen, der Oberarm ist nah am Oberkörper. Halte den Oberarm ruhig, streck den Ellbogen, bis der Arm gerade ist, und spann oben den Trizeps an. Beug den Ellbogen dann langsam, um in die Ausgangsposition zurückzukehren. Mach die gewünschten Wiederholungen und wechsle dann den Arm.",
+      "instructions": "Setz dich auf die Kante einer Bank und halte eine Kurzhantel im neutralen Griff in einer Hand. Beug dich mit geradem Rücken und angespanntem Rumpf aus der Hüfte vor, der arbeitende Arm hängt gerade nach unten. Streck den Ellbogen, bis der Arm gerade ist, und spann oben den Trizeps an. Senk die Kurzhantel langsam zurück in die Ausgangsposition, wiederhole die Bewegung und wechsle dann den Arm.",
       "accessibility_modifications": null,
       "source_hash": "b09bf1471abc9e7c2146bf16d1b3ff5e4ac6cf2fb2d5e466dea750dbe0b94090",
       "second_pass": true
@@ -89,7 +89,7 @@
       "key": "Single-arm Dumbbell Triceps Extension",
       "name": "Trizepsstrecken einarmig mit Kurzhantel",
       "description": "Das einarmige Trizepsstrecken mit Kurzhantel ist eine Isolationsübung, die du mit einem Arm nach dem anderen und meist über Kopf ausführst. Es trainiert alle drei Köpfe des Trizeps, besonders den langen Kopf. Häufig wird es im Oberkörper- oder Armtraining mit mittleren bis hohen Wiederholungszahlen eingesetzt (8–12+ Wiederholungen pro Satz).",
-      "instructions": "Halte eine Kurzhantel mit gestrecktem Arm über dem Kopf. Beug den Ellenbogen und senk die Kurzhantel hinter den Kopf, der Oberarm bleibt dabei ruhig. Streck den Arm und führ die Kurzhantel wieder über den Kopf in die Ausgangsposition. Wechsle den Arm und wiederhole die Übung auf der anderen Seite.",
+      "instructions": "Halte eine Kurzhantel mit gestrecktem Arm über dem Kopf. Beug den Ellbogen und senk die Kurzhantel hinter den Kopf, der Oberarm bleibt dabei ruhig. Streck den Arm und führ die Kurzhantel wieder über den Kopf in die Ausgangsposition. Wechsle den Arm und wiederhole die Übung auf der anderen Seite.",
       "accessibility_modifications": null,
       "source_hash": "c1e651f7c13d420badb22d2a02db3a974cf4e98834d22ca3fc98608d07a88f2f",
       "second_pass": true
@@ -97,8 +97,8 @@
     {
       "key": "Seated Bent-Over Two-Arm Dumbbell Triceps Extension",
       "name": "Trizepsstrecken beidarmig sitzend vorgebeugt mit Kurzhantel",
-      "description": "Setz dich auf die Kante einer Bank und halte eine Kurzhantel mit beiden Händen. Beug dich mit geradem Rücken und leicht angehobener Brust aus der Hüfte vor. Beginn mit gebeugten Ellenbogen, die Kurzhantel ist nah an der Brust. Spann den Trizeps an und streck die Arme gerade nach hinten. Halte bei voller Streckung kurz inne und geh dann langsam und kontrolliert zurück in die Ausgangsposition.",
-      "instructions": "Setz dich auf die Kante einer Bank und halte eine Kurzhantel mit beiden Händen. Beug dich mit geradem Rücken und angehobener Brust aus der Hüfte vor. Senk die Kurzhantel mit gebeugten Ellenbogen zur Brust, spann dann den Trizeps an und streck die Arme gerade nach hinten. Halte bei voller Streckung kurz inne und geh kontrolliert zurück in die Ausgangsposition.",
+      "description": "Setz dich auf die Kante einer Bank und halte eine Kurzhantel mit beiden Händen. Beug dich mit geradem Rücken und leicht angehobener Brust aus der Hüfte vor. Beginn mit gebeugten Ellbogen, die Kurzhantel ist nah an der Brust. Spann den Trizeps an und streck die Arme gerade nach hinten. Halte bei voller Streckung kurz inne und geh dann langsam und kontrolliert zurück in die Ausgangsposition.",
+      "instructions": "Setz dich auf die Kante einer Bank und halte eine Kurzhantel mit beiden Händen. Beug dich mit geradem Rücken und angehobener Brust aus der Hüfte vor. Senk die Kurzhantel mit gebeugten Ellbogen zur Brust, spann dann den Trizeps an und streck die Arme gerade nach hinten. Halte bei voller Streckung kurz inne und geh kontrolliert zurück in die Ausgangsposition.",
       "accessibility_modifications": null,
       "source_hash": "e02e73f7fc31dab8d6325ec9c26518b7df56f3391504de734f7d307a5b6cf3a0",
       "second_pass": true
@@ -106,8 +106,8 @@
     {
       "key": "Decline Dumbbell Triceps Extension",
       "name": "Trizepsstrecken auf der Negativbank mit Kurzhanteln",
-      "description": "Leg dich auf eine Negativbank und halte in jeder Hand eine Kurzhantel. Die Arme sind über der Brust gestreckt und die Handflächen zeigen zueinander. Halte die Oberarme ruhig, beug die Ellenbogen und senk die Kurzhanteln seitlich neben den Kopf, bis du eine Dehnung im Trizeps spürst. Streck die Ellenbogen, um die Gewichte in die Ausgangsposition zurückzubringen. Bleib dabei kontrolliert und lass die Ellenbogen nicht zu weit nach außen wandern.",
-      "instructions": "Leg dich auf eine Negativbank, in jeder Hand eine Kurzhantel, die Arme über der Brust gestreckt und die Handflächen zueinander. Beug die Ellenbogen und senk die Kurzhanteln, die Oberarme bleiben ruhig und der Trizeps wird gedehnt. Streck die Ellenbogen, um die Gewichte in die Ausgangsposition zurückzubringen, und bleib während der ganzen Bewegung kontrolliert. Lass die Ellenbogen für eine saubere Ausführung nicht zu weit nach außen wandern.",
+      "description": "Leg dich auf eine Negativbank und halte in jeder Hand eine Kurzhantel. Die Arme sind über der Brust gestreckt und die Handflächen zeigen zueinander. Halte die Oberarme ruhig, beug die Ellbogen und senk die Kurzhanteln seitlich neben den Kopf, bis du eine Dehnung im Trizeps spürst. Streck die Ellbogen, um die Gewichte in die Ausgangsposition zurückzubringen. Bleib dabei kontrolliert und lass die Ellbogen nicht zu weit nach außen wandern.",
+      "instructions": "Leg dich auf eine Negativbank, in jeder Hand eine Kurzhantel, die Arme über der Brust gestreckt und die Handflächen zueinander. Beug die Ellbogen und senk die Kurzhanteln, die Oberarme bleiben ruhig und der Trizeps wird gedehnt. Streck die Ellbogen, um die Gewichte in die Ausgangsposition zurückzubringen, und bleib während der ganzen Bewegung kontrolliert. Lass die Ellbogen für eine saubere Ausführung nicht zu weit nach außen wandern.",
       "accessibility_modifications": null,
       "source_hash": "5e96b4b43f8ae8509a9bb3efa290eeb33d90b2a1408ec36ee0ec389c10f28d41",
       "second_pass": true
@@ -115,8 +115,8 @@
     {
       "key": "Incline Dumbbell Triceps Extension",
       "name": "Trizepsstrecken auf der Schrägbank mit Kurzhanteln",
-      "description": "Du liegst mit dem Rücken auf einer Schrägbank und hältst die Kurzhanteln mit gestreckten Armen über den Schultern. Dann beugst du die Ellenbogen, senkst die Gewichte hinter den Kopf und streckst die Arme wieder nach oben. Das trainiert den Trizeps.",
-      "instructions": "Leg dich mit den Kurzhanteln in den Händen rücklings auf eine Schrägbank. Halte die Kurzhanteln mit gestreckten Armen über den Schultern. Beug die Ellenbogen und senk die Kurzhanteln hinter den Kopf. Streck die Arme dann wieder nach oben in die Ausgangsposition und spann den Trizeps an. Kontrollier die Bewegung durchgehend, um Verletzungen zu vermeiden.",
+      "description": "Du liegst mit dem Rücken auf einer Schrägbank und hältst die Kurzhanteln mit gestreckten Armen über den Schultern. Dann beugst du die Ellbogen, senkst die Gewichte hinter den Kopf und streckst die Arme wieder nach oben. Das trainiert den Trizeps.",
+      "instructions": "Leg dich mit den Kurzhanteln in den Händen rücklings auf eine Schrägbank. Halte die Kurzhanteln mit gestreckten Armen über den Schultern. Beug die Ellbogen und senk die Kurzhanteln hinter den Kopf. Streck die Arme dann wieder nach oben in die Ausgangsposition und spann den Trizeps an. Kontrollier die Bewegung durchgehend, um Verletzungen zu vermeiden.",
       "accessibility_modifications": null,
       "source_hash": "873e77c5c3ca0a4c44ec9ad5e8b5e59ed002858a1a614c982b10e4da3eb40cc7",
       "second_pass": true
@@ -124,8 +124,8 @@
     {
       "key": "Arms Overhead Dumbbell Triceps Extension",
       "name": "Trizepsstrecken über Kopf mit Kurzhantel",
-      "description": "Stell oder setz dich hin und halte eine Kurzhantel mit beiden Händen über dem Kopf, die Arme sind ganz gestreckt. Halte die Oberarme nah am Kopf, beug die Ellenbogen und senk die Kurzhantel hinter den Kopf. Streck dann die Ellenbogen, um in die Ausgangsposition zurückzukehren, und spann dabei bewusst den Trizeps an.",
-      "instructions": "Stell oder setz dich hin und halte eine Kurzhantel mit beiden Händen über dem Kopf, die Arme sind ganz gestreckt. Halte die Oberarme nah am Kopf, beug die Ellenbogen und senk die Kurzhantel hinter den Kopf. Streck die Ellenbogen, um in die Ausgangsposition zurückzukehren, und spann dabei den Trizeps an. Achte während der ganzen Übung auf kontrollierte Bewegungen und eine saubere Ausführung.",
+      "description": "Stell oder setz dich hin und halte eine Kurzhantel mit beiden Händen über dem Kopf, die Arme sind ganz gestreckt. Halte die Oberarme nah am Kopf, beug die Ellbogen und senk die Kurzhantel hinter den Kopf. Streck dann die Ellbogen, um in die Ausgangsposition zurückzukehren, und spann dabei bewusst den Trizeps an.",
+      "instructions": "Stell oder setz dich hin und halte eine Kurzhantel mit beiden Händen über dem Kopf, die Arme sind ganz gestreckt. Halte die Oberarme nah am Kopf, beug die Ellbogen und senk die Kurzhantel hinter den Kopf. Streck die Ellbogen, um in die Ausgangsposition zurückzukehren, und spann dabei den Trizeps an. Achte während der ganzen Übung auf kontrollierte Bewegungen und eine saubere Ausführung.",
       "accessibility_modifications": null,
       "source_hash": "3bc55eaff1a2dfd8d62ba57cb808c1c19d3a593468c8ff4f14b1abf7d0659853",
       "second_pass": true
@@ -133,8 +133,8 @@
     {
       "key": "One Arm Pronated Dumbbell Triceps Extension",
       "name": "Trizepsstrecken einarmig im Obergriff mit Kurzhantel",
-      "description": "Eine einarmige Isolationsübung für den Trizeps, im Liegen oder im Stehen. Du hältst die Kurzhantel im Obergriff (Handfläche nach unten) und streckst den Ellenbogen.",
-      "instructions": "Halte eine Kurzhantel mit einer Hand im Obergriff, die Handfläche zeigt nach unten. Leg dich auf eine flache Unterlage oder stell dich hin, der Arm ist über den Kopf gestreckt und der Oberarm ruhig. Beug den Ellenbogen und senk die Kurzhantel hinter den Kopf. Streck dann den Arm, um in die Ausgangsposition zurückzukehren. Halte den Oberarm während der ganzen Bewegung ruhig.",
+      "description": "Eine einarmige Isolationsübung für den Trizeps, im Liegen oder im Stehen. Du hältst die Kurzhantel im Obergriff (Handfläche nach unten) und streckst den Ellbogen.",
+      "instructions": "Halte eine Kurzhantel mit einer Hand im Obergriff, die Handfläche zeigt nach unten. Leg dich auf eine flache Unterlage oder stell dich hin, der Arm ist über den Kopf gestreckt und der Oberarm ruhig. Beug den Ellbogen und senk die Kurzhantel hinter den Kopf. Streck dann den Arm, um in die Ausgangsposition zurückzukehren. Halte den Oberarm während der ganzen Bewegung ruhig.",
       "accessibility_modifications": null,
       "source_hash": "af1c9bbbb67f9af39ecb6e670753f4bdc281a2725aef12e78f55138224fa5b87",
       "second_pass": true
@@ -142,8 +142,8 @@
     {
       "key": "Standing Dumbbell Triceps Extension",
       "name": "Trizepsstrecken stehend mit Kurzhantel",
-      "description": "Stell dich schulterbreit hin und halte eine Kurzhantel mit beiden Händen über dem Kopf. Halte die Ellenbogen nah am Kopf, beug sie und senk die Kurzhantel langsam hinter den Kopf. Streck dann die Arme, um in die Ausgangsposition zurückzukehren, und spann dabei bewusst den Trizeps an.",
-      "instructions": "Stell dich schulterbreit hin und halte eine Kurzhantel mit beiden Händen über dem Kopf. Halte die Ellenbogen nah am Kopf, beug sie und senk die Kurzhantel hinter den Kopf. Streck die Arme langsam, um in die Ausgangsposition zurückzukehren, und spann beim Strecken den Trizeps an. Achte auf kontrollierte Bewegungen, damit die Kurzhantel nicht schwingt.",
+      "description": "Stell dich schulterbreit hin und halte eine Kurzhantel mit beiden Händen über dem Kopf. Halte die Ellbogen nah am Kopf, beug sie und senk die Kurzhantel langsam hinter den Kopf. Streck dann die Arme, um in die Ausgangsposition zurückzukehren, und spann dabei bewusst den Trizeps an.",
+      "instructions": "Stell dich schulterbreit hin und halte eine Kurzhantel mit beiden Händen über dem Kopf. Halte die Ellbogen nah am Kopf, beug sie und senk die Kurzhantel hinter den Kopf. Streck die Arme langsam, um in die Ausgangsposition zurückzukehren, und spann beim Strecken den Trizeps an. Achte auf kontrollierte Bewegungen, damit die Kurzhantel nicht schwingt.",
       "accessibility_modifications": null,
       "source_hash": "6a1eeac622552e91eb4593556a04eec6313491d21fc68830f54f5fda9020fde6",
       "second_pass": true
@@ -151,8 +151,8 @@
     {
       "key": "One Arm Supinated Dumbbell Triceps Extension",
       "name": "Trizepsstrecken einarmig im Untergriff mit Kurzhantel",
-      "description": "Eine einarmige Isolationsübung für den Trizeps im Liegen. Du hältst die Kurzhantel im Untergriff (Handfläche nach oben) und streckst den Ellenbogen.",
-      "instructions": "Leg dich auf eine flache Unterlage und halte eine Kurzhantel mit einer Hand im Untergriff, der Arm ist über den Kopf gestreckt. Beug den Ellenbogen und senk die Kurzhantel hinter den Kopf. Streck den Ellenbogen, um die Kurzhantel in die Ausgangsposition zurückzubringen, und spann den Trizeps an. Wiederhole die Übung mit dem anderen Arm, damit sich beide Seiten gleichmäßig entwickeln.",
+      "description": "Eine einarmige Isolationsübung für den Trizeps im Liegen. Du hältst die Kurzhantel im Untergriff (Handfläche nach oben) und streckst den Ellbogen.",
+      "instructions": "Leg dich auf eine flache Unterlage und halte eine Kurzhantel mit einer Hand im Untergriff, der Arm ist über den Kopf gestreckt. Beug den Ellbogen und senk die Kurzhantel hinter den Kopf. Streck den Ellbogen, um die Kurzhantel in die Ausgangsposition zurückzubringen, und spann den Trizeps an. Wiederhole die Übung mit dem anderen Arm, damit sich beide Seiten gleichmäßig entwickeln.",
       "accessibility_modifications": null,
       "source_hash": "9f4d1321cd69e0f26a7831e0ba46643dfef2245db26ebbe2325b808e8be79ab9",
       "second_pass": true
@@ -161,7 +161,7 @@
       "key": "Single-Arm Incline Triceps Extension",
       "name": "Trizepsstrecken einarmig auf der Schrägbank",
       "description": "Das einarmige Trizepsstrecken auf der Schrägbank ist eine Isolationsübung für den Trizeps. Durch die Schräglage wird der lange Kopf betont. Du führst es mit einer Kurzhantel oder am Kabelzug aus, meist mit mittleren bis hohen Wiederholungszahlen im Oberkörper- oder Armtraining.",
-      "instructions": "Setz dich auf eine Schrägbank, der Rücken liegt am Polster an. Halte eine Kurzhantel in einer Hand, der Arm ist über den Kopf gestreckt und der Oberarm ruhig. Beug den Ellenbogen und senk die Kurzhantel hinter den Kopf. Streck dann den Arm zurück in die Ausgangsposition. Wechsle den Arm, um auch den anderen Trizeps zu trainieren.",
+      "instructions": "Setz dich auf eine Schrägbank, der Rücken liegt am Polster an. Halte eine Kurzhantel in einer Hand, der Arm ist über den Kopf gestreckt und der Oberarm ruhig. Beug den Ellbogen und senk die Kurzhantel hinter den Kopf. Streck dann den Arm zurück in die Ausgangsposition. Wechsle den Arm, um auch den anderen Trizeps zu trainieren.",
       "accessibility_modifications": null,
       "source_hash": "ae90f369858fdb9cca48a8c8d9953630fd740116289bbc845ea26b031647edb8",
       "second_pass": true
@@ -179,7 +179,7 @@
       "key": "Band Overhead Triceps Extension",
       "name": "Trizepsstrecken über Kopf mit Band",
       "description": "Eine eingelenkige Isolationsübung für den Trizeps mit einem Widerstandsband. Die Position über Kopf betont den langen Kopf des Trizeps. Meist wird die Übung mit mittleren bis hohen Wiederholungszahlen ausgeführt.",
-      "instructions": "Halte ein Widerstandsband mit beiden Händen und gestreckten Armen über dem Kopf. Beug die Ellenbogen und senk das Band hinter den Kopf, die Oberarme bleiben ruhig. Streck die Ellenbogen, bis die Arme wieder in der Ausgangsposition sind. Kontrollier die Bewegung während der ganzen Übung.",
+      "instructions": "Halte ein Widerstandsband mit beiden Händen und gestreckten Armen über dem Kopf. Beug die Ellbogen und senk das Band hinter den Kopf, die Oberarme bleiben ruhig. Streck die Ellbogen, bis die Arme wieder in der Ausgangsposition sind. Kontrollier die Bewegung während der ganzen Übung.",
       "accessibility_modifications": null,
       "source_hash": "db089df75e103724bd3485a7295d8dae0726fd902b4dd63a2f950af1e2a621a7",
       "second_pass": true
@@ -187,8 +187,8 @@
     {
       "key": "Standing Barbell Overhead Triceps Extension",
       "name": "Trizepsstrecken stehend über Kopf mit Langhantel",
-      "description": "Das Trizepsstrecken stehend über Kopf mit Langhantel ist eine Isolationsübung, die durch die Armposition über Kopf den langen Kopf des Trizeps trainiert. Du stehst und hältst eine Langhantel hinter dem Kopf, streckst die Ellenbogen, bis die Arme gerade sind, und senkst die Stange dann kontrolliert. Meist wird die Übung mit mittleren bis hohen Wiederholungszahlen im Armtraining ausgeführt.",
-      "instructions": "Stell dich schulterbreit hin und halte eine Langhantel hinter dem Kopf, die Arme sind über den Kopf gestreckt. Fass die Langhantel im Obergriff und spann den Rumpf an, um stabil zu bleiben. Beug die Ellenbogen und senk die Langhantel hinter den Kopf. Streck dann die Ellenbogen, bis die Arme ganz gerade sind und du wieder in der Ausgangsposition bist. Kontrollier die Bewegung während der ganzen Übung, um Verletzungen zu vermeiden.",
+      "description": "Das Trizepsstrecken stehend über Kopf mit Langhantel ist eine Isolationsübung, die durch die Armposition über Kopf den langen Kopf des Trizeps trainiert. Du stehst und hältst eine Langhantel hinter dem Kopf, streckst die Ellbogen, bis die Arme gerade sind, und senkst die Stange dann kontrolliert. Meist wird die Übung mit mittleren bis hohen Wiederholungszahlen im Armtraining ausgeführt.",
+      "instructions": "Stell dich schulterbreit hin und halte eine Langhantel hinter dem Kopf, die Arme sind über den Kopf gestreckt. Fass die Langhantel im Obergriff und spann den Rumpf an, um stabil zu bleiben. Beug die Ellbogen und senk die Langhantel hinter den Kopf. Streck dann die Ellbogen, bis die Arme ganz gerade sind und du wieder in der Ausgangsposition bist. Kontrollier die Bewegung während der ganzen Übung, um Verletzungen zu vermeiden.",
       "accessibility_modifications": null,
       "source_hash": "ecf4f95badabede9d51142938caf8c56f062d6faa3395e14f2a42ddf00ecacf3",
       "second_pass": true
@@ -197,7 +197,7 @@
       "key": "Cable Overhead Triceps Extension",
       "name": "Trizepsstrecken über Kopf am Kabelzug",
       "description": "Eine Übung im Sitzen am Kabelzug, bei der du die Arme gegen das Gewicht über Kopf streckst, um den Trizeps zu isolieren. Durch die Armposition über Kopf wird der lange Kopf betont. Meist wird die Übung mit mittleren bis hohen Wiederholungszahlen ausgeführt, um Masse und Ausdauer im Trizeps aufzubauen und dabei möglichst wenig Schwung zu nutzen.",
-      "instructions": "Setz dich an den Kabelzug, die Füße stehen auf dem Boden. Fass das Seil mit gestreckten Armen über dem Kopf, die Handflächen zeigen nach vorn. Beug die Ellenbogen und senk das Seil hinter den Kopf, die Oberarme bleiben ruhig. Streck die Arme und führ das Seil wieder über den Kopf in die Ausgangsposition.",
+      "instructions": "Setz dich an den Kabelzug, die Füße stehen auf dem Boden. Fass das Seil mit gestreckten Armen über dem Kopf, die Handflächen zeigen nach vorn. Beug die Ellbogen und senk das Seil hinter den Kopf, die Oberarme bleiben ruhig. Streck die Arme und führ das Seil wieder über den Kopf in die Ausgangsposition.",
       "accessibility_modifications": null,
       "source_hash": "8e1d34a28a05ac5d42244e7a5f8f059ba0b731029ef28e35a4b1c13de606135d",
       "second_pass": true
@@ -205,8 +205,8 @@
     {
       "key": "Low Cable Overhead Triceps Extension",
       "name": "Trizepsstrecken über Kopf am unteren Kabelzug",
-      "description": "Das Trizepsstrecken über Kopf am unteren Kabelzug ist eine eingelenkige Isolationsübung für den Trizeps. Du liegst auf einer Bank am unteren Kabelzug mit Seil und streckst die Arme über den Kopf, bis die Ellenbogen ganz gerade sind. Das betont den langen Kopf des Trizeps. Meist wird die Übung mit mittleren bis hohen Wiederholungszahlen im Oberkörper- oder Armtraining ausgeführt.",
-      "instructions": "Leg dich auf eine Bank, der untere Kabelzug mit dem Seil ist bei deinen Füßen. Fass das Seil mit beiden Händen und streck die Arme über den Kopf, bis die Ellenbogen gerade sind. Beug die Ellenbogen und senk das Seil hinter den Kopf. Streck die Arme dann wieder in die Ausgangsposition. Kontrollier die Bewegung während der ganzen Übung.",
+      "description": "Das Trizepsstrecken über Kopf am unteren Kabelzug ist eine eingelenkige Isolationsübung für den Trizeps. Du liegst auf einer Bank am unteren Kabelzug mit Seil und streckst die Arme über den Kopf, bis die Ellbogen ganz gerade sind. Das betont den langen Kopf des Trizeps. Meist wird die Übung mit mittleren bis hohen Wiederholungszahlen im Oberkörper- oder Armtraining ausgeführt.",
+      "instructions": "Leg dich auf eine Bank, der untere Kabelzug mit dem Seil ist bei deinen Füßen. Fass das Seil mit beiden Händen und streck die Arme über den Kopf, bis die Ellbogen gerade sind. Beug die Ellbogen und senk das Seil hinter den Kopf. Streck die Arme dann wieder in die Ausgangsposition. Kontrollier die Bewegung während der ganzen Übung.",
       "accessibility_modifications": null,
       "source_hash": "bce5333fac494acebc03a82684dc23ac0d9053ba932c5cb604038845235693bc",
       "second_pass": true
@@ -215,7 +215,7 @@
       "key": "Incline Dumbbell Overhead Triceps Extension",
       "name": "Trizepsstrecken über Kopf auf der Schrägbank mit Kurzhanteln",
       "description": "Das Trizepsstrecken über Kopf auf der Schrägbank mit Kurzhanteln ist eine Kraftübung für den Oberkörper. Du liegst auf einer Schrägbank und streckst die Arme über Kopf. Das trainiert den Trizeps, besonders den langen Kopf. Meist wird die Übung mit mittleren bis hohen Wiederholungszahlen im Arm- oder Oberkörpertraining ausgeführt.",
-      "instructions": "Leg dich auf eine Schrägbank, der Rücken liegt am Polster an. Halte in jeder Hand eine Kurzhantel mit gestreckten Armen über dem Kopf, die Handflächen zeigen nach vorn. Beug die Ellenbogen und senk die Kurzhanteln hinter den Kopf. Streck dann die Arme und heb die Kurzhanteln zurück in die Ausgangsposition. Kontrollier die Bewegung während der ganzen Übung, um den Trizeps gezielt zu trainieren.",
+      "instructions": "Leg dich auf eine Schrägbank, der Rücken liegt am Polster an. Halte in jeder Hand eine Kurzhantel mit gestreckten Armen über dem Kopf, die Handflächen zeigen nach vorn. Beug die Ellbogen und senk die Kurzhanteln hinter den Kopf. Streck dann die Arme und heb die Kurzhanteln zurück in die Ausgangsposition. Kontrollier die Bewegung während der ganzen Übung, um den Trizeps gezielt zu trainieren.",
       "accessibility_modifications": null,
       "source_hash": "323c49b72164b134dcf298ded62c39a9f7c22d63f5e0ed9ef7ac2f0a7fcaf579",
       "second_pass": true
@@ -224,7 +224,7 @@
       "key": "Rope Overhead Triceps Extension",
       "name": "Trizepsstrecken über Kopf mit Seil",
       "description": "Das Trizepsstrecken über Kopf mit Seil ist eine eingelenkige Übung am Kabelzug für den Trizeps. Durch die Armposition über Kopf wird der lange Kopf betont. Du stehst dabei, das Seil ist am Kabelzug befestigt. Häufig kommt die Übung gegen Ende eines Trizepstrainings und wird mit mittleren bis hohen Wiederholungszahlen ausgeführt.",
-      "instructions": "Stell dich mit dem Gesicht zum Kabelzug, das Seil ist hoch eingestellt. Halte das Seil mit beiden Händen und streck die Arme über den Kopf, die Ellenbogen bleiben nah beieinander. Beug die Ellenbogen und senk das Seil hinter den Kopf. Streck dann die Arme und heb das Seil zurück in die Ausgangsposition. Bleib während der ganzen Bewegung kontrolliert, um den Trizeps gezielt zu trainieren.",
+      "instructions": "Stell dich mit dem Gesicht zum Kabelzug, das Seil ist hoch eingestellt. Halte das Seil mit beiden Händen und streck die Arme über den Kopf, die Ellbogen bleiben nah beieinander. Beug die Ellbogen und senk das Seil hinter den Kopf. Streck dann die Arme und heb das Seil zurück in die Ausgangsposition. Bleib während der ganzen Bewegung kontrolliert, um den Trizeps gezielt zu trainieren.",
       "accessibility_modifications": null,
       "source_hash": "ca39a410b7b51167c8d10390366df993415459f2f49b10f2aee91dd07dfedc58",
       "second_pass": true
@@ -232,7 +232,7 @@
     {
       "key": "Cable Rope Overhead Triceps Extension",
       "name": "Trizepsstrecken über Kopf am Kabelzug mit Seil",
-      "description": "Stell dich mit dem Rücken zu einem Kabelzug, das Seil ist an der unteren Rolle befestigt. Fass das Seil mit beiden Händen und führ es über den Kopf, sodass die Ellenbogen gebeugt sind und nach vorn zeigen. Streck dann die Arme ganz aus und spann oben den Trizeps an. Führ das Gewicht kontrolliert zurück in die Ausgangsposition, ohne dass die Ellenbogen zu weit nach außen wandern.",
+      "description": "Stell dich mit dem Rücken zu einem Kabelzug, das Seil ist an der unteren Rolle befestigt. Fass das Seil mit beiden Händen und führ es über den Kopf, sodass die Ellbogen gebeugt sind und nach vorn zeigen. Streck dann die Arme ganz aus und spann oben den Trizeps an. Führ das Gewicht kontrolliert zurück in die Ausgangsposition, ohne dass die Ellbogen zu weit nach außen wandern.",
       "instructions": null,
       "accessibility_modifications": null,
       "source_hash": "7860f9e4a870fa4f4636cfdb8f3a8a85964a13d1b8cbc650827961df62376ae5",
@@ -241,8 +241,8 @@
     {
       "key": "Sled Overhead Triceps Extension",
       "name": "Trizepsstrecken über Kopf mit Schlitten",
-      "description": "Stell dich mit dem Rücken zu einem Schlitten, der an einem Kabel oder Gurt befestigt ist. Halte die Griffe mit gebeugten Ellenbogen über dem Kopf. Halte die Oberarme ruhig neben dem Kopf, streck die Ellenbogen und drück die Hände nach vorn und oben, bis die Arme gerade sind. Spann dabei den Trizeps an. Geh kontrolliert zurück in die Ausgangsposition und mach die gewünschten Wiederholungen.",
-      "instructions": "Stell dich mit dem Rücken zum Schlitten und halte die Griffe mit gebeugten Ellenbogen über dem Kopf. Halte die Oberarme ruhig neben dem Kopf. Streck die Ellenbogen, bis die Arme gerade sind, drück dabei die Hände nach vorn und oben und spann den Trizeps an. Geh kontrolliert zurück in die Ausgangsposition und mach die gewünschten Wiederholungen.",
+      "description": "Stell dich mit dem Rücken zu einem Schlitten, der an einem Kabel oder Gurt befestigt ist. Halte die Griffe mit gebeugten Ellbogen über dem Kopf. Halte die Oberarme ruhig neben dem Kopf, streck die Ellbogen und drück die Hände nach vorn und oben, bis die Arme gerade sind. Spann dabei den Trizeps an. Geh kontrolliert zurück in die Ausgangsposition und mach die gewünschten Wiederholungen.",
+      "instructions": "Stell dich mit dem Rücken zum Schlitten und halte die Griffe mit gebeugten Ellbogen über dem Kopf. Halte die Oberarme ruhig neben dem Kopf. Streck die Ellbogen, bis die Arme gerade sind, drück dabei die Hände nach vorn und oben und spann den Trizeps an. Geh kontrolliert zurück in die Ausgangsposition und mach die gewünschten Wiederholungen.",
       "accessibility_modifications": null,
       "source_hash": "ecac2cf78cfec59bd5d95854e46ad0965c5e613f47bea5733904f6fa8beec614",
       "second_pass": true
@@ -250,8 +250,8 @@
     {
       "key": "V-sit with Overhead Triceps Extension",
       "name": "V-Sitz mit Trizepsstrecken über Kopf",
-      "description": "Der V-Sitz mit Trizepsstrecken über Kopf ist eine Mischung aus einer Halteübung für den Rumpf und einer Trizepsübung. Du hältst den V-Sitz, um den Bauch anzuspannen, und drückst eine Kurzhantel über den Kopf. Dann beugst und streckst du die Ellenbogen, um das Gewicht zu senken und wieder zu heben. Das trainiert den Trizeps, während der Rumpf unter Spannung bleibt.",
-      "instructions": "Setz dich auf den Boden, die Beine angehoben und der Oberkörper aufrecht, sodass der Körper ein V bildet. Halte eine Kurzhantel mit beiden Händen über dem Kopf und streck die Arme ganz aus. Beug die Ellenbogen und senk die Kurzhantel hinter den Kopf, die Oberarme bleiben ruhig. Streck die Arme und führ die Kurzhantel wieder über den Kopf in die Ausgangsposition.",
+      "description": "Der V-Sitz mit Trizepsstrecken über Kopf ist eine Mischung aus einer Halteübung für den Rumpf und einer Trizepsübung. Du hältst den V-Sitz, um den Bauch anzuspannen, und drückst eine Kurzhantel über den Kopf. Dann beugst und streckst du die Ellbogen, um das Gewicht zu senken und wieder zu heben. Das trainiert den Trizeps, während der Rumpf unter Spannung bleibt.",
+      "instructions": "Setz dich auf den Boden, die Beine angehoben und der Oberkörper aufrecht, sodass der Körper ein V bildet. Halte eine Kurzhantel mit beiden Händen über dem Kopf und streck die Arme ganz aus. Beug die Ellbogen und senk die Kurzhantel hinter den Kopf, die Oberarme bleiben ruhig. Streck die Arme und führ die Kurzhantel wieder über den Kopf in die Ausgangsposition.",
       "accessibility_modifications": null,
       "source_hash": "236c7d492b0f027dde37b091e465c2c2a66837a1e80974e033b82dca8d2c87d6",
       "second_pass": true
@@ -260,7 +260,7 @@
       "key": "Incline Cable Rope Triceps Extension",
       "name": "Kabel-Trizepsstrecken auf der Schrägbank mit Seil",
       "description": "Eine eingelenkige Trizepsübung am Kabelzug mit Seil, die du liegend auf einer Schrägbank ausführst. Die Schräglage vergrößert Dehnung und Bewegungsumfang und betont den langen Kopf des Trizeps. So sind kontrollierte Sätze mit mittleren bis hohen Wiederholungszahlen für den Aufbau der Arme möglich.",
-      "instructions": "Leg dich mit dem Gesicht nach oben auf eine Schrägbank. Halte ein Seil, das am Kabelzug befestigt ist, mit gestreckten Armen über dir. Beug die Ellenbogen und senk das Seil hinter den Kopf. Streck dann die Arme, um in die Ausgangsposition zurückzukehren. Kontrollier die Bewegung während der ganzen Übung, um den Trizeps gezielt zu trainieren.",
+      "instructions": "Leg dich mit dem Gesicht nach oben auf eine Schrägbank. Halte ein Seil, das am Kabelzug befestigt ist, mit gestreckten Armen über dir. Beug die Ellbogen und senk das Seil hinter den Kopf. Streck dann die Arme, um in die Ausgangsposition zurückzukehren. Kontrollier die Bewegung während der ganzen Übung, um den Trizeps gezielt zu trainieren.",
       "accessibility_modifications": null,
       "source_hash": "7b89a0b66f1efad9787657ea1e50d53368d415a92186fcbac11436b7fc03261b",
       "second_pass": true
@@ -268,8 +268,8 @@
     {
       "key": "MetaBurn Squat to Triceps Extension",
       "name": "MetaBurn Kniebeuge zum Trizepsstrecken",
-      "description": "Halte eine Kurzhantel mit beiden Händen senkrecht auf Brusthöhe. Stell dich etwa schulterbreit hin, spann den Rumpf an und senk dich mit aufgerichteter Brust in die Kniebeuge, bis die Oberschenkel mindestens parallel zum Boden sind. Drück dich über die Fersen wieder hoch. Drück oben die Kurzhantel über den Kopf und mach ein Trizepsstrecken: Beug die Ellenbogen, um das Gewicht hinter den Kopf zu senken, und streck die Arme dann ganz aus. Führ die Kurzhantel kontrolliert zurück auf Brusthöhe und mach die gewünschten Wiederholungen.",
-      "instructions": "Stell dich schulterbreit hin und halte eine Kurzhantel mit beiden Händen senkrecht auf Brusthöhe. Senk dich mit aufgerichteter Brust in die Kniebeuge, bis die Oberschenkel parallel zum Boden sind. Drück dich über die Fersen in den Stand, drück dann die Kurzhantel über den Kopf, beug die Ellenbogen und senk die Kurzhantel hinter den Kopf. Führ die Kurzhantel zurück auf Brusthöhe und kontrollier die Bewegung durchgehend.",
+      "description": "Halte eine Kurzhantel mit beiden Händen senkrecht auf Brusthöhe. Stell dich etwa schulterbreit hin, spann den Rumpf an und senk dich mit aufgerichteter Brust in die Kniebeuge, bis die Oberschenkel mindestens parallel zum Boden sind. Drück dich über die Fersen wieder hoch. Drück oben die Kurzhantel über den Kopf und mach ein Trizepsstrecken: Beug die Ellbogen, um das Gewicht hinter den Kopf zu senken, und streck die Arme dann ganz aus. Führ die Kurzhantel kontrolliert zurück auf Brusthöhe und mach die gewünschten Wiederholungen.",
+      "instructions": "Stell dich schulterbreit hin und halte eine Kurzhantel mit beiden Händen senkrecht auf Brusthöhe. Senk dich mit aufgerichteter Brust in die Kniebeuge, bis die Oberschenkel parallel zum Boden sind. Drück dich über die Fersen in den Stand, drück dann die Kurzhantel über den Kopf, beug die Ellbogen und senk die Kurzhantel hinter den Kopf. Führ die Kurzhantel zurück auf Brusthöhe und kontrollier die Bewegung durchgehend.",
       "accessibility_modifications": null,
       "source_hash": "ef5140f07b6122aedfdc51bc8997e4c223e3a0c9f8920760545ecfaad42f7d58",
       "second_pass": true
@@ -340,8 +340,8 @@
     {
       "key": "Chest Shoulder-Height Cable Fly",
       "name": "Fliegende für die Brust auf Schulterhöhe am Kabelzug",
-      "description": "Stell dich zwischen zwei Kabelzüge, die Rollen sind auf Schulterhöhe eingestellt, und halte in jeder Hand einen Griff. Die Ellenbogen sind leicht gebeugt und die Handflächen zeigen nach vorn. Geh einen Schritt nach vorn, bis Spannung auf den Kabeln ist. Halte die Brust aufgerichtet und den Rumpf angespannt. Führ die Hände in einer weiten Umarmungsbewegung vor der Brust zusammen und spann in der Mitte die Brust an. Geh langsam und kontrolliert zurück in die Ausgangsposition, der Winkel im Ellenbogen bleibt während der ganzen Bewegung gleich.",
-      "instructions": "Stell dich zwischen zwei Kabelzüge, die Rollen sind auf Schulterhöhe, und halte in jeder Hand einen Griff. Geh einen Schritt nach vorn, bis Spannung entsteht. Die Ellenbogen sind leicht gebeugt und die Handflächen zeigen nach vorn. Führ die Hände in einer weiten Umarmungsbewegung vor der Brust zusammen und spann in der Mitte die Brust an. Geh langsam zurück in die Ausgangsposition, der Winkel im Ellenbogen bleibt während der ganzen Bewegung gleich.",
+      "description": "Stell dich zwischen zwei Kabelzüge, die Rollen sind auf Schulterhöhe eingestellt, und halte in jeder Hand einen Griff. Die Ellbogen sind leicht gebeugt und die Handflächen zeigen nach vorn. Geh einen Schritt nach vorn, bis Spannung auf den Kabeln ist. Halte die Brust aufgerichtet und den Rumpf angespannt. Führ die Hände in einer weiten Umarmungsbewegung vor der Brust zusammen und spann in der Mitte die Brust an. Geh langsam und kontrolliert zurück in die Ausgangsposition, der Winkel im Ellbogen bleibt während der ganzen Bewegung gleich.",
+      "instructions": "Stell dich zwischen zwei Kabelzüge, die Rollen sind auf Schulterhöhe, und halte in jeder Hand einen Griff. Geh einen Schritt nach vorn, bis Spannung entsteht. Die Ellbogen sind leicht gebeugt und die Handflächen zeigen nach vorn. Führ die Hände in einer weiten Umarmungsbewegung vor der Brust zusammen und spann in der Mitte die Brust an. Geh langsam zurück in die Ausgangsposition, der Winkel im Ellbogen bleibt während der ganzen Bewegung gleich.",
       "accessibility_modifications": null,
       "source_hash": "405749b5d5d029facacd8148337e2c98de98cc6f37e3bc8ed2cfd8d798af57e7",
       "second_pass": true
@@ -349,8 +349,8 @@
     {
       "key": "30° Chest Low-To-High Cable Fly",
       "name": "30° Chest Fliegende von unten nach oben am Kabelzug",
-      "description": "Stell an einem verstellbaren Kabelzug die Rollen auf beiden Seiten tief ein. Stell dich mit den Griffen in den Händen in die Mitte und lehn dich leicht nach vorn. Führ die Arme mit leicht gebeugten Ellenbogen in einem 30°-Bogen nach oben und innen, bis sich die Hände etwa auf Höhe der oberen Brust treffen, und spann oben die Brust an. Führ die Kabel auf demselben Weg kontrolliert zurück nach unten, ohne dass die Gewichte aufschlagen. Halte die Brust während der ganzen Bewegung unter Spannung.",
-      "instructions": "Stell dich leicht nach vorn gelehnt in die Mitte des Kabelzugs und halte die Griffe in tiefer Position. Führ die Arme mit leicht gebeugten Ellenbogen in einem 30°-Bogen nach oben und innen, bis sich die Hände auf Höhe der oberen Brust treffen. Spann am höchsten Punkt der Bewegung die Brust an. Führ die Kabel auf demselben Weg kontrolliert zurück nach unten und halte die Brust dabei unter Spannung.",
+      "description": "Stell an einem verstellbaren Kabelzug die Rollen auf beiden Seiten tief ein. Stell dich mit den Griffen in den Händen in die Mitte und lehn dich leicht nach vorn. Führ die Arme mit leicht gebeugten Ellbogen in einem 30°-Bogen nach oben und innen, bis sich die Hände etwa auf Höhe der oberen Brust treffen, und spann oben die Brust an. Führ die Kabel auf demselben Weg kontrolliert zurück nach unten, ohne dass die Gewichte aufschlagen. Halte die Brust während der ganzen Bewegung unter Spannung.",
+      "instructions": "Stell dich leicht nach vorn gelehnt in die Mitte des Kabelzugs und halte die Griffe in tiefer Position. Führ die Arme mit leicht gebeugten Ellbogen in einem 30°-Bogen nach oben und innen, bis sich die Hände auf Höhe der oberen Brust treffen. Spann am höchsten Punkt der Bewegung die Brust an. Führ die Kabel auf demselben Weg kontrolliert zurück nach unten und halte die Brust dabei unter Spannung.",
       "accessibility_modifications": null,
       "source_hash": "94da889f457217db429857b9496fc85225856d19df48526b47f5dddb8634cab6",
       "second_pass": true
@@ -358,8 +358,8 @@
     {
       "key": "30° Chest High-to-Low Cable Fly",
       "name": "30° Chest Fliegende von oben nach unten am Kabelzug",
-      "description": "Stell dich zwischen zwei hohe Kabelzüge, die Rollen sind etwas über Schulterhöhe eingestellt. Halte die Griffe, lehn dich leicht nach vorn und steh in Schrittstellung. Führ die Arme mit leicht gebeugten Ellenbogen in einem Bogen nach unten und innen zur unteren Brust und spann unten die Brust an. Geh dann langsam und kontrolliert zurück in die Ausgangsposition. Halte den Oberkörper stabil und beweg das Gewicht ohne Schwung.",
-      "instructions": "Stell dich in Schrittstellung und leicht nach vorn gelehnt zwischen zwei hohe Kabelzüge. Halte die Griffe mit leicht gebeugten Ellenbogen. Führ die Arme in einem Bogen nach unten und innen zur unteren Brust und spann unten die Brust an. Geh langsam und kontrolliert zurück in die Ausgangsposition.",
+      "description": "Stell dich zwischen zwei hohe Kabelzüge, die Rollen sind etwas über Schulterhöhe eingestellt. Halte die Griffe, lehn dich leicht nach vorn und steh in Schrittstellung. Führ die Arme mit leicht gebeugten Ellbogen in einem Bogen nach unten und innen zur unteren Brust und spann unten die Brust an. Geh dann langsam und kontrolliert zurück in die Ausgangsposition. Halte den Oberkörper stabil und beweg das Gewicht ohne Schwung.",
+      "instructions": "Stell dich in Schrittstellung und leicht nach vorn gelehnt zwischen zwei hohe Kabelzüge. Halte die Griffe mit leicht gebeugten Ellbogen. Führ die Arme in einem Bogen nach unten und innen zur unteren Brust und spann unten die Brust an. Geh langsam und kontrolliert zurück in die Ausgangsposition.",
       "accessibility_modifications": null,
       "source_hash": "2b6ae301a85e2d3bee35df133f37871c6820a64b57e11a396e84f99f26b4a4a5",
       "second_pass": true
@@ -376,8 +376,8 @@
     {
       "key": "Band Chest Fly",
       "name": "Fliegende mit Band",
-      "description": "Eine eingelenkige Isolationsübung für die Brust mit Widerstandsbändern. Du stehst normal oder in Schrittstellung, das Band ist hinter dir auf Brusthöhe befestigt. Halte die Griffe mit leicht gebeugten Ellenbogen und führ die Arme in einer Umarmungsbewegung vor der Brust zusammen. Spann die Brustmuskeln dabei kräftig an und geh dann kontrolliert zurück.",
-      "instructions": "Stell dich schulterbreit hin, das Band ist hinter dir auf Brusthöhe befestigt. Halte die Griffe mit leicht gebeugten Ellenbogen, die Arme sind auf Schulterhöhe. Führ die Arme in einer Umarmungsbewegung vor der Brust zusammen und spann die Brustmuskeln an. Geh kontrolliert zurück in die Ausgangsposition und vermeide ruckartige Bewegungen.",
+      "description": "Eine eingelenkige Isolationsübung für die Brust mit Widerstandsbändern. Du stehst normal oder in Schrittstellung, das Band ist hinter dir auf Brusthöhe befestigt. Halte die Griffe mit leicht gebeugten Ellbogen und führ die Arme in einer Umarmungsbewegung vor der Brust zusammen. Spann die Brustmuskeln dabei kräftig an und geh dann kontrolliert zurück.",
+      "instructions": "Stell dich schulterbreit hin, das Band ist hinter dir auf Brusthöhe befestigt. Halte die Griffe mit leicht gebeugten Ellbogen, die Arme sind auf Schulterhöhe. Führ die Arme in einer Umarmungsbewegung vor der Brust zusammen und spann die Brustmuskeln an. Geh kontrolliert zurück in die Ausgangsposition und vermeide ruckartige Bewegungen.",
       "accessibility_modifications": null,
       "source_hash": "d484e76aa033975f878646c19c51d80c802400e75079f4ce8c4a0c7805afa16e",
       "second_pass": true
@@ -421,8 +421,8 @@
     {
       "key": "Dumbbell Chest Fly",
       "name": "Fliegende mit Kurzhanteln",
-      "description": "Die Fliegenden mit Kurzhanteln sind eine Isolationsübung für die Brust, die du auf einer Bank liegend ausführst. Die Ellenbogen bleiben durchgehend leicht gebeugt. Die Arme öffnen sich weit, um die Brust zu dehnen, und schließen sich dann in einer Umarmungsbewegung, um die Brustmuskeln anzuspannen. Schultern und Trizeps arbeiten dabei möglichst wenig mit. Meist wird die Übung mit mittleren bis hohen Wiederholungszahlen im Oberkörper- oder Brusttraining ausgeführt.",
-      "instructions": "Leg dich auf eine Flachbank und halte in jeder Hand eine Kurzhantel. Halte die Kurzhanteln mit leicht gebeugten Ellenbogen, die Arme sind auf Schulterhöhe zur Seite gestreckt. Senk die Kurzhanteln zu den Seiten, bis du eine Dehnung in der Brust spürst. Heb sie dann in einer Umarmungsbewegung wieder zur Körpermitte. Spann die Brustmuskeln an, während die Arme zusammenkommen.",
+      "description": "Die Fliegenden mit Kurzhanteln sind eine Isolationsübung für die Brust, die du auf einer Bank liegend ausführst. Die Ellbogen bleiben durchgehend leicht gebeugt. Die Arme öffnen sich weit, um die Brust zu dehnen, und schließen sich dann in einer Umarmungsbewegung, um die Brustmuskeln anzuspannen. Schultern und Trizeps arbeiten dabei möglichst wenig mit. Meist wird die Übung mit mittleren bis hohen Wiederholungszahlen im Oberkörper- oder Brusttraining ausgeführt.",
+      "instructions": "Leg dich auf eine Flachbank und halte in jeder Hand eine Kurzhantel. Halte die Kurzhanteln mit leicht gebeugten Ellbogen, die Arme sind auf Schulterhöhe zur Seite gestreckt. Senk die Kurzhanteln zu den Seiten, bis du eine Dehnung in der Brust spürst. Heb sie dann in einer Umarmungsbewegung wieder zur Körpermitte. Spann die Brustmuskeln an, während die Arme zusammenkommen.",
       "accessibility_modifications": null,
       "source_hash": "1fbd944aa713619c39d86a1484be3f946cf0c1d09fca204a4479d4c323cfff17",
       "second_pass": true

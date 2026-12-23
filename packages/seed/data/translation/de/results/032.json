@@ -190,7 +190,7 @@
       "key": "Biceps Curl to Shoulder Press",
       "name": "Bizepscurl zum Schulterdrücken",
       "description": "Eine Mehrgelenksübung mit Kurzhanteln, die einen Bizepscurl mit Schulterdrücken über Kopf verbindet. So trainierst du Arme und Schultern effizient in einem Ablauf.",
-      "instructions": "Stell dich schulterbreit hin und halte die Kurzhanteln so, dass die Handflächen nach vorn zeigen. Führ die Kurzhanteln mit einem Curl auf Schulterhöhe, die Oberarme bleiben ruhig und nur die Ellenbogen beugen sich. Drück die Kurzhanteln aus dieser Position gerade nach oben über den Kopf. Senk die Kurzhanteln zurück in die Ausgangsposition und behalte dabei durchgehend die Kontrolle.",
+      "instructions": "Stell dich schulterbreit hin und halte die Kurzhanteln so, dass die Handflächen nach vorn zeigen. Führ die Kurzhanteln mit einem Curl auf Schulterhöhe, die Oberarme bleiben ruhig und nur die Ellbogen beugen sich. Drück die Kurzhanteln aus dieser Position gerade nach oben über den Kopf. Senk die Kurzhanteln zurück in die Ausgangsposition und behalte dabei durchgehend die Kontrolle.",
       "accessibility_modifications": null,
       "source_hash": "531e030d099dcbd18a9625ba247f5e027ea8048f91c069dc4b251a8784b1f548",
       "second_pass": true
@@ -234,8 +234,8 @@
     {
       "key": "Tate Press",
       "name": "Tate Press",
-      "description": "Leg dich auf eine Bank und halte die Kurzhanteln mit gestreckten Armen über der Brust, die Handflächen zeigen zu den Füßen. Beug die Ellenbogen nach außen und senk die Kurzhanteln zur Brust, die Oberarme bleiben dabei weitgehend ruhig. Streck die Ellenbogen, um die Kurzhanteln wieder nach oben zu drücken und den Trizeps voll anzuspannen.",
-      "instructions": "Leg dich auf eine Bank und halte die Kurzhanteln mit gestreckten Armen über der Brust, die Handflächen zeigen zu den Füßen. Beug die Ellenbogen nach außen und senk die Kurzhanteln zur Brust. Streck die Ellenbogen, um die Kurzhanteln wieder nach oben zu drücken und den Trizeps voll anzuspannen. Halte die Oberarme während der ganzen Bewegung ruhig.",
+      "description": "Leg dich auf eine Bank und halte die Kurzhanteln mit gestreckten Armen über der Brust, die Handflächen zeigen zu den Füßen. Beug die Ellbogen nach außen und senk die Kurzhanteln zur Brust, die Oberarme bleiben dabei weitgehend ruhig. Streck die Ellbogen, um die Kurzhanteln wieder nach oben zu drücken und den Trizeps voll anzuspannen.",
+      "instructions": "Leg dich auf eine Bank und halte die Kurzhanteln mit gestreckten Armen über der Brust, die Handflächen zeigen zu den Füßen. Beug die Ellbogen nach außen und senk die Kurzhanteln zur Brust. Streck die Ellbogen, um die Kurzhanteln wieder nach oben zu drücken und den Trizeps voll anzuspannen. Halte die Oberarme während der ganzen Bewegung ruhig.",
       "accessibility_modifications": null,
       "source_hash": "7f9c66b10a0439ade9398d1eda8796b86783de05742251107e767ec47d109db8",
       "second_pass": true
@@ -261,8 +261,8 @@
     {
       "key": "Bodyweight Triceps Press",
       "name": "Körpergewicht-Trizepsdrücken an der Stange",
-      "description": "Trizepsdrücken mit dem eigenen Körpergewicht machst du mit dem Gesicht zum Boden, die Hände auf einer festen Stange etwa auf Taillen- bis Brusthöhe. Aus dem hohen Plank beugst du die Ellenbogen und senkst die Stirn oder den Scheitel zur Stange, dann drückst du dich zurück, bis die Arme ganz gestreckt sind. Das betont alle drei Köpfe des Trizeps. Schwerer wird die Übung, wenn du die Füße weiter nach hinten stellst oder die Stange tiefer einstellst. Leichter wird sie, wenn du näher herangehst oder die Stange höher einstellst.",
-      "instructions": "Beginn im hohen Plank, die Hände auf einer festen Stange auf Taillen- bis Brusthöhe. Beug die Ellenbogen und senk die Stirn oder den Scheitel zur Stange. Drück dich zurück, bis die Arme ganz gestreckt sind, und arbeite dabei vor allem aus dem Trizeps. Halte den Körper während der ganzen Bewegung vom Kopf bis zu den Fersen in einer geraden Linie.",
+      "description": "Trizepsdrücken mit dem eigenen Körpergewicht machst du mit dem Gesicht zum Boden, die Hände auf einer festen Stange etwa auf Taillen- bis Brusthöhe. Aus dem hohen Plank beugst du die Ellbogen und senkst die Stirn oder den Scheitel zur Stange, dann drückst du dich zurück, bis die Arme ganz gestreckt sind. Das betont alle drei Köpfe des Trizeps. Schwerer wird die Übung, wenn du die Füße weiter nach hinten stellst oder die Stange tiefer einstellst. Leichter wird sie, wenn du näher herangehst oder die Stange höher einstellst.",
+      "instructions": "Beginn im hohen Plank, die Hände auf einer festen Stange auf Taillen- bis Brusthöhe. Beug die Ellbogen und senk die Stirn oder den Scheitel zur Stange. Drück dich zurück, bis die Arme ganz gestreckt sind, und arbeite dabei vor allem aus dem Trizeps. Halte den Körper während der ganzen Bewegung vom Kopf bis zu den Fersen in einer geraden Linie.",
       "accessibility_modifications": null,
       "source_hash": "37eab28a09a203b0806d05998ea5edfa7d45e8465e94a16d38f7a20c6e721a84",
       "second_pass": true
@@ -270,8 +270,8 @@
     {
       "key": "Holman Right Side Plank with Left Triceps Press",
       "name": "Holman Seitstütz rechts mit Trizepsdrücken links",
-      "description": "Geh in den Seitstütz rechts und stütz dich auf den rechten Unterarm und die Außenseite des rechten Fußes, der Körper bildet eine gerade Linie. Halte eine Kurzhantel in der linken Hand, der Arm ist zur Decke gestreckt. Beug den linken Ellenbogen und senk die Kurzhantel zur Schulter. Drück sie dann wieder nach oben, bis der Arm ganz gestreckt ist, und halte dabei den Seitstütz. Der Rumpf bleibt angespannt, die Hüfte oben und der Oberkörper dreht sich während der ganzen Bewegung nicht mit.",
-      "instructions": "Geh in den Seitstütz rechts, auf den rechten Unterarm und die Außenseite des rechten Fußes. Halte eine Kurzhantel in der linken Hand, der Arm ist zur Decke gestreckt. Beug den linken Ellenbogen, um die Kurzhantel zu senken, und drück sie dann wieder nach oben, bis der Arm ganz gestreckt ist. Halte während der ganzen Bewegung den Rumpf angespannt und die Hüfte oben.",
+      "description": "Geh in den Seitstütz rechts und stütz dich auf den rechten Unterarm und die Außenseite des rechten Fußes, der Körper bildet eine gerade Linie. Halte eine Kurzhantel in der linken Hand, der Arm ist zur Decke gestreckt. Beug den linken Ellbogen und senk die Kurzhantel zur Schulter. Drück sie dann wieder nach oben, bis der Arm ganz gestreckt ist, und halte dabei den Seitstütz. Der Rumpf bleibt angespannt, die Hüfte oben und der Oberkörper dreht sich während der ganzen Bewegung nicht mit.",
+      "instructions": "Geh in den Seitstütz rechts, auf den rechten Unterarm und die Außenseite des rechten Fußes. Halte eine Kurzhantel in der linken Hand, der Arm ist zur Decke gestreckt. Beug den linken Ellbogen, um die Kurzhantel zu senken, und drück sie dann wieder nach oben, bis der Arm ganz gestreckt ist. Halte während der ganzen Bewegung den Rumpf angespannt und die Hüfte oben.",
       "accessibility_modifications": null,
       "source_hash": "68be8a52484f751e7448fd5d2beeb4ef642e6b6b067dd8385771bbdf19c4bb77",
       "second_pass": true
@@ -280,7 +280,7 @@
       "key": "Band Overhead Triceps Press",
       "name": "Trizepsdrücken über Kopf mit Band",
       "description": "Trizepsdrücken über Kopf mit Band ist eine Armübung, bei der du ein Widerstandsband über den Kopf drückst, um den Trizeps isoliert zu kräftigen. Du kannst ein geschlossenes Band oder ein Band mit Griffen nehmen. Üblich sind mittlere bis hohe Wiederholungszahlen, um Kraftausdauer und Definition im Trizeps aufzubauen.",
-      "instructions": "Halte ein Widerstandsband mit beiden Händen über dem Kopf, die Arme sind gestreckt. Halte die Oberarme ruhig und nah am Kopf. Beug die Ellenbogen und senk das Band hinter den Kopf, dann drück es zurück in die Ausgangsposition. Mach die gewünschte Anzahl an Wiederholungen.",
+      "instructions": "Halte ein Widerstandsband mit beiden Händen über dem Kopf, die Arme sind gestreckt. Halte die Oberarme ruhig und nah am Kopf. Beug die Ellbogen und senk das Band hinter den Kopf, dann drück es zurück in die Ausgangsposition. Mach die gewünschte Anzahl an Wiederholungen.",
       "accessibility_modifications": null,
       "source_hash": "8940cf238ccbff2c75feb128de87cf3212430ddabc21908e6b1ca2ee39635804",
       "second_pass": true
@@ -288,8 +288,8 @@
     {
       "key": "Holman Squat Thrust to Alternating Renegade Triceps Press",
       "name": "Holman Squat Thrust zum Renegade-Trizepsdrücken im Wechsel",
-      "description": "Geh aus dem Stand in die Hocke und stell die Kurzhanteln auf den Boden. Spring oder steig dann mit den Füßen nach hinten in den hohen Plank, die Hände bleiben auf den Kurzhanteln. Mach im Plank Trizepsdrücken im Wechsel: Beug einen Ellenbogen und senk diese Seite zum Boden, während der andere Arm gestreckt bleibt. Drück dich dann wieder hoch und wiederhole die Bewegung auf der anderen Seite. Spring oder steig nach dem Drücken mit den Füßen zurück zu den Händen und steh auf, um den Squat Thrust zu beenden. Mach so die weiteren Wiederholungen.",
-      "instructions": "Stell dich schulterbreit hin und halte die Kurzhanteln. Geh in die Hocke und stell die Kurzhanteln auf den Boden, dann spring oder steig nach hinten in den hohen Plank, die Hände auf den Kurzhanteln. Mach Trizepsdrücken im Wechsel: Beug einen Ellenbogen, senk dich ab, drück dich wieder hoch und wiederhole die Bewegung auf der anderen Seite. Spring oder steig mit den Füßen zurück zu den Händen und steh auf, um die Übung zu beenden. Mach so die weiteren Wiederholungen.",
+      "description": "Geh aus dem Stand in die Hocke und stell die Kurzhanteln auf den Boden. Spring oder steig dann mit den Füßen nach hinten in den hohen Plank, die Hände bleiben auf den Kurzhanteln. Mach im Plank Trizepsdrücken im Wechsel: Beug einen Ellbogen und senk diese Seite zum Boden, während der andere Arm gestreckt bleibt. Drück dich dann wieder hoch und wiederhole die Bewegung auf der anderen Seite. Spring oder steig nach dem Drücken mit den Füßen zurück zu den Händen und steh auf, um den Squat Thrust zu beenden. Mach so die weiteren Wiederholungen.",
+      "instructions": "Stell dich schulterbreit hin und halte die Kurzhanteln. Geh in die Hocke und stell die Kurzhanteln auf den Boden, dann spring oder steig nach hinten in den hohen Plank, die Hände auf den Kurzhanteln. Mach Trizepsdrücken im Wechsel: Beug einen Ellbogen, senk dich ab, drück dich wieder hoch und wiederhole die Bewegung auf der anderen Seite. Spring oder steig mit den Füßen zurück zu den Händen und steh auf, um die Übung zu beenden. Mach so die weiteren Wiederholungen.",
       "accessibility_modifications": null,
       "source_hash": "41cd776341bccc47e0d367d677d126a2be11ddcfee5f97a10a443f129a12d823",
       "second_pass": true
@@ -297,8 +297,8 @@
     {
       "key": "Holman Hovering Renegade Triceps Press",
       "name": "Holman Schwebendes Renegade-Trizepsdrücken",
-      "description": "Mach im hohen Plank mit den Händen auf den Kurzhanteln kontrolliertes Trizepsdrücken. Beug die Ellenbogen und senk die Brust zu den Kurzhanteln, die Ellenbogen bleiben dabei nah am Körper. Drück dich dann wieder hoch und halte dabei durchgehend den Rumpf angespannt und die Hüfte stabil.",
-      "instructions": "Beginn im hohen Plank, die Hände auf den Kurzhanteln. Beug die Ellenbogen und senk die Brust zu den Kurzhanteln, die Ellenbogen bleiben dabei nah am Körper. Drück dich zurück in die Ausgangsposition, der Rumpf bleibt angespannt und die Hüfte stabil. Halte den Körper während der ganzen Bewegung vom Kopf bis zu den Fersen in einer geraden Linie.",
+      "description": "Mach im hohen Plank mit den Händen auf den Kurzhanteln kontrolliertes Trizepsdrücken. Beug die Ellbogen und senk die Brust zu den Kurzhanteln, die Ellbogen bleiben dabei nah am Körper. Drück dich dann wieder hoch und halte dabei durchgehend den Rumpf angespannt und die Hüfte stabil.",
+      "instructions": "Beginn im hohen Plank, die Hände auf den Kurzhanteln. Beug die Ellbogen und senk die Brust zu den Kurzhanteln, die Ellbogen bleiben dabei nah am Körper. Drück dich zurück in die Ausgangsposition, der Rumpf bleibt angespannt und die Hüfte stabil. Halte den Körper während der ganzen Bewegung vom Kopf bis zu den Fersen in einer geraden Linie.",
       "accessibility_modifications": null,
       "source_hash": "2427f098f5fdc4507eba79b4ca197372fafd0371f54cea1605a30d5cfa9f7237",
       "second_pass": true
@@ -315,8 +315,8 @@
     {
       "key": "Holman Left Side Plank with Right Triceps Press",
       "name": "Holman Seitstütz links mit Trizepsdrücken rechts",
-      "description": "Geh in den Seitstütz links und stütz dich auf den linken Unterarm und die Außenseite des linken Fußes, der Körper bildet eine gerade Linie. Halte eine Kurzhantel in der rechten Hand, der Arm ist zur Decke gestreckt. Beug den rechten Ellenbogen und senk die Kurzhantel zum Kopf. Drück sie dann wieder nach oben, bis der Arm ganz gestreckt ist, und halte dabei den Seitstütz. Der Rumpf bleibt angespannt, die Hüfte oben und der Oberkörper dreht sich während der ganzen Bewegung nicht mit.",
-      "instructions": "Geh in den Seitstütz links, auf den linken Unterarm und die Außenseite des linken Fußes. Halte eine Kurzhantel in der rechten Hand, der Arm ist zur Decke gestreckt. Beug den rechten Ellenbogen, um die Kurzhantel zu senken, und drück sie dann wieder nach oben, bis der Arm ganz gestreckt ist. Halte während der ganzen Bewegung den Rumpf angespannt und die Hüfte oben.",
+      "description": "Geh in den Seitstütz links und stütz dich auf den linken Unterarm und die Außenseite des linken Fußes, der Körper bildet eine gerade Linie. Halte eine Kurzhantel in der rechten Hand, der Arm ist zur Decke gestreckt. Beug den rechten Ellbogen und senk die Kurzhantel zum Kopf. Drück sie dann wieder nach oben, bis der Arm ganz gestreckt ist, und halte dabei den Seitstütz. Der Rumpf bleibt angespannt, die Hüfte oben und der Oberkörper dreht sich während der ganzen Bewegung nicht mit.",
+      "instructions": "Geh in den Seitstütz links, auf den linken Unterarm und die Außenseite des linken Fußes. Halte eine Kurzhantel in der rechten Hand, der Arm ist zur Decke gestreckt. Beug den rechten Ellbogen, um die Kurzhantel zu senken, und drück sie dann wieder nach oben, bis der Arm ganz gestreckt ist. Halte während der ganzen Bewegung den Rumpf angespannt und die Hüfte oben.",
       "accessibility_modifications": null,
       "source_hash": "c58535a109e03f20c5537fdc6ec9060a0d0c4edc76e9ce0840a5c7a7a81e844c",
       "second_pass": true
@@ -324,8 +324,8 @@
     {
       "key": "Rolling Triceps Press",
       "name": "Rollendes Trizepsdrücken",
-      "description": "Rollendes Trizepsdrücken ist eine dynamische Trizepsübung mit Kurzhanteln, die Powerlifter häufig als Zusatzübung zum Bankdrücken nutzen. Du liegst auf einer Bank oder auf dem Boden, beugst die Ellenbogen und senkst die Kurzhanteln mit einer leichten Rollbewegung zu den Schultern. Dann streckst du die Arme und drückst die Kurzhanteln wieder nach oben. Das betont Kraft und Muskelaufbau im Trizeps.",
-      "instructions": "Leg dich auf eine Bank oder auf den Boden, die Kurzhanteln über der Brust. Beug die Ellenbogen, roll die Arme leicht mit und senk die Kurzhanteln so zu den Schultern. Streck die Arme, um die Kurzhanteln wieder nach oben zu drücken, und konzentrier dich dabei auf die Anspannung im Trizeps. Kontrollier die Bewegung während der ganzen Übung, um Verletzungen zu vermeiden.",
+      "description": "Rollendes Trizepsdrücken ist eine dynamische Trizepsübung mit Kurzhanteln, die Powerlifter häufig als Zusatzübung zum Bankdrücken nutzen. Du liegst auf einer Bank oder auf dem Boden, beugst die Ellbogen und senkst die Kurzhanteln mit einer leichten Rollbewegung zu den Schultern. Dann streckst du die Arme und drückst die Kurzhanteln wieder nach oben. Das betont Kraft und Muskelaufbau im Trizeps.",
+      "instructions": "Leg dich auf eine Bank oder auf den Boden, die Kurzhanteln über der Brust. Beug die Ellbogen, roll die Arme leicht mit und senk die Kurzhanteln so zu den Schultern. Streck die Arme, um die Kurzhanteln wieder nach oben zu drücken, und konzentrier dich dabei auf die Anspannung im Trizeps. Kontrollier die Bewegung während der ganzen Übung, um Verletzungen zu vermeiden.",
       "accessibility_modifications": null,
       "source_hash": "ea1d2f994fd44019dbc4338a260fa4409eb090a7966716a62efcef8d8825e19c",
       "second_pass": true
@@ -333,8 +333,8 @@
     {
       "key": "Seated Triceps Press",
       "name": "Trizepsdrücken sitzend mit Kurzhantel",
-      "description": "Trizepsdrücken im Sitzen ist eine Kraftübung für die Arme, bei der du eine einzelne Kurzhantel mit beiden Händen hältst. Du senkst das Gewicht hinter den Kopf und streckst dann die Ellenbogen, um es nach oben zu drücken. Das betont den Trizeps. Üblich sind mittlere bis hohe Wiederholungszahlen (8–12+ pro Satz). Du kannst dabei relativ schwer trainieren. Lass dir bei fordernden Gewichten am besten helfen, die Kurzhantel in Position zu bringen.",
-      "instructions": "Setz dich auf eine Bank, die Füße stehen auf dem Boden. Halte eine Kurzhantel mit beiden Händen und senk das Gewicht hinter den Kopf, die Oberarme bleiben ruhig. Streck die Ellenbogen, um die Kurzhantel nach oben zu drücken, und spann dabei den Trizeps an. Senk die Kurzhantel zurück in die Ausgangsposition und behalte dabei durchgehend die Kontrolle.",
+      "description": "Trizepsdrücken im Sitzen ist eine Kraftübung für die Arme, bei der du eine einzelne Kurzhantel mit beiden Händen hältst. Du senkst das Gewicht hinter den Kopf und streckst dann die Ellbogen, um es nach oben zu drücken. Das betont den Trizeps. Üblich sind mittlere bis hohe Wiederholungszahlen (8–12+ pro Satz). Du kannst dabei relativ schwer trainieren. Lass dir bei fordernden Gewichten am besten helfen, die Kurzhantel in Position zu bringen.",
+      "instructions": "Setz dich auf eine Bank, die Füße stehen auf dem Boden. Halte eine Kurzhantel mit beiden Händen und senk das Gewicht hinter den Kopf, die Oberarme bleiben ruhig. Streck die Ellbogen, um die Kurzhantel nach oben zu drücken, und spann dabei den Trizeps an. Senk die Kurzhantel zurück in die Ausgangsposition und behalte dabei durchgehend die Kontrolle.",
       "accessibility_modifications": null,
       "source_hash": "20e27588953cd0af69a12385025651326bd35ed46560b3be3076af9fb254e899",
       "second_pass": true
@@ -342,8 +342,8 @@
     {
       "key": "Suspended Triceps Press",
       "name": "Trizepsdrücken am Schlingentrainer",
-      "description": "Eine Trizepsübung mit dem eigenen Körpergewicht, bei der du die Hände in Schlaufen oder an einem Schlingentrainer hast. Du streckst die Ellenbogen, drückst so den Körper weg und hältst dabei durchgehend eine stabile Plank-Position.",
-      "instructions": "Beginn in der Plank-Position, die Hände in den Schlaufen oder am Schlingentrainer. Spann den Rumpf an und halte den Körper stabil. Beug die Ellenbogen und senk den Körper ab, bis die Oberarme parallel zum Boden sind. Streck die Ellenbogen und drück dich zurück in die Ausgangsposition, der Rumpf bleibt angespannt und der Körper gerade.",
+      "description": "Eine Trizepsübung mit dem eigenen Körpergewicht, bei der du die Hände in Schlaufen oder an einem Schlingentrainer hast. Du streckst die Ellbogen, drückst so den Körper weg und hältst dabei durchgehend eine stabile Plank-Position.",
+      "instructions": "Beginn in der Plank-Position, die Hände in den Schlaufen oder am Schlingentrainer. Spann den Rumpf an und halte den Körper stabil. Beug die Ellbogen und senk den Körper ab, bis die Oberarme parallel zum Boden sind. Streck die Ellbogen und drück dich zurück in die Ausgangsposition, der Rumpf bleibt angespannt und der Körper gerade.",
       "accessibility_modifications": null,
       "source_hash": "fb8987eb344d6b5195fb5d813bd2aa54e2db97f04f4e25cb02ece47b8e841bd2",
       "second_pass": true
@@ -360,8 +360,8 @@
     {
       "key": "Holman Overhead Weighted Triceps Press",
       "name": "Holman Trizepsdrücken über Kopf mit Gewicht",
-      "description": "Eine Variante des Trizepsdrückens über Kopf, bei der du ein Gewicht hinter dem Kopf hältst und gerade nach oben drückst, um den Trizeps zu trainieren. Halte die Ellenbogen nah an den Ohren und den Rumpf angespannt. Geh nicht ins Hohlkreuz, während du das Gewicht über den Kopf drückst und kontrolliert wieder senkst.",
-      "instructions": "Halte ein Gewicht mit beiden Händen hinter dem Kopf. Die Ellenbogen bleiben nah an den Ohren und der Rumpf bleibt angespannt. Drück das Gewicht gerade nach oben über den Kopf, bis die Arme ganz gestreckt sind. Senk das Gewicht kontrolliert zurück in die Ausgangsposition und geh dabei nicht ins Hohlkreuz.",
+      "description": "Eine Variante des Trizepsdrückens über Kopf, bei der du ein Gewicht hinter dem Kopf hältst und gerade nach oben drückst, um den Trizeps zu trainieren. Halte die Ellbogen nah an den Ohren und den Rumpf angespannt. Geh nicht ins Hohlkreuz, während du das Gewicht über den Kopf drückst und kontrolliert wieder senkst.",
+      "instructions": "Halte ein Gewicht mit beiden Händen hinter dem Kopf. Die Ellbogen bleiben nah an den Ohren und der Rumpf bleibt angespannt. Drück das Gewicht gerade nach oben über den Kopf, bis die Arme ganz gestreckt sind. Senk das Gewicht kontrolliert zurück in die Ausgangsposition und geh dabei nicht ins Hohlkreuz.",
       "accessibility_modifications": null,
       "source_hash": "bbe64ba5ba6a4043ad5f0bcf0982675d48f039b67b01c1990a6f76838eb1c931",
       "second_pass": true
@@ -378,8 +378,8 @@
     {
       "key": "Triceps Pressdown",
       "name": "Trizepsdrücken am Kabelzug",
-      "description": "Stell dich mit dem Gesicht zum Kabelzug, an der oberen Rolle ist ein Griff oder eine Stange befestigt. Fass den Griff, die Ellenbogen bleiben nah am Körper und die Oberarme ruhig. Streck die Ellenbogen und drück den Griff nach unten, bis die Arme gestreckt sind. Lass das Gewicht dann kontrolliert wieder nach oben, ohne dass die Ellenbogen nach vorn ausweichen.",
-      "instructions": "Stell dich mit dem Gesicht zum Kabelzug, an der oberen Rolle ist ein Griff oder eine Stange befestigt. Fass den Griff, die Ellenbogen bleiben nah am Körper und die Oberarme ruhig. Streck die Ellenbogen und drück den Griff nach unten, bis die Arme gestreckt sind. Lass das Gewicht kontrolliert wieder nach oben, ohne dass die Ellenbogen nach vorn ausweichen.",
+      "description": "Stell dich mit dem Gesicht zum Kabelzug, an der oberen Rolle ist ein Griff oder eine Stange befestigt. Fass den Griff, die Ellbogen bleiben nah am Körper und die Oberarme ruhig. Streck die Ellbogen und drück den Griff nach unten, bis die Arme gestreckt sind. Lass das Gewicht dann kontrolliert wieder nach oben, ohne dass die Ellbogen nach vorn ausweichen.",
+      "instructions": "Stell dich mit dem Gesicht zum Kabelzug, an der oberen Rolle ist ein Griff oder eine Stange befestigt. Fass den Griff, die Ellbogen bleiben nah am Körper und die Oberarme ruhig. Streck die Ellbogen und drück den Griff nach unten, bis die Arme gestreckt sind. Lass das Gewicht kontrolliert wieder nach oben, ohne dass die Ellbogen nach vorn ausweichen.",
       "accessibility_modifications": null,
       "source_hash": "0ce3d6ec26c2f668ad698772fb81581bf3900cb20d9890d0ddbfb3b7af52d59c",
       "second_pass": true
@@ -387,8 +387,8 @@
     {
       "key": "Bradford/Rocky Presses",
       "name": "Bradford/Rocky Press",
-      "description": "Eine Variante des Schulterdrückens, bei der du die Langhantel in einem kurzen Bogen von knapp vor dem Kopf bis knapp hinter den Kopf führst. Die Ellenbogen streckst du dabei nie ganz durch, damit die Schultern konstant unter Spannung bleiben.",
-      "instructions": "Stell dich schulterbreit hin und halte eine Langhantel auf Schulterhöhe. Drück die Langhantel in einem kurzen Bogen nach vorn und oben, die Ellenbogen bleiben leicht gebeugt. Führ die Langhantel von knapp vor dem Kopf bis knapp hinter den Kopf und halte die Schultern dabei konstant unter Spannung. Senk die Langhantel zurück in die Ausgangsposition und behalte dabei durchgehend die Kontrolle.",
+      "description": "Eine Variante des Schulterdrückens, bei der du die Langhantel in einem kurzen Bogen von knapp vor dem Kopf bis knapp hinter den Kopf führst. Die Ellbogen streckst du dabei nie ganz durch, damit die Schultern konstant unter Spannung bleiben.",
+      "instructions": "Stell dich schulterbreit hin und halte eine Langhantel auf Schulterhöhe. Drück die Langhantel in einem kurzen Bogen nach vorn und oben, die Ellbogen bleiben leicht gebeugt. Führ die Langhantel von knapp vor dem Kopf bis knapp hinter den Kopf und halte die Schultern dabei konstant unter Spannung. Senk die Langhantel zurück in die Ausgangsposition und behalte dabei durchgehend die Kontrolle.",
       "accessibility_modifications": null,
       "source_hash": "a441cef0af379bdca1ec78b9f73efcf88ed680dd4ea71b1e6bfa64aeecb2fa60",
       "second_pass": true

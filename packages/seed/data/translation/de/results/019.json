@@ -109,8 +109,8 @@
     {
       "key": "Incline Dumbbell Bench With Palms Facing In",
       "name": "Schrägbankdrücken mit Kurzhanteln, Handflächen zueinander",
-      "description": "Leg dich auf eine Schrägbank, in jeder Hand eine Kurzhantel, die Handflächen zeigen zueinander. Die Füße stehen fest am Boden und der untere Rücken liegt an der Bank an. Drück die Kurzhanteln über der Brust nach oben und halte die Ellenbogen etwas näher am Körper. Senk die Kurzhanteln kontrolliert, bis die Ellenbogen knapp unter Bankhöhe sind, und drück sie dann wieder nach oben. Halte dabei durchgehend den neutralen Griff mit den Handflächen zueinander.",
-      "instructions": "Leg dich auf eine Schrägbank, in jeder Hand eine Kurzhantel, die Handflächen zeigen zueinander. Stell die Füße fest auf den Boden und leg den unteren Rücken an der Bank an. Drück die Kurzhanteln über der Brust nach oben und halte die Ellenbogen etwas näher am Körper. Senk die Kurzhanteln dann kontrolliert, bis die Ellenbogen knapp unter Bankhöhe sind. Drück sie zurück in die Ausgangsposition und halte dabei durchgehend den neutralen Griff.",
+      "description": "Leg dich auf eine Schrägbank, in jeder Hand eine Kurzhantel, die Handflächen zeigen zueinander. Die Füße stehen fest am Boden und der untere Rücken liegt an der Bank an. Drück die Kurzhanteln über der Brust nach oben und halte die Ellbogen etwas näher am Körper. Senk die Kurzhanteln kontrolliert, bis die Ellbogen knapp unter Bankhöhe sind, und drück sie dann wieder nach oben. Halte dabei durchgehend den neutralen Griff mit den Handflächen zueinander.",
+      "instructions": "Leg dich auf eine Schrägbank, in jeder Hand eine Kurzhantel, die Handflächen zeigen zueinander. Stell die Füße fest auf den Boden und leg den unteren Rücken an der Bank an. Drück die Kurzhanteln über der Brust nach oben und halte die Ellbogen etwas näher am Körper. Senk die Kurzhanteln dann kontrolliert, bis die Ellbogen knapp unter Bankhöhe sind. Drück sie zurück in die Ausgangsposition und halte dabei durchgehend den neutralen Griff.",
       "accessibility_modifications": null,
       "source_hash": "f65bd709d1e92522a1d02cbba959be88ed68b004212856ac1c5426cc23895524",
       "second_pass": true
@@ -127,7 +127,7 @@
     {
       "key": "Bent Over Two-Dumbbell Row (Palms In)",
       "name": "Rudern vorgebeugt mit zwei Kurzhanteln im neutralen Griff",
-      "description": "Beug dich im Stand mit geradem Rücken aus der Hüfte vor und halte in jeder Hand eine Kurzhantel, die Handflächen zeigen zueinander. Halte den Rumpf angespannt und den Oberkörper still. Zieh die Kurzhanteln zu den unteren Rippen, indem du die Ellenbogen nah am Körper nach hinten führst, und spann oben den Rücken an. Senk die Kurzhanteln kontrolliert, bis die Arme ganz gestreckt sind, ohne den Rücken rund zu machen. Mach die gewünschte Anzahl an Wiederholungen.",
+      "description": "Beug dich im Stand mit geradem Rücken aus der Hüfte vor und halte in jeder Hand eine Kurzhantel, die Handflächen zeigen zueinander. Halte den Rumpf angespannt und den Oberkörper still. Zieh die Kurzhanteln zu den unteren Rippen, indem du die Ellbogen nah am Körper nach hinten führst, und spann oben den Rücken an. Senk die Kurzhanteln kontrolliert, bis die Arme ganz gestreckt sind, ohne den Rücken rund zu machen. Mach die gewünschte Anzahl an Wiederholungen.",
       "instructions": "Stell dich schulterbreit hin und beug dich mit geradem Rücken aus der Hüfte vor. Halte in jeder Hand eine Kurzhantel, die Handflächen zeigen zueinander. Zieh die Kurzhanteln zu den unteren Rippen und spann oben den Rücken an. Senk die Kurzhanteln kontrolliert, bis die Arme ganz gestreckt sind. Der Rumpf bleibt dabei angespannt und die Wirbelsäule gerade.",
       "accessibility_modifications": null,
       "source_hash": "c387c7ea6b6b096551dfd06da8619e6c4265356e68b6ac3909b6a5eb4171ab2c",
@@ -172,8 +172,8 @@
     {
       "key": "Holman Alternating Diagonal Knee Pull-in",
       "name": "Holman Diagonales Knieanziehen im Wechsel",
-      "description": "Zieh aus dem hohen Plank ein Knie diagonal zum gegenüberliegenden Ellenbogen und wechsle bei jeder Wiederholung die Seite. Halte den Rumpf angespannt, den Rücken gerade und das Tempo kontrolliert. Das trainiert die Bauchmuskeln und die schrägen Bauchmuskeln, während Schultern und Hüfte den Körper stabilisieren.",
-      "instructions": "Beginn im hohen Plank, der Rumpf ist angespannt und der Rücken gerade. Zieh ein Knie in kontrolliertem Tempo diagonal zum gegenüberliegenden Ellenbogen. Wechsle bei jeder Wiederholung die Seite, Schultern und Hüfte bleiben dabei stabil. Beweg dich während der ganzen Übung fließend und kontrolliert.",
+      "description": "Zieh aus dem hohen Plank ein Knie diagonal zum gegenüberliegenden Ellbogen und wechsle bei jeder Wiederholung die Seite. Halte den Rumpf angespannt, den Rücken gerade und das Tempo kontrolliert. Das trainiert die Bauchmuskeln und die schrägen Bauchmuskeln, während Schultern und Hüfte den Körper stabilisieren.",
+      "instructions": "Beginn im hohen Plank, der Rumpf ist angespannt und der Rücken gerade. Zieh ein Knie in kontrolliertem Tempo diagonal zum gegenüberliegenden Ellbogen. Wechsle bei jeder Wiederholung die Seite, Schultern und Hüfte bleiben dabei stabil. Beweg dich während der ganzen Übung fließend und kontrolliert.",
       "accessibility_modifications": null,
       "source_hash": "fa19051538e679e3c07a34b155fcaebb9eb9c15346fa021cd5aaf424bf20b2e5",
       "second_pass": true
@@ -208,7 +208,7 @@
     {
       "key": "Barbell Curls Lying Against An Incline",
       "name": "Langhantel-Curl in Bauchlage auf der Schrägbank",
-      "description": "Leg dich mit dem Bauch auf eine Schrägbank, die Brust liegt auf und die Füße stehen fest auf dem Boden. Halte eine Langhantel im Untergriff, die Arme gerade zum Boden gestreckt. Die Oberarme bleiben fixiert und die Ellenbogen nah am Körper. Führ die Langhantel in Richtung Schultern und spann oben den Bizeps an. Senk die Langhantel kontrolliert, bis die Arme ganz gestreckt sind, und mach die gewünschte Anzahl an Wiederholungen.",
+      "description": "Leg dich mit dem Bauch auf eine Schrägbank, die Brust liegt auf und die Füße stehen fest auf dem Boden. Halte eine Langhantel im Untergriff, die Arme gerade zum Boden gestreckt. Die Oberarme bleiben fixiert und die Ellbogen nah am Körper. Führ die Langhantel in Richtung Schultern und spann oben den Bizeps an. Senk die Langhantel kontrolliert, bis die Arme ganz gestreckt sind, und mach die gewünschte Anzahl an Wiederholungen.",
       "instructions": "Leg dich mit dem Bauch auf eine Schrägbank, die Brust liegt auf und die Füße stehen auf dem Boden. Halte eine Langhantel im Untergriff, die Arme gerade nach unten gestreckt. Führ die Langhantel in Richtung Schultern, halte dabei die Oberarme still und spann den Bizeps an. Senk die Langhantel zurück in die Ausgangsposition und kontrollier dabei die ganze Bewegung.",
       "accessibility_modifications": null,
       "source_hash": "b37ee5fb1c2a871a73800bfaed99635aa30ba0805144d127dbb8e3c2522a9dd1",

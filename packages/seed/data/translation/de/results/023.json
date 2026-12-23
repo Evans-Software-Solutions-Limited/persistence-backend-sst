@@ -88,8 +88,8 @@
     {
       "key": "Dumbbell Triceps Kickback",
       "name": "Kurzhantel-Kickback für den Trizeps",
-      "description": "Beug dich aus der Hüfte vor und halte eine Kurzhantel in einer Hand, der Oberarm ist nah am Oberkörper und der Ellenbogen um 90 Grad gebeugt. Halte den Oberarm ruhig und streck den Ellenbogen, bis der Arm hinter dir ganz gerade ist. Spann oben den Trizeps an und kehr langsam in die Ausgangsposition zurück. Mach deine Wiederholungen und wechsle dann den Arm.",
-      "instructions": "Halte eine Kurzhantel in einer Hand, der Oberarm ist nah am Oberkörper und der Ellenbogen um 90 Grad gebeugt. Beug dich aus der Hüfte vor und halte den Rücken gerade. Streck den Ellenbogen, bis der Arm hinter dir gerade ist, und spann oben den Trizeps an. Kehr langsam in die Ausgangsposition zurück und wiederhole die Übung auf der anderen Seite.",
+      "description": "Beug dich aus der Hüfte vor und halte eine Kurzhantel in einer Hand, der Oberarm ist nah am Oberkörper und der Ellbogen um 90 Grad gebeugt. Halte den Oberarm ruhig und streck den Ellbogen, bis der Arm hinter dir ganz gerade ist. Spann oben den Trizeps an und kehr langsam in die Ausgangsposition zurück. Mach deine Wiederholungen und wechsle dann den Arm.",
+      "instructions": "Halte eine Kurzhantel in einer Hand, der Oberarm ist nah am Oberkörper und der Ellbogen um 90 Grad gebeugt. Beug dich aus der Hüfte vor und halte den Rücken gerade. Streck den Ellbogen, bis der Arm hinter dir gerade ist, und spann oben den Trizeps an. Kehr langsam in die Ausgangsposition zurück und wiederhole die Übung auf der anderen Seite.",
       "accessibility_modifications": null,
       "source_hash": "de71aa5a4fb14a3f26fcf86735702af0eb3f6bb1022a56118f0b7fb3f5120779",
       "second_pass": true
@@ -205,7 +205,7 @@
     {
       "key": "Hang Clean - Below the Knees",
       "name": "Hang Clean unterhalb der Knie",
-      "description": "Halte im Stand eine Langhantel mit schulterbreitem Griff und senk sie bis knapp unter die Knie, indem du dich aus der Hüfte vorbeugst und leicht in die Knie gehst. Streck Hüfte und Knie explosiv, um die Stange nach oben zu beschleunigen. Tauch dann schnell unter die Stange und fang sie mit hohen Ellenbogen in der Front-Rack-Position. Richte dich ganz auf, um die Wiederholung abzuschließen, und senk die Stange dann für die nächste Wiederholung kontrolliert bis unter die Knie.",
+      "description": "Halte im Stand eine Langhantel mit schulterbreitem Griff und senk sie bis knapp unter die Knie, indem du dich aus der Hüfte vorbeugst und leicht in die Knie gehst. Streck Hüfte und Knie explosiv, um die Stange nach oben zu beschleunigen. Tauch dann schnell unter die Stange und fang sie mit hohen Ellbogen in der Front-Rack-Position. Richte dich ganz auf, um die Wiederholung abzuschließen, und senk die Stange dann für die nächste Wiederholung kontrolliert bis unter die Knie.",
       "instructions": "Stell dich schulterbreit hin und halte eine Langhantel mit schulterbreitem Griff. Senk die Stange bis knapp unter die Knie, indem du dich aus der Hüfte vorbeugst und leicht in die Knie gehst. Streck Hüfte und Knie explosiv, um die Stange nach oben zu beschleunigen, tauch dann schnell darunter und fang sie in der Front-Rack-Position. Richte dich ganz auf, um die Wiederholung abzuschließen, und senk die Stange für die nächste Wiederholung kontrolliert wieder ab.",
       "accessibility_modifications": null,
       "source_hash": "ad68bc1df097a417af5e46b7dffc39b4a7a4a411f8e869ef391072fa0573d03b",
@@ -224,7 +224,7 @@
       "key": "Shoulder L",
       "name": "L-Außenrotation vorgebeugt für die Schultern",
       "description": "Eine vorgebeugte Außenrotation der Schultern, die gezielt die Rotatorenmanschette und die umliegenden Schulterstabilisatoren trainiert. Die Bewegung ist kontrolliert und häufig Teil eines dynamischen Aufwärmprogramms. Mit dem eigenen Körpergewicht oder leichtem Widerstand verbessert sie Stabilität und Beweglichkeit der Schultern.",
-      "instructions": "Nimm ein leichtes Gewicht oder nutz nur dein Körpergewicht, die Arme sind um 90 Grad gebeugt. Beug dich aus der Hüfte vor, halte den Rücken gerade und den Rumpf angespannt. Dreh die Arme nach außen, die Ellenbogen bleiben nah am Körper, und kehr dann kontrolliert in die Ausgangsposition zurück. Beweg dich langsam und bewusst, um gezielt die Rotatorenmanschette und die umliegenden Schulterstabilisatoren zu trainieren.",
+      "instructions": "Nimm ein leichtes Gewicht oder nutz nur dein Körpergewicht, die Arme sind um 90 Grad gebeugt. Beug dich aus der Hüfte vor, halte den Rücken gerade und den Rumpf angespannt. Dreh die Arme nach außen, die Ellbogen bleiben nah am Körper, und kehr dann kontrolliert in die Ausgangsposition zurück. Beweg dich langsam und bewusst, um gezielt die Rotatorenmanschette und die umliegenden Schulterstabilisatoren zu trainieren.",
       "accessibility_modifications": null,
       "source_hash": "27a48ad8b5cd571c74431b13b516e5ba6065d643f65b7da53b56c39c7f8e40db",
       "second_pass": true

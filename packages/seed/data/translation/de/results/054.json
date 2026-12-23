@@ -42,8 +42,8 @@
     {
       "key": "MetaBurn Pike Push-Up",
       "name": "MetaBurn Pike-Liegestütz",
-      "description": "Du beginnst in der Pike-Position, die Hüfte ist oben und die Hände sind auf dem Boden. Beug die Ellenbogen und senk den Kopf in Richtung Boden. Drück dich dann wieder hoch, bis die Arme gestreckt sind. Diese Variante betont die Schultern und die obere Brust, der Rumpf sorgt für Stabilität.",
-      "instructions": "Beginn in der Pike-Position, die Hüfte ist oben und die Hände sind auf dem Boden. Beug die Ellenbogen und senk den Kopf in Richtung Boden, der Rumpf bleibt angespannt und sorgt für Stabilität. Senk dich, bis die Stirn fast den Boden berührt, und drück dich dann wieder hoch, bis die Arme gestreckt sind. Geh zurück in die Pike-Position und spann dabei Schultern und Brust an.",
+      "description": "Du beginnst in der Pike-Position, die Hüfte ist oben und die Hände sind auf dem Boden. Beug die Ellbogen und senk den Kopf in Richtung Boden. Drück dich dann wieder hoch, bis die Arme gestreckt sind. Diese Variante betont die Schultern und die obere Brust, der Rumpf sorgt für Stabilität.",
+      "instructions": "Beginn in der Pike-Position, die Hüfte ist oben und die Hände sind auf dem Boden. Beug die Ellbogen und senk den Kopf in Richtung Boden, der Rumpf bleibt angespannt und sorgt für Stabilität. Senk dich, bis die Stirn fast den Boden berührt, und drück dich dann wieder hoch, bis die Arme gestreckt sind. Geh zurück in die Pike-Position und spann dabei Schultern und Brust an.",
       "accessibility_modifications": null,
       "source_hash": "ab064f043fea8f4fae49c12e7ccba9c64088a540aa25096977b9b947cf37bf1e",
       "second_pass": true
@@ -115,7 +115,7 @@
       "key": "Prison Push-Up",
       "name": "Prison-Liegestütz",
       "description": "Eine Liegestütz-Variante mit dem eigenen Körpergewicht aus der Plank-Position. Du senkst die Brust in Richtung Boden und drückst dich wieder nach oben, der Rumpf bleibt dabei fest angespannt. Die Übung betont die Bauchmuskeln und die Stabilität des gesamten Rumpfs.",
-      "instructions": "Beginn in der Plank-Position, die Hände schulterbreit aufgesetzt und die Zehen auf dem Boden. Spann den Rumpf an und halte vom Kopf bis zu den Fersen eine gerade Linie. Senk die Brust in Richtung Boden, die Ellenbogen bleiben nah am Körper, und drück dich dann zurück in die Ausgangsposition. Halte während der ganzen Bewegung die Bauchmuskeln fest angespannt.",
+      "instructions": "Beginn in der Plank-Position, die Hände schulterbreit aufgesetzt und die Zehen auf dem Boden. Spann den Rumpf an und halte vom Kopf bis zu den Fersen eine gerade Linie. Senk die Brust in Richtung Boden, die Ellbogen bleiben nah am Körper, und drück dich dann zurück in die Ausgangsposition. Halte während der ganzen Bewegung die Bauchmuskeln fest angespannt.",
       "accessibility_modifications": null,
       "source_hash": "313d67387f69c846c1621e34c0a40d446378fbaf911533b91a87db70aa8b89f7",
       "second_pass": true
@@ -160,7 +160,7 @@
       "key": "Sphinx Push-Up",
       "name": "Sphinx-Liegestütz",
       "description": "Der Sphinx-Liegestütz ist eine anspruchsvolle Liegestütz-Variante mit dem eigenen Körpergewicht, bei der du dich aus dem hohen Plank auf die Unterarme senkst und wieder hochdrückst. Das betont den Trizeps stärker, Brust und Schultern arbeiten trotzdem mit. Üblicherweise wird die Übung auf Wiederholungen oder auf Zeit gemacht, im Training mit dem eigenen Körpergewicht oder im Armtraining.",
-      "instructions": "Beginn im hohen Plank, die Hände unter den Schultern und die Zehen auf dem Boden. Senk den Körper auf die Unterarme, die Ellenbogen bleiben nah am Körper und der Rumpf angespannt. Drück dich zurück in den hohen Plank, streck die Arme ganz und spann den Trizeps an. Mach so viele Wiederholungen wie gewünscht, durchgehend kontrolliert und mit sauberer Ausführung.",
+      "instructions": "Beginn im hohen Plank, die Hände unter den Schultern und die Zehen auf dem Boden. Senk den Körper auf die Unterarme, die Ellbogen bleiben nah am Körper und der Rumpf angespannt. Drück dich zurück in den hohen Plank, streck die Arme ganz und spann den Trizeps an. Mach so viele Wiederholungen wie gewünscht, durchgehend kontrolliert und mit sauberer Ausführung.",
       "accessibility_modifications": null,
       "source_hash": "201f821a5a16756483c71862f82d02fb8b31e278562fb24826593818981e6645",
       "second_pass": true
@@ -168,8 +168,8 @@
     {
       "key": "MetaBurn Sphinx Push-Up",
       "name": "MetaBurn Sphinx-Liegestütz",
-      "description": "Eine Liegestütz-Variante mit dem eigenen Körpergewicht, die Trizeps und Brust betont. Du wechselst dabei vom Unterarmstütz in den hohen Plank und streckst die Ellenbogen, um den Körper anzuheben. Der Rumpf bleibt fest angespannt.",
-      "instructions": "Beginn im Unterarmstütz, die Ellenbogen unter den Schultern und der Rumpf angespannt. Drück die Handflächen in den Boden, heb die Unterarme an und geh so in den hohen Plank. Senk den Körper, bis die Brust fast den Boden berührt, und streck dann die Ellenbogen, um in den hohen Plank zurückzukehren. Der Rumpf bleibt fest angespannt und die Bewegung durchgehend kontrolliert.",
+      "description": "Eine Liegestütz-Variante mit dem eigenen Körpergewicht, die Trizeps und Brust betont. Du wechselst dabei vom Unterarmstütz in den hohen Plank und streckst die Ellbogen, um den Körper anzuheben. Der Rumpf bleibt fest angespannt.",
+      "instructions": "Beginn im Unterarmstütz, die Ellbogen unter den Schultern und der Rumpf angespannt. Drück die Handflächen in den Boden, heb die Unterarme an und geh so in den hohen Plank. Senk den Körper, bis die Brust fast den Boden berührt, und streck dann die Ellbogen, um in den hohen Plank zurückzukehren. Der Rumpf bleibt fest angespannt und die Bewegung durchgehend kontrolliert.",
       "accessibility_modifications": null,
       "source_hash": "6e0de57aa0ce16712a8d9924fb4fda08a616c2be49291bf983ecdf64fa4cbdc8",
       "second_pass": true
@@ -177,8 +177,8 @@
     {
       "key": "MetaBurn Spiderman Push-Up",
       "name": "MetaBurn Spiderman-Liegestütz",
-      "description": "Senk dich aus dem hohen Plank in einen Liegestütz und zieh gleichzeitig ein Knie zum Ellenbogen derselben Seite, ähnlich wie beim Krabbeln. Wechsle bei jeder Wiederholung die Seite. Das fordert Brust, Schultern, Trizeps und Rumpf. Dazu kommen mehr Instabilität und höhere Anforderungen an die Hüftbeweglichkeit.",
-      "instructions": "Beginn im hohen Plank, die Hände schulterbreit aufgesetzt. Senk den Körper in einen Liegestütz und zieh dabei ein Knie zum Ellenbogen derselben Seite, der Rumpf bleibt angespannt. Wechsle bei jeder Wiederholung die Seite und damit Knie und Ellenbogen. Achte während der ganzen Übung auf kontrollierte Bewegungen und eine saubere Ausführung.",
+      "description": "Senk dich aus dem hohen Plank in einen Liegestütz und zieh gleichzeitig ein Knie zum Ellbogen derselben Seite, ähnlich wie beim Krabbeln. Wechsle bei jeder Wiederholung die Seite. Das fordert Brust, Schultern, Trizeps und Rumpf. Dazu kommen mehr Instabilität und höhere Anforderungen an die Hüftbeweglichkeit.",
+      "instructions": "Beginn im hohen Plank, die Hände schulterbreit aufgesetzt. Senk den Körper in einen Liegestütz und zieh dabei ein Knie zum Ellbogen derselben Seite, der Rumpf bleibt angespannt. Wechsle bei jeder Wiederholung die Seite und damit Knie und Ellbogen. Achte während der ganzen Übung auf kontrollierte Bewegungen und eine saubere Ausführung.",
       "accessibility_modifications": null,
       "source_hash": "a3a216224f24a40ab7c4bff94f002122172eb6e5187dd90f58628572ed417fce",
       "second_pass": true
@@ -259,7 +259,7 @@
       "key": "Holman Seal Drag to Push-Up",
       "name": "Holman Robben zum Liegestütz",
       "description": "Beginn in Bauchlage auf dem Boden. Zieh den Körper dann mit den Armen wie eine Robbe vorwärts und geh am Ende jedes Zugs in einen Liegestütz über. Die Übung verbindet eine Zugbewegung des Oberkörpers über den Boden mit einem normalen Liegestütz und fordert Brust, Schultern, Trizeps und Rumpf.",
-      "instructions": "Beginn in Bauchlage auf dem Boden, die Hände unter den Schultern. Zieh den Körper mit den Armen wie eine Robbe vorwärts, die Ellenbogen bleiben nah am Boden. Geh am Ende des Zugs in die Liegestützposition über, die Hände unter den Schultern und der Rumpf angespannt. Senk den Körper, bis die Brust fast den Boden berührt, und drück dich dann zum Abschluss der Übung wieder hoch.",
+      "instructions": "Beginn in Bauchlage auf dem Boden, die Hände unter den Schultern. Zieh den Körper mit den Armen wie eine Robbe vorwärts, die Ellbogen bleiben nah am Boden. Geh am Ende des Zugs in die Liegestützposition über, die Hände unter den Schultern und der Rumpf angespannt. Senk den Körper, bis die Brust fast den Boden berührt, und drück dich dann zum Abschluss der Übung wieder hoch.",
       "accessibility_modifications": null,
       "source_hash": "1b99bf6dc9f173dd603d89aefeff213fd0c649bd7b92f81ce5217305621d288e",
       "second_pass": true
@@ -267,8 +267,8 @@
     {
       "key": "Holman Alternating Hip Drop to Push-Up",
       "name": "Holman Hüftabsenken im Wechsel zum Liegestütz",
-      "description": "Beginn im Unterarmstütz, die Ellenbogen unter den Schultern und der Körper in einer geraden Linie. Dreh die Hüfte langsam zu einer Seite und senk sie in Richtung Boden, ohne ihn zu berühren. Geh dann zurück zur Mitte und wiederhole die Bewegung zur anderen Seite. Drück dich auf die Hände in den hohen Plank und mach einen kontrollierten Liegestütz, der Rumpf bleibt angespannt. Geh zurück in den Unterarmstütz und wiederhole das Hüftabsenken im Wechsel mit anschließendem Liegestütz, bis du die gewünschte Wiederholungszahl erreicht hast.",
-      "instructions": "Beginn im Unterarmstütz, die Ellenbogen unter den Schultern und der Körper in einer geraden Linie. Dreh die Hüfte zu einer Seite und senk sie in Richtung Boden, ohne ihn zu berühren. Geh dann zurück zur Mitte und wiederhole die Bewegung auf der anderen Seite. Drück dich auf die Hände in den hohen Plank und mach einen kontrollierten Liegestütz, der Rumpf bleibt angespannt. Geh zurück in den Unterarmstütz und wiederhole den Ablauf, bis du die gewünschte Wiederholungszahl erreicht hast.",
+      "description": "Beginn im Unterarmstütz, die Ellbogen unter den Schultern und der Körper in einer geraden Linie. Dreh die Hüfte langsam zu einer Seite und senk sie in Richtung Boden, ohne ihn zu berühren. Geh dann zurück zur Mitte und wiederhole die Bewegung zur anderen Seite. Drück dich auf die Hände in den hohen Plank und mach einen kontrollierten Liegestütz, der Rumpf bleibt angespannt. Geh zurück in den Unterarmstütz und wiederhole das Hüftabsenken im Wechsel mit anschließendem Liegestütz, bis du die gewünschte Wiederholungszahl erreicht hast.",
+      "instructions": "Beginn im Unterarmstütz, die Ellbogen unter den Schultern und der Körper in einer geraden Linie. Dreh die Hüfte zu einer Seite und senk sie in Richtung Boden, ohne ihn zu berühren. Geh dann zurück zur Mitte und wiederhole die Bewegung auf der anderen Seite. Drück dich auf die Hände in den hohen Plank und mach einen kontrollierten Liegestütz, der Rumpf bleibt angespannt. Geh zurück in den Unterarmstütz und wiederhole den Ablauf, bis du die gewünschte Wiederholungszahl erreicht hast.",
       "accessibility_modifications": null,
       "source_hash": "003d323781ba59a020b084ce71306d876493b2ae0967e6ccae07144e423726be",
       "second_pass": true

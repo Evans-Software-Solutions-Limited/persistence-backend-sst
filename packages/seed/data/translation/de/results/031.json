@@ -47,7 +47,7 @@
       "key": "Holman Right Arm Heavy Overhead Press",
       "name": "Holman Schweres Überkopfdrücken mit dem rechten Arm",
       "description": "Einarmiges Überkopfdrücken mit einer Kurzhantel im Stehen. Im Mittelpunkt steht, mit dem rechten Arm ein schweres Gewicht gerade über den Kopf zu drücken, während der Rumpf angespannt und die Wirbelsäule neutral bleibt.",
-      "instructions": "Stell dich schulterbreit hin und halte eine Kurzhantel in der rechten Hand. Spann den Rumpf an und halte die Wirbelsäule neutral. Drück die Kurzhantel mit dem rechten Arm gerade über den Kopf, bis der Ellenbogen ganz gestreckt ist. Senk die Kurzhantel zurück in die Ausgangsposition und behalte dabei durchgehend die Kontrolle.",
+      "instructions": "Stell dich schulterbreit hin und halte eine Kurzhantel in der rechten Hand. Spann den Rumpf an und halte die Wirbelsäule neutral. Drück die Kurzhantel mit dem rechten Arm gerade über den Kopf, bis der Ellbogen ganz gestreckt ist. Senk die Kurzhantel zurück in die Ausgangsposition und behalte dabei durchgehend die Kontrolle.",
       "accessibility_modifications": null,
       "source_hash": "c94037b04c2bff4370b7772f7e9c1d7831094a6717c82790959a0c76810f67c3",
       "second_pass": true
@@ -64,8 +64,8 @@
     {
       "key": "Holman Weighted Palms-In Overhead Press",
       "name": "Holman Überkopfdrücken im neutralen Griff mit Gewicht",
-      "description": "Halte im Stehen die Kurzhanteln auf Schulterhöhe, die Handflächen zeigen nach innen zum Kopf. Spann den Rumpf an, halte die Brust aufrecht und drück die Gewichte gerade über den Kopf, bis die Arme ganz gestreckt sind, ohne die Ellenbogen durchzudrücken. Halte oben kurz und senk die Kurzhanteln dann kontrolliert zurück auf Schulterhöhe. Die Handflächen zeigen während der ganzen Bewegung nach innen (neutraler Griff).",
-      "instructions": "Halte im Stehen die Kurzhanteln auf Schulterhöhe, die Handflächen zeigen nach innen. Spann den Rumpf an und halte die Brust aufrecht. Drück die Gewichte gerade über den Kopf, bis die Arme ganz gestreckt sind, ohne die Ellenbogen durchzudrücken. Senk die Kurzhanteln kontrolliert zurück auf Schulterhöhe, die Handflächen zeigen weiter nach innen.",
+      "description": "Halte im Stehen die Kurzhanteln auf Schulterhöhe, die Handflächen zeigen nach innen zum Kopf. Spann den Rumpf an, halte die Brust aufrecht und drück die Gewichte gerade über den Kopf, bis die Arme ganz gestreckt sind, ohne die Ellbogen durchzudrücken. Halte oben kurz und senk die Kurzhanteln dann kontrolliert zurück auf Schulterhöhe. Die Handflächen zeigen während der ganzen Bewegung nach innen (neutraler Griff).",
+      "instructions": "Halte im Stehen die Kurzhanteln auf Schulterhöhe, die Handflächen zeigen nach innen. Spann den Rumpf an und halte die Brust aufrecht. Drück die Gewichte gerade über den Kopf, bis die Arme ganz gestreckt sind, ohne die Ellbogen durchzudrücken. Senk die Kurzhanteln kontrolliert zurück auf Schulterhöhe, die Handflächen zeigen weiter nach innen.",
       "accessibility_modifications": null,
       "source_hash": "e62805bd2e9edd0594b9b13b221771620ebdcb21b58810e3142cc7c9833236f0",
       "second_pass": true
@@ -127,8 +127,8 @@
     {
       "key": "Holman Weighted W-Boat to Overhead Press",
       "name": "Holman W-Bootshaltung mit Gewicht zum Überkopfdrücken",
-      "description": "Setz dich in den V-Sitz oder die Bootshaltung, die Knie gebeugt und die Füße angehoben. Halte ein Gewicht mit beiden Händen auf Brusthöhe, die Ellenbogen sind in W-Form gebeugt. Spann die Bauchmuskeln an, um die Bootshaltung zu halten, und drück das Gewicht dann über den Kopf, während der Oberkörper stabil und der Rumpf angespannt bleibt. Senk das Gewicht kontrolliert zurück in die W-Position und mach die gewünschten Wiederholungen. Halte dabei die Spannung in den Bauchmuskeln und lass den unteren Rücken nicht rund werden.",
-      "instructions": "Setz dich in den V-Sitz oder die Bootshaltung, die Knie gebeugt und die Füße angehoben. Halte ein Gewicht auf Brusthöhe, die Ellenbogen sind in W-Form gebeugt, und spann die Bauchmuskeln an, um die Position zu halten. Drück das Gewicht über den Kopf, der Oberkörper bleibt stabil und der Rumpf angespannt. Senk das Gewicht kontrolliert zurück in die W-Position und halte die Spannung in den Bauchmuskeln.",
+      "description": "Setz dich in den V-Sitz oder die Bootshaltung, die Knie gebeugt und die Füße angehoben. Halte ein Gewicht mit beiden Händen auf Brusthöhe, die Ellbogen sind in W-Form gebeugt. Spann die Bauchmuskeln an, um die Bootshaltung zu halten, und drück das Gewicht dann über den Kopf, während der Oberkörper stabil und der Rumpf angespannt bleibt. Senk das Gewicht kontrolliert zurück in die W-Position und mach die gewünschten Wiederholungen. Halte dabei die Spannung in den Bauchmuskeln und lass den unteren Rücken nicht rund werden.",
+      "instructions": "Setz dich in den V-Sitz oder die Bootshaltung, die Knie gebeugt und die Füße angehoben. Halte ein Gewicht auf Brusthöhe, die Ellbogen sind in W-Form gebeugt, und spann die Bauchmuskeln an, um die Position zu halten. Drück das Gewicht über den Kopf, der Oberkörper bleibt stabil und der Rumpf angespannt. Senk das Gewicht kontrolliert zurück in die W-Position und halte die Spannung in den Bauchmuskeln.",
       "accessibility_modifications": null,
       "source_hash": "5efe6461ac3383fdad3b2ca5a5f11fae5eebe0b806aaa5e887a5edb4c2a51181",
       "second_pass": true
@@ -136,8 +136,8 @@
     {
       "key": "MetaBurn Hammer Curl to Overhead Press",
       "name": "MetaBurn Hammercurl zum Überkopfdrücken",
-      "description": "Halte im Stehen die Kurzhanteln im neutralen Griff (Hammergriff) seitlich am Körper. Beug die Arme und führ die Gewichte zu den Schultern, die Ellenbogen bleiben nah am Körper. Dreh oben die Hände oder behalte den neutralen Griff bei und drück die Kurzhanteln über den Kopf, bis die Arme ganz gestreckt, aber nicht durchgedrückt sind. Senk die Gewichte zurück auf Schulterhöhe und führ dann den Curl in umgekehrter Richtung aus, bis du wieder in der Ausgangsposition bist. Halte den Rumpf während der ganzen Bewegung angespannt und arbeite ohne Schwung.",
-      "instructions": "Halte im Stehen die Kurzhanteln im neutralen Griff seitlich am Körper. Beug die Arme und führ die Kurzhanteln zu den Schultern, die Ellenbogen bleiben nah am Körper. Drück die Kurzhanteln über den Kopf, bis die Arme ganz gestreckt sind. Senk die Kurzhanteln dann zurück auf Schulterhöhe und führ den Curl in umgekehrter Richtung aus, bis du wieder in der Ausgangsposition bist. Halte den Rumpf während der ganzen Bewegung angespannt.",
+      "description": "Halte im Stehen die Kurzhanteln im neutralen Griff (Hammergriff) seitlich am Körper. Beug die Arme und führ die Gewichte zu den Schultern, die Ellbogen bleiben nah am Körper. Dreh oben die Hände oder behalte den neutralen Griff bei und drück die Kurzhanteln über den Kopf, bis die Arme ganz gestreckt, aber nicht durchgedrückt sind. Senk die Gewichte zurück auf Schulterhöhe und führ dann den Curl in umgekehrter Richtung aus, bis du wieder in der Ausgangsposition bist. Halte den Rumpf während der ganzen Bewegung angespannt und arbeite ohne Schwung.",
+      "instructions": "Halte im Stehen die Kurzhanteln im neutralen Griff seitlich am Körper. Beug die Arme und führ die Kurzhanteln zu den Schultern, die Ellbogen bleiben nah am Körper. Drück die Kurzhanteln über den Kopf, bis die Arme ganz gestreckt sind. Senk die Kurzhanteln dann zurück auf Schulterhöhe und führ den Curl in umgekehrter Richtung aus, bis du wieder in der Ausgangsposition bist. Halte den Rumpf während der ganzen Bewegung angespannt.",
       "accessibility_modifications": null,
       "source_hash": "270fcbac7d3b52a1973eec40ddaa7c69b8b8ed0c55d672366249a13168734fa3",
       "second_pass": true
@@ -208,8 +208,8 @@
     {
       "key": "Holman Heavy Triceps Overhead Press",
       "name": "Holman Schweres Trizepsdrücken über Kopf",
-      "description": "Eine Variante des Trizepsdrückens über Kopf, die du mit einer Belastung wie beim Training mit dem Körpergewicht oder mit improvisiertem Widerstand ausführst. Du streckst die Ellenbogen über Kopf, um den Trizeps zu trainieren, während der Rumpf stabil und die Wirbelsäule neutral bleibt.",
-      "instructions": "Stell dich schulterbreit hin. Halte ein Gewicht oder einen Widerstand mit gestreckten Armen über dem Kopf, die Handflächen zeigen nach vorn. Beug die Ellenbogen und senk das Gewicht hinter den Kopf. Streck dann die Ellenbogen, drück das Gewicht zurück in die Ausgangsposition und spann dabei den Trizeps an. Halte während der ganzen Bewegung den Rumpf stabil und die Wirbelsäule neutral.",
+      "description": "Eine Variante des Trizepsdrückens über Kopf, die du mit einer Belastung wie beim Training mit dem Körpergewicht oder mit improvisiertem Widerstand ausführst. Du streckst die Ellbogen über Kopf, um den Trizeps zu trainieren, während der Rumpf stabil und die Wirbelsäule neutral bleibt.",
+      "instructions": "Stell dich schulterbreit hin. Halte ein Gewicht oder einen Widerstand mit gestreckten Armen über dem Kopf, die Handflächen zeigen nach vorn. Beug die Ellbogen und senk das Gewicht hinter den Kopf. Streck dann die Ellbogen, drück das Gewicht zurück in die Ausgangsposition und spann dabei den Trizeps an. Halte während der ganzen Bewegung den Rumpf stabil und die Wirbelsäule neutral.",
       "accessibility_modifications": null,
       "source_hash": "10d20b0e61fe4e110072c75f380b8d66445e84292e5d69fa4340100234229904",
       "second_pass": true
@@ -263,7 +263,7 @@
       "key": "One-Arm Kettlebell Para Press",
       "name": "Para Press einarmig mit Kettlebell",
       "description": "Einseitiges Überkopfdrücken mit einer Kettlebell. Die Übung baut Kraft, Stabilität und Kontrolle in den Schultern auf, der Rumpf arbeitet unterstützend mit.",
-      "instructions": "Stell dich schulterbreit hin. Halte eine Kettlebell in einer Hand auf Schulterhöhe, der Ellenbogen ist gebeugt. Drück die Kettlebell gerade nach oben über die Schulter, bis der Arm ganz gestreckt ist. Senk die Kettlebell zurück in die Ausgangsposition und behalte dabei durchgehend die Kontrolle.",
+      "instructions": "Stell dich schulterbreit hin. Halte eine Kettlebell in einer Hand auf Schulterhöhe, der Ellbogen ist gebeugt. Drück die Kettlebell gerade nach oben über die Schulter, bis der Arm ganz gestreckt ist. Senk die Kettlebell zurück in die Ausgangsposition und behalte dabei durchgehend die Kontrolle.",
       "accessibility_modifications": null,
       "source_hash": "72f1ba520adbfbb63f6d1e37d9fae5c819f86dbf0cd4448753cfa0ae8102c5cf",
       "second_pass": true
@@ -326,7 +326,7 @@
       "key": "Single-arm landmine push-press",
       "name": "Push Press einarmig an der Landmine",
       "description": "Eine explosive einarmige Druckübung mit einer schräg stehenden Langhantel. Sie betont die Schultern und beansprucht für Schnellkraft und Stabilität auch den Trizeps, die obere Brust und den Rumpf.",
-      "instructions": "Stell dich schulterbreit mit dem Gesicht zur Landmine. Halte die Langhantel mit einer Hand, der Ellenbogen bleibt nah am Körper. Drück die Langhantel nach oben, streck den Arm und hol dir die Kraft aus Beinen und Rumpf. Senk die Langhantel dann zurück in die Ausgangsposition. Halte den Rumpf angespannt und kontrollier die Bewegung während der ganzen Übung.",
+      "instructions": "Stell dich schulterbreit mit dem Gesicht zur Landmine. Halte die Langhantel mit einer Hand, der Ellbogen bleibt nah am Körper. Drück die Langhantel nach oben, streck den Arm und hol dir die Kraft aus Beinen und Rumpf. Senk die Langhantel dann zurück in die Ausgangsposition. Halte den Rumpf angespannt und kontrollier die Bewegung während der ganzen Übung.",
       "accessibility_modifications": null,
       "source_hash": "efda0e91d9d4ca94b8d33edfa11fbe158e9854c93bec2de70efaa8877127c299",
       "second_pass": true
@@ -334,8 +334,8 @@
     {
       "key": "Bodyweight Triceps Rope Press",
       "name": "Körpergewicht-Trizepsdrücken am Seil",
-      "description": "Eine Variante des Trizepsdrückens mit dem eigenen Körpergewicht, bei der du dich an einem Seil oder einem ähnlichen Ankerpunkt hältst. Betont wird die Streckung der Ellenbogen, um den Trizeps zu trainieren, während der Rumpf fest angespannt und die Wirbelsäule neutral bleibt.",
-      "instructions": "Halte ein Seil oder einen Ankerpunkt mit schulterbreitem Griff. Beug die Ellenbogen und senk den Körper ab, bis die Oberarme parallel zum Boden sind. Streck die Ellenbogen, bis die Arme gerade sind, und spann dabei den Trizeps an. Halte während der ganzen Bewegung den Rumpf fest angespannt und die Wirbelsäule neutral.",
+      "description": "Eine Variante des Trizepsdrückens mit dem eigenen Körpergewicht, bei der du dich an einem Seil oder einem ähnlichen Ankerpunkt hältst. Betont wird die Streckung der Ellbogen, um den Trizeps zu trainieren, während der Rumpf fest angespannt und die Wirbelsäule neutral bleibt.",
+      "instructions": "Halte ein Seil oder einen Ankerpunkt mit schulterbreitem Griff. Beug die Ellbogen und senk den Körper ab, bis die Oberarme parallel zum Boden sind. Streck die Ellbogen, bis die Arme gerade sind, und spann dabei den Trizeps an. Halte während der ganzen Bewegung den Rumpf fest angespannt und die Wirbelsäule neutral.",
       "accessibility_modifications": null,
       "source_hash": "6a6a54e07123458ded06c19d59b64fc9801ea5bf71651fc7e2616b466a449b9e",
       "second_pass": true

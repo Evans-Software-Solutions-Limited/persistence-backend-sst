@@ -126,7 +126,7 @@
       "key": "Triceps Pushdown",
       "name": "Trizepsdrücken mit V-Griff",
       "description": "Trizepsdrücken mit V-Griff ist eine Isolationsübung am Kabelzug, die gezielt den Trizeps trainiert. Meist wird die Übung im Oberkörper- oder Armtraining mit mittleren bis hohen Wiederholungszahlen ausgeführt.",
-      "instructions": "Stell dich mit dem Gesicht zum Kabelzug, an dem ein V-Griff befestigt ist. Fass den V-Griff schulterbreit im Obergriff. Drück den V-Griff nach unten in Richtung Oberschenkel, die Ellenbogen bleiben nah am Körper, und kehr dann kontrolliert in die Ausgangsposition zurück. Halte den Rumpf angespannt und spann während der ganzen Bewegung gezielt den Trizeps an.",
+      "instructions": "Stell dich mit dem Gesicht zum Kabelzug, an dem ein V-Griff befestigt ist. Fass den V-Griff schulterbreit im Obergriff. Drück den V-Griff nach unten in Richtung Oberschenkel, die Ellbogen bleiben nah am Körper, und kehr dann kontrolliert in die Ausgangsposition zurück. Halte den Rumpf angespannt und spann während der ganzen Bewegung gezielt den Trizeps an.",
       "accessibility_modifications": null,
       "source_hash": "85e1cfab3e985a3de2e405187db38a731a1caedd20b2863971a6a2ecb903c619",
       "second_pass": true
@@ -135,7 +135,7 @@
       "key": "Reverse Grip Triceps Pushdown",
       "name": "Trizepsdrücken im Untergriff",
       "description": "Trizepsdrücken im Untergriff ist eine Isolationsübung für den Trizeps am Kabelzug, bei der du eine gerade Stange im Untergriff (supiniert) hältst. Die nach oben gedrehten Handflächen verlagern den Schwerpunkt auf den medialen Kopf des Trizeps und fordern die Griffkraft. Deshalb wird die Übung meist mit mittleren bis hohen Wiederholungszahlen ausgeführt, zum Beispiel 8–12 oder mehr pro Satz.",
-      "instructions": "Stell dich mit dem Gesicht zum Kabelzug, an dem eine gerade Stange befestigt ist. Fass die Stange im Untergriff, die Handflächen zeigen nach oben. Drück die Stange nach unten, indem du die Arme streckst, und kehr dann kontrolliert in die Ausgangsposition zurück. Halte die Ellenbogen während der ganzen Übung nah am Körper.",
+      "instructions": "Stell dich mit dem Gesicht zum Kabelzug, an dem eine gerade Stange befestigt ist. Fass die Stange im Untergriff, die Handflächen zeigen nach oben. Drück die Stange nach unten, indem du die Arme streckst, und kehr dann kontrolliert in die Ausgangsposition zurück. Halte die Ellbogen während der ganzen Übung nah am Körper.",
       "accessibility_modifications": null,
       "source_hash": "2d8f3cedfa4470b86cf181b7ebdfe428589a182d2d0d737b9453762abaa075b1",
       "second_pass": true
@@ -152,8 +152,8 @@
     {
       "key": "MetaBurn Dumbbell Wide Squat to Rack",
       "name": "MetaBurn Weite Kurzhantel-Kniebeuge in die Rack-Position",
-      "description": "Stell dich breiter als schulterbreit hin, die Zehen zeigen leicht nach außen, und halte in jeder Hand eine Kurzhantel neben dem Körper. Spann den Rumpf an, schieb die Hüfte nach hinten und beug die Knie. Senk dich in eine weite Kniebeuge, bis die Oberschenkel mindestens parallel zum Boden sind, die Brust bleibt aufrecht. Drück dich über die Fersen wieder hoch und bring die Kurzhanteln gleichzeitig mit einem Curl auf Schulterhöhe in die Rack-Position, die Ellenbogen bleiben nah am Körper. Senk die Kurzhanteln kontrolliert wieder neben den Körper und mach die gewünschten Wiederholungen.",
-      "instructions": "Stell dich breiter als schulterbreit hin, die Zehen zeigen leicht nach außen, und halte in jeder Hand eine Kurzhantel. Senk dich in eine weite Kniebeuge, bis die Oberschenkel parallel zum Boden sind, die Brust bleibt aufrecht und der Rücken gerade. Drück dich über die Fersen hoch und bring die Kurzhanteln mit einem Curl auf Schulterhöhe, die Ellenbogen bleiben nah am Körper. Senk die Kurzhanteln kontrolliert wieder neben den Körper und wiederhole die Übung.",
+      "description": "Stell dich breiter als schulterbreit hin, die Zehen zeigen leicht nach außen, und halte in jeder Hand eine Kurzhantel neben dem Körper. Spann den Rumpf an, schieb die Hüfte nach hinten und beug die Knie. Senk dich in eine weite Kniebeuge, bis die Oberschenkel mindestens parallel zum Boden sind, die Brust bleibt aufrecht. Drück dich über die Fersen wieder hoch und bring die Kurzhanteln gleichzeitig mit einem Curl auf Schulterhöhe in die Rack-Position, die Ellbogen bleiben nah am Körper. Senk die Kurzhanteln kontrolliert wieder neben den Körper und mach die gewünschten Wiederholungen.",
+      "instructions": "Stell dich breiter als schulterbreit hin, die Zehen zeigen leicht nach außen, und halte in jeder Hand eine Kurzhantel. Senk dich in eine weite Kniebeuge, bis die Oberschenkel parallel zum Boden sind, die Brust bleibt aufrecht und der Rücken gerade. Drück dich über die Fersen hoch und bring die Kurzhanteln mit einem Curl auf Schulterhöhe, die Ellbogen bleiben nah am Körper. Senk die Kurzhanteln kontrolliert wieder neben den Körper und wiederhole die Übung.",
       "accessibility_modifications": null,
       "source_hash": "001df99645057e8c09ff953528b431047b7b8438fb33c52088346bf86b139e73",
       "second_pass": true
@@ -296,8 +296,8 @@
     {
       "key": "Single-arm Incline Rear Delt Raise",
       "name": "Einarmiges Schrägbank-Seitheben für die hintere Schulter",
-      "description": "Dieses einarmige Seitheben auf der Schrägbank ist eine Isolationsübung für den Oberkörper, die die hintere Schulter und die Haltemuskeln im oberen Rücken trainiert. Du liegst mit der Brust auf einer Schrägbank und hebst eine Kurzhantel mit leicht gebeugtem Ellenbogen zur Seite. Das hilft, die Schulterstabilität, die Haltung und die muskuläre Balance zwischen den Seiten zu verbessern. Meist wird die Übung mit leichtem Gewicht und mittleren bis hohen Wiederholungszahlen ausgeführt.",
-      "instructions": "Leg dich mit der Brust auf eine Schrägbank, die Füße stehen flach auf dem Boden. Halte eine Kurzhantel in einer Hand, der Ellenbogen ist leicht gebeugt. Heb die Kurzhantel zur Seite, bis der Arm in einem Winkel von 45 Grad zum Körper ist, und spann die hintere Schulter an. Senk die Kurzhantel zurück in die Ausgangsposition und wiederhole die Übung mit dem anderen Arm.",
+      "description": "Dieses einarmige Seitheben auf der Schrägbank ist eine Isolationsübung für den Oberkörper, die die hintere Schulter und die Haltemuskeln im oberen Rücken trainiert. Du liegst mit der Brust auf einer Schrägbank und hebst eine Kurzhantel mit leicht gebeugtem Ellbogen zur Seite. Das hilft, die Schulterstabilität, die Haltung und die muskuläre Balance zwischen den Seiten zu verbessern. Meist wird die Übung mit leichtem Gewicht und mittleren bis hohen Wiederholungszahlen ausgeführt.",
+      "instructions": "Leg dich mit der Brust auf eine Schrägbank, die Füße stehen flach auf dem Boden. Halte eine Kurzhantel in einer Hand, der Ellbogen ist leicht gebeugt. Heb die Kurzhantel zur Seite, bis der Arm in einem Winkel von 45 Grad zum Körper ist, und spann die hintere Schulter an. Senk die Kurzhantel zurück in die Ausgangsposition und wiederhole die Übung mit dem anderen Arm.",
       "accessibility_modifications": null,
       "source_hash": "d4f02ed90ccd143f1cccd296c5510160d030b52e46ed0b98e57e24d6085afa41",
       "second_pass": true
@@ -315,7 +315,7 @@
       "key": "MetaBurn Bent-Over Row to Rear-Delt Raise",
       "name": "MetaBurn Rudern vorgebeugt zum Seitheben (hintere Schulter)",
       "description": "Eine Mehrgelenksübung mit Kurzhanteln in vorgebeugter Position. Sie verbindet Rudern für Latissimus und oberen Rücken mit Seitheben, das die hintere Schulter und die stabilisierenden Muskeln im oberen Rücken betont.",
-      "instructions": "Halte die Kurzhanteln, die Handflächen zeigen zum Körper. Beug die Knie leicht und beug dich mit geradem Rücken aus der Hüfte vor. Heb die Kurzhanteln an den Seiten, bis die Ellenbogen 90 Grad gebeugt sind, und spann Latissimus und oberen Rücken an. Heb die Kurzhanteln dann zur Seite, bis sie auf Schulterhöhe sind, um die hintere Schulter zu trainieren. Senk die Kurzhanteln in die Ausgangsposition und kontrollier dabei durchgehend die Bewegung.",
+      "instructions": "Halte die Kurzhanteln, die Handflächen zeigen zum Körper. Beug die Knie leicht und beug dich mit geradem Rücken aus der Hüfte vor. Heb die Kurzhanteln an den Seiten, bis die Ellbogen 90 Grad gebeugt sind, und spann Latissimus und oberen Rücken an. Heb die Kurzhanteln dann zur Seite, bis sie auf Schulterhöhe sind, um die hintere Schulter zu trainieren. Senk die Kurzhanteln in die Ausgangsposition und kontrollier dabei durchgehend die Bewegung.",
       "accessibility_modifications": null,
       "source_hash": "9f2aa3df02e42245e408621ce3e909808b8644f0a3ed1b5dddab1a75622871a1",
       "second_pass": true
@@ -342,7 +342,7 @@
       "key": "Standing Low-Pulley Deltoid Raise",
       "name": "Seitheben stehend am unteren Kabelzug",
       "description": "Einarmiges Seitheben am Kabelzug, das den mittleren Teil des Deltamuskels trainiert. Trapezmuskel und oberer Rücken arbeiten mit. Du stehst, das Kabel ist unten eingestellt, und kannst so jede Schulter einzeln gezielt trainieren. Meist wird die Übung im Schulter- oder Oberkörpertraining mit mittleren bis hohen Wiederholungszahlen ausgeführt.",
-      "instructions": "Stell dich mit dem Gesicht zum Kabelzug, die Rolle ist unten eingestellt. Halte den Griff mit einer Hand und lass den Arm gestreckt, der Ellenbogen ist leicht gebeugt. Heb den Griff zur Seite, bis der Arm auf Schulterhöhe ist, der Rumpf bleibt angespannt und du holst keinen Schwung. Senk den Griff zurück in die Ausgangsposition und wiederhole die Übung mit dem anderen Arm.",
+      "instructions": "Stell dich mit dem Gesicht zum Kabelzug, die Rolle ist unten eingestellt. Halte den Griff mit einer Hand und lass den Arm gestreckt, der Ellbogen ist leicht gebeugt. Heb den Griff zur Seite, bis der Arm auf Schulterhöhe ist, der Rumpf bleibt angespannt und du holst keinen Schwung. Senk den Griff zurück in die Ausgangsposition und wiederhole die Übung mit dem anderen Arm.",
       "accessibility_modifications": null,
       "source_hash": "e83fa3321b7dc11258acf5981f1f30c693e6bff6e549b86433238c760b4ef26d",
       "second_pass": true
@@ -350,8 +350,8 @@
     {
       "key": "Dumbbell Raise",
       "name": "Armheben mit Kurzhanteln",
-      "description": "Eine Isolationsübung für die Schultern, bei der du Kurzhanteln vom Körper weg hebst, um den Deltamuskel zu kräftigen und aufzubauen. Meist stehst du dabei, die Ellenbogen sind leicht gebeugt, und hebst die Gewichte kontrolliert bis etwa auf Schulterhöhe.",
-      "instructions": "Stell dich schulterbreit hin und halte die Kurzhanteln neben dem Körper. Halte die Ellenbogen leicht gebeugt und heb die Kurzhanteln vom Körper weg. Heb die Kurzhanteln bis etwa auf Schulterhöhe und bleib dabei durchgehend kontrolliert. Senk die Kurzhanteln zurück in die Ausgangsposition. Spann beim Heben die Schultermuskeln an und senk die Gewichte langsam, um die Kontrolle zu behalten.",
+      "description": "Eine Isolationsübung für die Schultern, bei der du Kurzhanteln vom Körper weg hebst, um den Deltamuskel zu kräftigen und aufzubauen. Meist stehst du dabei, die Ellbogen sind leicht gebeugt, und hebst die Gewichte kontrolliert bis etwa auf Schulterhöhe.",
+      "instructions": "Stell dich schulterbreit hin und halte die Kurzhanteln neben dem Körper. Halte die Ellbogen leicht gebeugt und heb die Kurzhanteln vom Körper weg. Heb die Kurzhanteln bis etwa auf Schulterhöhe und bleib dabei durchgehend kontrolliert. Senk die Kurzhanteln zurück in die Ausgangsposition. Spann beim Heben die Schultermuskeln an und senk die Gewichte langsam, um die Kontrolle zu behalten.",
       "accessibility_modifications": null,
       "source_hash": "b961789128012cc0ea1f98f3385ef18d758a8058802ba878ead9f9f507765257",
       "second_pass": true
@@ -377,8 +377,8 @@
     {
       "key": "EZ-Bar Front Raise",
       "name": "Frontheben mit SZ-Stange",
-      "description": "Steh aufrecht und halte eine SZ-Stange im Obergriff auf Hüfthöhe, die Hände sind etwas enger als schulterbreit. Heb die Stange mit leicht gebeugten Ellenbogen und stabilem Rumpf vor dem Körper bis auf Schulterhöhe, ohne zu schwingen, und senk sie dann kontrolliert. Heb das Gewicht aus den Schultern, statt Schwung zu holen.",
-      "instructions": "Stell dich schulterbreit hin und halte eine SZ-Stange im Obergriff auf Hüfthöhe. Heb die Stange mit leicht gebeugten Ellenbogen und stabilem Rumpf vor dem Körper bis auf Schulterhöhe. Heb das Gewicht aus den Schultern, ohne Schwung zu holen und ohne zu schwingen. Senk die Stange kontrolliert in die Ausgangsposition.",
+      "description": "Steh aufrecht und halte eine SZ-Stange im Obergriff auf Hüfthöhe, die Hände sind etwas enger als schulterbreit. Heb die Stange mit leicht gebeugten Ellbogen und stabilem Rumpf vor dem Körper bis auf Schulterhöhe, ohne zu schwingen, und senk sie dann kontrolliert. Heb das Gewicht aus den Schultern, statt Schwung zu holen.",
+      "instructions": "Stell dich schulterbreit hin und halte eine SZ-Stange im Obergriff auf Hüfthöhe. Heb die Stange mit leicht gebeugten Ellbogen und stabilem Rumpf vor dem Körper bis auf Schulterhöhe. Heb das Gewicht aus den Schultern, ohne Schwung zu holen und ohne zu schwingen. Senk die Stange kontrolliert in die Ausgangsposition.",
       "accessibility_modifications": null,
       "source_hash": "0c0dbdbdc57603a48aaa04b2efe65d1c070b5afbf75c29fe1da8d042f5286a6e",
       "second_pass": true
@@ -395,8 +395,8 @@
     {
       "key": "Cable Straight-Bar Front Raise",
       "name": "Frontheben am Kabelzug mit gerader Stange",
-      "description": "Stell dich mit dem Gesicht zum unteren Kabelzug, an dem eine gerade Stange befestigt ist. Heb die Stange mit gestreckten Armen und leicht gebeugten Ellenbogen vor dem Körper bis auf Schulterhöhe und senk sie dann kontrolliert, um die vordere Schulter zu trainieren.",
-      "instructions": "Stell dich mit dem Gesicht zum unteren Kabelzug, an dem eine gerade Stange befestigt ist. Halte die Stange mit gestreckten Armen, die Ellenbogen sind leicht gebeugt. Heb die Stange vor dem Körper bis auf Schulterhöhe und bleib dabei durchgehend kontrolliert. Senk die Stange kontrolliert zurück in die Ausgangsposition und trainier so die vordere Schulter.",
+      "description": "Stell dich mit dem Gesicht zum unteren Kabelzug, an dem eine gerade Stange befestigt ist. Heb die Stange mit gestreckten Armen und leicht gebeugten Ellbogen vor dem Körper bis auf Schulterhöhe und senk sie dann kontrolliert, um die vordere Schulter zu trainieren.",
+      "instructions": "Stell dich mit dem Gesicht zum unteren Kabelzug, an dem eine gerade Stange befestigt ist. Halte die Stange mit gestreckten Armen, die Ellbogen sind leicht gebeugt. Heb die Stange vor dem Körper bis auf Schulterhöhe und bleib dabei durchgehend kontrolliert. Senk die Stange kontrolliert zurück in die Ausgangsposition und trainier so die vordere Schulter.",
       "accessibility_modifications": null,
       "source_hash": "b493606718207bb60707b1b484682afb22b86a6270e5c3ff38c83c364aba0205",
       "second_pass": true
@@ -414,7 +414,7 @@
       "key": "Barbell Front Raise",
       "name": "Frontheben mit Langhantel",
       "description": "Frontheben mit Langhantel ist eine Isolationsübung für den Oberkörper, die die vordere Schulter trainiert. Du stehst und hältst die Langhantel vor den Oberschenkeln. Dann hebst du das Gewicht mit kontrollierter Technik bis auf Schulterhöhe, meist mit mittleren bis hohen Wiederholungszahlen.",
-      "instructions": "Stell dich schulterbreit hin und greif eine Langhantel schulterbreit. Halte die Langhantel vor den Oberschenkeln, die Handflächen zeigen zu den Oberschenkeln. Heb die Langhantel gerade nach oben bis auf Schulterhöhe, die Ellenbogen bleiben leicht gebeugt und der Rumpf angespannt. Senk die Langhantel kontrolliert zurück in die Ausgangsposition.",
+      "instructions": "Stell dich schulterbreit hin und greif eine Langhantel schulterbreit. Halte die Langhantel vor den Oberschenkeln, die Handflächen zeigen zu den Oberschenkeln. Heb die Langhantel gerade nach oben bis auf Schulterhöhe, die Ellbogen bleiben leicht gebeugt und der Rumpf angespannt. Senk die Langhantel kontrolliert zurück in die Ausgangsposition.",
       "accessibility_modifications": null,
       "source_hash": "ac8e9f9fe6ca8d82efb723b9f45b0d9e5f5381979badc883e1fe6a7ad16e44b3",
       "second_pass": true

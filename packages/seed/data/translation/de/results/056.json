@@ -185,9 +185,9 @@
     },
     {
       "key": "Calf Stretch Elbows Against Wall",
-      "name": "Wadendehnung mit den Ellenbogen an der Wand",
-      "description": "Stell dich mit dem Gesicht zu einer Wand und stütz die Ellenbogen auf Schulterhöhe daran ab. Setz einen Fuß nach hinten. Das hintere Bein bleibt gestreckt und die Ferse drückt in Richtung Boden, während sich das vordere Knie leicht beugt. Schieb die Hüfte in Richtung Wand, bis du eine Dehnung in der Wade des hinteren Beins spürst. Halte die Position für die gewünschte Zeit und wechsle dann die Seite.",
-      "instructions": "Stell dich mit dem Gesicht zu einer Wand, die Ellenbogen sind auf Schulterhöhe an der Wand. Setz einen Fuß nach hinten, das hintere Bein bleibt gestreckt und die Ferse am Boden. Schieb die Hüfte in Richtung Wand, bis du eine Dehnung in der Wade spürst, und halte die Position für die gewünschte Zeit. Wechsle die Seite, um die andere Wade zu dehnen.",
+      "name": "Wadendehnung mit den Ellbogen an der Wand",
+      "description": "Stell dich mit dem Gesicht zu einer Wand und stütz die Ellbogen auf Schulterhöhe daran ab. Setz einen Fuß nach hinten. Das hintere Bein bleibt gestreckt und die Ferse drückt in Richtung Boden, während sich das vordere Knie leicht beugt. Schieb die Hüfte in Richtung Wand, bis du eine Dehnung in der Wade des hinteren Beins spürst. Halte die Position für die gewünschte Zeit und wechsle dann die Seite.",
+      "instructions": "Stell dich mit dem Gesicht zu einer Wand, die Ellbogen sind auf Schulterhöhe an der Wand. Setz einen Fuß nach hinten, das hintere Bein bleibt gestreckt und die Ferse am Boden. Schieb die Hüfte in Richtung Wand, bis du eine Dehnung in der Wade spürst, und halte die Position für die gewünschte Zeit. Wechsle die Seite, um die andere Wade zu dehnen.",
       "accessibility_modifications": null,
       "source_hash": "1e094a0b5614cb9a36bdf412bccea14a9130620a02333ecb0509e4fbebf8e0d9",
       "second_pass": true
@@ -277,7 +277,7 @@
       "key": "Isometric Wipers",
       "name": "Isometrische Scheibenwischer",
       "description": "Eine Liegestütz-Variante für Fortgeschrittene mit weiter Handstellung, bei der du den Körper von Seite zu Seite verlagerst und dich abwechselnd zu jeder Hand senkst. Das belastet jeden Arm stärker als normale Liegestütze und sorgt für eine intensive Dehnung und Belastung der Brust.",
-      "instructions": "Beginn in der Liegestützposition mit weiter Handstellung, die Hände stehen weiter als schulterbreit. Senk den Körper zu einer Hand, die Ellenbogen bleiben nah am Körper, und verlagere dich dann zur anderen Seite. Wechsle weiter die Seiten, bleib kontrolliert und halte den Körper vom Kopf bis zu den Fersen in einer geraden Linie. Halte den Rumpf angespannt und lass die Hüfte während der ganzen Bewegung nicht durchhängen.",
+      "instructions": "Beginn in der Liegestützposition mit weiter Handstellung, die Hände stehen weiter als schulterbreit. Senk den Körper zu einer Hand, die Ellbogen bleiben nah am Körper, und verlagere dich dann zur anderen Seite. Wechsle weiter die Seiten, bleib kontrolliert und halte den Körper vom Kopf bis zu den Fersen in einer geraden Linie. Halte den Rumpf angespannt und lass die Hüfte während der ganzen Bewegung nicht durchhängen.",
       "accessibility_modifications": null,
       "source_hash": "8ec0de24ef7b6790585bf197ae2a251c12fb282f8e386cd9ab83873d79282c6f",
       "second_pass": true
@@ -303,8 +303,8 @@
     {
       "key": "Lying Rear Delt Y",
       "name": "Y-Heben liegend für die hintere Schulter",
-      "description": "Leg dich mit dem Bauch auf eine Bank oder einen Gymnastikball, sodass die Brust aufliegt. Halte leichte Gewichte, die Arme hängen gerade nach unten. Heb die Arme mit nach oben zeigenden Daumen und leicht gebeugten Ellenbogen in einem Winkel von etwa 45 Grad zum Körper nach oben außen, bis sie oben ein Y bilden. Spann dabei die hintere Schulter und den unteren Trapezmuskel an. Senk die Arme kontrolliert und wiederhole die Übung. Achte auf eine flüssige, kontrollierte Bewegung statt auf ein hohes Gewicht.",
-      "instructions": "Leg dich mit dem Bauch auf eine Bank oder einen Gymnastikball, sodass die Brust aufliegt. Halte leichte Gewichte, die Arme hängen gerade nach unten. Heb die Arme in einem Winkel von 45 Grad nach oben außen, bis sie ein Y bilden, die Daumen zeigen nach oben und die Ellenbogen bleiben leicht gebeugt. Spann am höchsten Punkt die hintere Schulter und den unteren Trapezmuskel an. Senk die Arme kontrolliert zurück in die Ausgangsposition und wiederhole die Übung.",
+      "description": "Leg dich mit dem Bauch auf eine Bank oder einen Gymnastikball, sodass die Brust aufliegt. Halte leichte Gewichte, die Arme hängen gerade nach unten. Heb die Arme mit nach oben zeigenden Daumen und leicht gebeugten Ellbogen in einem Winkel von etwa 45 Grad zum Körper nach oben außen, bis sie oben ein Y bilden. Spann dabei die hintere Schulter und den unteren Trapezmuskel an. Senk die Arme kontrolliert und wiederhole die Übung. Achte auf eine flüssige, kontrollierte Bewegung statt auf ein hohes Gewicht.",
+      "instructions": "Leg dich mit dem Bauch auf eine Bank oder einen Gymnastikball, sodass die Brust aufliegt. Halte leichte Gewichte, die Arme hängen gerade nach unten. Heb die Arme in einem Winkel von 45 Grad nach oben außen, bis sie ein Y bilden, die Daumen zeigen nach oben und die Ellbogen bleiben leicht gebeugt. Spann am höchsten Punkt die hintere Schulter und den unteren Trapezmuskel an. Senk die Arme kontrolliert zurück in die Ausgangsposition und wiederhole die Übung.",
       "accessibility_modifications": null,
       "source_hash": "e0a9488fd4aa15af64bcad50c539ed26971789500fbd16b576b36b53f1d91654",
       "second_pass": true

@@ -122,7 +122,7 @@
       "key": "Kipping Muscle Up",
       "name": "Kipping-Muscle-up",
       "description": "Eine dynamische, explosive Zug- und Druckbewegung: Du holst mit dem Körper Schwung (Kipping), ziehst dich über die Stange und gehst in einen Dip über, bis du dich mit gestreckten Armen oben auf der Stange abstützt.",
-      "instructions": "Häng dich schulterbreit an die Stange. Hol mit dem Körper Schwung und zieh dich dann hoch und über die Stange. Geh in die Dip-Position über, die Ellenbogen bleiben nah am Körper. Streck die Arme oben auf der Stange ganz durch und spann Brust und Schultern an.",
+      "instructions": "Häng dich schulterbreit an die Stange. Hol mit dem Körper Schwung und zieh dich dann hoch und über die Stange. Geh in die Dip-Position über, die Ellbogen bleiben nah am Körper. Streck die Arme oben auf der Stange ganz durch und spann Brust und Schultern an.",
       "accessibility_modifications": null,
       "source_hash": "a3a3de6690ffa946c18f7b2393f102d19e15542024751a46d31fcb1c817a055f",
       "second_pass": true
@@ -158,7 +158,7 @@
       "key": "Assisted Single-Arm Pull-Up",
       "name": "Klimmzug einarmig mit Unterstützung",
       "description": "Eine vertikale Zugübung für Fortgeschrittene, bei der du einen Klimmzug hauptsächlich mit einem Arm machst. Die andere Hand, ein Band oder eine Stütze hilft nur minimal, damit du die Bewegung kontrollieren und auf den vollständigen einarmigen Klimmzug hinarbeiten kannst.",
-      "instructions": "Häng dich zu Beginn mit einer Hand an eine Klimmzugstange und nutz ein Widerstandsband oder minimale Hilfe der anderen Hand zur Unterstützung. Spann den Rumpf an und zieh dich mit dem arbeitenden Arm hoch, der Ellenbogen bleibt nah am Körper. Senk dich kontrolliert zurück in die Ausgangsposition. Nutz nur minimale Unterstützung, um die Bewegung zu führen und die Technik sauber zu halten.",
+      "instructions": "Häng dich zu Beginn mit einer Hand an eine Klimmzugstange und nutz ein Widerstandsband oder minimale Hilfe der anderen Hand zur Unterstützung. Spann den Rumpf an und zieh dich mit dem arbeitenden Arm hoch, der Ellbogen bleibt nah am Körper. Senk dich kontrolliert zurück in die Ausgangsposition. Nutz nur minimale Unterstützung, um die Bewegung zu führen und die Technik sauber zu halten.",
       "accessibility_modifications": null,
       "source_hash": "188545e72181420063666b19f5ec8ecc23049b2126bfac447ee787ed8ad7500e",
       "second_pass": true
@@ -184,8 +184,8 @@
     {
       "key": "Reverse-Grip Band-Assisted Pull-Up",
       "name": "Klimmzug im Untergriff mit Bandunterstützung",
-      "description": "Befestige ein Widerstandsband an einer Klimmzugstange und stell zur Unterstützung einen oder beide Füße oder Knie in das Band. Greif die Stange etwa schulterbreit im Untergriff und zieh die Brust hoch zur Stange, indem du die Ellenbogen nach unten und hinten führst. Spann am höchsten Punkt Latissimus und mittleren Rücken an. Senk dich kontrolliert in den vollen Hang ab und mach so deine Wiederholungen. Der Rumpf bleibt dabei durchgehend angespannt und der Körper stabil.",
-      "instructions": "Befestige ein Widerstandsband an einer Klimmzugstange und stell zur Unterstützung einen oder beide Füße in das Band. Greif die Stange etwa schulterbreit im Untergriff. Zieh die Brust hoch zur Stange, indem du die Ellenbogen nach unten und hinten führst, und spann am höchsten Punkt Latissimus und mittleren Rücken an. Senk dich kontrolliert in den vollen Hang ab, der Rumpf bleibt dabei durchgehend angespannt und der Körper stabil.",
+      "description": "Befestige ein Widerstandsband an einer Klimmzugstange und stell zur Unterstützung einen oder beide Füße oder Knie in das Band. Greif die Stange etwa schulterbreit im Untergriff und zieh die Brust hoch zur Stange, indem du die Ellbogen nach unten und hinten führst. Spann am höchsten Punkt Latissimus und mittleren Rücken an. Senk dich kontrolliert in den vollen Hang ab und mach so deine Wiederholungen. Der Rumpf bleibt dabei durchgehend angespannt und der Körper stabil.",
+      "instructions": "Befestige ein Widerstandsband an einer Klimmzugstange und stell zur Unterstützung einen oder beide Füße in das Band. Greif die Stange etwa schulterbreit im Untergriff. Zieh die Brust hoch zur Stange, indem du die Ellbogen nach unten und hinten führst, und spann am höchsten Punkt Latissimus und mittleren Rücken an. Senk dich kontrolliert in den vollen Hang ab, der Rumpf bleibt dabei durchgehend angespannt und der Körper stabil.",
       "accessibility_modifications": null,
       "source_hash": "956970fb9cf40ea7f780c39d302a70215b63f66a4beb544e0472b1fa558f2974",
       "second_pass": true
@@ -238,8 +238,8 @@
     {
       "key": "Reverse-Grip Pull-Up",
       "name": "Klimmzug im Untergriff",
-      "description": "Häng dich schulterbreit im Untergriff an eine Klimmzugstange. Zieh aus dem Hang mit ganz gestreckten Armen und aktiven Schultern die Brust hoch zur Stange, indem du die Ellenbogen nach unten und hinten führst, und spann dabei Latissimus und mittleren Rücken an. Halte am höchsten Punkt kurz und senk dich dann kontrolliert und ohne Schwung in die Ausgangsposition ab. Mach so viele Wiederholungen wie gewünscht.",
-      "instructions": "Häng dich schulterbreit im Untergriff an eine Klimmzugstange. Zieh die Brust hoch zur Stange, indem du die Ellenbogen nach unten und hinten führst, und spann dabei Latissimus und mittleren Rücken an. Halte am höchsten Punkt kurz und senk dich dann kontrolliert in die Ausgangsposition ab. Halte den Körper während der ganzen Übung ruhig und vermeide Schwung.",
+      "description": "Häng dich schulterbreit im Untergriff an eine Klimmzugstange. Zieh aus dem Hang mit ganz gestreckten Armen und aktiven Schultern die Brust hoch zur Stange, indem du die Ellbogen nach unten und hinten führst, und spann dabei Latissimus und mittleren Rücken an. Halte am höchsten Punkt kurz und senk dich dann kontrolliert und ohne Schwung in die Ausgangsposition ab. Mach so viele Wiederholungen wie gewünscht.",
+      "instructions": "Häng dich schulterbreit im Untergriff an eine Klimmzugstange. Zieh die Brust hoch zur Stange, indem du die Ellbogen nach unten und hinten führst, und spann dabei Latissimus und mittleren Rücken an. Halte am höchsten Punkt kurz und senk dich dann kontrolliert in die Ausgangsposition ab. Halte den Körper während der ganzen Übung ruhig und vermeide Schwung.",
       "accessibility_modifications": null,
       "source_hash": "18bcc7c30cfc6f78e6d7faebbfe070c5ec3ed896d9617ff05036dc0df0467054",
       "second_pass": true
@@ -257,7 +257,7 @@
       "key": "Wide-Grip Rear Pull-Up",
       "name": "Klimmzug in den Nacken mit weitem Griff",
       "description": "Eine Zugübung mit dem eigenen Körpergewicht im weiten Obergriff. Du ziehst die Brust nach oben und hinter die Stange und betonst damit oberen Rücken und Latissimus.",
-      "instructions": "Häng dich im weiten Obergriff an die Stange. Spann den Rumpf an und zieh dich hoch, die Ellenbogen bleiben nah am Körper. Zieh die Brust nach oben und hinter die Stange und spann dabei oberen Rücken und Latissimus an. Senk dich zurück in die Ausgangsposition und kontrollier dabei die ganze Bewegung.",
+      "instructions": "Häng dich im weiten Obergriff an die Stange. Spann den Rumpf an und zieh dich hoch, die Ellbogen bleiben nah am Körper. Zieh die Brust nach oben und hinter die Stange und spann dabei oberen Rücken und Latissimus an. Senk dich zurück in die Ausgangsposition und kontrollier dabei die ganze Bewegung.",
       "accessibility_modifications": null,
       "source_hash": "e4fe0a92d2e395d55c067de8b950a9443dec320e591a8faac06a3800286ddbb2",
       "second_pass": true
@@ -265,8 +265,8 @@
     {
       "key": "Scapular Pull-Up",
       "name": "Schulterblatt-Klimmzug",
-      "description": "Häng dich mit gestreckten Armen und angespanntem Rumpf an eine Klimmzugstange. Zieh dann die Schulterblätter nach unten und zusammen, um den Körper leicht anzuheben, ohne die Ellenbogen zu beugen. Kehr danach in den lockeren Hang zurück.",
-      "instructions": "Häng dich mit gestreckten Armen und angespanntem Rumpf an eine Klimmzugstange. Zieh die Schulterblätter nach unten und zusammen, um den Körper leicht anzuheben. Halte die Ellenbogen gestreckt und vermeide Schwung. Kehr in den lockeren Hang zurück und wiederhole die Bewegung, um die Muskeln rund um die Schulterblätter zu trainieren.",
+      "description": "Häng dich mit gestreckten Armen und angespanntem Rumpf an eine Klimmzugstange. Zieh dann die Schulterblätter nach unten und zusammen, um den Körper leicht anzuheben, ohne die Ellbogen zu beugen. Kehr danach in den lockeren Hang zurück.",
+      "instructions": "Häng dich mit gestreckten Armen und angespanntem Rumpf an eine Klimmzugstange. Zieh die Schulterblätter nach unten und zusammen, um den Körper leicht anzuheben. Halte die Ellbogen gestreckt und vermeide Schwung. Kehr in den lockeren Hang zurück und wiederhole die Bewegung, um die Muskeln rund um die Schulterblätter zu trainieren.",
       "accessibility_modifications": null,
       "source_hash": "fc9f65e233e8894eacbd8e1f41c58101aa14870603af14dfc24083335ed47bd3",
       "second_pass": true
@@ -382,8 +382,8 @@
     {
       "key": "30 Chest Bench Push-Up",
       "name": "30 Chest Liegestütz an der Bank",
-      "description": "Setz die Hände etwas weiter als schulterbreit auf die Kante einer Bank. Die Füße stehen hinter dir auf dem Boden, sodass der Körper vom Kopf bis zu den Fersen eine gerade Linie bildet. Beug die Ellenbogen und senk die Brust in Richtung Bank, der Rumpf bleibt angespannt und die Ellenbogen sind im Winkel von etwa 45 Grad zum Oberkörper. Drück dich über die Handflächen zurück in die Ausgangsposition und halte den Körper dabei durchgehend stabil im Plank.",
-      "instructions": "Setz die Hände etwas weiter als schulterbreit auf die Kante einer Bank. Stell die Füße hinter dir auf den Boden, sodass der Körper vom Kopf bis zu den Fersen eine gerade Linie bildet. Beug die Ellenbogen und senk die Brust in Richtung Bank, der Rumpf bleibt angespannt. Drück dich über die Handflächen zurück in die Ausgangsposition und halte den Körper dabei durchgehend stabil im Plank.",
+      "description": "Setz die Hände etwas weiter als schulterbreit auf die Kante einer Bank. Die Füße stehen hinter dir auf dem Boden, sodass der Körper vom Kopf bis zu den Fersen eine gerade Linie bildet. Beug die Ellbogen und senk die Brust in Richtung Bank, der Rumpf bleibt angespannt und die Ellbogen sind im Winkel von etwa 45 Grad zum Oberkörper. Drück dich über die Handflächen zurück in die Ausgangsposition und halte den Körper dabei durchgehend stabil im Plank.",
+      "instructions": "Setz die Hände etwas weiter als schulterbreit auf die Kante einer Bank. Stell die Füße hinter dir auf den Boden, sodass der Körper vom Kopf bis zu den Fersen eine gerade Linie bildet. Beug die Ellbogen und senk die Brust in Richtung Bank, der Rumpf bleibt angespannt. Drück dich über die Handflächen zurück in die Ausgangsposition und halte den Körper dabei durchgehend stabil im Plank.",
       "accessibility_modifications": null,
       "source_hash": "7b8a6230b8adf14b03e2b58051f01d081e85d96a53db1d39ee8dc21a8e29fb46",
       "second_pass": true
@@ -392,7 +392,7 @@
       "key": "Tiger-bend Push-up",
       "name": "Tiger-Bend-Liegestütz",
       "description": "Der Tiger-Bend-Liegestütz ist eine Liegestütz-Variante für Fortgeschrittene. Du senkst dich aus dem hohen Plank auf die Unterarme ab, drückst dich wieder auf die Hände hoch und gehst dann in einen vollständigen Liegestütz. Die Bewegung betont den Trizeps. Brust und Schultern arbeiten mit und der Rumpf stabilisiert.",
-      "instructions": "Beginn im hohen Plank, die Hände unter den Schultern und die Zehen auf dem Boden. Senk den Körper auf die Unterarme ab, die Ellenbogen bleiben nah am Körper. Drück dich zurück auf die Hände, streck dabei die Ellenbogen und Arme und senk dich dann in einen vollständigen Liegestütz. Geh zurück in die Ausgangsposition und wiederhole die Bewegung kontrolliert und mit sauberer Technik.",
+      "instructions": "Beginn im hohen Plank, die Hände unter den Schultern und die Zehen auf dem Boden. Senk den Körper auf die Unterarme ab, die Ellbogen bleiben nah am Körper. Drück dich zurück auf die Hände, streck dabei die Ellbogen und Arme und senk dich dann in einen vollständigen Liegestütz. Geh zurück in die Ausgangsposition und wiederhole die Bewegung kontrolliert und mit sauberer Technik.",
       "accessibility_modifications": null,
       "source_hash": "0882bab37a2f56c5bc03d7c93913fca3770c6fdfed68869c44fa17791306e1bb",
       "second_pass": true
@@ -401,7 +401,7 @@
       "key": "30 Chest Push-Up",
       "name": "30 Chest Liegestütz",
       "description": "Eine Liegestütz-Variante mit dem eigenen Körpergewicht und Schwerpunkt auf der Brust. Ziel sind 30 kontrollierte Wiederholungen, um Oberkörperkraft und Muskelausdauer aufzubauen.",
-      "instructions": "Beginn in der Plank-Position, die Hände schulterbreit und die Füße hüftbreit auseinander. Senk den Körper, bis die Brust fast den Boden berührt, die Ellenbogen bleiben nah am Körper. Drück dich zurück in die Ausgangsposition und spann dabei die Brustmuskeln an. Mach 30 kontrollierte Wiederholungen und achte durchgehend auf saubere Technik.",
+      "instructions": "Beginn in der Plank-Position, die Hände schulterbreit und die Füße hüftbreit auseinander. Senk den Körper, bis die Brust fast den Boden berührt, die Ellbogen bleiben nah am Körper. Drück dich zurück in die Ausgangsposition und spann dabei die Brustmuskeln an. Mach 30 kontrollierte Wiederholungen und achte durchgehend auf saubere Technik.",
       "accessibility_modifications": null,
       "source_hash": "5a468d41e78dd10271128878454485bb2065292601fdef48dc8aa9ba1fdb4924",
       "second_pass": true

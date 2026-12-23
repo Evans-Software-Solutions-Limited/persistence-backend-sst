@@ -105,8 +105,8 @@
     {
       "key": "Cross-body Sit-up",
       "name": "Sit-up über Kreuz",
-      "description": "Der Sit-up über Kreuz ist eine Rumpfübung mit dem eigenen Körpergewicht. Du liegst auf dem Rücken und führst einen Ellenbogen zum gegenüberliegenden Knie. Das betont die schrägen Bauchmuskeln und den geraden Bauchmuskel. Meist wechselst du bei jeder Wiederholung die Seite und machst die Übung auf Wiederholungen oder auf Zeit. Sie fordert die Rotationskraft des Rumpfs und das Beugen des Oberkörpers ohne zusätzlichen Widerstand.",
-      "instructions": "Leg dich auf den Rücken, die Knie gebeugt und die Füße flach aufgestellt. Heb den Oberkörper an und führ einen Ellenbogen zum gegenüberliegenden Knie. Wechsle bei jeder Wiederholung die Seite, der Rumpf bleibt angespannt und die Bewegung kontrolliert. Achte auf langsame, bewusste Bewegungen, um die schrägen Bauchmuskeln und den geraden Bauchmuskel zu trainieren.",
+      "description": "Der Sit-up über Kreuz ist eine Rumpfübung mit dem eigenen Körpergewicht. Du liegst auf dem Rücken und führst einen Ellbogen zum gegenüberliegenden Knie. Das betont die schrägen Bauchmuskeln und den geraden Bauchmuskel. Meist wechselst du bei jeder Wiederholung die Seite und machst die Übung auf Wiederholungen oder auf Zeit. Sie fordert die Rotationskraft des Rumpfs und das Beugen des Oberkörpers ohne zusätzlichen Widerstand.",
+      "instructions": "Leg dich auf den Rücken, die Knie gebeugt und die Füße flach aufgestellt. Heb den Oberkörper an und führ einen Ellbogen zum gegenüberliegenden Knie. Wechsle bei jeder Wiederholung die Seite, der Rumpf bleibt angespannt und die Bewegung kontrolliert. Achte auf langsame, bewusste Bewegungen, um die schrägen Bauchmuskeln und den geraden Bauchmuskel zu trainieren.",
       "accessibility_modifications": null,
       "source_hash": "53b87ef59169269711272c28bcbd47ce08799d90777958ce29b06650d68d5877",
       "second_pass": true
@@ -358,7 +358,7 @@
       "key": "Rotator Cuff Warm-Up",
       "name": "Aufwärmen der Rotatorenmanschette",
       "description": "Das Aufwärmen der Rotatorenmanschette ist eine Außenrotation der Schulter mit einer leichten Kurzhantel. Die Übung bereitet das Schultergelenk auf Sport oder Training vor und unterstützt die Reha. Üblich sind mittlere bis hohe Wiederholungszahlen (8–12+ pro Satz) in kontrolliertem Tempo, mit Fokus auf eine flüssige, schmerzfreie Bewegung.",
-      "instructions": "Halte in jeder Hand eine leichte Kurzhantel, die Arme hängen neben dem Körper und die Handflächen zeigen zu den Oberschenkeln. Beug die Ellenbogen auf 90 Grad und dreh die Hände nach außen, die Oberarme bleiben ruhig. Achte auf eine flüssige Bewegung ohne Schmerzen oder Beschwerden und dreh die Hände kontrolliert zurück in die Ausgangsposition. Mach 8–12 Wiederholungen in gleichmäßigem Tempo.",
+      "instructions": "Halte in jeder Hand eine leichte Kurzhantel, die Arme hängen neben dem Körper und die Handflächen zeigen zu den Oberschenkeln. Beug die Ellbogen auf 90 Grad und dreh die Hände nach außen, die Oberarme bleiben ruhig. Achte auf eine flüssige Bewegung ohne Schmerzen oder Beschwerden und dreh die Hände kontrolliert zurück in die Ausgangsposition. Mach 8–12 Wiederholungen in gleichmäßigem Tempo.",
       "accessibility_modifications": null,
       "source_hash": "f72b4276c755638dd581f8d706efcabc62eece30595b7520b1823840e03221f1",
       "second_pass": true

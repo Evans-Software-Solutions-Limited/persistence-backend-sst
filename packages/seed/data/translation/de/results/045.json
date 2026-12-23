@@ -213,8 +213,8 @@
     {
       "key": "Holman Goal Post to Squat",
       "name": "Holman Torpfosten-Haltung zur Kniebeuge",
-      "description": "Stell dich schulterbreit hin und heb die Arme zur Seite, die Ellenbogen sind um 90 Grad gebeugt wie bei einem Torpfosten. Spann den Rumpf an, halte die Brust oben und senk dich in die Kniebeuge, indem du Hüfte und Knie beugst. Die Knie bleiben dabei über den Zehen. Drück dich über die Fersen wieder hoch und halte die Arme während der ganzen Bewegung in der Torpfosten-Haltung.",
-      "instructions": "Stell dich schulterbreit hin, die Arme mit gebeugten Ellenbogen in der Torpfosten-Haltung. Senk dich in die Kniebeuge, indem du Hüfte und Knie beugst, die Knie bleiben über den Zehen. Drück dich über die Fersen hoch und halte die Arme in der Torpfosten-Haltung. Halte während der ganzen Bewegung den Rumpf angespannt und die Brust oben.",
+      "description": "Stell dich schulterbreit hin und heb die Arme zur Seite, die Ellbogen sind um 90 Grad gebeugt wie bei einem Torpfosten. Spann den Rumpf an, halte die Brust oben und senk dich in die Kniebeuge, indem du Hüfte und Knie beugst. Die Knie bleiben dabei über den Zehen. Drück dich über die Fersen wieder hoch und halte die Arme während der ganzen Bewegung in der Torpfosten-Haltung.",
+      "instructions": "Stell dich schulterbreit hin, die Arme mit gebeugten Ellbogen in der Torpfosten-Haltung. Senk dich in die Kniebeuge, indem du Hüfte und Knie beugst, die Knie bleiben über den Zehen. Drück dich über die Fersen hoch und halte die Arme in der Torpfosten-Haltung. Halte während der ganzen Bewegung den Rumpf angespannt und die Brust oben.",
       "accessibility_modifications": null,
       "source_hash": "228dcfb11b7da1648ac956c7b9286ff6e0c5d0f4cd56ec86829513680dac33f6",
       "second_pass": true
@@ -393,8 +393,8 @@
     {
       "key": "MetaBurn Push-Up With Hand Side-Step",
       "name": "MetaBurn Liegestütz mit seitlichem Handschritt",
-      "description": "Beginn im hohen Plank, die Hände unter den Schultern und der Körper in einer geraden Linie von Kopf bis Fuß. Mach einen Liegestütz, indem du die Brust Richtung Boden senkst, die Ellenbogen etwa im Winkel von 45 Grad. Setz beim Hochdrücken eine Hand zur Seite und zieh dann die andere Hand nach, sodass sich der Körper seitlich verschiebt. Mach in dieser neuen Position noch einen Liegestütz und setz die Hände dann zurück in die Ausgangsposition. Mach so weiter und wechsle bei jedem Liegestütz die Seite, zu der du die Hände setzt. Halte dabei den Rumpf angespannt und die Wirbelsäule neutral.",
-      "instructions": "Beginn im hohen Plank, die Hände unter den Schultern und der Körper in einer geraden Linie. Senk die Brust Richtung Boden, die Ellenbogen im Winkel von 45 Grad, und drück dich dann wieder hoch. Setz beim Hochdrücken eine Hand zur Seite und zieh die andere Hand nach, sodass sich der Körper seitlich verschiebt. Mach noch einen Liegestütz und setz die Hände dann zurück in die Ausgangsposition. Wechsle bei jedem Liegestütz die Seite.",
+      "description": "Beginn im hohen Plank, die Hände unter den Schultern und der Körper in einer geraden Linie von Kopf bis Fuß. Mach einen Liegestütz, indem du die Brust Richtung Boden senkst, die Ellbogen etwa im Winkel von 45 Grad. Setz beim Hochdrücken eine Hand zur Seite und zieh dann die andere Hand nach, sodass sich der Körper seitlich verschiebt. Mach in dieser neuen Position noch einen Liegestütz und setz die Hände dann zurück in die Ausgangsposition. Mach so weiter und wechsle bei jedem Liegestütz die Seite, zu der du die Hände setzt. Halte dabei den Rumpf angespannt und die Wirbelsäule neutral.",
+      "instructions": "Beginn im hohen Plank, die Hände unter den Schultern und der Körper in einer geraden Linie. Senk die Brust Richtung Boden, die Ellbogen im Winkel von 45 Grad, und drück dich dann wieder hoch. Setz beim Hochdrücken eine Hand zur Seite und zieh die andere Hand nach, sodass sich der Körper seitlich verschiebt. Mach noch einen Liegestütz und setz die Hände dann zurück in die Ausgangsposition. Wechsle bei jedem Liegestütz die Seite.",
       "accessibility_modifications": null,
       "source_hash": "1633ce500b552e78e4f3208b99c783b4ced922c94ef0e3fa572f9afabf65b8af",
       "second_pass": true

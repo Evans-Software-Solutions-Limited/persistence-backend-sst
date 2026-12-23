@@ -199,8 +199,8 @@
     {
       "key": "Chest Push (Single Response)",
       "name": "Bruststoß in Einzelwiederholungen",
-      "description": "Halte im Stehen einen Medizinball mit gebeugten Ellenbogen auf Brusthöhe. Stoß den Ball in einer explosiven Bewegung gerade nach vorn von der Brust weg, streck dabei die Arme ganz aus und wirf ihn zu einem Partner oder gegen eine Wand. Fang oder hol den Ball, stell dich neu auf und mach weitere kontrollierte, kraftvolle Wiederholungen.",
-      "instructions": "Stell dich schulterbreit hin und halte einen Medizinball mit gebeugten Ellenbogen auf Brusthöhe. Stoß den Ball in einer explosiven Bewegung gerade nach vorn, streck dabei die Arme aus und wirf ihn zu einem Partner oder gegen eine Wand. Fang oder hol den Ball und stell dich neu auf. Mach weitere kontrollierte, kraftvolle Wiederholungen.",
+      "description": "Halte im Stehen einen Medizinball mit gebeugten Ellbogen auf Brusthöhe. Stoß den Ball in einer explosiven Bewegung gerade nach vorn von der Brust weg, streck dabei die Arme ganz aus und wirf ihn zu einem Partner oder gegen eine Wand. Fang oder hol den Ball, stell dich neu auf und mach weitere kontrollierte, kraftvolle Wiederholungen.",
+      "instructions": "Stell dich schulterbreit hin und halte einen Medizinball mit gebeugten Ellbogen auf Brusthöhe. Stoß den Ball in einer explosiven Bewegung gerade nach vorn, streck dabei die Arme aus und wirf ihn zu einem Partner oder gegen eine Wand. Fang oder hol den Ball und stell dich neu auf. Mach weitere kontrollierte, kraftvolle Wiederholungen.",
       "accessibility_modifications": null,
       "source_hash": "f746126d6a2d36b7dfa701a7f097726981622ab141d5c4228af57f4d80cc26f6",
       "second_pass": true
@@ -208,8 +208,8 @@
     {
       "key": "HM Cobra With Arm Retraction",
       "name": "HM Kobra mit Zurückziehen der Arme",
-      "description": "Leg dich mit gestreckten Beinen und gestreckten Zehen auf den Bauch. Setz die Hände etwas weiter als schulterbreit neben der Brust auf. Drück dich mit den Handflächen hoch, sodass die Brust vom Boden abhebt und du in einer sanften Kobra bist. Die Hüfte bleibt am Boden, der untere Rücken und die Bauchmuskeln sind angespannt. Streck aus dieser Position die Arme nach vorn, zieh dann die Ellenbogen zurück zu den Rippen und zieh dabei die Schulterblätter zusammen. Halte kurz inne, streck die Arme wieder nach vorn und senk die Brust kontrolliert zum Boden. Mach die gewünschte Anzahl an Wiederholungen und halte dabei den Nacken neutral und die Atmung kontrolliert.",
-      "instructions": "Leg dich mit gestreckten Beinen und gestreckten Zehen auf den Bauch. Setz die Hände etwas weiter als schulterbreit neben der Brust auf und heb die Brust vom Boden ab in die Kobra. Streck die Arme nach vorn, zieh dann die Ellenbogen zurück zu den Rippen und zieh dabei die Schulterblätter zusammen. Senk die Brust kontrolliert zurück zum Boden und mach die gewünschte Anzahl an Wiederholungen.",
+      "description": "Leg dich mit gestreckten Beinen und gestreckten Zehen auf den Bauch. Setz die Hände etwas weiter als schulterbreit neben der Brust auf. Drück dich mit den Handflächen hoch, sodass die Brust vom Boden abhebt und du in einer sanften Kobra bist. Die Hüfte bleibt am Boden, der untere Rücken und die Bauchmuskeln sind angespannt. Streck aus dieser Position die Arme nach vorn, zieh dann die Ellbogen zurück zu den Rippen und zieh dabei die Schulterblätter zusammen. Halte kurz inne, streck die Arme wieder nach vorn und senk die Brust kontrolliert zum Boden. Mach die gewünschte Anzahl an Wiederholungen und halte dabei den Nacken neutral und die Atmung kontrolliert.",
+      "instructions": "Leg dich mit gestreckten Beinen und gestreckten Zehen auf den Bauch. Setz die Hände etwas weiter als schulterbreit neben der Brust auf und heb die Brust vom Boden ab in die Kobra. Streck die Arme nach vorn, zieh dann die Ellbogen zurück zu den Rippen und zieh dabei die Schulterblätter zusammen. Senk die Brust kontrolliert zurück zum Boden und mach die gewünschte Anzahl an Wiederholungen.",
       "accessibility_modifications": null,
       "source_hash": "2725c88dd37893b101ec30c04016b71ebfcdd98474b9637c26491aa34c5b4567",
       "second_pass": true
@@ -217,7 +217,7 @@
     {
       "key": "Holman Elbow Plank Roll",
       "name": "Holman Unterarmstütz mit Drehung zur Seite",
-      "description": "Beginn im Unterarmstütz, der Körper bildet eine gerade Linie von Kopf bis Fuß und die Ellenbogen sind direkt unter den Schultern. Spann Bauch und Gesäß an und roll dann den Körper langsam zu einer Seite. Dreh dich dabei auf den Füßen und dreh den Oberkörper mit, sodass sich die Brust zur Seite öffnet. Die Unterarme bleiben auf dem Boden. Halte kurz mit angespanntem Rumpf inne, roll dann zurück über die Mitte und weiter zur anderen Seite. Beweg dich kontrolliert, lass die Hüfte nicht durchhängen oder nach oben gehen und halte den Kopf die ganze Zeit in einer Linie mit der Wirbelsäule.",
+      "description": "Beginn im Unterarmstütz, der Körper bildet eine gerade Linie von Kopf bis Fuß und die Ellbogen sind direkt unter den Schultern. Spann Bauch und Gesäß an und roll dann den Körper langsam zu einer Seite. Dreh dich dabei auf den Füßen und dreh den Oberkörper mit, sodass sich die Brust zur Seite öffnet. Die Unterarme bleiben auf dem Boden. Halte kurz mit angespanntem Rumpf inne, roll dann zurück über die Mitte und weiter zur anderen Seite. Beweg dich kontrolliert, lass die Hüfte nicht durchhängen oder nach oben gehen und halte den Kopf die ganze Zeit in einer Linie mit der Wirbelsäule.",
       "instructions": "Beginn im Unterarmstütz, der Körper bildet eine gerade Linie von Kopf bis Fuß. Roll den Körper zu einer Seite, dreh dich dabei auf den Füßen, dreh den Oberkörper mit und lass die Unterarme auf dem Boden. Halte kurz inne, roll dann zurück über die Mitte und weiter zur anderen Seite. Halte dabei den Rumpf angespannt und die Bewegung kontrolliert. Der Kopf bleibt während der ganzen Übung in einer Linie mit der Wirbelsäule.",
       "accessibility_modifications": null,
       "source_hash": "aff7d9e065f1a960f5471c5d7a7e4eb977b24ac23111769b69b2fc51991134d1",
@@ -253,8 +253,8 @@
     {
       "key": "Holman Imaginary Jump Rope",
       "name": "Holman Seilspringen ohne Seil",
-      "description": "Mach kleine, rhythmische Sprünge auf der Stelle, als würdest du ein Springseil schwingen. Halte die Ellenbogen nah am Körper und lass die Unterarme kreisen, um die Bewegung des Seils nachzuahmen. Lande weich auf den Fußballen mit leicht gebeugten Knien. Mit aufrechtem Oberkörper und gleichmäßigem Tempo steigerst du deinen Puls, und die Belastung beim Aufprall ist geringer als beim echten Seilspringen.",
-      "instructions": "Stell dich hüftbreit hin. Spring mit kleinen, rhythmischen Bewegungen auf der Stelle, die Knie leicht gebeugt, und lande weich auf den Fußballen. Lass die Unterarme kreisen, die Ellenbogen bleiben nah am Körper, um die Bewegung mit dem Springseil nachzuahmen. Halte den Oberkörper aufrecht und das Tempo gleichmäßig, damit dein Puls steigt.",
+      "description": "Mach kleine, rhythmische Sprünge auf der Stelle, als würdest du ein Springseil schwingen. Halte die Ellbogen nah am Körper und lass die Unterarme kreisen, um die Bewegung des Seils nachzuahmen. Lande weich auf den Fußballen mit leicht gebeugten Knien. Mit aufrechtem Oberkörper und gleichmäßigem Tempo steigerst du deinen Puls, und die Belastung beim Aufprall ist geringer als beim echten Seilspringen.",
+      "instructions": "Stell dich hüftbreit hin. Spring mit kleinen, rhythmischen Bewegungen auf der Stelle, die Knie leicht gebeugt, und lande weich auf den Fußballen. Lass die Unterarme kreisen, die Ellbogen bleiben nah am Körper, um die Bewegung mit dem Springseil nachzuahmen. Halte den Oberkörper aufrecht und das Tempo gleichmäßig, damit dein Puls steigt.",
       "accessibility_modifications": null,
       "source_hash": "5d58b8ef59650803de7714e99d7ebe4804a3741b2de92507b939382bd37ed4d2",
       "second_pass": true
@@ -290,7 +290,7 @@
       "key": "Side Plank with Dumbbell External Rotation",
       "name": "Seitstütz mit Kurzhantel-Außenrotation",
       "description": "Ein isometrischer Seitstütz, kombiniert mit einer Außenrotation mit leichter Kurzhantel. Die Übung trainiert den Rumpf und die Schulterstabilisatoren, besonders die Rotatorenmanschette. Zugleich fordert sie das Gleichgewicht und die Kraft gegen Rotation.",
-      "instructions": "Leg dich auf die Seite, die Füße übereinander und die Hände unter den Schultern. Heb die Hüfte vom Boden ab, spann den Rumpf an und halte eine leichte Kurzhantel in der oberen Hand. Dreh die obere Schulter nach außen, der Ellenbogen bleibt nah am Körper, und halte einen kurzen Moment. Senk die Kurzhantel zurück in die Ausgangsposition und halte den Seitstütz während der ganzen Bewegung stabil.",
+      "instructions": "Leg dich auf die Seite, die Füße übereinander und die Hände unter den Schultern. Heb die Hüfte vom Boden ab, spann den Rumpf an und halte eine leichte Kurzhantel in der oberen Hand. Dreh die obere Schulter nach außen, der Ellbogen bleibt nah am Körper, und halte einen kurzen Moment. Senk die Kurzhantel zurück in die Ausgangsposition und halte den Seitstütz während der ganzen Bewegung stabil.",
       "accessibility_modifications": null,
       "source_hash": "27823ebc9ac82fdbab5fdaee91447cc0949f4b5e5053ba688dfd5037ea5a2e95",
       "second_pass": true
@@ -298,8 +298,8 @@
     {
       "key": "Reverse Flyes With External Rotation",
       "name": "Reverse Fliegende mit Außenrotation",
-      "description": "Stell dich hin und beug dich leicht aus der Hüfte vor. Halte in jeder Hand eine Kurzhantel, die Arme hängen nach unten und die Handflächen zeigen zueinander. Heb die Arme mit leicht gebeugten Ellenbogen zur Seite, bis sie auf einer Linie mit den Schultern sind. Dreh die Arme oben dann nach außen, sodass die Daumen nach oben oder leicht nach hinten zeigen. Geh kontrolliert zurück in die Ausgangsposition und halte dabei die Schultern unten und den Rumpf angespannt.",
-      "instructions": "Stell dich hin und beug dich aus der Hüfte vor. Halte in jeder Hand eine Kurzhantel, die Handflächen zeigen zueinander. Heb die Arme mit leicht gebeugten Ellenbogen zur Seite, bis sie auf einer Linie mit den Schultern sind. Dreh die Arme oben nach außen, sodass die Daumen nach oben zeigen. Geh kontrolliert zurück in die Ausgangsposition und halte dabei die Schultern unten und den Rumpf angespannt.",
+      "description": "Stell dich hin und beug dich leicht aus der Hüfte vor. Halte in jeder Hand eine Kurzhantel, die Arme hängen nach unten und die Handflächen zeigen zueinander. Heb die Arme mit leicht gebeugten Ellbogen zur Seite, bis sie auf einer Linie mit den Schultern sind. Dreh die Arme oben dann nach außen, sodass die Daumen nach oben oder leicht nach hinten zeigen. Geh kontrolliert zurück in die Ausgangsposition und halte dabei die Schultern unten und den Rumpf angespannt.",
+      "instructions": "Stell dich hin und beug dich aus der Hüfte vor. Halte in jeder Hand eine Kurzhantel, die Handflächen zeigen zueinander. Heb die Arme mit leicht gebeugten Ellbogen zur Seite, bis sie auf einer Linie mit den Schultern sind. Dreh die Arme oben nach außen, sodass die Daumen nach oben zeigen. Geh kontrolliert zurück in die Ausgangsposition und halte dabei die Schultern unten und den Rumpf angespannt.",
       "accessibility_modifications": null,
       "source_hash": "48f511374cb3c78622c77d62a926c48dd4d9170ac87b994569ac9b135f8aca14",
       "second_pass": true
@@ -307,8 +307,8 @@
     {
       "key": "Cable Internal Rotation",
       "name": "Innenrotation am Kabelzug",
-      "description": "Stell dich seitlich zum Kabelzug, der arbeitende Arm ist näher an der Rolle. Stell die Rolle auf Ellenbogenhöhe ein und häng einen Einzelgriff ein. Fass den Griff, der Ellenbogen ist um 90 Grad gebeugt und liegt eng an der Seite, der Unterarm ist vor dem Körper. Dreh den Unterarm nach innen zum Bauch und lass den Ellenbogen dabei fest an der Seite. Geh dann langsam und kontrolliert zurück in die Ausgangsposition. Achte auf eine flüssige, kontrollierte Bewegung, um die Rotatorenmanschette und die Schulterstabilisatoren zu trainieren.",
-      "instructions": "Stell dich seitlich zum Kabelzug, der arbeitende Arm ist näher an der Rolle. Stell die Rolle auf Ellenbogenhöhe ein und fass den Griff, der Ellenbogen ist um 90 Grad gebeugt und liegt eng an der Seite. Dreh den Unterarm nach innen zum Bauch und lass den Ellenbogen dabei fest an der Seite. Geh langsam und kontrolliert zurück in die Ausgangsposition.",
+      "description": "Stell dich seitlich zum Kabelzug, der arbeitende Arm ist näher an der Rolle. Stell die Rolle auf Ellbogenhöhe ein und häng einen Einzelgriff ein. Fass den Griff, der Ellbogen ist um 90 Grad gebeugt und liegt eng an der Seite, der Unterarm ist vor dem Körper. Dreh den Unterarm nach innen zum Bauch und lass den Ellbogen dabei fest an der Seite. Geh dann langsam und kontrolliert zurück in die Ausgangsposition. Achte auf eine flüssige, kontrollierte Bewegung, um die Rotatorenmanschette und die Schulterstabilisatoren zu trainieren.",
+      "instructions": "Stell dich seitlich zum Kabelzug, der arbeitende Arm ist näher an der Rolle. Stell die Rolle auf Ellbogenhöhe ein und fass den Griff, der Ellbogen ist um 90 Grad gebeugt und liegt eng an der Seite. Dreh den Unterarm nach innen zum Bauch und lass den Ellbogen dabei fest an der Seite. Geh langsam und kontrolliert zurück in die Ausgangsposition.",
       "accessibility_modifications": null,
       "source_hash": "afe323666440065a3e8e0e3751594a5cb1726e0429bcb791581761bdc1c27534",
       "second_pass": true
@@ -335,7 +335,7 @@
       "key": "Dumbbell External Shoulder Rotation",
       "name": "Außenrotation der Schulter mit Kurzhanteln",
       "description": "Eine Übung mit leichten Kurzhanteln für die Rotatorenmanschette und die Schulterstabilisatoren. Vor dem Schulter- oder Brusttraining mit Drückübungen dient die Übung häufig zum Aufwärmen oder zur Vorbeugung von Verletzungen.",
-      "instructions": "Halte in jeder Hand eine leichte Kurzhantel, die Arme sind an den Seiten und die Handflächen zeigen zu den Oberschenkeln. Beug die Ellenbogen auf 90 Grad, die Oberarme bleiben ruhig und nur die Unterarme drehen sich. Dreh die Kurzhanteln kontrolliert nach außen, bis die Handflächen nach vorn zeigen. Geh langsam zurück in die Ausgangsposition und zieh dabei die Schulterblätter zusammen.",
+      "instructions": "Halte in jeder Hand eine leichte Kurzhantel, die Arme sind an den Seiten und die Handflächen zeigen zu den Oberschenkeln. Beug die Ellbogen auf 90 Grad, die Oberarme bleiben ruhig und nur die Unterarme drehen sich. Dreh die Kurzhanteln kontrolliert nach außen, bis die Handflächen nach vorn zeigen. Geh langsam zurück in die Ausgangsposition und zieh dabei die Schulterblätter zusammen.",
       "accessibility_modifications": null,
       "source_hash": "e8cea6d66e00c86290a044b0b9ddda678c215c42a5b96b01a3fd48f027e6dc3b",
       "second_pass": true
@@ -352,8 +352,8 @@
     {
       "key": "Quadruped Thoracic Rotation",
       "name": "Rotation der Brustwirbelsäule im Vierfüßlerstand",
-      "description": "Leg im Vierfüßlerstand eine Hand leicht an den Hinterkopf und dreh den oberen Rücken, sodass der Ellenbogen zum Stützarm kommt. Dreh dich dann nach oben auf, öffne dabei die Brust und folge dem Ellenbogen mit den Augen. Achte darauf, dass die Bewegung aus dem oberen Rücken kommt, und halte die Hüfte stabil und den Rumpf angespannt.",
-      "instructions": "Beginn im Vierfüßlerstand, die Hände unter den Schultern und die Knie unter der Hüfte. Leg eine Hand leicht an den Hinterkopf und dreh den oberen Rücken, sodass der Ellenbogen zum Stützarm kommt. Halte beim Drehen die Hüfte stabil und den Rumpf angespannt und folge dem Ellenbogen mit den Augen, um die Brust zu öffnen. Geh zurück in die Ausgangsposition und wiederhole die Übung auf der anderen Seite.",
+      "description": "Leg im Vierfüßlerstand eine Hand leicht an den Hinterkopf und dreh den oberen Rücken, sodass der Ellbogen zum Stützarm kommt. Dreh dich dann nach oben auf, öffne dabei die Brust und folge dem Ellbogen mit den Augen. Achte darauf, dass die Bewegung aus dem oberen Rücken kommt, und halte die Hüfte stabil und den Rumpf angespannt.",
+      "instructions": "Beginn im Vierfüßlerstand, die Hände unter den Schultern und die Knie unter der Hüfte. Leg eine Hand leicht an den Hinterkopf und dreh den oberen Rücken, sodass der Ellbogen zum Stützarm kommt. Halte beim Drehen die Hüfte stabil und den Rumpf angespannt und folge dem Ellbogen mit den Augen, um die Brust zu öffnen. Geh zurück in die Ausgangsposition und wiederhole die Übung auf der anderen Seite.",
       "accessibility_modifications": null,
       "source_hash": "c8b3c796047c30eed791ffe9b2a2f50c7c0801bce80b5ace6f4171daee77a1d2",
       "second_pass": true

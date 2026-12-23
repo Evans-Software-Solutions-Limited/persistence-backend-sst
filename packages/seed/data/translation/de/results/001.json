@@ -70,7 +70,7 @@
     {
       "key": "30 Arms Standing Dumbbell Hammer Curl 21s",
       "name": "30 Arms 21er-Hammercurls stehend mit Kurzhanteln",
-      "description": "Stell dich aufrecht hin und halte in jeder Hand eine Kurzhantel seitlich am Körper, im neutralen Griff (Hammergriff). Lass die Ellenbogen nah am Oberkörper und arbeite nach der 21er-Methode: erst 7 Teilwiederholungen von ganz unten bis etwa zur Hälfte, dann 7 Teilwiederholungen von der Hälfte bis ganz oben und zum Schluss 7 vollständige Hammercurls von unten bis oben. Senk das Gewicht kontrolliert ab, hol keinen Schwung aus dem Oberkörper und halte den Rumpf durchgehend angespannt.",
+      "description": "Stell dich aufrecht hin und halte in jeder Hand eine Kurzhantel seitlich am Körper, im neutralen Griff (Hammergriff). Lass die Ellbogen nah am Oberkörper und arbeite nach der 21er-Methode: erst 7 Teilwiederholungen von ganz unten bis etwa zur Hälfte, dann 7 Teilwiederholungen von der Hälfte bis ganz oben und zum Schluss 7 vollständige Hammercurls von unten bis oben. Senk das Gewicht kontrolliert ab, hol keinen Schwung aus dem Oberkörper und halte den Rumpf durchgehend angespannt.",
       "instructions": "Stell dich aufrecht hin und halte die Kurzhanteln im neutralen Griff seitlich am Körper. Mach 7 Teil-Curls von unten bis zur Hälfte, dann 7 von der Hälfte bis ganz nach oben. Mach danach 7 vollständige Hammercurls von unten bis oben und senk das Gewicht dabei kontrolliert ab. Halte den Rumpf während der ganzen Übung angespannt und hol keinen Schwung aus dem Oberkörper.",
       "accessibility_modifications": null,
       "source_hash": "7f82deea77f59c5350aa243ef3a6d6c0ed885204955a688c9e7087e43896fda9",
@@ -250,8 +250,8 @@
     {
       "key": "Single-Arm Band Kick-Back",
       "name": "Trizeps-Kickback einarmig mit Band",
-      "description": "Der einarmige Kickback mit Band ist eine Isolationsübung für den Trizeps. Du stehst vorgebeugt oder in Schrittstellung, der Oberarm bleibt nah am Oberkörper, und der Unterarm bewegt sich nach hinten, bis der Ellenbogen ganz gestreckt ist. Meist wird die Übung zum Auspowern mit mittleren bis hohen Wiederholungszahlen im Oberkörper- oder Armtraining genutzt.",
-      "instructions": "Stell dich in Schrittstellung hin und halte mit einer Hand ein Widerstandsband. Halte den Oberarm nah am Oberkörper und den Unterarm im Winkel von 90 Grad gebeugt. Führ den Unterarm nach hinten, bis der Ellenbogen gestreckt ist, und geh dann langsam in die Ausgangsposition zurück. Wiederhole die Übung auf der anderen Seite.",
+      "description": "Der einarmige Kickback mit Band ist eine Isolationsübung für den Trizeps. Du stehst vorgebeugt oder in Schrittstellung, der Oberarm bleibt nah am Oberkörper, und der Unterarm bewegt sich nach hinten, bis der Ellbogen ganz gestreckt ist. Meist wird die Übung zum Auspowern mit mittleren bis hohen Wiederholungszahlen im Oberkörper- oder Armtraining genutzt.",
+      "instructions": "Stell dich in Schrittstellung hin und halte mit einer Hand ein Widerstandsband. Halte den Oberarm nah am Oberkörper und den Unterarm im Winkel von 90 Grad gebeugt. Führ den Unterarm nach hinten, bis der Ellbogen gestreckt ist, und geh dann langsam in die Ausgangsposition zurück. Wiederhole die Übung auf der anderen Seite.",
       "accessibility_modifications": null,
       "source_hash": "c100c45c3b52af69b95c53273c29896cbddd71df33babb7800f8ae5c9921e34c",
       "second_pass": true
@@ -259,8 +259,8 @@
     {
       "key": "30 Arms BFR Dumbbell Kick-Back",
       "name": "30 Arms BFR-Kickback mit Kurzhanteln",
-      "description": "Beug dich mit flachem Rücken nach vorn und halte die Kurzhanteln, die Oberarme nah am Oberkörper und die Ellenbogen um 90 Grad gebeugt. Lass die Oberarme ruhig, streck die Ellenbogen, bis die Arme gerade sind, und spann oben den Trizeps an. Geh dann langsam in die Ausgangsposition zurück. Bei dieser Variante trägst du an den Oberarmen BFR-Bänder, die den Blutfluss einschränken (Blood Flow Restriction). So setzt du auch mit leichteren Gewichten einen stärkeren Trainingsreiz.",
-      "instructions": "Leg BFR-Bänder um die Oberarme. Halte die Kurzhanteln mit um 90 Grad gebeugten Armen, die Oberarme nah am Oberkörper. Beug dich mit flachem Rücken nach vorn, streck die Ellenbogen, bis die Arme gerade sind, und spann oben den Trizeps an. Geh langsam in die Ausgangsposition zurück und behalte während der ganzen Bewegung die Kontrolle.",
+      "description": "Beug dich mit flachem Rücken nach vorn und halte die Kurzhanteln, die Oberarme nah am Oberkörper und die Ellbogen um 90 Grad gebeugt. Lass die Oberarme ruhig, streck die Ellbogen, bis die Arme gerade sind, und spann oben den Trizeps an. Geh dann langsam in die Ausgangsposition zurück. Bei dieser Variante trägst du an den Oberarmen BFR-Bänder, die den Blutfluss einschränken (Blood Flow Restriction). So setzt du auch mit leichteren Gewichten einen stärkeren Trainingsreiz.",
+      "instructions": "Leg BFR-Bänder um die Oberarme. Halte die Kurzhanteln mit um 90 Grad gebeugten Armen, die Oberarme nah am Oberkörper. Beug dich mit flachem Rücken nach vorn, streck die Ellbogen, bis die Arme gerade sind, und spann oben den Trizeps an. Geh langsam in die Ausgangsposition zurück und behalte während der ganzen Bewegung die Kontrolle.",
       "accessibility_modifications": null,
       "source_hash": "2e95ce505fd929100043b14b4ca556142ad538c923f4ea28c8bb97907c764b8b",
       "second_pass": true
@@ -277,8 +277,8 @@
     {
       "key": "Double-Arm Triceps Kick-Back",
       "name": "Trizeps-Kickback beidarmig",
-      "description": "Der beidarmige Trizeps-Kickback ist eine Isolationsübung für den Trizeps. Du beugst dich aus der Hüfte vor und führst beide Arme nach hinten, bis die Ellenbogen gestreckt sind. Meist wird er mit mittleren bis hohen Wiederholungszahlen im Oberkörper- oder Armtraining ausgeführt, um Masse und Kraft im Trizeps aufzubauen.",
-      "instructions": "Halte in jeder Hand eine Kurzhantel, die Handflächen zeigen nach hinten. Beug die Knie leicht und beug dich aus der Hüfte nach vorn. Führ beide Arme nach hinten, bis die Ellenbogen gestreckt sind, und heb dabei die Kurzhanteln an. Senk die Kurzhanteln zurück in die Ausgangsposition und kontrollier die Bewegung, um den Trizeps gezielt zu trainieren.",
+      "description": "Der beidarmige Trizeps-Kickback ist eine Isolationsübung für den Trizeps. Du beugst dich aus der Hüfte vor und führst beide Arme nach hinten, bis die Ellbogen gestreckt sind. Meist wird er mit mittleren bis hohen Wiederholungszahlen im Oberkörper- oder Armtraining ausgeführt, um Masse und Kraft im Trizeps aufzubauen.",
+      "instructions": "Halte in jeder Hand eine Kurzhantel, die Handflächen zeigen nach hinten. Beug die Knie leicht und beug dich aus der Hüfte nach vorn. Führ beide Arme nach hinten, bis die Ellbogen gestreckt sind, und heb dabei die Kurzhanteln an. Senk die Kurzhanteln zurück in die Ausgangsposition und kontrollier die Bewegung, um den Trizeps gezielt zu trainieren.",
       "accessibility_modifications": null,
       "source_hash": "7bc11fb1d5831995573cfc612594b7edbe260aa0f8e20735785ec7cf3db3f392",
       "second_pass": true
@@ -287,7 +287,7 @@
       "key": "Single-arm triceps kick-back",
       "name": "Trizeps-Kickback einarmig",
       "description": "Der einarmige Trizeps-Kickback ist eine Isolationsübung für den Trizeps. Du beugst dich aus der Hüfte vor und streckst den arbeitenden Arm gerade nach hinten, bis der Trizeps voll angespannt ist. Meist wird er mit mittleren bis hohen Wiederholungszahlen, zum Beispiel 8–12 pro Arm, im Oberkörper- oder Armtraining ausgeführt.",
-      "instructions": "Halte eine Kurzhantel in einer Hand, der Arm ist gebeugt und die Handfläche zeigt nach hinten. Beug dich aus der Hüfte leicht nach vorn und halte den Oberarm ruhig. Streck den arbeitenden Arm gerade nach hinten, bis der Trizeps voll angespannt ist, und lass den Ellenbogen dabei nah am Körper. Senk die Kurzhantel zurück in die Ausgangsposition und kontrollier die ganze Bewegung.",
+      "instructions": "Halte eine Kurzhantel in einer Hand, der Arm ist gebeugt und die Handfläche zeigt nach hinten. Beug dich aus der Hüfte leicht nach vorn und halte den Oberarm ruhig. Streck den arbeitenden Arm gerade nach hinten, bis der Trizeps voll angespannt ist, und lass den Ellbogen dabei nah am Körper. Senk die Kurzhantel zurück in die Ausgangsposition und kontrollier die ganze Bewegung.",
       "accessibility_modifications": null,
       "source_hash": "8d8e59c20199911717ed5a7809678d71fc9132c52f3882c2013fd6d56b0f263d",
       "second_pass": true
@@ -304,8 +304,8 @@
     {
       "key": "Dumbbell Row to Triceps Kick-Back",
       "name": "Kurzhantelrudern zum Trizeps-Kickback",
-      "description": "Eine Mehrgelenksübung mit Kurzhanteln, die vorgebeugtes Rudern mit einem Trizeps-Kickback verbindet. Aus der Hüfte vorgebeugt ziehst du die Kurzhanteln zum Oberkörper und trainierst so Latissimus und oberen Rücken. Dann streckst du die Ellenbogen zum Kickback für den Trizeps. Rumpf, Gesäß und Beinbeuger stabilisieren den Körper dabei isometrisch.",
-      "instructions": "Halte die Kurzhanteln so, dass die Handflächen zum Körper zeigen. Beug dich aus der Hüfte vor und beug die Knie leicht, der Rücken bleibt gerade. Zieh die Kurzhanteln zum Oberkörper und spann dabei Latissimus und oberen Rücken an. Streck dann die Ellenbogen zum Kickback, um den Trizeps zu trainieren. Senk die Kurzhanteln zurück in die Ausgangsposition und kontrollier die ganze Bewegung.",
+      "description": "Eine Mehrgelenksübung mit Kurzhanteln, die vorgebeugtes Rudern mit einem Trizeps-Kickback verbindet. Aus der Hüfte vorgebeugt ziehst du die Kurzhanteln zum Oberkörper und trainierst so Latissimus und oberen Rücken. Dann streckst du die Ellbogen zum Kickback für den Trizeps. Rumpf, Gesäß und Beinbeuger stabilisieren den Körper dabei isometrisch.",
+      "instructions": "Halte die Kurzhanteln so, dass die Handflächen zum Körper zeigen. Beug dich aus der Hüfte vor und beug die Knie leicht, der Rücken bleibt gerade. Zieh die Kurzhanteln zum Oberkörper und spann dabei Latissimus und oberen Rücken an. Streck dann die Ellbogen zum Kickback, um den Trizeps zu trainieren. Senk die Kurzhanteln zurück in die Ausgangsposition und kontrollier die ganze Bewegung.",
       "accessibility_modifications": null,
       "source_hash": "d65fe614076ad5daf54db6624cb80352caedfd921255f52b3abb96471ea055e2",
       "second_pass": true
@@ -331,8 +331,8 @@
     {
       "key": "Holman Push-Up to Sit Back",
       "name": "Holman Liegestütz zum Sit-Back",
-      "description": "Beginn im hohen Plank, die Hände unter den Schultern und der Körper in einer geraden Linie. Senk die Brust in Richtung Boden in den Liegestütz und halte die Ellenbogen etwa im Winkel von 45 Grad. Drück dich wieder ganz nach oben. Schieb dann sofort die Hüfte nach hinten zu den Fersen, beug dabei die Knie und streck die Arme nach vorn in die Sit-Back-Position, die Hände bleiben auf dem Boden. Halte kurz inne, geh zurück in den hohen Plank und mach die gewünschte Anzahl an Wiederholungen.",
-      "instructions": "Beginn im hohen Plank, die Hände unter den Schultern und der Körper in einer geraden Linie. Senk die Brust in Richtung Boden in den Liegestütz und halte die Ellenbogen im Winkel von 45 Grad. Drück dich wieder hoch und schieb dann die Hüfte nach hinten zu den Fersen. Beug dabei die Knie und streck die Arme nach vorn in die Sit-Back-Position. Geh zurück in den hohen Plank und wiederhole die Übung.",
+      "description": "Beginn im hohen Plank, die Hände unter den Schultern und der Körper in einer geraden Linie. Senk die Brust in Richtung Boden in den Liegestütz und halte die Ellbogen etwa im Winkel von 45 Grad. Drück dich wieder ganz nach oben. Schieb dann sofort die Hüfte nach hinten zu den Fersen, beug dabei die Knie und streck die Arme nach vorn in die Sit-Back-Position, die Hände bleiben auf dem Boden. Halte kurz inne, geh zurück in den hohen Plank und mach die gewünschte Anzahl an Wiederholungen.",
+      "instructions": "Beginn im hohen Plank, die Hände unter den Schultern und der Körper in einer geraden Linie. Senk die Brust in Richtung Boden in den Liegestütz und halte die Ellbogen im Winkel von 45 Grad. Drück dich wieder hoch und schieb dann die Hüfte nach hinten zu den Fersen. Beug dabei die Knie und streck die Arme nach vorn in die Sit-Back-Position. Geh zurück in den hohen Plank und wiederhole die Übung.",
       "accessibility_modifications": null,
       "source_hash": "4753ab69266dbc4a66892222869250ef41d797c57a5eae753e4d186dd38e2899",
       "second_pass": true
@@ -412,8 +412,8 @@
     {
       "key": "Push-Ups With Feet On An Exercise Ball",
       "name": "Liegestütz mit den Füßen auf dem Gymnastikball",
-      "description": "Geh in die Liegestützposition, die Hände auf dem Boden und die Schienbeine oder Füße erhöht auf einem Gymnastikball. Halte den Körper vom Kopf bis zu den Fersen in einer geraden Linie, spann den Rumpf an und senk die Brust in Richtung Boden, indem du die Ellenbogen beugst. Drück dich zurück in die Ausgangsposition, halte dabei den Ball unter Kontrolle und lass die Hüfte nicht durchhängen.",
-      "instructions": "Beginn in der Liegestützposition, die Hände auf dem Boden und die Schienbeine oder Füße auf einem Gymnastikball. Halte den Körper vom Kopf bis zu den Fersen gerade und spann den Rumpf an. Beug die Ellenbogen und senk die Brust in Richtung Boden. Drück dich dann zurück in die Ausgangsposition und halte dabei den Ball unter Kontrolle. Bleib während der ganzen Übung vom Kopf bis zu den Fersen in einer geraden Linie.",
+      "description": "Geh in die Liegestützposition, die Hände auf dem Boden und die Schienbeine oder Füße erhöht auf einem Gymnastikball. Halte den Körper vom Kopf bis zu den Fersen in einer geraden Linie, spann den Rumpf an und senk die Brust in Richtung Boden, indem du die Ellbogen beugst. Drück dich zurück in die Ausgangsposition, halte dabei den Ball unter Kontrolle und lass die Hüfte nicht durchhängen.",
+      "instructions": "Beginn in der Liegestützposition, die Hände auf dem Boden und die Schienbeine oder Füße auf einem Gymnastikball. Halte den Körper vom Kopf bis zu den Fersen gerade und spann den Rumpf an. Beug die Ellbogen und senk die Brust in Richtung Boden. Drück dich dann zurück in die Ausgangsposition und halte dabei den Ball unter Kontrolle. Bleib während der ganzen Übung vom Kopf bis zu den Fersen in einer geraden Linie.",
       "accessibility_modifications": null,
       "source_hash": "a77691db6851a6fa1ffe4e84012064060295a66baee2f46e1f11d37cdd44a50e",
       "second_pass": true
@@ -421,8 +421,8 @@
     {
       "key": "Chest Push (Medicine Ball)",
       "name": "Bruststoß mit Medizinball",
-      "description": "Stell dich hin und halte einen Medizinball mit gebeugten Ellenbogen auf Brusthöhe. Stoß den Ball explosiv gerade nach vorn von der Brust weg, bis die Arme ganz gestreckt sind. Fang oder hol den Ball und wiederhole die Übung. Hol die Kraft vor allem aus der Brust und halte den Rumpf angespannt.",
-      "instructions": "Stell dich schulterbreit hin und halte einen Medizinball mit gebeugten Ellenbogen auf Brusthöhe. Stoß den Ball gerade nach vorn, bis die Arme ganz gestreckt sind, und hol die Kraft dafür aus der Brust. Halte während der ganzen Bewegung den Rumpf angespannt. Fang oder hol den Ball und wiederhole die Übung.",
+      "description": "Stell dich hin und halte einen Medizinball mit gebeugten Ellbogen auf Brusthöhe. Stoß den Ball explosiv gerade nach vorn von der Brust weg, bis die Arme ganz gestreckt sind. Fang oder hol den Ball und wiederhole die Übung. Hol die Kraft vor allem aus der Brust und halte den Rumpf angespannt.",
+      "instructions": "Stell dich schulterbreit hin und halte einen Medizinball mit gebeugten Ellbogen auf Brusthöhe. Stoß den Ball gerade nach vorn, bis die Arme ganz gestreckt sind, und hol die Kraft dafür aus der Brust. Halte während der ganzen Bewegung den Rumpf angespannt. Fang oder hol den Ball und wiederhole die Übung.",
       "accessibility_modifications": null,
       "source_hash": "2df3461bd7d9e2adc255b2d9d133229a58205227e96c3fb49138fc9555337336",
       "second_pass": true

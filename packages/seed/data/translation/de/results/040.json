@@ -47,7 +47,7 @@
       "key": "Single-Leg Stiff-Legged Deadlift to Row",
       "name": "Kreuzheben einbeinig mit gestrecktem Bein zum Rudern",
       "description": "Eine Mehrgelenksübung, die einbeiniges Kreuzheben mit gestrecktem Bein und Kurzhantelrudern verbindet. Du stehst auf einem Bein, beugst dich aus der Hüfte vor und senkst das Gewicht in Richtung Boden. Das Standbein bleibt dabei leicht gebeugt und der Rücken flach. In der tiefsten Position ruderst du, bevor du dich wieder aufrichtest. Das fordert das Gleichgewicht und trainiert die hintere Muskelkette und den oberen Rücken.",
-      "instructions": "Stell dich auf ein Bein und halte eine Kurzhantel in der gegenüberliegenden Hand. Beug dich aus der Hüfte vor und senk die Kurzhantel in Richtung Boden, der Rücken bleibt flach und das Standbein leicht gebeugt. Rudere in der tiefsten Position, indem du die Kurzhantel an deine Seite ziehst, der Ellenbogen bleibt nah am Körper. Richte dich wieder auf, indem du das Gesäß anspannst und dich über die Ferse abdrückst.",
+      "instructions": "Stell dich auf ein Bein und halte eine Kurzhantel in der gegenüberliegenden Hand. Beug dich aus der Hüfte vor und senk die Kurzhantel in Richtung Boden, der Rücken bleibt flach und das Standbein leicht gebeugt. Rudere in der tiefsten Position, indem du die Kurzhantel an deine Seite ziehst, der Ellbogen bleibt nah am Körper. Richte dich wieder auf, indem du das Gesäß anspannst und dich über die Ferse abdrückst.",
       "accessibility_modifications": null,
       "source_hash": "b8bc84c87828eb70d2c6088f9db792bbcb321372acb9dcb041b2c79d75258a09",
       "second_pass": true
@@ -56,7 +56,7 @@
       "key": "Dumbbell Push-Up Row",
       "name": "Liegestütz mit Kurzhantelrudern",
       "description": "Diese Übung verbindet einen Liegestütz mit einarmigem Kurzhantelrudern, während du einen kräftigen Plank hältst. Sie trainiert Brust und Rücken zusammen und fordert dabei Rumpfstabilität und Schulterkontrolle stark. Damit ist sie wirksam für zeitsparende Trainingseinheiten für Kraft und Muskelaufbau.",
-      "instructions": "Beginn im Plank, die Hände umfassen Kurzhanteln. Mach einen Liegestütz und senk den Körper, bis die Brust fast den Boden berührt. Heb beim Hochdrücken eine Kurzhantel vom Boden ab und rudere sie an deine Seite, der Ellenbogen bleibt nah am Körper. Wechsle bei jeder Wiederholung den Arm und halte durchgehend einen kräftigen Plank.",
+      "instructions": "Beginn im Plank, die Hände umfassen Kurzhanteln. Mach einen Liegestütz und senk den Körper, bis die Brust fast den Boden berührt. Heb beim Hochdrücken eine Kurzhantel vom Boden ab und rudere sie an deine Seite, der Ellbogen bleibt nah am Körper. Wechsle bei jeder Wiederholung den Arm und halte durchgehend einen kräftigen Plank.",
       "accessibility_modifications": null,
       "source_hash": "c4490213c68780f4317a32f5c24bce4da5d90a792121a9c88a7523bc9c7776b1",
       "second_pass": true
@@ -65,7 +65,7 @@
       "key": "AM Upright Row",
       "name": "AM Aufrechtes Rudern",
       "description": "Aufrechtes Rudern mit der Langhantel ist eine Kraftübung für den Trapezmuskel und die Schultern. Du ziehst die Langhantel senkrecht von der Hüfte bis zur oberen Brust. Das hilft dir, die Muskeln im oberen Rücken und in den Schultern größer und stärker zu machen.",
-      "instructions": "Stell dich schulterbreit hin und halte eine Langhantel etwas weiter als schulterbreit. Heb die Langhantel mit geradem Rücken und angespanntem Rumpf bis auf Höhe der oberen Brust. Zieh die Langhantel nach oben, die Ellenbogen bleiben höher als die Stange, und zieh dabei die Schulterblätter zusammen. Senk die Langhantel in die Ausgangsposition ab und kontrollier dabei durchgehend die Bewegung.",
+      "instructions": "Stell dich schulterbreit hin und halte eine Langhantel etwas weiter als schulterbreit. Heb die Langhantel mit geradem Rücken und angespanntem Rumpf bis auf Höhe der oberen Brust. Zieh die Langhantel nach oben, die Ellbogen bleiben höher als die Stange, und zieh dabei die Schulterblätter zusammen. Senk die Langhantel in die Ausgangsposition ab und kontrollier dabei durchgehend die Bewegung.",
       "accessibility_modifications": null,
       "source_hash": "e85aa360f6c7aa06d14c828646805ff8c91d6f0b8f3a95e35a63649c9ae54fbb",
       "second_pass": true
@@ -73,8 +73,8 @@
     {
       "key": "LD Cable One-Arm Upright Row",
       "name": "LD Aufrechtes Rudern einarmig am Kabelzug",
-      "description": "Stell dich seitlich zum Kabelzug, der Griff ist tief eingestellt. Fass den Griff mit einer Hand und stell dich aufrecht hin, der Rumpf ist angespannt. Zieh den Griff am Oberkörper entlang nach oben. Der Ellenbogen führt die Bewegung und der Griff bleibt nah am Körper, bis der Ellenbogen etwa auf Schulterhöhe ist. Halte kurz inne und senk den Griff dann kontrolliert in die Ausgangsposition ab. Mach alle Wiederholungen auf einer Seite, bevor du den Arm wechselst.",
-      "instructions": "Stell dich seitlich zum Kabelzug, der Griff ist tief eingestellt. Fass den Griff mit einer Hand und stell dich aufrecht hin, der Rumpf ist angespannt. Zieh den Griff am Oberkörper entlang nach oben, der Ellenbogen führt die Bewegung, bis der Griff auf Schulterhöhe ist. Senk den Griff kontrolliert in die Ausgangsposition ab. Mach erst alle Wiederholungen und wiederhole die Übung dann auf der anderen Seite.",
+      "description": "Stell dich seitlich zum Kabelzug, der Griff ist tief eingestellt. Fass den Griff mit einer Hand und stell dich aufrecht hin, der Rumpf ist angespannt. Zieh den Griff am Oberkörper entlang nach oben. Der Ellbogen führt die Bewegung und der Griff bleibt nah am Körper, bis der Ellbogen etwa auf Schulterhöhe ist. Halte kurz inne und senk den Griff dann kontrolliert in die Ausgangsposition ab. Mach alle Wiederholungen auf einer Seite, bevor du den Arm wechselst.",
+      "instructions": "Stell dich seitlich zum Kabelzug, der Griff ist tief eingestellt. Fass den Griff mit einer Hand und stell dich aufrecht hin, der Rumpf ist angespannt. Zieh den Griff am Oberkörper entlang nach oben, der Ellbogen führt die Bewegung, bis der Griff auf Schulterhöhe ist. Senk den Griff kontrolliert in die Ausgangsposition ab. Mach erst alle Wiederholungen und wiederhole die Übung dann auf der anderen Seite.",
       "accessibility_modifications": null,
       "source_hash": "a86a9085135bc0808ee168da05bb04f51c188f26a81ac6c7958a8b8de4fcbc28",
       "second_pass": true
@@ -82,8 +82,8 @@
     {
       "key": "Band Upright Row",
       "name": "Aufrechtes Rudern mit Band",
-      "description": "Aufrechtes Rudern mit Band ist eine Übung für Schultern und Trapezmuskel. Widerstandsbänder sorgen dabei über den ganzen Bewegungsumfang für dynamische Spannung. Meist stehst du auf dem Band, hältst es mit beiden Händen und ziehst es nach oben zur Brust oder zum Schlüsselbein. Die Ellenbogen bleiben dabei höher als die Handgelenke. Diese Variante ist oft schonender für die Schultern als aufrechtes Rudern mit der Langhantel. Häufig wird die Übung mit mittleren bis hohen Wiederholungszahlen genutzt, um Muskeln und Ausdauer aufzubauen.",
-      "instructions": "Stell dich schulterbreit auf das Widerstandsband. Fass das Band mit beiden Händen, die Handflächen zeigen zum Körper. Zieh das Band nach oben zur Brust, die Ellenbogen bleiben höher als die Handgelenke. Kehr kontrolliert in die Ausgangsposition zurück, ohne ruckartig am Band zu ziehen.",
+      "description": "Aufrechtes Rudern mit Band ist eine Übung für Schultern und Trapezmuskel. Widerstandsbänder sorgen dabei über den ganzen Bewegungsumfang für dynamische Spannung. Meist stehst du auf dem Band, hältst es mit beiden Händen und ziehst es nach oben zur Brust oder zum Schlüsselbein. Die Ellbogen bleiben dabei höher als die Handgelenke. Diese Variante ist oft schonender für die Schultern als aufrechtes Rudern mit der Langhantel. Häufig wird die Übung mit mittleren bis hohen Wiederholungszahlen genutzt, um Muskeln und Ausdauer aufzubauen.",
+      "instructions": "Stell dich schulterbreit auf das Widerstandsband. Fass das Band mit beiden Händen, die Handflächen zeigen zum Körper. Zieh das Band nach oben zur Brust, die Ellbogen bleiben höher als die Handgelenke. Kehr kontrolliert in die Ausgangsposition zurück, ohne ruckartig am Band zu ziehen.",
       "accessibility_modifications": null,
       "source_hash": "bf5cc52acbf2d76e3762bbf6b6288df0a1f15f98352dfba2197c3f90a31a727c",
       "second_pass": true
@@ -92,7 +92,7 @@
       "key": "Cable Straight-Bar Upright Row",
       "name": "Aufrechtes Rudern am Kabelzug mit gerader Stange",
       "description": "Aufrechtes Rudern am Kabelzug mit gerader Stange ist eine Isolationsübung für den Trapezmuskel und die seitliche Schulter. Meist wird die Übung im Oberkörper- oder Schultertraining mit mittleren bis hohen Wiederholungszahlen ausgeführt, zum Beispiel 8–12 Wiederholungen pro Satz. Wegen der Schulterposition ist sie für Menschen mit bestehenden Schulterproblemen oder einer früheren Schulterverletzung möglicherweise nicht geeignet.",
-      "instructions": "Stell dich mit dem Gesicht zum Kabelzug, das Kabel ist auf Brusthöhe. Fass eine gerade Stange schulterbreit im Obergriff. Zieh die Stange zur Brust, die Ellenbogen bleiben nah am Körper, und zieh dabei die Schulterblätter zusammen. Führ die Stange kontrolliert in die Ausgangsposition zurück.",
+      "instructions": "Stell dich mit dem Gesicht zum Kabelzug, das Kabel ist auf Brusthöhe. Fass eine gerade Stange schulterbreit im Obergriff. Zieh die Stange zur Brust, die Ellbogen bleiben nah am Körper, und zieh dabei die Schulterblätter zusammen. Führ die Stange kontrolliert in die Ausgangsposition zurück.",
       "accessibility_modifications": null,
       "source_hash": "933e6d6d67223485ae57a94de83e11afe635d4646799caeae84642c803ffbe94",
       "second_pass": true
@@ -101,7 +101,7 @@
       "key": "Barbell Upright Row",
       "name": "Aufrechtes Rudern mit Langhantel",
       "description": "Aufrechtes Rudern mit der Langhantel ist eine Kraftübung für den Trapezmuskel und die Schultern. Du ziehst die Langhantel senkrecht von der Hüfte in Richtung obere Brust. Das hilft dir, Masse und Kraft im oberen Rücken und in den Schultern aufzubauen.",
-      "instructions": "Stell dich schulterbreit hin und fass die Langhantel etwas weiter als schulterbreit. Halte die Langhantel auf Hüfthöhe, die Handflächen zeigen zum Körper. Heb die Langhantel gerade nach oben bis auf Höhe der oberen Brust, die Ellenbogen bleiben höher als die Schultern. Senk die Langhantel kontrolliert in die Ausgangsposition ab.",
+      "instructions": "Stell dich schulterbreit hin und fass die Langhantel etwas weiter als schulterbreit. Halte die Langhantel auf Hüfthöhe, die Handflächen zeigen zum Körper. Heb die Langhantel gerade nach oben bis auf Höhe der oberen Brust, die Ellbogen bleiben höher als die Schultern. Senk die Langhantel kontrolliert in die Ausgangsposition ab.",
       "accessibility_modifications": null,
       "source_hash": "347eef061ee9676e5e78ded00526f7d509ad289a1f3709dc3265a735db3698af",
       "second_pass": true
@@ -119,7 +119,7 @@
       "key": "RG Forward-Leaning Dumbbell Upright Row",
       "name": "RG Aufrechtes Rudern nach vorn gelehnt mit Kurzhanteln",
       "description": "Aufrechtes Rudern mit Kurzhanteln und leicht nach vorn gelehntem Oberkörper, bei dem die Schultern im Mittelpunkt stehen. Der Schwerpunkt liegt auf der seitlichen Schulter und dem oberen Rücken. Der untere Rücken arbeitet weniger mit als im ganz aufrechten Stand.",
-      "instructions": "Halte die Kurzhanteln so, dass die Handflächen zum Körper zeigen. Beug dich leicht aus der Hüfte vor, der Rücken bleibt gerade und der Rumpf angespannt. Heb die Kurzhanteln seitlich am Körper an, bis die Ellenbogen auf Schulterhöhe sind, und zieh dabei die Schulterblätter zusammen. Senk die Kurzhanteln in die Ausgangsposition ab und kontrollier dabei durchgehend die Bewegung.",
+      "instructions": "Halte die Kurzhanteln so, dass die Handflächen zum Körper zeigen. Beug dich leicht aus der Hüfte vor, der Rücken bleibt gerade und der Rumpf angespannt. Heb die Kurzhanteln seitlich am Körper an, bis die Ellbogen auf Schulterhöhe sind, und zieh dabei die Schulterblätter zusammen. Senk die Kurzhanteln in die Ausgangsposition ab und kontrollier dabei durchgehend die Bewegung.",
       "accessibility_modifications": null,
       "source_hash": "a3dfe49db2085bffc25ce295b82affc2a79eafe88f17d69a6c13cc7fcbb3e460",
       "second_pass": true
@@ -137,7 +137,7 @@
       "key": "Kettlebell Upright Row",
       "name": "Aufrechtes Rudern mit Kettlebell",
       "description": "Aufrechtes Rudern mit der Kettlebell ist eine Kraftübung für den Oberkörper. Sie trainiert den Trapezmuskel und die Schultern, indem du eine Kettlebell senkrecht von der Hüfte in Richtung Brust ziehst. Meist wird die Übung mit leichtem bis mittlerem Gewicht und höheren Wiederholungszahlen als Zusatzübung im Schulter- oder Oberkörpertraining genutzt. Für Menschen mit bestehenden Schulterproblemen ist sie möglicherweise nicht geeignet.",
-      "instructions": "Stell dich schulterbreit hin. Halte eine Kettlebell mit beiden Händen auf Hüfthöhe, die Handflächen zeigen zum Körper. Heb die Kettlebell gerade nach oben bis auf Brusthöhe, die Ellenbogen bleiben nah am Körper und der Rumpf angespannt. Senk die Kettlebell in die Ausgangsposition ab und kontrollier dabei durchgehend die Bewegung.",
+      "instructions": "Stell dich schulterbreit hin. Halte eine Kettlebell mit beiden Händen auf Hüfthöhe, die Handflächen zeigen zum Körper. Heb die Kettlebell gerade nach oben bis auf Brusthöhe, die Ellbogen bleiben nah am Körper und der Rumpf angespannt. Senk die Kettlebell in die Ausgangsposition ab und kontrollier dabei durchgehend die Bewegung.",
       "accessibility_modifications": null,
       "source_hash": "8993cf20883d07e586a64c6e27ecf9de839bf572ed88c39ffa183e36b638146a",
       "second_pass": true
@@ -146,7 +146,7 @@
       "key": "Smith Machine Upright Row",
       "name": "Aufrechtes Rudern an der Multipresse",
       "description": "Aufrechtes Rudern an der Multipresse ist eine Kraftübung für den Oberkörper. Sie trainiert den Trapezmuskel und die Schultern, indem du eine geführte Stange senkrecht am Körper entlang ziehst. Meist wird die Übung im Oberkörper- oder Schultertraining mit mittleren bis hohen Wiederholungszahlen ausgeführt, zum Beispiel 8–12 Wiederholungen pro Satz.",
-      "instructions": "Stell dich schulterbreit in die Multipresse. Fass die Stange etwas weiter als schulterbreit, die Handflächen zeigen zum Körper. Zieh die Stange nach oben zur Brust, die Ellenbogen bleiben nah am Körper, und senk die Stange dann in die Ausgangsposition ab. Halte während der ganzen Übung den Rumpf angespannt und den Rücken gerade.",
+      "instructions": "Stell dich schulterbreit in die Multipresse. Fass die Stange etwas weiter als schulterbreit, die Handflächen zeigen zum Körper. Zieh die Stange nach oben zur Brust, die Ellbogen bleiben nah am Körper, und senk die Stange dann in die Ausgangsposition ab. Halte während der ganzen Übung den Rumpf angespannt und den Rücken gerade.",
       "accessibility_modifications": null,
       "source_hash": "9673a50afc2204bb6b535f8d22070baf32ebe79ecc522a5cc94fa95b587c4eca",
       "second_pass": true
@@ -155,7 +155,7 @@
       "key": "Single-arm Smith machine upright row",
       "name": "Aufrechtes Rudern einarmig an der Multipresse",
       "description": "Einarmiges aufrechtes Rudern an der Multipresse ist eine Kraftübung für den Oberkörper. Sie trainiert den Trapezmuskel und die Schultern mit einer geführten Stange. Meist wird die Übung im Oberkörper- oder Schultertraining mit mittleren bis hohen Wiederholungszahlen ausgeführt.",
-      "instructions": "Stell dich mit dem Gesicht zur Multipresse, die Stange ist auf Brusthöhe. Halte die Stange mit einer Hand, der Ellenbogen bleibt nah am Körper. Heb die Stange nah am Körper nach oben, bis der Ellenbogen 90 Grad gebeugt ist. Senk die Stange in die Ausgangsposition ab und kontrollier dabei durchgehend die Bewegung.",
+      "instructions": "Stell dich mit dem Gesicht zur Multipresse, die Stange ist auf Brusthöhe. Halte die Stange mit einer Hand, der Ellbogen bleibt nah am Körper. Heb die Stange nah am Körper nach oben, bis der Ellbogen 90 Grad gebeugt ist. Senk die Stange in die Ausgangsposition ab und kontrollier dabei durchgehend die Bewegung.",
       "accessibility_modifications": null,
       "source_hash": "ffb7fb73bd14ccc6ea719a239b42e7f24192b449d809ce49efee6586e76d9170",
       "second_pass": true
@@ -163,8 +163,8 @@
     {
       "key": "Dumbbell Biceps Curl to Upright Row",
       "name": "Bizepscurl zum aufrechten Rudern mit Kurzhanteln",
-      "description": "Eine Mehrgelenksübung mit Kurzhanteln, die einen Bizepscurl mit aufrechtem Rudern verbindet. So trainierst du Bizeps, Schultern und Trapezmuskel in einem zeitsparenden Ablauf. Mach einen kontrollierten Curl bis auf Schulterhöhe und geh dann ins aufrechte Rudern über. Heb dafür die Kurzhanteln am Oberkörper entlang bis etwa auf Brusthöhe, die Ellenbogen bleiben hoch und der Rumpf angespannt.",
-      "instructions": "Halte die Kurzhanteln so, dass die Handflächen nach vorn zeigen. Mach einen kontrollierten Bizepscurl bis auf Schulterhöhe, die Oberarme bleiben still. Geh ins aufrechte Rudern über und heb die Kurzhanteln am Oberkörper entlang bis etwa auf Brusthöhe, die Ellenbogen bleiben hoch und der Rumpf angespannt. Senk die Kurzhanteln langsam und kontrolliert in die Ausgangsposition ab.",
+      "description": "Eine Mehrgelenksübung mit Kurzhanteln, die einen Bizepscurl mit aufrechtem Rudern verbindet. So trainierst du Bizeps, Schultern und Trapezmuskel in einem zeitsparenden Ablauf. Mach einen kontrollierten Curl bis auf Schulterhöhe und geh dann ins aufrechte Rudern über. Heb dafür die Kurzhanteln am Oberkörper entlang bis etwa auf Brusthöhe, die Ellbogen bleiben hoch und der Rumpf angespannt.",
+      "instructions": "Halte die Kurzhanteln so, dass die Handflächen nach vorn zeigen. Mach einen kontrollierten Bizepscurl bis auf Schulterhöhe, die Oberarme bleiben still. Geh ins aufrechte Rudern über und heb die Kurzhanteln am Oberkörper entlang bis etwa auf Brusthöhe, die Ellbogen bleiben hoch und der Rumpf angespannt. Senk die Kurzhanteln langsam und kontrolliert in die Ausgangsposition ab.",
       "accessibility_modifications": null,
       "source_hash": "8b3f20fa35be1fa1a7ac45a3613da8f904555ca7453d9e81a86c96bc016bbbaf",
       "second_pass": true
@@ -191,7 +191,7 @@
       "key": "Elevated Cable Rows",
       "name": "Kabelrudern mit erhöhtem Sitz",
       "description": "Kabelrudern mit erhöhtem Sitz ist eine Zugübung im Sitzen am Kabelzug für den oberen Rücken. Der Schwerpunkt liegt auf Latissimus, Trapezmuskel und hinterer Schulter, auch der Bizeps arbeitet mit. Du ziehst dabei die Schulterblätter kontrolliert zusammen. Häufig wird die Übung zum Muskelaufbau oder als Zusatzübung in Kraftprogrammen eingesetzt.",
-      "instructions": "Setz dich an den Kabelzug, die Füße stehen flach auf dem Boden und die Knie sind leicht gebeugt. Fass den Kabelgriff so, dass die Handflächen zum Körper zeigen. Zieh den Griff zur Brust, zieh dabei die Schulterblätter zusammen und halte die Ellenbogen nah am Körper. Führ den Griff kontrolliert in die Ausgangsposition zurück.",
+      "instructions": "Setz dich an den Kabelzug, die Füße stehen flach auf dem Boden und die Knie sind leicht gebeugt. Fass den Kabelgriff so, dass die Handflächen zum Körper zeigen. Zieh den Griff zur Brust, zieh dabei die Schulterblätter zusammen und halte die Ellbogen nah am Körper. Führ den Griff kontrolliert in die Ausgangsposition zurück.",
       "accessibility_modifications": null,
       "source_hash": "2eb52f53c8266e8c2eed4e86d14e77b37bf8af6e49579810a061b29d81a1b351",
       "second_pass": true
@@ -199,8 +199,8 @@
     {
       "key": "Standing V-Grip Cable Rows",
       "name": "Kabelrudern stehend mit V-Griff",
-      "description": "Stell dich mit dem Gesicht zum unteren Kabelzug, an dem ein V-Griff befestigt ist. Beug dich leicht aus der Hüfte vor, die Knie sind locker gebeugt, und spann den Rumpf an. Zieh den Griff zu den unteren Rippen, indem du die Ellenbogen nach hinten und eng an die Seiten führst. Spann am Ende der Bewegung den Rücken an. Streck dann langsam die Arme, um in die Ausgangsposition zurückzukehren, und bleib dabei kontrolliert und mit neutraler Wirbelsäule.",
-      "instructions": "Stell dich mit dem Gesicht zum unteren Kabelzug, an dem ein V-Griff befestigt ist. Beug dich aus der Hüfte vor, beug die Knie leicht und spann den Rumpf an. Zieh den Griff zu den unteren Rippen, indem du die Ellenbogen nach hinten und nach innen führst, und spann am Ende den Rücken an. Kehr langsam und kontrolliert in die Ausgangsposition zurück, die Wirbelsäule bleibt neutral.",
+      "description": "Stell dich mit dem Gesicht zum unteren Kabelzug, an dem ein V-Griff befestigt ist. Beug dich leicht aus der Hüfte vor, die Knie sind locker gebeugt, und spann den Rumpf an. Zieh den Griff zu den unteren Rippen, indem du die Ellbogen nach hinten und eng an die Seiten führst. Spann am Ende der Bewegung den Rücken an. Streck dann langsam die Arme, um in die Ausgangsposition zurückzukehren, und bleib dabei kontrolliert und mit neutraler Wirbelsäule.",
+      "instructions": "Stell dich mit dem Gesicht zum unteren Kabelzug, an dem ein V-Griff befestigt ist. Beug dich aus der Hüfte vor, beug die Knie leicht und spann den Rumpf an. Zieh den Griff zu den unteren Rippen, indem du die Ellbogen nach hinten und nach innen führst, und spann am Ende den Rücken an. Kehr langsam und kontrolliert in die Ausgangsposition zurück, die Wirbelsäule bleibt neutral.",
       "accessibility_modifications": null,
       "source_hash": "b83560761ce8896a33f43a04ef5726ac5a90f7d3f0760d26c19b2a1d063c2a5e",
       "second_pass": true
@@ -217,8 +217,8 @@
     {
       "key": "Straight Bar Bench Mid Rows",
       "name": "Rudern in Bauchlage auf der Bank mit gerader Stange",
-      "description": "Leg dich mit dem Bauch auf eine flache Bank, unter der eine Langhantel liegt. Fass die Stange im Obergriff und zieh sie nach oben zur Unterseite der Bank, indem du die Ellenbogen nach hinten führst und die Schulterblätter zusammenziehst. Senk die Stange dann kontrolliert ab, bis die Arme ganz gestreckt sind. Das trainiert den mittleren Rücken, während der Oberkörper auf der Bank aufliegt.",
-      "instructions": "Leg dich mit dem Bauch auf eine flache Bank, unter der eine Langhantel liegt. Fass die Stange im Obergriff. Zieh die Stange nach oben zur Unterseite der Bank, indem du die Ellenbogen nach hinten führst und die Schulterblätter zusammenziehst. Senk die Stange kontrolliert ab, bis die Arme ganz gestreckt sind.",
+      "description": "Leg dich mit dem Bauch auf eine flache Bank, unter der eine Langhantel liegt. Fass die Stange im Obergriff und zieh sie nach oben zur Unterseite der Bank, indem du die Ellbogen nach hinten führst und die Schulterblätter zusammenziehst. Senk die Stange dann kontrolliert ab, bis die Arme ganz gestreckt sind. Das trainiert den mittleren Rücken, während der Oberkörper auf der Bank aufliegt.",
+      "instructions": "Leg dich mit dem Bauch auf eine flache Bank, unter der eine Langhantel liegt. Fass die Stange im Obergriff. Zieh die Stange nach oben zur Unterseite der Bank, indem du die Ellbogen nach hinten führst und die Schulterblätter zusammenziehst. Senk die Stange kontrolliert ab, bis die Arme ganz gestreckt sind.",
       "accessibility_modifications": null,
       "source_hash": "270c103650d741e89751fa592e40a0979c40c19dd6fd5c9d01d3068980b245a5",
       "second_pass": true
@@ -226,8 +226,8 @@
     {
       "key": "Scapular Rows",
       "name": "Schulterblatt-Rudern",
-      "description": "Stell dich mit dem Gesicht zum Kabelzug, der Griff ist auf mittlerer Brusthöhe eingestellt. Halte den Griff schulterbreit mit gestreckten Armen. Zieh die Schulterblätter nach hinten und unten, ohne die Ellenbogen zu beugen, und lass sie dann langsam wieder nach vorn gleiten. Konzentrier dich auf die kontrollierte Bewegung der Schulterblätter, statt mit den Armen zu ziehen.",
-      "instructions": "Stell dich mit dem Gesicht zum Kabelzug, der Griff ist auf mittlerer Brusthöhe. Halte den Griff schulterbreit mit gestreckten Armen. Zieh die Schulterblätter nach hinten und unten, ohne die Ellenbogen zu beugen. Kehr langsam in die Ausgangsposition zurück und konzentrier dich auf die kontrollierte Bewegung der Schulterblätter.",
+      "description": "Stell dich mit dem Gesicht zum Kabelzug, der Griff ist auf mittlerer Brusthöhe eingestellt. Halte den Griff schulterbreit mit gestreckten Armen. Zieh die Schulterblätter nach hinten und unten, ohne die Ellbogen zu beugen, und lass sie dann langsam wieder nach vorn gleiten. Konzentrier dich auf die kontrollierte Bewegung der Schulterblätter, statt mit den Armen zu ziehen.",
+      "instructions": "Stell dich mit dem Gesicht zum Kabelzug, der Griff ist auf mittlerer Brusthöhe. Halte den Griff schulterbreit mit gestreckten Armen. Zieh die Schulterblätter nach hinten und unten, ohne die Ellbogen zu beugen. Kehr langsam in die Ausgangsposition zurück und konzentrier dich auf die kontrollierte Bewegung der Schulterblätter.",
       "accessibility_modifications": null,
       "source_hash": "c4feaedc9cd813ceeb0343b7676ecad1425ee6d44903459d2436abc80e5d0bf1",
       "second_pass": true
@@ -272,7 +272,7 @@
       "key": "Holman Elbow Plank Saw",
       "name": "Holman Sägebewegung im Unterarmstütz",
       "description": "Du schiebst den Körper im Unterarmstütz kontrolliert wie eine Säge vor und zurück und hältst dabei eine gerade Linie von Kopf bis Fuß. Das fordert die Rumpfstabilität und die Kraft der Bauchmuskeln und der umliegenden Muskulatur, einem Durchhängen standzuhalten.",
-      "instructions": "Beginn im Unterarmstütz, die Hände sind unter den Schultern und die Zehen auf dem Boden. Spann den Rumpf an und halte eine gerade Linie von Kopf bis Fuß. Schieb den Körper langsam und kontrolliert wie eine Säge vor und zurück, die Ellenbogen bleiben nah am Körper. Halte die Bewegungen klein und konzentriert, ohne den Rücken rund zu machen oder durchhängen zu lassen.",
+      "instructions": "Beginn im Unterarmstütz, die Hände sind unter den Schultern und die Zehen auf dem Boden. Spann den Rumpf an und halte eine gerade Linie von Kopf bis Fuß. Schieb den Körper langsam und kontrolliert wie eine Säge vor und zurück, die Ellbogen bleiben nah am Körper. Halte die Bewegungen klein und konzentriert, ohne den Rücken rund zu machen oder durchhängen zu lassen.",
       "accessibility_modifications": null,
       "source_hash": "0ecabd9d09d8ba8cf430e1d688dc048ac56bd30f807bace9941b8001e123039d",
       "second_pass": true
@@ -280,8 +280,8 @@
     {
       "key": "Dumbbell Scaption",
       "name": "Scaption mit Kurzhanteln",
-      "description": "Stell dich hin und halte in jeder Hand eine Kurzhantel seitlich am Körper, die Handflächen zeigen zum Körper. Heb die Kurzhanteln mit leicht gebeugten Ellenbogen und den Daumen nach oben V-förmig etwa 30–45 Grad vor dem Körper an, bis die Arme auf Schulterhöhe sind. Halte kurz inne und senk die Kurzhanteln dann kontrolliert ab. Halte den Rumpf angespannt, zieh die Schultern nicht hoch und hol mit den Gewichten keinen Schwung.",
-      "instructions": "Stell dich hin, die Kurzhanteln sind seitlich am Körper und die Handflächen zeigen zum Körper. Heb die Kurzhanteln V-förmig bis auf Schulterhöhe, die Ellenbogen bleiben leicht gebeugt und die Daumen zeigen nach oben. Halte oben kurz inne und senk die Kurzhanteln dann kontrolliert ab. Halte den Rumpf angespannt und zieh die Schultern während der ganzen Bewegung nicht hoch.",
+      "description": "Stell dich hin und halte in jeder Hand eine Kurzhantel seitlich am Körper, die Handflächen zeigen zum Körper. Heb die Kurzhanteln mit leicht gebeugten Ellbogen und den Daumen nach oben V-förmig etwa 30–45 Grad vor dem Körper an, bis die Arme auf Schulterhöhe sind. Halte kurz inne und senk die Kurzhanteln dann kontrolliert ab. Halte den Rumpf angespannt, zieh die Schultern nicht hoch und hol mit den Gewichten keinen Schwung.",
+      "instructions": "Stell dich hin, die Kurzhanteln sind seitlich am Körper und die Handflächen zeigen zum Körper. Heb die Kurzhanteln V-förmig bis auf Schulterhöhe, die Ellbogen bleiben leicht gebeugt und die Daumen zeigen nach oben. Halte oben kurz inne und senk die Kurzhanteln dann kontrolliert ab. Halte den Rumpf angespannt und zieh die Schultern während der ganzen Bewegung nicht hoch.",
       "accessibility_modifications": null,
       "source_hash": "590a9d4a0fd9e28483ab6de97b7fb8bab229c2f72957f3190be629dd0a022dc6",
       "second_pass": true
@@ -299,7 +299,7 @@
       "key": "MetaBurn Scorpion",
       "name": "MetaBurn Scorpion",
       "description": "Eine Rumpfübung mit dem eigenen Körpergewicht, die die Bauchmuskeln durch eine kontrollierte Drehbewegung trainiert. Die ganze Körpermitte arbeitet mit, während du einen stabilen Plank hältst.",
-      "instructions": "Beginn im Plank, die Hände sind unter den Schultern und die Zehen auf dem Boden. Spann den Rumpf an und halte eine gerade Linie von Kopf bis Fuß. Heb ein Bein und dreh den Oberkörper, bis das Knie den gegenüberliegenden Ellenbogen berührt, und kehr dann in die Ausgangsposition zurück. Mach die Übung im Wechsel mit beiden Beinen und beweg dich dabei kontrolliert.",
+      "instructions": "Beginn im Plank, die Hände sind unter den Schultern und die Zehen auf dem Boden. Spann den Rumpf an und halte eine gerade Linie von Kopf bis Fuß. Heb ein Bein und dreh den Oberkörper, bis das Knie den gegenüberliegenden Ellbogen berührt, und kehr dann in die Ausgangsposition zurück. Mach die Übung im Wechsel mit beiden Beinen und beweg dich dabei kontrolliert.",
       "accessibility_modifications": null,
       "source_hash": "14f930570fd96162f657e53ffb6364ddb207b4a192ecac843140435af7bf463b",
       "second_pass": true

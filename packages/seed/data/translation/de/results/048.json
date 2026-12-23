@@ -42,8 +42,8 @@
     {
       "key": "Triceps Stretch",
       "name": "Trizepsdehnung",
-      "description": "Heb im Stehen oder Sitzen einen Arm über den Kopf und beug den Ellenbogen, sodass die Hand nach unten zum oberen Rücken reicht. Zieh den Ellenbogen mit der anderen Hand sanft in Richtung Kopf, bis du eine Dehnung an der Rückseite des Oberarms spürst. Halte die Dehnung und wechsle dann die Seite.",
-      "instructions": "Stell oder setz dich hin und achte auf eine gute Haltung. Heb einen Arm über den Kopf und beug den Ellenbogen, sodass die Hand zum oberen Rücken reicht. Zieh den Ellenbogen mit der anderen Hand sanft in Richtung Kopf, bis du eine Dehnung an der Rückseite des Oberarms spürst. Halte die Dehnung und wechsle dann die Seite, um den anderen Arm zu dehnen.",
+      "description": "Heb im Stehen oder Sitzen einen Arm über den Kopf und beug den Ellbogen, sodass die Hand nach unten zum oberen Rücken reicht. Zieh den Ellbogen mit der anderen Hand sanft in Richtung Kopf, bis du eine Dehnung an der Rückseite des Oberarms spürst. Halte die Dehnung und wechsle dann die Seite.",
+      "instructions": "Stell oder setz dich hin und achte auf eine gute Haltung. Heb einen Arm über den Kopf und beug den Ellbogen, sodass die Hand zum oberen Rücken reicht. Zieh den Ellbogen mit der anderen Hand sanft in Richtung Kopf, bis du eine Dehnung an der Rückseite des Oberarms spürst. Halte die Dehnung und wechsle dann die Seite, um den anderen Arm zu dehnen.",
       "accessibility_modifications": null,
       "source_hash": "233cd1bfd6ae39a50cc6f2435994a8e9d5411aeffd40aa247a4687d95a98fd13",
       "second_pass": true
@@ -51,8 +51,8 @@
     {
       "key": "Overhead Triceps Stretch",
       "name": "Trizepsdehnung über Kopf",
-      "description": "Heb im Stehen oder Sitzen einen Arm über den Kopf und beug den Ellenbogen, sodass die Hand zum oberen Rücken kommt. Zieh mit der anderen Hand sanft am Ellenbogen, um den Trizeps zu dehnen. Halte die Dehnung und wechsle dann die Seite.",
-      "instructions": "Stell oder setz dich hin und achte auf eine gute Haltung. Heb einen Arm über den Kopf und beug den Ellenbogen, sodass die Hand zum oberen Rücken kommt. Zieh mit der anderen Hand sanft am Ellenbogen, um den Trizeps zu dehnen, und halte die Dehnung ein paar Sekunden. Wechsle den Arm, um die andere Seite zu dehnen.",
+      "description": "Heb im Stehen oder Sitzen einen Arm über den Kopf und beug den Ellbogen, sodass die Hand zum oberen Rücken kommt. Zieh mit der anderen Hand sanft am Ellbogen, um den Trizeps zu dehnen. Halte die Dehnung und wechsle dann die Seite.",
+      "instructions": "Stell oder setz dich hin und achte auf eine gute Haltung. Heb einen Arm über den Kopf und beug den Ellbogen, sodass die Hand zum oberen Rücken kommt. Zieh mit der anderen Hand sanft am Ellbogen, um den Trizeps zu dehnen, und halte die Dehnung ein paar Sekunden. Wechsle den Arm, um die andere Seite zu dehnen.",
       "accessibility_modifications": null,
       "source_hash": "6a48cb1f83cde978ea5e9854806fd26e93e6713ff8f4efdf7a09236681ff8674",
       "second_pass": true
@@ -142,7 +142,7 @@
       "key": "Holman Elbow Plank Swim",
       "name": "Holman Schwimmen im Unterarmstütz",
       "description": "Streck im Unterarmstütz im Wechsel einen Arm mit einer kontrollierten „Schwimmbewegung“ nach vorn. Der Rumpf bleibt dabei stabil und die Wirbelsäule neutral. Halte die Hüfte auf einer Höhe, vermeide Drehungen und spann während der ganzen Bewegung die Bauchmuskeln an.",
-      "instructions": "Beginn im Unterarmstütz, die Hüfte ist auf einer Höhe und der Rumpf angespannt. Streck im Wechsel einen Arm kontrolliert nach vorn und halte den Ellenbogen dabei nah am Körper. Die Wirbelsäule bleibt neutral und der Rumpf stabil, ohne dass sich die Hüfte dreht oder bewegt. Spann während der ganzen Übung die Bauchmuskeln an und konzentrier dich auf langsame, kontrollierte Armbewegungen.",
+      "instructions": "Beginn im Unterarmstütz, die Hüfte ist auf einer Höhe und der Rumpf angespannt. Streck im Wechsel einen Arm kontrolliert nach vorn und halte den Ellbogen dabei nah am Körper. Die Wirbelsäule bleibt neutral und der Rumpf stabil, ohne dass sich die Hüfte dreht oder bewegt. Spann während der ganzen Übung die Bauchmuskeln an und konzentrier dich auf langsame, kontrollierte Armbewegungen.",
       "accessibility_modifications": null,
       "source_hash": "f512efef015e331112157a317937636ba8beb99a0cf12ee750d0a5e1e20bc113",
       "second_pass": true

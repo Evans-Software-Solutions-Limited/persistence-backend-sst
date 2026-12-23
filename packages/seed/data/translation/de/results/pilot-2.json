@@ -74,8 +74,8 @@
     {
       "key": "Cable Rope Face Pull",
       "name": "Face Pull am Kabelzug mit Seil",
-      "description": "Stell dich mit dem Gesicht zum Kabelzug, an dem ein Seil auf Höhe der oberen Brust oder des Gesichts befestigt ist. Fass das Seil mit beiden Händen im Obergriff oder im neutralen Griff und geh einen Schritt zurück, bis Spannung entsteht. Zieh das Seil zum Gesicht: Die Ellenbogen führen die Bewegung, und die Schultern drehen sich nach außen, sodass deine Hände auf beiden Seiten des Kopfes landen. Spann am Ende der Bewegung die hintere Schulter und den oberen Rücken an und kehr dann langsam und kontrolliert in die Ausgangsposition zurück.",
-      "instructions": "Stell dich mit dem Gesicht zum Kabelzug, das Seil ist auf Höhe der oberen Brust. Fass das Seil im Obergriff oder im neutralen Griff und geh einen Schritt zurück, bis Spannung entsteht. Zieh das Seil zum Gesicht, führ dabei mit den Ellenbogen und dreh die Schultern, bis deine Hände neben dem Kopf sind. Spann am Endpunkt der Bewegung die hintere Schulter und den oberen Rücken an und kehr langsam in die Ausgangsposition zurück.",
+      "description": "Stell dich mit dem Gesicht zum Kabelzug, an dem ein Seil auf Höhe der oberen Brust oder des Gesichts befestigt ist. Fass das Seil mit beiden Händen im Obergriff oder im neutralen Griff und geh einen Schritt zurück, bis Spannung entsteht. Zieh das Seil zum Gesicht: Die Ellbogen führen die Bewegung, und die Schultern drehen sich nach außen, sodass deine Hände auf beiden Seiten des Kopfes landen. Spann am Ende der Bewegung die hintere Schulter und den oberen Rücken an und kehr dann langsam und kontrolliert in die Ausgangsposition zurück.",
+      "instructions": "Stell dich mit dem Gesicht zum Kabelzug, das Seil ist auf Höhe der oberen Brust. Fass das Seil im Obergriff oder im neutralen Griff und geh einen Schritt zurück, bis Spannung entsteht. Zieh das Seil zum Gesicht, führ dabei mit den Ellbogen und dreh die Schultern, bis deine Hände neben dem Kopf sind. Spann am Endpunkt der Bewegung die hintere Schulter und den oberen Rücken an und kehr langsam in die Ausgangsposition zurück.",
       "accessibility_modifications": null,
       "source_hash": "eb2cd742215bf7accedc6f557ba4bfde2a133ac4f5118d7c43cea9cd7c0d0110",
       "second_pass": true
@@ -128,8 +128,8 @@
     {
       "key": "Bent-Arm Dumbbell Pull-Over",
       "name": "Kurzhantel-Überzug mit gebeugten Armen",
-      "description": "Der Kurzhantel-Überzug mit gebeugten Armen ist eine klassische Oberkörperübung für Brust und Latissimus, die auch den Serratus anterior fordert. Du liegst quer oder längs auf einer Bank, senkst eine Kurzhantel mit gebeugten Ellenbogen im Bogen hinter den Kopf und ziehst sie dann wieder über die Brust. Meist wird die Übung mit mittleren Wiederholungszahlen (8–12 Wiederholungen) in einem Oberkörper- oder Brusttraining eingesetzt.",
-      "instructions": "Leg dich auf eine Bank und stell die Füße fest auf den Boden. Halte eine Kurzhantel mit beiden Händen und gebeugten Ellenbogen über der Brust. Senk die Kurzhantel im Bogen hinter den Kopf, die Ellenbogen bleiben dabei im Winkel von 90 Grad gebeugt. Zieh die Kurzhantel zurück in die Ausgangsposition und spann dabei Brust und Latissimus an.",
+      "description": "Der Kurzhantel-Überzug mit gebeugten Armen ist eine klassische Oberkörperübung für Brust und Latissimus, die auch den Serratus anterior fordert. Du liegst quer oder längs auf einer Bank, senkst eine Kurzhantel mit gebeugten Ellbogen im Bogen hinter den Kopf und ziehst sie dann wieder über die Brust. Meist wird die Übung mit mittleren Wiederholungszahlen (8–12 Wiederholungen) in einem Oberkörper- oder Brusttraining eingesetzt.",
+      "instructions": "Leg dich auf eine Bank und stell die Füße fest auf den Boden. Halte eine Kurzhantel mit beiden Händen und gebeugten Ellbogen über der Brust. Senk die Kurzhantel im Bogen hinter den Kopf, die Ellbogen bleiben dabei im Winkel von 90 Grad gebeugt. Zieh die Kurzhantel zurück in die Ausgangsposition und spann dabei Brust und Latissimus an.",
       "accessibility_modifications": null,
       "source_hash": "841265b48d485d73ed3c77ac9833f5ca3d4a4be9391f5c6df22e1402fc1efeeb",
       "second_pass": true
@@ -164,8 +164,8 @@
     {
       "key": "Wide Mountain Climber",
       "name": "Breiter Mountain Climber",
-      "description": "Der breite Mountain Climber ist eine dynamische Übung mit dem eigenen Körpergewicht. Aus dem hohen Plank ziehst du immer ein Knie zur Außenseite des Ellenbogens auf derselben Seite. Diese Variante fordert Rumpf, Hüfte und Schultern stärker und bringt den Puls nach oben. Damit eignet sie sich für Conditioning, Aufwärmen und Rumpftraining ohne Geräte.",
-      "instructions": "Beginn im hohen Plank, die Hände schulterbreit aufgestellt. Zieh ein Knie zur Außenseite des Ellenbogens auf derselben Seite und halte dabei den Rumpf angespannt. Wechsle schnell zum anderen Knie, als würdest du laufen. Zieh die Knie weiter in hohem Tempo im Wechsel an und achte während der ganzen Übung auf saubere Technik und Körperspannung.",
+      "description": "Der breite Mountain Climber ist eine dynamische Übung mit dem eigenen Körpergewicht. Aus dem hohen Plank ziehst du immer ein Knie zur Außenseite des Ellbogens auf derselben Seite. Diese Variante fordert Rumpf, Hüfte und Schultern stärker und bringt den Puls nach oben. Damit eignet sie sich für Conditioning, Aufwärmen und Rumpftraining ohne Geräte.",
+      "instructions": "Beginn im hohen Plank, die Hände schulterbreit aufgestellt. Zieh ein Knie zur Außenseite des Ellbogens auf derselben Seite und halte dabei den Rumpf angespannt. Wechsle schnell zum anderen Knie, als würdest du laufen. Zieh die Knie weiter in hohem Tempo im Wechsel an und achte während der ganzen Übung auf saubere Technik und Körperspannung.",
       "accessibility_modifications": null,
       "source_hash": "0bdf4aa3cd346ae522e5e2e858d175758fe7e7f9bece75741690498e7c33d70d",
       "second_pass": true
@@ -218,8 +218,8 @@
     {
       "key": "Close-Grip EZ-Bar Curl with Band",
       "name": "SZ-Curl mit engem Griff und Band",
-      "description": "Halte im Stehen eine SZ-Stange im engen Untergriff, während ein Widerstandsband für zusätzliche Spannung sorgt. Lass die Ellenbogen nah am Körper und beug die Arme, bis die Stange in Richtung Schultern kommt. Spann oben den Bizeps an und senk die Stange dann kontrolliert, bis die Arme ganz gestreckt sind.",
-      "instructions": "Stell dich hin und halte eine SZ-Stange im engen Untergriff. Lass die Ellenbogen nah am Körper und beug die Arme, bis die Stange in Richtung Schultern kommt. Spann am höchsten Punkt der Bewegung den Bizeps an. Senk die Stange kontrolliert, bis die Arme ganz gestreckt sind, und halte dabei das Band unter Spannung.",
+      "description": "Halte im Stehen eine SZ-Stange im engen Untergriff, während ein Widerstandsband für zusätzliche Spannung sorgt. Lass die Ellbogen nah am Körper und beug die Arme, bis die Stange in Richtung Schultern kommt. Spann oben den Bizeps an und senk die Stange dann kontrolliert, bis die Arme ganz gestreckt sind.",
+      "instructions": "Stell dich hin und halte eine SZ-Stange im engen Untergriff. Lass die Ellbogen nah am Körper und beug die Arme, bis die Stange in Richtung Schultern kommt. Spann am höchsten Punkt der Bewegung den Bizeps an. Senk die Stange kontrolliert, bis die Arme ganz gestreckt sind, und halte dabei das Band unter Spannung.",
       "accessibility_modifications": null,
       "source_hash": "742c12626c1ec00538f78aaf4d035008ecf8aeaf2850080e8baa83b400e4558b",
       "second_pass": true
@@ -290,8 +290,8 @@
     {
       "key": "AM Rope Triceps Pushdown",
       "name": "AM Trizepsdrücken mit Seil",
-      "description": "Das Trizepsdrücken mit Seil am Kabelzug ist eine Isolationsübung für den Trizeps. Dabei streckst du die Ellenbogen gegen den Widerstand des Kabelzugs, an dem ein Seil befestigt ist. Meist wird es mit mittleren bis hohen Wiederholungszahlen in einem Oberkörper- oder Armtraining ausgeführt.",
-      "instructions": "Stell dich mit dem Gesicht zum Kabelzug, das Seil ist auf Brusthöhe befestigt. Halte das Seil im Obergriff und streck die Arme ganz aus. Senk das Seil, indem du die Ellenbogen beugst, die Oberarme bleiben dabei ruhig. Drück es dann wieder in die Ausgangsposition. Kontrollier die Bewegung während der ganzen Übung.",
+      "description": "Das Trizepsdrücken mit Seil am Kabelzug ist eine Isolationsübung für den Trizeps. Dabei streckst du die Ellbogen gegen den Widerstand des Kabelzugs, an dem ein Seil befestigt ist. Meist wird es mit mittleren bis hohen Wiederholungszahlen in einem Oberkörper- oder Armtraining ausgeführt.",
+      "instructions": "Stell dich mit dem Gesicht zum Kabelzug, das Seil ist auf Brusthöhe befestigt. Halte das Seil im Obergriff und streck die Arme ganz aus. Senk das Seil, indem du die Ellbogen beugst, die Oberarme bleiben dabei ruhig. Drück es dann wieder in die Ausgangsposition. Kontrollier die Bewegung während der ganzen Übung.",
       "accessibility_modifications": null,
       "source_hash": "bb1bad27c6158839c438f2974e6bd80d6e697b7df9071d73afe694a2c3f2f616",
       "second_pass": true

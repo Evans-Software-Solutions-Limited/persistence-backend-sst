@@ -103,8 +103,8 @@
     {
       "key": "Ab Bicycle",
       "name": "Fahrrad-Crunch für die Bauchmuskeln",
-      "description": "Der Fahrrad-Crunch ist eine Rumpfübung mit dem eigenen Körpergewicht. In Rückenlage führst du wie beim Radfahren abwechselnd einen Ellenbogen und das gegenüberliegende Knie zusammen. Er trainiert vor allem den geraden Bauchmuskel und die schrägen Bauchmuskeln und wird meist auf Zeit oder Wiederholungen im Bauchteil des Trainings gemacht.",
-      "instructions": "Leg dich auf den Rücken, die Hände hinter dem Kopf, die Beine angehoben und im Winkel von 90 Grad gebeugt. Führ wie beim Radfahren abwechselnd einen Ellenbogen und das gegenüberliegende Knie zusammen und halte dabei den Rumpf angespannt. Beweg dich langsam und kontrolliert und belaste den Nacken nicht. Atme aus, wenn du Ellenbogen und Knie zusammenführst, und atme ein, wenn du in die Ausgangsposition zurückkehrst.",
+      "description": "Der Fahrrad-Crunch ist eine Rumpfübung mit dem eigenen Körpergewicht. In Rückenlage führst du wie beim Radfahren abwechselnd einen Ellbogen und das gegenüberliegende Knie zusammen. Er trainiert vor allem den geraden Bauchmuskel und die schrägen Bauchmuskeln und wird meist auf Zeit oder Wiederholungen im Bauchteil des Trainings gemacht.",
+      "instructions": "Leg dich auf den Rücken, die Hände hinter dem Kopf, die Beine angehoben und im Winkel von 90 Grad gebeugt. Führ wie beim Radfahren abwechselnd einen Ellbogen und das gegenüberliegende Knie zusammen und halte dabei den Rumpf angespannt. Beweg dich langsam und kontrolliert und belaste den Nacken nicht. Atme aus, wenn du Ellbogen und Knie zusammenführst, und atme ein, wenn du in die Ausgangsposition zurückkehrst.",
       "accessibility_modifications": null,
       "source_hash": "5922b3c8dcf07bfc9a42411fbf2925442d0056a4d2ed6fe36bf555eb95d97686",
       "second_pass": true
@@ -112,8 +112,8 @@
     {
       "key": "Holman Bicycle",
       "name": "Holman Fahrrad-Crunch",
-      "description": "Leg dich auf den Rücken, die Hände stützen leicht den Kopf, die Beine sind angehoben und die Knie im Winkel von 90 Grad gebeugt. Spann die Bauchmuskeln an, heb die Schulterblätter vom Boden ab und beweg die Beine wie beim Radfahren: Ein Knie kommt zur Brust, das andere Bein streckst du aus. Dreh dabei den Oberkörper und führ den gegenüberliegenden Ellenbogen zu dem Knie, das zur Brust kommt. Wechsle dann die Seite, kontrolliert und ohne Pause. Der untere Rücken bleibt in den Boden gedrückt.",
-      "instructions": "Leg dich auf den Rücken, die Hände stützen den Kopf, die Beine sind angehoben und die Knie im Winkel von 90 Grad gebeugt. Spann die Bauchmuskeln an und heb die Schulterblätter vom Boden ab. Beweg die Beine wie beim Radfahren: Zieh ein Knie zur Brust, streck das andere Bein aus und dreh den Oberkörper, sodass der gegenüberliegende Ellenbogen zum Knie kommt. Drück den unteren Rücken in den Boden und wechsle die Seiten kontrolliert und ohne Pause.",
+      "description": "Leg dich auf den Rücken, die Hände stützen leicht den Kopf, die Beine sind angehoben und die Knie im Winkel von 90 Grad gebeugt. Spann die Bauchmuskeln an, heb die Schulterblätter vom Boden ab und beweg die Beine wie beim Radfahren: Ein Knie kommt zur Brust, das andere Bein streckst du aus. Dreh dabei den Oberkörper und führ den gegenüberliegenden Ellbogen zu dem Knie, das zur Brust kommt. Wechsle dann die Seite, kontrolliert und ohne Pause. Der untere Rücken bleibt in den Boden gedrückt.",
+      "instructions": "Leg dich auf den Rücken, die Hände stützen den Kopf, die Beine sind angehoben und die Knie im Winkel von 90 Grad gebeugt. Spann die Bauchmuskeln an und heb die Schulterblätter vom Boden ab. Beweg die Beine wie beim Radfahren: Zieh ein Knie zur Brust, streck das andere Bein aus und dreh den Oberkörper, sodass der gegenüberliegende Ellbogen zum Knie kommt. Drück den unteren Rücken in den Boden und wechsle die Seiten kontrolliert und ohne Pause.",
       "accessibility_modifications": null,
       "source_hash": "34fa3b4cde94d6f5b6024f8b098d7018f0f90f72d2972f4d46a8114da87d66f8",
       "second_pass": true
@@ -121,8 +121,8 @@
     {
       "key": "Holman Straight-Legged Bicycle",
       "name": "Holman Fahrrad-Crunch mit gestreckten Beinen",
-      "description": "Leg dich auf den Rücken, die gestreckten Beine sind ein paar Zoll vom Boden abgehoben, die Hände stützen leicht den Kopf. Spann den Rumpf an. Heb dann ein gestrecktes Bein in Richtung Decke und dreh dabei den Oberkörper, sodass der gegenüberliegende Ellenbogen zu diesem Bein kommt. Wechsle die Seiten kontrolliert, wie beim Radfahren. Der untere Rücken bleibt in den Boden gedrückt und die Beine bleiben so gestreckt wie möglich.",
-      "instructions": "Leg dich auf den Rücken, die gestreckten Beine sind ein paar Zoll vom Boden abgehoben, die Hände stützen den Kopf. Spann den Rumpf an, heb ein gestrecktes Bein in Richtung Decke und dreh den Oberkörper, sodass der gegenüberliegende Ellenbogen dem Bein entgegenkommt. Wechsle die Beine kontrolliert. Der untere Rücken bleibt in den Boden gedrückt und die Beine bleiben gestreckt. Beweg dich langsam und gleichmäßig wie beim Radfahren, ohne Ruck.",
+      "description": "Leg dich auf den Rücken, die gestreckten Beine sind ein paar Zoll vom Boden abgehoben, die Hände stützen leicht den Kopf. Spann den Rumpf an. Heb dann ein gestrecktes Bein in Richtung Decke und dreh dabei den Oberkörper, sodass der gegenüberliegende Ellbogen zu diesem Bein kommt. Wechsle die Seiten kontrolliert, wie beim Radfahren. Der untere Rücken bleibt in den Boden gedrückt und die Beine bleiben so gestreckt wie möglich.",
+      "instructions": "Leg dich auf den Rücken, die gestreckten Beine sind ein paar Zoll vom Boden abgehoben, die Hände stützen den Kopf. Spann den Rumpf an, heb ein gestrecktes Bein in Richtung Decke und dreh den Oberkörper, sodass der gegenüberliegende Ellbogen dem Bein entgegenkommt. Wechsle die Beine kontrolliert. Der untere Rücken bleibt in den Boden gedrückt und die Beine bleiben gestreckt. Beweg dich langsam und gleichmäßig wie beim Radfahren, ohne Ruck.",
       "accessibility_modifications": null,
       "source_hash": "5eae9188ffc624268d3bf6bd3b56ae3b68b2da9647937e040edf96936e26f9fd",
       "second_pass": true
@@ -158,7 +158,7 @@
       "key": "Clean from Blocks",
       "name": "Clean von Blöcken",
       "description": "Eine Variante aus dem olympischen Gewichtheben mit der Langhantel. Die Stange liegt zu Beginn erhöht auf Blöcken. Das verkürzt den Zugweg und betont den explosiven Einsatz von Beinen und Hüfte, mit dem du die Stange in die Front-Rack-Position an den Schultern bringst.",
-      "instructions": "Stell dich vor die Blöcke, die Langhantel liegt auf Kniehöhe. Fass die Stange etwas weiter als schulterbreit, der Rücken ist gerade und der Rumpf angespannt. Drück dich explosiv aus Beinen und Hüfte ab, um die Stange nach oben zu bringen, und nimm sie in der Front-Rack-Position auf den Schultern an. Halte die Ellenbogen hoch und nah am Körper, um die Stange zu kontrollieren und im Gleichgewicht zu bleiben.",
+      "instructions": "Stell dich vor die Blöcke, die Langhantel liegt auf Kniehöhe. Fass die Stange etwas weiter als schulterbreit, der Rücken ist gerade und der Rumpf angespannt. Drück dich explosiv aus Beinen und Hüfte ab, um die Stange nach oben zu bringen, und nimm sie in der Front-Rack-Position auf den Schultern an. Halte die Ellbogen hoch und nah am Körper, um die Stange zu kontrollieren und im Gleichgewicht zu bleiben.",
       "accessibility_modifications": null,
       "source_hash": "05321e4d2c4aedcd61a8ccc59590e3f73c4d164e53ae3e88915f9345d3a15e70",
       "second_pass": true
@@ -167,7 +167,7 @@
       "key": "Power Clean from Blocks",
       "name": "Power Clean von Blöcken",
       "description": "Eine Mehrgelenksübung aus dem olympischen Gewichtheben: Du ziehst die Langhantel in einer explosiven Bewegung von erhöhten Blöcken an die Schultern. Betont werden die kraftvolle Hüftstreckung und der Beineinsatz, während der Bewegungsumfang kleiner ist als vom Boden.",
-      "instructions": "Stell dich schulterbreit vor die Blöcke. Fass die Langhantel etwas weiter als schulterbreit, der Rücken ist gerade und der Rumpf angespannt. Zieh die Langhantel explosiv nach oben, streck dabei Hüfte und Beine und fang sie auf Schulterhöhe mit hohen Ellenbogen ab. Senk die Langhantel wieder auf die Blöcke und bleib während der ganzen Bewegung kontrolliert.",
+      "instructions": "Stell dich schulterbreit vor die Blöcke. Fass die Langhantel etwas weiter als schulterbreit, der Rücken ist gerade und der Rumpf angespannt. Zieh die Langhantel explosiv nach oben, streck dabei Hüfte und Beine und fang sie auf Schulterhöhe mit hohen Ellbogen ab. Senk die Langhantel wieder auf die Blöcke und bleib während der ganzen Bewegung kontrolliert.",
       "accessibility_modifications": null,
       "source_hash": "1e2687016fed659a01fc9570080b07c03f445c06268623e4d50ad23cf6ce04ee",
       "second_pass": true
@@ -221,7 +221,7 @@
       "key": "HM Dive-Bomber",
       "name": "HM Dive-Bomber-Liegestütz",
       "description": "Eine Liegestütz-Variante mit dem eigenen Körpergewicht: Du beginnst in der Pike-Position, tauchst mit der Brust tief in Richtung Boden und endest in einer gestreckten Position ähnlich der Kobra. Dann geht es auf demselben Weg zurück zum Start. Die Übung trainiert Schultern, Brust, Trizeps und unteren Rücken und fordert die Rumpfstabilität.",
-      "instructions": "Beginn in der Pike-Position, die Hände schulterbreit aufgestellt und die Beine gestreckt. Senk die Brust in Richtung Boden und tauch in einem Bogen nach unten durch, die Ellenbogen bleiben nah am Körper. Streck dich in eine Position ähnlich der Kobra und spann Brust und Schultern an. Geh dann auf demselben Weg zurück in die Pike-Position. Halte den Rumpf während der ganzen Bewegung angespannt.",
+      "instructions": "Beginn in der Pike-Position, die Hände schulterbreit aufgestellt und die Beine gestreckt. Senk die Brust in Richtung Boden und tauch in einem Bogen nach unten durch, die Ellbogen bleiben nah am Körper. Streck dich in eine Position ähnlich der Kobra und spann Brust und Schultern an. Geh dann auf demselben Weg zurück in die Pike-Position. Halte den Rumpf während der ganzen Bewegung angespannt.",
       "accessibility_modifications": null,
       "source_hash": "a2f860071a4f5d90e0cb8ae62e29f52c3c0a30c2dd7e4a629590b27dbc2c35f3",
       "second_pass": true
@@ -257,7 +257,7 @@
       "key": "Shadow Boxing",
       "name": "Schattenboxen",
       "description": "Schattenboxen ist eine schnelle Boxübung ohne Körperkontakt. Du schlägst in die Luft und bewegst dabei die Füße auf der Stelle oder auf kleinem Raum. Meist wird es in Runden auf Zeit gemacht, um den Puls zu erhöhen, die Koordination zu verbessern und die Ausdauer von Schultern und Oberkörper aufzubauen.",
-      "instructions": "Stell dich schulterbreit hin und nimm die Hände in die Deckung. Schlag schnelle Jabs, Haken und Uppercuts, dreh dabei die Hüfte und beweg die Füße auf der Stelle oder auf kleinem Raum. Halte die Hände oben und die Ellenbogen nah am Körper und schlag rhythmisch und kontrolliert. Bleib die ganze Runde in Bewegung und mach zwischen den Runden eine kurze Pause.",
+      "instructions": "Stell dich schulterbreit hin und nimm die Hände in die Deckung. Schlag schnelle Jabs, Haken und Uppercuts, dreh dabei die Hüfte und beweg die Füße auf der Stelle oder auf kleinem Raum. Halte die Hände oben und die Ellbogen nah am Körper und schlag rhythmisch und kontrolliert. Bleib die ganze Runde in Bewegung und mach zwischen den Runden eine kurze Pause.",
       "accessibility_modifications": null,
       "source_hash": "39aaf2425b643ac2ae295c0460097823b00270a65f47c6e25e01ffb79f953dac",
       "second_pass": true

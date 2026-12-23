@@ -253,8 +253,8 @@
     {
       "key": "Tall Muscle Snatch",
       "name": "Tall Muscle Snatch",
-      "description": "Stell dich aufrecht hin und halte eine Langhantel im weiten Snatch-Griff. Zieh explosiv die Schultern hoch und die Stange nah am Körper nach oben, ohne in die Knie zu gehen oder dich mit den Beinen abzudrücken. Dreh die Ellenbogen unter die Stange und stoß die Stange über den Kopf, bis die Arme vollständig gestreckt sind. Dabei bleibst du ganz aufrecht, dann senkst du die Stange kontrolliert. Achte auf einen kräftigen Zug aus dem Oberkörper und ein flüssiges Umsetzen ohne Hilfe der Beine.",
-      "instructions": "Stell dich aufrecht hin und halte die Langhantel im weiten Snatch-Griff. Zieh explosiv die Schultern hoch und die Stange nah am Körper nach oben. Dreh die Ellenbogen unter die Stange und stoß die Stange über den Kopf, bis die Arme vollständig gestreckt sind, dabei bleibst du ganz aufrecht. Senk die Stange kontrolliert in die Ausgangsposition.",
+      "description": "Stell dich aufrecht hin und halte eine Langhantel im weiten Snatch-Griff. Zieh explosiv die Schultern hoch und die Stange nah am Körper nach oben, ohne in die Knie zu gehen oder dich mit den Beinen abzudrücken. Dreh die Ellbogen unter die Stange und stoß die Stange über den Kopf, bis die Arme vollständig gestreckt sind. Dabei bleibst du ganz aufrecht, dann senkst du die Stange kontrolliert. Achte auf einen kräftigen Zug aus dem Oberkörper und ein flüssiges Umsetzen ohne Hilfe der Beine.",
+      "instructions": "Stell dich aufrecht hin und halte die Langhantel im weiten Snatch-Griff. Zieh explosiv die Schultern hoch und die Stange nah am Körper nach oben. Dreh die Ellbogen unter die Stange und stoß die Stange über den Kopf, bis die Arme vollständig gestreckt sind, dabei bleibst du ganz aufrecht. Senk die Stange kontrolliert in die Ausgangsposition.",
       "accessibility_modifications": null,
       "source_hash": "1bca309a026cd0ecd8d333174dd86e189efa6556fc1e17b5ee3c143b584632b2",
       "second_pass": true
@@ -298,8 +298,8 @@
     {
       "key": "Plank To Sphinx",
       "name": "Plank zur Sphinx",
-      "description": "Beginn im Unterarmstütz, die Ellenbogen sind unter den Schultern und der Körper bildet eine gerade Linie von Kopf bis Fersen. Lass den Rumpf angespannt und die Hüfte auf gleicher Höhe. Drück dich über die Unterarme ab und schieb die Brust sanft nach vorn und unten, sodass die Schultern etwas vor die Ellenbogen in eine sphinxähnliche Position kommen, ohne dass der untere Rücken durchhängt. Halte kurz inne und kehr die Bewegung dann um, zurück in einen stabilen Unterarmstütz. Beweg dich langsam und kontrolliert, halte die Wirbelsäule neutral und atme ruhig weiter.",
-      "instructions": "Beginn im Unterarmstütz, die Ellenbogen sind unter den Schultern und der Körper bildet eine gerade Linie. Drück dich über die Unterarme ab und schieb die Brust nach vorn und unten, bis die Schultern vor den Ellenbogen sind. Halte kurz inne und kehr die Bewegung dann um, zurück in den Unterarmstütz. Beweg dich langsam und kontrollier den Körper während der ganzen Übung.",
+      "description": "Beginn im Unterarmstütz, die Ellbogen sind unter den Schultern und der Körper bildet eine gerade Linie von Kopf bis Fersen. Lass den Rumpf angespannt und die Hüfte auf gleicher Höhe. Drück dich über die Unterarme ab und schieb die Brust sanft nach vorn und unten, sodass die Schultern etwas vor die Ellbogen in eine sphinxähnliche Position kommen, ohne dass der untere Rücken durchhängt. Halte kurz inne und kehr die Bewegung dann um, zurück in einen stabilen Unterarmstütz. Beweg dich langsam und kontrolliert, halte die Wirbelsäule neutral und atme ruhig weiter.",
+      "instructions": "Beginn im Unterarmstütz, die Ellbogen sind unter den Schultern und der Körper bildet eine gerade Linie. Drück dich über die Unterarme ab und schieb die Brust nach vorn und unten, bis die Schultern vor den Ellbogen sind. Halte kurz inne und kehr die Bewegung dann um, zurück in den Unterarmstütz. Beweg dich langsam und kontrollier den Körper während der ganzen Übung.",
       "accessibility_modifications": null,
       "source_hash": "bd0bf8b5e30aa85a2aa0e446f233a38fa8bf344674af39916ab96264d3da4c42",
       "second_pass": true

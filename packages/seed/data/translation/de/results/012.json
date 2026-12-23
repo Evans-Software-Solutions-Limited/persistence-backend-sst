@@ -84,8 +84,8 @@
     {
       "key": "Flexor Incline Dumbbell Curls",
       "name": "Flexor-Curl auf der Schrägbank mit Kurzhanteln",
-      "description": "Lehn dich auf einer Schrägbank zurück und halte in jeder Hand eine Kurzhantel. Die Arme hängen gerade nach unten, die Handflächen zeigen nach vorn. Halte die Oberarme still, beug die Ellenbogen und führ die Kurzhanteln nach oben, bis sie auf Schulterhöhe sind. Spann oben den Bizeps an. Senk die Gewichte kontrolliert in die Ausgangsposition und mach die gewünschte Anzahl an Wiederholungen.",
-      "instructions": "Setz dich auf eine Schrägbank und halte in jeder Hand eine Kurzhantel, die Arme sind gestreckt und die Handflächen zeigen nach vorn. Beug die Ellenbogen und führ die Kurzhanteln nach oben, bis sie auf Schulterhöhe sind. Spann am höchsten Punkt der Bewegung den Bizeps an. Senk die Kurzhanteln kontrolliert zurück in die Ausgangsposition.",
+      "description": "Lehn dich auf einer Schrägbank zurück und halte in jeder Hand eine Kurzhantel. Die Arme hängen gerade nach unten, die Handflächen zeigen nach vorn. Halte die Oberarme still, beug die Ellbogen und führ die Kurzhanteln nach oben, bis sie auf Schulterhöhe sind. Spann oben den Bizeps an. Senk die Gewichte kontrolliert in die Ausgangsposition und mach die gewünschte Anzahl an Wiederholungen.",
+      "instructions": "Setz dich auf eine Schrägbank und halte in jeder Hand eine Kurzhantel, die Arme sind gestreckt und die Handflächen zeigen nach vorn. Beug die Ellbogen und führ die Kurzhanteln nach oben, bis sie auf Schulterhöhe sind. Spann am höchsten Punkt der Bewegung den Bizeps an. Senk die Kurzhanteln kontrolliert zurück in die Ausgangsposition.",
       "accessibility_modifications": null,
       "source_hash": "ef6fc955c0cfca111fcd7f97d83789f1213e0d6cfac36f9a4c6300654cd7d366",
       "second_pass": true
@@ -102,8 +102,8 @@
     {
       "key": "Incline Hammer Curls",
       "name": "Hammercurl auf der Schrägbank mit Kurzhanteln",
-      "description": "Setz dich auf eine Schrägbank, der Rücken liegt an. Halte in jeder Hand eine Kurzhantel im neutralen Griff (Hammergriff), die Arme hängen gerade nach unten. Halte die Oberarme still und die Ellenbogen nah am Körper, führ die Kurzhanteln nach oben in Richtung Schultern und spann oben den Bizeps an. Senk die Gewichte kontrolliert in die Ausgangsposition und wiederhole die Bewegung.",
-      "instructions": "Setz dich auf eine Schrägbank, der Rücken liegt an, und halte in jeder Hand eine Kurzhantel. Halte die Oberarme still und die Ellenbogen nah am Körper. Führ die Kurzhanteln nach oben in Richtung Schultern und spann oben den Bizeps an. Senk die Gewichte kontrolliert in die Ausgangsposition.",
+      "description": "Setz dich auf eine Schrägbank, der Rücken liegt an. Halte in jeder Hand eine Kurzhantel im neutralen Griff (Hammergriff), die Arme hängen gerade nach unten. Halte die Oberarme still und die Ellbogen nah am Körper, führ die Kurzhanteln nach oben in Richtung Schultern und spann oben den Bizeps an. Senk die Gewichte kontrolliert in die Ausgangsposition und wiederhole die Bewegung.",
+      "instructions": "Setz dich auf eine Schrägbank, der Rücken liegt an, und halte in jeder Hand eine Kurzhantel. Halte die Oberarme still und die Ellbogen nah am Körper. Führ die Kurzhanteln nach oben in Richtung Schultern und spann oben den Bizeps an. Senk die Gewichte kontrolliert in die Ausgangsposition.",
       "accessibility_modifications": null,
       "source_hash": "8221a386a4190822ac62a8253d7c1dd589e10104897e09c107d25ba7666fc070",
       "second_pass": true
@@ -111,8 +111,8 @@
     {
       "key": "Reverse Plate Curls",
       "name": "Curl mit Hantelscheibe im Obergriff",
-      "description": "Halte eine Hantelscheibe mit beiden Händen auf 3 und 9 Uhr im Obergriff (Handflächen nach unten). Stell dich aufrecht hin, die Arme sind vor den Oberschenkeln nach unten gestreckt. Halte die Ellenbogen nah am Körper und die Handgelenke gerade. Beug die Ellenbogen und führ die Hantelscheibe nach oben, bis die Unterarme etwa senkrecht sind. Halte oben kurz und senk die Hantelscheibe dann kontrolliert in die Ausgangsposition. Mach die gewünschte Anzahl an Wiederholungen und achte darauf, dass du dich kontrolliert bewegst und die Unterarme arbeiten.",
-      "instructions": "Halte eine Hantelscheibe mit beiden Händen auf 3 und 9 Uhr im Obergriff. Stell dich aufrecht hin, die Arme sind vor den Oberschenkeln nach unten gestreckt. Beug die Ellenbogen, halte sie nah am Körper und führ die Hantelscheibe nach oben, bis die Unterarme senkrecht sind. Senk die Hantelscheibe kontrolliert in die Ausgangsposition.",
+      "description": "Halte eine Hantelscheibe mit beiden Händen auf 3 und 9 Uhr im Obergriff (Handflächen nach unten). Stell dich aufrecht hin, die Arme sind vor den Oberschenkeln nach unten gestreckt. Halte die Ellbogen nah am Körper und die Handgelenke gerade. Beug die Ellbogen und führ die Hantelscheibe nach oben, bis die Unterarme etwa senkrecht sind. Halte oben kurz und senk die Hantelscheibe dann kontrolliert in die Ausgangsposition. Mach die gewünschte Anzahl an Wiederholungen und achte darauf, dass du dich kontrolliert bewegst und die Unterarme arbeiten.",
+      "instructions": "Halte eine Hantelscheibe mit beiden Händen auf 3 und 9 Uhr im Obergriff. Stell dich aufrecht hin, die Arme sind vor den Oberschenkeln nach unten gestreckt. Beug die Ellbogen, halte sie nah am Körper und führ die Hantelscheibe nach oben, bis die Unterarme senkrecht sind. Senk die Hantelscheibe kontrolliert in die Ausgangsposition.",
       "accessibility_modifications": null,
       "source_hash": "f8b2d1bccb07d3f9f140b0ee24e152fbe85ffc69269632f0a89a9ba93a7b4587",
       "second_pass": true
@@ -120,8 +120,8 @@
     {
       "key": "Reverse Barbell Preacher Curls",
       "name": "Scottcurl im Obergriff mit Langhantel",
-      "description": "Der Scottcurl im Obergriff mit Langhantel ist eine Variante des Bizepscurls, bei der du die Langhantel im Obergriff (proniert) hältst und die Oberarme auf einer Scottbank liegen. Der Obergriff verlagert den Schwerpunkt vom Bizeps auf Unterarme und Brachialis. Das hilft, insgesamt dickere Arme und mehr Griffkraft aufzubauen. Halte die Handgelenke neutral, kontrollier das Absenken, hol keinen Schwung und heb die Ellenbogen nicht vom Polster ab.",
-      "instructions": "Setz dich an eine Scottbank und leg die Oberarme auf dem Polster ab. Fass eine Langhantel im Obergriff und halte die Handgelenke neutral. Senk die Langhantel langsam und kontrolliert ab und führ sie dann wieder nach oben in die Ausgangsposition. Die Ellenbogen bleiben während der ganzen Übung auf dem Polster.",
+      "description": "Der Scottcurl im Obergriff mit Langhantel ist eine Variante des Bizepscurls, bei der du die Langhantel im Obergriff (proniert) hältst und die Oberarme auf einer Scottbank liegen. Der Obergriff verlagert den Schwerpunkt vom Bizeps auf Unterarme und Brachialis. Das hilft, insgesamt dickere Arme und mehr Griffkraft aufzubauen. Halte die Handgelenke neutral, kontrollier das Absenken, hol keinen Schwung und heb die Ellbogen nicht vom Polster ab.",
+      "instructions": "Setz dich an eine Scottbank und leg die Oberarme auf dem Polster ab. Fass eine Langhantel im Obergriff und halte die Handgelenke neutral. Senk die Langhantel langsam und kontrolliert ab und führ sie dann wieder nach oben in die Ausgangsposition. Die Ellbogen bleiben während der ganzen Übung auf dem Polster.",
       "accessibility_modifications": null,
       "source_hash": "2f78396355a66ec2243798c799783ee7f5265ec64d317bef8cc3d92fce3e2a82",
       "second_pass": true

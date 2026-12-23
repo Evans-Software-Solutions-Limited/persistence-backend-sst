@@ -104,8 +104,8 @@
     {
       "key": "Holman Elbow Plank to Walk-Up Pike",
       "name": "Holman Unterarmstütz zum Pike über den hohen Plank",
-      "description": "Beginn im Unterarmstütz, der Körper bildet vom Kopf bis zu den Fersen eine gerade Linie und der Rumpf ist angespannt. Drück dich mit einem Arm nach dem anderen von den Unterarmen in den hohen Plank auf die Hände hoch. Heb aus dem hohen Plank die Hüfte nach hinten oben in die Pike-Position, halte die Beine so gestreckt, wie es angenehm ist, und spann die Bauchmuskeln an. Senk die Hüfte zurück in den hohen Plank und geh dann mit einem Arm nach dem anderen auf die Ellenbogen zurück in die Ausgangsposition. Mach die gewünschte Anzahl an Wiederholungen, halte den Rumpf angespannt und lass den unteren Rücken nicht durchhängen.",
-      "instructions": "Beginn im Unterarmstütz mit geradem Körper und angespanntem Rumpf. Drück dich mit einem Arm nach dem anderen in den hohen Plank hoch und heb dann die Hüfte nach hinten oben in die Pike-Position, die Beine bleiben gestreckt. Senk die Hüfte zurück in den hohen Plank und geh dann mit einem Arm nach dem anderen auf die Ellenbogen zurück in die Ausgangsposition. Halte den Rumpf während der ganzen Bewegung angespannt und lass den unteren Rücken nicht durchhängen.",
+      "description": "Beginn im Unterarmstütz, der Körper bildet vom Kopf bis zu den Fersen eine gerade Linie und der Rumpf ist angespannt. Drück dich mit einem Arm nach dem anderen von den Unterarmen in den hohen Plank auf die Hände hoch. Heb aus dem hohen Plank die Hüfte nach hinten oben in die Pike-Position, halte die Beine so gestreckt, wie es angenehm ist, und spann die Bauchmuskeln an. Senk die Hüfte zurück in den hohen Plank und geh dann mit einem Arm nach dem anderen auf die Ellbogen zurück in die Ausgangsposition. Mach die gewünschte Anzahl an Wiederholungen, halte den Rumpf angespannt und lass den unteren Rücken nicht durchhängen.",
+      "instructions": "Beginn im Unterarmstütz mit geradem Körper und angespanntem Rumpf. Drück dich mit einem Arm nach dem anderen in den hohen Plank hoch und heb dann die Hüfte nach hinten oben in die Pike-Position, die Beine bleiben gestreckt. Senk die Hüfte zurück in den hohen Plank und geh dann mit einem Arm nach dem anderen auf die Ellbogen zurück in die Ausgangsposition. Halte den Rumpf während der ganzen Bewegung angespannt und lass den unteren Rücken nicht durchhängen.",
       "accessibility_modifications": null,
       "source_hash": "6f3ceee14655ba2e96f2604f83b102963eca2a7106ea3408bab46ea024042e63",
       "second_pass": true
@@ -158,8 +158,8 @@
     {
       "key": "Straight-Arm Plank",
       "name": "Hoher Plank",
-      "description": "Der hohe Plank ist eine Übung für die Rumpfstabilität in der oberen Position eines Liegestützes, mit ganz gestreckten Ellenbogen und den Handflächen auf dem Boden. Du hältst den Körper vom Kopf bis zu den Fersen in einer geraden Linie und kräftigst so Bauchmuskeln, schräge Bauchmuskeln, Schultern und unteren Rücken.",
-      "instructions": "Beginn in der Liegestützposition, die Hände schulterbreit und die Handflächen auf dem Boden. Spann den Rumpf an und streck die Arme, die Ellenbogen bleiben ganz gestreckt. Halte den Körper vom Kopf bis zu den Fersen in einer geraden Linie, spann die Bauchmuskeln an und lass die Schultern unten. Halte diese Position für die gewünschte Zeit und atme dabei ruhig weiter.",
+      "description": "Der hohe Plank ist eine Übung für die Rumpfstabilität in der oberen Position eines Liegestützes, mit ganz gestreckten Ellbogen und den Handflächen auf dem Boden. Du hältst den Körper vom Kopf bis zu den Fersen in einer geraden Linie und kräftigst so Bauchmuskeln, schräge Bauchmuskeln, Schultern und unteren Rücken.",
+      "instructions": "Beginn in der Liegestützposition, die Hände schulterbreit und die Handflächen auf dem Boden. Spann den Rumpf an und streck die Arme, die Ellbogen bleiben ganz gestreckt. Halte den Körper vom Kopf bis zu den Fersen in einer geraden Linie, spann die Bauchmuskeln an und lass die Schultern unten. Halte diese Position für die gewünschte Zeit und atme dabei ruhig weiter.",
       "accessibility_modifications": null,
       "source_hash": "0f902a93d7cd74e7c82df26e38aa0b3ea9429680e875c279d5f1d29d890e547b",
       "second_pass": true
@@ -186,7 +186,7 @@
       "key": "Elbow Plank",
       "name": "Unterarmstütz",
       "description": "Der Unterarmstütz ist eine isometrische Rumpfübung. Du stützt dich auf Unterarme und Zehen und hältst den Körper vom Kopf bis zu den Fersen in einer geraden Linie. Die Übung aktiviert vor allem die tiefe Rumpfmuskulatur, besonders den queren Bauchmuskel (Transversus abdominis). Sie wird oft genutzt, um die Rumpfstabilität zu verbessern, die richtige Rumpfspannung zu lernen und bei sauberer Ausführung den unteren Rücken gesund zu halten.",
-      "instructions": "Beginn in der Plank-Position, die Unterarme liegen auf dem Boden und die Zehen sind angehoben. Spann den Rumpf an und zieh dafür den Bauchnabel in Richtung Wirbelsäule. Halte den Körper vom Kopf bis zu den Fersen in einer geraden Linie und bleib für die gewünschte Zeit in dieser Position. Achte auf eine saubere Haltung, die Ellenbogen bleiben direkt unter den Schultern.",
+      "instructions": "Beginn in der Plank-Position, die Unterarme liegen auf dem Boden und die Zehen sind angehoben. Spann den Rumpf an und zieh dafür den Bauchnabel in Richtung Wirbelsäule. Halte den Körper vom Kopf bis zu den Fersen in einer geraden Linie und bleib für die gewünschte Zeit in dieser Position. Achte auf eine saubere Haltung, die Ellbogen bleiben direkt unter den Schultern.",
       "accessibility_modifications": null,
       "source_hash": "75e8662c49c9edab65776d0d191cfbe73128de1cac9c8dcc8c06ab7790c06483",
       "second_pass": true
@@ -203,8 +203,8 @@
     {
       "key": "Holman Elbow Plank",
       "name": "Holman Unterarmstütz",
-      "description": "Geh in Bauchlage auf den Boden und stütz dich auf Unterarme und Zehen, die Ellenbogen sind direkt unter den Schultern. Halte den Körper vom Kopf bis zu den Fersen in einer geraden Linie. Spann Bauchmuskeln und Gesäß an, damit die Hüfte weder durchhängt noch nach oben kommt. Halte den Nacken neutral und atme gleichmäßig, während du die Position für die gewünschte Dauer hältst.",
-      "instructions": "Beginn in Bauchlage auf dem Boden und stütz dich auf Unterarme und Zehen. Halte die Ellenbogen direkt unter den Schultern und den Körper vom Kopf bis zu den Fersen in einer geraden Linie. Spann Bauchmuskeln und Gesäß an, um stabil zu bleiben, halte den Nacken neutral und atme gleichmäßig. Halte die Position für die gewünschte Dauer.",
+      "description": "Geh in Bauchlage auf den Boden und stütz dich auf Unterarme und Zehen, die Ellbogen sind direkt unter den Schultern. Halte den Körper vom Kopf bis zu den Fersen in einer geraden Linie. Spann Bauchmuskeln und Gesäß an, damit die Hüfte weder durchhängt noch nach oben kommt. Halte den Nacken neutral und atme gleichmäßig, während du die Position für die gewünschte Dauer hältst.",
+      "instructions": "Beginn in Bauchlage auf dem Boden und stütz dich auf Unterarme und Zehen. Halte die Ellbogen direkt unter den Schultern und den Körper vom Kopf bis zu den Fersen in einer geraden Linie. Spann Bauchmuskeln und Gesäß an, um stabil zu bleiben, halte den Nacken neutral und atme gleichmäßig. Halte die Position für die gewünschte Dauer.",
       "accessibility_modifications": null,
       "source_hash": "cdef3f451c9d01f8ad888558eafcd37e5369c5bf16d8a367c1af382eda56c764",
       "second_pass": true
@@ -212,8 +212,8 @@
     {
       "key": "Holman Alternating Rolling Elbow Plank",
       "name": "Holman Rollender Unterarmstütz im Wechsel",
-      "description": "Beginn im Unterarmstütz, die Ellenbogen sind unter den Schultern und der Körper bildet vom Kopf bis zu den Fersen eine gerade Linie. Spann die Bauchmuskeln an und dreh dann den Körper zu einer Seite. Roll dabei auf die Fußkante und heb den oberen Arm in Richtung Decke, bis du im Seitstütz bist. Geh zurück in den Unterarmstütz in der Mitte und wiederhole die Bewegung zur anderen Seite. Roll so abwechselnd zu beiden Seiten, die Hüfte bleibt durchgehend auf gleicher Höhe und der Rumpf angespannt.",
-      "instructions": "Beginn im Unterarmstütz, die Ellenbogen sind unter den Schultern und der Körper ist in einer geraden Linie. Dreh den Körper zu einer Seite, roll dabei auf die Fußkante und heb den oberen Arm in Richtung Decke. Geh zurück in die Mitte und wiederhole die Bewegung zur anderen Seite, die Hüfte bleibt auf gleicher Höhe und der Rumpf angespannt. Roll im Wechsel zu beiden Seiten und bleib während der ganzen Übung kontrolliert und im Gleichgewicht.",
+      "description": "Beginn im Unterarmstütz, die Ellbogen sind unter den Schultern und der Körper bildet vom Kopf bis zu den Fersen eine gerade Linie. Spann die Bauchmuskeln an und dreh dann den Körper zu einer Seite. Roll dabei auf die Fußkante und heb den oberen Arm in Richtung Decke, bis du im Seitstütz bist. Geh zurück in den Unterarmstütz in der Mitte und wiederhole die Bewegung zur anderen Seite. Roll so abwechselnd zu beiden Seiten, die Hüfte bleibt durchgehend auf gleicher Höhe und der Rumpf angespannt.",
+      "instructions": "Beginn im Unterarmstütz, die Ellbogen sind unter den Schultern und der Körper ist in einer geraden Linie. Dreh den Körper zu einer Seite, roll dabei auf die Fußkante und heb den oberen Arm in Richtung Decke. Geh zurück in die Mitte und wiederhole die Bewegung zur anderen Seite, die Hüfte bleibt auf gleicher Höhe und der Rumpf angespannt. Roll im Wechsel zu beiden Seiten und bleib während der ganzen Übung kontrolliert und im Gleichgewicht.",
       "accessibility_modifications": null,
       "source_hash": "a6afd2f1bc0030218bd7067b644ee583083c34535cf5ade77ae482958e10d546",
       "second_pass": true
@@ -230,8 +230,8 @@
     {
       "key": "MetaBurn Scapular Retraction Plank",
       "name": "MetaBurn Plank mit Zusammenziehen der Schulterblätter",
-      "description": "Geh in den hohen Plank, die Hände unter den Schultern und der Körper vom Kopf bis zu den Fersen in einer geraden Linie. Halte die Ellenbogen gestreckt und den Rumpf angespannt und zieh die Schulterblätter aktiv zusammen (Retraktion). Die Brust senkt sich dabei leicht in Richtung Boden, die Hüfte hängt nicht durch. Drück dann den Boden weg, damit die Schulterblätter auseinandergehen (Protraktion), und komm so zurück in die Ausgangsposition. Beweg dich langsam und kontrolliert, die Wirbelsäule bleibt durchgehend neutral und die Bauchmuskeln angespannt.",
-      "instructions": "Geh in den hohen Plank, die Hände unter den Schultern und der Körper in einer geraden Linie. Halte die Ellenbogen gestreckt und den Rumpf angespannt. Zieh dann die Schulterblätter zusammen, die Brust senkt sich dabei leicht. Drück den Boden weg, damit die Schulterblätter auseinandergehen, und komm so zurück in die Ausgangsposition. Beweg dich langsam und kontrolliert, die Wirbelsäule bleibt durchgehend neutral und die Bauchmuskeln angespannt.",
+      "description": "Geh in den hohen Plank, die Hände unter den Schultern und der Körper vom Kopf bis zu den Fersen in einer geraden Linie. Halte die Ellbogen gestreckt und den Rumpf angespannt und zieh die Schulterblätter aktiv zusammen (Retraktion). Die Brust senkt sich dabei leicht in Richtung Boden, die Hüfte hängt nicht durch. Drück dann den Boden weg, damit die Schulterblätter auseinandergehen (Protraktion), und komm so zurück in die Ausgangsposition. Beweg dich langsam und kontrolliert, die Wirbelsäule bleibt durchgehend neutral und die Bauchmuskeln angespannt.",
+      "instructions": "Geh in den hohen Plank, die Hände unter den Schultern und der Körper in einer geraden Linie. Halte die Ellbogen gestreckt und den Rumpf angespannt. Zieh dann die Schulterblätter zusammen, die Brust senkt sich dabei leicht. Drück den Boden weg, damit die Schulterblätter auseinandergehen, und komm so zurück in die Ausgangsposition. Beweg dich langsam und kontrolliert, die Wirbelsäule bleibt durchgehend neutral und die Bauchmuskeln angespannt.",
       "accessibility_modifications": null,
       "source_hash": "414f436bf0c187c50a0648a0790400405e1f55b7df66f9755f2768470bb0f166",
       "second_pass": true
@@ -284,7 +284,7 @@
     {
       "key": "Holman Feet-Elevated Right Side Plank",
       "name": "Holman Seitstütz rechts mit erhöhten Füßen",
-      "description": "Geh in Position für den rechten Seitstütz: Die Füße liegen erhöht auf einer stabilen Fläche, der rechte Unterarm liegt auf dem Boden und der Ellenbogen ist unter der Schulter. Leg die Füße übereinander, halte den Körper vom Kopf bis zu den Fersen in einer geraden Linie und spann den Rumpf an. Heb die Hüfte vom Boden ab und halte die Position. Die Bauchmuskeln und die schrägen Bauchmuskeln bleiben angespannt, die Hüfte hängt nicht durch und dreht sich nicht weg. Atme gleichmäßig, bleib für die gewünschte Zeit in dieser Linie und senk dich dann kontrolliert ab.",
+      "description": "Geh in Position für den rechten Seitstütz: Die Füße liegen erhöht auf einer stabilen Fläche, der rechte Unterarm liegt auf dem Boden und der Ellbogen ist unter der Schulter. Leg die Füße übereinander, halte den Körper vom Kopf bis zu den Fersen in einer geraden Linie und spann den Rumpf an. Heb die Hüfte vom Boden ab und halte die Position. Die Bauchmuskeln und die schrägen Bauchmuskeln bleiben angespannt, die Hüfte hängt nicht durch und dreht sich nicht weg. Atme gleichmäßig, bleib für die gewünschte Zeit in dieser Linie und senk dich dann kontrolliert ab.",
       "instructions": "Geh in Position für den rechten Seitstütz, die Füße liegen erhöht auf einer stabilen Fläche und der rechte Unterarm liegt auf dem Boden. Leg die Füße übereinander und halte den Körper vom Kopf bis zu den Fersen in einer geraden Linie. Heb die Hüfte vom Boden ab und spann den Rumpf an, auch die Bauchmuskeln und die schrägen Bauchmuskeln bleiben angespannt. Halte die Position für die gewünschte Zeit in dieser Linie, atme gleichmäßig und senk dich dann kontrolliert ab.",
       "accessibility_modifications": null,
       "source_hash": "cbd1e60c5ef9c0180a5458ad025d9dbfe22cbdaeb3fc41f8d593e55816b23620",
@@ -393,7 +393,7 @@
       "key": "Banded Biceps Curl in Squat Position",
       "name": "Bizepscurl in der Kniebeuge mit Band",
       "description": "Der Bizepscurl in der Kniebeuge mit Band trainiert den Bizeps. Zugleich arbeiten Rumpf und Unterkörper, um die Kniebeuge während der ganzen Curl-Bewegung stabil zu halten.",
-      "instructions": "Geh schulterbreit in die Kniebeuge und bleib in dieser Position. Halte ein Widerstandsband mit beiden Händen auf Schulterhöhe, die Handflächen zeigen nach vorn. Beug für den Bizepscurl die Ellenbogen, die Oberarme bleiben still, und geh dann zurück in die Ausgangsposition. Halte die Kniebeuge während der ganzen Übung stabil.",
+      "instructions": "Geh schulterbreit in die Kniebeuge und bleib in dieser Position. Halte ein Widerstandsband mit beiden Händen auf Schulterhöhe, die Handflächen zeigen nach vorn. Beug für den Bizepscurl die Ellbogen, die Oberarme bleiben still, und geh dann zurück in die Ausgangsposition. Halte die Kniebeuge während der ganzen Übung stabil.",
       "accessibility_modifications": null,
       "source_hash": "1694eec18f8dddc225c6396ddcc8b403d4c3491c4bd6b3f274e4835ae20bc5a2",
       "second_pass": true

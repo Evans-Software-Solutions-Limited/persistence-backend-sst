@@ -103,8 +103,8 @@
     {
       "key": "Rope Crunch",
       "name": "Crunch mit Seil",
-      "description": "Eine kniende Rumpfübung am Kabelzug mit Seil, die den geraden Bauchmuskel (das Sixpack) und die tiefe Rumpfmuskulatur trainiert. Du kniest und rollst die Wirbelsäule ein, sodass die Ellenbogen in Richtung Knie kommen. Im Bauchtraining macht man sie meist mit mittleren bis hohen Wiederholungszahlen.",
-      "instructions": "Knie dich mit dem Gesicht zum Kabelzug, das Seil ist auf einer angenehmen Höhe eingestellt. Fass das Seil mit beiden Händen und halte es nah an den Schultern. Roll den Oberkörper nach vorn ein, führ die Ellenbogen in Richtung Knie und geh dann langsam zurück in die Ausgangsposition. Halte den Rumpf während der ganzen Bewegung angespannt.",
+      "description": "Eine kniende Rumpfübung am Kabelzug mit Seil, die den geraden Bauchmuskel (das Sixpack) und die tiefe Rumpfmuskulatur trainiert. Du kniest und rollst die Wirbelsäule ein, sodass die Ellbogen in Richtung Knie kommen. Im Bauchtraining macht man sie meist mit mittleren bis hohen Wiederholungszahlen.",
+      "instructions": "Knie dich mit dem Gesicht zum Kabelzug, das Seil ist auf einer angenehmen Höhe eingestellt. Fass das Seil mit beiden Händen und halte es nah an den Schultern. Roll den Oberkörper nach vorn ein, führ die Ellbogen in Richtung Knie und geh dann langsam zurück in die Ausgangsposition. Halte den Rumpf während der ganzen Bewegung angespannt.",
       "accessibility_modifications": null,
       "source_hash": "882790ba6a263cd2ae11a1aff64d0e65775478b1be93a91f13c30ed5d41f5bca",
       "second_pass": true
@@ -112,8 +112,8 @@
     {
       "key": "Cable Rope Crunch",
       "name": "Crunch am Kabelzug mit Seil",
-      "description": "Eine Isolationsübung für den Rumpf, bei der du am Kabelzug mit Seil kniest. Du hältst das Seil am Kopf und rollst die Wirbelsäule ein, sodass die Ellenbogen in Richtung Oberschenkel kommen. Das betont den geraden Bauchmuskel und fordert auch die schrägen Bauchmuskeln und die tiefe Rumpfmuskulatur. Meist wird sie mit mittleren bis hohen Wiederholungszahlen gemacht, um Rumpfkraft und definierte Bauchmuskeln aufzubauen.",
-      "instructions": "Knie dich vor einen Kabelzug, das Seil ist hoch eingestellt. Halte das Seil mit beiden Händen am Kopf, die Arme sind leicht gebeugt. Roll die Wirbelsäule ein, führ die Ellenbogen in Richtung Oberschenkel und spann die Bauchmuskeln an. Geh zurück in die Ausgangsposition und kontrollier dabei die ganze Bewegung.",
+      "description": "Eine Isolationsübung für den Rumpf, bei der du am Kabelzug mit Seil kniest. Du hältst das Seil am Kopf und rollst die Wirbelsäule ein, sodass die Ellbogen in Richtung Oberschenkel kommen. Das betont den geraden Bauchmuskel und fordert auch die schrägen Bauchmuskeln und die tiefe Rumpfmuskulatur. Meist wird sie mit mittleren bis hohen Wiederholungszahlen gemacht, um Rumpfkraft und definierte Bauchmuskeln aufzubauen.",
+      "instructions": "Knie dich vor einen Kabelzug, das Seil ist hoch eingestellt. Halte das Seil mit beiden Händen am Kopf, die Arme sind leicht gebeugt. Roll die Wirbelsäule ein, führ die Ellbogen in Richtung Oberschenkel und spann die Bauchmuskeln an. Geh zurück in die Ausgangsposition und kontrollier dabei die ganze Bewegung.",
       "accessibility_modifications": null,
       "source_hash": "ade0f0102c291eb00ab1c92cd07a3734a0257fef242f041ba9df6829545841ff",
       "second_pass": true
@@ -130,7 +130,7 @@
     {
       "key": "Spider Crunch",
       "name": "Spider-Crunch",
-      "description": "Eine Rumpfübung aus dem Plank mit gestreckten Armen. Du ziehst ein Knie zum Ellenbogen derselben Seite und führst es dabei weit außen. Das betont die schrägen und den geraden Bauchmuskel. Als Bauch- oder Konditionstraining mit dem eigenen Körpergewicht kannst du sie auf Wiederholungen oder auf Zeit machen.",
+      "description": "Eine Rumpfübung aus dem Plank mit gestreckten Armen. Du ziehst ein Knie zum Ellbogen derselben Seite und führst es dabei weit außen. Das betont die schrägen und den geraden Bauchmuskel. Als Bauch- oder Konditionstraining mit dem eigenen Körpergewicht kannst du sie auf Wiederholungen oder auf Zeit machen.",
       "instructions": null,
       "accessibility_modifications": null,
       "source_hash": "c681c86aeeb91b1833ea8f27812e4e6ab4aebec2657588614cecb190c9bd2557",
@@ -265,8 +265,8 @@
     {
       "key": "Decline Close-Grip Bench To Skull Crusher",
       "name": "Enges Bankdrücken zum Skullcrusher auf der Negativbank",
-      "description": "Leg dich auf eine Negativbank und halte eine Langhantel im engen Griff. Senk die Stange zur unteren Brust und drück sie wieder hoch, um wie beim engen Bankdrücken den Trizeps zu trainieren. Beug dann, ohne die Arme ganz durchzustrecken, die Ellenbogen und senk die Stange als Skullcrusher zur Stirn oder knapp hinter den Kopf. Streck die Ellenbogen, um in die Ausgangsposition zurückzukommen, und wiederhole die Übung. Halte dabei die ganze Zeit die Oberarme stabil und den Rumpf angespannt.",
-      "instructions": "Leg dich auf eine Negativbank und fass die Langhantel im engen Griff. Senk die Stange zur unteren Brust und drück sie wieder hoch. Beug die Ellenbogen, senk die Stange in Richtung Stirn und streck die Arme dann wieder, um in die Ausgangsposition zurückzukommen. Halte während der ganzen Bewegung die Oberarme stabil und den Rumpf angespannt.",
+      "description": "Leg dich auf eine Negativbank und halte eine Langhantel im engen Griff. Senk die Stange zur unteren Brust und drück sie wieder hoch, um wie beim engen Bankdrücken den Trizeps zu trainieren. Beug dann, ohne die Arme ganz durchzustrecken, die Ellbogen und senk die Stange als Skullcrusher zur Stirn oder knapp hinter den Kopf. Streck die Ellbogen, um in die Ausgangsposition zurückzukommen, und wiederhole die Übung. Halte dabei die ganze Zeit die Oberarme stabil und den Rumpf angespannt.",
+      "instructions": "Leg dich auf eine Negativbank und fass die Langhantel im engen Griff. Senk die Stange zur unteren Brust und drück sie wieder hoch. Beug die Ellbogen, senk die Stange in Richtung Stirn und streck die Arme dann wieder, um in die Ausgangsposition zurückzukommen. Halte während der ganzen Bewegung die Oberarme stabil und den Rumpf angespannt.",
       "accessibility_modifications": null,
       "source_hash": "f1cbbb7f7a4219e6e3d5022c5ce1f1e19f69ab4e5379ca89edd14a41fd14603c",
       "second_pass": true
@@ -329,8 +329,8 @@
     {
       "key": "30 Arms Standing Overhand EZ-Bar Curl",
       "name": "30 Arms SZ-Curl stehend im Obergriff",
-      "description": "Halte im Stehen eine SZ-Stange schulterbreit im Obergriff (proniert), die Arme gestreckt und die Ellenbogen nah am Körper. Die Oberarme bleiben still und die Handgelenke neutral. Beug die Ellenbogen und führ die Stange nach oben, bis die Unterarme fast senkrecht sind. Spann oben Bizeps und Unterarme an und senk die Stange dann kontrolliert zurück in die Ausgangsposition, ohne mit dem Oberkörper Schwung zu holen.",
-      "instructions": "Stell dich schulterbreit hin und halte eine SZ-Stange im Obergriff. Halte die Oberarme still und die Handgelenke neutral, beug die Ellenbogen und führ die Stange nach oben. Spann am höchsten Punkt der Bewegung den Bizeps an und senk die Stange dann kontrolliert zurück in die Ausgangsposition. Halte den Oberkörper während der ganzen Übung stabil.",
+      "description": "Halte im Stehen eine SZ-Stange schulterbreit im Obergriff (proniert), die Arme gestreckt und die Ellbogen nah am Körper. Die Oberarme bleiben still und die Handgelenke neutral. Beug die Ellbogen und führ die Stange nach oben, bis die Unterarme fast senkrecht sind. Spann oben Bizeps und Unterarme an und senk die Stange dann kontrolliert zurück in die Ausgangsposition, ohne mit dem Oberkörper Schwung zu holen.",
+      "instructions": "Stell dich schulterbreit hin und halte eine SZ-Stange im Obergriff. Halte die Oberarme still und die Handgelenke neutral, beug die Ellbogen und führ die Stange nach oben. Spann am höchsten Punkt der Bewegung den Bizeps an und senk die Stange dann kontrolliert zurück in die Ausgangsposition. Halte den Oberkörper während der ganzen Übung stabil.",
       "accessibility_modifications": null,
       "source_hash": "89c12a82772dbd4b1e0687ccb66952371a84a1bb7c1347421613092056e2acab",
       "second_pass": true
@@ -347,8 +347,8 @@
     {
       "key": "30 Arms Standing EZ-Bar Curl",
       "name": "30 Arms SZ-Curl stehend",
-      "description": "Halte im Stehen eine SZ-Stange im Untergriff, die Hände etwas weiter als hüftbreit. Lass die Ellenbogen nah am Körper und den Oberkörper aufrecht. Spann den Bizeps an, führ die Stange in Richtung Schultern und senk sie dann kontrolliert, bis die Arme ganz gestreckt sind. Hol keinen Schwung mit dem Körper und lass die Ellenbogen nicht nach vorn wandern.",
-      "instructions": "Stell dich schulterbreit hin und halte eine SZ-Stange im Untergriff. Lass die Ellenbogen nah am Körper und den Oberkörper aufrecht. Spann den Bizeps an, führ die Stange in Richtung Schultern und senk sie dann kontrolliert, bis die Arme ganz gestreckt sind. Hol keinen Schwung mit dem Körper und lass die Ellenbogen nicht nach vorn wandern.",
+      "description": "Halte im Stehen eine SZ-Stange im Untergriff, die Hände etwas weiter als hüftbreit. Lass die Ellbogen nah am Körper und den Oberkörper aufrecht. Spann den Bizeps an, führ die Stange in Richtung Schultern und senk sie dann kontrolliert, bis die Arme ganz gestreckt sind. Hol keinen Schwung mit dem Körper und lass die Ellbogen nicht nach vorn wandern.",
+      "instructions": "Stell dich schulterbreit hin und halte eine SZ-Stange im Untergriff. Lass die Ellbogen nah am Körper und den Oberkörper aufrecht. Spann den Bizeps an, führ die Stange in Richtung Schultern und senk sie dann kontrolliert, bis die Arme ganz gestreckt sind. Hol keinen Schwung mit dem Körper und lass die Ellbogen nicht nach vorn wandern.",
       "accessibility_modifications": null,
       "source_hash": "96b523084ccd329ee313a08ed19bae03d02de156ad9f8368739b5207de4de3dd",
       "second_pass": true
@@ -356,8 +356,8 @@
     {
       "key": "Cable Straight-Bar Curl",
       "name": "Kabelcurl mit gerader Stange",
-      "description": "Stell dich mit dem Gesicht zum Kabelzug, an dem unten eine gerade Stange eingehängt ist. Fass die Stange schulterbreit im Untergriff und lass die Ellenbogen nah am Körper. Spann den Bizeps an und führ die Stange in Richtung Schultern. Halte oben die Spannung im Bizeps und senk die Stange dann kontrolliert, bis die Arme ganz gestreckt sind, ohne mit dem Körper Schwung zu holen.",
-      "instructions": "Stell dich mit dem Gesicht zum Kabelzug, an dem unten eine gerade Stange eingehängt ist. Fass die Stange schulterbreit im Untergriff und lass die Ellenbogen nah am Körper. Führ die Stange mit der Kraft des Bizeps in Richtung Schultern und spann ihn oben an. Senk die Stange kontrolliert, bis die Arme ganz gestreckt sind, und hol keinen Schwung mit dem Körper.",
+      "description": "Stell dich mit dem Gesicht zum Kabelzug, an dem unten eine gerade Stange eingehängt ist. Fass die Stange schulterbreit im Untergriff und lass die Ellbogen nah am Körper. Spann den Bizeps an und führ die Stange in Richtung Schultern. Halte oben die Spannung im Bizeps und senk die Stange dann kontrolliert, bis die Arme ganz gestreckt sind, ohne mit dem Körper Schwung zu holen.",
+      "instructions": "Stell dich mit dem Gesicht zum Kabelzug, an dem unten eine gerade Stange eingehängt ist. Fass die Stange schulterbreit im Untergriff und lass die Ellbogen nah am Körper. Führ die Stange mit der Kraft des Bizeps in Richtung Schultern und spann ihn oben an. Senk die Stange kontrolliert, bis die Arme ganz gestreckt sind, und hol keinen Schwung mit dem Körper.",
       "accessibility_modifications": null,
       "source_hash": "f7e251f499f206192c60a267314f8e74ecc81aa82b50b78d2c3365488d4dccd7",
       "second_pass": true
@@ -365,8 +365,8 @@
     {
       "key": "30 Arms Squatting Cable Straight-Bar Curl",
       "name": "30 Arms Kabelcurl in der Hocke mit gerader Stange",
-      "description": "Geh vor einem tief eingestellten Kabelzug mit gerader Stange in die Hocke, das Gesicht zum Gerät. Halte die Stange im Untergriff und führ sie in Richtung Schultern, während du in der Hocke bleibst. Lass die Ellenbogen nah am Körper und spann oben den Bizeps an. Senk die Stange dann kontrolliert, ohne den Oberkörper nach vorn zu lehnen.",
-      "instructions": "Stell dich mit dem Gesicht zu einem tief eingestellten Kabelzug mit gerader Stange und geh in die Hocke. Halte die Stange im Untergriff, die Ellenbogen bleiben nah am Körper. Führ die Stange in Richtung Schultern und spann oben den Bizeps an. Senk sie dann kontrolliert, ohne dich nach vorn zu lehnen. Bleib während der ganzen Übung in der Hocke.",
+      "description": "Geh vor einem tief eingestellten Kabelzug mit gerader Stange in die Hocke, das Gesicht zum Gerät. Halte die Stange im Untergriff und führ sie in Richtung Schultern, während du in der Hocke bleibst. Lass die Ellbogen nah am Körper und spann oben den Bizeps an. Senk die Stange dann kontrolliert, ohne den Oberkörper nach vorn zu lehnen.",
+      "instructions": "Stell dich mit dem Gesicht zu einem tief eingestellten Kabelzug mit gerader Stange und geh in die Hocke. Halte die Stange im Untergriff, die Ellbogen bleiben nah am Körper. Führ die Stange in Richtung Schultern und spann oben den Bizeps an. Senk sie dann kontrolliert, ohne dich nach vorn zu lehnen. Bleib während der ganzen Übung in der Hocke.",
       "accessibility_modifications": null,
       "source_hash": "91409a683afaf4ed9c8698e4614411c10b306167dc46cfe274db5780ae39fd72",
       "second_pass": true
@@ -383,7 +383,7 @@
     {
       "key": "Lying High Bench Barbell Curl",
       "name": "Langhantel-Curl liegend auf der hohen Bank",
-      "description": "Leg dich mit dem Rücken auf eine hohe Flachbank. Die Oberarme hängen gerade nach unten, du hältst eine Langhantel im Untergriff. Die Oberarme bleiben senkrecht zum Boden und die Ellenbogen fixiert. Führ die Langhantel in Richtung Schultern, spann oben den Bizeps an und senk sie dann kontrolliert, bis die Arme ganz gestreckt sind.",
+      "description": "Leg dich mit dem Rücken auf eine hohe Flachbank. Die Oberarme hängen gerade nach unten, du hältst eine Langhantel im Untergriff. Die Oberarme bleiben senkrecht zum Boden und die Ellbogen fixiert. Führ die Langhantel in Richtung Schultern, spann oben den Bizeps an und senk sie dann kontrolliert, bis die Arme ganz gestreckt sind.",
       "instructions": "Leg dich mit dem Rücken auf eine hohe Flachbank und halte eine Langhantel im Untergriff. Halte die Oberarme still und senkrecht zum Boden. Führ die Langhantel in Richtung Schultern und spann oben den Bizeps an. Senk die Langhantel kontrolliert zurück in die Ausgangsposition.",
       "accessibility_modifications": null,
       "source_hash": "39cac57e4d01a7d7e1847718db88ba7381fae42aeec9a90b546aa776a9574f6d",
@@ -410,8 +410,8 @@
     {
       "key": "Reverse-grip Barbell Curl",
       "name": "Langhantel-Curl im Obergriff",
-      "description": "Eine Curl-Variante im Obergriff (proniert), die den Schwerpunkt vom Bizeps auf die Unterarme und den Brachialis verlagert. Meist macht man sie im Stehen: Du führst die Langhantel aus gestreckten Armen nach oben, bis die Ellenbogen gebeugt sind. Die Ellenbogen bleiben dabei nah am Oberkörper und die Handgelenke neutral. Wenn eine gerade Stange für die Handgelenke unangenehm ist, geht auch eine SZ-Stange.",
-      "instructions": "Stell dich schulterbreit hin und halte eine Langhantel im Obergriff. Lass die Ellenbogen nah am Oberkörper und die Handgelenke neutral. Beug die Ellenbogen und führ die Stange nach oben, ohne Schwung oder ruckartige Bewegungen. Senk die Stange zurück in die Ausgangsposition und kontrollier während der ganzen Übung die Bewegung.",
+      "description": "Eine Curl-Variante im Obergriff (proniert), die den Schwerpunkt vom Bizeps auf die Unterarme und den Brachialis verlagert. Meist macht man sie im Stehen: Du führst die Langhantel aus gestreckten Armen nach oben, bis die Ellbogen gebeugt sind. Die Ellbogen bleiben dabei nah am Oberkörper und die Handgelenke neutral. Wenn eine gerade Stange für die Handgelenke unangenehm ist, geht auch eine SZ-Stange.",
+      "instructions": "Stell dich schulterbreit hin und halte eine Langhantel im Obergriff. Lass die Ellbogen nah am Oberkörper und die Handgelenke neutral. Beug die Ellbogen und führ die Stange nach oben, ohne Schwung oder ruckartige Bewegungen. Senk die Stange zurück in die Ausgangsposition und kontrollier während der ganzen Übung die Bewegung.",
       "accessibility_modifications": null,
       "source_hash": "55be933c2d087c649c85f934f2335d96fe7020158bf31446357cd7c43fb8f58a",
       "second_pass": true,
@@ -424,8 +424,8 @@
     {
       "key": "Wide-Grip Barbell Curl",
       "name": "Langhantel-Curl mit weitem Griff",
-      "description": "Eine Curl-Variante mit der Langhantel, bei der du weiter als schulterbreit greifst, um den kurzen (inneren) Kopf des Bizeps zu betonen. Du stehst aufrecht, hältst die Langhantel im Untergriff und führst sie nach oben. Die Ellenbogen bleiben dabei nah am Oberkörper. Dann senkst du die Stange kontrolliert. Oft macht man 8–12 Wiederholungen pro Satz, um Umfang und Kraft im Bizeps aufzubauen.",
-      "instructions": "Stell dich aufrecht und schulterbreit hin. Halte die Langhantel im Untergriff, weiter als schulterbreit. Führ die Stange nach oben, die Ellenbogen bleiben dabei nah am Oberkörper, und senk die Stange dann kontrolliert. Atme ruhig weiter und mach die gewünschte Anzahl an Wiederholungen.",
+      "description": "Eine Curl-Variante mit der Langhantel, bei der du weiter als schulterbreit greifst, um den kurzen (inneren) Kopf des Bizeps zu betonen. Du stehst aufrecht, hältst die Langhantel im Untergriff und führst sie nach oben. Die Ellbogen bleiben dabei nah am Oberkörper. Dann senkst du die Stange kontrolliert. Oft macht man 8–12 Wiederholungen pro Satz, um Umfang und Kraft im Bizeps aufzubauen.",
+      "instructions": "Stell dich aufrecht und schulterbreit hin. Halte die Langhantel im Untergriff, weiter als schulterbreit. Führ die Stange nach oben, die Ellbogen bleiben dabei nah am Oberkörper, und senk die Stange dann kontrolliert. Atme ruhig weiter und mach die gewünschte Anzahl an Wiederholungen.",
       "accessibility_modifications": null,
       "source_hash": "2283671d457826359946463851359eb34701499389a0295a427776535599262a",
       "second_pass": true

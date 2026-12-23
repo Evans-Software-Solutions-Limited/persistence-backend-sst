@@ -34,8 +34,8 @@
     {
       "key": "Barbell Guillotine Bench Press",
       "name": "Guillotine-Bankdrücken mit Langhantel",
-      "description": "Leg dich auf eine Flachbank und halte die Langhantel mit schulterbreitem Griff. Senk sie langsam in Richtung obere Brust oder Hals. Die Ellenbogen zeigen dabei nach außen und die Handgelenke bleiben gerade. Halte knapp über dem Hals oder der oberen Brust kurz inne. Drück die Stange dann wieder nach oben, bis die Arme gestreckt sind, ohne die Ellenbogen ganz durchzudrücken. Kontrollier die ganze Bewegung.",
-      "instructions": "Leg dich auf eine Flachbank und halte die Langhantel mit schulterbreitem Griff. Senk sie langsam zur oberen Brust. Die Ellenbogen zeigen dabei nach außen und die Handgelenke bleiben gerade. Halte knapp über der Brust kurz inne. Drück die Stange dann wieder nach oben, bis die Arme gestreckt sind, ohne die Ellenbogen ganz durchzudrücken. Kontrollier die ganze Bewegung.",
+      "description": "Leg dich auf eine Flachbank und halte die Langhantel mit schulterbreitem Griff. Senk sie langsam in Richtung obere Brust oder Hals. Die Ellbogen zeigen dabei nach außen und die Handgelenke bleiben gerade. Halte knapp über dem Hals oder der oberen Brust kurz inne. Drück die Stange dann wieder nach oben, bis die Arme gestreckt sind, ohne die Ellbogen ganz durchzudrücken. Kontrollier die ganze Bewegung.",
+      "instructions": "Leg dich auf eine Flachbank und halte die Langhantel mit schulterbreitem Griff. Senk sie langsam zur oberen Brust. Die Ellbogen zeigen dabei nach außen und die Handgelenke bleiben gerade. Halte knapp über der Brust kurz inne. Drück die Stange dann wieder nach oben, bis die Arme gestreckt sind, ohne die Ellbogen ganz durchzudrücken. Kontrollier die ganze Bewegung.",
       "accessibility_modifications": null,
       "source_hash": "00df395cccb6096c836e043774af892ac2bf49f0938c5d4df1c042e149928a3e",
       "second_pass": true
@@ -70,8 +70,8 @@
     {
       "key": "30 Chest Dumbbells-Together Incline Bench Press",
       "name": "30 Chest Schrägbankdrücken mit aneinandergepressten Kurzhanteln",
-      "description": "Leg dich auf eine Schrägbank und halte zwei Kurzhanteln mit gestreckten Armen direkt über der oberen Brust aneinander. Press die Kurzhanteln während der ganzen Bewegung zusammen. Senk sie kontrolliert in Richtung obere Brust, die Ellenbogen bleiben dabei in einem Winkel von etwa 45 Grad zum Oberkörper. Halte kurz inne und drück die Kurzhanteln dann wieder nach oben. Sie berühren sich dabei weiterhin, und die Schulterblätter bleiben zusammengezogen an der Bank.",
-      "instructions": "Leg dich auf eine Schrägbank und halte die Kurzhanteln mit gestreckten Armen über der oberen Brust aneinander. Senk die Kurzhanteln kontrolliert in Richtung obere Brust, die Ellenbogen bleiben dabei in einem Winkel von 45 Grad. Halte kurz inne und drück die Kurzhanteln dann wieder nach oben, ohne sie voneinander zu lösen. Die Schulterblätter bleiben während der ganzen Bewegung zusammengezogen an der Bank.",
+      "description": "Leg dich auf eine Schrägbank und halte zwei Kurzhanteln mit gestreckten Armen direkt über der oberen Brust aneinander. Press die Kurzhanteln während der ganzen Bewegung zusammen. Senk sie kontrolliert in Richtung obere Brust, die Ellbogen bleiben dabei in einem Winkel von etwa 45 Grad zum Oberkörper. Halte kurz inne und drück die Kurzhanteln dann wieder nach oben. Sie berühren sich dabei weiterhin, und die Schulterblätter bleiben zusammengezogen an der Bank.",
+      "instructions": "Leg dich auf eine Schrägbank und halte die Kurzhanteln mit gestreckten Armen über der oberen Brust aneinander. Senk die Kurzhanteln kontrolliert in Richtung obere Brust, die Ellbogen bleiben dabei in einem Winkel von 45 Grad. Halte kurz inne und drück die Kurzhanteln dann wieder nach oben, ohne sie voneinander zu lösen. Die Schulterblätter bleiben während der ganzen Bewegung zusammengezogen an der Bank.",
       "accessibility_modifications": null,
       "source_hash": "bc5c6117a16a040d25d158f3c8651180d631c9145472e04b23cbe409250c1528",
       "second_pass": true
@@ -89,7 +89,7 @@
       "key": "Smith Machine Bench Press",
       "name": "Bankdrücken an der Multipresse",
       "description": "Beim Bankdrücken an der Multipresse liegst du auf einer Bank unter der Multipresse und drückst eine geführte Stange. Die feste Bahn der Stange gibt mehr Stabilität als eine freie Langhantel. So kannst du dich gut auf die Entwicklung der Brust und die Kontrolle des Gewichts konzentrieren. Im Brust- oder Oberkörpertraining eignet sich die Übung mit schwereren Gewichten für die Kraft oder mit mittleren bis hohen Wiederholungszahlen für Muskelaufbau und Kraftausdauer.",
-      "instructions": "Leg dich auf die Bank unter der Multipresse und stell die Füße fest auf den Boden. Fass die Stange etwas weiter als schulterbreit, die Arme sind ganz gestreckt. Beug die Ellenbogen und senk die Stange zur Brust. Drück sie dann nach oben in die Ausgangsposition. Halte den Rumpf angespannt und kontrollier die Bewegung während der ganzen Übung.",
+      "instructions": "Leg dich auf die Bank unter der Multipresse und stell die Füße fest auf den Boden. Fass die Stange etwas weiter als schulterbreit, die Arme sind ganz gestreckt. Beug die Ellbogen und senk die Stange zur Brust. Drück sie dann nach oben in die Ausgangsposition. Halte den Rumpf angespannt und kontrollier die Bewegung während der ganzen Übung.",
       "accessibility_modifications": null,
       "source_hash": "0141fd617b2238c8e0feb0c501a09d970c0cd7e9d009a31eeb9dad1e22c670ee",
       "second_pass": true
@@ -106,8 +106,8 @@
     {
       "key": "Standing Bradford Press",
       "name": "Bradford Press stehend",
-      "description": "Die Bradford Press im Stehen ist eine Langhantelübung für die Schultern. Du drückst die Stange im Wechsel vor dem Kopf und hinter dem Nacken, ohne die Ellenbogen ganz durchzustrecken. Die Übung eignet sich zum Aufwärmen für andere Drückvarianten oder als Hauptübung für den Muskelaufbau der Schultern, meist mit mittleren bis hohen Wiederholungszahlen.",
-      "instructions": "Stell dich schulterbreit hin und halte eine Langhantel auf Schulterhöhe. Drück die Stange nach vorn und streck die Arme, aber ohne die Ellenbogen ganz durchzudrücken. Senk die Stange dann hinter den Nacken. Drück die Stange im Wechsel vor dem Kopf und hinter dem Nacken und behalte während der ganzen Bewegung die Kontrolle. Halte den Rumpf angespannt und den Rücken gerade, damit deine Technik sauber bleibt.",
+      "description": "Die Bradford Press im Stehen ist eine Langhantelübung für die Schultern. Du drückst die Stange im Wechsel vor dem Kopf und hinter dem Nacken, ohne die Ellbogen ganz durchzustrecken. Die Übung eignet sich zum Aufwärmen für andere Drückvarianten oder als Hauptübung für den Muskelaufbau der Schultern, meist mit mittleren bis hohen Wiederholungszahlen.",
+      "instructions": "Stell dich schulterbreit hin und halte eine Langhantel auf Schulterhöhe. Drück die Stange nach vorn und streck die Arme, aber ohne die Ellbogen ganz durchzudrücken. Senk die Stange dann hinter den Nacken. Drück die Stange im Wechsel vor dem Kopf und hinter dem Nacken und behalte während der ganzen Bewegung die Kontrolle. Halte den Rumpf angespannt und den Rücken gerade, damit deine Technik sauber bleibt.",
       "accessibility_modifications": null,
       "source_hash": "64cb96309992a478eaabe83576fca869ddfb73913f3556bc5eeea4205034bea5",
       "second_pass": true
@@ -134,7 +134,7 @@
       "key": "Chain Press",
       "name": "Ketten-Bankdrücken",
       "description": "Eine Variante des Bankdrückens, bei der Ketten an der Stange hängen. Dadurch steigt der Widerstand, je weiter du nach oben drückst. Das betont die Kraft in der Streckung und die Schnellkraft im oberen Teil der Bewegung.",
-      "instructions": "Leg dich auf eine Flachbank und stell die Füße fest auf den Boden. Fass die Stange etwas weiter als schulterbreit und spür das Gewicht der Ketten. Senk die Stange zur Brust. Drück sie dann nach oben, bis die Arme gestreckt und die Ellenbogen durchgedrückt sind, und arbeite im oberen Teil der Bewegung bewusst explosiv. Senk die Stange kontrolliert zurück zur Brust und mach die gewünschten Wiederholungen.",
+      "instructions": "Leg dich auf eine Flachbank und stell die Füße fest auf den Boden. Fass die Stange etwas weiter als schulterbreit und spür das Gewicht der Ketten. Senk die Stange zur Brust. Drück sie dann nach oben, bis die Arme gestreckt und die Ellbogen durchgedrückt sind, und arbeite im oberen Teil der Bewegung bewusst explosiv. Senk die Stange kontrolliert zurück zur Brust und mach die gewünschten Wiederholungen.",
       "accessibility_modifications": null,
       "source_hash": "2e1e2dab91f13b80e4b61e62c11e06cc8b323c109ddcb6f3a3029ece860f9cf0",
       "second_pass": true
@@ -196,8 +196,8 @@
     {
       "key": "Chest Machine Flat Chest Press",
       "name": "Flaches Brustdrücken an der Brustmaschine",
-      "description": "Setz dich an die Brustpresse, der Rücken liegt flach am Polster an und die Füße stehen fest auf dem Boden. Fass die Griffe auf Brusthöhe mit gebeugten Ellenbogen. Drück die Griffe nach vorn, bis die Arme fast gestreckt sind, ohne die Ellenbogen durchzudrücken. Halte kurz inne und geh dann langsam zurück in die Ausgangsposition. Die Schultern bleiben während der ganzen Bewegung unten und die Brust bleibt angehoben.",
-      "instructions": "Setz dich an die Brustpresse, der Rücken liegt flach am Polster an und die Füße stehen fest auf dem Boden. Fass die Griffe auf Brusthöhe mit gebeugten Ellenbogen. Drück die Griffe nach vorn, bis die Arme fast gestreckt sind, und halte kurz inne. Geh langsam zurück in die Ausgangsposition. Die Schultern bleiben dabei unten und die Brust bleibt angehoben.",
+      "description": "Setz dich an die Brustpresse, der Rücken liegt flach am Polster an und die Füße stehen fest auf dem Boden. Fass die Griffe auf Brusthöhe mit gebeugten Ellbogen. Drück die Griffe nach vorn, bis die Arme fast gestreckt sind, ohne die Ellbogen durchzudrücken. Halte kurz inne und geh dann langsam zurück in die Ausgangsposition. Die Schultern bleiben während der ganzen Bewegung unten und die Brust bleibt angehoben.",
+      "instructions": "Setz dich an die Brustpresse, der Rücken liegt flach am Polster an und die Füße stehen fest auf dem Boden. Fass die Griffe auf Brusthöhe mit gebeugten Ellbogen. Drück die Griffe nach vorn, bis die Arme fast gestreckt sind, und halte kurz inne. Geh langsam zurück in die Ausgangsposition. Die Schultern bleiben dabei unten und die Brust bleibt angehoben.",
       "accessibility_modifications": null,
       "source_hash": "e8f19b594f9618bd4e44e92fc75d037eff175919ba6c41bd5ba0a90c8028288f",
       "second_pass": true
@@ -376,8 +376,8 @@
     {
       "key": "Dumbbell Crush Press",
       "name": "Crush Press mit Kurzhanteln",
-      "description": "Leg dich auf eine Bank und halte zwei Kurzhanteln über der Brust aneinander, die Handflächen zeigen zueinander. Press die Kurzhanteln fest zusammen, während du sie zur Mitte der Brust senkst. Die Ellenbogen bleiben dabei nah am Körper. Halte kurz inne und drück die Kurzhanteln dann wieder nach oben. Press sie während der ganzen Bewegung zusammen, damit die Spannung erhalten bleibt.",
-      "instructions": "Leg dich auf eine Bank und halte zwei Kurzhanteln über der Brust aneinander, die Handflächen zeigen zueinander. Senk die Kurzhanteln zur Mitte der Brust. Die Ellenbogen bleiben dabei nah am Körper und die Kurzhanteln fest aneinandergepresst. Halte kurz inne und drück die Kurzhanteln dann wieder nach oben in die Ausgangsposition. Press sie dabei zusammen, damit die Spannung erhalten bleibt. Kontrollier die ganze Bewegung, um die richtigen Muskeln zu treffen.",
+      "description": "Leg dich auf eine Bank und halte zwei Kurzhanteln über der Brust aneinander, die Handflächen zeigen zueinander. Press die Kurzhanteln fest zusammen, während du sie zur Mitte der Brust senkst. Die Ellbogen bleiben dabei nah am Körper. Halte kurz inne und drück die Kurzhanteln dann wieder nach oben. Press sie während der ganzen Bewegung zusammen, damit die Spannung erhalten bleibt.",
+      "instructions": "Leg dich auf eine Bank und halte zwei Kurzhanteln über der Brust aneinander, die Handflächen zeigen zueinander. Senk die Kurzhanteln zur Mitte der Brust. Die Ellbogen bleiben dabei nah am Körper und die Kurzhanteln fest aneinandergepresst. Halte kurz inne und drück die Kurzhanteln dann wieder nach oben in die Ausgangsposition. Press sie dabei zusammen, damit die Spannung erhalten bleibt. Kontrollier die ganze Bewegung, um die richtigen Muskeln zu treffen.",
       "accessibility_modifications": null,
       "source_hash": "906cbc6163d1086ea22273a4462ddb35ea3eb95c6de8ab4191bada755ecb4dc4",
       "second_pass": true
@@ -386,7 +386,7 @@
       "key": "Cuban Press",
       "name": "Cuban Press",
       "description": "Die Cuban Press ist eine Kraftübung für die Schultern, die aufrechtes Rudern, Außenrotation und Überkopfdrücken verbindet. Sie trainiert Schultern, Rotatorenmanschette und oberen Rücken mit relativ leichten Gewichten und ist oft Teil eines dynamischen Aufwärmens.",
-      "instructions": "Halte die Kurzhanteln seitlich am Körper, die Handflächen zeigen zum Körper. Mach aufrechtes Rudern: Zieh die Kurzhanteln seitlich nach oben, bis die Ellenbogen auf Schulterhöhe sind. Dreh die Handgelenke, sodass die Handflächen nach vorn zeigen, und drück die Kurzhanteln dann gerade nach oben über den Kopf. Senk die Kurzhanteln auf dem umgekehrten Weg zurück in die Ausgangsposition, um die Übung abzuschließen.",
+      "instructions": "Halte die Kurzhanteln seitlich am Körper, die Handflächen zeigen zum Körper. Mach aufrechtes Rudern: Zieh die Kurzhanteln seitlich nach oben, bis die Ellbogen auf Schulterhöhe sind. Dreh die Handgelenke, sodass die Handflächen nach vorn zeigen, und drück die Kurzhanteln dann gerade nach oben über den Kopf. Senk die Kurzhanteln auf dem umgekehrten Weg zurück in die Ausgangsposition, um die Übung abzuschließen.",
       "accessibility_modifications": null,
       "source_hash": "224e935579b286cf8fd62fd6a7d2e7831652f93cad4a354ef798f1b7701fd608",
       "second_pass": true

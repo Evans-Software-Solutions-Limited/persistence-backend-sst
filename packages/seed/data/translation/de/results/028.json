@@ -119,7 +119,7 @@
       "key": "Kettlebell Upright Row and Press",
       "name": "Aufrechtes Rudern und Drücken mit Kettlebell",
       "description": "Eine Mehrgelenksübung mit der Kettlebell, die aufrechtes Rudern mit Überkopfdrücken verbindet. Sie baut Schulterkraft und Kondition im Oberkörper auf.",
-      "instructions": "Halte eine Kettlebell mit beiden Händen auf Höhe der Oberschenkel. Zieh sie für das aufrechte Rudern auf Brusthöhe, die Ellenbogen bleiben nah am Körper. Drück die Kettlebell aus dieser Position gerade nach oben über den Kopf. Senk die Kettlebell zurück in die Ausgangsposition und kontrollier dabei die ganze Bewegung.",
+      "instructions": "Halte eine Kettlebell mit beiden Händen auf Höhe der Oberschenkel. Zieh sie für das aufrechte Rudern auf Brusthöhe, die Ellbogen bleiben nah am Körper. Drück die Kettlebell aus dieser Position gerade nach oben über den Kopf. Senk die Kettlebell zurück in die Ausgangsposition und kontrollier dabei die ganze Bewegung.",
       "accessibility_modifications": null,
       "source_hash": "e97e1fac3e62fdf4e0c3cb46c6419e9ea0b4cbf8ef913517dbad3709c53e7025",
       "second_pass": true
@@ -218,7 +218,7 @@
       "key": "Close-Grip EZ-Bar Bench Press",
       "name": "Enges Bankdrücken mit SZ-Stange",
       "description": "Das enge Bankdrücken mit SZ-Stange ist eine Mehrgelenksübung, die den Trizeps betont und auch Brust und Schultern trainiert. Du liegst auf einer Bank und hältst die SZ-Stange mit engem Griff. Die Übung wird oft genutzt, um Druckkraft und Armumfang aufzubauen. Sie lässt sich auch in einem Complex mit Übungen wie Überzügen oder Skullcrushern verbinden.",
-      "instructions": "Leg dich auf eine Flachbank und fass die SZ-Stange enger als schulterbreit. Senk die Stange zur Brust, die Ellenbogen bleiben nah am Körper. Drück die Stange nach oben, bis die Arme ganz gestreckt sind, und senk die Stange dann zurück in die Ausgangsposition. Atme ruhig weiter und mach während der ganzen Übung kein Hohlkreuz.",
+      "instructions": "Leg dich auf eine Flachbank und fass die SZ-Stange enger als schulterbreit. Senk die Stange zur Brust, die Ellbogen bleiben nah am Körper. Drück die Stange nach oben, bis die Arme ganz gestreckt sind, und senk die Stange dann zurück in die Ausgangsposition. Atme ruhig weiter und mach während der ganzen Übung kein Hohlkreuz.",
       "accessibility_modifications": null,
       "source_hash": "ebd7019ed355a076cada9ee958a038689a7d8cd3bc569a25b1193b943d80e63e",
       "second_pass": true
@@ -308,7 +308,7 @@
       "key": "Single-arm Decline Dumbbell Bench Press",
       "name": "Bankdrücken einarmig auf der Negativbank mit Kurzhantel",
       "description": "Das einarmige Bankdrücken auf der Negativbank ist eine Kraftübung für die Brust, bei der du immer nur eine Kurzhantel benutzt. Es betont den unteren Teil der Brustmuskeln. Schultern, Trizeps und Rumpf arbeiten mit und stabilisieren den Körper gegen eine Drehung. Meist wird die Übung mit mittleren Gewichten und 8–12 Wiederholungen pro Arm ausgeführt. Sie eignet sich gut für Trainierende mit mittlerem Niveau, die ihre einseitige Kraft verbessern und muskuläre Ungleichgewichte ausgleichen wollen.",
-      "instructions": "Leg dich auf eine Negativbank und fixier die Füße. Halte eine Kurzhantel mit gestrecktem Arm in einer Hand über Kopf. Senk die Kurzhantel zur Seite, der Ellenbogen bleibt nah am Körper, und drück sie dann zurück in die Ausgangsposition. Wechsle den Arm, um die Übung abzuschließen.",
+      "instructions": "Leg dich auf eine Negativbank und fixier die Füße. Halte eine Kurzhantel mit gestrecktem Arm in einer Hand über Kopf. Senk die Kurzhantel zur Seite, der Ellbogen bleibt nah am Körper, und drück sie dann zurück in die Ausgangsposition. Wechsle den Arm, um die Übung abzuschließen.",
       "accessibility_modifications": null,
       "source_hash": "019bbf1c439429790be6d8d6456fb4648b4b7e492965f4746d7c6b06995cf28e",
       "second_pass": true
@@ -325,7 +325,7 @@
     {
       "key": "Neutral-grip Dumbbell Bench Press",
       "name": "Kurzhantel-Bankdrücken im neutralen Griff",
-      "description": "Das Kurzhantel-Bankdrücken im neutralen Griff ist eine Druckübung für die Brust. Du liegst auf einer Bank und hältst die Kurzhanteln so, dass die Handflächen zueinander zeigen. Bei diesem Griff bleiben die Ellenbogen näher am Oberkörper. So arbeitet der Trizeps stärker mit und die Schultern werden weniger belastet als beim klassischen Bankdrücken im Obergriff. Du kannst mehr Gewicht für den Kraftaufbau nehmen oder mittleres Gewicht und mehr Wiederholungen für den Muskelaufbau.",
+      "description": "Das Kurzhantel-Bankdrücken im neutralen Griff ist eine Druckübung für die Brust. Du liegst auf einer Bank und hältst die Kurzhanteln so, dass die Handflächen zueinander zeigen. Bei diesem Griff bleiben die Ellbogen näher am Oberkörper. So arbeitet der Trizeps stärker mit und die Schultern werden weniger belastet als beim klassischen Bankdrücken im Obergriff. Du kannst mehr Gewicht für den Kraftaufbau nehmen oder mittleres Gewicht und mehr Wiederholungen für den Muskelaufbau.",
       "instructions": "Leg dich auf eine Flachbank und stell die Füße auf den Boden. Halte die Kurzhanteln mit gestreckten Armen über der Brust, die Handflächen zeigen zueinander. Senk die Kurzhanteln zur Seite, bis die Oberarme parallel zum Boden sind, und drück die Hanteln dann nach oben, bis die Arme ganz gestreckt sind. Spann am höchsten Punkt Brust und Trizeps an.",
       "accessibility_modifications": null,
       "source_hash": "f9c4c599b0bdeb09e29d6f642d5c68e5da864f12c33d4c85e3097774073ab0aa",
@@ -334,7 +334,7 @@
     {
       "key": "Incline Dumbbell Bench Press",
       "name": "Schrägbankdrücken mit Kurzhanteln",
-      "description": "Leg dich auf eine Schrägbank und halte in jeder Hand eine Kurzhantel, die Handflächen zeigen nach vorn. Drück die Gewichte über der Brust nach oben, bis die Arme ganz gestreckt sind. Senk die Gewichte dann kontrolliert ab, bis die Ellenbogen knapp unter Schulterhöhe sind. Die Brust bleibt dabei angehoben und die Schultern stabil.",
+      "description": "Leg dich auf eine Schrägbank und halte in jeder Hand eine Kurzhantel, die Handflächen zeigen nach vorn. Drück die Gewichte über der Brust nach oben, bis die Arme ganz gestreckt sind. Senk die Gewichte dann kontrolliert ab, bis die Ellbogen knapp unter Schulterhöhe sind. Die Brust bleibt dabei angehoben und die Schultern stabil.",
       "instructions": "Stell die Bank auf 30–45 Grad ein. Drück die Kurzhanteln nach oben und zusammen. Senk sie kontrolliert ab, bis du in der Dehnung bist.",
       "accessibility_modifications": null,
       "source_hash": "dc21772e76d3891f3fa9aed6f952842736b3bffca4724442bef319086ce7e2e5",
@@ -352,8 +352,8 @@
     {
       "key": "Hammer Grip Incline Dumbbell Bench Press",
       "name": "Schrägbankdrücken im neutralen Griff mit Kurzhanteln",
-      "description": "Leg dich auf eine Schrägbank und halte in jeder Hand eine Kurzhantel im neutralen Griff (Hammergriff), die Handflächen zeigen zueinander. Die Füße stehen fest und die Schulterblätter sind nach hinten gezogen. Drück die Kurzhanteln über der Brust nach oben, bis die Arme gestreckt, aber nicht ganz durchgedrückt sind. Senk die Gewichte kontrolliert ab, bis die Ellenbogen knapp unter Schulterhöhe sind. Behalte den neutralen Griff durchgehend bei und drück die Kurzhanteln dann zurück in die Ausgangsposition.",
-      "instructions": "Leg dich auf eine Schrägbank, die Füße stehen fest und die Schulterblätter sind nach hinten gezogen. Halte in jeder Hand eine Kurzhantel, die Handflächen zeigen zueinander. Drück die Kurzhanteln über der Brust nach oben, bis die Arme gestreckt sind, und senk die Hanteln dann kontrolliert ab, bis die Ellenbogen knapp unter Schulterhöhe sind. Behalte den neutralen Griff durchgehend bei und wiederhole die Bewegung.",
+      "description": "Leg dich auf eine Schrägbank und halte in jeder Hand eine Kurzhantel im neutralen Griff (Hammergriff), die Handflächen zeigen zueinander. Die Füße stehen fest und die Schulterblätter sind nach hinten gezogen. Drück die Kurzhanteln über der Brust nach oben, bis die Arme gestreckt, aber nicht ganz durchgedrückt sind. Senk die Gewichte kontrolliert ab, bis die Ellbogen knapp unter Schulterhöhe sind. Behalte den neutralen Griff durchgehend bei und drück die Kurzhanteln dann zurück in die Ausgangsposition.",
+      "instructions": "Leg dich auf eine Schrägbank, die Füße stehen fest und die Schulterblätter sind nach hinten gezogen. Halte in jeder Hand eine Kurzhantel, die Handflächen zeigen zueinander. Drück die Kurzhanteln über der Brust nach oben, bis die Arme gestreckt sind, und senk die Hanteln dann kontrolliert ab, bis die Ellbogen knapp unter Schulterhöhe sind. Behalte den neutralen Griff durchgehend bei und wiederhole die Bewegung.",
       "accessibility_modifications": null,
       "source_hash": "943baeb8614c9cd5a2b309a671296d5f4e48208dd0ad05aabc98d62675378642",
       "second_pass": true
@@ -389,7 +389,7 @@
       "key": "Reverse-Grip Bench Press",
       "name": "Bankdrücken im Untergriff",
       "description": "Das Bankdrücken im Untergriff ist eine Druckübung mit der Langhantel, die die obere Brust und den Trizeps betont. Die Unterarme arbeiten mit, um die Stange zu greifen und zu stabilisieren. Am Anfang kann sich die Übung ungewohnt anfühlen. Beginn deshalb mit leichterem Gewicht und überleg, ob du zur Sicherheit einen Spotter dazuholst.",
-      "instructions": "Leg dich auf eine Bank und fass die Langhantel im Untergriff. Senk die Stange zur Brust, die Ellenbogen bleiben nah am Körper. Drück die Stange nach oben, bis die Arme ganz gestreckt sind, und geh dann kontrolliert zurück in die Ausgangsposition. Beginn mit leichterem Gewicht und überleg, ob du zur Sicherheit einen Spotter dazuholst.",
+      "instructions": "Leg dich auf eine Bank und fass die Langhantel im Untergriff. Senk die Stange zur Brust, die Ellbogen bleiben nah am Körper. Drück die Stange nach oben, bis die Arme ganz gestreckt sind, und geh dann kontrolliert zurück in die Ausgangsposition. Beginn mit leichterem Gewicht und überleg, ob du zur Sicherheit einen Spotter dazuholst.",
       "accessibility_modifications": null,
       "source_hash": "a67dc2d6ac5435a9473fa7e66f635ce3e13fb9ff214dacb4a836978d5ce86220",
       "second_pass": true

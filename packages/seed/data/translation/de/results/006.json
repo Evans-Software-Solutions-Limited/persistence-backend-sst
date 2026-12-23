@@ -3,7 +3,7 @@
   "notes": [
     {
       "en": "Cross-Body Mountain Climber / Twisting Mountain Climbers / MetaBurn Alternating Knee-to-Elbow Mountain Climber",
-      "note": "All three describe the same movement (knee to the opposite elbow). The names follow the English: \"über Kreuz\", \"mit Drehung\", \"Knie zum Ellenbogen im Wechsel\"."
+      "note": "All three describe the same movement (knee to the opposite elbow). The names follow the English: \"über Kreuz\", \"mit Drehung\", \"Knie zum Ellbogen im Wechsel\"."
     },
     {
       "en": "Stair Climber",
@@ -94,8 +94,8 @@
     {
       "key": "Cross-Body Mountain Climber",
       "name": "Mountain Climber über Kreuz",
-      "description": "Eine dynamische Rumpfübung mit dem eigenen Körpergewicht im hohen Plank. Du ziehst die Knie kontrolliert und im Wechsel zum jeweils gegenüberliegenden Ellenbogen. Das fordert die geraden und schrägen Bauchmuskeln, Schultern und Hüfte arbeiten mit. Die Übung eignet sich für die Kondition oder als Teil des Aufwärmens.",
-      "instructions": "Beginn im hohen Plank, die Hände unter den Schultern und die Zehen auf dem Boden. Spann den Rumpf an und zieh das rechte Knie zum linken Ellenbogen. Wechsle dann schnell und zieh das linke Knie zum rechten Ellenbogen. Wechsle die Beine weiter in einer kontrollierten, schnellen Bewegung, die Hüfte bleibt stabil und der Rumpf angespannt. Beweg dich fließend und halte ein gleichmäßiges Tempo.",
+      "description": "Eine dynamische Rumpfübung mit dem eigenen Körpergewicht im hohen Plank. Du ziehst die Knie kontrolliert und im Wechsel zum jeweils gegenüberliegenden Ellbogen. Das fordert die geraden und schrägen Bauchmuskeln, Schultern und Hüfte arbeiten mit. Die Übung eignet sich für die Kondition oder als Teil des Aufwärmens.",
+      "instructions": "Beginn im hohen Plank, die Hände unter den Schultern und die Zehen auf dem Boden. Spann den Rumpf an und zieh das rechte Knie zum linken Ellbogen. Wechsle dann schnell und zieh das linke Knie zum rechten Ellbogen. Wechsle die Beine weiter in einer kontrollierten, schnellen Bewegung, die Hüfte bleibt stabil und der Rumpf angespannt. Beweg dich fließend und halte ein gleichmäßiges Tempo.",
       "accessibility_modifications": null,
       "source_hash": "b6df7d05128aeb14ccc25f0363a2174d0855f8894f2f5427fd97d132236feea6",
       "second_pass": true
@@ -111,9 +111,9 @@
     },
     {
       "key": "MetaBurn Alternating Knee-to-Elbow Mountain Climber",
-      "name": "MetaBurn Mountain Climber Knie zum Ellenbogen im Wechsel",
-      "description": "Zieh im hohen Plank die Knie im Wechsel zum jeweils gegenüberliegenden Ellenbogen. Die schnelle, kontrollierte Bewegung fordert den Rumpf und bringt den Puls nach oben.",
-      "instructions": "Beginn im hohen Plank, die Hände unter den Schultern und die Zehen auf dem Boden. Zieh die Knie kontrolliert und im Wechsel zum jeweils gegenüberliegenden Ellenbogen. Halte den Rumpf angespannt und eine gerade Linie vom Kopf bis zu den Fersen. Atme natürlich weiter und wechsle die Knie in schnellem Tempo.",
+      "name": "MetaBurn Mountain Climber Knie zum Ellbogen im Wechsel",
+      "description": "Zieh im hohen Plank die Knie im Wechsel zum jeweils gegenüberliegenden Ellbogen. Die schnelle, kontrollierte Bewegung fordert den Rumpf und bringt den Puls nach oben.",
+      "instructions": "Beginn im hohen Plank, die Hände unter den Schultern und die Zehen auf dem Boden. Zieh die Knie kontrolliert und im Wechsel zum jeweils gegenüberliegenden Ellbogen. Halte den Rumpf angespannt und eine gerade Linie vom Kopf bis zu den Fersen. Atme natürlich weiter und wechsle die Knie in schnellem Tempo.",
       "accessibility_modifications": null,
       "source_hash": "605bb9a771b18cd0814aff43587ba04f903f48ca3aa99a5baff5d04326a4df9a",
       "second_pass": true
@@ -148,8 +148,8 @@
     {
       "key": "Twisting Mountain Climbers",
       "name": "Mountain Climber mit Drehung",
-      "description": "Zieh im hohen Plank kontrolliert und im Wechsel ein Knie zum gegenüberliegenden Ellenbogen. Halte dabei den Rumpf angespannt und die Hüfte tief, um die geraden und schrägen Bauchmuskeln zu trainieren.",
-      "instructions": "Beginn im hohen Plank, die Hände unter den Schultern und die Zehen auf dem Boden. Spann den Rumpf an und halte die Hüfte tief. Zieh ein Knie kontrolliert zum gegenüberliegenden Ellenbogen und wechsle dabei in einer Drehbewegung von Knie zu Knie. Beweg dich fließend und schnell, um die geraden und schrägen Bauchmuskeln zu trainieren.",
+      "description": "Zieh im hohen Plank kontrolliert und im Wechsel ein Knie zum gegenüberliegenden Ellbogen. Halte dabei den Rumpf angespannt und die Hüfte tief, um die geraden und schrägen Bauchmuskeln zu trainieren.",
+      "instructions": "Beginn im hohen Plank, die Hände unter den Schultern und die Zehen auf dem Boden. Spann den Rumpf an und halte die Hüfte tief. Zieh ein Knie kontrolliert zum gegenüberliegenden Ellbogen und wechsle dabei in einer Drehbewegung von Knie zu Knie. Beweg dich fließend und schnell, um die geraden und schrägen Bauchmuskeln zu trainieren.",
       "accessibility_modifications": null,
       "source_hash": "696605335afe067a01b4b3884581db2351f62539842ec6c92f26c277e76212dc",
       "second_pass": true
@@ -157,8 +157,8 @@
     {
       "key": "HM Cobra",
       "name": "HM Kobra",
-      "description": "Leg dich mit gestreckten Beinen bäuchlings auf eine Yogamatte, die Fußrücken liegen auf dem Boden. Setz die Hände unter den Schultern auf, die Ellenbogen nah am Körper. Spann Gesäß und unteren Rücken an und drück dich dann sanft mit den Händen hoch, sodass die Brust vom Boden abhebt. Hüfte und Beine bleiben am Boden. Geh nur so hoch, wie es ohne Schmerzen angenehm ist, und zieh dabei die Schultern nach unten und hinten. Halte kurz, atme gleichmäßig weiter und senk dich dann kontrolliert ab. Die Übung kräftigt den unteren Rücken und fördert die Streckung der Wirbelsäule.",
-      "instructions": "Leg dich mit gestreckten Beinen bäuchlings auf eine Yogamatte, die Füße auf dem Boden. Setz die Hände unter den Schultern auf, die Ellenbogen nah am Körper. Drück dich mit den Händen hoch, sodass die Brust vom Boden abhebt. Hüfte und Beine bleiben am Boden, und die Schultern ziehst du nach unten und hinten. Halte kurz und senk dich dann kontrolliert ab.",
+      "description": "Leg dich mit gestreckten Beinen bäuchlings auf eine Yogamatte, die Fußrücken liegen auf dem Boden. Setz die Hände unter den Schultern auf, die Ellbogen nah am Körper. Spann Gesäß und unteren Rücken an und drück dich dann sanft mit den Händen hoch, sodass die Brust vom Boden abhebt. Hüfte und Beine bleiben am Boden. Geh nur so hoch, wie es ohne Schmerzen angenehm ist, und zieh dabei die Schultern nach unten und hinten. Halte kurz, atme gleichmäßig weiter und senk dich dann kontrolliert ab. Die Übung kräftigt den unteren Rücken und fördert die Streckung der Wirbelsäule.",
+      "instructions": "Leg dich mit gestreckten Beinen bäuchlings auf eine Yogamatte, die Füße auf dem Boden. Setz die Hände unter den Schultern auf, die Ellbogen nah am Körper. Drück dich mit den Händen hoch, sodass die Brust vom Boden abhebt. Hüfte und Beine bleiben am Boden, und die Schultern ziehst du nach unten und hinten. Halte kurz und senk dich dann kontrolliert ab.",
       "accessibility_modifications": null,
       "source_hash": "63adb29b514266d54129e49c26e883dbf7a8d22593dfef3f0b46edbcb4426bec",
       "second_pass": true
@@ -203,7 +203,7 @@
       "key": "Band Front Raise Rear Fly Row Combo",
       "name": "Kombi aus Frontheben, Reverse Fliegenden und Rudern mit Band",
       "description": "Eine Übung mit geschlossenem Loop-Band, die Frontheben, Reverse Fliegende und Rudern verbindet. Sie trainiert alle Köpfe der Schultermuskulatur, und Arme, Brust, Rücken und Rumpf arbeiten mit. Ohne Pause nacheinander ausgeführt, sorgt sie für konstante Spannung. So eignet sie sich als zeitsparender Schulter-Burnout oder als Zusatzübung an Oberkörpertagen.",
-      "instructions": "Halte ein geschlossenes Loop-Band mit beiden Händen auf Schulterhöhe, die Handflächen zeigen nach unten. Mach Frontheben, indem du das Band mit gestreckten Armen nach oben hebst. Geh sofort in Reverse Fliegende über und führ das Band zur Seite und nach hinten. Beug dann die Ellenbogen, zieh das Band wie beim Rudern zur Brust und zieh dabei die Schulterblätter zusammen. Kehr in die Ausgangsposition zurück und wiederhole den Ablauf ohne Pause.",
+      "instructions": "Halte ein geschlossenes Loop-Band mit beiden Händen auf Schulterhöhe, die Handflächen zeigen nach unten. Mach Frontheben, indem du das Band mit gestreckten Armen nach oben hebst. Geh sofort in Reverse Fliegende über und führ das Band zur Seite und nach hinten. Beug dann die Ellbogen, zieh das Band wie beim Rudern zur Brust und zieh dabei die Schulterblätter zusammen. Kehr in die Ausgangsposition zurück und wiederhole den Ablauf ohne Pause.",
       "accessibility_modifications": null,
       "source_hash": "6f975eb419ac72824668bd62f5e6cb77c8a9758feea1a10494966573b588170f",
       "second_pass": true
@@ -274,8 +274,8 @@
     {
       "key": "Alligator Crawl",
       "name": "Alligator Crawl",
-      "description": "Der Alligator Crawl ist eine Krabbelübung mit dem eigenen Körpergewicht. Die Hüfte ist leicht angehoben, und die Knie bewegen sich außen an den Ellenbogen vorbei. Der Rumpf muss den Oberkörper stabilisieren, während Schultern und Hüfte den Körper nach vorn bringen. Damit eignet sich die Übung als Ganzkörper-Aufwärmen, für kurze, kraftvolle Einsätze im Zirkel oder für längere Konditionseinheiten.",
-      "instructions": "Beginn im Vierfüßlerstand mit leicht angehobener Hüfte. Halte die Knie außerhalb der Ellenbogen und spann den Rumpf an, um den Oberkörper zu stabilisieren. Krabble mit Kraft aus Schultern und Hüfte vorwärts, der Körper bleibt dabei tief und kontrolliert. Beweg dich langsam und bewusst, damit deine Technik sauber bleibt.",
+      "description": "Der Alligator Crawl ist eine Krabbelübung mit dem eigenen Körpergewicht. Die Hüfte ist leicht angehoben, und die Knie bewegen sich außen an den Ellbogen vorbei. Der Rumpf muss den Oberkörper stabilisieren, während Schultern und Hüfte den Körper nach vorn bringen. Damit eignet sich die Übung als Ganzkörper-Aufwärmen, für kurze, kraftvolle Einsätze im Zirkel oder für längere Konditionseinheiten.",
+      "instructions": "Beginn im Vierfüßlerstand mit leicht angehobener Hüfte. Halte die Knie außerhalb der Ellbogen und spann den Rumpf an, um den Oberkörper zu stabilisieren. Krabble mit Kraft aus Schultern und Hüfte vorwärts, der Körper bleibt dabei tief und kontrolliert. Beweg dich langsam und bewusst, damit deine Technik sauber bleibt.",
       "accessibility_modifications": null,
       "source_hash": "6be7b1022ce94c3db095f6fd05152ed40b7eb023e7b12a8c3af3036bc4a2f7cd",
       "second_pass": true
@@ -346,8 +346,8 @@
     {
       "key": "Spider Crawl",
       "name": "Spider Crawl",
-      "description": "Der Spider Crawl ist eine Krabbelübung mit dem eigenen Körpergewicht, bei der die Knie außerhalb der Ellenbogen sind und die Hüfte leicht angehoben ist. Er fordert Rumpf, Schultern und Hüfte, und der ganze Körper arbeitet mit. Er eignet sich zum dynamischen Aufwärmen, für kurze, kraftvolle Einsätze oder Zirkel oder über längere Zeit als Konditionstraining.",
-      "instructions": "Beginn in der Plank-Position, die Hände unter den Schultern und die Zehen auf dem Boden. Führ die Knie nach außen neben die Ellenbogen, die Hüfte bleibt leicht angehoben. Krabble vorwärts, indem du eine Hand und den gegenüberliegenden Fuß nach vorn setzt und dann zur anderen Hand und zum anderen Fuß wechselst. Halte während der ganzen Bewegung den Rumpf angespannt und den Körper stabil.",
+      "description": "Der Spider Crawl ist eine Krabbelübung mit dem eigenen Körpergewicht, bei der die Knie außerhalb der Ellbogen sind und die Hüfte leicht angehoben ist. Er fordert Rumpf, Schultern und Hüfte, und der ganze Körper arbeitet mit. Er eignet sich zum dynamischen Aufwärmen, für kurze, kraftvolle Einsätze oder Zirkel oder über längere Zeit als Konditionstraining.",
+      "instructions": "Beginn in der Plank-Position, die Hände unter den Schultern und die Zehen auf dem Boden. Führ die Knie nach außen neben die Ellbogen, die Hüfte bleibt leicht angehoben. Krabble vorwärts, indem du eine Hand und den gegenüberliegenden Fuß nach vorn setzt und dann zur anderen Hand und zum anderen Fuß wechselst. Halte während der ganzen Bewegung den Rumpf angespannt und den Körper stabil.",
       "accessibility_modifications": null,
       "source_hash": "63412ab89b73b5e631e35869c2db5a8c131cc9f535f8676bf5068e344d7d27b9",
       "second_pass": true

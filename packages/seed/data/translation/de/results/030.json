@@ -55,8 +55,8 @@
     {
       "key": "Total Fitness Close-Grip Dumbbell Press",
       "name": "Total Fitness Enges Kurzhanteldrücken",
-      "description": "Enges Kurzhanteldrücken ist eine Variante des Kurzhantel-Bankdrückens. Du hältst die Kurzhanteln dabei näher zusammen, um den Trizeps zu betonen. Brust und Schultern arbeiten weiterhin mit. Du liegst auf einer Bank und drückst die Kurzhanteln mit engem Griff von Brusthöhe nach oben. Die Ellenbogen bleiben nah am Körper, damit der Trizeps stärker arbeitet.",
-      "instructions": "Leg dich auf eine Bank und halte die Kurzhanteln eng zusammen über der Brust. Die Hände sind nah beieinander und die Ellenbogen bleiben nah am Körper. Drück die Kurzhanteln nach oben, bis die Arme ganz gestreckt sind. Senk sie dann kontrolliert zurück in die Ausgangsposition. Halte den Rumpf angespannt und spann während der ganzen Bewegung bewusst den Trizeps an.",
+      "description": "Enges Kurzhanteldrücken ist eine Variante des Kurzhantel-Bankdrückens. Du hältst die Kurzhanteln dabei näher zusammen, um den Trizeps zu betonen. Brust und Schultern arbeiten weiterhin mit. Du liegst auf einer Bank und drückst die Kurzhanteln mit engem Griff von Brusthöhe nach oben. Die Ellbogen bleiben nah am Körper, damit der Trizeps stärker arbeitet.",
+      "instructions": "Leg dich auf eine Bank und halte die Kurzhanteln eng zusammen über der Brust. Die Hände sind nah beieinander und die Ellbogen bleiben nah am Körper. Drück die Kurzhanteln nach oben, bis die Arme ganz gestreckt sind. Senk sie dann kontrolliert zurück in die Ausgangsposition. Halte den Rumpf angespannt und spann während der ganzen Bewegung bewusst den Trizeps an.",
       "accessibility_modifications": null,
       "source_hash": "9935005aa6d723902a1edc9a3924516bfeaf79bdf2a60c164b2208caf71187ed",
       "second_pass": true
@@ -92,7 +92,7 @@
       "key": "One Arm Floor Press",
       "name": "Bodendrücken einarmig",
       "description": "Einarmiges Drücken mit der Langhantel, bei dem du auf dem Boden liegst. Die Übung trainiert Trizeps und Brust. Der Bewegungsumfang der Schulter ist begrenzt, das sorgt für mehr Stabilität und Sicherheit.",
-      "instructions": "Leg dich auf den Boden, die Knie sind gebeugt und die Füße stehen flach auf. Halte eine Langhantel mit einer Hand und gestrecktem Arm über der Brust. Senk die Langhantel zur Brust, der Ellenbogen bleibt dabei nah am Körper. Drück sie dann wieder nach oben in die Ausgangsposition. Wechsle den Arm, um die Übung auf beiden Seiten zu machen.",
+      "instructions": "Leg dich auf den Boden, die Knie sind gebeugt und die Füße stehen flach auf. Halte eine Langhantel mit einer Hand und gestrecktem Arm über der Brust. Senk die Langhantel zur Brust, der Ellbogen bleibt dabei nah am Körper. Drück sie dann wieder nach oben in die Ausgangsposition. Wechsle den Arm, um die Übung auf beiden Seiten zu machen.",
       "accessibility_modifications": null,
       "source_hash": "cb899305b2557913210e4dfd8550a5f79338a5ee13e126d925fc0be14afd54a6",
       "second_pass": true
@@ -110,7 +110,7 @@
       "key": "Dumbbell Floor Press",
       "name": "Bodendrücken mit Kurzhanteln",
       "description": "Bodendrücken mit Kurzhanteln ist eine Mehrgelenksübung, bei der du auf dem Boden liegst, meist mit gebeugten Knien oder flach liegenden Beinen. Der Bewegungsumfang ist kleiner als beim normalen Kurzhantel-Bankdrücken. Das betont Brust und Trizeps und belastet die Schultern oft weniger.",
-      "instructions": "Leg dich auf den Boden, die Knie sind gebeugt und die Füße stehen flach auf. Halte die Kurzhanteln mit gestreckten Armen über der Brust. Beug die Ellenbogen und senk die Kurzhanteln seitlich neben die Brust. Drück sie dann nach oben in die Ausgangsposition. Halte den Rumpf angespannt und kontrollier die Bewegung während der ganzen Übung.",
+      "instructions": "Leg dich auf den Boden, die Knie sind gebeugt und die Füße stehen flach auf. Halte die Kurzhanteln mit gestreckten Armen über der Brust. Beug die Ellbogen und senk die Kurzhanteln seitlich neben die Brust. Drück sie dann nach oben in die Ausgangsposition. Halte den Rumpf angespannt und kontrollier die Bewegung während der ganzen Übung.",
       "accessibility_modifications": null,
       "source_hash": "ac6c6ba4f57362b61bf23919474355c99f6036cc5cbc0c37a1c7d56fb61072f2",
       "second_pass": true
@@ -119,7 +119,7 @@
       "key": "Single-arm Dumbbell Floor Press",
       "name": "Bodendrücken einarmig mit Kurzhantel",
       "description": "Einarmiges Bodendrücken mit Kurzhantel ist eine Mehrgelenksübung, bei der du auf dem Boden liegst. Der Bewegungsumfang ist kleiner als beim Bankdrücken, und die Übung betont Brust, Trizeps und Schultern. Weil du nur mit einem Arm drückst, muss der Rumpf mehr stabilisieren. Außerdem hilft das, Kraftunterschiede zwischen den Seiten auszugleichen.",
-      "instructions": "Leg dich auf den Boden, die Knie sind gebeugt und die Füße stehen flach auf. Halte eine Kurzhantel in einer Hand und streck den Arm nach oben. Der andere Arm liegt zur Unterstützung neben dem Körper. Beug den Ellenbogen und senk die Kurzhantel zur Brust. Drück sie dann wieder nach oben in die Ausgangsposition. Wechsle bei jeder Wiederholung den Arm, damit die Belastung ausgewogen bleibt und du beide Seiten gleichmäßig trainierst.",
+      "instructions": "Leg dich auf den Boden, die Knie sind gebeugt und die Füße stehen flach auf. Halte eine Kurzhantel in einer Hand und streck den Arm nach oben. Der andere Arm liegt zur Unterstützung neben dem Körper. Beug den Ellbogen und senk die Kurzhantel zur Brust. Drück sie dann wieder nach oben in die Ausgangsposition. Wechsle bei jeder Wiederholung den Arm, damit die Belastung ausgewogen bleibt und du beide Seiten gleichmäßig trainierst.",
       "accessibility_modifications": null,
       "source_hash": "9eb5e22665b12fadb7120218e08fee60765dd53871209f17a0832cdc109b992b",
       "second_pass": true
@@ -127,8 +127,8 @@
     {
       "key": "One-Arm Kettlebell Floor Press",
       "name": "Bodendrücken einarmig mit Kettlebell",
-      "description": "Leg dich mit dem Rücken auf den Boden und halte eine Kettlebell in einer Hand. Der Ellenbogen ist gebeugt, der Winkel zum Oberkörper beträgt etwa 45 Grad. Spann den Rumpf an und drück die Kettlebell gerade nach oben, bis der Arm ganz gestreckt ist. Die Schulter bleibt dabei stabil am Boden. Senk die Kettlebell kontrolliert, bis der Oberarm leicht den Boden berührt. Mach so die gewünschten Wiederholungen und wechsle dann die Seite.",
-      "instructions": "Leg dich mit dem Rücken auf den Boden, halte eine Kettlebell in einer Hand und beug den Ellenbogen. Drück die Kettlebell gerade nach oben, bis der Arm ganz gestreckt ist, und halte die Schulter dabei stabil. Senk die Kettlebell kontrolliert, bis der Oberarm leicht den Boden berührt. Mach die gewünschten Wiederholungen und wechsle dann die Seite.",
+      "description": "Leg dich mit dem Rücken auf den Boden und halte eine Kettlebell in einer Hand. Der Ellbogen ist gebeugt, der Winkel zum Oberkörper beträgt etwa 45 Grad. Spann den Rumpf an und drück die Kettlebell gerade nach oben, bis der Arm ganz gestreckt ist. Die Schulter bleibt dabei stabil am Boden. Senk die Kettlebell kontrolliert, bis der Oberarm leicht den Boden berührt. Mach so die gewünschten Wiederholungen und wechsle dann die Seite.",
+      "instructions": "Leg dich mit dem Rücken auf den Boden, halte eine Kettlebell in einer Hand und beug den Ellbogen. Drück die Kettlebell gerade nach oben, bis der Arm ganz gestreckt ist, und halte die Schulter dabei stabil. Senk die Kettlebell kontrolliert, bis der Oberarm leicht den Boden berührt. Mach die gewünschten Wiederholungen und wechsle dann die Seite.",
       "accessibility_modifications": null,
       "source_hash": "c0b3840357eacd148595a7f00fc7cca4e6ef6bf9fee07e1f75127f5158ae45fc",
       "second_pass": true
@@ -145,8 +145,8 @@
     {
       "key": "Leg-Over Floor Press",
       "name": "Bodendrücken mit übergeschlagenem Bein",
-      "description": "Leg dich mit dem Rücken auf den Boden und halte eine Kettlebell in einer Hand. Die Knie sind gebeugt und die Füße stehen auf dem Boden. Drück die Kettlebell gerade nach oben über die Brust. Das Handgelenk bleibt dabei neutral und der Ellenbogen unter dem Gewicht. Senk die Kettlebell, bis der Oberarm leicht den Boden berührt, und drück sie dann wieder nach oben. Halte durchgehend den Rumpf angespannt und die Schultern stabil.",
-      "instructions": "Leg dich mit dem Rücken auf den Boden, die Knie sind gebeugt und die Füße stehen auf dem Boden. Halte eine Kettlebell in einer Hand. Drück die Kettlebell gerade nach oben über die Brust. Das Handgelenk bleibt dabei neutral und der Ellenbogen unter dem Gewicht. Senk die Kettlebell, bis der Oberarm leicht den Boden berührt. Halte den Rumpf angespannt und die Schultern stabil, während du die Kettlebell wieder nach oben in die Ausgangsposition drückst.",
+      "description": "Leg dich mit dem Rücken auf den Boden und halte eine Kettlebell in einer Hand. Die Knie sind gebeugt und die Füße stehen auf dem Boden. Drück die Kettlebell gerade nach oben über die Brust. Das Handgelenk bleibt dabei neutral und der Ellbogen unter dem Gewicht. Senk die Kettlebell, bis der Oberarm leicht den Boden berührt, und drück sie dann wieder nach oben. Halte durchgehend den Rumpf angespannt und die Schultern stabil.",
+      "instructions": "Leg dich mit dem Rücken auf den Boden, die Knie sind gebeugt und die Füße stehen auf dem Boden. Halte eine Kettlebell in einer Hand. Drück die Kettlebell gerade nach oben über die Brust. Das Handgelenk bleibt dabei neutral und der Ellbogen unter dem Gewicht. Senk die Kettlebell, bis der Oberarm leicht den Boden berührt. Halte den Rumpf angespannt und die Schultern stabil, während du die Kettlebell wieder nach oben in die Ausgangsposition drückst.",
       "accessibility_modifications": null,
       "source_hash": "4d99e8b68a6d2ca9eca160d857322fa8a85fd5e59aaf91c2192411aea049a5b2",
       "second_pass": true
@@ -154,8 +154,8 @@
     {
       "key": "JM Press",
       "name": "JM Press",
-      "description": "Die JM Press ist eine Mischung aus engem Bankdrücken und Trizepsstrecken. Du liegst auf einer Bank und senkst die Stange mit eng geführten Ellenbogen in Richtung obere Brust oder Hals. Dann drückst du sie wieder nach oben. Die Übung betont den Trizeps und beansprucht die Schultern möglichst wenig.",
-      "instructions": "Leg dich auf eine Flachbank und stell die Füße fest auf den Boden. Fass die Stange im engen Griff, die Hände sind etwa 6–8 Zoll voneinander entfernt. Senk die Stange mit eng geführten Ellenbogen in Richtung obere Brust. Drück sie dann wieder nach oben in die Ausgangsposition, streck die Arme und arbeite dabei vor allem aus dem Trizeps. Senk und heb die Stange kontrolliert und vermeide ruckartige Bewegungen.",
+      "description": "Die JM Press ist eine Mischung aus engem Bankdrücken und Trizepsstrecken. Du liegst auf einer Bank und senkst die Stange mit eng geführten Ellbogen in Richtung obere Brust oder Hals. Dann drückst du sie wieder nach oben. Die Übung betont den Trizeps und beansprucht die Schultern möglichst wenig.",
+      "instructions": "Leg dich auf eine Flachbank und stell die Füße fest auf den Boden. Fass die Stange im engen Griff, die Hände sind etwa 6–8 Zoll voneinander entfernt. Senk die Stange mit eng geführten Ellbogen in Richtung obere Brust. Drück sie dann wieder nach oben in die Ausgangsposition, streck die Arme und arbeite dabei vor allem aus dem Trizeps. Senk und heb die Stange kontrolliert und vermeide ruckartige Bewegungen.",
       "accessibility_modifications": null,
       "source_hash": "6f9dbcee223b7e1d5b65b40a1563ce597cf9e682980c0965263498820aa51090",
       "second_pass": true
@@ -294,8 +294,8 @@
     {
       "key": "Dumbbell Military Press",
       "name": "Military Press mit Kurzhanteln",
-      "description": "Drück die Kurzhanteln im Sitzen oder Stehen von Schulterhöhe über den Kopf. Der Rumpf bleibt dabei angespannt und die Handgelenke bleiben über den Ellenbogen. So trainierst du gezielt die Schultern.",
-      "instructions": "Setz oder stell dich hin und halte die Kurzhanteln auf Schulterhöhe. Halte den Rumpf angespannt und die Handgelenke über den Ellenbogen. Drück die Kurzhanteln gerade nach oben über den Kopf, bis die Arme ganz gestreckt sind. Senk die Kurzhanteln zurück in die Ausgangsposition und kontrollier die ganze Bewegung.",
+      "description": "Drück die Kurzhanteln im Sitzen oder Stehen von Schulterhöhe über den Kopf. Der Rumpf bleibt dabei angespannt und die Handgelenke bleiben über den Ellbogen. So trainierst du gezielt die Schultern.",
+      "instructions": "Setz oder stell dich hin und halte die Kurzhanteln auf Schulterhöhe. Halte den Rumpf angespannt und die Handgelenke über den Ellbogen. Drück die Kurzhanteln gerade nach oben über den Kopf, bis die Arme ganz gestreckt sind. Senk die Kurzhanteln zurück in die Ausgangsposition und kontrollier die ganze Bewegung.",
       "accessibility_modifications": null,
       "source_hash": "10d6c1a201d3c3aed10067296e97e8b58ad2b5b7ee4a0d5120b3aa2e4b17fbec",
       "second_pass": true
@@ -321,8 +321,8 @@
     {
       "key": "Neck Press",
       "name": "Bankdrücken zum Hals",
-      "description": "Leg dich auf eine Flachbank und halte eine Langhantel mit weitem Griff. Senk die Stange kontrolliert in Richtung Halsansatz. Die Ellenbogen zeigen dabei nach außen und die Schulterblätter bleiben zusammengezogen. Drück die Stange dann wieder nach oben, bis die Arme gestreckt sind. Achte auf ein leichtes Gewicht und eine gleichmäßige, kontrollierte Bewegung, um die Brust zu trainieren und die Schultern möglichst wenig zu belasten.",
-      "instructions": "Leg dich auf eine Flachbank und halte eine Langhantel mit weitem Griff. Senk die Stange kontrolliert in Richtung Halsansatz. Die Ellenbogen zeigen dabei nach außen und die Schulterblätter bleiben zusammengezogen. Drück die Stange mit leichtem Gewicht und einer gleichmäßigen Bewegung wieder nach oben, bis die Arme gestreckt sind. Achte auf eine kontrollierte Bewegung, um die Brust zu trainieren und die Schultern möglichst wenig zu belasten.",
+      "description": "Leg dich auf eine Flachbank und halte eine Langhantel mit weitem Griff. Senk die Stange kontrolliert in Richtung Halsansatz. Die Ellbogen zeigen dabei nach außen und die Schulterblätter bleiben zusammengezogen. Drück die Stange dann wieder nach oben, bis die Arme gestreckt sind. Achte auf ein leichtes Gewicht und eine gleichmäßige, kontrollierte Bewegung, um die Brust zu trainieren und die Schultern möglichst wenig zu belasten.",
+      "instructions": "Leg dich auf eine Flachbank und halte eine Langhantel mit weitem Griff. Senk die Stange kontrolliert in Richtung Halsansatz. Die Ellbogen zeigen dabei nach außen und die Schulterblätter bleiben zusammengezogen. Drück die Stange mit leichtem Gewicht und einer gleichmäßigen Bewegung wieder nach oben, bis die Arme gestreckt sind. Achte auf eine kontrollierte Bewegung, um die Brust zu trainieren und die Schultern möglichst wenig zu belasten.",
       "accessibility_modifications": null,
       "source_hash": "0f27e2e12bde7a86c6e219de63c94ef571b5e84aa286d6d3a0a03a6f8a5a2ede",
       "second_pass": true
@@ -393,8 +393,8 @@
     {
       "key": "MetaBurn Dumbbell Overhead Press",
       "name": "MetaBurn Überkopfdrücken mit Kurzhanteln",
-      "description": "Drück die Kurzhanteln im Stehen oder Sitzen von Schulterhöhe über den Kopf. Der Rumpf bleibt dabei angespannt und die Handgelenke bleiben über den Ellenbogen. So trainierst du gezielt die Schultern.",
-      "instructions": "Stell oder setz dich hin, die Füße sind schulterbreit auseinander. Halte die Kurzhanteln auf Schulterhöhe, die Handgelenke sind über den Ellenbogen. Drück die Kurzhanteln gerade nach oben über den Kopf. Halte dabei den Rumpf angespannt und die ganze Bewegung kontrolliert. Senk die Kurzhanteln zurück in die Ausgangsposition und spann die Schultern am obersten Punkt der Bewegung an.",
+      "description": "Drück die Kurzhanteln im Stehen oder Sitzen von Schulterhöhe über den Kopf. Der Rumpf bleibt dabei angespannt und die Handgelenke bleiben über den Ellbogen. So trainierst du gezielt die Schultern.",
+      "instructions": "Stell oder setz dich hin, die Füße sind schulterbreit auseinander. Halte die Kurzhanteln auf Schulterhöhe, die Handgelenke sind über den Ellbogen. Drück die Kurzhanteln gerade nach oben über den Kopf. Halte dabei den Rumpf angespannt und die ganze Bewegung kontrolliert. Senk die Kurzhanteln zurück in die Ausgangsposition und spann die Schultern am obersten Punkt der Bewegung an.",
       "accessibility_modifications": null,
       "source_hash": "fc04a6ae45293cb60276942d88b2e0330226b6e29b3253a2480b664ebeeecb24",
       "second_pass": true

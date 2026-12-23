@@ -3,7 +3,7 @@
   "notes": [
     {
       "en": "Cross-Body Crunch / Cross Crunch / Elbow-to-Knee Crunch",
-      "note": "Three near-identical twisting crunches, told apart as \"Crunch über Kreuz\", \"Diagonaler Crunch\" and \"Crunch mit Ellenbogen zum Knie\"."
+      "note": "Three near-identical twisting crunches, told apart as \"Crunch über Kreuz\", \"Diagonaler Crunch\" and \"Crunch mit Ellbogen zum Knie\"."
     },
     {
       "en": "Reverse Crunch",
@@ -60,8 +60,8 @@
     {
       "key": "Cross-Body Crunch",
       "name": "Crunch über Kreuz",
-      "description": "Eine Bauchübung mit dem eigenen Körpergewicht: Du liegst auf dem Rücken und führst den Ellenbogen zum gegenüberliegenden Knie. Das trainiert den geraden und die schrägen Bauchmuskeln. Im Bauchtraining machst du sie mit kontrollierten Wiederholungen oder auf Zeit.",
-      "instructions": "Leg dich mit gebeugten Knien auf den Rücken und stell die Füße flach auf den Boden. Heb die Schultern vom Boden ab und führ einen Ellenbogen in Richtung des gegenüberliegenden Knies. Wechsle bei jeder Wiederholung die Seite, halte den Rumpf angespannt und beweg dich kontrolliert. Atme beim Crunch aus und auf dem Weg zurück in die Ausgangsposition ein.",
+      "description": "Eine Bauchübung mit dem eigenen Körpergewicht: Du liegst auf dem Rücken und führst den Ellbogen zum gegenüberliegenden Knie. Das trainiert den geraden und die schrägen Bauchmuskeln. Im Bauchtraining machst du sie mit kontrollierten Wiederholungen oder auf Zeit.",
+      "instructions": "Leg dich mit gebeugten Knien auf den Rücken und stell die Füße flach auf den Boden. Heb die Schultern vom Boden ab und führ einen Ellbogen in Richtung des gegenüberliegenden Knies. Wechsle bei jeder Wiederholung die Seite, halte den Rumpf angespannt und beweg dich kontrolliert. Atme beim Crunch aus und auf dem Weg zurück in die Ausgangsposition ein.",
       "accessibility_modifications": null,
       "source_hash": "b460c760fe5607613cae1a85ae07070f5aba0932f3a10b211eb6bcfd5581c306",
       "second_pass": true
@@ -69,8 +69,8 @@
     {
       "key": "BOSU Cross-Body Crunch",
       "name": "Crunch über Kreuz auf dem BOSU-Ball",
-      "description": "Eine dynamische Rumpfübung auf instabilem Untergrund, die den geraden und die schrägen Bauchmuskeln fordert. Du liegst mit dem Rücken auf der Kuppel des BOSU-Balls, die Füße stehen auf dem Boden. Dann hebst du den Oberkörper an und führst einen Ellenbogen mit einer Drehung zum gegenüberliegenden Knie. Die Seiten wechseln sich ab, mit kontrollierten Wiederholungen oder auf Zeit.",
-      "instructions": "Leg dich mit dem Rücken auf die Kuppel des BOSU-Balls und stell die Füße auf den Boden. Heb den Oberkörper an und führ einen Ellenbogen mit einer Drehung in Richtung des gegenüberliegenden Knies. Wechsle kontrolliert die Seiten und halte den Rumpf angespannt. Mach die Wiederholungen langsam und bewusst, damit der gerade und die schrägen Bauchmuskeln gezielt arbeiten.",
+      "description": "Eine dynamische Rumpfübung auf instabilem Untergrund, die den geraden und die schrägen Bauchmuskeln fordert. Du liegst mit dem Rücken auf der Kuppel des BOSU-Balls, die Füße stehen auf dem Boden. Dann hebst du den Oberkörper an und führst einen Ellbogen mit einer Drehung zum gegenüberliegenden Knie. Die Seiten wechseln sich ab, mit kontrollierten Wiederholungen oder auf Zeit.",
+      "instructions": "Leg dich mit dem Rücken auf die Kuppel des BOSU-Balls und stell die Füße auf den Boden. Heb den Oberkörper an und führ einen Ellbogen mit einer Drehung in Richtung des gegenüberliegenden Knies. Wechsle kontrolliert die Seiten und halte den Rumpf angespannt. Mach die Wiederholungen langsam und bewusst, damit der gerade und die schrägen Bauchmuskeln gezielt arbeiten.",
       "accessibility_modifications": null,
       "source_hash": "db6bbf6d60263aee6ca2aa2293b6ab1854f286be458aced3b54ab428384cebd4",
       "second_pass": true
@@ -87,8 +87,8 @@
     {
       "key": "AM Cable Crunch",
       "name": "AM Crunch am Kabelzug",
-      "description": "Ein kniender Crunch am Kabelzug mit Seil, der den geraden Bauchmuskel trainiert. Du kniest, hältst das Seil am Kopf oder seitlich davon und rollst die Wirbelsäule ein, sodass die Ellenbogen kontrolliert in Richtung Knie kommen. Mittlere bis hohe Wiederholungszahlen sorgen dafür, dass der Rumpf kräftig arbeitet.",
-      "instructions": "Knie dich vor einen Kabelzug mit Seil, das über Kopfhöhe eingehängt ist. Fass das Seil an den Enden und halte die Hände an den Schläfen oder neben dem Kopf. Roll die Wirbelsäule ein, führ die Ellenbogen in Richtung Knie und spann beim Crunch die Rumpfmuskeln an. Geh kontrolliert zurück in die Ausgangsposition und mach die gewünschte Anzahl an Wiederholungen.",
+      "description": "Ein kniender Crunch am Kabelzug mit Seil, der den geraden Bauchmuskel trainiert. Du kniest, hältst das Seil am Kopf oder seitlich davon und rollst die Wirbelsäule ein, sodass die Ellbogen kontrolliert in Richtung Knie kommen. Mittlere bis hohe Wiederholungszahlen sorgen dafür, dass der Rumpf kräftig arbeitet.",
+      "instructions": "Knie dich vor einen Kabelzug mit Seil, das über Kopfhöhe eingehängt ist. Fass das Seil an den Enden und halte die Hände an den Schläfen oder neben dem Kopf. Roll die Wirbelsäule ein, führ die Ellbogen in Richtung Knie und spann beim Crunch die Rumpfmuskeln an. Geh kontrolliert zurück in die Ausgangsposition und mach die gewünschte Anzahl an Wiederholungen.",
       "accessibility_modifications": null,
       "source_hash": "91b9ae21a66e6fc2f5117c60fb37356069df9a3553b5c056d99caffc7ca5a103",
       "second_pass": true
@@ -141,8 +141,8 @@
     {
       "key": "Cross Crunch",
       "name": "Diagonaler Crunch",
-      "description": "Leg dich mit gebeugten Knien auf den Rücken, die Hände liegen locker hinter dem Kopf. Heb die Schulterblätter vom Boden ab, führ den rechten Ellenbogen in Richtung des linken Knies und streck dabei das rechte Bein. Der Oberkörper dreht sich mit. Geh zurück in die Ausgangsposition und wiederhole die Übung zur anderen Seite. Mach die Crunches kontrolliert mit Drehung und im Wechsel, um den geraden und die schrägen Bauchmuskeln zu trainieren.",
-      "instructions": "Leg dich mit gebeugten Knien auf den Rücken, die Hände liegen locker hinter dem Kopf. Heb die Schulterblätter vom Boden ab, führ einen Ellenbogen in Richtung des gegenüberliegenden Knies und streck dabei das andere Bein. Dreh den Oberkörper mit, um den geraden und die schrägen Bauchmuskeln zu trainieren. Wechsle die Seiten in einer kontrollierten Drehbewegung.",
+      "description": "Leg dich mit gebeugten Knien auf den Rücken, die Hände liegen locker hinter dem Kopf. Heb die Schulterblätter vom Boden ab, führ den rechten Ellbogen in Richtung des linken Knies und streck dabei das rechte Bein. Der Oberkörper dreht sich mit. Geh zurück in die Ausgangsposition und wiederhole die Übung zur anderen Seite. Mach die Crunches kontrolliert mit Drehung und im Wechsel, um den geraden und die schrägen Bauchmuskeln zu trainieren.",
+      "instructions": "Leg dich mit gebeugten Knien auf den Rücken, die Hände liegen locker hinter dem Kopf. Heb die Schulterblätter vom Boden ab, führ einen Ellbogen in Richtung des gegenüberliegenden Knies und streck dabei das andere Bein. Dreh den Oberkörper mit, um den geraden und die schrägen Bauchmuskeln zu trainieren. Wechsle die Seiten in einer kontrollierten Drehbewegung.",
       "accessibility_modifications": null,
       "source_hash": "a7577d0a3356281f9147f9c164d49592bdda3dab911ef0ea315fed1319bc32cb",
       "second_pass": true
@@ -159,8 +159,8 @@
     {
       "key": "Double Crunch",
       "name": "Doppel-Crunch",
-      "description": "Eine Rumpfübung mit dem eigenen Körpergewicht für den geraden Bauchmuskel. Knie und Ellenbogen bewegen sich gleichzeitig aufeinander zu, während der untere Rücken am Boden bleibt.",
-      "instructions": "Leg dich mit gebeugten Knien auf den Rücken und nimm die Hände hinter den Kopf. Heb die Schultern vom Boden ab und roll dich in Richtung Knie ein. Führ die Ellenbogen zu den Knien und spann die Bauchmuskeln an. Senk dich langsam zurück in die Ausgangsposition.",
+      "description": "Eine Rumpfübung mit dem eigenen Körpergewicht für den geraden Bauchmuskel. Knie und Ellbogen bewegen sich gleichzeitig aufeinander zu, während der untere Rücken am Boden bleibt.",
+      "instructions": "Leg dich mit gebeugten Knien auf den Rücken und nimm die Hände hinter den Kopf. Heb die Schultern vom Boden ab und roll dich in Richtung Knie ein. Führ die Ellbogen zu den Knien und spann die Bauchmuskeln an. Senk dich langsam zurück in die Ausgangsposition.",
       "accessibility_modifications": null,
       "source_hash": "43aa94a84b6418eb5c6a5d6232e13e143b1d6de75dbd4b087ae8c82417eba761",
       "second_pass": true
@@ -221,9 +221,9 @@
     },
     {
       "key": "Elbow-to-Knee Crunch",
-      "name": "Crunch mit Ellenbogen zum Knie",
-      "description": "Eine Rumpfübung mit dem eigenen Körpergewicht für den geraden und die schrägen Bauchmuskeln. Ein Ellenbogen und das gegenüberliegende Knie kommen in einem kontrollierten Crunch zusammen. Im Bauchtraining macht man sie meist auf Wiederholungen oder auf Zeit.",
-      "instructions": "Leg dich mit gebeugten Knien auf den Rücken und nimm die Hände hinter den Kopf. Heb die Schultern vom Boden ab und roll dich in Richtung Knie ein. Führ einen Ellenbogen zum gegenüberliegenden Knie, bis sich beide in einem kontrollierten Crunch berühren. Wechsle bei jeder Wiederholung die Seite und halte den Rumpf während der ganzen Bewegung angespannt.",
+      "name": "Crunch mit Ellbogen zum Knie",
+      "description": "Eine Rumpfübung mit dem eigenen Körpergewicht für den geraden und die schrägen Bauchmuskeln. Ein Ellbogen und das gegenüberliegende Knie kommen in einem kontrollierten Crunch zusammen. Im Bauchtraining macht man sie meist auf Wiederholungen oder auf Zeit.",
+      "instructions": "Leg dich mit gebeugten Knien auf den Rücken und nimm die Hände hinter den Kopf. Heb die Schultern vom Boden ab und roll dich in Richtung Knie ein. Führ einen Ellbogen zum gegenüberliegenden Knie, bis sich beide in einem kontrollierten Crunch berühren. Wechsle bei jeder Wiederholung die Seite und halte den Rumpf während der ganzen Bewegung angespannt.",
       "accessibility_modifications": null,
       "source_hash": "40fb3bdc1b2fbcd02712e51a9321c1638bef248f706661dc109f303681bf6764",
       "second_pass": true
@@ -267,8 +267,8 @@
     {
       "key": "Kneeling Cable Oblique Crunch",
       "name": "Schräger Crunch kniend am Kabelzug",
-      "description": "Eine Isolationsübung für den Rumpf, die du auf dem Boden kniend am Kabelzug mit Seil machst. Du hältst das Seil neben Kopf oder Schultern, rollst den Oberkörper ein und drehst ihn, sodass der Ellenbogen in Richtung Hüfte kommt. Das betont die schrägen und den geraden Bauchmuskel. Meist wird sie mit mittleren bis hohen Wiederholungszahlen gemacht, um Rumpfkraft und Definition aufzubauen.",
-      "instructions": "Knie dich so auf den Boden, dass der Kabelzug neben dir steht. Halte das Seil mit beiden Händen neben Kopf oder Schultern. Roll den Oberkörper ein und dreh ihn, sodass der Ellenbogen in Richtung Hüfte kommt. Spann dabei die schrägen Bauchmuskeln an. Geh zurück in die Ausgangsposition und wiederhole die Übung auf der anderen Seite.",
+      "description": "Eine Isolationsübung für den Rumpf, die du auf dem Boden kniend am Kabelzug mit Seil machst. Du hältst das Seil neben Kopf oder Schultern, rollst den Oberkörper ein und drehst ihn, sodass der Ellbogen in Richtung Hüfte kommt. Das betont die schrägen und den geraden Bauchmuskel. Meist wird sie mit mittleren bis hohen Wiederholungszahlen gemacht, um Rumpfkraft und Definition aufzubauen.",
+      "instructions": "Knie dich so auf den Boden, dass der Kabelzug neben dir steht. Halte das Seil mit beiden Händen neben Kopf oder Schultern. Roll den Oberkörper ein und dreh ihn, sodass der Ellbogen in Richtung Hüfte kommt. Spann dabei die schrägen Bauchmuskeln an. Geh zurück in die Ausgangsposition und wiederhole die Übung auf der anderen Seite.",
       "accessibility_modifications": null,
       "source_hash": "4789803b99b4d045c89d69c445126af83a8c6c0be0fa7d51b89e336e9dc5f39c",
       "second_pass": true
@@ -321,8 +321,8 @@
     {
       "key": "MetaBurn Side Plank Oblique Crunch",
       "name": "MetaBurn Schräger Crunch im Seitstütz",
-      "description": "Heb aus dem Seitstütz die Hüfte an und mach einen kontrollierten Crunch, bei dem du den oberen Ellenbogen zum oberen Knie führst. Das trainiert die schrägen Bauchmuskeln und den Rumpf. Der Körper bleibt dabei von den Schultern bis zu den Füßen in einer geraden Linie.",
-      "instructions": "Beginn im Seitstütz, die Füße übereinander und die Hände unter den Schultern. Heb die Hüfte, sodass der Körper von den Schultern bis zu den Füßen eine gerade Linie bildet. Führ den oberen Ellenbogen in einem kontrollierten Crunch zum oberen Knie und halte den Rumpf angespannt. Senk dich zurück in die Ausgangsposition und wiederhole die Übung auf der anderen Seite.",
+      "description": "Heb aus dem Seitstütz die Hüfte an und mach einen kontrollierten Crunch, bei dem du den oberen Ellbogen zum oberen Knie führst. Das trainiert die schrägen Bauchmuskeln und den Rumpf. Der Körper bleibt dabei von den Schultern bis zu den Füßen in einer geraden Linie.",
+      "instructions": "Beginn im Seitstütz, die Füße übereinander und die Hände unter den Schultern. Heb die Hüfte, sodass der Körper von den Schultern bis zu den Füßen eine gerade Linie bildet. Führ den oberen Ellbogen in einem kontrollierten Crunch zum oberen Knie und halte den Rumpf angespannt. Senk dich zurück in die Ausgangsposition und wiederhole die Übung auf der anderen Seite.",
       "accessibility_modifications": null,
       "source_hash": "5c232b23c339c18eb4f7b93715d373bc790a8f3e9b54f72915644496f0473f34",
       "second_pass": true
@@ -348,8 +348,8 @@
     {
       "key": "Holman Elbow Plank to Alternating Side Plank Crunch",
       "name": "Holman Unterarmstütz zum Seitstütz-Crunch im Wechsel",
-      "description": "Beginn im Unterarmstütz, die Ellenbogen unter den Schultern und der Körper in einer geraden Linie. Spann die Bauchmuskeln an und dreh dich in den Seitstütz. Die Füße liegen übereinander, der obere Arm zeigt zur Decke. Zieh aus dem Seitstütz das obere Knie zur Brust und führ dabei den oberen Ellenbogen in einem Crunch nach unten zum Knie. Geh zurück in den Seitstütz, dreh dich zurück in die Mitte in den Unterarmstütz und wiederhole die Übung auf der anderen Seite. Mach alle Wiederholungen im Wechsel und halte dabei die Hüfte gerade und den Rumpf angespannt.",
-      "instructions": "Beginn im Unterarmstütz, die Ellenbogen unter den Schultern und der Körper in einer geraden Linie. Dreh dich in den Seitstütz, leg die Füße übereinander und heb den oberen Arm zur Decke. Zieh das obere Knie zur Brust und führ den oberen Ellenbogen in einem Crunch nach unten zum Knie. Geh zurück in den Seitstütz, dreh dich dann zurück in die Mitte in den Unterarmstütz und wiederhole die Übung auf der anderen Seite.",
+      "description": "Beginn im Unterarmstütz, die Ellbogen unter den Schultern und der Körper in einer geraden Linie. Spann die Bauchmuskeln an und dreh dich in den Seitstütz. Die Füße liegen übereinander, der obere Arm zeigt zur Decke. Zieh aus dem Seitstütz das obere Knie zur Brust und führ dabei den oberen Ellbogen in einem Crunch nach unten zum Knie. Geh zurück in den Seitstütz, dreh dich zurück in die Mitte in den Unterarmstütz und wiederhole die Übung auf der anderen Seite. Mach alle Wiederholungen im Wechsel und halte dabei die Hüfte gerade und den Rumpf angespannt.",
+      "instructions": "Beginn im Unterarmstütz, die Ellbogen unter den Schultern und der Körper in einer geraden Linie. Dreh dich in den Seitstütz, leg die Füße übereinander und heb den oberen Arm zur Decke. Zieh das obere Knie zur Brust und führ den oberen Ellbogen in einem Crunch nach unten zum Knie. Geh zurück in den Seitstütz, dreh dich dann zurück in die Mitte in den Unterarmstütz und wiederhole die Übung auf der anderen Seite.",
       "accessibility_modifications": null,
       "source_hash": "ad3e980e68f7ec864ecc674094b17b95b0fc2fecb106a5435c461a7b4336cb0d",
       "second_pass": true
@@ -357,8 +357,8 @@
     {
       "key": "Holman Side Plank Crunch",
       "name": "Holman Crunch im Seitstütz",
-      "description": "Führ im Seitstütz den oberen Ellenbogen und das obere Knie in einem kontrollierten Crunch zusammen. Der Körper bleibt dabei von Kopf bis Ferse in einer geraden Linie. Streck dich dann zurück in die Ausgangsposition, ohne die Hüfte absinken zu lassen.",
-      "instructions": "Beginn im Seitstütz, die Füße übereinander und die Hände unter den Schultern. Heb das obere Bein und führ den oberen Ellenbogen und das Knie in einem kontrollierten Crunch zusammen. Halte den Körper während der ganzen Bewegung von Kopf bis Ferse in einer geraden Linie. Geh zurück in die Ausgangsposition, ohne die Hüfte absinken zu lassen.",
+      "description": "Führ im Seitstütz den oberen Ellbogen und das obere Knie in einem kontrollierten Crunch zusammen. Der Körper bleibt dabei von Kopf bis Ferse in einer geraden Linie. Streck dich dann zurück in die Ausgangsposition, ohne die Hüfte absinken zu lassen.",
+      "instructions": "Beginn im Seitstütz, die Füße übereinander und die Hände unter den Schultern. Heb das obere Bein und führ den oberen Ellbogen und das Knie in einem kontrollierten Crunch zusammen. Halte den Körper während der ganzen Bewegung von Kopf bis Ferse in einer geraden Linie. Geh zurück in die Ausgangsposition, ohne die Hüfte absinken zu lassen.",
       "accessibility_modifications": null,
       "source_hash": "aa082e8c0bd47f10081050f02e895fc81b13254ea71ca50507c017d4e2911006",
       "second_pass": true

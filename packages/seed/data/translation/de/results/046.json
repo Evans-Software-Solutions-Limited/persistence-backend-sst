@@ -249,8 +249,8 @@
     {
       "key": "Behind Head Chest Stretch",
       "name": "Brustdehnung mit den Händen hinter dem Kopf",
-      "description": "Sitz oder steh aufrecht und verschränk die Finger hinter dem Kopf, die Ellenbogen bleiben weit außen. Zieh die Ellenbogen sanft nach hinten und heb die Brust, bis du eine Dehnung an der Vorderseite von Brust und Schultern spürst. Halte die Position, ohne im unteren Rücken ins Hohlkreuz zu gehen. Lass dann locker und wiederhole die Übung.",
-      "instructions": "Sitz oder steh aufrecht mit guter Haltung. Verschränk die Finger hinter dem Kopf, die Ellenbogen bleiben weit außen. Zieh die Ellenbogen sanft nach hinten und heb die Brust, bis du die Dehnung spürst. Halte die Position kurz, lass dann locker und wiederhole die Übung.",
+      "description": "Sitz oder steh aufrecht und verschränk die Finger hinter dem Kopf, die Ellbogen bleiben weit außen. Zieh die Ellbogen sanft nach hinten und heb die Brust, bis du eine Dehnung an der Vorderseite von Brust und Schultern spürst. Halte die Position, ohne im unteren Rücken ins Hohlkreuz zu gehen. Lass dann locker und wiederhole die Übung.",
+      "instructions": "Sitz oder steh aufrecht mit guter Haltung. Verschränk die Finger hinter dem Kopf, die Ellbogen bleiben weit außen. Zieh die Ellbogen sanft nach hinten und heb die Brust, bis du die Dehnung spürst. Halte die Position kurz, lass dann locker und wiederhole die Übung.",
       "accessibility_modifications": null,
       "source_hash": "b0cc4361d3711405bc79148e3dc20ffb14e6b09eaa17f27f362dffe0eb43bbaf",
       "second_pass": true
@@ -276,8 +276,8 @@
     {
       "key": "Seated Front Deltoid Stretch",
       "name": "Dehnung der vorderen Schulter sitzend",
-      "description": "Setz dich aufrecht hin und zieh einen Arm auf Schulterhöhe sanft quer vor den Körper. Drück dabei mit der anderen Hand leicht knapp oberhalb des Ellenbogens. Halte die Dehnung, die Schultern bleiben locker und die Brust oben. So dehnst du die Vorderseite der Schultern.",
-      "instructions": "Setz dich mit guter Haltung aufrecht hin. Zieh einen Arm auf Schulterhöhe sanft quer vor den Körper. Drück mit der anderen Hand leicht knapp oberhalb des Ellenbogens, um die Dehnung zu verstärken. Halte die Dehnung, die Schultern bleiben locker und die Brust oben.",
+      "description": "Setz dich aufrecht hin und zieh einen Arm auf Schulterhöhe sanft quer vor den Körper. Drück dabei mit der anderen Hand leicht knapp oberhalb des Ellbogens. Halte die Dehnung, die Schultern bleiben locker und die Brust oben. So dehnst du die Vorderseite der Schultern.",
+      "instructions": "Setz dich mit guter Haltung aufrecht hin. Zieh einen Arm auf Schulterhöhe sanft quer vor den Körper. Drück mit der anderen Hand leicht knapp oberhalb des Ellbogens, um die Dehnung zu verstärken. Halte die Dehnung, die Schultern bleiben locker und die Brust oben.",
       "accessibility_modifications": null,
       "source_hash": "b4d24f7b3a95195d5921ef62a515c8ff678d16363b566d5b801eb4201ae40d80",
       "second_pass": true

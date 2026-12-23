@@ -72,8 +72,8 @@
     {
       "key": "Dumbbell Floor Chest Fly",
       "name": "Fliegende auf dem Boden mit Kurzhanteln",
-      "description": "Leg dich mit dem Rücken auf den Boden und halte in jeder Hand eine Kurzhantel, die Arme sind über der Brust gestreckt und die Ellenbogen leicht gebeugt. Senk die Gewichte langsam in einem weiten Bogen zu den Seiten, bis die Oberarme leicht den Boden berühren und du eine Dehnung in der Brust spürst. Spann die Brust an und führ die Kurzhanteln wieder über der Brust zusammen. Der Winkel im Ellenbogen bleibt während der ganzen Bewegung gleich.",
-      "instructions": "Leg dich mit dem Rücken auf den Boden und halte in jeder Hand eine Kurzhantel, die Arme sind über der Brust gestreckt. Senk die Gewichte in einem weiten Bogen zu den Seiten, bis die Oberarme leicht den Boden berühren. Spann die Brust an und führ die Kurzhanteln mit leicht gebeugten Ellenbogen wieder über der Brust zusammen. Kontrollier die ganze Bewegung, um die Brustmuskeln wirksam zu trainieren.",
+      "description": "Leg dich mit dem Rücken auf den Boden und halte in jeder Hand eine Kurzhantel, die Arme sind über der Brust gestreckt und die Ellbogen leicht gebeugt. Senk die Gewichte langsam in einem weiten Bogen zu den Seiten, bis die Oberarme leicht den Boden berühren und du eine Dehnung in der Brust spürst. Spann die Brust an und führ die Kurzhanteln wieder über der Brust zusammen. Der Winkel im Ellbogen bleibt während der ganzen Bewegung gleich.",
+      "instructions": "Leg dich mit dem Rücken auf den Boden und halte in jeder Hand eine Kurzhantel, die Arme sind über der Brust gestreckt. Senk die Gewichte in einem weiten Bogen zu den Seiten, bis die Oberarme leicht den Boden berühren. Spann die Brust an und führ die Kurzhanteln mit leicht gebeugten Ellbogen wieder über der Brust zusammen. Kontrollier die ganze Bewegung, um die Brustmuskeln wirksam zu trainieren.",
       "accessibility_modifications": null,
       "source_hash": "22ab7973ead4487bc530bcc7c97c18903227cc2202b4741e55193a95876956bb",
       "second_pass": true
@@ -180,8 +180,8 @@
     {
       "key": "Incline Dumbbell Fly",
       "name": "Fliegende auf der Schrägbank mit Kurzhanteln",
-      "description": "Leg dich auf eine Schrägbank und halte in jeder Hand eine Kurzhantel über der Brust, die Ellenbogen sind leicht gebeugt. Senk die Gewichte langsam in einem weiten Bogen zu den Seiten, bis du eine Dehnung in der Brust spürst. Spann dann die Brust an und führ die Kurzhanteln wieder über der Brust zusammen. Der Winkel im Ellenbogen bleibt durchgehend gleich.",
-      "instructions": "Leg dich auf eine Schrägbank und halte in jeder Hand eine Kurzhantel über der Brust. Halte die Kurzhanteln mit leicht gebeugten Ellenbogen. Senk die Gewichte in einem weiten Bogen zu den Seiten, bis du eine Dehnung in der Brust spürst. Führ die Kurzhanteln wieder über der Brust zusammen und spann dabei die Brust an, der Winkel im Ellenbogen bleibt gleich.",
+      "description": "Leg dich auf eine Schrägbank und halte in jeder Hand eine Kurzhantel über der Brust, die Ellbogen sind leicht gebeugt. Senk die Gewichte langsam in einem weiten Bogen zu den Seiten, bis du eine Dehnung in der Brust spürst. Spann dann die Brust an und führ die Kurzhanteln wieder über der Brust zusammen. Der Winkel im Ellbogen bleibt durchgehend gleich.",
+      "instructions": "Leg dich auf eine Schrägbank und halte in jeder Hand eine Kurzhantel über der Brust. Halte die Kurzhanteln mit leicht gebeugten Ellbogen. Senk die Gewichte in einem weiten Bogen zu den Seiten, bis du eine Dehnung in der Brust spürst. Führ die Kurzhanteln wieder über der Brust zusammen und spann dabei die Brust an, der Winkel im Ellbogen bleibt gleich.",
       "accessibility_modifications": null,
       "source_hash": "e9b05da61fbb7391b55449acb89bb779a7e6dbefe02ea910b18cea9714fa08f6",
       "second_pass": true
@@ -189,7 +189,7 @@
     {
       "key": "30-Degree Incline Dumbbell Fly",
       "name": "Fliegende auf der 30-Grad-Schrägbank mit Kurzhanteln",
-      "description": "Leg dich auf eine um 30 Grad geneigte Schrägbank und halte in jeder Hand eine Kurzhantel über der Brust, die Ellenbogen sind leicht gebeugt. Senk die Gewichte in einem weiten Bogen zu den Seiten, bis du eine Dehnung in der Brust spürst. Spann dann die Brust an und führ die Kurzhanteln wieder über der Brust zusammen. Der Winkel im Ellenbogen bleibt durchgehend gleich.",
+      "description": "Leg dich auf eine um 30 Grad geneigte Schrägbank und halte in jeder Hand eine Kurzhantel über der Brust, die Ellbogen sind leicht gebeugt. Senk die Gewichte in einem weiten Bogen zu den Seiten, bis du eine Dehnung in der Brust spürst. Spann dann die Brust an und führ die Kurzhanteln wieder über der Brust zusammen. Der Winkel im Ellbogen bleibt durchgehend gleich.",
       "instructions": null,
       "accessibility_modifications": null,
       "source_hash": "a255a89f2086f8b17969606d16dd6fcc5fa0765f9fd633a2d2e32fc7969518ef",
@@ -198,8 +198,8 @@
     {
       "key": "Chest Machine Fly",
       "name": "Fliegende an der Brustmaschine",
-      "description": "Setz dich an die Maschine für Fliegende, der Rücken liegt am Polster an und die Füße stehen flach auf dem Boden. Fass die Griffe mit leicht gebeugten Ellenbogen, die Arme sind seitlich ausgebreitet. Atme aus und führ die Griffe in einer weiten Umarmungsbewegung vor der Brust zusammen. Spann in der Mitte die Brust an. Atme ein, während du langsam und kontrolliert in die Ausgangsposition zurückkehrst. Halte die Brust während der ganzen Bewegung unter Spannung.",
-      "instructions": "Setz dich an die Maschine für Fliegende, der Rücken liegt am Polster an und die Füße stehen flach auf dem Boden. Fass die Griffe mit leicht gebeugten Ellenbogen, die Arme sind seitlich ausgebreitet. Atme aus, führ die Griffe in einer weiten Umarmungsbewegung vor der Brust zusammen und spann in der Mitte die Brust an. Atme ein und geh langsam zurück in die Ausgangsposition. Halte die Brust während der ganzen Bewegung unter Spannung.",
+      "description": "Setz dich an die Maschine für Fliegende, der Rücken liegt am Polster an und die Füße stehen flach auf dem Boden. Fass die Griffe mit leicht gebeugten Ellbogen, die Arme sind seitlich ausgebreitet. Atme aus und führ die Griffe in einer weiten Umarmungsbewegung vor der Brust zusammen. Spann in der Mitte die Brust an. Atme ein, während du langsam und kontrolliert in die Ausgangsposition zurückkehrst. Halte die Brust während der ganzen Bewegung unter Spannung.",
+      "instructions": "Setz dich an die Maschine für Fliegende, der Rücken liegt am Polster an und die Füße stehen flach auf dem Boden. Fass die Griffe mit leicht gebeugten Ellbogen, die Arme sind seitlich ausgebreitet. Atme aus, führ die Griffe in einer weiten Umarmungsbewegung vor der Brust zusammen und spann in der Mitte die Brust an. Atme ein und geh langsam zurück in die Ausgangsposition. Halte die Brust während der ganzen Bewegung unter Spannung.",
       "accessibility_modifications": null,
       "source_hash": "27e271afe2ace6e78800d9448449f17c1450ead6c0dd6958e959265f15303fdd",
       "second_pass": true
@@ -225,8 +225,8 @@
     {
       "key": "30 Shoulders High Cable Reverse Fly",
       "name": "30 Shoulders Reverse Fliegende am hohen Kabelzug",
-      "description": "Stell dich mit dem Rücken zu einem hohen Kabelzug, die Kabel sind vor dir gekreuzt und die Arme leicht gebeugt. Lass die Ellenbogen locker und die Brust aufgerichtet. Zieh die Griffe in einem weiten Bogen nach außen und hinten, bis die Hände auf einer Linie mit den Schultern sind, und spann die hintere Schulter und den oberen Rücken an. Geh kontrolliert zurück in die Ausgangsposition, ohne dass die Gewichte aufschlagen.",
-      "instructions": "Stell dich mit dem Rücken zu einem hohen Kabelzug, die Kabel sind vor dir gekreuzt. Lass die Ellenbogen locker und die Brust aufgerichtet. Zieh die Griffe in einem weiten Bogen nach außen und hinten, bis die Hände auf einer Linie mit den Schultern sind, und spann die hintere Schulter und den oberen Rücken an. Geh kontrolliert zurück in die Ausgangsposition, ohne dass die Gewichte aufschlagen.",
+      "description": "Stell dich mit dem Rücken zu einem hohen Kabelzug, die Kabel sind vor dir gekreuzt und die Arme leicht gebeugt. Lass die Ellbogen locker und die Brust aufgerichtet. Zieh die Griffe in einem weiten Bogen nach außen und hinten, bis die Hände auf einer Linie mit den Schultern sind, und spann die hintere Schulter und den oberen Rücken an. Geh kontrolliert zurück in die Ausgangsposition, ohne dass die Gewichte aufschlagen.",
+      "instructions": "Stell dich mit dem Rücken zu einem hohen Kabelzug, die Kabel sind vor dir gekreuzt. Lass die Ellbogen locker und die Brust aufgerichtet. Zieh die Griffe in einem weiten Bogen nach außen und hinten, bis die Hände auf einer Linie mit den Schultern sind, und spann die hintere Schulter und den oberen Rücken an. Geh kontrolliert zurück in die Ausgangsposition, ohne dass die Gewichte aufschlagen.",
       "accessibility_modifications": null,
       "source_hash": "b7965b5923ce76743babdecb0558cb8c06796e8019edd183823f967bac9c6337",
       "second_pass": true
@@ -234,8 +234,8 @@
     {
       "key": "30 Shoulders Bent-Over Low Cable Reverse Fly",
       "name": "30 Shoulders Reverse Fliegende vorgebeugt am unteren Kabelzug",
-      "description": "Stell dich mit dem Rücken zum unteren Kabelzug, halte in jeder Hand einen Griff und beug den Oberkörper aus der Hüfte vor. Die Ellenbogen sind leicht gebeugt, die Handflächen zeigen nach unten oder leicht nach innen. Heb die Arme in einem weiten Bogen zur Seite, bis sie auf Schulterhöhe sind, und spann die hintere Schulter und den oberen Rücken an. Führ die Kabel kontrolliert in die Ausgangsposition zurück, ohne dass die Gewichte aufschlagen. Der Rumpf bleibt durchgehend angespannt und der Rücken flach.",
-      "instructions": "Stell dich mit dem Rücken zum unteren Kabelzug und halte in jeder Hand einen Griff. Beug den Oberkörper aus der Hüfte vor, die Ellenbogen sind leicht gebeugt und die Handflächen zeigen nach unten. Heb die Arme in einem weiten Bogen zur Seite, bis sie auf Schulterhöhe sind, und spann die hintere Schulter und den oberen Rücken an. Führ die Kabel kontrolliert in die Ausgangsposition zurück. Der Rumpf bleibt durchgehend angespannt und der Rücken flach.",
+      "description": "Stell dich mit dem Rücken zum unteren Kabelzug, halte in jeder Hand einen Griff und beug den Oberkörper aus der Hüfte vor. Die Ellbogen sind leicht gebeugt, die Handflächen zeigen nach unten oder leicht nach innen. Heb die Arme in einem weiten Bogen zur Seite, bis sie auf Schulterhöhe sind, und spann die hintere Schulter und den oberen Rücken an. Führ die Kabel kontrolliert in die Ausgangsposition zurück, ohne dass die Gewichte aufschlagen. Der Rumpf bleibt durchgehend angespannt und der Rücken flach.",
+      "instructions": "Stell dich mit dem Rücken zum unteren Kabelzug und halte in jeder Hand einen Griff. Beug den Oberkörper aus der Hüfte vor, die Ellbogen sind leicht gebeugt und die Handflächen zeigen nach unten. Heb die Arme in einem weiten Bogen zur Seite, bis sie auf Schulterhöhe sind, und spann die hintere Schulter und den oberen Rücken an. Führ die Kabel kontrolliert in die Ausgangsposition zurück. Der Rumpf bleibt durchgehend angespannt und der Rücken flach.",
       "accessibility_modifications": null,
       "source_hash": "cf1e7df90b01a8b1081498cdcce079a3aab58fd685ec69302c754388869e00c9",
       "second_pass": true
@@ -252,8 +252,8 @@
     {
       "key": "Pec-Deck Reverse Fly",
       "name": "Reverse Butterfly an der Maschine",
-      "description": "Setz dich mit dem Gesicht zu den Polstern an die Butterfly-Maschine, die Griffe sind hinter dir eingestellt. Die Ellenbogen sind leicht gebeugt und die Brust liegt fest am Polster an. Zieh die Griffe in einem weiten Bogen nach außen und hinten, bis die Arme auf einer Linie mit den Schultern sind. Spann die hintere Schulter und den oberen Rücken an und geh dann kontrolliert zurück, ohne dass die Gewichte aufschlagen.",
-      "instructions": "Setz dich an die Butterfly-Maschine, die Griffe sind hinter dir und die Ellenbogen leicht gebeugt. Halte die Brust fest am Polster und zieh die Griffe in einem weiten Bogen nach außen und hinten. Stopp, wenn die Arme auf einer Linie mit den Schultern sind, und spann die hintere Schulter und den oberen Rücken an. Führ die Griffe kontrolliert in die Ausgangsposition zurück.",
+      "description": "Setz dich mit dem Gesicht zu den Polstern an die Butterfly-Maschine, die Griffe sind hinter dir eingestellt. Die Ellbogen sind leicht gebeugt und die Brust liegt fest am Polster an. Zieh die Griffe in einem weiten Bogen nach außen und hinten, bis die Arme auf einer Linie mit den Schultern sind. Spann die hintere Schulter und den oberen Rücken an und geh dann kontrolliert zurück, ohne dass die Gewichte aufschlagen.",
+      "instructions": "Setz dich an die Butterfly-Maschine, die Griffe sind hinter dir und die Ellbogen leicht gebeugt. Halte die Brust fest am Polster und zieh die Griffe in einem weiten Bogen nach außen und hinten. Stopp, wenn die Arme auf einer Linie mit den Schultern sind, und spann die hintere Schulter und den oberen Rücken an. Führ die Griffe kontrolliert in die Ausgangsposition zurück.",
       "accessibility_modifications": null,
       "source_hash": "edbf836cacd6af13157ed866040cb1a804a95729d089bcb47ac899e0dcae8845",
       "second_pass": true
@@ -261,8 +261,8 @@
     {
       "key": "Incline Bench Dumbbell Reverse Fly",
       "name": "Reverse Kurzhantel-Fliegende auf der Schrägbank",
-      "description": "Leg dich mit der Brust nach unten auf eine Schrägbank und halte die Kurzhanteln, die Arme hängen gerade nach unten. Heb die Kurzhanteln mit leicht gebeugten Ellenbogen in einem weiten Bogen zur Seite, bis die Oberarme auf einer Linie mit dem Körper sind. Spann dabei den oberen Rücken und die hintere Schulter an und senk die Kurzhanteln dann kontrolliert.",
-      "instructions": "Leg dich mit der Brust nach unten auf eine Schrägbank und halte die Kurzhanteln, die Arme hängen gerade nach unten. Beug die Ellenbogen leicht und heb die Kurzhanteln in einem weiten Bogen zur Seite. Heb sie, bis die Oberarme auf einer Linie mit dem Körper sind, und spann den oberen Rücken und die hintere Schulter an. Senk die Kurzhanteln kontrolliert in die Ausgangsposition.",
+      "description": "Leg dich mit der Brust nach unten auf eine Schrägbank und halte die Kurzhanteln, die Arme hängen gerade nach unten. Heb die Kurzhanteln mit leicht gebeugten Ellbogen in einem weiten Bogen zur Seite, bis die Oberarme auf einer Linie mit dem Körper sind. Spann dabei den oberen Rücken und die hintere Schulter an und senk die Kurzhanteln dann kontrolliert.",
+      "instructions": "Leg dich mit der Brust nach unten auf eine Schrägbank und halte die Kurzhanteln, die Arme hängen gerade nach unten. Beug die Ellbogen leicht und heb die Kurzhanteln in einem weiten Bogen zur Seite. Heb sie, bis die Oberarme auf einer Linie mit dem Körper sind, und spann den oberen Rücken und die hintere Schulter an. Senk die Kurzhanteln kontrolliert in die Ausgangsposition.",
       "accessibility_modifications": null,
       "source_hash": "75b45d3bd45b1860512fae6fcd7240018806cb7a0ae2451075b1f3c3a7382089",
       "second_pass": true
@@ -270,8 +270,8 @@
     {
       "key": "Incline Face-Down Dumbbell Reverse Fly",
       "name": "Reverse Kurzhantel-Fliegende in Bauchlage auf der Schrägbank",
-      "description": "Leg dich bäuchlings auf eine Schrägbank und halte die Kurzhanteln, die Arme hängen gerade nach unten. Heb die Kurzhanteln mit leicht gebeugten Ellenbogen zur Seite, bis die Arme auf einer Linie mit den Schultern sind. Zieh dabei die Schulterblätter zusammen und senk die Kurzhanteln dann kontrolliert.",
-      "instructions": "Leg dich bäuchlings auf eine Schrägbank, die Kurzhanteln in den Händen, die Arme hängen gerade nach unten. Heb die Kurzhanteln mit leicht gebeugten Ellenbogen zur Seite, bis die Arme auf einer Linie mit den Schultern sind. Zieh am höchsten Punkt der Bewegung die Schulterblätter zusammen. Senk die Kurzhanteln kontrolliert zurück in die Ausgangsposition.",
+      "description": "Leg dich bäuchlings auf eine Schrägbank und halte die Kurzhanteln, die Arme hängen gerade nach unten. Heb die Kurzhanteln mit leicht gebeugten Ellbogen zur Seite, bis die Arme auf einer Linie mit den Schultern sind. Zieh dabei die Schulterblätter zusammen und senk die Kurzhanteln dann kontrolliert.",
+      "instructions": "Leg dich bäuchlings auf eine Schrägbank, die Kurzhanteln in den Händen, die Arme hängen gerade nach unten. Heb die Kurzhanteln mit leicht gebeugten Ellbogen zur Seite, bis die Arme auf einer Linie mit den Schultern sind. Zieh am höchsten Punkt der Bewegung die Schulterblätter zusammen. Senk die Kurzhanteln kontrolliert zurück in die Ausgangsposition.",
       "accessibility_modifications": null,
       "source_hash": "b394ed64cfa7ec39a6a3c00b91f37b51e6dbc2d29e51baff53a46524fb974b10",
       "second_pass": true
@@ -288,8 +288,8 @@
     {
       "key": "Bent-Over Dumbbell Reverse Fly",
       "name": "Reverse Fliegende vorgebeugt mit Kurzhanteln",
-      "description": "Stell dich mit flachem Rücken aus der Hüfte vorgebeugt hin und halte die Kurzhanteln mit hängenden Armen unter den Schultern. Heb die Kurzhanteln mit leicht gebeugten Ellenbogen zur Seite, bis sie auf Schulterhöhe sind. Zieh dabei die Schulterblätter zusammen und senk die Kurzhanteln dann kontrolliert.",
-      "instructions": "Stell dich schulterbreit hin und beug dich mit flachem Rücken aus der Hüfte vor. Halte die Kurzhanteln mit hängenden Armen unter den Schultern, die Ellenbogen sind leicht gebeugt. Heb die Kurzhanteln zur Seite, bis sie auf Schulterhöhe sind, und zieh dabei die Schulterblätter zusammen. Senk die Kurzhanteln kontrolliert in die Ausgangsposition.",
+      "description": "Stell dich mit flachem Rücken aus der Hüfte vorgebeugt hin und halte die Kurzhanteln mit hängenden Armen unter den Schultern. Heb die Kurzhanteln mit leicht gebeugten Ellbogen zur Seite, bis sie auf Schulterhöhe sind. Zieh dabei die Schulterblätter zusammen und senk die Kurzhanteln dann kontrolliert.",
+      "instructions": "Stell dich schulterbreit hin und beug dich mit flachem Rücken aus der Hüfte vor. Halte die Kurzhanteln mit hängenden Armen unter den Schultern, die Ellbogen sind leicht gebeugt. Heb die Kurzhanteln zur Seite, bis sie auf Schulterhöhe sind, und zieh dabei die Schulterblätter zusammen. Senk die Kurzhanteln kontrolliert in die Ausgangsposition.",
       "accessibility_modifications": null,
       "source_hash": "685c1b4cc777640bbad09dc8f6802b89a979bdeef112b56e80b08051ff559afc",
       "second_pass": true
@@ -297,8 +297,8 @@
     {
       "key": "One-Arm Flat Bench Dumbbell Flye",
       "name": "Fliegende einarmig auf der Flachbank mit Kurzhantel",
-      "description": "Leg dich flach auf eine Bank und halte eine Kurzhantel in einer Hand direkt über der Brust, der Ellenbogen ist leicht gebeugt. Halte die Schulter stabil und den Ellenbogen locker gebeugt. Senk die Kurzhantel langsam in einem Bogen zur Seite, bis du eine Dehnung in der Brust spürst. Spann dann die Brust an und führ das Gewicht wieder über den Oberkörper. Mach alle Wiederholungen auf einer Seite und wechsle dann den Arm. Der Rumpf bleibt durchgehend angespannt und die Schultern bleiben fest auf der Bank.",
-      "instructions": "Leg dich flach auf eine Bank und halte eine Kurzhantel in einer Hand über der Brust, der Ellenbogen ist leicht gebeugt. Senk die Kurzhantel in einem Bogen zur Seite, bis du eine Dehnung in der Brust spürst. Halte dabei die Schulter stabil und den Ellenbogen locker gebeugt. Spann die Brust an und führ das Gewicht wieder über den Oberkörper. Der Rumpf bleibt durchgehend angespannt und die Schultern bleiben fest auf der Bank. Wiederhole die Übung dann auf der anderen Seite.",
+      "description": "Leg dich flach auf eine Bank und halte eine Kurzhantel in einer Hand direkt über der Brust, der Ellbogen ist leicht gebeugt. Halte die Schulter stabil und den Ellbogen locker gebeugt. Senk die Kurzhantel langsam in einem Bogen zur Seite, bis du eine Dehnung in der Brust spürst. Spann dann die Brust an und führ das Gewicht wieder über den Oberkörper. Mach alle Wiederholungen auf einer Seite und wechsle dann den Arm. Der Rumpf bleibt durchgehend angespannt und die Schultern bleiben fest auf der Bank.",
+      "instructions": "Leg dich flach auf eine Bank und halte eine Kurzhantel in einer Hand über der Brust, der Ellbogen ist leicht gebeugt. Senk die Kurzhantel in einem Bogen zur Seite, bis du eine Dehnung in der Brust spürst. Halte dabei die Schulter stabil und den Ellbogen locker gebeugt. Spann die Brust an und führ das Gewicht wieder über den Oberkörper. Der Rumpf bleibt durchgehend angespannt und die Schultern bleiben fest auf der Bank. Wiederhole die Übung dann auf der anderen Seite.",
       "accessibility_modifications": null,
       "source_hash": "08e5aefd9a3e23ed6ea27391ba8872adf5d1ceefc2268557d6fb85489bdbfba9",
       "second_pass": true
@@ -306,8 +306,8 @@
     {
       "key": "Sled Reverse Flye",
       "name": "Reverse Fliegende mit Schlitten",
-      "description": "Stell dich in den athletischen Stand und halte die Griffe oder Gurte des Schlittens, die Arme sind nach vorn gestreckt. Zieh die Arme mit leicht gebeugten Ellenbogen in einem Bogen nach außen und hinten und zieh am Ende der Bewegung die Schulterblätter zusammen. Geh kontrolliert zurück in die Ausgangsposition und wiederhole die Bewegung. Halte den Oberkörper stabil und zieh die Schultern nicht hoch.",
-      "instructions": "Stell dich in den athletischen Stand und halte die Griffe oder Gurte des Schlittens mit gestreckten Armen. Zieh die Arme mit leicht gebeugten Ellenbogen in einem Bogen nach außen und hinten. Zieh am Ende der Bewegung die Schulterblätter zusammen. Geh kontrolliert zurück in die Ausgangsposition, halte den Oberkörper stabil und zieh die Schultern nicht hoch.",
+      "description": "Stell dich in den athletischen Stand und halte die Griffe oder Gurte des Schlittens, die Arme sind nach vorn gestreckt. Zieh die Arme mit leicht gebeugten Ellbogen in einem Bogen nach außen und hinten und zieh am Ende der Bewegung die Schulterblätter zusammen. Geh kontrolliert zurück in die Ausgangsposition und wiederhole die Bewegung. Halte den Oberkörper stabil und zieh die Schultern nicht hoch.",
+      "instructions": "Stell dich in den athletischen Stand und halte die Griffe oder Gurte des Schlittens mit gestreckten Armen. Zieh die Arme mit leicht gebeugten Ellbogen in einem Bogen nach außen und hinten. Zieh am Ende der Bewegung die Schulterblätter zusammen. Geh kontrolliert zurück in die Ausgangsposition, halte den Oberkörper stabil und zieh die Schultern nicht hoch.",
       "accessibility_modifications": null,
       "source_hash": "6bc2bf760513369874236e812ba0879cc53af3a332559149aea6e8ff8cb6bcec",
       "second_pass": true
@@ -324,8 +324,8 @@
     {
       "key": "Dumbbell Flyes",
       "name": "Kurzhantel-Fliegende",
-      "description": "Die Kurzhantel-Fliegenden sind eine Isolationsübung für die Brust, bei der du auf einer Bank liegst und in jeder Hand eine Kurzhantel hältst. Die Arme öffnen sich mit leicht gebeugten Ellenbogen weit, um die Brust zu dehnen, und schließen sich dann in einer Umarmungsbewegung, um die Brustmuskeln anzuspannen. Schultern und Trizeps arbeiten dabei möglichst wenig mit. Meist wird die Übung mit mittleren bis hohen Wiederholungszahlen im Brust- oder Oberkörpertraining ausgeführt.",
-      "instructions": "Leg dich auf eine Bank und halte in jeder Hand eine Kurzhantel. Halte die Kurzhanteln mit leicht gebeugten Ellenbogen, die Handflächen zeigen zueinander. Öffne die Arme weit zur Seite, um die Brust zu dehnen. Führ sie dann in einer Umarmungsbewegung wieder zusammen und spann die Brustmuskeln an. Senk die Kurzhanteln zurück in die Ausgangsposition und kontrollier die Bewegung während der ganzen Übung.",
+      "description": "Die Kurzhantel-Fliegenden sind eine Isolationsübung für die Brust, bei der du auf einer Bank liegst und in jeder Hand eine Kurzhantel hältst. Die Arme öffnen sich mit leicht gebeugten Ellbogen weit, um die Brust zu dehnen, und schließen sich dann in einer Umarmungsbewegung, um die Brustmuskeln anzuspannen. Schultern und Trizeps arbeiten dabei möglichst wenig mit. Meist wird die Übung mit mittleren bis hohen Wiederholungszahlen im Brust- oder Oberkörpertraining ausgeführt.",
+      "instructions": "Leg dich auf eine Bank und halte in jeder Hand eine Kurzhantel. Halte die Kurzhanteln mit leicht gebeugten Ellbogen, die Handflächen zeigen zueinander. Öffne die Arme weit zur Seite, um die Brust zu dehnen. Führ sie dann in einer Umarmungsbewegung wieder zusammen und spann die Brustmuskeln an. Senk die Kurzhanteln zurück in die Ausgangsposition und kontrollier die Bewegung während der ganzen Übung.",
       "accessibility_modifications": null,
       "source_hash": "aef77d75deb86bc6e873c6b127328834ec4a71e4964e94edcbbcf8cd94fbe975",
       "second_pass": true

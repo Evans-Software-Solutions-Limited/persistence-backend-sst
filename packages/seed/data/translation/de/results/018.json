@@ -62,8 +62,8 @@
     {
       "key": "Dumbbell Tricep Extension - Pronated Grip",
       "name": "Trizepsstrecken im Obergriff mit Kurzhantel",
-      "description": "Eine Isolationsübung für den Trizeps, bei der du eine Kurzhantel im Obergriff hältst, um die Rückseite des Oberarms zu trainieren. Meist wird die Übung im Stehen oder Sitzen ausgeführt. Du streckst den Ellenbogen, um das Gewicht zu heben, und senkst es dann kontrolliert.",
-      "instructions": "Stell oder setz dich mit geradem Rücken hin und halte eine Kurzhantel im Obergriff. Halte die Kurzhantel mit gestrecktem Arm über Kopf, die Handfläche zeigt nach vorn. Beug den Ellenbogen und senk die Kurzhantel hinter den Kopf, der Oberarm bleibt dabei ruhig. Streck den Arm und heb die Kurzhantel zurück in die Ausgangsposition.",
+      "description": "Eine Isolationsübung für den Trizeps, bei der du eine Kurzhantel im Obergriff hältst, um die Rückseite des Oberarms zu trainieren. Meist wird die Übung im Stehen oder Sitzen ausgeführt. Du streckst den Ellbogen, um das Gewicht zu heben, und senkst es dann kontrolliert.",
+      "instructions": "Stell oder setz dich mit geradem Rücken hin und halte eine Kurzhantel im Obergriff. Halte die Kurzhantel mit gestrecktem Arm über Kopf, die Handfläche zeigt nach vorn. Beug den Ellbogen und senk die Kurzhantel hinter den Kopf, der Oberarm bleibt dabei ruhig. Streck den Arm und heb die Kurzhantel zurück in die Ausgangsposition.",
       "accessibility_modifications": null,
       "source_hash": "55098838a82365167b70fd2b0825e4c49b5fbc51f24ba79f2a9866d7aeb79866",
       "second_pass": true
@@ -107,8 +107,8 @@
     {
       "key": "Dumbbell Halo",
       "name": "Halo mit Kurzhantel",
-      "description": "Halte eine einzelne Kurzhantel an den Enden auf Brusthöhe und spann den Rumpf an. Führ die Kurzhantel langsam und kontrolliert um den Kopf, wie bei einem Heiligenschein. Die Ellenbogen bleiben nah am Körper und der Oberkörper stabil. Wechsle bei jeder Wiederholung die Richtung, um Schultern und oberen Rücken gleichmäßig zu trainieren.",
-      "instructions": "Halte eine Kurzhantel an den Enden auf Brusthöhe. Spann den Rumpf an und halte die Ellenbogen nah am Körper. Führ die Kurzhantel langsam und kontrolliert im Kreis um den Kopf, der Oberkörper bleibt stabil. Wechsle bei jeder Wiederholung die Richtung, um Schultern und oberen Rücken gleichmäßig zu trainieren.",
+      "description": "Halte eine einzelne Kurzhantel an den Enden auf Brusthöhe und spann den Rumpf an. Führ die Kurzhantel langsam und kontrolliert um den Kopf, wie bei einem Heiligenschein. Die Ellbogen bleiben nah am Körper und der Oberkörper stabil. Wechsle bei jeder Wiederholung die Richtung, um Schultern und oberen Rücken gleichmäßig zu trainieren.",
+      "instructions": "Halte eine Kurzhantel an den Enden auf Brusthöhe. Spann den Rumpf an und halte die Ellbogen nah am Körper. Führ die Kurzhantel langsam und kontrolliert im Kreis um den Kopf, der Oberkörper bleibt stabil. Wechsle bei jeder Wiederholung die Richtung, um Schultern und oberen Rücken gleichmäßig zu trainieren.",
       "accessibility_modifications": null,
       "source_hash": "910b3efd7550268a34488eb63eff701dabf53b01f6f17b84402cd60e89f5d3ed",
       "second_pass": true
@@ -135,7 +135,7 @@
       "key": "T-Bar Row with Handle",
       "name": "T-Bar-Rudern mit Griff",
       "description": "Eine vorgebeugte Ruderübung an der T-Bar mit Griff, die den mittleren Rücken und den Latissimus trainiert. Auch der Bizeps und die hintere Schulter arbeiten mit.",
-      "instructions": "Stell dich schulterbreit über die T-Bar. Beug die Knie leicht, lehn dich aus der Hüfte nach vorn und fass den Griff im Obergriff. Zieh die T-Bar zur Brust, die Ellenbogen bleiben nah am Körper, und senk die T-Bar dann zurück in die Ausgangsposition. Halte während der ganzen Übung den Rücken gerade und den Rumpf angespannt.",
+      "instructions": "Stell dich schulterbreit über die T-Bar. Beug die Knie leicht, lehn dich aus der Hüfte nach vorn und fass den Griff im Obergriff. Zieh die T-Bar zur Brust, die Ellbogen bleiben nah am Körper, und senk die T-Bar dann zurück in die Ausgangsposition. Halte während der ganzen Übung den Rücken gerade und den Rumpf angespannt.",
       "accessibility_modifications": null,
       "source_hash": "eb46d0796cbe4370096d9588bbd5ef2bd0a65129902d1c14e16fd59f36dc5b72",
       "second_pass": true
@@ -143,7 +143,7 @@
     {
       "key": "One Handed Hang",
       "name": "Einarmiges Hängen",
-      "description": "Das einarmige Hängen ist eine statische Halteübung für Fortgeschrittene, bei der du mit nur einer Hand an einer Klimmzugstange hängst. Es fordert Schulterstabilität, Griffkraft und Latissimus. Auch der Rumpf und die umliegenden Muskeln des oberen Rückens arbeiten mit, um den Körper zu kontrollieren. Die Übung eignet sich am besten für Menschen mit starken Schultern und kräftigem Griff. Steigere dich schrittweise, um Schulter- und Ellenbogengelenke weniger zu belasten.",
+      "description": "Das einarmige Hängen ist eine statische Halteübung für Fortgeschrittene, bei der du mit nur einer Hand an einer Klimmzugstange hängst. Es fordert Schulterstabilität, Griffkraft und Latissimus. Auch der Rumpf und die umliegenden Muskeln des oberen Rückens arbeiten mit, um den Körper zu kontrollieren. Die Übung eignet sich am besten für Menschen mit starken Schultern und kräftigem Griff. Steigere dich schrittweise, um Schulter- und Ellbogengelenke weniger zu belasten.",
       "instructions": "Such dir eine stabile Klimmzugstange und häng dich mit einer Hand daran, der Griff ist fest. Spann den Rumpf an und halte den Körper in einer geraden Linie von Kopf bis Fuß. Nimm die andere Hand langsam von der Stange und halte die Position für die gewünschte Zeit, die Schulter bleibt unten und weg vom Ohr. Atme kontrolliert und bleib während des ganzen Haltens stabil.",
       "accessibility_modifications": null,
       "source_hash": "aba15005fb2aeebf1e613e494572b8e840d340ef48e064a2226f5616b2155072",
@@ -170,7 +170,7 @@
     {
       "key": "Holman Right Arm Press with Left Arm Hold",
       "name": "Holman Drücken rechts mit Halten links",
-      "description": "Mach mit dem rechten Arm einarmiges Schulterdrücken mit Kurzhantel, während der linke Arm mit 90 Grad gebeugtem Ellenbogen statisch hält. Stell dich aufrecht hin und halte in jeder Hand eine Kurzhantel auf Schulterhöhe, die Handflächen zeigen nach vorn. Halte Rumpf und Gesäß angespannt. Drück die rechte Kurzhantel über Kopf, bis der Arm ganz gestreckt ist, ohne die Schulter hochzuziehen. Senk sie dann kontrolliert zurück auf Schulterhöhe. Der linke Arm bleibt dabei während des ganzen Satzes gebeugt und unbewegt auf Schulterhöhe. Mach alle Wiederholungen auf der rechten Seite und wechsle dann bei Bedarf die Seite.",
+      "description": "Mach mit dem rechten Arm einarmiges Schulterdrücken mit Kurzhantel, während der linke Arm mit 90 Grad gebeugtem Ellbogen statisch hält. Stell dich aufrecht hin und halte in jeder Hand eine Kurzhantel auf Schulterhöhe, die Handflächen zeigen nach vorn. Halte Rumpf und Gesäß angespannt. Drück die rechte Kurzhantel über Kopf, bis der Arm ganz gestreckt ist, ohne die Schulter hochzuziehen. Senk sie dann kontrolliert zurück auf Schulterhöhe. Der linke Arm bleibt dabei während des ganzen Satzes gebeugt und unbewegt auf Schulterhöhe. Mach alle Wiederholungen auf der rechten Seite und wechsle dann bei Bedarf die Seite.",
       "instructions": "Stell dich aufrecht hin und halte die Kurzhanteln auf Schulterhöhe, die Handflächen zeigen nach vorn. Halte den linken Arm in einem Winkel von 90 Grad gebeugt und während der ganzen Übung ruhig. Drück die rechte Kurzhantel über Kopf und streck den Arm, ohne die Schulter hochzuziehen. Senk die rechte Kurzhantel kontrolliert zurück auf Schulterhöhe. Mach die gewünschten Wiederholungen und wechsle dann die Seite.",
       "accessibility_modifications": null,
       "source_hash": "389bc9913f1b8c902d9e2d411582ff85748c7fa973987b9c3f2200f736ca205a",
@@ -206,8 +206,8 @@
     {
       "key": "Crucifix Hold",
       "name": "Crucifix Hold",
-      "description": "Stell dich aufrecht hin, streck die Arme auf Schulterhöhe gerade zur Seite und halte in jeder Hand ein Gewicht. Halte die Ellenbogen leicht gebeugt und die Schultern unten und stabil, während du für eine bestimmte Zeit gegen die Schwerkraft arbeitest. Achte darauf, dass der Oberkörper aufrecht bleibt und du die Schultern nicht zu den Ohren ziehst.",
-      "instructions": "Stell dich schulterbreit und aufrecht hin. Streck die Arme auf Schulterhöhe gerade zur Seite und halte in jeder Hand ein Gewicht, die Ellenbogen sind leicht gebeugt. Halte die Schultern unten und stabil, zieh sie nicht zu den Ohren und lass den Oberkörper aufrecht. Halte die Position für die vorgegebene Zeit und arbeite gegen die Schwerkraft, die an den Gewichten zieht.",
+      "description": "Stell dich aufrecht hin, streck die Arme auf Schulterhöhe gerade zur Seite und halte in jeder Hand ein Gewicht. Halte die Ellbogen leicht gebeugt und die Schultern unten und stabil, während du für eine bestimmte Zeit gegen die Schwerkraft arbeitest. Achte darauf, dass der Oberkörper aufrecht bleibt und du die Schultern nicht zu den Ohren ziehst.",
+      "instructions": "Stell dich schulterbreit und aufrecht hin. Streck die Arme auf Schulterhöhe gerade zur Seite und halte in jeder Hand ein Gewicht, die Ellbogen sind leicht gebeugt. Halte die Schultern unten und stabil, zieh sie nicht zu den Ohren und lass den Oberkörper aufrecht. Halte die Position für die vorgegebene Zeit und arbeite gegen die Schwerkraft, die an den Gewichten zieht.",
       "accessibility_modifications": null,
       "source_hash": "cd6087b8e0f88b1a52af909f1f3e569641affeae4285c980b332653b01251fa6",
       "second_pass": true
@@ -233,8 +233,8 @@
     {
       "key": "30 Chest Push-Up To Isometric Hold",
       "name": "30 Chest Liegestütz zum isometrischen Halten",
-      "description": "Beginn im hohen Plank, die Hände etwas weiter als schulterbreit und der Körper in einer geraden Linie von Kopf bis Fuß. Beug die Ellenbogen und senk die Brust in Richtung Boden, die Ellenbogen sind dabei in einem Winkel von etwa 45 Grad zum Oberkörper. Wenn die Brust knapp über dem Boden ist, halte die unterste Position isometrisch für eine bestimmte Zeit. Halte dabei Brust, Rumpf und Gesäß unter Spannung. Drück dich zurück in die Ausgangsposition, um die Wiederholung abzuschließen. Mach dann die gewünschte Anzahl an Wiederholungen und Haltephasen.",
-      "instructions": "Beginn im hohen Plank, die Hände etwas weiter als schulterbreit. Beug die Ellenbogen und senk die Brust in Richtung Boden, die Ellenbogen sind dabei in einem Winkel von 45 Grad zum Oberkörper. Halte die unterste Position für eine bestimmte Zeit und halte dabei Brust, Rumpf und Gesäß unter Spannung. Drück dich zurück in die Ausgangsposition, um die Wiederholung abzuschließen.",
+      "description": "Beginn im hohen Plank, die Hände etwas weiter als schulterbreit und der Körper in einer geraden Linie von Kopf bis Fuß. Beug die Ellbogen und senk die Brust in Richtung Boden, die Ellbogen sind dabei in einem Winkel von etwa 45 Grad zum Oberkörper. Wenn die Brust knapp über dem Boden ist, halte die unterste Position isometrisch für eine bestimmte Zeit. Halte dabei Brust, Rumpf und Gesäß unter Spannung. Drück dich zurück in die Ausgangsposition, um die Wiederholung abzuschließen. Mach dann die gewünschte Anzahl an Wiederholungen und Haltephasen.",
+      "instructions": "Beginn im hohen Plank, die Hände etwas weiter als schulterbreit. Beug die Ellbogen und senk die Brust in Richtung Boden, die Ellbogen sind dabei in einem Winkel von 45 Grad zum Oberkörper. Halte die unterste Position für eine bestimmte Zeit und halte dabei Brust, Rumpf und Gesäß unter Spannung. Drück dich zurück in die Ausgangsposition, um die Wiederholung abzuschließen.",
       "accessibility_modifications": null,
       "source_hash": "6006e0203ecb4481e64f709a041eb256ce82611b1871b195fbb5fb8e54069532",
       "second_pass": true
@@ -242,8 +242,8 @@
     {
       "key": "Holman Right Front Raise with Left Hold",
       "name": "Holman Frontheben rechts mit Halten links",
-      "description": "Mach Frontheben mit dem rechten Arm, während der linke Arm isometrisch in der oberen Position des Fronthebens hält. Stell dich aufrecht hin und halte in jeder Hand eine Kurzhantel, die Arme hängen vor den Oberschenkeln und die Handflächen zeigen zum Körper. Heb beide Arme auf Schulterhöhe. Halte dann den linken Arm auf Schulterhöhe, während du den rechten Arm kontrolliert senkst und immer wieder hebst. Lass die Ellenbogen leicht gebeugt und den Rumpf angespannt, hol keinen Schwung und lehn dich nicht zurück. Mach die Wiederholungen auf der rechten Seite und wechsle dann die Seite, sodass der rechte Arm hält und der linke Arm hebt.",
-      "instructions": "Stell dich aufrecht hin und halte in jeder Hand eine Kurzhantel, die Arme hängen vor den Oberschenkeln und die Handflächen zeigen zum Körper. Heb beide Arme auf Schulterhöhe und halte dann den linken Arm in dieser Position. Senk den rechten Arm und heb ihn wieder auf Schulterhöhe, der Ellenbogen ist leicht gebeugt und der Rumpf angespannt. Mach alle Wiederholungen und wechsle dann den Arm, um die linke Seite zu trainieren.",
+      "description": "Mach Frontheben mit dem rechten Arm, während der linke Arm isometrisch in der oberen Position des Fronthebens hält. Stell dich aufrecht hin und halte in jeder Hand eine Kurzhantel, die Arme hängen vor den Oberschenkeln und die Handflächen zeigen zum Körper. Heb beide Arme auf Schulterhöhe. Halte dann den linken Arm auf Schulterhöhe, während du den rechten Arm kontrolliert senkst und immer wieder hebst. Lass die Ellbogen leicht gebeugt und den Rumpf angespannt, hol keinen Schwung und lehn dich nicht zurück. Mach die Wiederholungen auf der rechten Seite und wechsle dann die Seite, sodass der rechte Arm hält und der linke Arm hebt.",
+      "instructions": "Stell dich aufrecht hin und halte in jeder Hand eine Kurzhantel, die Arme hängen vor den Oberschenkeln und die Handflächen zeigen zum Körper. Heb beide Arme auf Schulterhöhe und halte dann den linken Arm in dieser Position. Senk den rechten Arm und heb ihn wieder auf Schulterhöhe, der Ellbogen ist leicht gebeugt und der Rumpf angespannt. Mach alle Wiederholungen und wechsle dann den Arm, um die linke Seite zu trainieren.",
       "accessibility_modifications": null,
       "source_hash": "2e5fe43480356fc197793bacff6fbc556f26128b12f1fa4e73b0404f3e286c26",
       "second_pass": true
@@ -278,8 +278,8 @@
     {
       "key": "Holman Left Front Raise with Right Hold",
       "name": "Holman Frontheben links mit Halten rechts",
-      "description": "Stell dich hin und halte in jeder Hand eine Kurzhantel, die Arme hängen seitlich am Körper. Heb den linken Arm mit leicht gebeugtem Ellenbogen gerade nach vorn auf Schulterhöhe. Die rechte Kurzhantel hältst du je nach Variante seitlich am Körper oder statisch in der angehobenen Position. Kontrollier die Bewegung und halte oben kurz. Senk dann den linken Arm langsam, während die rechte Seite unter Spannung bleibt. Mach mehrere Wiederholungen und wechsle dann bei Bedarf die Seite.",
-      "instructions": "Stell dich hin, die Kurzhanteln seitlich am Körper. Heb den linken Arm mit leicht gebeugtem Ellenbogen gerade nach vorn auf Schulterhöhe. Halte oben kurz und senk dann den linken Arm langsam, der rechte Arm bleibt ruhig. Mach mehrere Wiederholungen und wechsle dann bei Bedarf den Arm.",
+      "description": "Stell dich hin und halte in jeder Hand eine Kurzhantel, die Arme hängen seitlich am Körper. Heb den linken Arm mit leicht gebeugtem Ellbogen gerade nach vorn auf Schulterhöhe. Die rechte Kurzhantel hältst du je nach Variante seitlich am Körper oder statisch in der angehobenen Position. Kontrollier die Bewegung und halte oben kurz. Senk dann den linken Arm langsam, während die rechte Seite unter Spannung bleibt. Mach mehrere Wiederholungen und wechsle dann bei Bedarf die Seite.",
+      "instructions": "Stell dich hin, die Kurzhanteln seitlich am Körper. Heb den linken Arm mit leicht gebeugtem Ellbogen gerade nach vorn auf Schulterhöhe. Halte oben kurz und senk dann den linken Arm langsam, der rechte Arm bleibt ruhig. Mach mehrere Wiederholungen und wechsle dann bei Bedarf den Arm.",
       "accessibility_modifications": null,
       "source_hash": "cfb8d43d44a0071f2a9f6e88baadc697245166ef266093a825cec42cb2990693",
       "second_pass": true
@@ -288,7 +288,7 @@
       "key": "Total Fitness Dumbbell Isometric Row Hold",
       "name": "Total Fitness Isometrisches Rudern mit Kurzhanteln",
       "description": "Eine Variante des vorgebeugten Ruderns mit Kurzhanteln, bei der du das Gewicht am höchsten Punkt der Bewegung isometrisch hältst. Das baut Kraft und Ausdauer im oberen und mittleren Rücken auf.",
-      "instructions": "Halte die Kurzhanteln mit den Handflächen zum Körper. Beug die Knie leicht und lehn dich mit geradem Rücken aus der Hüfte nach vorn. Zieh die Kurzhanteln seitlich nach oben, bis die Ellenbogen in einem Winkel von 90 Grad sind, und halte die Position dann für die gewünschte Zeit. Halte den Rumpf angespannt und bleib während des ganzen Haltens kontrolliert.",
+      "instructions": "Halte die Kurzhanteln mit den Handflächen zum Körper. Beug die Knie leicht und lehn dich mit geradem Rücken aus der Hüfte nach vorn. Zieh die Kurzhanteln seitlich nach oben, bis die Ellbogen in einem Winkel von 90 Grad sind, und halte die Position dann für die gewünschte Zeit. Halte den Rumpf angespannt und bleib während des ganzen Haltens kontrolliert.",
       "accessibility_modifications": null,
       "source_hash": "9f1f354a4b935cc0a6afe323d28c530c5c77059c851651628211bb42e1c74dd0",
       "second_pass": true

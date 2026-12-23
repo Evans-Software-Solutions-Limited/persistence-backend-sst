@@ -108,8 +108,8 @@
     {
       "key": "Front Squats With Two Kettlebells",
       "name": "Frontkniebeuge mit zwei Kettlebells",
-      "description": "Halte in jeder Hand eine Kettlebell in der Front-Rack-Position auf Schulterhöhe, die Ellenbogen zeigen leicht nach vorn und der Rumpf ist angespannt. Stell dich etwa schulterbreit hin und senk die Hüfte nach unten und hinten in die Kniebeuge. Die Brust bleibt dabei aufrecht und die Knie bleiben über den Zehen. Geh nach unten, bis die Oberschenkel mindestens parallel zum Boden sind, wenn das für dich angenehm ist. Drück dich dann über Mittelfuß und Fersen wieder hoch in den Stand. Halte dabei durchgehend den Rumpf angespannt und den Oberkörper stabil.",
-      "instructions": "Halte in jeder Hand eine Kettlebell auf Schulterhöhe, die Ellenbogen zeigen leicht nach vorn und der Rumpf ist angespannt. Stell dich schulterbreit hin und senk dann die Hüfte nach unten und hinten in die Kniebeuge, die Brust bleibt aufrecht und die Knie bleiben über den Zehen. Geh nach unten, bis die Oberschenkel parallel zum Boden sind, und drück dich dann über Mittelfuß und Fersen wieder hoch in den Stand. Halte während der ganzen Bewegung den Rumpf angespannt und den Oberkörper stabil.",
+      "description": "Halte in jeder Hand eine Kettlebell in der Front-Rack-Position auf Schulterhöhe, die Ellbogen zeigen leicht nach vorn und der Rumpf ist angespannt. Stell dich etwa schulterbreit hin und senk die Hüfte nach unten und hinten in die Kniebeuge. Die Brust bleibt dabei aufrecht und die Knie bleiben über den Zehen. Geh nach unten, bis die Oberschenkel mindestens parallel zum Boden sind, wenn das für dich angenehm ist. Drück dich dann über Mittelfuß und Fersen wieder hoch in den Stand. Halte dabei durchgehend den Rumpf angespannt und den Oberkörper stabil.",
+      "instructions": "Halte in jeder Hand eine Kettlebell auf Schulterhöhe, die Ellbogen zeigen leicht nach vorn und der Rumpf ist angespannt. Stell dich schulterbreit hin und senk dann die Hüfte nach unten und hinten in die Kniebeuge, die Brust bleibt aufrecht und die Knie bleiben über den Zehen. Geh nach unten, bis die Oberschenkel parallel zum Boden sind, und drück dich dann über Mittelfuß und Fersen wieder hoch in den Stand. Halte während der ganzen Bewegung den Rumpf angespannt und den Oberkörper stabil.",
       "accessibility_modifications": null,
       "source_hash": "f4ba3772149daacdd963b7f67e2cb148f89b5d5fab1d4ab81dc18227df7b4852",
       "second_pass": true
@@ -235,7 +235,7 @@
       "key": "Holman Froggy Push-Up to Donkey Kick",
       "name": "Holman Frosch-Liegestütz zum Donkey Kick",
       "description": "Eine Mehrgelenksübung mit dem eigenen Körpergewicht, die einen Frosch-Liegestütz mit weit gestellten Füßen und einen kraftvollen Donkey Kick verbindet. Sie fordert Brust, Schultern, Rumpf und Gesäß und verlangt zugleich Koordination und Stabilität.",
-      "instructions": "Beginn in der Plank-Position mit weit gestellten Füßen, die Hände sind schulterbreit auseinander. Senk den Körper in den Liegestütz, die Ellenbogen bleiben nah am Körper, und drück dich dann zurück in die Ausgangsposition. Heb sofort das rechte Bein in einen Donkey Kick, das Knie bleibt um 90 Grad gebeugt, und wechsle dann schnell zum linken Bein. Wechsle bei jeder Liegestütz-Wiederholung die Beine.",
+      "instructions": "Beginn in der Plank-Position mit weit gestellten Füßen, die Hände sind schulterbreit auseinander. Senk den Körper in den Liegestütz, die Ellbogen bleiben nah am Körper, und drück dich dann zurück in die Ausgangsposition. Heb sofort das rechte Bein in einen Donkey Kick, das Knie bleibt um 90 Grad gebeugt, und wechsle dann schnell zum linken Bein. Wechsle bei jeder Liegestütz-Wiederholung die Beine.",
       "accessibility_modifications": null,
       "source_hash": "b68c85b19b4f64058ef979c73778d9e751e1f946144322d77e5372717a94f8fd",
       "second_pass": true

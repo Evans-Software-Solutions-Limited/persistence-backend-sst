@@ -165,7 +165,7 @@
       "key": "Front-To-Back Barbell Squat",
       "name": "Front- und Rückenkniebeuge mit Langhantel im Wechsel",
       "description": "Eine Mehrgelenksübung mit der Langhantel, bei der du zwischen Frontkniebeuge und Rückenkniebeuge wechselst. Sie trainiert den Quadrizeps, auch Gesäß, Beinbeuger und Rumpf arbeiten mit. Das fördert Kraft und Stabilität.",
-      "instructions": "Stell dich schulterbreit hin und halte eine Langhantel, die Hände etwas weiter als schulterbreit. Geh in die Frontkniebeuge, der Rücken bleibt gerade und die Ellenbogen bleiben hoch, und drück dich dann über die Fersen wieder in den Stand. Geh sofort in die Rückenkniebeuge über, dein Gewicht bleibt auf den Fersen und der Rücken gerade. Senk dich und drück dich dann wieder hoch in die Ausgangsposition. Wiederhole die Übung und wechsle zwischen Front- und Rückenkniebeuge.",
+      "instructions": "Stell dich schulterbreit hin und halte eine Langhantel, die Hände etwas weiter als schulterbreit. Geh in die Frontkniebeuge, der Rücken bleibt gerade und die Ellbogen bleiben hoch, und drück dich dann über die Fersen wieder in den Stand. Geh sofort in die Rückenkniebeuge über, dein Gewicht bleibt auf den Fersen und der Rücken gerade. Senk dich und drück dich dann wieder hoch in die Ausgangsposition. Wiederhole die Übung und wechsle zwischen Front- und Rückenkniebeuge.",
       "accessibility_modifications": null,
       "source_hash": "f906304018a7ae22604485e3fb9c858b20cdf86014097338d9a9bcb3de13b601",
       "second_pass": true
@@ -299,8 +299,8 @@
     {
       "key": "Dumbbell Front Squat",
       "name": "Frontkniebeuge mit Kurzhanteln",
-      "description": "Halte zwei Kurzhanteln auf Schulterhöhe, die Ellenbogen zeigen leicht nach vorn und die Füße stehen etwa schulterbreit. Spann den Rumpf an, halte die Brust aufrecht und senk die Hüfte nach hinten und unten in die Kniebeuge, bis die Oberschenkel mindestens parallel zum Boden sind. Die Fersen bleiben dabei am Boden. Drück dich über Mittelfuß und Fersen wieder in den Stand und halte durchgehend den Oberkörper aufrecht und den Rumpf angespannt.",
-      "instructions": "Halte Kurzhanteln auf Schulterhöhe, die Ellenbogen zeigen nach vorn und die Füße stehen schulterbreit. Senk die Hüfte nach hinten und unten in die Kniebeuge, die Brust aufrecht und der Rumpf angespannt, bis die Oberschenkel parallel zum Boden sind. Lass die Fersen am Boden und drück dich über Mittelfuß und Fersen wieder hoch. Halte während der ganzen Bewegung den Oberkörper aufrecht und den Rumpf angespannt.",
+      "description": "Halte zwei Kurzhanteln auf Schulterhöhe, die Ellbogen zeigen leicht nach vorn und die Füße stehen etwa schulterbreit. Spann den Rumpf an, halte die Brust aufrecht und senk die Hüfte nach hinten und unten in die Kniebeuge, bis die Oberschenkel mindestens parallel zum Boden sind. Die Fersen bleiben dabei am Boden. Drück dich über Mittelfuß und Fersen wieder in den Stand und halte durchgehend den Oberkörper aufrecht und den Rumpf angespannt.",
+      "instructions": "Halte Kurzhanteln auf Schulterhöhe, die Ellbogen zeigen nach vorn und die Füße stehen schulterbreit. Senk die Hüfte nach hinten und unten in die Kniebeuge, die Brust aufrecht und der Rumpf angespannt, bis die Oberschenkel parallel zum Boden sind. Lass die Fersen am Boden und drück dich über Mittelfuß und Fersen wieder hoch. Halte während der ganzen Bewegung den Oberkörper aufrecht und den Rumpf angespannt.",
       "accessibility_modifications": null,
       "source_hash": "2c298c3d7e688d55690be5ba0c8eff9e9891ca2d2b7e4e8fdad854ceb90ad5f2",
       "second_pass": true
@@ -354,7 +354,7 @@
       "key": "Smith Machine Front Squat",
       "name": "Frontkniebeuge an der Multipresse",
       "description": "Eine Variante der Kniebeuge an der Multipresse, bei der die Stange in der Front-Rack-Position auf den Schultern liegt. Die geführte Stange gibt zusätzliche Stabilität und die Übung betont den Quadrizeps. Das ermöglicht kontrollierte Wiederholungen im mittleren bis hohen Bereich für Kraft und Muskelaufbau.",
-      "instructions": "Stell dich in die Multipresse, die Stange ist auf Schulterhöhe und liegt in der Front-Rack-Position auf den Schultern. Fass die Stange mit den Händen, die Ellenbogen bleiben hoch und die Oberarme parallel zum Boden. Geh in die Kniebeuge, der Rücken bleibt gerade und die Knie hinter den Zehen. Drück dich dann über die Fersen wieder in den Stand. Behalte über den ganzen Bewegungsumfang die Kontrolle.",
+      "instructions": "Stell dich in die Multipresse, die Stange ist auf Schulterhöhe und liegt in der Front-Rack-Position auf den Schultern. Fass die Stange mit den Händen, die Ellbogen bleiben hoch und die Oberarme parallel zum Boden. Geh in die Kniebeuge, der Rücken bleibt gerade und die Knie hinter den Zehen. Drück dich dann über die Fersen wieder in den Stand. Behalte über den ganzen Bewegungsumfang die Kontrolle.",
       "accessibility_modifications": null,
       "source_hash": "44132f01e80dffd4ccf18602aa0a252fa5009a7516c2d41c08241d1e2924c80b",
       "second_pass": true

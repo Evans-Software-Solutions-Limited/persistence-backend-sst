@@ -127,8 +127,8 @@
     {
       "key": "Dip Machine",
       "name": "Dip an der Maschine",
-      "description": "Der Dip an der Maschine ist eine Kraftübung, die den Dip am Barren nachahmt. Er trainiert vor allem den Trizeps. Auch Brust und Schultern arbeiten mit. Auf der geführten Bahn der Maschine drückst du die Griffe nach unten, indem du die Ellenbogen streckst. Der Oberkörper bleibt dabei relativ aufrecht und die Arme nah am Körper. Du kannst die Übung mit mittlerem bis schwerem Gewicht für die Kraft oder mit höheren Wiederholungszahlen für den Muskelaufbau einsetzen.",
-      "instructions": "Setz dich an die Dip-Maschine, die Füße flach auf dem Boden. Fass die Griffe schulterbreit, die Arme sind nah am Körper. Senk den Körper, indem du die Ellenbogen beugst. Drück die Griffe dann nach unten, indem du die Ellenbogen streckst, und kehr so in die Ausgangsposition zurück. Halte den Oberkörper aufrecht und kontrollier die Bewegung während der ganzen Übung.",
+      "description": "Der Dip an der Maschine ist eine Kraftübung, die den Dip am Barren nachahmt. Er trainiert vor allem den Trizeps. Auch Brust und Schultern arbeiten mit. Auf der geführten Bahn der Maschine drückst du die Griffe nach unten, indem du die Ellbogen streckst. Der Oberkörper bleibt dabei relativ aufrecht und die Arme nah am Körper. Du kannst die Übung mit mittlerem bis schwerem Gewicht für die Kraft oder mit höheren Wiederholungszahlen für den Muskelaufbau einsetzen.",
+      "instructions": "Setz dich an die Dip-Maschine, die Füße flach auf dem Boden. Fass die Griffe schulterbreit, die Arme sind nah am Körper. Senk den Körper, indem du die Ellbogen beugst. Drück die Griffe dann nach unten, indem du die Ellbogen streckst, und kehr so in die Ausgangsposition zurück. Halte den Oberkörper aufrecht und kontrollier die Bewegung während der ganzen Übung.",
       "accessibility_modifications": null,
       "source_hash": "335a7cc3d40c5bdab33c7876ce6656014aa73e4556305a292116148035f4e1b0",
       "second_pass": true
@@ -136,8 +136,8 @@
     {
       "key": "Incline Chest Press Machine",
       "name": "Schrägbankdrücken an der Maschine",
-      "description": "Setz dich an die Maschine für Schrägbankdrücken, der Rücken fest am Polster und die Füße flach auf dem Boden. Fass die Griffe etwas weiter als schulterbreit und halte die Ellenbogen etwa im 45-Grad-Winkel zum Oberkörper. Drück die Griffe nach vorn oben, bis die Arme fast gestreckt sind, ohne die Ellenbogen durchzudrücken. Geh dann langsam und kontrolliert zurück in die Ausgangsposition und halte die Brust während der ganzen Bewegung unter Spannung.",
-      "instructions": "Setz dich an die Maschine für Schrägbankdrücken, der Rücken am Polster und die Füße flach auf dem Boden. Fass die Griffe etwas weiter als schulterbreit und halte die Ellenbogen im 45-Grad-Winkel. Drück die Griffe nach vorn oben, bis die Arme fast gestreckt sind, aber drück die Ellenbogen nicht durch. Geh langsam zurück in die Ausgangsposition und halte die Brust während der ganzen Bewegung unter Spannung.",
+      "description": "Setz dich an die Maschine für Schrägbankdrücken, der Rücken fest am Polster und die Füße flach auf dem Boden. Fass die Griffe etwas weiter als schulterbreit und halte die Ellbogen etwa im 45-Grad-Winkel zum Oberkörper. Drück die Griffe nach vorn oben, bis die Arme fast gestreckt sind, ohne die Ellbogen durchzudrücken. Geh dann langsam und kontrolliert zurück in die Ausgangsposition und halte die Brust während der ganzen Bewegung unter Spannung.",
+      "instructions": "Setz dich an die Maschine für Schrägbankdrücken, der Rücken am Polster und die Füße flach auf dem Boden. Fass die Griffe etwas weiter als schulterbreit und halte die Ellbogen im 45-Grad-Winkel. Drück die Griffe nach vorn oben, bis die Arme fast gestreckt sind, aber drück die Ellbogen nicht durch. Geh langsam zurück in die Ausgangsposition und halte die Brust während der ganzen Bewegung unter Spannung.",
       "accessibility_modifications": null,
       "source_hash": "f7bc3f6a50f759a4841e2531f7d68553a74f183cd59fb5d4c205c31de313f815",
       "second_pass": true
@@ -155,7 +155,7 @@
       "key": "Bar Push-Up Smith Machine",
       "name": "Liegestütz an der Stange der Multipresse",
       "description": "Ein Liegestütz mit erhöhten Händen an der Stange einer Multipresse. Der Körper steht schräg zum Boden. Das verringert die Belastung und macht die Bewegung zugänglicher, während Brust und unterstützende Muskeln trainiert werden.",
-      "instructions": "Stell dich vor die Multipresse, die Stange ist auf Brusthöhe. Setz die Hände etwas weiter als schulterbreit auf die Stange, die Füße stehen hinter dir auf dem Boden. Senk den Körper, bis die Brust fast die Stange berührt, die Ellenbogen bleiben nah am Körper. Drück dich zurück in die Ausgangsposition und streck die Arme ganz.",
+      "instructions": "Stell dich vor die Multipresse, die Stange ist auf Brusthöhe. Setz die Hände etwas weiter als schulterbreit auf die Stange, die Füße stehen hinter dir auf dem Boden. Senk den Körper, bis die Brust fast die Stange berührt, die Ellbogen bleiben nah am Körper. Drück dich zurück in die Ausgangsposition und streck die Arme ganz.",
       "accessibility_modifications": null,
       "source_hash": "ae72301a468e768b80a8b6355a014312f6d1b5684a6dbd786bb997b04aab49da",
       "second_pass": true
@@ -181,8 +181,8 @@
     {
       "key": "Cross-Body Plank March",
       "name": "Plank-Marschieren über Kreuz",
-      "description": "Das Plank-Marschieren über Kreuz ist eine Rumpfübung im hohen Plank. Der Körper bildet eine gerade Linie von Kopf bis Fersen, während du abwechselnd ein Knie in Richtung des gegenüberliegenden Ellenbogens ziehst. Die Hüfte soll dabei weder durchhängen noch sich zu stark drehen. Das fordert die schrägen Bauchmuskeln und die gesamte Rumpfstabilität stärker, dazu Schulterstabilität, Koordination und Gleichgewicht.",
-      "instructions": "Beginn im hohen Plank, die Hände unter den Schultern und die Zehen auf dem Boden. Spann den Rumpf an, damit der Körper von Kopf bis Fersen eine gerade Linie bildet. Zieh abwechselnd ein Knie in Richtung des gegenüberliegenden Ellenbogens, halte die Hüfte stabil und vermeide eine Drehung. Geh zurück in den Plank und wiederhole die Übung mit dem anderen Knie.",
+      "description": "Das Plank-Marschieren über Kreuz ist eine Rumpfübung im hohen Plank. Der Körper bildet eine gerade Linie von Kopf bis Fersen, während du abwechselnd ein Knie in Richtung des gegenüberliegenden Ellbogens ziehst. Die Hüfte soll dabei weder durchhängen noch sich zu stark drehen. Das fordert die schrägen Bauchmuskeln und die gesamte Rumpfstabilität stärker, dazu Schulterstabilität, Koordination und Gleichgewicht.",
+      "instructions": "Beginn im hohen Plank, die Hände unter den Schultern und die Zehen auf dem Boden. Spann den Rumpf an, damit der Körper von Kopf bis Fersen eine gerade Linie bildet. Zieh abwechselnd ein Knie in Richtung des gegenüberliegenden Ellbogens, halte die Hüfte stabil und vermeide eine Drehung. Geh zurück in den Plank und wiederhole die Übung mit dem anderen Knie.",
       "accessibility_modifications": null,
       "source_hash": "4cf8e330f455bfd082812aee78a988f52779194ffe495ad423d64f217237897e",
       "second_pass": true
@@ -263,7 +263,7 @@
       "key": "Standing Barbell Press Behind Neck",
       "name": "Nackendrücken stehend mit Langhantel",
       "description": "Das Nackendrücken mit Langhantel im Stehen ist eine Kraftübung mit Schwerpunkt auf den Schultern. Du senkst die Langhantel hinter den Kopf und drückst sie über den Kopf. Die Übung trainiert vor allem die Schultern. Auch Trapezmuskel und Trizeps arbeiten mit. Wegen der Schulterposition ist die Übung bei bestehenden oder früheren Schulterproblemen möglicherweise nicht geeignet.",
-      "instructions": "Stell dich schulterbreit hin und fass die Langhantel etwas weiter als schulterbreit. Senk die Langhantel hinter den Kopf und halte die Ellenbogen nah an den Ohren. Drück die Langhantel gerade nach oben über den Kopf, streck die Arme ganz und spann die Schultern an. Senk die Langhantel zurück in die Ausgangsposition und kontrollier die Bewegung, um Verletzungen zu vermeiden.",
+      "instructions": "Stell dich schulterbreit hin und fass die Langhantel etwas weiter als schulterbreit. Senk die Langhantel hinter den Kopf und halte die Ellbogen nah an den Ohren. Drück die Langhantel gerade nach oben über den Kopf, streck die Arme ganz und spann die Schultern an. Senk die Langhantel zurück in die Ausgangsposition und kontrollier die Bewegung, um Verletzungen zu vermeiden.",
       "accessibility_modifications": null,
       "source_hash": "3b6d9a2508f504276b4de3370a138acf65e7f8660beafd59a1abdc531a447583",
       "second_pass": true
@@ -307,8 +307,8 @@
     {
       "key": "Holman Wide Squat Side-to-Side Obliques",
       "name": "Holman Breite Kniebeuge mit seitlichem Crunch im Wechsel",
-      "description": "Stell dich breit in die Kniebeuge, die Zehen leicht nach außen gedreht und die Knie gebeugt. Spann den Rumpf an und halte die Brust aufgerichtet. Führ aus dieser Position einen Ellenbogen in Richtung Oberschenkel derselben Seite und mach dabei einen Crunch zur Seite, sodass die schrägen Bauchmuskeln arbeiten. Geh zurück zur Mitte, bleib in der Kniebeuge und wiederhole die Übung kontrolliert zur anderen Seite, immer von Seite zu Seite. Halte Beine und Rumpf durchgehend unter Spannung und verdreh den unteren Rücken nicht.",
-      "instructions": "Stell dich breit in die Kniebeuge, die Zehen leicht nach außen gedreht und die Knie gebeugt. Spann den Rumpf an und halte die Brust aufgerichtet. Führ einen Ellenbogen in Richtung Oberschenkel derselben Seite und mach dabei mit dem Oberkörper einen Crunch zur Seite. Geh dann zurück zur Mitte und wiederhole die Übung auf der anderen Seite. Halte während der ganzen Bewegung die Kontrolle und die Spannung in Beinen und Rumpf.",
+      "description": "Stell dich breit in die Kniebeuge, die Zehen leicht nach außen gedreht und die Knie gebeugt. Spann den Rumpf an und halte die Brust aufgerichtet. Führ aus dieser Position einen Ellbogen in Richtung Oberschenkel derselben Seite und mach dabei einen Crunch zur Seite, sodass die schrägen Bauchmuskeln arbeiten. Geh zurück zur Mitte, bleib in der Kniebeuge und wiederhole die Übung kontrolliert zur anderen Seite, immer von Seite zu Seite. Halte Beine und Rumpf durchgehend unter Spannung und verdreh den unteren Rücken nicht.",
+      "instructions": "Stell dich breit in die Kniebeuge, die Zehen leicht nach außen gedreht und die Knie gebeugt. Spann den Rumpf an und halte die Brust aufgerichtet. Führ einen Ellbogen in Richtung Oberschenkel derselben Seite und mach dabei mit dem Oberkörper einen Crunch zur Seite. Geh dann zurück zur Mitte und wiederhole die Übung auf der anderen Seite. Halte während der ganzen Bewegung die Kontrolle und die Spannung in Beinen und Rumpf.",
       "accessibility_modifications": null,
       "source_hash": "72b9363c8b3e64a4bd08ecda59bc242c6811712e94a1da1f079aa2e635608493",
       "second_pass": true

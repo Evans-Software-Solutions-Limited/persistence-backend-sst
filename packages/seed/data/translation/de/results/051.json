@@ -297,8 +297,8 @@
     {
       "key": "Total Fitness Spider Crawl (Unweighted)",
       "name": "Total Fitness Spider Crawl (ohne Gewicht)",
-      "description": "Eine Krabbelübung mit dem eigenen Körpergewicht auf Händen und Füßen, bei der die Hüfte angehoben ist und die Knie außen an den Ellenbogen vorbeigehen. Die Übung fordert Rumpf, Schultern und Hüfte, trainiert die Kondition des ganzen Körpers und eignet sich zum Aufwärmen, für Zirkel oder für längere Sätze mit Schwerpunkt auf der Ausdauer.",
-      "instructions": "Beginn in der Plank-Position, die Hände unter den Schultern und die Füße hüftbreit auseinander. Heb die Hüfte an und spann den Rumpf an, die Knie bleiben nah an den Ellenbogen. Krabble vorwärts, indem du ein Knie in Richtung Brust ziehst, während der andere Fuß auf dem Boden bleibt, und wechsle dann schnell zum anderen Knie. Wechsle die Knie weiter, sodass eine Krabbelbewegung entsteht, halte den Rumpf angespannt und beweg dich während der ganzen Übung kontrolliert.",
+      "description": "Eine Krabbelübung mit dem eigenen Körpergewicht auf Händen und Füßen, bei der die Hüfte angehoben ist und die Knie außen an den Ellbogen vorbeigehen. Die Übung fordert Rumpf, Schultern und Hüfte, trainiert die Kondition des ganzen Körpers und eignet sich zum Aufwärmen, für Zirkel oder für längere Sätze mit Schwerpunkt auf der Ausdauer.",
+      "instructions": "Beginn in der Plank-Position, die Hände unter den Schultern und die Füße hüftbreit auseinander. Heb die Hüfte an und spann den Rumpf an, die Knie bleiben nah an den Ellbogen. Krabble vorwärts, indem du ein Knie in Richtung Brust ziehst, während der andere Fuß auf dem Boden bleibt, und wechsle dann schnell zum anderen Knie. Wechsle die Knie weiter, sodass eine Krabbelbewegung entsteht, halte den Rumpf angespannt und beweg dich während der ganzen Übung kontrolliert.",
       "accessibility_modifications": null,
       "source_hash": "76be5fb7ba8d1a7b6c99e44b09917bd0d59a63fd5f7abd085459ae8dd51cefd3",
       "second_pass": true
@@ -334,7 +334,7 @@
       "key": "Assisted Single-Arm Chin-Up",
       "name": "Chin-up einarmig mit Unterstützung",
       "description": "Eine Chin-up-Variante für Fortgeschrittene, bei der du hauptsächlich mit einem Arm ziehst. Die andere Hand, ein Band oder eine Stütze hilft nur minimal, damit du die Bewegung schaffst. Das trainiert den Latissimus und den oberen Rücken und fordert auch Griffkraft und Rumpfstabilität.",
-      "instructions": "Greif die Klimmzugstange mit einer Hand und nutz nur minimale Unterstützung durch die andere Hand oder ein Widerstandsband. Zieh dich hoch, indem du den Ellenbogen beugst und den Latissimus anspannst, der Rumpf bleibt angespannt. Achte darauf, dass der Zielarm die meiste Arbeit macht und der unterstützende Arm nur minimal hilft. Senk dich langsam zurück in die Ausgangsposition und kontrollier dabei die ganze Bewegung.",
+      "instructions": "Greif die Klimmzugstange mit einer Hand und nutz nur minimale Unterstützung durch die andere Hand oder ein Widerstandsband. Zieh dich hoch, indem du den Ellbogen beugst und den Latissimus anspannst, der Rumpf bleibt angespannt. Achte darauf, dass der Zielarm die meiste Arbeit macht und der unterstützende Arm nur minimal hilft. Senk dich langsam zurück in die Ausgangsposition und kontrollier dabei die ganze Bewegung.",
       "accessibility_modifications": null,
       "source_hash": "18bf4587a3e4a03dbb9b151ec34f6bddc3f96b67ca48881ee80495a113d428eb",
       "second_pass": true
@@ -360,8 +360,8 @@
     {
       "key": "Mixed Grip Chin-Up",
       "name": "Chin-up im Kreuzgriff",
-      "description": "Häng dich im Kreuzgriff (eine Hand im Untergriff, eine im Obergriff) an eine Klimmzugstange, die Arme sind ganz gestreckt und der Rumpf ist angespannt. Zieh die Brust in Richtung Stange, indem du die Ellenbogen nach unten und hinten führst, und spann am höchsten Punkt Rücken und Bizeps an. Senk dich kontrolliert in den vollen Hang ab und wiederhole die Übung. Wechsle zwischen den Sätzen die Hand im Untergriff, damit beide Seiten gleich belastet werden.",
-      "instructions": "Häng dich im Kreuzgriff an eine Klimmzugstange, eine Handfläche zeigt nach vorn und eine nach hinten. Zieh die Brust in Richtung Stange, indem du die Ellenbogen nach unten und hinten führst. Spann am höchsten Punkt der Bewegung Rücken und Bizeps an. Senk dich kontrolliert in den vollen Hang ab und wiederhole die Übung. Wechsle zwischen den Sätzen den Griff der Hände.",
+      "description": "Häng dich im Kreuzgriff (eine Hand im Untergriff, eine im Obergriff) an eine Klimmzugstange, die Arme sind ganz gestreckt und der Rumpf ist angespannt. Zieh die Brust in Richtung Stange, indem du die Ellbogen nach unten und hinten führst, und spann am höchsten Punkt Rücken und Bizeps an. Senk dich kontrolliert in den vollen Hang ab und wiederhole die Übung. Wechsle zwischen den Sätzen die Hand im Untergriff, damit beide Seiten gleich belastet werden.",
+      "instructions": "Häng dich im Kreuzgriff an eine Klimmzugstange, eine Handfläche zeigt nach vorn und eine nach hinten. Zieh die Brust in Richtung Stange, indem du die Ellbogen nach unten und hinten führst. Spann am höchsten Punkt der Bewegung Rücken und Bizeps an. Senk dich kontrolliert in den vollen Hang ab und wiederhole die Übung. Wechsle zwischen den Sätzen den Griff der Hände.",
       "accessibility_modifications": null,
       "source_hash": "53dcd53f0089dcf88579920efcee8e5e6e7ccc8ff4bfe99d87fe9c8fb5983c95",
       "second_pass": true
@@ -405,8 +405,8 @@
     {
       "key": "Half Turkish Get-Up",
       "name": "Halber Turkish Get-Up",
-      "description": "Der halbe Turkish Get-Up ist eine Rumpfübung im Stil des Kettlebell-Trainings, mit dem eigenen Körpergewicht oder mit Last. Die Übung trainiert mit der ersten Hälfte des klassischen Turkish Get-Up Schulterstabilität, Rumpfkraft und Hüftkontrolle. Aus dem Liegen drückst du dich über den aufgestellten Fuß und den Ellenbogen hoch, bis du abgestützt sitzt oder dich auf dem gestreckten Arm hoch abstützt, und kehrst die Bewegung dann kontrolliert um. Die Übung eignet sich mit wenigen Wiederholungen für Kraft oder mit mehr Wiederholungen für Technik und Kondition.",
-      "instructions": "Leg dich zu Beginn auf die Seite, der untere Arm ist gebeugt und stützt den Körper. Drück dich über den aufgestellten Fuß und den Ellenbogen ab und heb Hüfte und Oberkörper, bis du abgestützt sitzt. Halte den oberen Arm gestreckt und den Blick auf die Hand gerichtet. Kehr die Bewegung langsam um, bis du kontrolliert wieder in der Ausgangsposition bist.",
+      "description": "Der halbe Turkish Get-Up ist eine Rumpfübung im Stil des Kettlebell-Trainings, mit dem eigenen Körpergewicht oder mit Last. Die Übung trainiert mit der ersten Hälfte des klassischen Turkish Get-Up Schulterstabilität, Rumpfkraft und Hüftkontrolle. Aus dem Liegen drückst du dich über den aufgestellten Fuß und den Ellbogen hoch, bis du abgestützt sitzt oder dich auf dem gestreckten Arm hoch abstützt, und kehrst die Bewegung dann kontrolliert um. Die Übung eignet sich mit wenigen Wiederholungen für Kraft oder mit mehr Wiederholungen für Technik und Kondition.",
+      "instructions": "Leg dich zu Beginn auf die Seite, der untere Arm ist gebeugt und stützt den Körper. Drück dich über den aufgestellten Fuß und den Ellbogen ab und heb Hüfte und Oberkörper, bis du abgestützt sitzt. Halte den oberen Arm gestreckt und den Blick auf die Hand gerichtet. Kehr die Bewegung langsam um, bis du kontrolliert wieder in der Ausgangsposition bist.",
       "accessibility_modifications": null,
       "source_hash": "94878d7d5b411177903fc7fe6321192876641036f18f44a155564169e8da6164",
       "second_pass": true

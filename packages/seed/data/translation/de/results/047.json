@@ -350,7 +350,7 @@
       "key": "Cross-body Shoulder Stretch",
       "name": "Schulterdehnung über Kreuz",
       "description": "Eine Beweglichkeitsübung, bei der du einen Arm vor der Brust zur anderen Seite führst und ihn mit der anderen Hand sanft an den Körper ziehst, um die Schultermuskeln und das umliegende Gewebe zu dehnen.",
-      "instructions": "Streck den rechten Arm auf Schulterhöhe gerade zur Seite aus. Führ den rechten Arm vor der Brust in Richtung der linken Schulter und zieh ihn mit der linken Hand sanft heran. Lass den rechten Ellenbogen leicht gebeugt, halte die Dehnung ein paar Sekunden und spür sie in der Schulter und den umliegenden Muskeln. Wiederhole die Übung auf der anderen Seite, der linke Arm ist dann vor der Brust.",
+      "instructions": "Streck den rechten Arm auf Schulterhöhe gerade zur Seite aus. Führ den rechten Arm vor der Brust in Richtung der linken Schulter und zieh ihn mit der linken Hand sanft heran. Lass den rechten Ellbogen leicht gebeugt, halte die Dehnung ein paar Sekunden und spür sie in der Schulter und den umliegenden Muskeln. Wiederhole die Übung auf der anderen Seite, der linke Arm ist dann vor der Brust.",
       "accessibility_modifications": null,
       "source_hash": "b7a390dc021b4133682a075c5bdaa524d09fa1cd251ffe4dfb289ed26575a01e",
       "second_pass": true
@@ -358,8 +358,8 @@
     {
       "key": "PVC Shoulder Stretch",
       "name": "Schulterdehnung mit PVC-Rohr",
-      "description": "Stell dich aufrecht hin und halte einen leichten Holzstab oder ein PVC-Rohr im weiten Obergriff vor den Oberschenkeln. Heb das Rohr mit gestreckten Ellenbogen langsam nach oben und über den Kopf. Führ es dann so weit hinter den Körper, wie es angenehm und schmerzfrei geht, und öffne dabei Schultern und Brust. Halte kurz inne und kehr die Bewegung um, bis du wieder in der Ausgangsposition bist. Beweg dich langsam und kontrolliert und pass die Griffweite an, um die Dehnung schwächer oder stärker zu machen.",
-      "instructions": "Stell dich aufrecht hin und halte ein leichtes PVC-Rohr im weiten Obergriff vor den Oberschenkeln. Heb das Rohr langsam nach oben und über den Kopf und führ es dann so weit hinter den Körper, wie es angenehm und schmerzfrei geht. Lass die Ellenbogen gestreckt und beweg dich langsam und kontrolliert. Halte kurz inne, bevor du die Bewegung umkehrst und in die Ausgangsposition zurückgehst.",
+      "description": "Stell dich aufrecht hin und halte einen leichten Holzstab oder ein PVC-Rohr im weiten Obergriff vor den Oberschenkeln. Heb das Rohr mit gestreckten Ellbogen langsam nach oben und über den Kopf. Führ es dann so weit hinter den Körper, wie es angenehm und schmerzfrei geht, und öffne dabei Schultern und Brust. Halte kurz inne und kehr die Bewegung um, bis du wieder in der Ausgangsposition bist. Beweg dich langsam und kontrolliert und pass die Griffweite an, um die Dehnung schwächer oder stärker zu machen.",
+      "instructions": "Stell dich aufrecht hin und halte ein leichtes PVC-Rohr im weiten Obergriff vor den Oberschenkeln. Heb das Rohr langsam nach oben und über den Kopf und führ es dann so weit hinter den Körper, wie es angenehm und schmerzfrei geht. Lass die Ellbogen gestreckt und beweg dich langsam und kontrolliert. Halte kurz inne, bevor du die Bewegung umkehrst und in die Ausgangsposition zurückgehst.",
       "accessibility_modifications": null,
       "source_hash": "4edff4a909b9630317d223497070dbdfd4262c6fe719ebeef658e4944af96d2c",
       "second_pass": true
@@ -367,8 +367,8 @@
     {
       "key": "Tricep Side Stretch",
       "name": "Seitliche Trizepsdehnung",
-      "description": "Heb im Stehen oder Sitzen einen Arm über den Kopf und beug den Ellenbogen, sodass die Hand nach unten zum oberen Rücken reicht. Zieh den Ellenbogen dann mit der anderen Hand sanft zur Gegenseite und leicht hinter den Kopf, um den Trizeps und die Seite des Oberarms zu dehnen. Halte die Dehnung, ohne zu wippen, und wiederhole die Übung auf der anderen Seite.",
-      "instructions": "Stell oder setz dich hin und achte auf eine gute Haltung. Heb einen Arm über den Kopf und beug den Ellenbogen, sodass die Hand nach unten zum oberen Rücken reicht. Zieh den Ellenbogen mit der anderen Hand sanft zur Gegenseite und leicht hinter den Kopf, um den Trizeps zu dehnen. Halte die Dehnung, ohne zu wippen, und wiederhole die Übung auf der anderen Seite.",
+      "description": "Heb im Stehen oder Sitzen einen Arm über den Kopf und beug den Ellbogen, sodass die Hand nach unten zum oberen Rücken reicht. Zieh den Ellbogen dann mit der anderen Hand sanft zur Gegenseite und leicht hinter den Kopf, um den Trizeps und die Seite des Oberarms zu dehnen. Halte die Dehnung, ohne zu wippen, und wiederhole die Übung auf der anderen Seite.",
+      "instructions": "Stell oder setz dich hin und achte auf eine gute Haltung. Heb einen Arm über den Kopf und beug den Ellbogen, sodass die Hand nach unten zum oberen Rücken reicht. Zieh den Ellbogen mit der anderen Hand sanft zur Gegenseite und leicht hinter den Kopf, um den Trizeps zu dehnen. Halte die Dehnung, ohne zu wippen, und wiederhole die Übung auf der anderen Seite.",
       "accessibility_modifications": null,
       "source_hash": "99f1739528ca5bfceab91eedf4888e964ea227891e66d0ec9183da4c91c35ef9",
       "second_pass": true

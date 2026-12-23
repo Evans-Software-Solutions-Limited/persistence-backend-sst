@@ -271,7 +271,7 @@
     {
       "key": "Single-arm Machine Preacher Curl",
       "name": "Scottcurl einarmig an der Maschine",
-      "description": "Der einarmige Scottcurl an der Maschine ist eine Isolationsübung für den Bizeps, an einer Curl-Maschine mit Steckgewichten oder Hantelscheiben und einem Polster wie an der Scottbank. Der Arm liegt fest auf dem schrägen Polster. So helfen Schultern und Schwung kaum mit, und du beugst den Ellenbogen sauber über einen kontrollierten Bewegungsumfang. Meist macht man die Übung mit mittleren bis hohen Wiederholungszahlen, zum Beispiel 8–12 oder mehr pro Satz, im Oberkörper- oder Armtraining, um Masse und Kraft im Bizeps aufzubauen.",
+      "description": "Der einarmige Scottcurl an der Maschine ist eine Isolationsübung für den Bizeps, an einer Curl-Maschine mit Steckgewichten oder Hantelscheiben und einem Polster wie an der Scottbank. Der Arm liegt fest auf dem schrägen Polster. So helfen Schultern und Schwung kaum mit, und du beugst den Ellbogen sauber über einen kontrollierten Bewegungsumfang. Meist macht man die Übung mit mittleren bis hohen Wiederholungszahlen, zum Beispiel 8–12 oder mehr pro Satz, im Oberkörper- oder Armtraining, um Masse und Kraft im Bizeps aufzubauen.",
       "instructions": "Setz dich an die Maschine und leg den Arm auf dem Scott-Polster ab. Fass den Griff, die Handfläche zeigt nach vorn, und stütz den Arm fest auf dem Polster ab. Führ den Griff nach oben in Richtung Schulter, der Oberarm bleibt dabei still, und senk den Griff dann zurück in die Ausgangsposition. Konzentrier dich auf langsame, kontrollierte Bewegungen, um den Bizeps gezielt zu trainieren.",
       "accessibility_modifications": null,
       "source_hash": "0dcb006719c31c790f5bab208e3141751296fa9394852cace0e58496e7030b6e",
@@ -289,8 +289,8 @@
     {
       "key": "Standing Dumbbell Reverse Curl",
       "name": "Kurzhantel-Curl stehend im Obergriff",
-      "description": "Stell dich aufrecht hin und halte in jeder Hand eine Kurzhantel, die Arme neben dem Körper und die Handflächen nach unten (Obergriff). Halte die Ellenbogen nah am Oberkörper, beug sie und führ die Kurzhanteln nach oben, ohne mit dem Körper Schwung zu holen. Spann oben die Muskeln an und senk die Gewichte dann langsam und kontrolliert zurück in die Ausgangsposition. Du kannst die Übung auch im Sitzen machen, damit du weniger Schwung aus dem Körper holst.",
-      "instructions": "Stell dich aufrecht hin, in jeder Hand eine Kurzhantel, die Handflächen zeigen nach unten. Halte die Ellenbogen nah am Oberkörper, beug sie und führ die Kurzhanteln nach oben. Spann oben die Muskeln an und senk die Gewichte dann langsam zurück in die Ausgangsposition. Halte den Körper während der ganzen Bewegung still und kontrolliert.",
+      "description": "Stell dich aufrecht hin und halte in jeder Hand eine Kurzhantel, die Arme neben dem Körper und die Handflächen nach unten (Obergriff). Halte die Ellbogen nah am Oberkörper, beug sie und führ die Kurzhanteln nach oben, ohne mit dem Körper Schwung zu holen. Spann oben die Muskeln an und senk die Gewichte dann langsam und kontrolliert zurück in die Ausgangsposition. Du kannst die Übung auch im Sitzen machen, damit du weniger Schwung aus dem Körper holst.",
+      "instructions": "Stell dich aufrecht hin, in jeder Hand eine Kurzhantel, die Handflächen zeigen nach unten. Halte die Ellbogen nah am Oberkörper, beug sie und führ die Kurzhanteln nach oben. Spann oben die Muskeln an und senk die Gewichte dann langsam zurück in die Ausgangsposition. Halte den Körper während der ganzen Bewegung still und kontrolliert.",
       "accessibility_modifications": null,
       "source_hash": "7aa8e9cfbbe760c6af1e1ab286d6401db3c5e5af0c655d1a71016243b122fb72",
       "second_pass": true
@@ -298,7 +298,7 @@
     {
       "key": "Biceps Rope Curl",
       "name": "Bizepscurl am Kabelzug mit Seil",
-      "description": "Ein Curl am Kabelzug mit Seilgriff, der den Bizeps isoliert. Du beugst den Ellenbogen kontrolliert und hältst über den gesamten Bewegungsumfang konstante Spannung.",
+      "description": "Ein Curl am Kabelzug mit Seilgriff, der den Bizeps isoliert. Du beugst den Ellbogen kontrolliert und hältst über den gesamten Bewegungsumfang konstante Spannung.",
       "instructions": "Stell dich mit dem Gesicht zum Kabelzug, der Seilgriff ist auf Brusthöhe. Halte die Seilenden so, dass die Handflächen vom Körper weg zeigen. Führ das Seil nach oben in Richtung Schultern, die Oberarme bleiben dabei still, und senk das Seil dann langsam zurück in die Ausgangsposition. Halte den Bizeps während der ganzen Bewegung unter konstanter Spannung.",
       "accessibility_modifications": null,
       "source_hash": "a6d076bfdfab3dbbe4ebaf61b8a0d452bd0771787f71e439ec819c99a1e89e91",
@@ -316,7 +316,7 @@
     {
       "key": "Barbell Spider Curl",
       "name": "Spider Curl mit Langhantel",
-      "description": "Der Spider Curl mit Langhantel ist eine Isolationsübung für den Bizeps, die du bäuchlings auf einer Schrägbank oder Scottbank machst. Die Arme hängen gerade nach unten, während du die Langhantel nach oben führst. Durch die senkrechte Oberkörperhaltung helfen die Schultern kaum mit. Im Vordergrund steht das saubere Beugen der Ellenbogen, das den Bizeps über den vollen Bewegungsumfang trainiert. Meist macht man die Übung mit mittleren bis hohen Wiederholungszahlen im Arm- oder Oberkörpertraining.",
+      "description": "Der Spider Curl mit Langhantel ist eine Isolationsübung für den Bizeps, die du bäuchlings auf einer Schrägbank oder Scottbank machst. Die Arme hängen gerade nach unten, während du die Langhantel nach oben führst. Durch die senkrechte Oberkörperhaltung helfen die Schultern kaum mit. Im Vordergrund steht das saubere Beugen der Ellbogen, das den Bizeps über den vollen Bewegungsumfang trainiert. Meist macht man die Übung mit mittleren bis hohen Wiederholungszahlen im Arm- oder Oberkörpertraining.",
       "instructions": "Leg dich bäuchlings auf eine Schrägbank oder Scottbank und lass die Arme gerade nach unten hängen. Fass eine Langhantel schulterbreit, die Handflächen zeigen nach vorn. Führ die Langhantel nach oben in Richtung Schultern und spann am höchsten Punkt der Bewegung den Bizeps an. Senk die Langhantel zurück in die Ausgangsposition und kontrollier die Bewegung über den gesamten Bewegungsumfang.",
       "accessibility_modifications": null,
       "source_hash": "fb9e8a9a83e235f8e16d8c87a9ad0ba7b1384ca68b7a9dec882813b90f56b39b",
@@ -325,8 +325,8 @@
     {
       "key": "Suspended Curl",
       "name": "Curl am Schlingentrainer",
-      "description": "Ein Bizepscurl mit dem eigenen Körpergewicht, bei dem du dich an hängenden Schlaufen oder Ringen festhältst. Du lehnst dich zurück und ziehst den Körper zum Aufhängepunkt, indem du die Ellenbogen beugst.",
-      "instructions": "Halte hängende Schlaufen oder Ringe schulterbreit. Lehn dich leicht zurück, die Arme sind gestreckt und die Füße stehen flach auf dem Boden. Beug die Ellenbogen, zieh den Körper zum Aufhängepunkt und führ dabei die Hände nach oben in Richtung Schultern. Geh langsam zurück in die Ausgangsposition, streck dabei die Arme und kontrollier die Bewegung.",
+      "description": "Ein Bizepscurl mit dem eigenen Körpergewicht, bei dem du dich an hängenden Schlaufen oder Ringen festhältst. Du lehnst dich zurück und ziehst den Körper zum Aufhängepunkt, indem du die Ellbogen beugst.",
+      "instructions": "Halte hängende Schlaufen oder Ringe schulterbreit. Lehn dich leicht zurück, die Arme sind gestreckt und die Füße stehen flach auf dem Boden. Beug die Ellbogen, zieh den Körper zum Aufhängepunkt und führ dabei die Hände nach oben in Richtung Schultern. Geh langsam zurück in die Ausgangsposition, streck dabei die Arme und kontrollier die Bewegung.",
       "accessibility_modifications": null,
       "source_hash": "d0ff60d268713b6ea9d6f45798f2de86ac0930eafb7d8fac9ed04e7bb9bdb95e",
       "second_pass": true

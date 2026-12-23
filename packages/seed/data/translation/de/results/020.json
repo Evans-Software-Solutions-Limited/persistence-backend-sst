@@ -95,7 +95,7 @@
       "key": "Clean and Jerk",
       "name": "Clean and Jerk",
       "description": "Der Clean and Jerk ist eine Ganzkörperübung aus dem olympischen Gewichtheben und besteht aus zwei Phasen. Zuerst kommt der Clean: Du ziehst die Langhantel explosiv vom Boden und nimmst sie in der Front-Rack-Position an. Dann folgt der Jerk, bei dem du die Stange über Kopf bringst, bis die Arme durchgestreckt sind. Meist wird die Übung mit wenigen Wiederholungen trainiert, mit Augenmerk auf Schnellkraft, Tempo und präziser Technik. Sie entwickelt Kraft im ganzen Körper, Koordination und Athletik.",
-      "instructions": "Stell dich schulterbreit über die Langhantel. Zieh die Stange explosiv hoch in die Front-Rack-Position und nimm sie mit hohen Ellenbogen und angespanntem Rumpf an. Drück die Stange aus der Front-Rack-Position nach oben, indem du Hüfte und Beine streckst, und bring sie über Kopf, bis die Arme durchgestreckt sind. Senk die Stange zurück in die Ausgangsposition und behalte während der ganzen Bewegung die Kontrolle.",
+      "instructions": "Stell dich schulterbreit über die Langhantel. Zieh die Stange explosiv hoch in die Front-Rack-Position und nimm sie mit hohen Ellbogen und angespanntem Rumpf an. Drück die Stange aus der Front-Rack-Position nach oben, indem du Hüfte und Beine streckst, und bring sie über Kopf, bis die Arme durchgestreckt sind. Senk die Stange zurück in die Ausgangsposition und behalte während der ganzen Bewegung die Kontrolle.",
       "accessibility_modifications": null,
       "source_hash": "c37a00554897f47a416026ce3c8476a865a214fe2aa2d37a0f1b66882d996513",
       "second_pass": true
@@ -121,8 +121,8 @@
     {
       "key": "One-Arm Kettlebell Jerk",
       "name": "Jerk einarmig mit Kettlebell",
-      "description": "Halte im Stand eine Kettlebell in einer Hand auf Schulterhöhe, der Ellenbogen ist nah am Körper. Geh leicht in die Knie und drück dich dann explosiv aus Beinen und Hüfte ab, um die Kettlebell über Kopf zu drücken, bis der Ellenbogen durchgestreckt ist. Stabilisier die Kettlebell oben kurz und senk sie dann kontrolliert zurück in die Rack-Position. Mach alle Wiederholungen, bevor du den Arm wechselst.",
-      "instructions": "Stell dich schulterbreit hin und halte eine Kettlebell in einer Hand auf Schulterhöhe. Geh leicht in die Knie und drück dich dann explosiv aus Beinen und Hüfte ab, um die Kettlebell über Kopf zu drücken. Streck den Ellenbogen ganz durch und stabilisier die Kettlebell oben kurz. Senk die Kettlebell kontrolliert zurück in die Ausgangsposition und mach alle Wiederholungen, bevor du den Arm wechselst.",
+      "description": "Halte im Stand eine Kettlebell in einer Hand auf Schulterhöhe, der Ellbogen ist nah am Körper. Geh leicht in die Knie und drück dich dann explosiv aus Beinen und Hüfte ab, um die Kettlebell über Kopf zu drücken, bis der Ellbogen durchgestreckt ist. Stabilisier die Kettlebell oben kurz und senk sie dann kontrolliert zurück in die Rack-Position. Mach alle Wiederholungen, bevor du den Arm wechselst.",
+      "instructions": "Stell dich schulterbreit hin und halte eine Kettlebell in einer Hand auf Schulterhöhe. Geh leicht in die Knie und drück dich dann explosiv aus Beinen und Hüfte ab, um die Kettlebell über Kopf zu drücken. Streck den Ellbogen ganz durch und stabilisier die Kettlebell oben kurz. Senk die Kettlebell kontrolliert zurück in die Ausgangsposition und mach alle Wiederholungen, bevor du den Arm wechselst.",
       "accessibility_modifications": null,
       "source_hash": "d213f7e9e2de267fb984aecb658bffb65bee90688615c93bbe0351587fe812ad",
       "second_pass": true
@@ -130,8 +130,8 @@
     {
       "key": "Two-Arm Kettlebell Jerk",
       "name": "Jerk beidarmig mit Kettlebells",
-      "description": "Beug aus der Front-Rack-Position leicht Knie und Hüfte und bring die Kettlebells dann mit der Kraft der Beine über Kopf. Streck zum Abschluss Schultern und Ellenbogen ganz durch und senk die Kettlebells dann zurück in die Rack-Position.",
-      "instructions": "Stell dich schulterbreit hin und halte in jeder Hand eine Kettlebell auf Schulterhöhe. Beug leicht Knie und Hüfte und bring die Kettlebells dann explosiv mit der Kraft der Beine nach oben. Streck Schultern und Ellenbogen, bis die Kettlebells mit durchgestreckten Armen über Kopf sind. Senk die Kettlebells zurück in die Ausgangsposition und kontrollier dabei die ganze Bewegung.",
+      "description": "Beug aus der Front-Rack-Position leicht Knie und Hüfte und bring die Kettlebells dann mit der Kraft der Beine über Kopf. Streck zum Abschluss Schultern und Ellbogen ganz durch und senk die Kettlebells dann zurück in die Rack-Position.",
+      "instructions": "Stell dich schulterbreit hin und halte in jeder Hand eine Kettlebell auf Schulterhöhe. Beug leicht Knie und Hüfte und bring die Kettlebells dann explosiv mit der Kraft der Beine nach oben. Streck Schultern und Ellbogen, bis die Kettlebells mit durchgestreckten Armen über Kopf sind. Senk die Kettlebells zurück in die Ausgangsposition und kontrollier dabei die ganze Bewegung.",
       "accessibility_modifications": null,
       "source_hash": "8bec6cb2d24242c40bcc045d9cfcb86c1cb606c57ad0ce5fbc426bcb7e9b8547",
       "second_pass": true

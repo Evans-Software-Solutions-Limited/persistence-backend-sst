@@ -327,8 +327,8 @@
     {
       "key": "Lying Close-Grip Barbell Triceps Press To Chin",
       "name": "Enges Trizepsdrücken liegend zum Kinn mit Langhantel",
-      "description": "Leg dich auf eine Flachbank und halte eine Langhantel mit engem Griff im Obergriff. Die Ellenbogen bleiben eng am Körper. Senk die Stange kontrolliert in Richtung Kinn, die Oberarme bleiben dabei möglichst senkrecht. Streck die Ellenbogen, um die Stange wieder nach oben zu drücken. Achte darauf, am höchsten Punkt den Trizeps anzuspannen, der Oberkörper bleibt stabil und die Handgelenke neutral.",
-      "instructions": "Leg dich auf eine Flachbank und halte eine Langhantel mit engem Griff im Obergriff. Senk die Stange kontrolliert in Richtung Kinn, die Oberarme bleiben ruhig und die Ellenbogen eng am Körper. Streck die Ellenbogen, um die Stange wieder nach oben zu drücken, und spann am höchsten Punkt den Trizeps an. Halte während der ganzen Bewegung den Oberkörper stabil und die Handgelenke neutral.",
+      "description": "Leg dich auf eine Flachbank und halte eine Langhantel mit engem Griff im Obergriff. Die Ellbogen bleiben eng am Körper. Senk die Stange kontrolliert in Richtung Kinn, die Oberarme bleiben dabei möglichst senkrecht. Streck die Ellbogen, um die Stange wieder nach oben zu drücken. Achte darauf, am höchsten Punkt den Trizeps anzuspannen, der Oberkörper bleibt stabil und die Handgelenke neutral.",
+      "instructions": "Leg dich auf eine Flachbank und halte eine Langhantel mit engem Griff im Obergriff. Senk die Stange kontrolliert in Richtung Kinn, die Oberarme bleiben ruhig und die Ellbogen eng am Körper. Streck die Ellbogen, um die Stange wieder nach oben zu drücken, und spann am höchsten Punkt den Trizeps an. Halte während der ganzen Bewegung den Oberkörper stabil und die Handgelenke neutral.",
       "accessibility_modifications": null,
       "source_hash": "273e7d230751f16685c5719b8ab5cb2e0ff417b79bc86289fb37e8f81b9a9157",
       "second_pass": true
@@ -398,9 +398,9 @@
     },
     {
       "key": "Elbow Circles",
-      "name": "Ellenbogenkreisen",
-      "description": "Stell dich aufrecht hin, die Arme sind zur Seite angehoben und die Ellenbogen im Winkel von 90 Grad gebeugt. Zeichne mit den Ellenbogen langsam kleine Kreise, erst mehrere Wiederholungen vorwärts, dann in die andere Richtung. Lass die Schultern entspannt und den Rumpf leicht angespannt. Achte auf eine fließende, kontrollierte Bewegung, um die Schultergelenke sanft aufzuwärmen und zu mobilisieren.",
-      "instructions": "Stell dich aufrecht hin, die Arme sind zur Seite angehoben und die Ellenbogen im Winkel von 90 Grad gebeugt. Zeichne mit den Ellenbogen kleine Kreise vorwärts. Wechsle nach mehreren Wiederholungen die Richtung, die Schultern bleiben entspannt und der Rumpf leicht angespannt. Beweg dich fließend und kontrolliert, um die Schultergelenke zu mobilisieren.",
+      "name": "Ellbogenkreisen",
+      "description": "Stell dich aufrecht hin, die Arme sind zur Seite angehoben und die Ellbogen im Winkel von 90 Grad gebeugt. Zeichne mit den Ellbogen langsam kleine Kreise, erst mehrere Wiederholungen vorwärts, dann in die andere Richtung. Lass die Schultern entspannt und den Rumpf leicht angespannt. Achte auf eine fließende, kontrollierte Bewegung, um die Schultergelenke sanft aufzuwärmen und zu mobilisieren.",
+      "instructions": "Stell dich aufrecht hin, die Arme sind zur Seite angehoben und die Ellbogen im Winkel von 90 Grad gebeugt. Zeichne mit den Ellbogen kleine Kreise vorwärts. Wechsle nach mehreren Wiederholungen die Richtung, die Schultern bleiben entspannt und der Rumpf leicht angespannt. Beweg dich fließend und kontrolliert, um die Schultergelenke zu mobilisieren.",
       "accessibility_modifications": null,
       "source_hash": "19c7d5828026ac130fee360c6852d52fa7dbc743bc98a7ed973696ce16ac7fa2",
       "second_pass": true

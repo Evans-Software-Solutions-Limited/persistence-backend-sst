@@ -59,8 +59,8 @@
     {
       "key": "Incline Barbell Shoulder Protraction",
       "name": "Schulterprotraktion auf der Schrägbank mit Langhantel",
-      "description": "Die Schulterprotraktion auf der Schrägbank mit Langhantel ist eine Kraft- und Mobilitätsübung für den Oberkörper, bei der Schulterblatt und Serratus anterior (vorderer Sägemuskel) im Mittelpunkt stehen. Du liegst bäuchlings auf einer Schrägbank, hältst eine Langhantel mit gestreckten Armen und schiebst die Schultern aktiv nach vorn (Protraktion), ohne die Ellenbogen zu beugen. Das hilft, die Schulterstabilität, die Kraft beim Drücken und die Schultergesundheit insgesamt zu verbessern. Meist wird die Übung mit leichtem Gewicht und höheren Wiederholungszahlen ausgeführt.",
-      "instructions": "Leg dich bäuchlings auf eine Schrägbank, die Brust liegt am Polster an. Greif eine Langhantel schulterbreit mit gestreckten Armen. Schieb die Langhantel nach vorn und bring dabei die Schultern nach vorn, ohne die Ellenbogen zu beugen. Kehr dann langsam in die Ausgangsposition zurück. Halte den Rumpf angespannt und kontrollier die Bewegung während der ganzen Übung.",
+      "description": "Die Schulterprotraktion auf der Schrägbank mit Langhantel ist eine Kraft- und Mobilitätsübung für den Oberkörper, bei der Schulterblatt und Serratus anterior (vorderer Sägemuskel) im Mittelpunkt stehen. Du liegst bäuchlings auf einer Schrägbank, hältst eine Langhantel mit gestreckten Armen und schiebst die Schultern aktiv nach vorn (Protraktion), ohne die Ellbogen zu beugen. Das hilft, die Schulterstabilität, die Kraft beim Drücken und die Schultergesundheit insgesamt zu verbessern. Meist wird die Übung mit leichtem Gewicht und höheren Wiederholungszahlen ausgeführt.",
+      "instructions": "Leg dich bäuchlings auf eine Schrägbank, die Brust liegt am Polster an. Greif eine Langhantel schulterbreit mit gestreckten Armen. Schieb die Langhantel nach vorn und bring dabei die Schultern nach vorn, ohne die Ellbogen zu beugen. Kehr dann langsam in die Ausgangsposition zurück. Halte den Rumpf angespannt und kontrollier die Bewegung während der ganzen Übung.",
       "accessibility_modifications": null,
       "source_hash": "fc4bc4a89958e31e9ba8097cadb59efc767e99db5c5d1e69fce9d5567a70227c",
       "second_pass": true
@@ -77,8 +77,8 @@
     {
       "key": "Rusin Banded Face Pull",
       "name": "Rusin Face Pull mit Band",
-      "description": "Befestige ein Widerstandsband auf Höhe der oberen Brust oder des Gesichts an einem stabilen Punkt. Fass das Band mit beiden Händen im Obergriff oder im neutralen Griff, geh einen Schritt zurück, bis Spannung entsteht, und steh aufrecht mit leicht gebeugten Knien. Zieh das Band zum Gesicht, indem du die Ellenbogen nach außen und hinten führst. Zieh dabei die Schulterblätter zusammen und lass die Schultern unten. Halte kurz inne und kehr dann langsam und kontrolliert in die Ausgangsposition zurück. Arbeite aus der hinteren Schulter und dem oberen Rücken statt aus den Armen.",
-      "instructions": "Befestige ein Widerstandsband auf Höhe der oberen Brust an einem stabilen Punkt. Fass das Band mit beiden Händen, geh einen Schritt zurück, bis Spannung entsteht, und steh aufrecht mit leicht gebeugten Knien. Zieh das Band zum Gesicht, indem du die Ellenbogen nach außen und hinten führst, und zieh dabei die Schulterblätter zusammen. Kehr langsam und kontrolliert in die Ausgangsposition zurück und arbeite dabei bewusst aus der hinteren Schulter und dem oberen Rücken.",
+      "description": "Befestige ein Widerstandsband auf Höhe der oberen Brust oder des Gesichts an einem stabilen Punkt. Fass das Band mit beiden Händen im Obergriff oder im neutralen Griff, geh einen Schritt zurück, bis Spannung entsteht, und steh aufrecht mit leicht gebeugten Knien. Zieh das Band zum Gesicht, indem du die Ellbogen nach außen und hinten führst. Zieh dabei die Schulterblätter zusammen und lass die Schultern unten. Halte kurz inne und kehr dann langsam und kontrolliert in die Ausgangsposition zurück. Arbeite aus der hinteren Schulter und dem oberen Rücken statt aus den Armen.",
+      "instructions": "Befestige ein Widerstandsband auf Höhe der oberen Brust an einem stabilen Punkt. Fass das Band mit beiden Händen, geh einen Schritt zurück, bis Spannung entsteht, und steh aufrecht mit leicht gebeugten Knien. Zieh das Band zum Gesicht, indem du die Ellbogen nach außen und hinten führst, und zieh dabei die Schulterblätter zusammen. Kehr langsam und kontrolliert in die Ausgangsposition zurück und arbeite dabei bewusst aus der hinteren Schulter und dem oberen Rücken.",
       "accessibility_modifications": null,
       "source_hash": "08efa98a9f958786935800c9d51ef3c5c461b28f6e014220e5463ed9fa65b443",
       "second_pass": true
@@ -87,7 +87,7 @@
       "key": "Seated Face Pull",
       "name": "Face Pull sitzend",
       "description": "Der Face Pull im Sitzen ist eine Zugübung am Kabelzug, die gezielt die hintere Schulter und den oberen Rücken trainiert, um Schultergesundheit, Haltung und Stabilität zu verbessern. Im Sitzen stehen kontrollierte Sätze mit mittleren bis hohen Wiederholungszahlen im Vordergrund. Die Übung wird oft beim Aufwärmen oder im Hauptteil des Schultertrainings eingesetzt.",
-      "instructions": "Setz dich an den Kabelzug, die Füße stehen flach auf dem Boden. Halte das Seil mit gestreckten Armen, die Handflächen zeigen zueinander. Zieh das Seil zum Gesicht, halte die Ellenbogen hoch und spann die hintere Schulter an. Führ das Seil zurück in die Ausgangsposition und kontrollier dabei durchgehend die Bewegung.",
+      "instructions": "Setz dich an den Kabelzug, die Füße stehen flach auf dem Boden. Halte das Seil mit gestreckten Armen, die Handflächen zeigen zueinander. Zieh das Seil zum Gesicht, halte die Ellbogen hoch und spann die hintere Schulter an. Führ das Seil zurück in die Ausgangsposition und kontrollier dabei durchgehend die Bewegung.",
       "accessibility_modifications": null,
       "source_hash": "ca326749bd9235635e11f1dbdf7e0e44c604f93963e98f381b81f1527ea99617",
       "second_pass": true
@@ -96,7 +96,7 @@
       "key": "Standing Face Pull",
       "name": "Face Pull stehend",
       "description": "Der Face Pull im Stehen ist eine Isolationsübung mit Seil am Kabelzug. Du stehst aufrecht und ziehst das Seil zum Gesicht, um die hintere Schulter, den Trapezmuskel und den oberen Rücken zu trainieren.",
-      "instructions": "Stell dich mit dem Gesicht zum Kabelzug, das Seil ist auf Brusthöhe befestigt. Halte das Seil mit beiden Händen und lass die Arme gestreckt. Zieh das Seil zum Gesicht, halte die Ellenbogen hoch und spann die hintere Schulter und den oberen Rücken an. Kehr in die Ausgangsposition zurück und kontrollier die Bewegung, ohne zu rucken oder zu schwingen.",
+      "instructions": "Stell dich mit dem Gesicht zum Kabelzug, das Seil ist auf Brusthöhe befestigt. Halte das Seil mit beiden Händen und lass die Arme gestreckt. Zieh das Seil zum Gesicht, halte die Ellbogen hoch und spann die hintere Schulter und den oberen Rücken an. Kehr in die Ausgangsposition zurück und kontrollier die Bewegung, ohne zu rucken oder zu schwingen.",
       "accessibility_modifications": null,
       "source_hash": "7c538b3664bc6998d970250a745ce846f28c35bbe5158a8a4d45ae7afadd7dae",
       "second_pass": true
@@ -122,8 +122,8 @@
     {
       "key": "MetaBurn Reverse Lunge To High Pull",
       "name": "MetaBurn Ausfallschritt rückwärts zum High Pull",
-      "description": "Steh aufrecht und halte die Kurzhanteln neben dem Körper. Mach mit einem Fuß einen Ausfallschritt rückwärts und senk dich, bis beide Knie um etwa 90 Grad gebeugt sind. Drück dich über die vordere Ferse zurück in den Stand und zieh dabei die Kurzhanteln in einem High Pull bis etwa auf Brusthöhe, die Ellenbogen bleiben höher als die Handgelenke. Senk die Gewichte wieder neben den Körper und wiederhole die Übung mit den Beinen im Wechsel.",
-      "instructions": "Stell dich hin und halte die Kurzhanteln neben dem Körper. Mach mit einem Fuß einen Ausfallschritt rückwärts und senk dich, bis beide Knie um etwa 90 Grad gebeugt sind. Drück dich über die vordere Ferse zurück in den Stand und zieh die Kurzhanteln bis etwa auf Brusthöhe, die Ellenbogen sind höher als die Handgelenke. Senk die Gewichte wieder neben den Körper und wiederhole die Übung mit dem anderen Bein.",
+      "description": "Steh aufrecht und halte die Kurzhanteln neben dem Körper. Mach mit einem Fuß einen Ausfallschritt rückwärts und senk dich, bis beide Knie um etwa 90 Grad gebeugt sind. Drück dich über die vordere Ferse zurück in den Stand und zieh dabei die Kurzhanteln in einem High Pull bis etwa auf Brusthöhe, die Ellbogen bleiben höher als die Handgelenke. Senk die Gewichte wieder neben den Körper und wiederhole die Übung mit den Beinen im Wechsel.",
+      "instructions": "Stell dich hin und halte die Kurzhanteln neben dem Körper. Mach mit einem Fuß einen Ausfallschritt rückwärts und senk dich, bis beide Knie um etwa 90 Grad gebeugt sind. Drück dich über die vordere Ferse zurück in den Stand und zieh die Kurzhanteln bis etwa auf Brusthöhe, die Ellbogen sind höher als die Handgelenke. Senk die Gewichte wieder neben den Körper und wiederhole die Übung mit dem anderen Bein.",
       "accessibility_modifications": null,
       "source_hash": "c04b5aac0bc6ef5bc01594a75c5e45b52901caf6e40ee10503e3c371be8a3652",
       "second_pass": true
@@ -131,8 +131,8 @@
     {
       "key": "HM Superman Lat Pull",
       "name": "HM Superman mit Latziehen",
-      "description": "Leg dich bäuchlings in die Superman-Position, die Arme sind über den Kopf gestreckt. Heb Brust und Beine gleichzeitig leicht vom Boden ab und zieh dabei die Ellenbogen wie beim Latziehen nach unten in Richtung Rippen. Spann Latissimus und oberen Rücken an. Streck die Arme langsam wieder über den Kopf und senk Brust und Beine kontrolliert ab. Halte den Rücken während der ganzen Bewegung unter Spannung.",
-      "instructions": "Leg dich bäuchlings hin, die Arme sind über den Kopf gestreckt. Heb Brust und Beine leicht vom Boden ab und zieh die Ellenbogen nach unten in Richtung Rippen. Spann Latissimus und oberen Rücken an, streck dann langsam die Arme wieder aus und senk Brust und Beine kontrolliert ab. Halte den Rücken während der ganzen Bewegung unter Spannung.",
+      "description": "Leg dich bäuchlings in die Superman-Position, die Arme sind über den Kopf gestreckt. Heb Brust und Beine gleichzeitig leicht vom Boden ab und zieh dabei die Ellbogen wie beim Latziehen nach unten in Richtung Rippen. Spann Latissimus und oberen Rücken an. Streck die Arme langsam wieder über den Kopf und senk Brust und Beine kontrolliert ab. Halte den Rücken während der ganzen Bewegung unter Spannung.",
+      "instructions": "Leg dich bäuchlings hin, die Arme sind über den Kopf gestreckt. Heb Brust und Beine leicht vom Boden ab und zieh die Ellbogen nach unten in Richtung Rippen. Spann Latissimus und oberen Rücken an, streck dann langsam die Arme wieder aus und senk Brust und Beine kontrolliert ab. Halte den Rücken während der ganzen Bewegung unter Spannung.",
       "accessibility_modifications": null,
       "source_hash": "5dee2387b5bbdd10d9adc7422e73fe168bc430b6e560b0566f266fe9da42ae67",
       "second_pass": true
@@ -140,8 +140,8 @@
     {
       "key": "Holman Elbow Plank Pike Pull",
       "name": "Holman Pike Pull im Unterarmstütz",
-      "description": "Heb aus dem Unterarmstütz die Hüfte nach oben in die Pike-Position und zieh dabei die Ellenbogen leicht nach hinten in Richtung Füße. Kehr dann in einen stabilen Plank zurück. Die dynamische Pike-Bewegung fordert Rumpfstabilität und Schulterkontrolle.",
-      "instructions": "Beginn im Unterarmstütz, die Ellenbogen sind direkt unter den Schultern. Heb die Hüfte nach oben in die Pike-Position und zieh dabei die Ellenbogen leicht nach hinten in Richtung Füße. Halte den Rumpf angespannt und den Körper von Kopf bis Fersen in einer geraden Linie. Kehr in einen stabilen Plank zurück und kontrollier dabei durchgehend die Bewegung.",
+      "description": "Heb aus dem Unterarmstütz die Hüfte nach oben in die Pike-Position und zieh dabei die Ellbogen leicht nach hinten in Richtung Füße. Kehr dann in einen stabilen Plank zurück. Die dynamische Pike-Bewegung fordert Rumpfstabilität und Schulterkontrolle.",
+      "instructions": "Beginn im Unterarmstütz, die Ellbogen sind direkt unter den Schultern. Heb die Hüfte nach oben in die Pike-Position und zieh dabei die Ellbogen leicht nach hinten in Richtung Füße. Halte den Rumpf angespannt und den Körper von Kopf bis Fersen in einer geraden Linie. Kehr in einen stabilen Plank zurück und kontrollier dabei durchgehend die Bewegung.",
       "accessibility_modifications": null,
       "source_hash": "d6a2b70fa6f4b4355d2ae15fc6cdd573e3c4e5e4c00ab742f4977f798fd2a199",
       "second_pass": true
@@ -203,8 +203,8 @@
     {
       "key": "Straight-Arm Cable Pulldown",
       "name": "Überzug am hohen Kabelzug mit gestreckten Armen",
-      "description": "Stell dich mit dem Gesicht zum Kabelzug, an der hohen Rolle ist eine gerade Stange befestigt. Zieh die Stange mit gestreckten Armen und leicht gebeugten Ellenbogen in einem Bogen von Schulterhöhe zu den Oberschenkeln. Spann dabei gezielt den Latissimus an und halte während der ganzen Bewegung den Rücken flach und den Rumpf angespannt.",
-      "instructions": "Stell dich mit dem Gesicht zum Kabelzug, an der hohen Rolle ist eine gerade Stange befestigt. Halte die Arme gestreckt, die Ellenbogen leicht gebeugt, und zieh die Stange in einem Bogen nach unten. Spann dabei gezielt den Latissimus an und halte während der ganzen Bewegung den Rücken flach und den Rumpf angespannt. Senk die Stange bis zu den Oberschenkeln und geh dann kontrolliert zurück in die Ausgangsposition.",
+      "description": "Stell dich mit dem Gesicht zum Kabelzug, an der hohen Rolle ist eine gerade Stange befestigt. Zieh die Stange mit gestreckten Armen und leicht gebeugten Ellbogen in einem Bogen von Schulterhöhe zu den Oberschenkeln. Spann dabei gezielt den Latissimus an und halte während der ganzen Bewegung den Rücken flach und den Rumpf angespannt.",
+      "instructions": "Stell dich mit dem Gesicht zum Kabelzug, an der hohen Rolle ist eine gerade Stange befestigt. Halte die Arme gestreckt, die Ellbogen leicht gebeugt, und zieh die Stange in einem Bogen nach unten. Spann dabei gezielt den Latissimus an und halte während der ganzen Bewegung den Rücken flach und den Rumpf angespannt. Senk die Stange bis zu den Oberschenkeln und geh dann kontrolliert zurück in die Ausgangsposition.",
       "accessibility_modifications": null,
       "source_hash": "0c5ba3147e193ab99853515bf049118edab3b658e0f9b6ad18f31d0b2eb492a2",
       "second_pass": true
@@ -212,7 +212,7 @@
     {
       "key": "Lat Machine Wide Grip Pulldown",
       "name": "Latzug an der Maschine mit weitem Griff",
-      "description": "Setz dich an den Latzug und fass die Stange in einem weiten Obergriff. Zieh die Stange mit aufrechter Brust und angespanntem Rumpf zur oberen Brust, indem du die Ellenbogen nach unten und hinten führst, und spann dabei den oberen Rücken und den Latissimus an. Führ die Stange kontrolliert zurück in die Ausgangsposition, bis die Arme gestreckt sind, und halte den Rücken während der ganzen Bewegung unter Spannung.",
+      "description": "Setz dich an den Latzug und fass die Stange in einem weiten Obergriff. Zieh die Stange mit aufrechter Brust und angespanntem Rumpf zur oberen Brust, indem du die Ellbogen nach unten und hinten führst, und spann dabei den oberen Rücken und den Latissimus an. Führ die Stange kontrolliert zurück in die Ausgangsposition, bis die Arme gestreckt sind, und halte den Rücken während der ganzen Bewegung unter Spannung.",
       "instructions": "Setz dich an die Maschine und fass die Stange mit weitem Griff. Zieh die Stange nach unten zur oberen Brust und spann dabei den Latissimus an. Geh kontrolliert zurück in die Ausgangsposition.",
       "accessibility_modifications": null,
       "source_hash": "52d5e51406a472f0e95b15c8c587f83d70e15adc8a5ce3a3bd6323254c1666b2",
@@ -222,7 +222,7 @@
       "key": "Close-Grip Front Lat Pulldown",
       "name": "Latzug zur Brust mit engem Griff",
       "description": "Eine Latzug-Variante am Kabelzug, bei der ein enger Griff den Latissimus und den mittleren Rücken betont. Bizeps und Unterarme arbeiten mit. Du sitzt und ziehst die Stange oder den Griff mit kontrollierter Technik nach unten in Richtung obere Brust, um einen starken und breiten Rücken aufzubauen.",
-      "instructions": "Setz dich an den Latzug und fass die Stange mit engem Griff, die Hände sind etwa 6–8 Zoll auseinander. Zieh die Stange nach unten in Richtung obere Brust, spann den Latissimus an und halte die Ellenbogen nah am Körper. Halte den Rumpf angespannt und den Rücken gerade, ohne Schwung oder ruckartige Bewegungen. Lass die Stange kontrolliert zurück in die Ausgangsposition.",
+      "instructions": "Setz dich an den Latzug und fass die Stange mit engem Griff, die Hände sind etwa 6–8 Zoll auseinander. Zieh die Stange nach unten in Richtung obere Brust, spann den Latissimus an und halte die Ellbogen nah am Körper. Halte den Rumpf angespannt und den Rücken gerade, ohne Schwung oder ruckartige Bewegungen. Lass die Stange kontrolliert zurück in die Ausgangsposition.",
       "accessibility_modifications": null,
       "source_hash": "174c06dcb5a586aceaad8495f3a228f296fade4055382b8d2a001b767091f252",
       "second_pass": true
@@ -311,8 +311,8 @@
     {
       "key": "Holman Biceps Curl to Chest Punch",
       "name": "Holman Bizepscurl zum Boxschlag auf Brusthöhe",
-      "description": "Steh aufrecht und halte die Kurzhanteln neben dem Körper, die Handflächen zeigen nach vorn. Führ die Gewichte mit einem Curl in Richtung Schultern, die Ellenbogen bleiben nah am Oberkörper. Dreh oben die Handflächen zueinander und schlag mit einer Kurzhantel auf Brusthöhe nach vorn. Streck dabei den Arm, ohne den Ellenbogen durchzudrücken. Zieh den Arm zurück, dreh die Hände wieder zurück und senk die Gewichte kontrolliert. Wechsle bei jeder Wiederholung den Schlagarm, der Rumpf bleibt stabil und die Haltung aufrecht.",
-      "instructions": "Stell dich hin und halte die Kurzhanteln neben dem Körper, die Handflächen zeigen nach vorn. Führ die Gewichte mit einem Curl in Richtung Schultern, die Ellenbogen bleiben nah am Oberkörper. Dreh oben die Handflächen zueinander und schlag mit einer Kurzhantel auf Brusthöhe nach vorn. Senk die Gewichte kontrolliert und wechsle bei jeder Wiederholung den Schlagarm.",
+      "description": "Steh aufrecht und halte die Kurzhanteln neben dem Körper, die Handflächen zeigen nach vorn. Führ die Gewichte mit einem Curl in Richtung Schultern, die Ellbogen bleiben nah am Oberkörper. Dreh oben die Handflächen zueinander und schlag mit einer Kurzhantel auf Brusthöhe nach vorn. Streck dabei den Arm, ohne den Ellbogen durchzudrücken. Zieh den Arm zurück, dreh die Hände wieder zurück und senk die Gewichte kontrolliert. Wechsle bei jeder Wiederholung den Schlagarm, der Rumpf bleibt stabil und die Haltung aufrecht.",
+      "instructions": "Stell dich hin und halte die Kurzhanteln neben dem Körper, die Handflächen zeigen nach vorn. Führ die Gewichte mit einem Curl in Richtung Schultern, die Ellbogen bleiben nah am Oberkörper. Dreh oben die Handflächen zueinander und schlag mit einer Kurzhantel auf Brusthöhe nach vorn. Senk die Gewichte kontrolliert und wechsle bei jeder Wiederholung den Schlagarm.",
       "accessibility_modifications": null,
       "source_hash": "6ca7f3735e148cf50911e75e9362d8d5113daaa08fbfc98d146a7c6e3d54b9f1",
       "second_pass": true
@@ -320,8 +320,8 @@
     {
       "key": "Holman Weighted Double-Arm Cross Punch",
       "name": "Holman Beidarmiger Boxschlag über Kreuz mit Gewicht",
-      "description": "Stell dich schulterbreit hin und halte in jeder Hand eine Kurzhantel auf Brusthöhe, die Ellenbogen sind gebeugt. Spann den Rumpf an, dreh den Oberkörper und schlag mit einem Arm leicht diagonal quer vor dem Körper, die andere Hand bleibt nah an der Brust. Zieh den Arm kontrolliert zurück und schlag dann abwechselnd zu beiden Seiten, in einem kontrollierten Rhythmus. Bleib aufrecht und überstreck die Ellenbogen nicht. Hol die Kraft aus Rumpf und oberem Rücken, statt die Gewichte zu schwingen.",
-      "instructions": "Stell dich schulterbreit hin und halte in jeder Hand eine Kurzhantel auf Brusthöhe, die Ellenbogen sind gebeugt. Dreh den Oberkörper und schlag mit einem Arm leicht diagonal quer vor dem Körper, die andere Hand bleibt nah an der Brust. Zieh den Arm kontrolliert zurück und schlag dann in gleichmäßigem Rhythmus abwechselnd zu beiden Seiten. Bleib aufrecht, spann den Rumpf an und hol die Kraft für die Bewegung aus dem Rumpf.",
+      "description": "Stell dich schulterbreit hin und halte in jeder Hand eine Kurzhantel auf Brusthöhe, die Ellbogen sind gebeugt. Spann den Rumpf an, dreh den Oberkörper und schlag mit einem Arm leicht diagonal quer vor dem Körper, die andere Hand bleibt nah an der Brust. Zieh den Arm kontrolliert zurück und schlag dann abwechselnd zu beiden Seiten, in einem kontrollierten Rhythmus. Bleib aufrecht und überstreck die Ellbogen nicht. Hol die Kraft aus Rumpf und oberem Rücken, statt die Gewichte zu schwingen.",
+      "instructions": "Stell dich schulterbreit hin und halte in jeder Hand eine Kurzhantel auf Brusthöhe, die Ellbogen sind gebeugt. Dreh den Oberkörper und schlag mit einem Arm leicht diagonal quer vor dem Körper, die andere Hand bleibt nah an der Brust. Zieh den Arm kontrolliert zurück und schlag dann in gleichmäßigem Rhythmus abwechselnd zu beiden Seiten. Bleib aufrecht, spann den Rumpf an und hol die Kraft für die Bewegung aus dem Rumpf.",
       "accessibility_modifications": null,
       "source_hash": "193c90d4d89ec23fc93223927ab6accfbe65454cd2602010829f9f6fb0a72b58",
       "second_pass": true
@@ -366,7 +366,7 @@
       "key": "Holman Renegade Row to Side Punch to Forward Punch",
       "name": "Holman Renegade Row zum Boxschlag zur Seite und nach vorn",
       "description": "Eine Mehrgelenksübung für Rumpf und Oberkörper im Plank. Du ruderst mit einem Arm nach hinten, streckst ihn dann mit einem Schlag zur Seite aus und gehst in einen Schlag nach vorn über. Das fordert Rumpfstabilität, Schulterkraft und die Kontrolle gegen die Rotation.",
-      "instructions": "Beginn im Plank, die Hände sind unter den Schultern und die Zehen auf dem Boden. Rudere mit einem Arm nach hinten, der Ellenbogen bleibt nah am Körper, und streck den Arm dann mit einem Schlag zur Seite aus. Führ den Arm weiter in einen Schlag nach vorn, der Rumpf bleibt dabei stabil und kontrolliert. Wiederhole die Übung auf der anderen Seite und wechsle die Arme, um die Kraft in Rumpf und Oberkörper zu fordern.",
+      "instructions": "Beginn im Plank, die Hände sind unter den Schultern und die Zehen auf dem Boden. Rudere mit einem Arm nach hinten, der Ellbogen bleibt nah am Körper, und streck den Arm dann mit einem Schlag zur Seite aus. Führ den Arm weiter in einen Schlag nach vorn, der Rumpf bleibt dabei stabil und kontrolliert. Wiederhole die Übung auf der anderen Seite und wechsle die Arme, um die Kraft in Rumpf und Oberkörper zu fordern.",
       "accessibility_modifications": null,
       "source_hash": "e47a319300bc891a18cab61caf7b0c5f59ea2c2baee46785432ba3788bb89a71",
       "second_pass": true
@@ -383,8 +383,8 @@
     {
       "key": "Holman Weighted Hook Punch",
       "name": "Holman Boxhaken mit Gewicht",
-      "description": "Stell dich in die Boxstellung und halte in jeder Hand ein leichtes Gewicht. Dreh Hüfte und Oberkörper und schlag einen kontrollierten Haken quer vor dem Körper, der Rumpf bleibt angespannt und die Ellenbogen leicht gebeugt. Geh zurück in die Ausgangsposition und wiederhole die Übung auf der anderen Seite. Achte auf die Kraft aus der Drehung und die Spannung im Rumpf statt auf Tempo.",
-      "instructions": "Stell dich in die Boxstellung und halte in jeder Hand ein leichtes Gewicht. Dreh Hüfte und Oberkörper und schlag einen kontrollierten Haken quer vor dem Körper. Halte während der ganzen Bewegung den Rumpf angespannt und die Ellenbogen leicht gebeugt. Geh zurück in die Ausgangsposition und wiederhole die Übung auf der anderen Seite.",
+      "description": "Stell dich in die Boxstellung und halte in jeder Hand ein leichtes Gewicht. Dreh Hüfte und Oberkörper und schlag einen kontrollierten Haken quer vor dem Körper, der Rumpf bleibt angespannt und die Ellbogen leicht gebeugt. Geh zurück in die Ausgangsposition und wiederhole die Übung auf der anderen Seite. Achte auf die Kraft aus der Drehung und die Spannung im Rumpf statt auf Tempo.",
+      "instructions": "Stell dich in die Boxstellung und halte in jeder Hand ein leichtes Gewicht. Dreh Hüfte und Oberkörper und schlag einen kontrollierten Haken quer vor dem Körper. Halte während der ganzen Bewegung den Rumpf angespannt und die Ellbogen leicht gebeugt. Geh zurück in die Ausgangsposition und wiederhole die Übung auf der anderen Seite.",
       "accessibility_modifications": null,
       "source_hash": "ad5aa9644937a9c7705f966725c03d264e67d9d71075e8e7df03d8b8a163886b",
       "second_pass": true
@@ -392,8 +392,8 @@
     {
       "key": "Holman Alternating Forward and Side Punch",
       "name": "Holman Boxschlag nach vorn und zur Seite im Wechsel",
-      "description": "Stell dich schulterbreit in eine sportliche Grundstellung und nimm die Hände in die Deckung. Schlag mit einem Arm gerade nach vorn und zieh ihn zurück. Schlag dann mit demselben oder dem anderen Arm auf Schulterhöhe zur Seite und dreh dabei den Oberkörper leicht mit. Wechsle in einem kontrollierten Rhythmus zwischen Schlägen nach vorn und zur Seite, der Rumpf bleibt angespannt und die Schultern unten. Halte die Knie leicht gebeugt und überstreck die Ellenbogen nicht.",
-      "instructions": "Stell dich schulterbreit in eine sportliche Grundstellung und nimm die Hände in die Deckung. Schlag mit einem Arm gerade nach vorn, zieh ihn zurück und schlag dann auf Schulterhöhe zur Seite, der Oberkörper dreht sich leicht mit. Wechsle die Arme in einem kontrollierten Rhythmus, der Rumpf bleibt angespannt und die Schultern unten. Halte die Knie leicht gebeugt und überstreck die Ellenbogen nicht.",
+      "description": "Stell dich schulterbreit in eine sportliche Grundstellung und nimm die Hände in die Deckung. Schlag mit einem Arm gerade nach vorn und zieh ihn zurück. Schlag dann mit demselben oder dem anderen Arm auf Schulterhöhe zur Seite und dreh dabei den Oberkörper leicht mit. Wechsle in einem kontrollierten Rhythmus zwischen Schlägen nach vorn und zur Seite, der Rumpf bleibt angespannt und die Schultern unten. Halte die Knie leicht gebeugt und überstreck die Ellbogen nicht.",
+      "instructions": "Stell dich schulterbreit in eine sportliche Grundstellung und nimm die Hände in die Deckung. Schlag mit einem Arm gerade nach vorn, zieh ihn zurück und schlag dann auf Schulterhöhe zur Seite, der Oberkörper dreht sich leicht mit. Wechsle die Arme in einem kontrollierten Rhythmus, der Rumpf bleibt angespannt und die Schultern unten. Halte die Knie leicht gebeugt und überstreck die Ellbogen nicht.",
       "accessibility_modifications": null,
       "source_hash": "47c9901e90be1bdcaf59b247a65c1036f26cf67295edc14bbb4bda18b67dcc05",
       "second_pass": true
