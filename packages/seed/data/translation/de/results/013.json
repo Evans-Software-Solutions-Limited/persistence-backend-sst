@@ -1,0 +1,427 @@
+{
+  "batch": "013",
+  "notes": [
+    {
+      "en": "Single-Arm Dumbbell Romanian Deadlift / Single-Arm Side Deadlift",
+      "note": "The English pushes the hips back while lifting; it should be forward. Translated as it is."
+    },
+    {
+      "en": "Snatch Deadlift",
+      "note": "\"Kreuzheben im Snatch-Griff\", because \"Snatch-Kreuzheben\" isn't used; the text is about the wide snatch grip."
+    },
+    {
+      "en": "staggered stance",
+      "note": "\"in Schrittstellung\"."
+    },
+    {
+      "en": "Pull-Through",
+      "note": "Kept in English, as German gyms do."
+    },
+    {
+      "en": "Pec Dec",
+      "note": "\"Butterfly an der Maschine\": German gyms call the pec deck \"Butterfly\"."
+    },
+    {
+      "en": "from Deficit",
+      "note": "\"aus dem Defizit\"; the text explains it as standing on a raised surface."
+    },
+    {
+      "en": "Rack Delivery",
+      "note": "Weightlifting drill with no German name; kept in English. A native speaker should confirm."
+    },
+    {
+      "en": "Banded Dip",
+      "note": "The English loops the band around the hands or shoulders; for an assisted dip it would be under the knees or feet. Translated as it is."
+    },
+    {
+      "en": "Russian Bar Dip",
+      "note": "\"Russian Dip am Barren\", the name used in calisthenics."
+    },
+    {
+      "en": "Hip Dip",
+      "note": "Kept in English, as German trainers do; \"Hüftabsenken\" is already used for hip drop."
+    },
+    {
+      "en": "Half Bird Dog",
+      "note": "The description says one arm or one leg at a time, the instructions both at once. Translated as it is."
+    },
+    {
+      "en": "Dirty Dog",
+      "note": "Kept in English. It is the same movement as Fire Hydrant, but the English keeps the names apart."
+    },
+    {
+      "en": "Rag Doll",
+      "note": "Kept in English as the yoga pose name; the description explains \"wie eine Stoffpuppe\"."
+    },
+    {
+      "en": "Shoulder Dislocation Stretch",
+      "note": "\"Schulterdehnung Over-and-Back\", like the pilot's Over-and-Back. The literal \"Schulterluxation\" and \"Ausschultern\" mean the injury."
+    },
+    {
+      "en": "Holman Kettlebell Up to Elbow Down",
+      "note": "Unclear English name; named after the text (up to the elbow and back down). A native speaker should confirm."
+    }
+  ],
+  "rows": [
+    {
+      "key": "Romanian Deadlift",
+      "name": "Rumänisches Kreuzheben",
+      "description": "Rumänisches Kreuzheben ist eine Übung mit der Langhantel, bei der du dich aus der Hüfte vorbeugst. Sie betont Beinbeuger und Gesäß, dazu arbeiten der untere Rücken, der obere Rücken und der Rumpf mit. Sie wird häufig als Ergänzung zum klassischen Kreuzheben und als Hauptübung für den Muskelaufbau der hinteren Muskelkette eingesetzt.",
+      "instructions": "Stell dich schulterbreit hin, die Zehen zeigen gerade nach vorn oder leicht nach außen. Halte eine Langhantel mit schulterbreitem Griff, der Rücken ist gerade und der Rumpf angespannt. Beug dich aus der Hüfte vor und senk die Langhantel bis knapp unter die Knie. Spann dabei das Gesäß an und schieb die Hüfte nach hinten. Richte dich wieder in den Stand auf und bleib während der ganzen Bewegung kontrolliert.",
+      "accessibility_modifications": null,
+      "source_hash": "7bbd6f5a0b96fc210b6348efb90b09d9beabc58e2894389dd4b8fc519f453201",
+      "second_pass": true
+    },
+    {
+      "key": "Single-Arm Dumbbell Romanian Deadlift",
+      "name": "Rumänisches Kreuzheben einarmig mit Kurzhantel",
+      "description": "Eine Übung mit einer Kurzhantel, bei der du dich aus der Hüfte vorbeugst, um die hintere Muskelkette zu trainieren. Im Mittelpunkt stehen kontrolliertes Senken und Heben bei neutraler Wirbelsäule.",
+      "instructions": "Stell dich schulterbreit hin und halte eine Kurzhantel in einer Hand. Beug dich aus der Hüfte vor, der Rücken bleibt gerade und der Rumpf angespannt, und senk die Kurzhantel Richtung Boden. Halte die Knie leicht gebeugt und kontrollier die Bewegung beim Senken und Heben der Kurzhantel. Heb die Kurzhantel wieder in die Ausgangsposition, spann dabei das Gesäß an und schieb die Hüfte nach hinten.",
+      "accessibility_modifications": null,
+      "source_hash": "780e28ecdb178cf1d2c8a9ec173beff9d8140fee8f2affb915ebb83b87a20e3a",
+      "second_pass": true
+    },
+    {
+      "key": "Single-Leg Dumbbell Romanian Deadlift",
+      "name": "Rumänisches Kreuzheben einbeinig mit Kurzhantel",
+      "description": "Rumänisches Kreuzheben einbeinig mit Kurzhantel ist eine einseitige Übung, bei der du dich aus der Hüfte vorbeugst. Sie trainiert Beinbeuger und Gesäß, während unterer Rücken und Rumpf für Stabilität sorgen. Das Knie des Standbeins ist leicht gebeugt. Du beugst dich aus der Hüfte vor, senkst die Kurzhantel Richtung Boden und streckst das freie Bein nach hinten. Dann schiebst du die Hüfte nach vorn und kommst zurück in den Stand. Meist wird die Übung mit mittleren Wiederholungszahlen ausgeführt. Dabei geht es um Balance, Kontrolle und eine möglichst starke Dehnung der Beinbeuger, nicht um schwere Gewichte. Fällt dir die Balance schwer, kannst du dich leicht an einem stabilen Gegenstand festhalten.",
+      "instructions": "Stell dich auf ein Bein, das Knie ist leicht gebeugt. Halte eine Kurzhantel in der gegenüberliegenden Hand und beug dich aus der Hüfte vor. Senk dabei die Kurzhantel Richtung Boden und streck das freie Bein nach hinten. Halte den Rücken gerade und den Rumpf angespannt, damit du stabil bleibst. Schieb die Hüfte nach vorn, um in den Stand zurückzukehren, und spann oben Gesäß und Beinbeuger an.",
+      "accessibility_modifications": null,
+      "source_hash": "db729e1daea6287fd8de8638d5e46ba100ae713c4647c1c3bb814ea726c69454",
+      "second_pass": true
+    },
+    {
+      "key": "Single-Leg Romanian Deadlift",
+      "name": "Rumänisches Kreuzheben einbeinig",
+      "description": "Stell dich aufrecht hin, halte eine Kettlebell in einer Hand und balancier auf dem gegenüberliegenden Bein. Das Knie des Standbeins ist leicht gebeugt. Beug dich aus der Hüfte vor und senk die Kettlebell Richtung Boden, während sich das freie Bein gerade nach hinten streckt. Halte den Rücken gerade und den Rumpf angespannt. Geh so tief, bis du eine deutliche Dehnung in den Beinbeugern spürst. Drück dich dann über die Ferse zurück in den Stand und halte die ganze Zeit die Balance.",
+      "instructions": "Stell dich aufrecht auf ein Bein und halte eine Kettlebell in der gegenüberliegenden Hand. Beug dich aus der Hüfte vor, der Rücken bleibt gerade und der Rumpf angespannt. Senk die Kettlebell Richtung Boden, während sich das freie Bein gerade nach hinten streckt. Geh so tief, bis du eine Dehnung in den Beinbeugern spürst, und drück dich dann über die Ferse zurück in den Stand. Halte während der ganzen Bewegung die Balance.",
+      "accessibility_modifications": null,
+      "source_hash": "550b45bfa1e7bd717cb32099ff6a61dc026b0c93f44232b8e28151fd7d1da201",
+      "second_pass": true
+    },
+    {
+      "key": "Single-Arm Side Deadlift",
+      "name": "Seitliches Kreuzheben einarmig",
+      "description": "Seitliches Kreuzheben einarmig ist eine Mehrgelenksübung, bei der du das Gewicht auf einer Seite des Körpers hältst. Sie betont Gesäß, Quadrizeps, Beinbeuger, Rücken und die Stabilität des Rumpfs. Durch die einseitige Last muss der Rumpf stärker gegen die Drehung arbeiten. Gerade und schräge Bauchmuskeln sind gefordert, damit der Oberkörper gerade ausgerichtet bleibt, während du dich aus der Hüfte vorbeugst. Meist wird die Übung mit niedrigen bis mittleren Wiederholungszahlen pro Seite ausgeführt, mit strenger Haltung und kontrollierter Bewegung.",
+      "instructions": "Stell dich schulterbreit hin. Halte das Gewicht neben dem Körper, der Arm hängt gerade nach unten. Beug dich aus der Hüfte vor und senk den Oberkörper, bis das Gewicht auf halber Höhe der Schienbeine ist. Der Rücken bleibt dabei gerade und der Rumpf angespannt. Heb das Gewicht in die Ausgangsposition, spann dabei das Gesäß an und schieb die Hüfte nach hinten. Wiederhole die Übung auf der anderen Seite.",
+      "accessibility_modifications": null,
+      "source_hash": "6a7563e84f99f57673b85830b6e4e6ab9f857aa4f4ae434305b0d90f3f305775",
+      "second_pass": true
+    },
+    {
+      "key": "Holman Slow Deadlift",
+      "name": "Holman Langsames Kreuzheben",
+      "description": "Eine kontrollierte Variante des Kreuzhebens mit Kurzhanteln. Das langsame Tempo verlängert die Zeit unter Spannung und verbessert die Kraft im unteren Rücken und die Technik beim Vorbeugen aus der Hüfte.",
+      "instructions": "Stell dich schulterbreit hin und halte die Kurzhanteln neben dem Körper. Beug dich aus der Hüfte vor und senk die Kurzhanteln langsam zum Boden, der Rücken bleibt gerade und der Rumpf angespannt. Heb die Kurzhanteln wieder in die Ausgangsposition und halte während der ganzen Bewegung ein langsames, kontrolliertes Tempo. Halte die Gewichte nah am Körper und vermeide es, die Kurzhanteln ruckartig zu bewegen oder federn zu lassen.",
+      "accessibility_modifications": null,
+      "source_hash": "e5123059f9bfd02533ba51470bc47a9281eaf2f2cfb85564b52bdf443831ecdd",
+      "second_pass": true
+    },
+    {
+      "key": "Snatch Deadlift",
+      "name": "Kreuzheben im Snatch-Griff",
+      "description": "Eine Variante des Kreuzhebens mit weitem Snatch-Griff. Er vergrößert den Bewegungsumfang und betont die hintere Muskelkette, vor allem Beinbeuger und oberen Rücken.",
+      "instructions": "Stell dich schulterbreit über die Stange. Greif die Stange im weiten Snatch-Griff, die Hände sind weiter als schulterbreit auseinander. Heb die Stange bis auf Hüfthöhe, der Rücken bleibt gerade und der Rumpf angespannt. Senk sie dann zurück in die Ausgangsposition. Beweg dich kontrolliert und spann während der ganzen Übung bewusst Beinbeuger und oberen Rücken an.",
+      "accessibility_modifications": null,
+      "source_hash": "2864d600841d0e2263ffeb44fb3c412c374fa3999d7b7833cd1a5c6a5d889dfe",
+      "second_pass": true
+    },
+    {
+      "key": "Holman Staggered-Stance Deadlift",
+      "name": "Holman Kreuzheben in Schrittstellung",
+      "description": "Eine Variante des Kreuzhebens mit Kurzhanteln in Schrittstellung, bei der du dich aus der Hüfte vorbeugst. Sie betont die hintere Muskelkette und belastet das vordere Bein etwas stärker. Das stellt höhere Anforderungen an die einseitige Kraft und die Stabilität.",
+      "instructions": "Stell dich in Schrittstellung hin, ein Fuß steht vorn, der andere hinten. Halte die Kurzhanteln neben dem Körper, die Handflächen zeigen zu den Oberschenkeln. Beug dich aus der Hüfte vor und senk die Kurzhanteln zum Boden, der Rücken bleibt gerade und der Rumpf angespannt. Heb die Kurzhanteln dann zurück in die Ausgangsposition. Wechsle bei jedem Satz den vorderen Fuß, um beide Beine zu trainieren.",
+      "accessibility_modifications": null,
+      "source_hash": "742eb133e8b995cff1eace8da9db6303f7e60ed3b876bc31d39b3474bcca007e",
+      "second_pass": true
+    },
+    {
+      "key": "Sumo Deadlift",
+      "name": "Sumo-Kreuzheben",
+      "description": "Sumo-Kreuzheben ist eine Mehrgelenksübung mit der Langhantel in breiter Stellung. Die Zehen zeigen nach außen und du greifst die Stange zwischen den Beinen. Die Übung betont Beinbeuger, Gesäß sowie oberen Rücken und Trapezmuskel. Durch die breite Stellung arbeiten auch die Hüftmuskeln stark mit.",
+      "instructions": "Stell dich breit hin, die Füße stehen weiter als schulterbreit auseinander und die Zehen zeigen nach außen. Greif die Langhantel mit den Händen zwischen den Beinen, die Schultern sind locker und der Rücken gerade. Heb die Langhantel, indem du die Hüfte nach hinten und unten schiebst und dich dann ganz aufrichtest. Spann dabei das Gesäß an und schieb die Hüfte nach vorn. Senk die Langhantel zurück in die Ausgangsposition und bleib während der ganzen Bewegung kontrolliert.",
+      "accessibility_modifications": null,
+      "source_hash": "54dd22c3d3ad1e8a596c90afc8a25157b113d78442a2121fa6910e6515d56f3f",
+      "second_pass": true
+    },
+    {
+      "key": "30 Legs Sumo Deadlift",
+      "name": "30 Legs Sumo-Kreuzheben",
+      "description": "Eine Variante des Kreuzhebens in breiter Stellung mit nach außen gedrehten Zehen. Sie betont die Innenseiten der Oberschenkel, das Gesäß und die Beinbeuger. Der Oberkörper bleibt dabei aufrechter als beim klassischen Kreuzheben.",
+      "instructions": "Stell dich weiter als schulterbreit hin, die Zehen zeigen nach außen. Halte eine Langhantel mit schulterbreitem Griff, der Rücken ist gerade und der Rumpf angespannt. Senk die Langhantel zum Boden, indem du dich aus der Hüfte vorbeugst und die Knie beugst. Das Gewicht bleibt auf den Fersen. Heb die Langhantel wieder in die Ausgangsposition, spann dabei das Gesäß an und schieb die Hüfte nach vorn.",
+      "accessibility_modifications": null,
+      "source_hash": "9cf4f480a6ceb87dc834b7f45087246bde5d166b00f54cbcc87a0f317f4d1a44",
+      "second_pass": true
+    },
+    {
+      "key": "Cable Rope Pull-Through Deadlift",
+      "name": "Pull-Through-Kreuzheben am Kabelzug mit Seil",
+      "description": "Pull-Through-Kreuzheben am Kabelzug mit Seil ist eine Übung, bei der du dich aus der Hüfte vorbeugst. Du ziehst dabei am Kabelzug einen Seilgriff zwischen den Beinen hindurch und trainierst so Gesäß und Beinbeuger.",
+      "instructions": "Stell dich mit dem Gesicht zum Kabelzug, der Seilgriff ist ganz unten eingehängt. Halte das Seil mit beiden Händen und stell dich schulterbreit hin. Beug dich aus der Hüfte vor und zieh das Seil zwischen den Beinen hindurch, der Rücken bleibt gerade und der Rumpf angespannt. Kehr dann in den Stand zurück. Bleib während der ganzen Bewegung kontrolliert und spann oben Gesäß und Beinbeuger an.",
+      "accessibility_modifications": null,
+      "source_hash": "8ffc7122b4237ebede3278237ed570e1ab56f335117bc40088c1382f83b9e620",
+      "second_pass": true
+    },
+    {
+      "key": "Cable Deadlifts",
+      "name": "Kreuzheben am Kabelzug",
+      "description": "Eine Kraftübung für den Unterkörper am Kabelzug. Sie ahmt den Bewegungsablauf beim Kreuzheben nach und trainiert mit gleichmäßiger Spannung den Quadrizeps und die hintere Muskelkette.",
+      "instructions": "Stell dich schulterbreit mit dem Gesicht zum Kabelzug. Halte die Stange am Kabel mit schulterbreitem Griff, die Handflächen zeigen zum Körper. Halte den Rücken gerade und den Rumpf angespannt. Heb die Stange am Kabel, indem du dich aufrichtest und die Beinmuskeln anspannst, und senk sie dann kontrolliert zurück in die Ausgangsposition. Beweg dich langsam und bewusst, damit die Spannung in den Muskeln bleibt.",
+      "accessibility_modifications": null,
+      "source_hash": "864d3ffb1ea50dbcece2eb03dc64258339e94e0ec9e064233a93ecb5ec5cc2e9",
+      "second_pass": true
+    },
+    {
+      "key": "AM Pec Dec",
+      "name": "AM Butterfly an der Maschine",
+      "description": "Fliegende im Sitzen an der Maschine, die gezielt die Brustmuskeln trainieren. Du führst die Arme wie bei einer Umarmung zusammen. Die Übung wird meist mit mittleren bis hohen Wiederholungszahlen im Oberkörpertraining für den Muskelaufbau ausgeführt.",
+      "instructions": "Setz dich an die Maschine, der Rücken liegt am Polster an. Fass die Griffe, die Arme sind auf Schulterhöhe zur Seite gestreckt. Spann die Brustmuskeln an und führ die Griffe vor dem Körper zusammen, die Arme bleiben gestreckt. Führ die Griffe kontrolliert in die Ausgangsposition zurück.",
+      "accessibility_modifications": null,
+      "source_hash": "767f99eac61896b7b6fe5038f61dedb4251926da9b9250160a4161fe2a28e782",
+      "second_pass": true
+    },
+    {
+      "key": "Romanian Deadlift from Deficit",
+      "name": "Rumänisches Kreuzheben aus dem Defizit",
+      "description": "Eine Variante des rumänischen Kreuzhebens, bei der du auf einer Erhöhung stehst. Du beugst dich aus der Hüfte vor. Die Erhöhung vergrößert den Bewegungsumfang und betont Beinbeuger und Gesäß.",
+      "instructions": "Stell dich schulterbreit auf eine Erhöhung. Halte eine Langhantel mit schulterbreitem Griff, der Rücken ist gerade und der Rumpf angespannt. Beug dich aus der Hüfte vor und senk die Langhantel Richtung Boden. Die Knie bleiben leicht gebeugt und die Beinbeuger werden gedehnt. Heb die Langhantel wieder in die Ausgangsposition, spann dabei das Gesäß an und schieb die Hüfte nach vorn.",
+      "accessibility_modifications": null,
+      "source_hash": "08e9ec8fc923248efd0b996c71c3cad577ff1120b6fe7ef97fac37686c9d7cec",
+      "second_pass": true
+    },
+    {
+      "key": "Rack Delivery",
+      "name": "Rack Delivery",
+      "description": "Du stehst und hältst die Langhantel in den Händen. Übe, die Stange flüssig in die Front-Rack-Position auf den Schultern zu bringen. Achte dabei auf hohe Ellenbogen, einen angespannten Rumpf und lockere Handgelenke und bleib während der ganzen Bewegung kontrolliert.",
+      "instructions": "Stell dich schulterbreit hin und halte die Langhantel mit etwas mehr als schulterbreitem Griff. Führ die Stange nach oben zu den Schultern, die Ellenbogen sind hoch und der Rumpf ist angespannt. Achte darauf, die Handgelenke locker zu lassen und die Kontrolle zu behalten, während du die Stange in die Front-Rack-Position führst. Halte den Rücken gerade und spann den Rumpf an, um das Gewicht zu stützen.",
+      "accessibility_modifications": null,
+      "source_hash": "bb0a8471e37c4ac15f095bf1bc8748f12cdb8383bfc98f3c23296fb1acaf7143",
+      "second_pass": true
+    },
+    {
+      "key": "Banded Dip",
+      "name": "Dip mit Widerstandsband",
+      "description": "Der Dip mit Widerstandsband ist ein unterstützter Dip mit dem eigenen Körpergewicht. Das Band hilft dir am tiefsten Punkt der Bewegung. Das entlastet die Schultern in der tiefsten Position. Nach oben hin lässt die Unterstützung durch das Band nach, sodass Brust und Trizeps dort stärker gefordert sind.",
+      "instructions": "Stell dich vor einen Dip-Barren, an dem unten ein Widerstandsband befestigt ist. Leg das Band zur Unterstützung um die Hände oder die Schultern und greif dann die Holme schulterbreit. Senk den Körper ab, bis die Arme im Winkel von 90 Grad gebeugt sind. Streck dann die Arme, um in die Ausgangsposition zurückzukehren, und spann dabei Brust und Trizeps an. Halte den Rumpf angespannt und kontrollier die Bewegung während der ganzen Übung.",
+      "accessibility_modifications": null,
+      "source_hash": "921c5d2184a09356251474908e84f197371be85ce182b30c9256d90e0a43be72",
+      "second_pass": true
+    },
+    {
+      "key": "Parallel Bar Dip",
+      "name": "Dip am Barren",
+      "description": "Ein Dip mit dem eigenen Körpergewicht am Barren. Der Oberkörper bleibt aufrechter und die Ellenbogen bleiben nah am Körper. Das betont den Trizeps, Brust und Schultern arbeiten mit. Meist sind die Knie dabei gebeugt und die Beine überkreuzt. Die Übung eignet sich für den Kraftaufbau (weniger Wiederholungen) und für den Muskelaufbau (mehr Wiederholungen).",
+      "instructions": "Stell dich vor einen Barren und fass die Holme schulterbreit. Beug die Ellenbogen und senk den Körper ab, bis die Oberarme parallel zum Boden sind. Die Ellenbogen bleiben nah am Körper. Streck die Arme, um in die Ausgangsposition zurückzukehren, und streck die Ellenbogen dabei ganz durch. Halte die Knie gebeugt und die Beine überkreuzt, damit du während der ganzen Bewegung Balance und Kontrolle behältst.",
+      "accessibility_modifications": null,
+      "source_hash": "8bc4e39a89424dc12ac2d04ad7e37d12527d84e5d6ec57f65b24289d83139a06",
+      "second_pass": true
+    },
+    {
+      "key": "Russian Bar Dip",
+      "name": "Russian Dip am Barren",
+      "description": "Der Russian Dip am Barren ist eine fortgeschrittene Variante des normalen Dips. Er betont Brust und Trizeps durch einen größeren Bewegungsumfang und mehr Zeit unter Spannung. Du senkst den Körper am Barren ab, bis die Unterarme auf den Holmen aufliegen. Dann verlagerst du dich nach vorn und drückst dich wieder bis zur vollständigen Streckung hoch.",
+      "instructions": "Fass die Holme eines Barrens schulterbreit. Senk den Körper ab, bis die Unterarme auf den Holmen aufliegen, und dehn dabei Brust und Trizeps. Verlagere dich nach vorn, die Ellenbogen bleiben nah am Körper, und drück dich wieder bis zur vollständigen Streckung hoch. Kontrollier die ganze Bewegung, um Verletzungen zu vermeiden.",
+      "accessibility_modifications": null,
+      "source_hash": "e694ddc8abc0a6622d0dc7d616252c66090bf9652df42ee41579342dbe0ba1c0",
+      "second_pass": true
+    },
+    {
+      "key": "Bench Dip",
+      "name": "Dip an der Bank",
+      "description": "Der Dip an der Bank ist eine Trizepsübung mit dem eigenen Körpergewicht. Die Hände stützen sich hinter dir auf eine Bank, die Füße stehen auf dem Boden oder einer anderen Fläche. Du beugst die Ellenbogen und senkst den Körper ab, dann drückst du dich wieder hoch und streckst die Arme. Das betont den Trizeps.",
+      "instructions": "Setz dich auf die Kante einer Bank, fass die Kante mit den Händen und stell die Füße auf den Boden. Beug die Ellenbogen und senk den Körper ab, bis die Arme im Winkel von 90 Grad gebeugt sind. Streck die Arme, um in die Ausgangsposition zurückzukehren. Streck dabei die Ellenbogen durch und arbeite bewusst aus dem Trizeps. Halte den Rumpf angespannt und den Körper während der ganzen Bewegung gerade.",
+      "accessibility_modifications": null,
+      "source_hash": "9d58166e2ab1c31b2b9a8647c1bc6667455f03b214538c952032b3914224b6b8",
+      "second_pass": true
+    },
+    {
+      "key": "Feet-Elevated Bench Dip",
+      "name": "Dip an der Bank mit erhöhten Füßen",
+      "description": "Der Dip an der Bank mit erhöhten Füßen ist eine Übung mit dem eigenen Körpergewicht für den Trizeps, bei der auch Brust und Schultern mitarbeiten. Die erhöhten Füße steigern die Belastung für den Oberkörper. Wenn du möchtest, kannst du zusätzliches Gewicht auf die Hüfte legen. Falls normale Dips an der Bank in den Schultern unangenehm sind, kann es die Schultern entlasten, die Übung zwischen zwei Bänken oder Stühlen auszuführen.",
+      "instructions": "Stütz die Hände auf die Kante einer Bank, die Füße liegen erhöht auf einer anderen Bank oder Fläche. Beug die Ellenbogen und senk den Körper ab, bis die Oberarme parallel zum Boden sind. Streck die Arme, um in die Ausgangsposition zurückzukehren, und streck die Ellenbogen dabei ganz durch. Halte den Rumpf angespannt und kontrollier die Bewegung während der ganzen Übung.",
+      "accessibility_modifications": null,
+      "source_hash": "f4e37bf6b55efb1d9951c33b9fd5a33eff2389e843100b59ea5cd1987cf300e8",
+      "second_pass": true
+    },
+    {
+      "key": "Weighted Bench Dip",
+      "name": "Dip an der Bank mit Gewicht",
+      "description": "Der Dip an der Bank mit Gewicht ist eine Kraftübung vor allem für den Trizeps. Die Hände stützen sich hinter dir auf eine Bank, die Füße sind nach vorn gestreckt. Eine Hantelscheibe auf dem Schoß erhöht die Last über das Körpergewicht hinaus und hilft, Masse und Kraft im Trizeps aufzubauen.",
+      "instructions": "Setz dich auf die Kante einer Bank, fass die Kante mit den Händen und streck die Füße nach vorn. Leg dir eine Hantelscheibe auf den Schoß, um den Widerstand zu erhöhen. Beug die Ellenbogen und senk den Körper ab, bis die Arme im Winkel von 90 Grad gebeugt sind. Drück dich wieder in die Ausgangsposition hoch, bis Arme und Ellenbogen gestreckt sind.",
+      "accessibility_modifications": null,
+      "source_hash": "127f9116afba102283d6b9b209f356ac1454e3e1537b451c741154a45f4888b9",
+      "second_pass": true
+    },
+    {
+      "key": "Chest Dip",
+      "name": "Brust-Dip",
+      "description": "Ein Dip mit dem eigenen Körpergewicht am Barren. Der Oberkörper ist nach vorn geneigt und die Ellenbogen zeigen nach außen. Das betont die Brust, Trizeps und Schultern arbeiten mit. Die Übung wird häufig für Kraft und Muskelaufbau im Oberkörper eingesetzt.",
+      "instructions": "Stell dich vor einen Barren und fass die Holme schulterbreit. Beug die Ellenbogen und senk den Körper ab, bis die Arme im Winkel von 90 Grad gebeugt sind. Lehn dich dabei nach vorn, um die Brust zu betonen. Die Ellenbogen zeigen während der ganzen Bewegung nach außen und der Rumpf bleibt angespannt. Streck die Arme und drück dich wieder in die Ausgangsposition hoch.",
+      "accessibility_modifications": null,
+      "source_hash": "2988f897ba42e40a6e6c821ff794f20273376e6802d7ae39e40585dcd08226a3",
+      "second_pass": true
+    },
+    {
+      "key": "Tyler Holt Hip-Dip",
+      "name": "Tyler Holt Hip Dip",
+      "description": "Dreh im Unterarmstütz die Hüfte zu einer Seite und senk sie sanft Richtung Boden. Dreh sie dann kontrolliert zur anderen Seite. Halte die ganze Zeit den Rumpf fest angespannt und die Wirbelsäule neutral, um die schrägen Bauchmuskeln und die tiefen stabilisierenden Bauchmuskeln zu trainieren.",
+      "instructions": "Beginn im Unterarmstütz mit fest angespanntem Rumpf und neutraler Wirbelsäule. Dreh die Hüfte zu einer Seite und senk sie kontrolliert Richtung Boden. Dreh sie dann zur anderen Seite und bleib die ganze Zeit kontrolliert und stabil. Halte den Rumpf angespannt, um die schrägen Bauchmuskeln und die tiefen stabilisierenden Bauchmuskeln zu trainieren.",
+      "accessibility_modifications": null,
+      "source_hash": "894df69746ac2a69e6a453bd5996c508825081091e5a0579cc5b3b0e26c41f43",
+      "second_pass": true
+    },
+    {
+      "key": "Side Plank Hip Dip",
+      "name": "Seitstütz mit Hip Dip",
+      "description": "Eine dynamische Variante des Seitstützes, bei der du die Hüfte Richtung Boden senkst und wieder hebst. Das fordert die schrägen Bauchmuskeln und die tiefen Rumpfmuskeln stärker. Du kannst die Übung auf Zeit oder auf Wiederholungen machen. Sie trainiert die seitliche Rumpfstabilität und die Kraftausdauer der Schultern.",
+      "instructions": "Beginn im Seitstütz, die Füße liegen übereinander und die Hände sind unter den Schultern. Heb die Hüfte vom Boden ab, spann den Rumpf an und halte den Körper in einer geraden Linie. Senk die Hüfte Richtung Boden und heb sie dann wieder in die Ausgangsposition. Mach so viele Wiederholungen wie gewünscht. Halte die Schultern stabil und den Rumpf während der ganzen Bewegung angespannt.",
+      "accessibility_modifications": null,
+      "source_hash": "fabd5664db4ced392cc16fe82b2b9c15ca3c02efa4039a3284f34c44205c38b3",
+      "second_pass": true
+    },
+    {
+      "key": "Ring Dip",
+      "name": "Dip an den Ringen",
+      "description": "Der Dip an den Ringen ist eine Kraftübung für den Oberkörper an Turnringen. Er betont Trizeps, Brust und Schultern. Weil die Ringe instabil sind, verlangt er viel Rumpfstabilität. Er ist schwerer als normale Dips am Barren und im Turnen und im CrossFit als Steigerung für fortgeschrittene Drückkraft beliebt.",
+      "instructions": "Greif die Ringe, die Hände zeigen nach vorn und der Körper ist gerade. Beug die Ellenbogen und senk den Körper ab, bis die Arme im Winkel von 90 Grad gebeugt sind. Der Rumpf bleibt angespannt. Streck die Arme und drück dich wieder in die Ausgangsposition hoch. Kontrollier die Bewegung dabei mit Trizeps und Brust. Halte den Körper stabil und die Ringe während der ganzen Übung ruhig.",
+      "accessibility_modifications": null,
+      "source_hash": "b4e65f92b6d969b0aa08600bfa78f8cb471bd81cfe1252f79055bb9dc71f9b6a",
+      "second_pass": true
+    },
+    {
+      "key": "Triceps Dip",
+      "name": "Trizeps-Dip",
+      "description": "Der Trizeps-Dip ist eine Übung mit dem eigenen Körpergewicht am Barren oder an einer Dip-Station. Er trainiert vor allem den Trizeps, Brust und Schultern arbeiten mit. Mit aufrechtem Oberkörper, gebeugten Knien und Ellenbogen nah am Körper eignet er sich für den Kraftaufbau (weniger Wiederholungen) und für den Muskelaufbau (mehr Wiederholungen).",
+      "instructions": "Stell dich vor eine Dip-Station und fass die Holme mit den Händen. Beug die Ellenbogen und senk den Körper ab, bis die Arme im Winkel von 90 Grad gebeugt sind. Der Oberkörper bleibt aufrecht und die Knie bleiben leicht gebeugt. Streck die Arme, um in die Ausgangsposition zurückzukehren, und streck die Ellenbogen dabei ganz durch. Halte die Ellenbogen während der ganzen Bewegung nah am Körper.",
+      "accessibility_modifications": null,
+      "source_hash": "b5045f18f4b507bc32917dffeeeb80ab33f17252e2a37adb4360c732a64326f8",
+      "second_pass": true
+    },
+    {
+      "key": "Holman Chair Triceps Dip",
+      "name": "Holman Trizeps-Dip am Stuhl",
+      "description": "Stütz die Hände hinter dir auf die Kante eines stabilen Stuhls, die Finger zeigen nach vorn. Die Füße stehen auf dem Boden und die Beine sind gebeugt. Halte den Rücken nah am Stuhl, beug die Ellenbogen und senk den Körper ab, bis die Oberarme ungefähr parallel zum Boden sind. Drück dich dann über die Handflächen hoch, streck die Ellenbogen und kehr in die Ausgangsposition zurück. Spann dabei bewusst den Trizeps an.",
+      "instructions": "Setz dich auf den Boden und stütz die Hände hinter dir auf die Kante eines stabilen Stuhls, die Finger zeigen nach vorn. Stell die Füße flach auf den Boden, die Beine sind gebeugt. Beug die Ellenbogen und senk den Körper ab, bis die Oberarme parallel zum Boden sind. Drück dich über die Handflächen hoch, streck die Ellenbogen und kehr in die Ausgangsposition zurück. Spann dabei den Trizeps an.",
+      "accessibility_modifications": null,
+      "source_hash": "24a50252d046d6b72f9114786ae2e007ec11ebf41087509ea02d0ff5aeddbb8b",
+      "second_pass": true
+    },
+    {
+      "key": "Holman Couch Triceps Dip",
+      "name": "Holman Trizeps-Dip am Sofa",
+      "description": "Stütz die Hände hinter dir auf die Kante eines stabilen Sofas. Die Finger zeigen nach vorn, die Beine sind gestreckt und die Fersen stehen auf dem Boden. Beug die Ellenbogen und senk den Körper ab, bis die Oberarme ungefähr parallel zum Boden sind. Der Rücken bleibt nah am Sofa. Drück dich über die Handflächen hoch, bis die Arme gestreckt sind und du wieder in der Ausgangsposition bist. Spann während der ganzen Bewegung bewusst den Trizeps an.",
+      "instructions": "Stütz die Hände hinter dir auf die Kante eines stabilen Sofas, die Finger zeigen nach vorn. Streck die Beine, die Fersen stehen auf dem Boden und der Rücken bleibt nah am Sofa. Beug die Ellenbogen und senk den Körper ab, bis die Oberarme parallel zum Boden sind. Drück dich über die Handflächen hoch, bis die Arme gestreckt sind und du wieder in der Ausgangsposition bist. Spann dabei den Trizeps an.",
+      "accessibility_modifications": null,
+      "source_hash": "01b290a52888e25e7cef39232478b97eaa2790e309bbd097c1044ae69b9a0768",
+      "second_pass": true
+    },
+    {
+      "key": "Machine Triceps Dip",
+      "name": "Trizeps-Dip an der Maschine",
+      "description": "Setz dich in die Trizeps-Dip-Maschine, der Rücken liegt am Polster an und die Hände sind an den Griffen. Die Ellenbogen sind gebeugt und liegen eng am Körper. Drück die Griffe nach unten, indem du die Ellenbogen streckst, bis die Arme fast gestreckt sind. Kehr dann langsam in die Ausgangsposition zurück. So trainierst du den Trizeps.",
+      "instructions": "Setz dich in die Maschine, der Rücken liegt am Polster an und die Hände sind an den Griffen. Beug die Ellenbogen und halte sie eng am Körper. Drück die Griffe nach unten, indem du die Ellenbogen streckst, bis die Arme fast gestreckt sind. Kehr langsam in die Ausgangsposition zurück, um die Übung abzuschließen.",
+      "accessibility_modifications": null,
+      "source_hash": "a5edadc893293d5879ec4bcee6507f9f27538e04fc31f46025c3208c54ee0511",
+      "second_pass": true
+    },
+    {
+      "key": "Holman Step Triceps Dip",
+      "name": "Holman Trizeps-Dip am Step",
+      "description": "Stütz die Hände hinter dir auf die Kante eines Steps oder einer niedrigen Box. Die Finger zeigen nach vorn, die Beine sind gestreckt oder die Knie gebeugt. Beug die Ellenbogen gerade nach hinten und senk den Körper ab, bis die Oberarme ungefähr parallel zum Boden sind. Der Rücken bleibt nah am Step. Drück dich über die Handflächen hoch, bis die Arme gestreckt sind und du wieder in der Ausgangsposition bist. Spann während der ganzen Bewegung bewusst den Trizeps an.",
+      "instructions": "Stütz die Hände auf die Kante eines Steps oder einer niedrigen Box, die Finger zeigen nach vorn. Beug die Ellenbogen gerade nach hinten und senk den Körper ab, bis die Oberarme parallel zum Boden sind. Halte den Rücken nah am Step und drück dich über die Handflächen hoch, bis die Arme gestreckt sind. Kehr in die Ausgangsposition zurück und spann während der ganzen Bewegung den Trizeps an.",
+      "accessibility_modifications": null,
+      "source_hash": "433c4aaa56e3a3bfd1886178b39bf441c85ead4a3402b5c691b2a2830becc911",
+      "second_pass": true
+    },
+    {
+      "key": "Bird Dog",
+      "name": "Bird Dog",
+      "description": "Der Bird Dog ist eine Übung für die Rumpfstabilität im Vierfüßlerstand. Du streckst einen Arm und das gegenüberliegende Bein aus und kräftigst und stabilisierst so die hintere Muskelkette und den Rumpf.",
+      "instructions": "Beginn im Vierfüßlerstand. Spann den Rumpf an, heb den rechten Arm und das linke Bein vom Boden ab und halte beide gestreckt. Halte die Position kurz, senk Arm und Bein dann ab und wiederhole die Übung mit dem linken Arm und dem rechten Bein. Beweg dich während der ganzen Übung langsam und kontrolliert.",
+      "accessibility_modifications": null,
+      "source_hash": "eb077982a0e16a91f5427a4e207fba5c2da6bee9237e7541b21c1d0ad9e95158",
+      "second_pass": true
+    },
+    {
+      "key": "Exercise Ball Bird Dog",
+      "name": "Bird Dog auf dem Gymnastikball",
+      "description": "Der Bird Dog auf dem Gymnastikball ist eine Übung für die Rumpfstabilität. Der Oberkörper liegt auf einem Gymnastikball, während du einen Arm und das gegenüberliegende Bein ausstreckst. Die Übung trainiert das Gesäß und die Haltemuskeln des oberen Rückens und des Rumpfs und ist eine leichtere Variante des klassischen Bird Dogs. Du kannst sie zum Aufwärmen, für die Beweglichkeit oder zur Regeneration nutzen und auf Zeit oder auf Wiederholungen machen.",
+      "instructions": "Leg zuerst den Oberkörper auf einen Gymnastikball und spann den Rumpf an, damit du stabil bleibst. Die Hände sind unter den Schultern, die Knie unter der Hüfte und die Füße hüftbreit auseinander. Heb den rechten Arm und das linke Bein vom Boden ab und streck beide aus, der Rumpf bleibt stabil. Halte die Position kurz, senk Arm und Bein dann ab und wiederhole die Übung mit dem anderen Arm und dem anderen Bein.",
+      "accessibility_modifications": null,
+      "source_hash": "853a009c14c7f31b8a6e9482703b0d7390ec49613fabd312d225d1a40d2845a1",
+      "second_pass": true
+    },
+    {
+      "key": "Half Bird Dog",
+      "name": "Halber Bird Dog",
+      "description": "Der halbe Bird Dog ist eine Übung für die Rumpfstabilität im Vierfüßlerstand. Du streckst und hebst jeweils einen Arm oder ein Bein. Das kräftigt die Bauchmuskeln und die hintere Muskelkette und fördert die Stabilität der Wirbelsäule.",
+      "instructions": "Beginn im Vierfüßlerstand mit geradem Rücken. Heb einen Arm gestreckt nach vorn und halte ihn auf Schulterhöhe. Heb gleichzeitig das gegenüberliegende Bein gestreckt nach hinten und halte es auf Hüfthöhe. Halte die Position kurz, senk Arm und Bein wieder ab und wiederhole die Übung auf der anderen Seite.",
+      "accessibility_modifications": null,
+      "source_hash": "4aced316cf8d928c9973ce09733d380ba91a61d32173ec3933dc3a1a709ca4aa",
+      "second_pass": true
+    },
+    {
+      "key": "Holman Shoulder Tap to Dirty Dog",
+      "name": "Holman Schultertippen zum Dirty Dog",
+      "description": "Tippe im hohen Plank abwechselnd mit der Hand an die gegenüberliegende Schulter und halte die Hüfte dabei stabil. Wechsle dann in den Vierfüßlerstand und heb ein gebeugtes Bein wie beim „Dirty Dog“ zur Seite, um Hüfte und Rumpf zu trainieren. Wechsle die Seiten, halte den Rumpf fest angespannt und beweg dich die ganze Zeit kontrolliert.",
+      "instructions": "Beginn im hohen Plank, die Hände sind unter den Schultern und die Zehen auf dem Boden. Tippe abwechselnd mit der Hand an die gegenüberliegende Schulter und halte die Hüfte stabil. Wechsle in den Vierfüßlerstand und heb ein gebeugtes Bein zur Seite. Wechsle dann die Seiten, der Rumpf bleibt angespannt und die Bewegung kontrolliert. Beweg dich langsam und bewusst, um Hüfte und Rumpf wirksam zu trainieren.",
+      "accessibility_modifications": null,
+      "source_hash": "5a0eaf12b71a694e57644976dc32084d3151df14b562db9ef58c81f055f9c1a9",
+      "second_pass": true
+    },
+    {
+      "key": "Holman Towel Dirty Dog",
+      "name": "Holman Dirty Dog mit Handtuch",
+      "description": "Im Vierfüßlerstand liegt ein Handtuch unter dem arbeitenden Knie. Spann den Rumpf an und schieb das Knie in einem kontrollierten Bogen zur Seite. Kehr dann in die Ausgangsposition zurück und halte den Oberkörper dabei stabil. Bei dieser Variante muss der Rumpf mehr arbeiten, weil das rutschende Handtuch Reibungswiderstand und Instabilität erzeugt.",
+      "instructions": "Beginn im Vierfüßlerstand mit einem Handtuch unter einem Knie. Spann den Rumpf an und schieb das Knie langsam in einem kontrollierten Bogen zur Seite. Halte den Oberkörper stabil und verdreh ihn nicht. Kehr in die Ausgangsposition zurück und wiederhole die Übung mit dem anderen Knie.",
+      "accessibility_modifications": null,
+      "source_hash": "8f0c971f15c56ba1f7184f14445cea781b239b4cf7e1e400c2e9800f34c7df9c",
+      "second_pass": true
+    },
+    {
+      "key": "Holman Straight Plank with Dirty Dog",
+      "name": "Holman Hoher Plank mit Dirty Dog",
+      "description": "Beginn im hohen Plank mit gestreckten Armen. Die Hände sind unter den Schultern, der Körper bildet vom Kopf bis zu den Fersen eine gerade Linie und der Rumpf ist angespannt. Halte die Hüfte waagerecht und die Bauchmuskeln angespannt und heb ein Bein mit gebeugtem Knie wie beim „Dirty Dog“ zur Seite. Spann dabei das Gesäß an und halte den Oberkörper stabil, damit er sich nicht mitdreht. Bring das Bein in die Ausgangsposition zurück und wiederhole die Übung auf der anderen Seite. Wechsle die Beine und halte den Plank die ganze Zeit stabil.",
+      "instructions": "Beginn im hohen Plank mit gestreckten Armen, die Hände sind unter den Schultern und der Körper bildet eine gerade Linie. Heb ein Bein mit gebeugtem Knie zur Seite, spann dabei das Gesäß an und halte die Hüfte waagerecht. Bring das Bein in die Ausgangsposition zurück und wiederhole die Übung auf der anderen Seite, die Beine wechseln sich ab. Halte den Plank stabil und den Rumpf während der ganzen Übung fest angespannt.",
+      "accessibility_modifications": null,
+      "source_hash": "d5f33895152ffc61a92f4af5d2cfe15185136555aa40c75f1cd15f47ac294c13",
+      "second_pass": true
+    },
+    {
+      "key": "Robertson Push-up to Down Dog",
+      "name": "Robertson Liegestütz zum herabschauenden Hund",
+      "description": "Beginn im hohen Plank, die Hände sind unter den Schultern und der Körper bildet eine gerade Linie. Senk dich kontrolliert in einen Liegestütz ab, die Ellenbogen sind etwa 45 Grad vom Körper abgewinkelt. Drück dich wieder ganz nach oben und schieb die Hüfte dann sofort nach oben und hinten in den herabschauenden Hund. Schieb dabei die Brust Richtung Oberschenkel und dehn Schultern und Beinbeuger. Halte kurz inne, kehr dann in den hohen Plank zurück und mach so viele Wiederholungen wie gewünscht.",
+      "instructions": "Beginn im hohen Plank, die Hände sind unter den Schultern und der Körper bildet eine gerade Linie. Senk dich in einen Liegestütz ab, die Ellenbogen stehen im Winkel von 45 Grad ab. Drück dich wieder hoch und schieb die Hüfte dann nach oben und hinten in den herabschauenden Hund. Dehn dabei Schultern und Beinbeuger. Kehr in den hohen Plank zurück und wiederhole die Übung.",
+      "accessibility_modifications": null,
+      "source_hash": "0d73ea71f796fe63b19ba70611b757630245eef642cf7b0024c230832066da13",
+      "second_pass": true
+    },
+    {
+      "key": "HM Rag Doll",
+      "name": "HM Rag Doll",
+      "description": "Stell dich hüftbreit hin, beug dich aus der Hüfte vor und lass den Oberkörper mit lockeren Armen Richtung Boden hängen, wie eine Stoffpuppe. Schwing sanft von Seite zu Seite oder beug und streck leicht die Knie, um die Spannung im unteren Rücken und in den Beinbeugern zu lösen. Roll dich dann langsam Wirbel für Wirbel in den Stand auf.",
+      "instructions": "Stell dich hüftbreit hin. Beug dich aus der Hüfte vor und lass den Oberkörper mit lockeren Armen Richtung Boden hängen. Schwing sanft von Seite zu Seite oder beug und streck leicht die Knie, um die Spannung zu lösen. Roll dich langsam Wirbel für Wirbel auf, bis du wieder stehst.",
+      "accessibility_modifications": null,
+      "source_hash": "0b63c7bce7c8215cf876982a61de0ecc318fb8894fd3be6e91759d4d17f22417",
+      "second_pass": true
+    },
+    {
+      "key": "Shoulder Dislocation Stretch with Dowel",
+      "name": "Schulterdehnung Over-and-Back mit Stab",
+      "description": "Stell dich aufrecht hin und halte einen Holzstab oder etwas Ähnliches im weiten Obergriff vor den Oberschenkeln. Heb den Stab mit gestreckten Ellenbogen und angespanntem Rumpf langsam nach oben und über den Kopf. Führ ihn im Bogen weiter hinter den Körper, so weit es angenehm und schmerzfrei geht. Kehr die Bewegung um und geh in die Ausgangsposition zurück. Beweg dich langsam und kontrolliert, öffne bewusst Schultern und Brust und behalte eine gute Haltung. Über die Griffweite kannst du die Dehnung schwächer oder stärker machen.",
+      "instructions": "Stell dich aufrecht hin und halte einen Holzstab im weiten Obergriff vor den Oberschenkeln. Heb den Stab nach oben und über den Kopf, die Ellenbogen bleiben gestreckt und der Rumpf angespannt. Führ ihn dann im Bogen weiter hinter den Körper, so weit es angenehm ist. Kehr die Bewegung um und geh in die Ausgangsposition zurück. Beweg dich dabei langsam und kontrollier die Dehnung. Pass bei Bedarf die Griffweite an, um die Dehnung stärker oder schwächer zu machen.",
+      "accessibility_modifications": null,
+      "source_hash": "5a765967ccd9b278ba8931c1b74c5a58493f511b33691e6698ffe5f97a31ebdf",
+      "second_pass": true
+    },
+    {
+      "key": "Holman Kettlebell Up to Elbow Down",
+      "name": "Holman Aufrichten auf den Ellenbogen mit Kettlebell",
+      "description": "Eine mittelschwere Rumpfübung mit der Kettlebell, bei der du dich aus dem Liegen oder aus einer zurückgelehnten Position auf den Ellenbogen aufrichtest und wieder absenkst. Im Mittelpunkt stehen eine kontrollierte Drehung des Rumpfs und die Rumpfstabilität.",
+      "instructions": "Leg dich auf den Rücken, die Knie sind gebeugt und die Füße stehen flach auf dem Boden. Halte eine Kettlebell in einer Hand, der Arm ist über den Kopf gestreckt. Heb den Oberkörper bis auf Ellenbogenhöhe an, dreh dabei den Rumpf und halte ihn fest angespannt. Senk dich dann langsam in die Ausgangsposition ab. Wiederhole die Übung auf der anderen Seite, um die Kraft ausgeglichen aufzubauen.",
+      "accessibility_modifications": null,
+      "source_hash": "c570c866b3773e3e699cf557486143e206c53a75cbfb06f649cb04821b456865",
+      "second_pass": true
+    }
+  ]
+}
