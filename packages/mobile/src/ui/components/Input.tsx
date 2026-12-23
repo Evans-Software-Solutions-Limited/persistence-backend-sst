@@ -8,6 +8,7 @@ import { useState } from "react";
 import { Pressable, type TextInputProps } from "react-native";
 import { TextInput } from "@/ui/components/foundation/TextInput";
 import { IconEye, IconEyeOff } from "./icons";
+import { useT } from "@/ui/hooks/useT";
 
 const InputContainer = styled(View, {
   gap: "$xs",
@@ -64,6 +65,7 @@ export function Input({
   testID,
   ...rest
 }: InputProps) {
+  const t = useT();
   const [isFocused, setIsFocused] = useState(false);
   const [isPasswordVisible, setIsPasswordVisible] = useState(false);
   const theme = useTamaguiTheme();
@@ -110,7 +112,7 @@ export function Input({
             disabled={isDisabled}
             accessibilityRole="button"
             accessibilityLabel={
-              isPasswordVisible ? "Hide password" : "Show password"
+              isPasswordVisible ? t("hidePassword") : t("showPassword")
             }
             hitSlop={8}
             testID={testID ? `${testID}-visibility-toggle` : undefined}

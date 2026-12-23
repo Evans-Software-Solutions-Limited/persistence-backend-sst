@@ -3,6 +3,7 @@ import { Text, View } from "@tamagui/core";
 import { Btn } from "@/ui/components/foundation";
 import { IconSwap, IconUsers, iconDefaults } from "@/ui/components/icons";
 import { toneHex } from "@/ui/components/foundation/tones";
+import { useT } from "@/ui/hooks/useT";
 
 /**
  * <ModeSwitchCardPresenter> — the athlete↔coach mode-switch card inside the
@@ -36,6 +37,7 @@ export function ModeSwitchCardPresenter({
   onSwitch,
   testID,
 }: ModeSwitchCardProps) {
+  const t = useT();
   const isCoach = mode === "coach";
 
   // Coach title: "Coaching {N} clients" when count known, else the
@@ -43,13 +45,13 @@ export function ModeSwitchCardPresenter({
   // not shipped until M8).
   const title = isCoach
     ? clientCount != null
-      ? `Coaching ${clientCount} clients`
-      : "Coaching your clients"
-    : "Trainer Mode";
+      ? t("account:mode.coaching", { number: clientCount })
+      : t("account:mode.coachingYours")
+    : t("account:mode.trainer");
 
   const sub = isCoach
-    ? "Athletes feel like normal users"
-    : "Switch to manage your clients";
+    ? t("account:mode.athleteHint")
+    : t("account:mode.manageClients");
 
   // Tap target = the OTHER mode.
   const next: "athlete" | "coach" = isCoach ? "athlete" : "coach";
@@ -108,11 +110,11 @@ export function ModeSwitchCardPresenter({
           }
           onPress={() => onSwitch(next)}
           accessibilityLabel={
-            isCoach ? "Switch to athlete mode" : "Switch to coach mode"
+            isCoach ? t("account:mode.toAthlete") : t("account:mode.toCoach")
           }
           testID={testID ? `${testID}-cta` : undefined}
         >
-          {isCoach ? "Athlete" : "Switch"}
+          {isCoach ? t("account:mode.athlete") : t("account:mode.switch")}
         </Btn>
       </View>
     </View>

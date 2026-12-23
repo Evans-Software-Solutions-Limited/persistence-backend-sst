@@ -1,1 +1,15 @@
-{}
+{
+  "shell": {
+    "main": "Main",
+    "unreadSuffix": " unread",
+    "checking": "Checking your session…",
+    "offline": "You're offline. Connect to open your coach workspace.",
+    "loadFailed": "We couldn't load your account."
+  },
+  "menu": {
+    "label": "Your account",
+    "settings": "Account settings",
+    "billing": "Billing",
+    "saveFailed": "We couldn't save your language. Try again."
+  }
+}

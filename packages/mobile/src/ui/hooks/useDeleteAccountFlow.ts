@@ -2,18 +2,19 @@ import { useCallback } from "react";
 import { Alert } from "react-native";
 
 import { useAuth } from "@/ui/hooks/useAuth";
+import { currentLanguage, localeOf, t } from "@persistence/i18n";
 
 /** Formats the backend's `purgeAfter` ISO timestamp for the post-delete
  *  confirmation alert. Mirrors the `formatEndDate` pattern used across the
  *  subscription screens (e.g. `CancelSubscriptionModal.tsx`). */
 export function formatPurgeAfter(purgeAfter: string): string {
   const date = new Date(purgeAfter);
-  if (Number.isNaN(date.getTime())) return "in 30 days";
+  if (Number.isNaN(date.getTime())) return t("account:delete.in30Days");
   // Pinned to UTC (rather than the device's local zone) so the displayed
   // calendar date is stable regardless of timezone — purgeAfter is many
   // days out, so this trades a few hours of local precision for never
   // showing an off-by-one day near midnight.
-  return date.toLocaleDateString("en-GB", {
+  return date.toLocaleDateString(localeOf(currentLanguage()), {
     year: "numeric",
     month: "long",
     day: "numeric",
@@ -44,52 +45,41 @@ export function useDeleteAccountFlow(): () => void {
   const { deleteAccount } = useAuth();
 
   return useCallback(() => {
-    Alert.alert(
-      "Delete Account?",
-      "Your account will be scheduled for deletion. All your data — " +
-        "profile, workouts, sessions, nutrition, measurements, and goals — " +
-        "will be permanently removed after 30 days. You can restore your " +
-        "account by signing in again within that window.\n\nIf you have an " +
-        "active Apple subscription, cancel it separately in Settings → " +
-        "Subscriptions.",
-      [
-        { text: "Cancel", style: "cancel" },
-        {
-          text: "Delete Account",
-          style: "destructive",
-          onPress: () => {
-            Alert.alert(
-              "Schedule deletion?",
-              "Last chance — your account will be deactivated now and " +
-                "permanently deleted in 30 days unless you sign back in " +
-                "before then.",
-              [
-                { text: "Cancel", style: "cancel" },
-                {
-                  text: "Delete",
-                  style: "destructive",
-                  onPress: async () => {
-                    try {
-                      const { purgeAfter } = await deleteAccount();
-                      Alert.alert(
-                        "Account scheduled for deletion",
-                        "You've been signed out. Your account is " +
-                          `permanently deleted on ${formatPurgeAfter(purgeAfter)} ` +
-                          "unless you sign back in before then to restore it.",
-                      );
-                    } catch {
-                      Alert.alert(
-                        "Couldn't delete your account",
-                        "Something went wrong. Please try again.",
-                      );
-                    }
-                  },
+    Alert.alert(t("account:delete.title"), t("account:delete.body"), [
+      { text: t("cancel"), style: "cancel" },
+      {
+        text: t("account:delete.confirm"),
+        style: "destructive",
+        onPress: () => {
+          Alert.alert(
+            t("account:delete.scheduleTitle"),
+            t("account:delete.scheduleBody"),
+            [
+              { text: t("cancel"), style: "cancel" },
+              {
+                text: t("delete"),
+                style: "destructive",
+                onPress: async () => {
+                  try {
+                    const { purgeAfter } = await deleteAccount();
+                    Alert.alert(
+                      t("account:delete.scheduledTitle"),
+                      t("account:delete.scheduledBody", {
+                        date: formatPurgeAfter(purgeAfter),
+                      }),
+                    );
+                  } catch {
+                    Alert.alert(
+                      t("account:delete.failed"),
+                      t("somethingWentWrongRetry"),
+                    );
+                  }
                 },
-              ],
-            );
-          },
+              },
+            ],
+          );
         },
-      ],
-    );
+      },
+    ]);
   }, [deleteAccount]);
 }

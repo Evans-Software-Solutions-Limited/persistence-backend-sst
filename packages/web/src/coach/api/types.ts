@@ -19,6 +19,8 @@ export interface CoachProfile {
   fullName: string | null;
   avatarUrl: string | null;
   role: ProfileRole;
+  /** PER-246: null until it is known. */
+  language?: "en" | "de" | null;
 }
 
 /** Same set as `TRAINER_ROLES` in coaching/clientProfileRepository.ts. */

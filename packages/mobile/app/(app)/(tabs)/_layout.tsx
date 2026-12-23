@@ -1,9 +1,11 @@
 import { Tabs } from "expo-router";
+import { t } from "@persistence/i18n";
 import type { ComponentProps } from "react";
 import { useCallback, useEffect, useMemo } from "react";
 
 import { useUserMode } from "../../../src/state/user-mode";
 import { useMyCoaches } from "../../../src/ui/hooks/useMyCoaches";
+import { useLanguage } from "../../../src/ui/hooks/useT";
 import { useTrainCounts } from "../../../src/ui/hooks/useTrainCounts";
 import { useChatSession } from "../../../src/ui/hooks/useChatSession";
 import { color } from "../../../src/ui/theme";
@@ -50,10 +52,34 @@ type NavTabBarProps = Parameters<
  */
 
 export const ATHLETE_TABS: TabSpec[] = [
-  { id: "index", icon: IconHome, label: "Home" },
-  { id: "train", icon: IconDumbbell, label: "Train" },
-  { id: "fuel", icon: IconApple, label: "Fuel" },
-  { id: "you", icon: IconChart, label: "You" },
+  {
+    id: "index",
+    icon: IconHome,
+    get label() {
+      return t("tabs.home");
+    },
+  },
+  {
+    id: "train",
+    icon: IconDumbbell,
+    get label() {
+      return t("tabs.train");
+    },
+  },
+  {
+    id: "fuel",
+    icon: IconApple,
+    get label() {
+      return t("tabs.fuel");
+    },
+  },
+  {
+    id: "you",
+    icon: IconChart,
+    get label() {
+      return t("tabs.you");
+    },
+  },
 ];
 
 /**
@@ -66,8 +92,8 @@ export function athleteTabsWithCount(
 ): TabSpec[] {
   if (waiting <= 0) return ATHLETE_TABS;
   const badge = waiting > 99 ? "99+" : String(waiting);
-  return ATHLETE_TABS.map((t) =>
-    t.id === "train" ? { ...t, badge, badgeLabel } : t,
+  return ATHLETE_TABS.map((tab) =>
+    tab.id === "train" ? { ...tab, badge, badgeLabel } : tab,
   );
 }
 
@@ -96,19 +122,78 @@ const TAB_SCREEN_OPTIONS = {
 // PER-167: each tab draws the shared canvas glow (cyan athlete, violet coach).
 const TAB_SCREEN_LAYOUT = screenBackgroundLayout();
 
-const HOME_OPTIONS = { title: "Home" } as const;
-const YOU_OPTIONS = { title: "You" } as const;
-const TRAIN_OPTIONS = { title: "Train" } as const;
-const TRAIN_HIDDEN_OPTIONS = { title: "Train", href: null } as const;
-const FUEL_OPTIONS = { title: "Fuel" } as const;
-const FUEL_HIDDEN_OPTIONS = { title: "Fuel", href: null } as const;
-const CLIENTS_OPTIONS = { title: "Clients" } as const;
-const CLIENTS_HIDDEN_OPTIONS = { title: "Clients", href: null } as const;
-const PROGRAMS_HIDDEN_OPTIONS = { title: "Programs", href: null } as const;
-const LIBRARY_OPTIONS = { title: "Library" } as const;
-const LIBRARY_HIDDEN_OPTIONS = { title: "Library", href: null } as const;
-const MESSAGES_HIDDEN_OPTIONS = { title: "Messages", href: null } as const;
-const COACH_TAB_HIDDEN_OPTIONS = { title: "Coach", href: null } as const;
+const HOME_OPTIONS = {
+  get title() {
+    return t("tabs.home");
+  },
+};
+const YOU_OPTIONS = {
+  get title() {
+    return t("tabs.you");
+  },
+};
+const TRAIN_OPTIONS = {
+  get title() {
+    return t("tabs.train");
+  },
+};
+const TRAIN_HIDDEN_OPTIONS = {
+  get title() {
+    return t("tabs.train");
+  },
+  href: null,
+};
+const FUEL_OPTIONS = {
+  get title() {
+    return t("tabs.fuel");
+  },
+};
+const FUEL_HIDDEN_OPTIONS = {
+  get title() {
+    return t("tabs.fuel");
+  },
+  href: null,
+};
+const CLIENTS_OPTIONS = {
+  get title() {
+    return t("tabs.clients");
+  },
+};
+const CLIENTS_HIDDEN_OPTIONS = {
+  get title() {
+    return t("tabs.clients");
+  },
+  href: null,
+};
+const PROGRAMS_HIDDEN_OPTIONS = {
+  get title() {
+    return t("tabs.programs");
+  },
+  href: null,
+};
+const LIBRARY_OPTIONS = {
+  get title() {
+    return t("tabs.library");
+  },
+};
+const LIBRARY_HIDDEN_OPTIONS = {
+  get title() {
+    return t("tabs.library");
+  },
+  href: null,
+};
+const MESSAGES_HIDDEN_OPTIONS = {
+  get title() {
+    return t("tabs.messages");
+  },
+  href: null,
+};
+const COACH_TAB_HIDDEN_OPTIONS = {
+  get title() {
+    return t("tabs.coach");
+  },
+  href: null,
+};
 
 /**
  * Custom tab-bar mount. Maps the active Expo Router route name to the
@@ -175,6 +260,7 @@ export function NavTabBar({
 }
 
 export default function TabsLayout() {
+  const language = useLanguage();
   const mode = useUserMode((s) => s.mode);
   const { coaches } = useMyCoaches({ enabled: mode === "athlete" });
   const isCoached = mode === "athlete" && coaches.length > 0;
@@ -191,7 +277,9 @@ export default function TabsLayout() {
   }).train;
   const tabs = useMemo(
     () => (mode === "coach" ? COACH_TABS : athleteTabsWithCount(count, label)),
-    [mode, count, label],
+    // The labels are read from the catalogue when the tabs are built.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [mode, count, label, language],
   );
   const renderTabBar = useCallback(
     (props: NavTabBarProps) => (
