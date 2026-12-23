@@ -1,7 +1,8 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useState } from "react";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useAdapters } from "@/ui/hooks/useAdapters";
 import { useProfilePage } from "@/ui/hooks/useProfilePage";
+import { useLeaveAfterSave } from "@/ui/hooks/useLeaveAfterSave";
 import {
   LogClientWeightPresenter,
   type LogClientWeightSaveInput,
@@ -26,18 +27,7 @@ export function LogClientWeightContainer() {
   const [success, setSuccess] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  // Once the coach has left, going back would close the page they went to.
-  const leftRef = useRef(false);
-  const backTimer = useRef<ReturnType<typeof setTimeout> | undefined>(
-    undefined,
-  );
-  useEffect(() => {
-    leftRef.current = false;
-    return () => {
-      leftRef.current = true;
-      clearTimeout(backTimer.current);
-    };
-  }, []);
+  const leaveAfterSave = useLeaveAfterSave();
 
   const onBack = useCallback(() => {
     if (router.canGoBack()) router.back();
@@ -52,18 +42,15 @@ export function LogClientWeightContainer() {
         weightKg,
         ...(bodyFatPercentage != null ? { bodyFatPercentage } : {}),
       });
-      if (leftRef.current) return;
       setSaving(false);
       if (result.ok) {
         setSuccess(true);
-        backTimer.current = setTimeout(() => {
-          if (router.canGoBack()) router.back();
-        }, 800);
+        setTimeout(() => leaveAfterSave(onBack), 800);
       } else {
         setError("Couldn't log the weight. Please try again.");
       }
     },
-    [api, id, router],
+    [api, id, leaveAfterSave, onBack],
   );
 
   return (

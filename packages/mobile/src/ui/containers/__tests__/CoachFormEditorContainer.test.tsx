@@ -1,6 +1,7 @@
 import { fireEvent, waitFor } from "@testing-library/react-native";
 import { CoachFormEditorContainer } from "@/ui/containers/CoachFormEditorContainer";
 import { COACH, makeForm, q, setupCoachForms } from "./coachFormsTestKit";
+import { settleDelay } from "../../../../__tests__/settle";
 
 const mockRouter = { push: jest.fn(), back: jest.fn(), replace: jest.fn() };
 let mockParams: Record<string, string> = {};
@@ -173,6 +174,41 @@ describe("CoachFormEditorContainer (C10b on iPhone)", () => {
     expect((patch.body.questions as { id: string }[]).map((x) => x.id)).toEqual(
       ["a"],
     );
+  });
+
+  it("left while saving: doesn't leave the page opened next", async () => {
+    const h = setupCoachForms();
+    const form = makeForm("f1", "Weekly check-in", [q("a"), q("b")]);
+    h.storage.cacheCoachForms(COACH, {
+      forms: [form],
+      templates: [],
+      asOf: "x",
+    });
+    h.api.coachFormsLibrary = { forms: [form], templates: [], asOf: "x" };
+    mockParams = { id: "f1" };
+    mockRouter.back.mockClear();
+    const view = h.render(<CoachFormEditorContainer />);
+    fireEvent.press(view.getByTestId("form-editor-q-1"));
+    fireEvent.press(view.getByTestId("form-editor-q-1-up"));
+    fireEvent.press(view.getByTestId("form-editor-save"));
+    view.unmount();
+    await settleDelay(50);
+    expect(h.server.calls.filter((c) => c.method === "PATCH")).toHaveLength(1);
+    expect(mockRouter.back).not.toHaveBeenCalled();
+  });
+
+  it("a new form, left while saving: isn't opened over the next page", async () => {
+    const h = setupCoachForms();
+    mockParams = {};
+    mockRouter.replace.mockClear();
+    const view = h.render(<CoachFormEditorContainer />);
+    fireEvent.changeText(view.getByTestId("form-editor-title"), "Weekly");
+    fireEvent.changeText(view.getByTestId("form-editor-q-0-prompt"), "Energy");
+    fireEvent.press(view.getByTestId("form-editor-save"));
+    view.unmount();
+    await settleDelay(50);
+    expect(h.server.calls.filter((c) => c.method === "POST")).toHaveLength(1);
+    expect(mockRouter.replace).not.toHaveBeenCalled();
   });
 
   it("a 409 loads the server copy and says Edited on another device", async () => {

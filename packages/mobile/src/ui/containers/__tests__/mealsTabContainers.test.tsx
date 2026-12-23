@@ -33,6 +33,7 @@ import {
 } from "../MealsTabContainer";
 import { LogMealSheetContainer, logDayLabel } from "../LogMealSheetContainer";
 import { AddToPlanSheetContainer } from "../AddToPlanSheetContainer";
+import { settleDelay } from "../../../../__tests__/settle";
 
 const probe: {
   tab: MealsTabPresenterProps | null;
@@ -694,6 +695,18 @@ describe("LogMealSheetContainer (N14)", () => {
     expect(mockLogMutate.mock.calls[0]?.[0]).toEqual([
       expect.objectContaining({ recipeId: "r1", servings: 1 }),
     ]);
+  });
+
+  it("closed while logging: doesn't say it logged to a page that moved on", async () => {
+    let land!: (v: boolean) => void;
+    mockLogMutate.mockReturnValueOnce(new Promise((d) => (land = d)) as never);
+    const { props, rerender } = mount();
+    act(() => void probe.log!.onLog());
+    rerender(<LogMealSheetContainer {...props} visible={false} />);
+    await act(async () => land(true));
+    await settleDelay(20);
+    expect(mockLogMutate).toHaveBeenCalledTimes(1);
+    expect(props.onLogged).not.toHaveBeenCalled();
   });
 
   it("falls back to the cached target when the day has none", () => {

@@ -14,6 +14,7 @@ import {
 } from "@/ui/forms/coachPlanForms";
 import { useAdapters } from "@/ui/hooks/useAdapters";
 import { useOnlineStatus } from "@/ui/hooks/useOnlineStatus";
+import { useLeaveAfterSave } from "@/ui/hooks/useLeaveAfterSave";
 import {
   PickerSheetPresenter,
   SendPlanSheetPresenter,
@@ -44,6 +45,7 @@ export function CoachPlanSendContainer(p: {
   const [picked, setPicked] = useState<{ id: string; name: string } | null>(
     null,
   );
+  const closeAfterSave = useLeaveAfterSave();
   const [picking, setPicking] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -69,6 +71,7 @@ export function CoachPlanSendContainer(p: {
     setBusy(false);
     if (result.ok) {
       const first = firstName(client.name);
+      closeAfterSave(p.onClose);
       p.onDone(
         p.mode === "send" ? `Sent to ${first}` : `Note updated for ${first}`,
       );

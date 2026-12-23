@@ -2,6 +2,7 @@ import { useCallback, useMemo, useState } from "react";
 import { router } from "expo-router";
 import { useAdapters } from "@/ui/hooks/useAdapters";
 import { useGetRecipe } from "@/ui/hooks/useGetRecipe";
+import { useLeaveAfterSave } from "@/ui/hooks/useLeaveAfterSave";
 import { perServingDivisor } from "@/domain/services";
 import { recipeIngredientRows } from "@/domain/services/mealIngredients";
 import {
@@ -70,10 +71,11 @@ export function RecipeDetailContainer({ id }: { id: string }) {
   }, [recipe]);
 
   const onCloseSheet = useCallback(() => setSheet(null), []);
+  const leaveAfterSave = useLeaveAfterSave();
   const onLogged = useCallback(() => {
     setSheet(null);
-    router.back();
-  }, []);
+    leaveAfterSave(() => router.back());
+  }, [leaveAfterSave]);
 
   const r = recipe.data;
   return (

@@ -8,6 +8,7 @@ import { useGetRecipes } from "@/ui/hooks/useGetRecipes";
 import { useLogEntries } from "@/ui/hooks/useLogEntries";
 import { useMealQuickActions } from "@/ui/hooks/useMealQuickActions";
 import { useUserMeals } from "@/ui/hooks/useUserMeals";
+import { useLeaveAfterSave } from "@/ui/hooks/useLeaveAfterSave";
 import { useFuelSheets } from "@/state/fuel-sheets";
 import { addDaysISO, localDayISO, loggedAtNoonUtc } from "@/shared/utils";
 import {
@@ -181,6 +182,7 @@ export function AddToMealContainer() {
     [groups],
   );
 
+  const leaveAfterSave = useLeaveAfterSave();
   const onAdd = useCallback(async () => {
     if (!meal || selected.size === 0 || adding) return;
     setAdding(true);
@@ -206,8 +208,17 @@ export function AddToMealContainer() {
     await logEntries.mutate(inputs);
     notifyMutated();
     setAdding(false);
-    router.back();
-  }, [meal, selected, adding, date, entryByKey, logEntries, notifyMutated]);
+    leaveAfterSave(() => router.back());
+  }, [
+    meal,
+    selected,
+    adding,
+    date,
+    entryByKey,
+    logEntries,
+    notifyMutated,
+    leaveAfterSave,
+  ]);
 
   return (
     <AddToMealPresenter

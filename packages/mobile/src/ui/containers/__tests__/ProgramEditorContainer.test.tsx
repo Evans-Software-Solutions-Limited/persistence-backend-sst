@@ -23,6 +23,7 @@ import { useUserMode } from "@/state/user-mode";
 import { useAssignProgramSheet } from "@/state/assign-program-sheet";
 import { ProgramEditorContainer } from "@/ui/containers/ProgramEditorContainer";
 import type { ProgramDetail } from "@/domain/models/program";
+import { settleDelay } from "../../../../__tests__/settle";
 
 const mockFetch = jest.fn(async () => ({
   ok: true,
@@ -472,6 +473,25 @@ describe("ProgramEditorContainer — edit mode", () => {
     });
     await waitFor(() => expect(api.deleteProgramCalls).toEqual(["p-1"]));
     expect(mockBack).toHaveBeenCalledTimes(1);
+  });
+
+  it("left while deleting: doesn't leave the page opened next", async () => {
+    const { adapters, api } = makeAdapters();
+    api.programDetail = makeDetail();
+    render(
+      <Wrapper adapters={adapters} queryClient={makeQueryClient()}>
+        <ProgramEditorContainer programId="p-1" />
+      </Wrapper>,
+    );
+    await waitFor(() =>
+      expect(screen.getByTestId("program-delete")).toBeTruthy(),
+    );
+    mockBack.mockClear();
+    fireEvent.press(screen.getByTestId("program-delete"));
+    screen.unmount();
+    await settleDelay(50);
+    expect(api.deleteProgramCalls).toEqual(["p-1"]);
+    expect(mockBack).not.toHaveBeenCalled();
   });
 
   it("maps a 409 PROGRAM_HAS_LIVE_ASSIGNMENTS delete failure to a friendly Alert", async () => {

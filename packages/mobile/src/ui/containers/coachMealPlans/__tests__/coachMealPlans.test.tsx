@@ -31,6 +31,10 @@ import {
   stepPortion,
 } from "../CoachPlanEditorContainer";
 import { settle } from "../../../../../__tests__/test-utils";
+import { holdCall } from "../../../../../__tests__/holdCall";
+import { CoachRecipeShareContainer } from "@/ui/containers/coachMealPlans/CoachRecipeShareContainer";
+import { CoachPlanSendContainer } from "@/ui/containers/coachMealPlans/CoachPlanSendContainer";
+import { ConfirmSheetPresenter } from "@/ui/presenters/coachMealPlans/CoachPlanSheets";
 
 const mockRouter = {
   push: jest.fn(),
@@ -433,6 +437,23 @@ describe("Library → Nutrition (C1, iPhone)", () => {
     ).toBeTruthy();
   });
 
+  it("a sheet opened while another recipe is sharing stays open", async () => {
+    const h = setupCoachForms();
+    const view = h.render(<CoachMealPlansLibraryContainer />);
+    fireEvent.press(view.getByText("Recipes · 1"));
+    fireEvent.press(view.getByTestId(`coach-meals-row-${RECIPE.id}`));
+    const held = holdCall(h.api, "shareCoachRecipe");
+    fireEvent.press(view.getByTestId("plan-pick-c1"));
+    const sheet = () => view.UNSAFE_queryByType(CoachRecipeShareContainer);
+    act(() => void sheet()!.props.onClose());
+    expect(sheet()).toBeNull();
+    fireEvent.press(view.getByTestId(`coach-meals-row-${RECIPE.id}`));
+    await held.release();
+    expect(held.calls).toHaveLength(1);
+    expect(sheet()).not.toBeNull();
+    expect(view.getByText(`${RECIPE.name} shared with Sam`)).toBeTruthy();
+  });
+
   it("offline note, conflict notice, empty and loading states", async () => {
     const h = setupCoachForms({ online: false });
     mockPlans.cache = { ...mockPlans.cache, conflictPlanIds: ["plan-train"] };
@@ -594,6 +615,24 @@ describe("Edit a plan (C3, iPhone)", () => {
     expect(saved.revision).toBe(3);
     expect(saved.meals[0].items[0].servings).toBe(0.75);
     expect(mockRouter.back).toHaveBeenCalled();
+  });
+
+  it("left while saving: doesn't leave the page opened next", async () => {
+    const h = setupCoachForms();
+    seedClient(h);
+    mockParams = { id: TRAIN.id, client: "c1", clientName: "Sam Patel" };
+    const view = h.render(<CoachPlanEditorContainer />);
+    await view.findByText("Edit meal plan");
+    fireEvent.press(view.getByTestId(`coach-plan-portion-${TRAIN.id}-i1-more`));
+    mockRouter.back.mockClear();
+    let land!: (p: NutritionPlan) => void;
+    mockPlans.save.mockReturnValueOnce(new Promise((d) => (land = d)));
+    fireEvent.press(view.getByTestId("coach-plan-save"));
+    await waitFor(() => expect(mockPlans.save).toHaveBeenCalledTimes(1));
+    view.unmount();
+    await act(async () => land(TRAIN));
+    expect(mockRouter.back).not.toHaveBeenCalled();
+    expect(mockRouter.replace).not.toHaveBeenCalled();
   });
 
   it("renames, removes, adds meals and food; refuses bad names", async () => {
@@ -900,6 +939,25 @@ describe("Client → Nutrition (C3.2b, iPhone)", () => {
     );
   });
 
+  it("another plan's Remove opened while one is removing stays open", async () => {
+    const h = setupCoachForms();
+    seedClient(h);
+    const view = open(h);
+    fireEvent.press(await view.findByTestId("client-plan-more-asg-train"));
+    fireEvent.press(view.getByTestId("plan-action-remove"));
+    const held = holdCall(h.api, "removeCoachPlanAssignment");
+    fireEvent.press(view.getByTestId("plan-confirm"));
+    await settle();
+    expect(held.calls).toHaveLength(1);
+    const sheet = () => view.UNSAFE_getByType(ConfirmSheetPresenter).props;
+    act(() => void sheet().onClose());
+    expect(sheet().visible).toBe(false);
+    fireEvent.press(view.getByTestId("client-plan-more-asg-rest"));
+    fireEvent.press(view.getByTestId("plan-action-remove"));
+    await held.release();
+    expect(sheet().visible).toBe(true);
+  });
+
   it("a failed remove says so; Edit plan from the menu", async () => {
     const h = setupCoachForms();
     seedClient(h);
@@ -999,6 +1057,28 @@ describe("Client → Nutrition (C3.2b, iPhone)", () => {
       .map((c) => c.split(":").at(-1));
     expect(keys).toHaveLength(2);
     expect(keys[0]).toBe(keys[1]);
+  });
+
+  it("Send opened again while a plan is sending stays open", async () => {
+    const h = setupCoachForms();
+    seedClient(h);
+    const cut = plan("plan-cut", "Cut · 1,900");
+    mockPlans.cache = { ...mockPlans.cache, mine: [TRAIN, REST, cut] };
+    const view = open(h);
+    fireEvent.press(await view.findByTestId("client-nutrition-plans-add"));
+    fireEvent.press(view.getByTestId("plan-pick-plan-cut"));
+    const held = holdCall(h.api, "assignCoachMealPlan");
+    fireEvent.press(view.getByTestId("send-plan-submit"));
+    await settle();
+    expect(held.calls).toHaveLength(1);
+    const sheet = () => view.UNSAFE_queryByType(CoachPlanSendContainer);
+    act(() => void sheet()!.props.onClose());
+    expect(sheet()).toBeNull();
+    fireEvent.press(view.getByTestId("client-nutrition-plans-add"));
+    fireEvent.press(view.getByTestId("plan-pick-plan-cut"));
+    await held.release();
+    expect(sheet()).not.toBeNull();
+    expect(view.getByText("Sent to Sam")).toBeTruthy();
   });
 
   it("+ Add can build a new plan; ?send= opens Send", async () => {

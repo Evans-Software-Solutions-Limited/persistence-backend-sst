@@ -445,6 +445,25 @@ describe("RecipeCreateContainer", () => {
     ]);
   });
 
+  it("left while saving: the recipe isn't opened over the next page", async () => {
+    const { adapters, storage } = makeAdapters();
+    const view = render(
+      <Wrapper adapters={adapters}>
+        <RecipeCreateContainer />
+      </Wrapper>,
+    );
+    act(() => mockProbe.last!.onNameChange("Bowl"));
+    const firstId = mockProbe.last!.rows[0].id;
+    act(() => mockProbe.last!.onLinkFood(firstId, chicken));
+    act(() => mockProbe.last!.onChangeRowQuantity(firstId, 150));
+    mockRouterReplace.mockClear();
+    act(() => void mockProbe.last!.onSave());
+    view.unmount();
+    await settleDelay(50);
+    expect(storage.getCachedRecipes(USER)).toHaveLength(1);
+    expect(mockRouterReplace).not.toHaveBeenCalled();
+  });
+
   it("onSave is a no-op when canSave is false", async () => {
     const { adapters, storage } = makeAdapters();
     render(

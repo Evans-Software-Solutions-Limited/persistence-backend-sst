@@ -8,6 +8,7 @@ import { Btn } from "@/ui/components/foundation/Btn";
 import { toneHex } from "@/ui/components/foundation/tones";
 import { useAssignGoalSheet } from "@/state/assign-goal-sheet";
 import { useAdapters } from "@/ui/hooks/useAdapters";
+import { useCloseAfterSave } from "@/ui/hooks/useCloseAfterSave";
 import type { GoalApiError, GoalType } from "@/domain/ports/api.port";
 
 /**
@@ -52,6 +53,7 @@ export function AssignGoalSheet() {
   const editGoal = useAssignGoalSheet((s) => s.editGoal);
   const onSaved = useAssignGoalSheet((s) => s.onSaved);
   const closeSheet = useAssignGoalSheet((s) => s.closeSheet);
+  const startSave = useCloseAfterSave(open, closeSheet);
 
   const { api } = useAdapters();
 
@@ -109,6 +111,7 @@ export function AssignGoalSheet() {
     if (!canSave || clientId === null) return;
     setError(null);
     setSubmitting(true);
+    const save = startSave();
     const targetDateArg = targetDate === "" ? undefined : targetDate;
 
     if (isEdit && editGoal) {
@@ -118,7 +121,7 @@ export function AssignGoalSheet() {
       setSubmitting(false);
       if (result.ok) {
         onSaved?.();
-        closeSheet();
+        save.close();
         return;
       }
       setError(assignGoalErrorCopy(result.error.goalCode));
@@ -132,7 +135,7 @@ export function AssignGoalSheet() {
     setSubmitting(false);
     if (result.ok) {
       onSaved?.();
-      closeSheet();
+      save.close();
       return;
     }
     setError(assignGoalErrorCopy(result.error.goalCode));
@@ -145,7 +148,7 @@ export function AssignGoalSheet() {
     goalTypeId,
     targetDate,
     onSaved,
-    closeSheet,
+    startSave,
   ]);
 
   return (

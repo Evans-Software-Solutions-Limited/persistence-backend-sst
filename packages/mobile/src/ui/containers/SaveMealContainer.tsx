@@ -3,6 +3,7 @@ import { router, useLocalSearchParams } from "expo-router";
 import { useAdapters } from "@/ui/hooks/useAdapters";
 import { useAuth } from "@/ui/hooks/useAuth";
 import { useCreateMeal } from "@/ui/hooks/useCreateMeal";
+import { useLeaveAfterSave } from "@/ui/hooks/useLeaveAfterSave";
 import { localDayISO } from "@/shared/utils";
 import {
   MEAL_SLOTS,
@@ -132,6 +133,7 @@ export function SaveMealContainer() {
 
   const onBack = useCallback(() => router.back(), []);
 
+  const leaveAfterSave = useLeaveAfterSave();
   const onSave = useCallback(async () => {
     if (!canSave) return;
     const selected = candidates.filter((c) => selectedIds.has(c.entry.id));
@@ -144,11 +146,11 @@ export function SaveMealContainer() {
     setIsSaving(true);
     try {
       const meal = await createMeal({ name: name.trim(), items });
-      if (meal !== null) router.back();
+      if (meal !== null) leaveAfterSave(() => router.back());
     } finally {
       setIsSaving(false);
     }
-  }, [canSave, candidates, selectedIds, name, createMeal]);
+  }, [canSave, candidates, selectedIds, name, createMeal, leaveAfterSave]);
 
   return (
     <SaveMealPresenter

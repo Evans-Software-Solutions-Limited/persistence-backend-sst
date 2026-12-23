@@ -10,6 +10,7 @@ import { useRecipeDraft } from "@/state/recipe-draft";
 import { AdapterProvider } from "@/ui/hooks/useAdapters";
 import type { RecipeImportPresenterProps } from "@/ui/presenters/RecipeImportPresenter";
 import { RecipeImportContainer } from "../RecipeImportContainer";
+import { settleDelay } from "../../../../__tests__/settle";
 
 jest.mock("expo-clipboard", () => ({ getStringAsync: jest.fn() }));
 
@@ -230,6 +231,31 @@ describe("RecipeImportContainer", () => {
       // (mirrors the real scrape endpoint returning the page it fetched).
       sourceUrl: "https://x.test/soup",
     });
+  });
+
+  it("left while importing: nothing opens over the next page", async () => {
+    const { adapters, api } = makeAdapters();
+    api.importedRecipe = {
+      extractionMethod: "ai",
+      name: "Soup",
+      servings: 4,
+      instructions: "Boil it",
+      ingredients: ["Water"],
+      sourceUrl: "",
+      nutrition: null,
+    };
+    const view = render(
+      <Wrapper adapters={adapters}>
+        <RecipeImportContainer />
+      </Wrapper>,
+    );
+    act(() => mockProbe.last!.onUrlChange("https://x.test/soup"));
+    act(() => void mockProbe.last!.onImport());
+    view.unmount();
+    await settleDelay(50);
+    // Nor does it fill in the next recipe they start.
+    expect(useRecipeDraft.getState().seed).toBeNull();
+    expect(mockRouterReplace).not.toHaveBeenCalled();
   });
 
   it("keeps each imported line's mass amount as the row quantity (PER-78)", async () => {

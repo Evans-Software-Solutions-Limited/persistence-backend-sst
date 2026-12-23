@@ -31,6 +31,7 @@ import { useAuth } from "@/ui/hooks/useAuth";
 import { useCoachClientMealPlans } from "@/ui/hooks/useCoachClientMealPlans";
 import { useNutritionPlans } from "@/ui/hooks/useNutritionPlans";
 import { useOnlineStatus } from "@/ui/hooks/useOnlineStatus";
+import { useLeaveAfterSave } from "@/ui/hooks/useLeaveAfterSave";
 import {
   CoachPlanEditorPresenter,
   type EditorMealView,
@@ -95,6 +96,7 @@ export function CoachPlanEditorContainer() {
   const [openMeal, setOpenMeal] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
+  const leaveAfterSave = useLeaveAfterSave();
 
   const ref = isNew ? null : findPlan(plans.cache, id);
   const mine = ref?.kind === "mine" ? ref.plan : null;
@@ -217,16 +219,20 @@ export function CoachPlanEditorContainer() {
       setError(SAVE_FAILED);
       return;
     }
+    leaveAfterSave(() => goOn(saved.id));
+  }
+
+  function goOn(planId: string) {
     clear();
     if (isNew && clientId && router.canGoBack()) {
       // Back to the client page this editor was opened from (never a second
       // copy on top of it), then ask it to open Send for the new plan.
       router.back();
-      router.setParams({ tab: "nutrition", send: saved.id } as never);
+      router.setParams({ tab: "nutrition", send: planId } as never);
     } else if (isNew && clientId) {
       router.replace({
         pathname: "/(app)/clients/[id]",
-        params: { id: clientId, tab: "nutrition", send: saved.id },
+        params: { id: clientId, tab: "nutrition", send: planId },
       } as never);
     } else {
       router.back();

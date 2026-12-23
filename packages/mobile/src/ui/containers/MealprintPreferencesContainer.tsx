@@ -20,6 +20,7 @@ import { useSetMealprintPreferences } from "@/ui/hooks/useSetMealprintPreference
 import { useFuelSheets } from "@/state/fuel-sheets";
 import { activeUserMeals } from "@/domain/services/userMeals.service";
 import { useUserMeals } from "@/ui/hooks/useUserMeals";
+import { useLeaveAfterSave } from "@/ui/hooks/useLeaveAfterSave";
 import {
   MealprintPreferencesPresenter,
   type MealprintPreferencesMode,
@@ -302,6 +303,7 @@ export function MealprintPreferencesContainer({
   const isUnseeded = !seededRef.current && data === null;
 
   const savingRef = useRef(false);
+  const leaveAfterSave = useLeaveAfterSave();
   const commit = useCallback(
     async (input: SetMealprintPreferencesInput) => {
       // See `isUnseeded`. Refusing costs the user a retry; writing costs them
@@ -332,13 +334,13 @@ export function MealprintPreferencesContainer({
         // Fuel's entry card reads the same cache; nudge it to re-read so a
         // first-run save stops offering the wizard immediately.
         notifyFuelMutated();
-        router.back();
+        leaveAfterSave(() => router.back());
       } finally {
         savingRef.current = false;
         setIsSaving(false);
       }
     },
-    [data, setPreferences, notifyFuelMutated],
+    [data, setPreferences, notifyFuelMutated, leaveAfterSave],
   );
 
   const onSave = useCallback(() => {

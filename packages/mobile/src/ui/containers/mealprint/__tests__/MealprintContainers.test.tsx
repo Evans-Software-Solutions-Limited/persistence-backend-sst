@@ -44,6 +44,7 @@ import {
   saveErrorMessage,
 } from "../MealprintDayContainer";
 import { suggestFailureState } from "../MealprintOneMealContainer";
+import { settleDelay } from "../../../../../__tests__/settle";
 
 type Probe = {
   screen: string | null;
@@ -1155,6 +1156,19 @@ describe("Mealprint Whole day — Save as a plan (N21)", () => {
     );
     act(() => mockProbe.saved!.onClose());
     expect(mockBack).toHaveBeenCalled();
+  });
+
+  it("N21 left while adding: the list doesn't open over the next page", async () => {
+    const { view } = await generateDay([
+      genMeal("Oats", "Breakfast", "breakfast"),
+    ]);
+    await act(async () => mockProbe.day!.onSave());
+    await waitFor(() => expect(mockProbe.screen).toBe("saved"));
+    mockPush.mockClear();
+    act(() => void mockProbe.saved!.onShoppingList());
+    view.unmount();
+    await settleDelay(50);
+    expect(mockPush).not.toHaveBeenCalled();
   });
 
   it("a failed save keeps the accepted day and retries with the same key", async () => {

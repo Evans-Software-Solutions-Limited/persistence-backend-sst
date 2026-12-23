@@ -75,6 +75,7 @@ import { usePlanGenerate } from "@/ui/hooks/usePlanGenerate";
 import { usePlanSwap } from "@/ui/hooks/usePlanSwap";
 import { useUserMeals } from "@/ui/hooks/useUserMeals";
 import { useRecentMealprint } from "@/ui/hooks/useRecentMealprint";
+import { useLeaveAfterSave } from "@/ui/hooks/useLeaveAfterSave";
 import { PLogoDrawLoader } from "@/ui/components/PLogoDrawLoader";
 import { MealprintDayPresenter } from "@/ui/presenters/mealprint/MealprintDayPresenter";
 import {
@@ -569,6 +570,7 @@ export function MealprintDayContainer({
     await saveDay();
   }, [accept.failure, today, api, userId, storage, resetAcceptCall, saveDay]);
 
+  const leaveAfterSave = useLeaveAfterSave();
   const addToShopping = useCallback(
     async (plan: NutritionPlan) => {
       setShoppingBusy(true);
@@ -755,7 +757,9 @@ export function MealprintDayContainer({
             return;
           }
           void addToShopping(savedPlan).then(() =>
-            router.push("/(app)/fuel/plans-shopping" as Href),
+            leaveAfterSave(() =>
+              router.push("/(app)/fuel/plans-shopping" as Href),
+            ),
           );
         }}
         inShoppingList={inShopping}

@@ -14,6 +14,7 @@ import {
 } from "@/ui/hooks/useCoachResources";
 import { useGetTrainerClients } from "@/ui/hooks/useGetTrainerClients";
 import { useOnlineStatus } from "@/ui/hooks/useOnlineStatus";
+import { useCloseAfterSave } from "@/ui/hooks/useCloseAfterSave";
 import {
   LinkResourceSheetPresenter,
   NameResourceSheetPresenter,
@@ -130,8 +131,10 @@ export function CoachResourcesLibraryContainer({
     },
   });
 
+  const startSave = useCloseAfterSave(sharing !== null, () => setSharing(null));
   const share = useCallback(async () => {
     if (!sharing || picked.length === 0) return;
+    const save = startSave();
     setBusy(true);
     setShareError(null);
     try {
@@ -155,12 +158,12 @@ export function CoachResourcesLibraryContainer({
       setNotice(
         `Shared ${sharing.title} with ${n === 1 ? "1 client" : `${n} clients`}.`,
       );
-      setSharing(null);
+      save.close();
       void refreshShares({ silent: true, waitForInFlight: true });
     } finally {
       setBusy(false);
     }
-  }, [actions, sharing, picked, clients, refreshShares]);
+  }, [actions, sharing, picked, clients, refreshShares, startSave]);
 
   const onRow = useCallback(
     (resource: CoachResource) => {
