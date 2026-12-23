@@ -1,20 +1,19 @@
 -- PER-246 (localisation) — the language a person uses Persistence in.
 --
--- NOT NULL DEFAULT 'en', so everyone who already has an account stays in
--- English until they choose a language, and so does anyone on an installed app
--- version that doesn't know the setting. The server writes notifications and
--- emails in this language, so it always needs an answer.
+-- NULL means never set, as with nutrition_market: the app can default it from
+-- the device once and save it (L1), and anything the server writes meanwhile
+-- is in English. So every existing account is NULL and nothing changes for it.
 --
 -- Separate from nutrition_market: a German speaker in the UK shops in UK
 -- supermarkets. Values must match SUPPORTED_LANGUAGES in
 -- packages/i18n/src/languages.ts.
 --
--- Additive and idempotent: a constant default doesn't rewrite the table, and a
--- second run leaves chosen languages alone.
+-- Additive and idempotent: a nullable column doesn't rewrite the table, and a
+-- second run leaves saved languages alone.
 -- Rollback: supabase/rollbacks/20261223100000_profile_language.sql
 
 ALTER TABLE profiles
-  ADD COLUMN IF NOT EXISTS language text NOT NULL DEFAULT 'en';
+  ADD COLUMN IF NOT EXISTS language text;
 
 DO $$
 BEGIN
@@ -29,4 +28,4 @@ BEGIN
   END IF;
 END $$;
 
-COMMENT ON COLUMN profiles.language IS 'PER-246: the language the person uses the product in (en, de). Not the food market.';
+COMMENT ON COLUMN profiles.language IS 'PER-246: the language the person uses the product in (en, de). NULL = never set, read as English. Not the food market.';

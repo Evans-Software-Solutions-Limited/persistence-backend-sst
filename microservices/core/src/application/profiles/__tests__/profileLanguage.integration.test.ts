@@ -21,7 +21,7 @@ const B = "00000000-0000-4000-8000-00000000000b";
 let pg: PGlite;
 const languages = async () =>
   (
-    await pg.query<{ language: string }>(
+    await pg.query<{ language: string | null }>(
       "SELECT language FROM profiles ORDER BY id",
     )
   ).rows.map((r) => r.language);
@@ -44,24 +44,23 @@ beforeEach(async () => {
 });
 
 describe("20261223100000_profile_language", () => {
-  it("keeps existing accounts in English, and new ones that don't say", async () => {
-    expect(await languages()).toEqual(["en", "en"]);
+  it("sets no language on existing accounts, or on new ones that don't say", async () => {
+    expect(await languages()).toEqual([null, null]);
     await pg.query(
       "INSERT INTO profiles (id) VALUES ('00000000-0000-4000-8000-00000000000c')",
     );
-    expect(await languages()).toEqual(["en", "en", "en"]);
+    expect(await languages()).toEqual([null, null, null]);
   });
 
-  it("leaves chosen languages alone when it runs again", async () => {
+  it("leaves saved languages alone when it runs again", async () => {
     await choose(B, "de");
     await pg.exec(sql("migrations"));
-    expect(await languages()).toEqual(["en", "de"]);
+    expect(await languages()).toEqual([null, "de"]);
   });
 
   it("accepts exactly the supported languages", async () => {
     for (const language of SUPPORTED_LANGUAGES) await choose(A, language);
     await expect(choose(A, "fr")).rejects.toThrow(/profiles_language_check/);
-    await expect(choose(A, null)).rejects.toThrow(/not-null/);
   });
 
   it("rolls back, twice, and applies again", async () => {
@@ -69,6 +68,6 @@ describe("20261223100000_profile_language", () => {
     await pg.exec(sql("rollbacks"));
     await expect(languages()).rejects.toThrow(/language/);
     await pg.exec(sql("migrations"));
-    expect(await languages()).toEqual(["en", "en"]);
+    expect(await languages()).toEqual([null, null]);
   });
 });
