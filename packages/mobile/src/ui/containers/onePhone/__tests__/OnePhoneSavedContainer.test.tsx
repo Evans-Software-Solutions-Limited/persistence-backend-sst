@@ -1,7 +1,7 @@
 import React from "react";
 import { AppState, Share } from "react-native";
 import AsyncStorage from "@react-native-async-storage/async-storage";
-import { act, fireEvent } from "@testing-library/react-native";
+import { act, fireEvent, within } from "@testing-library/react-native";
 import {
   rawTextOutsideText,
   renderWithTheme,
@@ -190,7 +190,7 @@ it("gives no reason for a half that never waited", async () => {
   expect(mockOnePhone.sentStatus).not.toHaveBeenCalled();
 });
 
-it("not sent: promises to send only while offline (A14)", async () => {
+it("not sent: says what happens next, offline (A14) and online", async () => {
   mockOnline = false;
   const unsent = { status: "unsent" as const, expiresAt: null, serverId: null };
   const r = await open(half(jo, unsent), half(sam, unsent));
@@ -201,12 +201,28 @@ it("not sent: promises to send only while offline (A14)", async () => {
       "Your own workout is saved on this phone. Jo and Sam get theirs once you’re online; their 2 days start then.",
     ),
   ).toBeTruthy();
-  // Access ended: still on the phone, with no promise it can't keep.
+  expect(r.queryByText(/We’ll keep trying/)).toBeNull();
+  // Online but refused: still on the phone and still tried, with no reason.
   mockOnline = true;
   r.rerender(<SentByMeContainer />);
   await settle();
   expect(r.getAllByText("Not sent")).toHaveLength(2);
+  expect(
+    r.getAllByText("We’ll keep trying. It’s saved on this phone until then."),
+  ).toHaveLength(2);
   expect(r.queryByText(/back online|once you’re online/)).toBeNull();
+});
+
+it("only the unsent half says we'll keep trying", async () => {
+  const r = await open(
+    half(jo),
+    half(sam, { status: "unsent", expiresAt: null, serverId: null }),
+  );
+  const line = /We’ll keep trying/;
+  expect(
+    within(r.getByTestId(`one-phone-status-${sam.userId}`)).getByText(line),
+  ).toBeTruthy();
+  expect(r.getAllByText(line)).toHaveLength(1);
 });
 
 it("one unsent half reads for one person", async () => {

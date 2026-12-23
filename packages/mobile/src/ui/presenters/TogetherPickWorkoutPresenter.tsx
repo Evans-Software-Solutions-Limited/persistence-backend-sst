@@ -3,6 +3,7 @@ import { Pressable, ScrollView } from "react-native";
 import { Text, View } from "@tamagui/core";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Card } from "@/ui/components/foundation";
+import { LoadingSpinner } from "@/ui/components/LoadingSpinner";
 import { TogetherBtn } from "./TogetherBtn";
 import { TogetherEyebrow } from "./TogetherEyebrow";
 
@@ -126,16 +127,21 @@ export function TogetherPickWorkoutPresenter(p: {
         )}
         {empty && (
           <Card surface={0}>
-            <View gap={10}>
-              <Text fontFamily="$body" fontSize={13} color="$text2">
-                {p.loading
-                  ? "Loading your workouts…"
-                  : "No workouts available. Create a workout first."}
-              </Text>
-              {!p.loading && (
+            {p.loading ? (
+              <View alignItems="center" paddingVertical={12}>
+                <LoadingSpinner
+                  size="lg"
+                  accessibilityLabel="Loading your workouts"
+                />
+              </View>
+            ) : (
+              <View gap={10}>
+                <Text fontFamily="$body" fontSize={13} color="$text2">
+                  No workouts available. Create a workout first.
+                </Text>
                 <TogetherBtn onPress={p.onCreate}>Create a workout</TogetherBtn>
-              )}
-            </View>
+              </View>
+            )}
           </Card>
         )}
       </ScrollView>

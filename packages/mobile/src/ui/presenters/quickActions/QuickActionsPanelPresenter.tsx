@@ -234,16 +234,18 @@ export function QuickActionsPanelPresenter({
   running,
   rows,
   maxHeight,
-  onAthleteMode,
+  modeSwitch,
 }: {
   mode: TabBarMode;
   running: QuickActionsRunning | null;
   rows: readonly QuickActionRow[];
   /** The room between the status bar and P; the list scrolls past it. */
   maxHeight: number;
-  /** Coach only: the header's switch back to athlete mode. */
-  onAthleteMode?: () => void;
+  /** Coaches only, in either mode: the header's switch to the other one. */
+  modeSwitch?: { to: TabBarMode; onPress: () => void };
 }) {
+  const switchLabel =
+    modeSwitch?.to === "coach" ? "Coach mode" : "Athlete mode";
   return (
     <View
       testID="quick-actions-panel"
@@ -290,12 +292,12 @@ export function QuickActionsPanelPresenter({
           >
             Quick actions
           </Text>
-          {onAthleteMode ? (
+          {modeSwitch ? (
             <Pressable
-              testID="quick-actions-athlete-mode"
-              onPress={onAthleteMode}
+              testID={`quick-actions-${modeSwitch.to}-mode`}
+              onPress={modeSwitch.onPress}
               accessibilityRole="button"
-              accessibilityLabel="Athlete mode"
+              accessibilityLabel={switchLabel}
               hitSlop={6}
             >
               <View
@@ -316,7 +318,7 @@ export function QuickActionsPanelPresenter({
                   fontSize={12.5}
                   color="$primary"
                 >
-                  Athlete mode
+                  {switchLabel}
                 </Text>
               </View>
             </Pressable>
