@@ -1,3 +1,4 @@
+import { currentLanguage } from "@persistence/i18n";
 import { ScrollView } from "react-native";
 import { Text, View } from "@tamagui/core";
 import type { SavedGym } from "@/domain/models/loadout";
@@ -34,9 +35,14 @@ export type SavedGymsPresenterProps = {
 /** Kit names shown before "+3". */
 const KIT_NAMES = 5;
 
-/** "EZ bar" and "TRX" keep their capitals inside a sentence. */
+/**
+ * "EZ bar" and "TRX" keep their capitals inside a sentence. So does every
+ * name in German, which writes nouns with a capital.
+ */
 const midSentence = (name: string) =>
-  /^[A-Z][a-z]/.test(name) ? name[0]!.toLowerCase() + name.slice(1) : name;
+  currentLanguage() === "en" && /^[A-Z][a-z]/.test(name)
+    ? name[0]!.toLowerCase() + name.slice(1)
+    : name;
 
 /**
  * "Barbell, dumbbells, bench, squat rack, cable machine +3". Names, not a

@@ -1,3 +1,4 @@
+import { planName } from "@/ui/components/subscription/planText";
 import React from "react";
 import {
   RefreshControl,
@@ -120,6 +121,7 @@ export type ProfilePresenterProps = {
 function titleCaseTier(tier: string | null): string {
   if (tier === null || tier.trim().length === 0)
     return t("account:menu.subscription");
+  if (tier === "free") return planName("free");
   return tier
     .split("_")
     .filter(Boolean)

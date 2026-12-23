@@ -8,6 +8,7 @@ import { LoadoutCollectStep } from "../LoadoutCollectStep";
 import { formatTarget } from "../LoadoutReviewStep";
 import { LoadoutSavedStep } from "../LoadoutSavedStep";
 import { formatMonthlyPrice } from "../LoadoutUpsellSheet";
+import { summariseKit } from "../SavedGymsPresenter";
 import { SavedSetupsSection } from "../SavedSetupsSection";
 
 const target = (over: Partial<LoadoutPreviewRow>) =>
@@ -92,6 +93,24 @@ describe("Loadout pages in German", () => {
     setCurrentLanguage("de");
     expect(formatMonthlyPrice(12.99)).toBe("12,99 £");
     expect(formatMonthlyPrice(12.5)).toBe("12,50 £");
+  });
+
+  it("keeps the capital of every German noun in a gym's equipment", () => {
+    const names = new Map([
+      ["a", "Bench"],
+      ["b", "Dumbbells"],
+    ]);
+    expect(summariseKit(["a", "b"], names)).toBe("Bench, dumbbells");
+    setCurrentLanguage("de");
+    expect(
+      summariseKit(
+        ["a", "b"],
+        new Map([
+          ["a", "Bank"],
+          ["b", "Kurzhanteln"],
+        ]),
+      ),
+    ).toBe("Bank, Kurzhanteln");
   });
 
   it("counts the swaps in a saved setup", () => {
