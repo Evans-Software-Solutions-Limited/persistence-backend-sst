@@ -5,6 +5,7 @@
  * Everything here is deterministic and side-effect free, so the commands,
  * hooks and presenters share one calculation.
  */
+import { t } from "@persistence/i18n";
 import type {
   Food,
   FuelToday,
@@ -38,9 +39,11 @@ import type { UserMeal } from "@/domain/models/userMeals";
 import {
   activeUserMeals,
   defaultUserMealIdForSlot,
+  displayDefaultName,
   isSyntheticUserMealId,
 } from "./userMeals.service";
 import { flattenFuelEntries } from "./nutrition.service";
+import { plainNumber } from "@/shared/utils/locale";
 
 // -- Macros -----------------------------------------------------------------
 
@@ -130,7 +133,8 @@ export function compareWithTarget(
 
 export type MacroVsTarget = {
   key: "protein" | "carbs" | "fat";
-  label: "Protein" | "Carbs" | "Fat";
+  /** In the language on screen; match on `key`. */
+  label: string;
   letter: "P" | "C" | "F";
   plannedG: number;
   targetG: number | null;
@@ -144,21 +148,21 @@ export function macrosVsTarget(
   return [
     {
       key: "protein",
-      label: "Protein",
+      label: t("fuel:macro.protein"),
       letter: "P",
       plannedG: Math.round(planned.proteinG),
       targetG: target ? Math.round(target.proteinG) : null,
     },
     {
       key: "carbs",
-      label: "Carbs",
+      label: t("fuel:macro.carbs"),
       letter: "C",
       plannedG: Math.round(planned.carbsG),
       targetG: target ? Math.round(target.carbsG) : null,
     },
     {
       key: "fat",
-      label: "Fat",
+      label: t("fuel:macro.fat"),
       letter: "F",
       plannedG: Math.round(planned.fatG),
       targetG: target ? Math.round(target.fatG) : null,
@@ -369,9 +373,9 @@ export function overlayLocalPlans(
 
 /** A trimmed plan name, or null when unusable. */
 export function cleanPlanName(name: string): string | null {
-  const t = name.replace(/\s+/g, " ").trim();
-  if (t.length === 0) return null;
-  return t.slice(0, PLAN_NAME_MAX);
+  const text = name.replace(/\s+/g, " ").trim();
+  if (text.length === 0) return null;
+  return text.slice(0, PLAN_NAME_MAX);
 }
 
 /** The `POST` / `PUT` body for a plan. One-offs send their macros. */
@@ -652,10 +656,14 @@ export function planMealFullText(
 ): string | null {
   const room = planMealRoom(plan, mealId);
   if (count <= room) return null;
-  const name = plan.meals.find((m) => m.id === mealId)?.name ?? "This meal";
+  const stored = plan.meals.find((m) => m.id === mealId)?.name;
+  const name =
+    stored === undefined
+      ? t("fuel:planErrors.thisMeal")
+      : displayDefaultName(stored);
   return room === 0
-    ? `${name} is full. Pick another meal.`
-    : `${name} has room for ${room} more ${room === 1 ? "item" : "items"}.`;
+    ? t("fuel:planErrors.mealFull", { name })
+    : t("fuel:planErrors.mealRoom", { name, count: room });
 }
 
 export function replaceItem(
@@ -899,6 +907,15 @@ export function mealSlotLabel(slot: MealSlot): string {
   return slot === "snack" ? "Snack" : slot[0].toUpperCase() + slot.slice(1);
 }
 
+// -- Stored names, as shown ----------------------------------------------------
+
+/** An item's name as shown: the names the app itself gives are translated. */
+export function shownItemName(name: string): string {
+  return name === "Logged food"
+    ? t("fuel:diary.entry.loggedFood")
+    : displayDefaultName(name);
+}
+
 // -- Adding to today ---------------------------------------------------------------
 
 /** Your meals a plan meal can be logged into (real ones, in order). */
@@ -1035,12 +1052,14 @@ export function logInputsForPlanMeal(
 /** "80 g", "80 g × 1.5", "1 portion", "2 servings": an item's portion. */
 export function planItemAmount(item: PlanItem): string {
   const n = Math.round(item.servings * 100) / 100;
+  const number = plainNumber(n);
   if (item.food) {
-    const base = `${item.food.servingSize} ${item.food.servingUnit}`;
-    return n === 1 ? base : `${base} × ${n}`;
+    const base = `${plainNumber(item.food.servingSize)} ${item.food.servingUnit}`;
+    return n === 1 ? base : `${base} × ${number}`;
   }
-  if (item.recipe) return n === 1 ? "1 portion" : `${n} portions`;
-  return n === 1 ? "1 serving" : `${n} servings`;
+  return item.recipe
+    ? t("fuel:count.portions", { count: n, number })
+    : t("fuel:count.servings", { count: n, number });
 }
 
 /** Every meal of the plan, in order (Add the whole plan to today). */

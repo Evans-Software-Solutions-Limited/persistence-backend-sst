@@ -1,6 +1,8 @@
 import { Text, View } from "@tamagui/core";
 import { BottomSheet, Btn } from "@/ui/components/foundation";
 import { IconPlus } from "@/ui/components/icons";
+import { shownItemName } from "@/domain/services/nutritionPlans.service";
+import { displayDefaultName } from "@/domain/services/userMeals.service";
 import { MealOptions, type MealChoice } from "../MealPickerPresenter";
 import {
   IngredientRow,
@@ -8,6 +10,7 @@ import {
   MacroStrip,
   SectionEyebrow,
 } from "./FoodDetailParts";
+import { useT } from "@/ui/hooks/useT";
 
 /**
  * Two sheets for a meal on the Plan tab (Brad, Dec 2026 staging audit):
@@ -48,13 +51,14 @@ export type PlanMealDetailSheetProps = {
 };
 
 export function PlanMealDetailSheetPresenter(p: PlanMealDetailSheetProps) {
+  const t = useT();
   const testID = p.testID ?? "plan-meal-detail";
   return (
     <BottomSheet
       visible={p.visible}
       onClose={p.onClose}
       eyebrow={p.eyebrow}
-      title={p.title}
+      title={displayDefaultName(p.title)}
       accent="trainer"
       height="tall"
       testID={testID}
@@ -66,7 +70,7 @@ export function PlanMealDetailSheetPresenter(p: PlanMealDetailSheetProps) {
           icon={<IconPlus size={16} strokeWidth={2.5} />}
           testID={`${testID}-add`}
         >
-          Add to today
+          {t("fuel:planMealSheet.addToToday")}
         </Btn>
       }
     >
@@ -78,12 +82,12 @@ export function PlanMealDetailSheetPresenter(p: PlanMealDetailSheetProps) {
         testID={testID}
       />
       <SectionEyebrow>
-        {p.items.length === 1 ? "1 item" : `${p.items.length} items`}
+        {t("fuel:count.items", { count: p.items.length })}
       </SectionEyebrow>
       {p.items.map((item) => (
         <View key={item.id}>
           <IngredientRow
-            name={item.name}
+            name={shownItemName(item.name)}
             kcal={item.kcal}
             macros={item.macros}
             amount={item.amount}
@@ -122,21 +126,22 @@ export type PlanMealLogSheetProps = {
 };
 
 export function PlanMealLogSheetPresenter(p: PlanMealLogSheetProps) {
+  const t = useT();
   const testID = p.testID ?? "plan-meal-log";
   const label = p.meals.find((m) => m.key === p.value)?.label ?? "";
   return (
     <BottomSheet
       visible={p.visible}
       onClose={p.onClose}
-      eyebrow="Add to today"
-      title={p.mealName}
+      eyebrow={t("fuel:planMealSheet.addToToday")}
+      title={displayDefaultName(p.mealName)}
       height="content"
       scrollable={false}
       testID={testID}
     >
       <View gap={14}>
         <Text fontFamily="$body" fontSize={14} lineHeight={20} color="$text2">
-          Which meal should it go in?
+          {t("fuel:planMealSheet.whichMeal")}
         </Text>
         <MealOptions
           meals={p.meals}
@@ -152,7 +157,9 @@ export function PlanMealLogSheetPresenter(p: PlanMealLogSheetProps) {
           icon={<IconPlus size={16} strokeWidth={2.5} />}
           testID={`${testID}-confirm`}
         >
-          {label ? `Add to ${label}` : "Add to today"}
+          {label
+            ? t("fuel:planMealSheet.addTo", { meal: displayDefaultName(label) })
+            : t("fuel:planMealSheet.addToToday")}
         </Btn>
       </View>
     </BottomSheet>

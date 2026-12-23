@@ -1,6 +1,8 @@
 import { Pressable } from "react-native";
 import { Text, View } from "@tamagui/core";
 import { IconBasket, IconChevronR } from "@/ui/components/icons";
+import { t } from "@persistence/i18n";
+import { useT } from "@/ui/hooks/useT";
 
 /**
  * <ShoppingListEntryPresenter> — the always-there way into the shopping list
@@ -21,18 +23,20 @@ export type ShoppingListEntryVM = {
   done: number;
 };
 
-const plural = (n: number, one: string, many: string) =>
-  `${n} ${n === 1 ? one : many}`;
-
 /** The row's second line. */
 export function shoppingEntrySub(vm: ShoppingListEntryVM): string {
   if (vm.plans === 0) {
-    return "Empty. Add a plan from the Plan tab to see what to buy, by aisle.";
+    return t("fuel:shopping.entry.empty");
   }
-  const plans = plural(vm.plans, "plan", "plans");
-  if (vm.items === 0) return `${plans} · nothing to buy yet`;
-  if (vm.done >= vm.items) return `${plans} · all ${vm.items} items ticked`;
-  return `${plans} · ${vm.done} of ${vm.items} items ticked`;
+  const plans = t("fuel:shopping.entry.plans", { count: vm.plans });
+  if (vm.items === 0) return t("fuel:shopping.entry.nothing", { plans });
+  if (vm.done >= vm.items)
+    return t("fuel:shopping.entry.allTicked", { plans, count: vm.items });
+  return t("fuel:shopping.entry.someTicked", {
+    plans,
+    done: vm.done,
+    count: vm.items,
+  });
 }
 
 /** The count on the right: items left to buy, or nothing. */
@@ -52,13 +56,15 @@ export function ShoppingListEntryPresenter({
   onPress,
   testID = "shopping-entry",
 }: ShoppingListEntryProps) {
+  // Re-renders on a language change; the text above reads it when called.
+  const t = useT();
   const sub = shoppingEntrySub(entry);
   const badge = shoppingEntryBadge(entry);
   return (
     <Pressable
       onPress={onPress}
       accessibilityRole="button"
-      accessibilityLabel={`Shopping list. ${sub}`}
+      accessibilityLabel={t("fuel:shopping.entry.label", { sub })}
       testID={testID}
     >
       <View
@@ -85,7 +91,7 @@ export function ShoppingListEntryPresenter({
         </View>
         <View flex={1} gap={2}>
           <Text fontFamily="$body" fontSize={15} fontWeight="600" color="$text">
-            Shopping list
+            {t("fuel:shopping.title")}
           </Text>
           <Text
             fontFamily="$body"

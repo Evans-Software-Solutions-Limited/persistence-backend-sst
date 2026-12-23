@@ -2,6 +2,7 @@ import { Pressable } from "react-native";
 import { Text, View } from "@tamagui/core";
 import { BottomSheet, Btn } from "@/ui/components/foundation";
 import { IconCheck } from "@/ui/components/icons";
+import { useT } from "@/ui/hooks/useT";
 
 /**
  * <PlansShoppingAddSheetPresenter> — the N23 "+" ("Add a plan"). Not drawn on
@@ -36,11 +37,12 @@ export function PlansShoppingAddSheetPresenter({
   onToggle,
   testID = "plans-shopping-add",
 }: PlansShoppingAddSheetProps) {
+  const t = useT();
   return (
     <BottomSheet
       visible={visible}
       onClose={onClose}
-      title="Add a plan"
+      title={t("fuel:shopping.addPlan")}
       height="content"
       scrollable={false}
       testID={testID}
@@ -53,7 +55,7 @@ export function PlansShoppingAddSheetPresenter({
             color="$text3"
             testID={`${testID}-empty`}
           >
-            No plans yet. Make one in Plan, or add one your coach sends you.
+            {t("fuel:shopping.noPlansYet")}
           </Text>
         ) : (
           <View>
@@ -121,7 +123,7 @@ export function PlansShoppingAddSheetPresenter({
           onPress={onClose}
           testID={`${testID}-done`}
         >
-          Done
+          {t("done")}
         </Btn>
       </View>
     </BottomSheet>

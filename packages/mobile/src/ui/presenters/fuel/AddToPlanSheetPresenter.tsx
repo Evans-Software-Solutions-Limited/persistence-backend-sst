@@ -3,6 +3,8 @@ import { Text, View } from "@tamagui/core";
 import { toneHex } from "@/ui/components/foundation/tones";
 import { BottomSheet, Btn } from "@/ui/components/foundation";
 import { IconCheck, IconX } from "@/ui/components/icons";
+import { displayDefaultName } from "@/domain/services/userMeals.service";
+import { useT } from "@/ui/hooks/useT";
 
 /**
  * <AddToPlanSheetPresenter> — N13's "Add to plan" (PER-133): pick one of your
@@ -110,6 +112,7 @@ export function AddToPlanSheetPresenter({
   onAdd,
   testID = "add-to-plan-sheet",
 }: AddToPlanSheetProps) {
+  const t = useT();
   return (
     <BottomSheet
       visible={visible}
@@ -149,12 +152,12 @@ export function AddToPlanSheetPresenter({
             accessibilityRole="header"
             testID={`${testID}-title`}
           >
-            {`Add ${itemName} to a plan`}
+            {t("fuel:planAddTo.title", { name: itemName })}
           </Text>
           <Pressable
             onPress={onClose}
             accessibilityRole="button"
-            accessibilityLabel="Close"
+            accessibilityLabel={t("close")}
             testID={`${testID}-close`}
           >
             <View
@@ -179,12 +182,12 @@ export function AddToPlanSheetPresenter({
             color="$text3"
             testID={`${testID}-empty`}
           >
-            You have no meal plans of your own yet. Make one on the Plan tab.
+            {t("fuel:planAddTo.empty")}
           </Text>
         ) : (
           <>
             <View>
-              <Eyebrow>Plan</Eyebrow>
+              <Eyebrow>{t("fuel:planAddTo.plan")}</Eyebrow>
               {plans.map((p) => (
                 <ChoiceRow
                   key={p.id}
@@ -196,7 +199,7 @@ export function AddToPlanSheetPresenter({
               ))}
             </View>
             <View>
-              <Eyebrow>Meal</Eyebrow>
+              <Eyebrow>{t("fuel:planAddTo.meal")}</Eyebrow>
               {meals.length === 0 ? (
                 <Text
                   fontFamily="$body"
@@ -205,13 +208,13 @@ export function AddToPlanSheetPresenter({
                   paddingVertical={12}
                   testID={`${testID}-no-meals`}
                 >
-                  This plan has no meals yet.
+                  {t("fuel:planAddTo.noMeals")}
                 </Text>
               ) : (
                 meals.map((m) => (
                   <ChoiceRow
                     key={m.id}
-                    choice={m}
+                    choice={{ ...m, name: displayDefaultName(m.name) }}
                     on={m.id === selectedMealId}
                     onPress={() => onSelectMeal(m.id)}
                     testID={`${testID}-meal-${m.id}`}

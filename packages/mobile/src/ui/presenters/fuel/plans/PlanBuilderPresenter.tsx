@@ -10,10 +10,13 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Btn } from "@/ui/components/foundation";
 import { IconMore, IconPlus, IconSearch } from "@/ui/components/icons";
 import { Chip } from "./PlanChrome";
+import { shownItemName } from "@/domain/services/nutritionPlans.service";
+import { displayDefaultName } from "@/domain/services/userMeals.service";
 import {
   PlanTargetSummaryPresenter,
   type PlanTargetSummaryProps,
 } from "./PlanTargetSummaryPresenter";
+import { useT } from "@/ui/hooks/useT";
 
 /**
  * <PlanBuilderPresenter> — canvas N29 "Build · empty", N32 "Build · filled"
@@ -85,17 +88,22 @@ export function PlanBuilderPresenter({
   onSave,
   testID = "plan-builder",
 }: PlanBuilderProps) {
+  const t = useT();
   const insets = useSafeAreaInsets();
   return (
     <ScreenShell
       template="pushed"
-      title={mode === "new" ? "New plan" : "Edit plan"}
+      title={
+        mode === "new"
+          ? t("fuel:planBuilder.newTitle")
+          : t("fuel:planBuilder.editTitle")
+      }
       onBack={onBack}
       backTestID={`${testID}-back`}
       action={
         mode === "new" ? (
           <HeaderTextButton
-            label="Save"
+            label={t("fuel:planBuilder.save")}
             onPress={onSave}
             disabled={!canSave || saving}
             testID={`${testID}-top-save`}
@@ -103,7 +111,7 @@ export function PlanBuilderPresenter({
         ) : (
           <HeaderIconButton
             icon={IconMore}
-            label="Plan options"
+            label={t("fuel:planBuilder.options")}
             onPress={onOptions}
             testID={`${testID}-options`}
           />
@@ -169,7 +177,7 @@ export function PlanBuilderPresenter({
                 color="$text"
                 numberOfLines={1}
               >
-                {m.name}
+                {displayDefaultName(m.name)}
               </Text>
               {m.kcalText ? (
                 <Text
@@ -184,7 +192,9 @@ export function PlanBuilderPresenter({
               <Pressable
                 onPress={() => onAddToMeal(m.id)}
                 accessibilityRole="button"
-                accessibilityLabel={`Add to ${m.name}`}
+                accessibilityLabel={t("fuel:planBuilder.addTo", {
+                  meal: displayDefaultName(m.name),
+                })}
                 hitSlop={6}
                 testID={`${testID}-add-${m.id}`}
               >
@@ -208,7 +218,9 @@ export function PlanBuilderPresenter({
                 key={x.id}
                 onPress={() => onItem(m.id, x.id)}
                 accessibilityRole="button"
-                accessibilityLabel={`${x.name}: change amount or remove`}
+                accessibilityLabel={t("fuel:planBuilder.itemLabel", {
+                  name: shownItemName(x.name),
+                })}
                 testID={`${testID}-item-${x.id}`}
               >
                 <View
@@ -237,7 +249,7 @@ export function PlanBuilderPresenter({
                       color="$text"
                       numberOfLines={1}
                     >
-                      {x.name}
+                      {shownItemName(x.name)}
                     </Text>
                     <Text fontFamily="$body" fontSize={12} color="$text3">
                       {x.sub}
@@ -276,23 +288,27 @@ export function PlanBuilderPresenter({
                   fontWeight="500"
                   color="$text3"
                 >
-                  Nothing yet
+                  {t("fuel:planBuilder.nothingYet")}
                 </Text>
                 <View flexDirection="row" gap={6}>
                   <Chip
-                    label="Add food"
+                    label={t("fuel:planBuilder.addFood")}
                     height={34}
                     icon={<IconSearch size={14} color="#C2C2CE" />}
                     onPress={() => onAddToMeal(m.id)}
-                    accessibilityLabel={`Add food to ${m.name}`}
+                    accessibilityLabel={t("fuel:planBuilder.addFoodTo", {
+                      meal: displayDefaultName(m.name),
+                    })}
                     testID={`${testID}-addfood-${m.id}`}
                   />
                   <Chip
-                    label="From a past day"
+                    label={t("fuel:planBuilder.pastDay")}
                     height={34}
                     icon={<Copy size={14} color="#C2C2CE" />}
                     onPress={() => onFromPastDay(m.id)}
-                    accessibilityLabel={`${m.name} from a past day`}
+                    accessibilityLabel={t("fuel:planBuilder.mealPastDay", {
+                      meal: displayDefaultName(m.name),
+                    })}
                     testID={`${testID}-pastday-${m.id}`}
                   />
                 </View>
@@ -303,7 +319,7 @@ export function PlanBuilderPresenter({
 
         <View marginTop={16} alignSelf="flex-start">
           <Chip
-            label="Add a meal"
+            label={t("fuel:planBuilder.addMeal")}
             height={40}
             icon={<IconPlus size={14} color="#C2C2CE" />}
             onPress={onAddMeal}

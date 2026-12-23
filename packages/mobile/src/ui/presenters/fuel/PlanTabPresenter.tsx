@@ -12,6 +12,9 @@ import {
 } from "@/ui/components/icons";
 import { toneHex } from "@/ui/components/foundation/tones";
 import type { TargetComparison } from "@/domain/services/nutritionPlans.service";
+import { displayDefaultName } from "@/domain/services/userMeals.service";
+import { displayLocale } from "@/shared/utils/locale";
+import { useT } from "@/ui/hooks/useT";
 
 /**
  * <PlanTabPresenter> — Fuel → Plan (canvas N6 coach plan, N8 my plan, N10 no
@@ -95,7 +98,7 @@ export type PlanTabProps = {
   testID?: string;
 };
 
-const fmt = (n: number) => Math.round(n).toLocaleString("en-GB");
+const fmt = (n: number) => Math.round(n).toLocaleString(displayLocale("en-GB"));
 
 function Chip({
   label,
@@ -226,6 +229,7 @@ function EmptyRow({
   testID: string;
   gold?: boolean;
 }) {
+  const t = useT();
   return (
     <Pressable
       onPress={onPress}
@@ -248,7 +252,7 @@ function EmptyRow({
           <Text fontFamily="$body" fontSize={12} color="$text3">
             {gold ? (
               <Text color={GOLD} fontWeight="600">
-                Premium+
+                {t("fuel:planUnit.premiumPlus")}
               </Text>
             ) : null}
             {sub}
@@ -261,6 +265,7 @@ function EmptyRow({
 }
 
 function NoPlan(p: PlanTabProps) {
+  const t = useT();
   return (
     <View testID="plan-tab-empty">
       <View marginTop={40} gap={10}>
@@ -272,7 +277,7 @@ function NoPlan(p: PlanTabProps) {
           textTransform="uppercase"
           color="$text3"
         >
-          Plan
+          {t("fuel:planTab.eyebrow")}
         </Text>
         <Text
           fontFamily="$display"
@@ -283,39 +288,38 @@ function NoPlan(p: PlanTabProps) {
           color="$text"
           accessibilityRole="header"
         >
-          Plan what you&apos;ll eat, then tick it off
+          {t("fuel:planTab.emptyTitle")}
         </Text>
         <Text fontFamily="$body" fontSize={14} lineHeight={20} color="$text2">
-          Add a meal or the whole plan to your Log when you eat it. Make one for
-          training days and one for rest days.
+          {t("fuel:planTab.emptyBody")}
         </Text>
       </View>
       <View marginTop={18}>
         <EmptyRow
-          title="Build my own plan"
-          sub="Pick meals from your foods, saved meals and recipes"
+          title={t("fuel:planTab.buildOwn")}
+          sub={t("fuel:planTab.buildOwnSub")}
           onPress={p.onBuildOwn}
           testID="plan-empty-build"
         />
         <EmptyRow
-          title="Start from a past day"
-          sub="Turn a day you logged into a plan"
+          title={t("fuel:planTab.fromDay")}
+          sub={t("fuel:planTab.fromDaySub")}
           onPress={p.onStartFromDay}
           testID="plan-empty-day"
         />
         <EmptyRow
-          title="Let Mealprint build it"
-          sub=" · ideas that fit your targets"
+          title={t("fuel:planTab.mealprint")}
+          sub={t("fuel:planTab.mealprintSub")}
           onPress={p.onMealprintBuild}
           testID="plan-empty-mealprint"
           gold
         />
         <EmptyRow
-          title="Shopping list"
+          title={t("fuel:planTab.shoppingList")}
           sub={
             p.shoppingListHasPlans
-              ? "What to buy for the plans you've added"
-              : "Add a plan and see what to buy, by aisle"
+              ? t("fuel:planTab.shoppingSub")
+              : t("fuel:planTab.shoppingSubEmpty")
           }
           onPress={p.onOpenShoppingList}
           testID="plan-empty-shopping"
@@ -328,35 +332,44 @@ function NoPlan(p: PlanTabProps) {
         lineHeight={18}
         color="$text3"
       >
-        Have a coach? Plans they send you appear here automatically.
+        {t("fuel:planTab.haveCoach")}
       </Text>
     </View>
   );
 }
 
-function stripValues(c: TargetComparison): {
+function stripValues(
+  c: TargetComparison,
+  t: ReturnType<typeof useT>,
+): {
   target: string;
   toPlan: string;
   toPlanLabel: string;
 } {
   if (c.targetKcal === null) {
-    return { target: "—", toPlan: "—", toPlanLabel: "To plan" };
+    return {
+      target: "—",
+      toPlan: "—",
+      toPlanLabel: t("fuel:planSummary.toPlan"),
+    };
   }
   const left = c.toPlanKcal ?? 0;
   return {
     target: fmt(c.targetKcal),
     toPlan: left < 0 ? `+${fmt(-left)}` : fmt(left),
-    toPlanLabel: left < 0 ? "Over" : "To plan",
+    toPlanLabel:
+      left < 0 ? t("fuel:planSummary.over") : t("fuel:planSummary.toPlan"),
   };
 }
 
 export function PlanTabPresenter(props: PlanTabProps) {
+  const t = useT();
   const { state, plan, testID = "plan-tab" } = props;
   if (state === "loading") {
     return (
       <View testID={`${testID}-loading`} marginTop={40} alignItems="center">
         <Text fontFamily="$body" fontSize={13} color="$text3">
-          Loading your plans…
+          {t("fuel:planTab.loading")}
         </Text>
       </View>
     );
@@ -365,7 +378,7 @@ export function PlanTabPresenter(props: PlanTabProps) {
 
   const coach = plan.kind === "coach";
   const accent = coach ? COACH_VIOLET : PLAN_CYAN;
-  const strip = stripValues(plan.comparison);
+  const strip = stripValues(plan.comparison, t);
   const gapKcal =
     plan.comparison.toPlanKcal !== null && plan.comparison.toPlanKcal > 0
       ? fmt(plan.comparison.toPlanKcal)
@@ -376,7 +389,7 @@ export function PlanTabPresenter(props: PlanTabProps) {
       <Pressable
         onPress={props.onOpenSwitch}
         accessibilityRole="button"
-        accessibilityLabel={`${plan.name}. Switch plans`}
+        accessibilityLabel={t("fuel:planTab.switch", { name: plan.name })}
         testID="plan-tab-switch"
       >
         <View
@@ -413,7 +426,7 @@ export function PlanTabPresenter(props: PlanTabProps) {
                 fontWeight="600"
                 color={COACH_VIOLET}
               >
-                Updated
+                {t("fuel:planTab.updated")}
               </Text>
             </View>
           ) : null}
@@ -424,7 +437,7 @@ export function PlanTabPresenter(props: PlanTabProps) {
         <Pressable
           onPress={props.onDismissConflict}
           accessibilityRole="button"
-          accessibilityLabel="Dismiss"
+          accessibilityLabel={t("fuel:planTab.dismiss")}
           testID="plan-tab-conflict"
         >
           <Text
@@ -434,8 +447,7 @@ export function PlanTabPresenter(props: PlanTabProps) {
             lineHeight={17}
             color="$warning"
           >
-            This plan was changed on another device, so your last edit
-            wasn&apos;t saved. You&apos;re seeing the latest version.
+            {t("fuel:planTab.conflict")}
           </Text>
         </Pressable>
       ) : null}
@@ -486,7 +498,9 @@ export function PlanTabPresenter(props: PlanTabProps) {
         <Pressable
           onPress={props.onOwnerAction}
           accessibilityRole="button"
-          accessibilityLabel={coach ? "Duplicate" : "Edit"}
+          accessibilityLabel={
+            coach ? t("fuel:planTab.duplicate") : t("fuel:planTab.edit")
+          }
           testID="plan-tab-owner-action"
         >
           <View
@@ -506,7 +520,7 @@ export function PlanTabPresenter(props: PlanTabProps) {
               fontWeight="600"
               color={accent}
             >
-              {coach ? "Duplicate" : "Edit"}
+              {coach ? t("fuel:planTab.duplicate") : t("fuel:planTab.edit")}
             </Text>
           </View>
         </Pressable>
@@ -524,13 +538,13 @@ export function PlanTabPresenter(props: PlanTabProps) {
         <StripCell
           first
           value={strip.target}
-          label="Target"
+          label={t("fuel:planSummary.target")}
           color="#C2C2CE"
           testID="plan-strip-target"
         />
         <StripCell
           value={fmt(plan.comparison.plannedKcal)}
-          label="Planned"
+          label={t("fuel:planSummary.planned")}
           color="#F4F4F8"
           testID="plan-strip-planned"
         />
@@ -553,7 +567,11 @@ export function PlanTabPresenter(props: PlanTabProps) {
           onPress={() => props.onOpenMeal(m.id)}
           accessibilityRole="button"
           accessibilityLabel={
-            coach ? `${m.name}. See what's in it` : `${m.name}. Change it`
+            coach
+              ? t("fuel:planTab.seeMeal", { name: displayDefaultName(m.name) })
+              : t("fuel:planTab.changeMeal", {
+                  name: displayDefaultName(m.name),
+                })
           }
           testID={`plan-meal-open-${m.id}`}
         >
@@ -588,7 +606,10 @@ export function PlanTabPresenter(props: PlanTabProps) {
                 textTransform="uppercase"
                 color="$text3"
               >
-                {m.slot} · {m.kcal} kcal
+                {t("fuel:planTab.mealEyebrow", {
+                  slot: m.slot,
+                  kcal: m.kcal,
+                })}
               </Text>
               <Text
                 fontFamily="$body"
@@ -596,18 +617,38 @@ export function PlanTabPresenter(props: PlanTabProps) {
                 fontWeight="600"
                 color="$text"
               >
-                {m.name}
+                {displayDefaultName(m.name)}
               </Text>
               <View flexDirection="row" gap={6}>
-                <MacroChip letter="C" text={`${m.carbsG}g C`} />
-                <MacroChip letter="F" text={`${m.fatG}g F`} />
-                <MacroChip letter="P" text={`${m.proteinG}g P`} />
+                <MacroChip
+                  letter="C"
+                  text={t("fuel:planTab.macroChip", {
+                    grams: m.carbsG,
+                    letter: t("fuel:macro.carbsLetter"),
+                  })}
+                />
+                <MacroChip
+                  letter="F"
+                  text={t("fuel:planTab.macroChip", {
+                    grams: m.fatG,
+                    letter: t("fuel:macro.fatLetter"),
+                  })}
+                />
+                <MacroChip
+                  letter="P"
+                  text={t("fuel:planTab.macroChip", {
+                    grams: m.proteinG,
+                    letter: t("fuel:macro.proteinLetter"),
+                  })}
+                />
               </View>
             </View>
             <Pressable
               onPress={() => props.onLogMeal(m.id)}
               accessibilityRole="button"
-              accessibilityLabel={`Log ${m.name} today`}
+              accessibilityLabel={t("fuel:planTab.logMeal", {
+                name: displayDefaultName(m.name),
+              })}
               testID={`plan-meal-log-${m.id}`}
               hitSlop={6}
             >
@@ -647,12 +688,15 @@ export function PlanTabPresenter(props: PlanTabProps) {
             textTransform="uppercase"
             color="$text3"
           >
-            {plan.gapMeal} · {gapKcal} kcal to plan
+            {t("fuel:planTab.gap", {
+              meal: displayDefaultName(plan.gapMeal),
+              kcal: gapKcal,
+            })}
           </Text>
           <View flexDirection="row" gap={8}>
             <Chip
               flex={1}
-              label="Add food"
+              label={t("fuel:planTab.addFood")}
               icon={<IconPlus size={14} color="#C2C2CE" />}
               onPress={props.onAddFood}
               testID="plan-gap-add-food"
@@ -660,7 +704,7 @@ export function PlanTabPresenter(props: PlanTabProps) {
             />
             <Chip
               flex={1}
-              label="Fill with Mealprint"
+              label={t("fuel:planTab.fill")}
               icon={<IconSparkles size={14} color={coach ? "#5C5C68" : GOLD} />}
               onPress={props.onFillWithMealprint}
               testID="plan-gap-mealprint"
@@ -677,7 +721,9 @@ export function PlanTabPresenter(props: PlanTabProps) {
       <View flexDirection="row" gap={8} marginTop={12} flexWrap="wrap">
         <Chip
           label={
-            plan.inShoppingList ? "View shopping list" : "Add to shopping list"
+            plan.inShoppingList
+              ? t("fuel:planTab.viewShopping")
+              : t("fuel:planTab.addShopping")
           }
           icon={
             plan.inShoppingList ? (
@@ -693,14 +739,14 @@ export function PlanTabPresenter(props: PlanTabProps) {
             review, 13 Dec); "View shopping list" covers it when this plan's in. */}
         {!plan.inShoppingList ? (
           <Chip
-            label="Shopping list"
+            label={t("fuel:planTab.shoppingList")}
             icon={<IconBasket size={14} color="#C2C2CE" />}
             onPress={props.onOpenShoppingList}
             testID="plan-tab-open-shopping"
           />
         ) : null}
         <Chip
-          label="Add all to today"
+          label={t("fuel:planTab.addAll")}
           icon={<IconEdit size={14} color="#C2C2CE" />}
           onPress={props.onLogAll}
           testID="plan-tab-log-all"
