@@ -44,6 +44,7 @@ import {
   saveErrorMessage,
 } from "../MealprintDayContainer";
 import { suggestFailureState } from "../MealprintOneMealContainer";
+import { settleDelay } from "../../../../../__tests__/settle";
 
 type Probe = {
   screen: string | null;
@@ -508,6 +509,35 @@ describe("Mealprint One meal (N15 → N17 → N18)", () => {
     });
     expect(mockSync).toHaveBeenCalled();
     await waitFor(() => expect(mockBack).toHaveBeenCalled(), { timeout: 2000 });
+  });
+
+  it("doesn't go back again if the page was left while the log was saving", async () => {
+    mockParams = { mode: "meal", slot: "snack", userMealId: "um-pre" };
+    const { api, view } = setup();
+    api.mealSuggestResult = {
+      ...api.mealSuggestResult,
+      suggestions: [idea("Bowl")],
+      emptyReason: null,
+    };
+    await waitFor(() => expect(mockProbe.screen).toBe("home-meal"));
+    await act(async () => mockProbe.home!.onSubmit());
+    await waitFor(() => expect(mockProbe.screen).toBe("ideas"));
+    act(() => mockProbe.ideas!.onSelect(0));
+    jest.useFakeTimers();
+    try {
+      let finish!: () => void;
+      mockSync.mockImplementationOnce(
+        () => new Promise((resolve) => (finish = () => resolve(undefined))),
+      );
+      await act(async () => mockProbe.review!.onLog());
+      expect(mockProbe.review!.added).toBe(true);
+      view.unmount();
+      await act(async () => finish());
+      jest.advanceTimersByTime(2000);
+      expect(mockBack).not.toHaveBeenCalled();
+    } finally {
+      jest.useRealTimers();
+    }
   });
 
   it("back from review goes to ideas, back from ideas to the start; cheat meal sends either", async () => {
@@ -1126,6 +1156,19 @@ describe("Mealprint Whole day — Save as a plan (N21)", () => {
     );
     act(() => mockProbe.saved!.onClose());
     expect(mockBack).toHaveBeenCalled();
+  });
+
+  it("N21 left while adding: the list doesn't open over the next page", async () => {
+    const { view } = await generateDay([
+      genMeal("Oats", "Breakfast", "breakfast"),
+    ]);
+    await act(async () => mockProbe.day!.onSave());
+    await waitFor(() => expect(mockProbe.screen).toBe("saved"));
+    mockPush.mockClear();
+    act(() => void mockProbe.saved!.onShoppingList());
+    view.unmount();
+    await settleDelay(50);
+    expect(mockPush).not.toHaveBeenCalled();
   });
 
   it("a failed save keeps the accepted day and retries with the same key", async () => {

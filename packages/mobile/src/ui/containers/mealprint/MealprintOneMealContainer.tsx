@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useMemo, useRef, useState } from "react";
 import { router, type Href } from "expo-router";
 import * as Haptics from "expo-haptics";
 import { useForm } from "react-hook-form";
@@ -43,6 +43,7 @@ import { useMealprintPreferences } from "@/ui/hooks/useMealprintPreferences";
 import { useOnlineStatus } from "@/ui/hooks/useOnlineStatus";
 import { useUserMeals } from "@/ui/hooks/useUserMeals";
 import { useRecentMealprint } from "@/ui/hooks/useRecentMealprint";
+import { useLeaveAfterSave } from "@/ui/hooks/useLeaveAfterSave";
 import { PLogoDrawLoader } from "@/ui/components/PLogoDrawLoader";
 import {
   MealprintHomePresenter,
@@ -132,13 +133,7 @@ export function MealprintOneMealContainer({
   const [searchError, setSearchError] = useState<string | null>(null);
   const notWantedRef = useRef<NotWantedMeal[]>([]);
   const confirmingRef = useRef(false);
-  const closeTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  useEffect(
-    () => () => {
-      if (closeTimer.current) clearTimeout(closeTimer.current);
-    },
-    [],
-  );
+  const leaveAfterSave = useLeaveAfterSave();
 
   const isToday = activeDate === localDayISO();
   const dayName = DAY.format(new Date(`${activeDate}T12:00:00`));
@@ -307,10 +302,7 @@ export function MealprintOneMealContainer({
       } catch (err) {
         console.error("[Mealprint] queue flush failed:", err);
       }
-      closeTimer.current = setTimeout(() => {
-        closeTimer.current = null;
-        onClose();
-      }, 900);
+      setTimeout(() => leaveAfterSave(onClose), 900);
     } catch {
       notifyMutated();
       setConfirmError(true);
@@ -326,6 +318,7 @@ export function MealprintOneMealContainer({
     storage,
     auth,
     notifyMutated,
+    leaveAfterSave,
     onClose,
   ]);
 

@@ -30,6 +30,7 @@ import {
 } from "@/ui/presenters/onePhone/__tests__/onePhoneFixtures";
 import { OnePhoneHost } from "../OnePhoneHost";
 import { OnePhonePartnersContainer } from "../OnePhonePartnersContainer";
+import { AddPartnerSheet } from "@/ui/presenters/onePhone/PickPartnersPresenter";
 
 const CODE = "a".repeat(32);
 let mockOnline = true;
@@ -446,6 +447,34 @@ describe("the list (A2, A5–A7)", () => {
     expect(mockRouter.back).toHaveBeenCalledTimes(1);
     expect(mockRouter.replace).not.toHaveBeenCalled();
   });
+
+  it("left while changing who is here: doesn't leave the next page", async () => {
+    mockParams = {};
+    mockActive = ownSession();
+    await store.getState().load(ME);
+    await store
+      .getState()
+      .begin(ME, startOnePhone(mockActive, [jo, sam], mintUuid));
+    const r = await mount();
+    await tick(r, sam);
+    fireEvent.press(r.getByText("Continue with Jo"));
+    r.unmount();
+    await settle(50);
+    expect(activePartners(store.getState().live!)).toHaveLength(1);
+    expect(mockRouter.back).not.toHaveBeenCalled();
+  });
+  it("left while the partners are saving: doesn't leave the next page", async () => {
+    mockParams = {};
+    mockActive = ownSession();
+    const r = await mount();
+    await tick(r, jo);
+    fireEvent.press(r.getByText("Start with Jo"));
+    r.unmount();
+    await settle(50);
+    expect(store.getState().live!.localSessionId).toBe("local-1");
+    expect(mockRouter.back).not.toHaveBeenCalled();
+    expect(mockRouter.replace).not.toHaveBeenCalled();
+  });
 });
 
 it("frees the place of someone in the workout who turned logging off", async () => {
@@ -636,6 +665,24 @@ describe("adding a partner in place (A3–A4b)", () => {
     await settle(INVITED_POLL_MS * 2);
     expect(store.getState().live).toBeNull();
     expect(usePartnerRequests.getState().ownQrVisible).toBe(false);
+  });
+
+  it("opened again while a scan is answering: stays open", async () => {
+    const r = await mount();
+    let found!: (v: unknown) => void;
+    mockSocial.resolvePersonCode.mockReturnValueOnce(
+      new Promise((d) => (found = d)),
+    );
+    await scan(r, CODE);
+    const sheet = () => r.UNSAFE_getByType(AddPartnerSheet).props;
+    act(() => void sheet().onClose());
+    expect(sheet().visible).toBe(false);
+    await press(r, "Add a training partner");
+    await act(async () =>
+      found(ok({ userId: jo.userId, displayName: "Jo", avatarUrl: null })),
+    );
+    await settle();
+    expect(sheet().visible).toBe(true);
   });
   it("says yes for both when each scanned the other", async () => {
     friends(friend(sam));

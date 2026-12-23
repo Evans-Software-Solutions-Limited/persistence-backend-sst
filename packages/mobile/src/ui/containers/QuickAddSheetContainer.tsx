@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import * as Haptics from "expo-haptics";
 import { useAdapters } from "@/ui/hooks/useAdapters";
+import { useCloseAfterSave } from "@/ui/hooks/useCloseAfterSave";
 import { useAuth } from "@/ui/hooks/useAuth";
 import { useFuelSheets } from "@/state/fuel-sheets";
 import { useGetMeals } from "@/ui/hooks/useGetMeals";
@@ -106,6 +107,7 @@ export function QuickAddSheetContainer() {
   const onSheetClose = useCallback(() => {
     if (visible) close();
   }, [visible, close]);
+  const startSave = useCloseAfterSave(visible, close);
 
   // Root-mounted, so gate the reads on `visible` (launch fan-out reduction).
   const savedMeals = useGetMeals(visible);
@@ -263,21 +265,23 @@ export function QuickAddSheetContainer() {
     if (keys.length === 0 || addingRef.current) return;
     addingRef.current = true;
     setAdding(true);
+    const save = startSave();
     try {
       void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
       await logEntries.mutate(
         keys.map((k) => picks.get(k)!.input(target, loggedAt)),
       );
       notifyMutated();
-      close();
+      save.close();
     } finally {
       addingRef.current = false;
       setAdding(false);
     }
-  }, [picked, picks, logEntries, target, loggedAt, notifyMutated, close]);
+  }, [picked, picks, logEntries, target, loggedAt, notifyMutated, startSave]);
 
   const onAdd = useCallback(async () => {
     if (!selected) return;
+    const save = startSave();
     void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
     await logEntry.mutate({
       foodId: selected.id,
@@ -288,8 +292,16 @@ export function QuickAddSheetContainer() {
       loggedAt,
     });
     notifyMutated();
-    close();
-  }, [selected, target, servings, logEntry, notifyMutated, close, loggedAt]);
+    save.close();
+  }, [
+    selected,
+    target,
+    servings,
+    logEntry,
+    notifyMutated,
+    startSave,
+    loggedAt,
+  ]);
 
   const onSubmitDescribe = useCallback(async () => {
     const description = describeText.trim();
@@ -312,14 +324,14 @@ export function QuickAddSheetContainer() {
 
   const { confirm: confirmDescribeDraft } = describeDraft;
   const onConfirmDescribe = useCallback(async () => {
+    const save = startSave();
     const count = await confirmDescribeDraft(target);
     if (count === 0) return;
     notifyMutated();
+    if (!save.isOpen()) return;
     setDescribeAdded(true);
-    setTimeout(() => {
-      close();
-    }, 900);
-  }, [confirmDescribeDraft, target, notifyMutated, close]);
+    save.close(900);
+  }, [confirmDescribeDraft, target, notifyMutated, startSave]);
 
   return (
     <QuickAddSheetPresenter

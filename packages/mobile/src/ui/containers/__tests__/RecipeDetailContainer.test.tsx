@@ -14,6 +14,8 @@ import type { RecipeDetailPresenterProps } from "@/ui/presenters/RecipeDetailPre
 import type { LogMealSheetProps } from "@/ui/presenters/fuel/LogMealSheetPresenter";
 import type { AddToPlanSheetProps } from "@/ui/presenters/fuel/AddToPlanSheetPresenter";
 import { RecipeDetailContainer } from "../RecipeDetailContainer";
+import { holdCall } from "../../../../__tests__/holdCall";
+import { settleDelay } from "../../../../__tests__/settle";
 
 const mockProbe: { last: RecipeDetailPresenterProps | null } = { last: null };
 jest.mock("@/ui/presenters/RecipeDetailPresenter", () => ({
@@ -492,6 +494,58 @@ describe("RecipeDetailContainer", () => {
     );
     await waitFor(() => expect(mockProbe.last?.error).not.toBeNull());
     expect(mockProbe.last?.found).toBe(false);
+  });
+
+  describe("logging on a slow connection", () => {
+    /** Log pressed, with the save still on its way. */
+    async function logging() {
+      const { adapters, storage } = makeAdapters();
+      storage.cacheRecipe(USER, buildRecipe());
+      const view = render(
+        <Wrapper adapters={adapters}>
+          <RecipeDetailContainer id="r1" />
+        </Wrapper>,
+      );
+      await waitFor(() => expect(mockProbe.last?.found).toBe(true));
+      const held = holdCall(globalThis, "fetch");
+      act(() => mockProbe.last!.onLog());
+      act(() => void mockSheets.log!.onLog());
+      await settleDelay(20);
+      expect(held.calls.length).toBeGreaterThan(0);
+      expect(mockSheets.log?.logging).toBe(true);
+      expect(mockRouterBack).not.toHaveBeenCalled();
+      const logged = () =>
+        Object.values(
+          storage.getCachedFuelToday(USER, localDayISO())!.entriesBySlot,
+        ).flat();
+      return { view, held, logged };
+    }
+
+    it("closes and goes back once when the save lands", async () => {
+      const { held, logged } = await logging();
+      await held.release();
+      expect(mockSheets.log?.visible).toBe(false);
+      expect(mockRouterBack).toHaveBeenCalledTimes(1);
+      expect(logged()).toHaveLength(1);
+    });
+
+    it("closed, then Add to plan opened: that sheet and the page stay", async () => {
+      const { held, logged } = await logging();
+      act(() => mockSheets.log!.onClose());
+      act(() => mockProbe.last!.onAddToPlan());
+      await held.release();
+      expect(mockSheets.plan?.visible).toBe(true);
+      expect(mockRouterBack).not.toHaveBeenCalled();
+      expect(logged()).toHaveLength(1);
+    });
+
+    it("page left: doesn't go back a second page", async () => {
+      const { view, held, logged } = await logging();
+      view.unmount();
+      await held.release();
+      expect(mockRouterBack).not.toHaveBeenCalled();
+      expect(logged()).toHaveLength(1);
+    });
   });
 
   it("onRetry re-fetches the recipe", async () => {

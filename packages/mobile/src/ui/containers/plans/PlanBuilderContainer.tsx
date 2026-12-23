@@ -35,6 +35,7 @@ import { useGetNutritionTarget } from "@/ui/hooks/useGetNutritionTarget";
 import { useGetRecipes } from "@/ui/hooks/useGetRecipes";
 import { useNutritionPlans } from "@/ui/hooks/useNutritionPlans";
 import { useUserMeals } from "@/ui/hooks/useUserMeals";
+import { useLeaveAfterSave } from "@/ui/hooks/useLeaveAfterSave";
 import { PlanBuilderPresenter } from "@/ui/presenters/fuel/plans/PlanBuilderPresenter";
 import { PlanItemAmountSheetPresenter } from "@/ui/presenters/fuel/plans/PlanItemAmountSheetPresenter";
 import {
@@ -138,6 +139,7 @@ export function PlanBuilderContainer({
     [draft, setDraft],
   );
 
+  const leaveAfterSave = useLeaveAfterSave();
   const onSave = useCallback(async () => {
     if (!draft || saving) return;
     setSaving(true);
@@ -151,11 +153,12 @@ export function PlanBuilderContainer({
       return;
     }
     if (mode === "new") onCreated?.(saved);
-    else {
-      clear();
-      router.back();
-    }
-  }, [draft, saving, mode, plans, onCreated, clear]);
+    else
+      leaveAfterSave(() => {
+        clear();
+        router.back();
+      });
+  }, [draft, saving, mode, plans, onCreated, clear, leaveAfterSave]);
 
   const onPickPastDay = useCallback(
     (iso: string) => {
@@ -388,16 +391,20 @@ export function PlanBuilderContainer({
             setOptions(null);
             void plans.duplicate(original?.plan ?? draft).then((copy) => {
               if (copy)
-                router.replace(`/(app)/fuel/plan-edit?id=${copy.id}` as Href);
+                leaveAfterSave(() =>
+                  router.replace(`/(app)/fuel/plan-edit?id=${copy.id}` as Href),
+                );
             });
           }}
           onAskDelete={() => setOptions("delete")}
           onDelete={() => {
             setOptions(null);
-            void plans.remove(draft.id).then(() => {
-              clear();
-              router.back();
-            });
+            void plans.remove(draft.id).then(() =>
+              leaveAfterSave(() => {
+                clear();
+                router.back();
+              }),
+            );
           }}
         />
       ) : null}

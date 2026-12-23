@@ -8,6 +8,7 @@ import { useAdapters } from "@/ui/hooks/useAdapters";
 import { useAuth } from "@/ui/hooks/useAuth";
 import { useMyCoaches } from "@/ui/hooks/useMyCoaches";
 import { useOnlineStatus } from "@/ui/hooks/useOnlineStatus";
+import { useLeaveAfterSave } from "@/ui/hooks/useLeaveAfterSave";
 import { usePendingInvite } from "@/state/pending-invite";
 import { useUserMode } from "@/state/user-mode";
 import { CONSENT_VERSION, PRIVACY_POLICY_URL } from "@/domain/models/consent";
@@ -54,6 +55,7 @@ import { coachInitials } from "@/ui/presenters/coaching/coachingKit";
  */
 export function AcceptInviteContainer() {
   const router = useRouter();
+  const leaveAfterSave = useLeaveAfterSave();
   const params = useLocalSearchParams<{ code?: string }>();
   const { api, storage } = useAdapters();
   const { session } = useAuth();
@@ -191,10 +193,12 @@ export function AcceptInviteContainer() {
           // the last chip), as a fresh navigation (Inspector Brad, #547).
           // Train is athlete-mode only; a trainer still in coach mode
           // (QR / deep link) would be bounced Home too (Inspector Brad, #547).
-          router.replace(
-            (hasCoach && useUserMode.getState().mode === "athlete"
-              ? trainPlanRoute({ coachId: data.relationshipId })
-              : "/(app)/(tabs)/you") as never,
+          leaveAfterSave(() =>
+            router.replace(
+              (hasCoach && useUserMode.getState().mode === "athlete"
+                ? trainPlanRoute({ coachId: data.relationshipId })
+                : "/(app)/(tabs)/you") as never,
+            ),
           );
           Alert.alert(`You're connected with ${data.trainerName}`);
           return;
@@ -204,7 +208,7 @@ export function AcceptInviteContainer() {
         Alert.alert(
           "Request sent",
           `Request sent to ${data.trainerName} — awaiting their acceptance.`,
-          [{ text: "OK", onPress: onBack }],
+          [{ text: "OK", onPress: () => leaveAfterSave(onBack) }],
         );
         return;
       }
@@ -227,6 +231,7 @@ export function AcceptInviteContainer() {
       onBack,
       session,
       storage,
+      leaveAfterSave,
     ],
   );
 

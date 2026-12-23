@@ -50,6 +50,7 @@ import {
   useCachedResource,
   type CachedResourceState,
 } from "./useCachedResource";
+import { useCloseAfterSave } from "./useCloseAfterSave";
 
 /**
  * PER-125 (APP-A2): cache-first reads for the iPhone add-client flow,
@@ -364,11 +365,15 @@ export function useInviteActions() {
     [api, send, serverId],
   );
 
+  const startConfirm = useCloseAfterSave(declarationFor !== null, () =>
+    setDeclarationFor(null),
+  );
   /** The declaration sheet's Confirm; returns the refusal to show on it. */
   const confirmDeclaration =
     useCallback(async (): Promise<CoachClientApiError | null> => {
       const id = declarationFor;
       if (!id) return null;
+      const save = startConfirm();
       setBusy(true);
       try {
         const accepted = await api.acceptCoachDeclaration(
@@ -377,13 +382,13 @@ export function useInviteActions() {
           newIdempotencyKey("declaration"),
         );
         if (!accepted.ok) return accepted.error;
-        setDeclarationFor(null);
+        save.close();
         await send(id);
         return null;
       } finally {
         setBusy(false);
       }
-    }, [api, declarationFor, send]);
+    }, [api, declarationFor, send, startConfirm]);
 
   const cancel = useCallback(
     async (rawId: string): Promise<boolean> => {

@@ -18,6 +18,7 @@ import {
   useClientProfile,
   useInviteActions,
 } from "@/ui/hooks/useCoachClientProfiles";
+import { useLeaveAfterSave } from "@/ui/hooks/useLeaveAfterSave";
 import {
   InviteStepPresenter,
   type InviteView,
@@ -41,6 +42,7 @@ export function InviteStepContainer() {
   const online = useOnlineStatus();
   const actions = useInviteActions();
   const [copied, setCopied] = useState(false);
+  const leaveAfterSave = useLeaveAfterSave();
   const [checked, setChecked] = useState(false);
   const tried = useRef(false);
   const detail = profile.data;
@@ -115,8 +117,10 @@ export function InviteStepContainer() {
         })
           .then((r) => {
             if (r.action === Share.sharedAction) {
-              router.replace(
-                coachClientRoutes.invited(resolveProfileId(rawId)),
+              leaveAfterSave(() =>
+                router.replace(
+                  coachClientRoutes.invited(resolveProfileId(rawId)),
+                ),
               );
             }
           })

@@ -7,6 +7,7 @@ import { useAuth } from "@/ui/hooks/useAuth";
 import { isLocalMealId, useGetMeal } from "@/ui/hooks/useGetMeal";
 import { useSearchFoods } from "@/ui/hooks/useSearchFoods";
 import { useUpdateMeal } from "@/ui/hooks/useUpdateMeal";
+import { useLeaveAfterSave } from "@/ui/hooks/useLeaveAfterSave";
 import {
   MealEditPresenter,
   type MealEditResultVM,
@@ -223,6 +224,7 @@ export function MealEditForm({ meal }: { meal: Meal }) {
     }) &&
     !saving;
 
+  const leaveAfterSave = useLeaveAfterSave();
   const onSave = useCallback(async () => {
     if (!canSave) return;
     setSaving(true);
@@ -231,11 +233,11 @@ export function MealEditForm({ meal }: { meal: Meal }) {
         name: name.trim(),
         items,
       });
-      if (saved) router.back();
+      if (saved) leaveAfterSave(() => router.back());
     } finally {
       setSaving(false);
     }
-  }, [canSave, updateMeal, meal, name, items]);
+  }, [canSave, updateMeal, meal, name, items, leaveAfterSave]);
 
   return (
     <MealEditPresenter
