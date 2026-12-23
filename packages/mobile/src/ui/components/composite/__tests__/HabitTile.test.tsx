@@ -72,6 +72,27 @@ describe("HabitTile", () => {
     expect(onPress).toHaveBeenCalledTimes(1);
   });
 
+  it("a plus stands in for the tick, and stays filled once done", () => {
+    const { getByTestId, rerender, queryByTestId } = renderWithTheme(
+      <HabitTile state="done" tone="primary" plus testID="tile" />,
+    );
+    const filled = StyleSheet.flatten(getByTestId("tile-cell").props.style);
+    expect(getByTestId("tile-plus")).toBeTruthy();
+    rerender(<HabitTile state="done" tone="primary" testID="tile" />);
+    expect(queryByTestId("tile-plus")).toBeNull();
+    expect(
+      StyleSheet.flatten(getByTestId("tile-cell").props.style).backgroundColor,
+    ).toBe(filled.backgroundColor);
+  });
+
+  it.each(TONES)("draws an open %s cell's plus in a real colour", (tone) => {
+    // SVG can't resolve a theme token, so "$primary" would draw nothing.
+    const view = renderWithTheme(<HabitTile state="today" tone={tone} plus />);
+    const strokes = JSON.stringify(view.toJSON()).match(/"stroke":"[^"]*"/g);
+    expect(strokes?.length).toBeGreaterThan(0);
+    for (const s of strokes!) expect(s).toMatch(/"stroke":"#/);
+  });
+
   it("never becomes interactive when locked, even with onPress", () => {
     const onPress = jest.fn();
     const { getByTestId } = renderWithTheme(

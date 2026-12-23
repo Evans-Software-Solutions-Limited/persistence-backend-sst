@@ -1,7 +1,9 @@
 import { renderWithTheme, fireEvent } from "../../../../__tests__/test-utils";
 import { TodayHeroPresenter } from "../TodayHeroPresenter";
 import { PRCarouselPresenter, relativeDate } from "../PRCarouselPresenter";
-import { HabitsGridPresenter } from "../HabitsGridPresenter";
+import { StyleSheet } from "react-native";
+import { addDaysISO, localDayISO } from "@/shared/utils";
+import { HabitsGridPresenter, type HabitLoggers } from "../HabitsGridPresenter";
 
 describe("relativeDate", () => {
   const now = new Date("2026-06-10T12:00:00.000Z").getTime();
@@ -157,6 +159,54 @@ describe("HabitsGridPresenter", () => {
     }
   });
 
+  it("today: water keeps its plus beside gym's number, and each reads its own", () => {
+    jest.useFakeTimers({ now: new Date(2026, 5, 7, 12) });
+    try {
+      const days = WEEK.map((d) => d === "2026-06-07");
+      const onWater = jest.fn();
+      const v = renderWithTheme(
+        <HabitsGridPresenter
+          habits={[
+            {
+              id: "w",
+              category: "water",
+              label: "Water",
+              tone: "primary",
+              days,
+            },
+            {
+              id: "s",
+              category: "sleep",
+              label: "Sleep",
+              tone: "success",
+              days,
+            },
+            {
+              id: "g",
+              category: "gym",
+              label: "Gym",
+              tone: "ember",
+              days,
+              sessions: days.map((d) => (d ? 2 : 0)),
+            },
+          ]}
+          weekDates={WEEK}
+          onLog={{ water: onWater, sleep: jest.fn() }}
+        />,
+      );
+      expect(v.getByTestId("habits-grid-log-water-plus")).toBeTruthy();
+      expect(v.queryByTestId("habits-grid-log-sleep-plus")).toBeNull();
+      expect(v.getAllByText("2")).toHaveLength(1);
+      expect(v.getByLabelText("Gym Sunday, 2 sessions")).toBeTruthy();
+      // Gym's row opens nothing; water's still logs.
+      expect(v.queryByTestId("habits-grid-row-gym")).toBeNull();
+      fireEvent.press(v.getByLabelText("Log water"));
+      expect(onWater).toHaveBeenCalledTimes(1);
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+
   it("empty-state CTA navigates to setup when onManageHabits is wired (STORY-007 7.1)", () => {
     const onManageHabits = jest.fn();
     const { getByTestId } = renderWithTheme(
@@ -189,6 +239,72 @@ describe("HabitsGridPresenter", () => {
     // The last day (today) is done → labelled, but not a button.
     expect(getByLabelText("Water 2026-06-10 done")).toBeTruthy();
     expect(queryByRole("button")).toBeNull();
+  });
+});
+
+describe("HabitsGridPresenter logging", () => {
+  const today = localDayISO();
+  const week = [-3, -2, -1, 0, 1, 2, 3].map((d) => addDaysISO(today, d));
+  const habit = (category: string, doneToday: boolean) => ({
+    id: `g-${category}`,
+    category,
+    label: category,
+    tone: "primary" as const,
+    days: week.map((d) => d === today && doneToday),
+  });
+  const grid = (doneToday: boolean, onLog?: HabitLoggers) =>
+    renderWithTheme(
+      <HabitsGridPresenter
+        habits={["water", "sleep", "gym", "steps", "calories"].map((c) =>
+          habit(c, doneToday),
+        )}
+        weekDates={week}
+        onLog={onLog}
+      />,
+    );
+
+  it("today's water and sleep squares, and their whole rows, open the sheets", () => {
+    const water = jest.fn();
+    const sleep = jest.fn();
+    const v = grid(false, { water, sleep });
+    // Only those two: no other row or day is a button.
+    expect(
+      v.getAllByRole("button").map((b) => b.props.accessibilityLabel),
+    ).toEqual(["Log water", "Log sleep"]);
+    fireEvent.press(v.getByLabelText("Log water"));
+    expect(water).toHaveBeenCalledTimes(1);
+    fireEvent.press(v.getByText("water"));
+    expect(water).toHaveBeenCalledTimes(2);
+    fireEvent.press(v.getByLabelText(`sleep ${week[0]} not done`));
+    expect(sleep).toHaveBeenCalledTimes(1);
+    fireEvent.press(v.getByText("gym"));
+    expect(water).toHaveBeenCalledTimes(2);
+    expect(sleep).toHaveBeenCalledTimes(1);
+    expect(
+      StyleSheet.flatten(v.getByTestId("habits-grid-row-water").props.style)
+        .minHeight,
+    ).toBeGreaterThanOrEqual(44);
+  });
+
+  it("both show a plus until they're hit; then water keeps it and sleep ticks", () => {
+    const onLog = { water: jest.fn(), sleep: jest.fn() };
+    const open = grid(false, onLog);
+    expect(open.getByTestId("habits-grid-log-water-plus")).toBeTruthy();
+    expect(open.getByTestId("habits-grid-log-sleep-plus")).toBeTruthy();
+    open.unmount();
+    const hit = grid(true, onLog);
+    expect(hit.getByTestId("habits-grid-log-water-plus")).toBeTruthy();
+    expect(hit.queryByTestId("habits-grid-log-sleep-plus")).toBeNull();
+    // Done is still said, and sleep can still be corrected.
+    expect(
+      hit.getByLabelText("Log water").props.accessibilityState.selected,
+    ).toBe(true);
+    fireEvent.press(hit.getByLabelText("Log sleep"));
+    expect(onLog.sleep).toHaveBeenCalledTimes(1);
+  });
+
+  it("nothing is tappable where no logging is passed in", () => {
+    expect(grid(true).queryByRole("button")).toBeNull();
   });
 });
 

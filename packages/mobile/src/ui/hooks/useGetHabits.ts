@@ -12,11 +12,14 @@ import type {
 import type { HabitConfigEntry } from "@/domain/ports/api.port";
 import {
   HABIT_CATEGORY_META,
+  habitConfigFromEntry,
   isHabitCategory,
+  type HabitConfig,
 } from "@/domain/models/habit-config";
 import { localDayISO, weekStartMondayISO } from "@/shared/utils";
 import { useAdapters } from "@/ui/hooks/useAdapters";
 import { useAuth } from "@/ui/hooks/useAuth";
+import { useToday } from "@/ui/hooks/useToday";
 import {
   useCachedResource,
   type CachedResourceState,
@@ -76,7 +79,7 @@ function sessionsByDay(
 export function buildHabitGrid(
   completions: readonly HabitCompletion[],
   weekDates: readonly string[],
-  configs?: readonly HabitConfigEntry[],
+  configs?: readonly (HabitConfigEntry | HabitConfig)[],
 ): Habit[] {
   const byGoal = new Map<string, Set<string>>();
   for (const c of completions) {
@@ -125,6 +128,7 @@ export function buildHabitGrid(
           const requiresValue = cfg.completionRule === "value_gte";
           return {
             id: cfg.goalId!,
+            category: cfg.category,
             label: meta?.name ?? cfg.category,
             tone: (meta?.tone ?? "primary") as HabitTileTone,
             days: weekDates.map((d) => completionDays.has(d)),
@@ -195,10 +199,12 @@ function derivedRows(
 }
 
 export function useGetHabits(): HabitsState {
-  const { api } = useAdapters();
+  const { api, storage } = useAdapters();
   const { session } = useAuth();
   const userId = session?.userId ?? null;
-  const [configs, setConfigs] = useState<HabitConfigEntry[]>([]);
+  const [configs, setConfigs] = useState<
+    readonly (HabitConfigEntry | HabitConfig)[]
+  >([]);
 
   // Derived Gym/Calories rows are STRIPPED from the SQLite cache (write, below),
   // so they live only in-memory. `useCachedResource.reload()` — fired after
@@ -253,9 +259,11 @@ export function useGetHabits(): HabitsState {
       storage.cacheHabitCompletions(userId, stripDerivedRows(value)),
   });
 
-  // Fetch habit configs (fire-and-forget; non-blocking)
+  // Fetch habit configs (fire-and-forget; non-blocking). The phone's own copy
+  // shows first, so the rows are there offline too.
   useEffect(() => {
     if (!userId) return;
+    setConfigs(storage.getHabitConfigs(userId));
     let cancelled = false;
     void (async () => {
       await bootstrapSettled(userId);
@@ -270,19 +278,30 @@ export function useGetHabits(): HabitsState {
         return;
       }
       const result = await api.getHabitConfigs();
-      if (!cancelled && result.ok) setConfigs(result.value);
+      if (cancelled || !result.ok) return;
+      setConfigs(result.value);
+      // Logging ticks a habit from the phone's copy, so a phone without one
+      // needs it. An existing copy may hold edits that haven't been sent.
+      if (storage.getHabitConfigs(userId).length === 0) {
+        storage.cacheHabitConfigs(
+          userId,
+          result.value
+            .map(habitConfigFromEntry)
+            .filter((c): c is HabitConfig => c !== null),
+        );
+      }
     })();
     return () => {
       cancelled = true;
     };
-  }, [api, userId]);
+  }, [api, storage, userId]);
 
   // The Mon→Sun ISO window, recomputed only when the device-local day actually
   // changes (todayISO is a primitive, so ordinary re-renders are stable). Both
   // `weekDates` and `habits` derive from it, so the grid header and the
   // completion columns are always built from the same week — they can't drift
   // apart, including across a midnight refresh or a Home→You→Home round trip.
-  const todayISO = localDayISO();
+  const todayISO = useToday();
   const weekDates = useMemo(() => {
     const monday = weekStartMondayISO(todayISO);
     return Array.from({ length: 7 }, (_, i) => addDays(monday, i));

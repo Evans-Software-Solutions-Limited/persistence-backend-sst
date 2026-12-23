@@ -37,6 +37,8 @@ export type HabitTileTone =
 
 export type Habit = {
   id: string; // goalId
+  /** Absent when only completions are known, so the habit isn't. */
+  category?: string;
   label: string;
   tone: HabitTileTone;
   days: boolean[]; // length 7, today last
