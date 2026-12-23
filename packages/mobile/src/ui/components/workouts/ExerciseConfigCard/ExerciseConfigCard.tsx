@@ -19,6 +19,7 @@ import {
   type SetRepRange,
 } from "@/domain/services/setTargets.service";
 import type { SetRangePatch } from "@/ui/hooks/useWorkoutForm";
+import { parseTypedInteger } from "@/shared/utils/typed-number";
 
 /**
  * <ExerciseConfigCard> — one exercise in Create / Edit workout, with the
@@ -137,10 +138,8 @@ export default function ExerciseConfigCard({
       max: Number(exercise.target_reps_max) || 0,
     };
   const toNumber = (text: string): number | null => {
-    const trimmed = text.trim();
-    if (trimmed === "") return null;
-    const n = Number.parseInt(trimmed, 10);
-    return Number.isFinite(n) ? n : 0;
+    if (text.trim() === "") return null;
+    return parseTypedInteger(text) ?? 0;
   };
 
   return (

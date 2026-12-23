@@ -8,6 +8,7 @@ import { IconCheck, IconChevronD, IconSearch } from "@/ui/components/icons";
 import { color } from "@/ui/theme/tokens";
 import type { AiFoodItem } from "@/domain/models/nutrition";
 import { MealPickerPresenter, type MealChoice } from "./MealPickerPresenter";
+import { parseTypedNumber } from "@/shared/utils/typed-number";
 
 /**
  * <AiDraftConfirmPresenter> — the shared AI review step used by BOTH the Snap
@@ -189,13 +190,12 @@ function PortionChip({
         onFocus={() => setEditing(formatPortion(value, unit))}
         onBlur={() => setEditing(null)}
         onChangeText={(text) => {
-          // Comma locales: the iOS decimal pad types "," for the point.
-          const clean = text.replace(/,/g, ".").replace(/[^0-9.]/g, "");
-          // A second decimal point is a typo: ignore the keystroke.
-          if ((clean.match(/\./g) ?? []).length > 1) return;
+          const clean = text.replace(/[^0-9.,]/g, "");
+          const parsed = parseTypedNumber(clean);
+          // A second decimal mark is a typo: ignore the keystroke.
+          if (/\d/.test(clean) && parsed === null) return;
           setEditing(clean);
-          const parsed = Number(clean);
-          onChange(Number.isFinite(parsed) ? parsed : 0);
+          onChange(parsed ?? 0);
         }}
         keyboardType="numeric"
         selectTextOnFocus

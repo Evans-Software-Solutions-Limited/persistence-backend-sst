@@ -60,7 +60,7 @@ const schema = Type.Object({
 
 /** A blank weight is a bodyweight set: 0, as the logging screen saves it. */
 const kilograms = (text: string, unit: WeightUnit) =>
-  weightInputToKg(text.trim().replace(",", "."), unit) ?? 0;
+  weightInputToKg(text, unit) ?? 0;
 
 function tooHeavy(unit: WeightUnit) {
   return (values: ReviewValues) => {

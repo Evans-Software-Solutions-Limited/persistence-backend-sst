@@ -27,6 +27,7 @@ import {
   type VolumeUnit,
   type WeightUnit,
 } from "@/shared/utils";
+import { parseTypedNumber } from "@/shared/utils/typed-number";
 
 /**
  * <EditNutritionTargetsSheet> — the coach sets a client's daily kcal + macros
@@ -57,10 +58,8 @@ type Mode = "manual" | "calculator";
 
 /** Parse a non-negative integer from a text field, or null when blank/invalid. */
 export function parseTargetField(raw: string): number | null {
-  const trimmed = raw.trim();
-  if (trimmed === "") return null;
-  if (!/^\d+$/.test(trimmed)) return null;
-  return Number.parseInt(trimmed, 10);
+  const n = parseTypedNumber(raw);
+  return n !== null && n >= 0 && Number.isInteger(n) ? n : null;
 }
 
 /**
@@ -69,10 +68,8 @@ export function parseTargetField(raw: string): number | null {
  * target fields these accept a decimal. Null on blank/invalid/≤0.
  */
 export function parseBodyStat(raw: string): number | null {
-  const trimmed = raw.trim();
-  if (!/^\d+(\.\d+)?$/.test(trimmed)) return null;
-  const n = Number.parseFloat(trimmed);
-  return Number.isFinite(n) && n > 0 ? n : null;
+  const n = parseTypedNumber(raw);
+  return n !== null && n > 0 ? n : null;
 }
 
 /**
@@ -100,10 +97,8 @@ export function weightKgFromInput(
  */
 export function parseWaterInput(raw: string, unit: VolumeUnit): number | null {
   if (unit === "cups") return parseTargetField(raw);
-  const trimmed = raw.trim();
-  if (!/^\d+(\.\d+)?$/.test(trimmed)) return null;
-  const litres = Number.parseFloat(trimmed);
-  if (!Number.isFinite(litres) || litres < 0) return null;
+  const litres = parseTypedNumber(raw);
+  if (litres === null || litres < 0) return null;
   return litresToCups(litres);
 }
 

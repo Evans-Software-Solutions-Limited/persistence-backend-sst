@@ -20,6 +20,7 @@ import {
   EditProfilePresenter,
   type EditProfileFitnessLevel,
 } from "@/ui/presenters/EditProfilePresenter";
+import { parseTypedNumber } from "@/shared/utils/typed-number";
 
 /**
  * M6 PR-4: Edit Profile screen container.
@@ -204,7 +205,9 @@ export function EditProfileContainer({
         // Number.isFinite check rejects the same way.
         const trimmedHeight = heightCm.trim();
         input.heightCm =
-          trimmedHeight.length > 0 ? Number(trimmedHeight) : null;
+          trimmedHeight.length > 0
+            ? (parseTypedNumber(trimmedHeight) ?? Number.NaN)
+            : null;
       }
       if (weightUnit !== initial.weightUnit) {
         input.weightUnit = weightUnit;

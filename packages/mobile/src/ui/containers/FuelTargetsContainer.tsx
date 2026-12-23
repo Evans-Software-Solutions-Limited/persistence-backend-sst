@@ -51,6 +51,7 @@ import { useFuelProfileEditor } from "@/ui/hooks/useFuelProfileEditor";
 import { FuelProfileEditor } from "@/ui/presenters/FuelProfileEditor";
 import { WeighInSheetContainer } from "./WeighInSheetContainer";
 import { FuelTargetsPresenter } from "@/ui/presenters/FuelTargetsPresenter";
+import { parseTypedNumber } from "@/shared/utils/typed-number";
 
 const DEFAULT_WATER_CUPS = 8;
 const DEFAULT_GOAL = 0;
@@ -212,10 +213,7 @@ export function FuelTargetsContainer({
   const heightCm = quickProfile.profile?.heightCm ?? null;
   const weightKg = quickProfile.weightKg;
 
-  const manualKcal = useMemo(() => {
-    const parsed = parseFloat(manualKcalText);
-    return Number.isNaN(parsed) ? null : parsed;
-  }, [manualKcalText]);
+  const manualKcal = parseTypedNumber(manualKcalText);
 
   const preview = useMemo(
     () =>

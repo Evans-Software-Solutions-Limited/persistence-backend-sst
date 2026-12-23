@@ -456,6 +456,9 @@ export const profiles = pgTable("profiles", {
   // `resolveNutritionMarket`). CHECK-constrained in migration
   // 20261222150000_food_markets.sql.
   nutritionMarket: text("nutrition_market"),
+  // PER-246: 'en' | 'de' — the language the app, notifications and emails use.
+  // CHECK-constrained in migration 20261223100000_profile_language.sql.
+  language: text("language").notNull().default("en"),
   isProfilePublic: boolean("is_profile_public").default(false),
   // User-facing workout-library preference. Existing and new users retain
   // the current behaviour unless they explicitly hide bundled templates.

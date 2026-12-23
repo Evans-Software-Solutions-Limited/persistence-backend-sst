@@ -1,6 +1,7 @@
 import { Type } from "@sinclair/typebox";
 import { schemaAccepts, schemaResolver, trimmed } from "@/shared/form";
 import { PLAN_NAME_MAX } from "@/domain/models/nutritionPlans";
+import { parseTypedNumber } from "@/shared/utils/typed-number";
 
 /**
  * Meal plan forms on react-hook-form (PER-147): New plan (N5), the plan
@@ -113,10 +114,8 @@ export const amountSchema = Type.Object({
 
 /** "1,5" or "1.5" → 1.5; blank or not a number → null (refused). */
 export function prepareAmount(v: AmountValues, context?: unknown) {
-  const t = v.amount.trim().replace(",", ".");
-  const n = t === "" ? NaN : Number(t);
   return {
-    amount: Number.isFinite(n) ? n : null,
+    amount: parseTypedNumber(v.amount),
     blocked: (context as AmountContext | undefined)?.blocked ?? false,
   };
 }
