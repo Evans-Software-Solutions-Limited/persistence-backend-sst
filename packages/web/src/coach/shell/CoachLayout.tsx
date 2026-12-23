@@ -107,7 +107,7 @@ function SignedIn({ onSignOut }: { onSignOut: () => void }) {
   const location = useLocation();
   const profile = useCoachProfile();
   const t = useT();
-  useCoachLanguage(profile.data);
+  const language = useCoachLanguage(profile.data);
   const isCoach = !!profile.data && COACH_ROLES.has(profile.data.role);
   const roster = useRoster();
   // PER-131: the rail's Today and Notifications counts.
@@ -183,7 +183,12 @@ function SignedIn({ onSignOut }: { onSignOut: () => void }) {
         coachInitials={initials(name)}
         accountMenu={
           languagesOffered().length > 1 ? (
-            <AccountMenuContainer name={name} onSignOut={onSignOut} />
+            <AccountMenuContainer
+              name={name}
+              onChoose={(next) => void language.choose(next)}
+              error={language.error}
+              onSignOut={onSignOut}
+            />
           ) : undefined
         }
         activeCount={
