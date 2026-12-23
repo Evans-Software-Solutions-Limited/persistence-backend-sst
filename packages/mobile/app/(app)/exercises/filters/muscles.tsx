@@ -37,7 +37,7 @@ export default function MusclesScreen() {
       selectedKeys={pending.muscleGroups}
       onToggle={(key) => pending.toggleMuscleGroup(key)}
       searchable
-      searchPlaceholder="Search muscle groups"
+      searchPlaceholder="Search muscles"
       searchValue={search}
       onSearchChange={setSearch}
       testID="filters-muscles"

@@ -1,5 +1,6 @@
 import {
   at,
+  formDue,
   formDue as form,
   mySession as mine,
   session,
@@ -27,7 +28,8 @@ import {
   localSessions,
   longDay,
   mergeSessions,
-  mySessionDetail,
+  planSessionDetail,
+  planSessionTitle,
   parseDay,
   personName,
   rangeCovers,
@@ -35,6 +37,7 @@ import {
   repeatStarts,
   scopeIds,
   seriesWeekdays,
+  cachedRange,
   sessionTitle,
   startOfDay,
   upcomingSessions,
@@ -44,7 +47,6 @@ import {
   weekdayName,
   weekdaysLabel,
   weeklyLabel,
-  whenLabel,
 } from "../coachCalendar.service";
 
 describe("dates", () => {
@@ -389,15 +391,22 @@ describe("the athlete's sessions", () => {
   });
 
   it("says when and what", () => {
-    expect(whenLabel(at(28, 18), now)).toBe("Today · 18:00");
-    expect(whenLabel(at(29, 7), now)).toBe("Tomorrow · 07:00");
-    expect(whenLabel(at(31, 7), now)).toBe("Sat 31 Oct · 07:00");
+    const title = (startsAt: string, over = {}) =>
+      planSessionTitle(mine({ startsAt, ...over }), now);
+    expect(title(at(28, 18))).toBe("Today 18:00 · in person");
+    expect(title(at(29, 7))).toBe("Tomorrow 07:00 · in person");
+    expect(title(at(31, 7), { kind: "video" })).toBe("Sat 07:00 · video call");
+    // A week on, the weekday alone would read as this week's.
+    expect(title(at(35, 7))).toBe("Wed 4 Nov 07:00 · in person");
     expect(
-      mySessionDetail(mine({ workout: { id: "w", name: "Upper B" } })),
-    ).toBe("In person · Studio A · 1 h · Upper B");
-    expect(mySessionDetail(mine({ kind: "video", location: null }))).toBe(
-      "Video call · 1 h",
-    );
+      planSessionDetail(mine({ workout: { id: "w", name: "Upper B" } })),
+    ).toBe("Upper B · Studio A · 1 hour");
+    const video = (durationMin: number) =>
+      planSessionDetail(mine({ kind: "video", durationMin }));
+    // A video call has no place, whatever was typed.
+    expect(video(120)).toBe("2 hours");
+    expect(video(45)).toBe("45 min");
+    expect(video(90)).toBe("1 h 30 min");
   });
 
   it("can answer until it starts", () => {
@@ -485,5 +494,31 @@ describe("repeats on several weekdays (PER-195)", () => {
     expect(seriesWeekdays(session({ startsAt: thu.startsAt }), [mon])).toEqual([
       4,
     ]);
+  });
+});
+
+describe("cachedRange (PER-247)", () => {
+  const d = (day: number) => new Date(at(day, 0));
+  const cache = {
+    from: at(26, 0),
+    to: at(31, 0),
+    today: { from: at(5, 0), to: at(12, 0) },
+    sessions: [session()],
+    formsDue: [formDue()],
+    asOf: at(1, 0),
+  };
+
+  it("finds the span that covers the days asked for", () => {
+    const { today, ...browsed } = cache;
+    expect(cachedRange(cache, d(27), d(28))).toEqual(browsed);
+    expect(cachedRange(cache, d(5), d(12))).toEqual({ ...browsed, ...today });
+    expect(cachedRange(browsed, d(5), d(6))).toBeNull();
+    expect(cachedRange(null, d(5), d(6))).toBeNull();
+  });
+
+  it("days in the gap, or half in it, aren't loaded", () => {
+    expect(cachedRange(cache, d(15), d(16))).toBeNull();
+    expect(cachedRange(cache, d(11), d(13))).toBeNull();
+    expect(cachedRange(cache, d(5), d(31))).toBeNull();
   });
 });

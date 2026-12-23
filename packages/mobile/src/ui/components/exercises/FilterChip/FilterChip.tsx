@@ -16,9 +16,9 @@ import { color } from "@/ui/theme/tokens";
  * Source: ~/Downloads/handoff/design-source/prototype-hubs.jsx:110–117
  * (`TrainExercisesContent`) + screens/library.jsx:131–142.
  *
- * 32pt tall, 14pt horizontal padding. Inactive = `$surface2` fill + `$text2`
- * label + `$border`. Active = `$primary` fill + `$primaryInk` label + `$primary`
- * border.
+ * PER-247 (canvas T5 `.chip`): 34pt tall, 14pt horizontal padding. Inactive =
+ * `$surface2` fill + `$text2` label + `$border2`. Active = a cyan tint with a
+ * `$primary` label and border.
  *
  * `icon` puts a glyph before the label (or alone, for an icon-only chip such
  * as the rail's advanced-filters button), tinted to match the label.
@@ -52,7 +52,7 @@ export function FilterChip({
   // lucide can't read a Tamagui `$token`, so the tint is a concrete colour.
   const tintedIcon = isValidElement(icon)
     ? cloneElement(icon as ReactElement<{ color?: string }>, {
-        color: active ? color.$primaryInk : NEUTRAL_HEX.text2,
+        color: active ? color.$primary : NEUTRAL_HEX.text2,
       })
     : icon;
   return (
@@ -65,25 +65,27 @@ export function FilterChip({
       style={chipPressStyle}
     >
       <View
-        height={32}
-        minWidth={32}
-        paddingHorizontal={hasLabel ? 14 : 10}
+        height={34}
+        minWidth={34}
+        paddingHorizontal={hasLabel ? 14 : 12}
         gap={6}
         borderRadius={9999}
         flexDirection="row"
         alignItems="center"
         justifyContent="center"
-        backgroundColor={active ? "$primary" : "$surface2"}
         borderWidth={1}
-        borderColor={active ? "$primary" : "$border"}
+        borderColor={active ? "$primary" : "$border2"}
+        style={{
+          backgroundColor: active ? "rgba(34,211,238,0.12)" : color.$surface2,
+        }}
       >
         {tintedIcon}
         {hasLabel ? (
           <Text
             fontFamily="$display"
             fontWeight="600"
-            fontSize={12.5}
-            color={active ? "$primaryInk" : "$text2"}
+            fontSize={13}
+            color={active ? "$primary" : "$text2"}
           >
             {children}
           </Text>

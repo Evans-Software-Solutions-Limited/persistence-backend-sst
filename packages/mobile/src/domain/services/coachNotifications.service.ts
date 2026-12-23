@@ -4,7 +4,6 @@ import type {
   CoachEventClient,
   CoachFeedPage,
   CoachPracticeAdherence,
-  CoachScheduleSession,
   CoachTodayItem,
   CoachTodayPayload,
 } from "@/domain/models/coachNotifications";
@@ -641,15 +640,23 @@ export const TODAY_FILTERS = [
     kinds: ["client_accepted", "invite_expired"],
   },
 ] as const;
-export type TodayFilterId = "all" | (typeof TODAY_FILTERS)[number]["id"];
+export type TodayFilterId =
+  | "all"
+  | "sessions"
+  | (typeof TODAY_FILTERS)[number]["id"];
 
+/** `total` counts everything in Today, its booked `sessions` included. */
 export function todayFilterCounts(
   byKind: Record<string, number>,
   total: number,
+  sessions = 0,
 ): { id: TodayFilterId; label: string; count: number }[] {
   const out: { id: TodayFilterId; label: string; count: number }[] = [
     { id: "all", label: "All", count: total },
   ];
+  if (sessions > 0) {
+    out.push({ id: "sessions", label: "Sessions", count: sessions });
+  }
   for (const f of TODAY_FILTERS) {
     const count = f.kinds.reduce((n, k) => n + (byKind[k] ?? 0), 0);
     if (count > 0) out.push({ id: f.id, label: f.label, count });
@@ -662,6 +669,8 @@ export function filterToday(
   filter: TodayFilterId,
 ): CoachTodayItem[] {
   if (filter === "all") return queue;
+  // Booked sessions come from the calendar, not the event queue.
+  if (filter === "sessions") return [];
   const kinds = TODAY_FILTERS.find((f) => f.id === filter)?.kinds as
     | readonly string[]
     | undefined;
@@ -708,9 +717,13 @@ const KIND_NOUN: Record<string, string> = {
  * The C2b "+2 more · a record and a programme ending" line for the rows past
  * the first five. Names at most three kinds; past that, just the count.
  */
-export function moreSummary(hidden: CoachTodayItem[]): string {
-  const head = `+${hidden.length} more`;
+export function moreSummary(
+  hidden: CoachTodayItem[],
+  hiddenSessions = 0,
+): string {
+  const head = `+${hidden.length + hiddenSessions} more`;
   const nouns = [
+    ...(hiddenSessions > 0 ? ["a session"] : []),
     ...new Set(hidden.map((i) => KIND_NOUN[i.kind] ?? "an update")),
   ];
   if (nouns.length > 3) return head;
@@ -768,44 +781,6 @@ export function stripCells(
     });
   }
   return cells;
-}
-
-export type NextSession = {
-  time: string;
-  title: string;
-  kind: string;
-  /** A video call shows the canvas's camera icon; anything else a calendar. */
-  video: boolean;
-};
-
-/**
- * The C2b "Next 12:30 · Priya Shah · Video call" line: today's first booking
- * that hasn't ended and isn't cancelled. Null when there's none.
- */
-export function nextSession(
-  sessions: CoachScheduleSession[],
-  now: Date,
-): NextSession | null {
-  const next = sessions
-    .filter(
-      (s) => !s.cancelledAt && new Date(s.endsAt).getTime() > now.getTime(),
-    )
-    .sort((a, b) => a.startsAt.localeCompare(b.startsAt))[0];
-  if (!next) return null;
-  const own = next.kind === "own_training";
-  const people = next.attendees
-    .filter((a) => a.status !== "declined" && a.status !== "cancelled")
-    .map((a) => a.name ?? "A client");
-  return {
-    time: clock(new Date(next.startsAt)),
-    title: own
-      ? (next.workout?.name ?? "Your training")
-      : people.length > 0
-        ? people.join(", ")
-        : sessionKindLabel(next.kind),
-    kind: sessionKindLabel(next.kind),
-    video: next.kind === "video",
-  };
 }
 
 // ─── Settings (C6e) ──────────────────────────────────────────────────────────

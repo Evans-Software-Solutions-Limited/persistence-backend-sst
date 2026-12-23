@@ -1,6 +1,7 @@
 import type {
   AttendeeStatus,
   CalendarFormDue,
+  CoachCalendarCache,
   CoachCalendarRange,
   CoachSession,
   CoachSessionPatch,
@@ -241,6 +242,25 @@ export function rangeCovers(
     new Date(range.from).getTime() <= from.getTime() &&
     new Date(range.to).getTime() >= to.getTime()
   );
+}
+
+/**
+ * What the phone holds for `[from, to)`, or null when neither the weeks last
+ * browsed nor the weeks around today cover all of it.
+ */
+export function cachedRange(
+  cache: CoachCalendarCache | null,
+  from: Date,
+  to: Date,
+): CoachCalendarRange | null {
+  if (!cache) return null;
+  const { sessions, formsDue, asOf } = cache;
+  const span = [cache, cache.today].find((s) =>
+    rangeCovers(s ?? null, from, to),
+  );
+  return span
+    ? { from: span.from, to: span.to, sessions, formsDue, asOf }
+    : null;
 }
 
 // ── Sessions ─────────────────────────────────────────────────────────────────
@@ -595,24 +615,31 @@ export function upcomingSessions(
     .sort((a, b) => a.startsAt.localeCompare(b.startsAt));
 }
 
-/** "Today · 07:00", "Tomorrow · 12:30", "Thu 30 Oct · 07:00". */
-export function whenLabel(startsAt: string, now: Date): string {
-  const d = new Date(startsAt);
+/** "Thu 17:30 · in person" within a week, "Thu 30 Oct 17:30 · video call" after. */
+export function planSessionTitle(s: MyCoachSession, now: Date): string {
+  const d = new Date(s.startsAt);
   const day = sameDay(d, now)
     ? "Today"
     : sameDay(d, addDays(now, 1))
       ? "Tomorrow"
-      : longDay(d);
-  return `${day} · ${clock(d)}`;
+      : d.getTime() < startOfDay(addDays(now, 7)).getTime()
+        ? weekdayName(d)
+        : longDay(d);
+  return `${day} ${clock(d)} · ${KIND_LABEL[s.kind].toLowerCase()}`;
 }
 
-/** "In person · Studio A · 1 h", "Video call · 45 min". */
-export function mySessionDetail(s: MyCoachSession): string {
-  const parts: string[] = [KIND_LABEL[s.kind]];
-  if (s.kind === "in_person" && s.location) parts.push(s.location);
-  parts.push(lengthLabel(s.durationMin));
-  if (s.workout) parts.push(s.workout.name);
-  return parts.join(" · ");
+/** "Lower Body B · Studio A · 1 hour". */
+export function planSessionDetail(s: MyCoachSession): string {
+  const hours = s.durationMin / 60;
+  return [
+    s.workout?.name,
+    s.kind === "in_person" ? s.location : null,
+    s.durationMin > 0 && Number.isInteger(hours)
+      ? `${hours} ${hours === 1 ? "hour" : "hours"}`
+      : lengthLabel(s.durationMin),
+  ]
+    .filter(Boolean)
+    .join(" · ");
 }
 
 /** Accept or decline is offered until the session starts (the server's rule). */

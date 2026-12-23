@@ -30,7 +30,7 @@ describe("FilterChip", () => {
         testID="chip-icon"
       />,
     );
-    expect(getByTestId("glyph").props.children).toBe(color.$primaryInk);
+    expect(getByTestId("glyph").props.children).toBe(color.$primary);
   });
 
   it("renders its label", () => {
