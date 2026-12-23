@@ -28,6 +28,7 @@ import {
   PLAY_STORE_SUBSCRIPTIONS_URL,
 } from "@/ui/containers/IOSPurchaseFlowContainer";
 import { PURCHASE_OFFERINGS_QUERY_KEY } from "@/ui/hooks/usePurchaseOfferings";
+import { settle } from "../../../../__tests__/test-utils";
 
 const mockPush = jest.fn();
 const mockBack = jest.fn();
@@ -409,6 +410,8 @@ describe("IOSPurchaseFlowContainer", () => {
     );
     expect(purchases.purchaseCalls).toEqual(["$rc_monthly"]);
     expect(api.syncSubscriptionCalls).toBe(1);
+    // The plan reloads after the push.
+    await settle();
   });
 
   it("shows only a real, eligible introductory trial", async () => {
@@ -574,6 +577,8 @@ describe("IOSPurchaseFlowContainer", () => {
     await waitFor(() =>
       expect(mockPush).toHaveBeenCalledWith("/(auth)/success?tier=premium"),
     );
+    // The plan reloads after the push.
+    await settle();
   });
 
   it("keeps plan-change wording neutral while both sources still report the old tier", async () => {
@@ -743,6 +748,8 @@ describe("IOSPurchaseFlowContainer", () => {
         await waitFor(() =>
           expect(mockPush).toHaveBeenCalledWith(expectedRoute),
         );
+        // The plan reloads after the push.
+        await settle();
       }
     },
   );
