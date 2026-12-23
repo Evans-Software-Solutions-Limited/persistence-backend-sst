@@ -22,6 +22,7 @@ import { DatePickerField } from "@/ui/components/DatePickerField";
 import { computePath } from "./charts";
 import { parseTypedNumber } from "@/shared/utils/typed-number";
 import { useNumberText } from "@/ui/hooks/useNumberText";
+import { useRewriteNumbers } from "@/ui/hooks/useRewriteNumbers";
 import { useT } from "@/ui/hooks/useT";
 
 /**
@@ -143,6 +144,10 @@ export function WeighInSheetPresenter({
     ),
   );
   const [remainderText, setRemainderText] = useState("");
+  useRewriteNumbers((again) => {
+    setWeightText(again);
+    setRemainderText(again);
+  });
   // Validity follows edits, not rounded display conversions at the kg bounds.
   const [validWeight, setValidWeight] = useState(
     () => Number.isFinite(kg) && kg > 0 && kg <= MAX_KG,

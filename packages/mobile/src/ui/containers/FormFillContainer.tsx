@@ -1,15 +1,9 @@
-import {
-  useCallback,
-  useEffect,
-  useLayoutEffect,
-  useMemo,
-  useRef,
-  useState,
-} from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useForm } from "react-hook-form";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { DEFAULT_LANGUAGE, translator } from "@persistence/i18n";
-import { useLanguage, useT } from "@/ui/hooks/useT";
+import { useRewriteNumbers } from "@/ui/hooks/useRewriteNumbers";
+import { useT } from "@/ui/hooks/useT";
 
 import type {
   AnswerValue,
@@ -167,7 +161,6 @@ function FormFill(p: {
   nextJoining(afterId: string): AthleteFormRequest | null;
 }) {
   const t = useT();
-  const language = useLanguage();
   const { request } = p;
   const questions = request.version.questions;
   const actions = useAthleteFormActions();
@@ -255,19 +248,15 @@ function FormFill(p: {
   // The language changed with the form open: the numbers in it are rewritten,
   // before anything can read them in the new one. That alone isn't an edit,
   // so an untouched form still has no draft.
-  const writtenIn = useRef(language);
-  useLayoutEffect(() => {
-    const from = writtenIn.current;
-    if (from === language) return;
-    writtenIn.current = language;
-    const before = rhf.getValues();
-    const untouched = JSON.stringify(before) === initial.current;
-    const after = numbersInCurrentLanguage(questions, before, from);
-    for (const [key, value] of Object.entries(after)) {
-      if (value !== before[key]) rhf.setValue(key, value);
-    }
+  useRewriteNumbers((again) => {
+    const untouched = JSON.stringify(rhf.getValues()) === initial.current;
+    questions.forEach((q, i) => {
+      const text = rhf.getValues(fieldOf(i));
+      if (q.type !== "number" || typeof text !== "string") return;
+      if (again(text) !== text) rhf.setValue(fieldOf(i), again(text));
+    });
     if (untouched) initial.current = JSON.stringify(rhf.getValues());
-  }, [language, questions, rhf]);
+  });
   useEffect(() => {
     if (sendingRef.current) return;
     if (snapshot === initial.current) return;

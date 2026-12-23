@@ -2,6 +2,7 @@ import { Text, View } from "@tamagui/core";
 import { useEffect, useState, useRef } from "react";
 import { TextInput } from "@/ui/components/foundation/TextInput";
 import { useLanguage, useT } from "@/ui/hooks/useT";
+import { useRewriteNumbers } from "@/ui/hooks/useRewriteNumbers";
 import { plainNumber } from "@/shared/utils/locale";
 
 import { IconMinus, IconPlus } from "@/ui/components/icons";
@@ -76,11 +77,10 @@ export function Stepper({
     },
     [],
   );
-  // Rewritten on a language change too: "1.125" left in the field would be
-  // saved as 1125 in German.
   useEffect(() => {
     setBuffer(plainNumber(value));
-  }, [value, language]);
+  }, [value]);
+  useRewriteNumbers(setBuffer);
 
   return (
     <View flex={1} opacity={disabled ? 0.55 : 1}>

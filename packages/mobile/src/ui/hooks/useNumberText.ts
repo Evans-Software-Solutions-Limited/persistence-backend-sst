@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useRewriteNumbers } from "@/ui/hooks/useRewriteNumbers";
 import { plainNumber } from "@/shared/utils/locale";
 import { editTypedNumber, parseTypedNumber } from "@/shared/utils/typed-number";
 
@@ -17,6 +18,7 @@ export function useNumberText(
   onChange: (value: number | null) => void,
 ): { text: string; onChangeText: (text: string) => void } {
   const [typed, setTyped] = useState(() => show(value));
+  useRewriteNumbers(setTyped);
   return {
     text: parseTypedNumber(typed) === value ? typed : show(value),
     onChangeText: (text) => {

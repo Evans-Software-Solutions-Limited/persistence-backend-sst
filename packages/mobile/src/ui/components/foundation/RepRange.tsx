@@ -1,7 +1,8 @@
 import { Text, View } from "@tamagui/core";
 import { useEffect, useRef, useState } from "react";
 import { type TextStyle, type TextInputInstance } from "react-native";
-import { useLanguage, useT } from "@/ui/hooks/useT";
+import { useRewriteNumbers } from "@/ui/hooks/useRewriteNumbers";
+import { useT } from "@/ui/hooks/useT";
 import { plainNumber } from "@/shared/utils/locale";
 import { TextInput } from "@/ui/components/foundation/TextInput";
 import { focusNextInput } from "@/ui/components/foundation/KeyboardToolbar";
@@ -52,7 +53,6 @@ export function RepRange({
   maxAccessibilityLabel: maxLabelProp,
 }: RepRangeProps) {
   const t = useT();
-  const language = useLanguage();
   const label =
     labelProp === undefined ? t("train:session.repRange.label") : labelProp;
   const minAccessibilityLabel = minLabelProp ?? t("train:session.repRange.min");
@@ -77,10 +77,12 @@ export function RepRange({
     },
     [],
   );
-  // Rewritten on a language change too: "1.125" left in the field would be read
-  // as 1125 in German.
-  useEffect(() => setMinBuffer(plainNumber(min)), [min, language]);
-  useEffect(() => setMaxBuffer(plainNumber(max)), [max, language]);
+  useEffect(() => setMinBuffer(plainNumber(min)), [min]);
+  useEffect(() => setMaxBuffer(plainNumber(max)), [max]);
+  useRewriteNumbers((again) => {
+    setMinBuffer(again);
+    setMaxBuffer(again);
+  });
 
   return (
     <View flex={1.4}>

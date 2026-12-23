@@ -8,6 +8,7 @@ import { isLocalMealId, useGetMeal } from "@/ui/hooks/useGetMeal";
 import { useSearchFoods } from "@/ui/hooks/useSearchFoods";
 import { useUpdateMeal } from "@/ui/hooks/useUpdateMeal";
 import { useLeaveAfterSave } from "@/ui/hooks/useLeaveAfterSave";
+import { useRewriteNumbers } from "@/ui/hooks/useRewriteNumbers";
 import {
   MealEditPresenter,
   type MealEditResultVM,
@@ -121,6 +122,13 @@ export function MealEditForm({ meal }: { meal: Meal }) {
         }
         return [];
       }),
+  );
+  useRewriteNumbers(
+    useCallback((again) => {
+      setRows((prev) =>
+        prev.map((r) => ({ ...r, servingsText: again(r.servingsText) })),
+      );
+    }, []),
   );
   const [query, setQuery] = useState("");
   const search = useSearchFoods(query);

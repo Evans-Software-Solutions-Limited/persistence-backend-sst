@@ -1,4 +1,4 @@
-import { act } from "@testing-library/react-native";
+import { act, fireEvent } from "@testing-library/react-native";
 import { setCurrentLanguage } from "@persistence/i18n";
 
 import { renderWithTheme } from "../../../../../__tests__/test-utils";
@@ -53,4 +53,32 @@ describe("Stepper and RepRange in German", () => {
     expect(r.getByText("Wdh.-Bereich")).toBeTruthy();
     expect(r.getByLabelText("Max. Wiederholungen")).toBeTruthy();
   });
+
+  it.each([
+    ["en", "de", "1.125", "1,125"],
+    ["de", "en", "1,125", "1.125"],
+  ] as const)(
+    "rewrites an open rep range when %s changes to %s",
+    (from, to, before, after) => {
+      setCurrentLanguage(from);
+      const blur = { onMinBlur: jest.fn(), onMaxBlur: jest.fn() };
+      const r = renderWithTheme(
+        <RepRange
+          min={8}
+          max={10}
+          onMin={jest.fn()}
+          onMax={jest.fn()}
+          minAccessibilityLabel="min"
+          maxAccessibilityLabel="max"
+          {...blur}
+        />,
+      );
+      fireEvent.changeText(r.getByLabelText("min"), before);
+      act(() => setCurrentLanguage(to));
+      fireEvent.changeText(r.getByLabelText("max"), "12");
+      r.unmount();
+      expect(blur.onMinBlur).toHaveBeenLastCalledWith(after);
+      expect(blur.onMaxBlur).toHaveBeenLastCalledWith("12");
+    },
+  );
 });

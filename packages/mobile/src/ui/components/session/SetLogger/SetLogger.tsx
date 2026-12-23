@@ -17,9 +17,10 @@ import {
   View,
   type TextInputInstance,
 } from "react-native";
+import { useRewriteNumbers } from "@/ui/hooks/useRewriteNumbers";
 import { TextInput } from "@/ui/components/foundation/TextInput";
 import { focusNextInput } from "@/ui/components/foundation/KeyboardToolbar";
-import { useLanguage, useT } from "@/ui/hooks/useT";
+import { useT } from "@/ui/hooks/useT";
 import { styles } from "./styles";
 import { IconX } from "@/ui/components/icons";
 import { color } from "@/ui/theme/tokens";
@@ -103,7 +104,6 @@ const toInputString = (n: number | null): string =>
 
 export function SetLogger(props: SetLoggerProps) {
   const t = useT();
-  const language = useLanguage();
   const weightUnit = props.weightUnit ?? "kg";
   const preferredUnits = props.preferredUnits ?? "metric";
   const trackingMode = props.trackingMode ?? "strength";
@@ -122,26 +122,24 @@ export function SetLogger(props: SetLoggerProps) {
         : activityDistanceFromMeters(props.set.distanceMeters, preferredUnits);
     return plainNumber(Number(value.toFixed(2)));
   });
+  useRewriteNumbers((again) => {
+    setWeightText(again);
+    setDistance(again);
+  });
   const weightInputRef = useRef<TextInputInstance | null>(null);
-  const writtenIn = useRef(language);
   const durationInputFocusedRef = useRef(false);
   const distanceInputFocusedRef = useRef(false);
 
   useEffect(() => {
     setReps(toInputString(props.set.reps));
-    // Text written in the other language is never kept: "1.125" reads as 1125
-    // in German.
-    const sameLanguage = writtenIn.current === language;
-    writtenIn.current = language;
     // Keep what the user is typing ("100.") when it already means the
     // stored kg; otherwise show the stored weight in the display unit.
     setWeightText((current) =>
-      sameLanguage &&
       weightInputToKg(current, weightUnit) === props.set.weightKg
         ? current
         : weightToInputText(props.set.weightKg, weightUnit),
     );
-  }, [props.set.reps, props.set.weightKg, weightUnit, language]);
+  }, [props.set.reps, props.set.weightKg, weightUnit]);
 
   useEffect(() => {
     // Commands echo each valid keystroke back through SQLite. Do not replace
@@ -164,7 +162,6 @@ export function SetLogger(props: SetLoggerProps) {
       setDistance(plainNumber(Number(value.toFixed(2))));
     }
   }, [
-    language,
     preferredUnits,
     props.set.distanceMeters,
     props.set.durationSeconds,

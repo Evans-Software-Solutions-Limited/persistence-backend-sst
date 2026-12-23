@@ -1,4 +1,5 @@
 import { FORM_SCHEDULE_LIMITS } from "@persistence/form-limits";
+import { t } from "@persistence/i18n";
 import type { FormSchedule, RuleOverride } from "../api/types";
 
 /**
@@ -8,17 +9,17 @@ import type { FormSchedule, RuleOverride } from "../api/types";
  * screen shows them as a weekday and a time, so this file converts both ways.
  */
 
-export const WEEKDAY_SHORT = ["Mo", "Tu", "We", "Th", "Fr", "Sa", "Su"];
-export const WEEKDAY_ABBR = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
-export const WEEKDAY_LONG = [
-  "Monday",
-  "Tuesday",
-  "Wednesday",
-  "Thursday",
-  "Friday",
-  "Saturday",
-  "Sunday",
-];
+/** 1 (Mon) … 7 (Sun): what is stored and sent. Only the label is translated. */
+export const WEEKDAYS = [1, 2, 3, 4, 5, 6, 7] as const;
+type Weekday = (typeof WEEKDAYS)[number];
+
+/** "Mo", "Mon" or "Monday", in the language on screen. */
+export function weekdayName(
+  weekday: number,
+  length: "short" | "abbr" | "long",
+): string {
+  return t(`webCoach:weekday.${length}.${weekday as Weekday}`);
+}
 
 const HOURS_IN_WEEK = 168;
 export const MAX_REMINDERS = FORM_SCHEDULE_LIMITS.maxReminders;
@@ -100,43 +101,41 @@ export function hoursUntil(
 
 function pointLabel(
   p: { weekday: number | null; time: string } | null,
-  names: string[],
+  length: "abbr" | "long",
 ): string | null {
   if (!p) return null;
-  return p.weekday === null ? p.time : `${names[p.weekday - 1]} ${p.time}`;
+  return p.weekday === null
+    ? p.time
+    : `${weekdayName(p.weekday, length)} ${p.time}`;
 }
 
 export function dueLabel(rule: EffectiveRule): string | null {
   if (rule.dueAfterHours === null) return null;
-  return pointLabel(pointAfter(rule, rule.dueAfterHours), WEEKDAY_ABBR);
+  return pointLabel(pointAfter(rule, rule.dueAfterHours), "abbr");
 }
 
 export function reminderLabel(
   rule: EffectiveRule,
   afterHours: number,
 ): string | null {
-  return pointLabel(pointAfter(rule, afterHours), WEEKDAY_LONG);
+  return pointLabel(pointAfter(rule, afterHours), "long");
 }
 
 function frequency(trigger: string): string {
-  return trigger === "weekly"
-    ? "Weekly"
-    : trigger === "daily"
-      ? "Daily"
-      : trigger === "once"
-        ? "Once"
-        : trigger;
+  return trigger === "weekly" || trigger === "daily" || trigger === "once"
+    ? t(`webCoach:rule.${trigger}`)
+    : trigger;
 }
 
 function reminderCount(n: number): string | null {
-  return n === 0 ? null : n === 1 ? "1 reminder" : `${n} reminders`;
+  return n === 0 ? null : t("webCoach:rule.reminders", { count: n });
 }
 
 /** Checklist line: "Weekly · Sun 09:00 · 2 reminders". */
 export function ruleSummary(rule: EffectiveRule): string {
   const when =
     rule.trigger === "weekly" && rule.weekday && rule.timeLocal
-      ? `${WEEKDAY_ABBR[rule.weekday - 1]} ${rule.timeLocal}`
+      ? `${weekdayName(rule.weekday, "abbr")} ${rule.timeLocal}`
       : rule.trigger === "daily" && rule.timeLocal
         ? rule.timeLocal
         : null;
@@ -149,12 +148,16 @@ export function ruleSummary(rule: EffectiveRule): string {
 export function ruleDetail(rule: EffectiveRule): string {
   const when =
     rule.trigger === "weekly" && rule.weekday && rule.timeLocal
-      ? `${WEEKDAY_LONG[rule.weekday - 1]}s ${rule.timeLocal}`
+      ? `${t(`webCoach:weekday.every.${rule.weekday as Weekday}`)} ${rule.timeLocal}`
       : rule.trigger === "daily" && rule.timeLocal
-        ? `Daily ${rule.timeLocal}`
+        ? `${frequency("daily")} ${rule.timeLocal}`
         : frequency(rule.trigger);
   const due = dueLabel(rule);
-  return [when, due ? `due ${due}` : null, reminderCount(rule.reminders.length)]
+  return [
+    when,
+    due ? t("webCoach:rule.due", { when: due }) : null,
+    reminderCount(rule.reminders.length),
+  ]
     .filter(Boolean)
     .join(" · ");
 }

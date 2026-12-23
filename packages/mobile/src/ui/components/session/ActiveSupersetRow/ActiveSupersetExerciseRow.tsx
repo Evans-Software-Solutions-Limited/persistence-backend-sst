@@ -23,9 +23,10 @@ import {
   View,
   type TextInputInstance,
 } from "react-native";
+import { useRewriteNumbers } from "@/ui/hooks/useRewriteNumbers";
 import { TextInput } from "@/ui/components/foundation/TextInput";
 import { focusNextInput } from "@/ui/components/foundation/KeyboardToolbar";
-import { useLanguage, useT } from "@/ui/hooks/useT";
+import { useT } from "@/ui/hooks/useT";
 import { IconSwap, IconTrash } from "@/ui/components/icons";
 import { GEIST_MONO_FAMILY } from "@/ui/theme/fonts";
 import { color } from "@/ui/theme/tokens";
@@ -78,8 +79,6 @@ export function ActiveSupersetExerciseRow({
   lastField = false,
 }: ActiveSupersetExerciseRowProps) {
   const t = useT();
-  const language = useLanguage();
-  const writtenIn = useRef(language);
   const weightInputRef = useRef<TextInputInstance | null>(null);
   const [repsValue, setRepsValue] = useState(
     currentSet?.reps != null ? plainNumber(currentSet.reps) : "",
@@ -88,23 +87,20 @@ export function ActiveSupersetExerciseRow({
   const [weightValue, setWeightValue] = useState(() =>
     weightToInputText(currentSet?.weightKg ?? null, weightUnit),
   );
+  useRewriteNumbers(setWeightValue);
 
   // Reset local state when the underlying set data changes (e.g. after
   // tapping the previous-set chip to fill values, or after a paired
   // remove renumbers the surviving sets).
   useEffect(() => {
     setRepsValue(currentSet?.reps != null ? plainNumber(currentSet.reps) : "");
-    // Text written in the other language is never kept: "1.125" reads as 1125
-    // in German.
-    const sameLanguage = writtenIn.current === language;
-    writtenIn.current = language;
     const storedKg = currentSet?.weightKg ?? null;
     setWeightValue((current) =>
-      sameLanguage && weightInputToKg(current, weightUnit) === storedKg
+      weightInputToKg(current, weightUnit) === storedKg
         ? current
         : weightToInputText(storedKg, weightUnit),
     );
-  }, [currentSet?.reps, currentSet?.weightKg, weightUnit, language]);
+  }, [currentSet?.reps, currentSet?.weightKg, weightUnit]);
 
   const handleRepsChange = (text: string) => {
     setRepsValue(text);

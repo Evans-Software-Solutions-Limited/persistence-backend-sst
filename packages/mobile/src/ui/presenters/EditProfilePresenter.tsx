@@ -21,6 +21,7 @@ import type {
   ProfilePageHeightUnit,
   ProfilePageWeightUnit,
 } from "@/domain/models/profilePage";
+import { useRewriteNumbers } from "@/ui/hooks/useRewriteNumbers";
 import { parseTypedNumber } from "@/shared/utils/typed-number";
 
 /**
@@ -177,6 +178,10 @@ export function EditProfilePresenter({
   // from cm mode or from first mount.
   const [feetText, setFeetText] = useState("");
   const [inchesText, setInchesText] = useState("");
+  useRewriteNumbers((again) => {
+    setFeetText(again);
+    setInchesText(again);
+  });
 
   const seedFeetInchesFromCm = (cmString: string) => {
     const cmNum = parseTypedNumber(cmString);

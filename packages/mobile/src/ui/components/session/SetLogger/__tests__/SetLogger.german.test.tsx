@@ -68,4 +68,48 @@ describe("SetLogger in German", () => {
     expect(r.getByText("8 Wdh. • 62,5 kg")).toBeTruthy();
     expect(r.getByLabelText("Satz entfernen")).toBeTruthy();
   });
+
+  it.each([
+    ["en", "de", "1.125", "1,125"],
+    ["de", "en", "1,125", "1.125"],
+  ] as const)(
+    "keeps what was typed when %s changes to %s",
+    (from, to, before, after) => {
+      setCurrentLanguage(from);
+      const r = renderWithTheme(element(buildSet()));
+      const weight = () => r.getByTestId("set-logger-weight");
+      fireEvent.changeText(weight(), before);
+      act(() => setCurrentLanguage(to));
+      expect(weight().props.value).toBe(after);
+      // The save comes back from the phone's database: the text stays.
+      r.rerender(element(buildSet({ weightKg: 1.125, reps: 5 })));
+      expect(weight().props.value).toBe(after);
+    },
+  );
+
+  it.each([
+    ["en", "de", "1.25", "1,25"],
+    ["de", "en", "1,25", "1.25"],
+  ] as const)(
+    "rewrites a focused distance when %s changes to %s",
+    (from, to, before, after) => {
+      setCurrentLanguage(from);
+      const r = renderWithTheme(
+        <SetLogger
+          set={buildSet()}
+          setNumber={1}
+          trackingMode="cardio"
+          previous={null}
+          onChange={jest.fn()}
+          onRemove={jest.fn()}
+          onFillPrevious={jest.fn()}
+        />,
+      );
+      const distance = () => r.getByTestId("set-logger-distance");
+      fireEvent(distance(), "focus");
+      fireEvent.changeText(distance(), before);
+      act(() => setCurrentLanguage(to));
+      expect(distance().props.value).toBe(after);
+    },
+  );
 });

@@ -12,6 +12,7 @@ import {
 import { router, type Href } from "expo-router";
 import { localIdFactory } from "@/application/commands/localId";
 import { t as translate, translator } from "@persistence/i18n";
+import { useRewriteNumbers } from "@/ui/hooks/useRewriteNumbers";
 import { useT } from "@/ui/hooks/useT";
 import type { NutritionPlan } from "@/domain/models/nutritionPlans";
 import type { UserMeal } from "@/domain/models/userMeals";
@@ -117,6 +118,9 @@ export function PlanBuilderContainer({
   const [mealsSheet, setMealsSheet] = useState(false);
   const [options, setOptions] = useState<PlanOptionsView>(null);
   const [amount, setAmount] = useState<AmountState | null>(null);
+  useRewriteNumbers((again) =>
+    setAmount((open) => open && { ...open, text: again(open.text) }),
+  );
   const [pastDayMeal, setPastDayMeal] = useState<string | null>(null);
   // Read when shown, so a notice follows the language.
   const [notice, setNotice] = useState<{ say: () => string } | null>(null);
