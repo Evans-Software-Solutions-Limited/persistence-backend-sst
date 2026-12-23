@@ -128,6 +128,57 @@ it("keeps a choice it couldn't send, and doesn't say it has changed", async () =
   expect(storage.getPendingMutations()).toHaveLength(1);
 });
 
+/** A choice the server refused: the app won't send it again by itself. */
+async function refused() {
+  send.mockResolvedValueOnce(answer(400));
+  const view = renderWithTheme(<FoodMarketContainer />);
+  fireEvent.press(view.getByTestId("food-market-de-DE"));
+  await settle();
+  expect(storage.getPendingMutations()).toEqual([]);
+  return view;
+}
+
+it("still says a choice isn't saved once the app stops trying, online or not", async () => {
+  const view = await refused();
+  expect(view.getByText(NOT_SAVED)).toBeTruthy();
+  expect(view.queryByText(IN_GERMANY)).toBeNull();
+  // Being back online won't send it, so it mustn't say so.
+  (useOnlineStatus as jest.Mock).mockReturnValue(false);
+  view.rerender(<FoodMarketContainer />);
+  expect(view.getByText(NOT_SAVED)).toBeTruthy();
+  expect(view.queryByText(OFFLINE)).toBeNull();
+});
+
+it("sends a choice the app gave up on when it is pressed again", async () => {
+  const view = await refused();
+  fireEvent.press(view.getByTestId("food-market-de-DE"));
+  await settle();
+  expect(sent().map(([, , body]) => body)).toEqual([
+    { nutritionMarket: "de-DE" },
+    { nutritionMarket: "de-DE" },
+  ]);
+  expect(view.getByText(IN_GERMANY)).toBeTruthy();
+  expect(view.queryByText(NOT_SAVED)).toBeNull();
+  expect(storage.getFailedExhaustedEntries()).toEqual([]);
+});
+
+it("says so too when every retry was used up", () => {
+  chooseMarket(storage, USER, "de-DE");
+  const { id, maxRetries } = storage.getPendingMutations()[0]!;
+  for (let i = 0; i < maxRetries; i++) storage.markMutationFailed(id, "down");
+  expect(storage.getPendingMutations()).toEqual([]);
+  const view = renderWithTheme(<FoodMarketContainer />);
+  expect(view.getByText(NOT_SAVED)).toBeTruthy();
+});
+
+it("drops the note once the phone shows the account's own market", async () => {
+  const view = await refused();
+  hold("en-GB");
+  view.rerender(<FoodMarketContainer />);
+  expect(checked(view.getByTestId("food-market-en-GB"))).toBe(true);
+  expect(view.queryByText(NOT_SAVED)).toBeNull();
+});
+
 it("keeps an offline choice, says it waits, and sends it once online", async () => {
   (useOnlineStatus as jest.Mock).mockReturnValue(false);
   const view = renderWithTheme(<FoodMarketContainer />);

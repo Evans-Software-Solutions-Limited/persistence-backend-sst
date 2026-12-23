@@ -191,6 +191,32 @@ it("sends a choice again when it was made while the default was on its way", asy
   ).toEqual([{ nutritionMarket: "en-GB" }]);
 });
 
+it.each(["de-DE", "en-GB"] as const)(
+  "queues nothing when a refresh reads %s while the default is on its way",
+  async (read) => {
+    given(null, null);
+    update.mockImplementationOnce(async () => {
+      given(read, read);
+      return { ok: true, value: api.profiles[0]! };
+    });
+    await open();
+    expect(queued()).toEqual([]);
+    expect(savedMarket(storage, USER)).toBe(read);
+  },
+);
+
+it("leaves an account alone when a choice made here couldn't be saved", async () => {
+  given(null, null);
+  chooseMarket(storage, USER, "en-GB");
+  storage.markMutationPermanentlyFailed(
+    storage.getPendingMutations()[0]!.id,
+    "refused",
+  );
+  given(null, null);
+  await open();
+  expect(update).not.toHaveBeenCalled();
+});
+
 it("saves nothing for the next person when the account changes meanwhile", async () => {
   given(null, null);
   let answer = () => {};

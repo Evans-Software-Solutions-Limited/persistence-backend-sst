@@ -9,6 +9,7 @@ import {
   chooseMarket,
   defaultMarketSettled,
   marketChangeFailed,
+  marketChangeGivenUp,
   marketsOffered,
   savedMarket,
   waitingMarketChange,
@@ -43,6 +44,7 @@ export function FoodMarketContainer() {
   const saved = userId ? savedMarket(storage, userId) : null;
   const selected = saved ?? DEFAULT_MARKET;
   const waiting = userId ? waitingMarketChange(storage, userId) : null;
+  const givenUp = !!userId && marketChangeGivenUp(storage, userId);
 
   const queueChanged = useCallback(() => {
     reread();
@@ -77,14 +79,15 @@ export function FoodMarketContainer() {
 
   const onChoose = (next: SupportedLocale) => {
     // Picking the one in use is still a choice while none is saved: a phone's
-    // region must not replace it later.
-    if (!userId || marketsOffered().length < 2 || next === saved) return;
+    // region must not replace it later. So is picking one the app gave up on.
+    if (!userId || marketsOffered().length < 2) return;
+    if (next === saved && !givenUp) return;
     chooseMarket(storage, userId, next);
     reread();
     const change = waitingMarketChange(storage, userId);
     if (!online || change === null) return;
     announce.current =
-      next === selected
+      next === selected && !givenUp
         ? null
         : {
             change,
@@ -104,7 +107,9 @@ export function FoodMarketContainer() {
       onChoose={onChoose}
       waiting={
         !userId || waiting === null
-          ? null
+          ? givenUp
+            ? "notSaved"
+            : null
           : !online
             ? "offline"
             : marketChangeFailed(storage, userId)
