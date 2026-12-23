@@ -45,6 +45,14 @@ describe("EditProfilePresenter in German", () => {
     const inches = view.getByTestId("edit-profile-height-inches");
     expect(inches.props.value).toBe("10,5");
     fireEvent.changeText(inches, "11,5");
-    expect(onHeightCmChange).toHaveBeenLastCalledWith("181,6");
+    expect(onHeightCmChange).toHaveBeenLastCalledWith("181.6");
+  });
+
+  it("rewrites the inches when the language changes with the page open", () => {
+    const view = renderWithTheme(<EditProfilePresenter {...props({})} />);
+    act(() => setCurrentLanguage("en"));
+    expect(view.getByTestId("edit-profile-height-inches").props.value).toBe(
+      "10.5",
+    );
   });
 });

@@ -11,6 +11,8 @@ import { useAdapters } from "@/ui/hooks/useAdapters";
 import { useAuth } from "@/ui/hooks/useAuth";
 import { useAvatarUpload } from "@/ui/hooks/useAvatarUpload";
 import { useProfilePage } from "@/ui/hooks/useProfilePage";
+import { useRewriteNumbers } from "@/ui/hooks/useRewriteNumbers";
+import { useLanguage } from "@/ui/hooks/useT";
 import type {
   ProfileGender,
   ProfilePageHeightUnit,
@@ -20,9 +22,9 @@ import {
   EditProfilePresenter,
   type EditProfileFitnessLevel,
 } from "@/ui/presenters/EditProfilePresenter";
-import { parseTypedNumber } from "@/shared/utils/typed-number";
+import { plainNumber } from "@/shared/utils/locale";
+import { parseTypedNumber, sameTypedNumber } from "@/shared/utils/typed-number";
 import { t } from "@persistence/i18n";
-import { useLanguage } from "@/ui/hooks/useT";
 
 /**
  * M6 PR-4: Edit Profile screen container.
@@ -93,15 +95,15 @@ export function EditProfileContainer({
   onSkip,
 }: EditProfileContainerProps = {}) {
   const router = useRouter();
-  // Its headings are read below with `t`, so render again when it changes.
-  useLanguage();
   const { storage, auth } = useAdapters();
   const { session } = useAuth();
   const profilePage = useProfilePage();
   const avatarUrl = profilePage.payload?.profile.avatarUrl ?? null;
   const avatar = useAvatarUpload(avatarUrl);
 
+  const language = useLanguage();
   const initial: Snapshot | null = useMemo(() => {
+    void language; // The height is written for the language on screen.
     const p = profilePage.payload?.profile;
     if (!p) return null;
     return {
@@ -109,12 +111,12 @@ export function EditProfileContainer({
       fitnessLevel: asFitnessLevel(p.fitnessLevel),
       dateOfBirth: p.dateOfBirth ?? "",
       gender: p.gender ?? null,
-      heightCm: p.heightCm === null ? "" : String(p.heightCm),
+      heightCm: p.heightCm === null ? "" : plainNumber(p.heightCm),
       weightUnit: p.weightUnit,
       heightUnit: p.heightUnit,
       isProfilePublic: p.isProfilePublic,
     };
-  }, [profilePage.payload]);
+  }, [profilePage.payload, language]);
 
   const [fullName, setFullName] = useState("");
   const [fitnessLevel, setFitnessLevel] =
@@ -122,6 +124,7 @@ export function EditProfileContainer({
   const [dateOfBirth, setDateOfBirth] = useState("");
   const [gender, setGender] = useState<ProfileGender | null>(null);
   const [heightCm, setHeightCm] = useState("");
+  useRewriteNumbers(setHeightCm);
   const [weightUnit, setWeightUnit] = useState<ProfilePageWeightUnit>("kg");
   const [heightUnit, setHeightUnit] = useState<ProfilePageHeightUnit>("cm");
   const [isProfilePublic, setIsProfilePublic] = useState(false);
@@ -150,7 +153,7 @@ export function EditProfileContainer({
       fitnessLevel !== initial.fitnessLevel ||
       dateOfBirth !== initial.dateOfBirth ||
       gender !== initial.gender ||
-      heightCm !== initial.heightCm ||
+      !sameTypedNumber(heightCm, initial.heightCm) ||
       weightUnit !== initial.weightUnit ||
       heightUnit !== initial.heightUnit ||
       isProfilePublic !== initial.isProfilePublic
@@ -202,7 +205,7 @@ export function EditProfileContainer({
       if (gender !== initial.gender) {
         input.gender = gender;
       }
-      if (heightCm !== initial.heightCm) {
+      if (!sameTypedNumber(heightCm, initial.heightCm)) {
         // Empty string clears height (send null); otherwise parse to a
         // number — the command range-validates it before enqueueing.
         // Non-numeric text also parses to NaN, which the command's

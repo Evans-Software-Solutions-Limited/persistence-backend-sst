@@ -100,7 +100,7 @@
   "consent": {
     "eyebrow": "COACHING",
     "title": "Teile deine Daten mit deinem Coach",
-    "what": "Damit dein Coach dich betreuen kann, sieht er oder sie die Fitness- und Gesundheitsdaten, die du in Persistence erfasst: deine Körpermaße (zum Beispiel Gewicht und Körperfett), deine Workout-Einheiten und persönlichen Rekorde, deine Ernährungswerte sowie deine Ziele, deine Gewohnheiten und deine täglichen Schritte.",
+    "what": "Zur Betreuung kann dein Coach die Fitness- und Gesundheitsdaten sehen, die du in Persistence erfasst: deine Körpermaße (zum Beispiel Gewicht und Körperfett), deine Workout-Einheiten und persönlichen Rekorde, deine Ernährungswerte sowie deine Ziele, deine Gewohnheiten und deine täglichen Schritte.",
     "sleep": "Schlaf- und Herzdaten werden nicht geteilt, es sei denn, du schaltest das später unter Training › Plan ein.",
     "stop": "Du kannst das Teilen jederzeit beenden, indem du deinen Coach verlässt. Dann werden sofort keine Daten mehr geteilt.",
     "agree": "Ich stimme zu, die oben genannten Daten mit meinem Coach zu teilen.",
@@ -580,7 +580,7 @@
     "progress": "Wie verfolge ich meinen Fortschritt?",
     "progressAnswer": "Dein Fortschritt wird automatisch erfasst, wenn du Workouts abschließt. Deine Statistiken, persönlichen Rekorde und Körpermaße findest du im Tab „Du“.",
     "trainer": "Kann ich mich mit einem Personal Trainer verbinden?",
-    "trainerAnswer": "Ja! Du kannst dich in der App mit einem Personal Trainer verbinden. Er oder sie kann dir Workouts zuweisen und deinen Fortschritt verfolgen.",
+    "trainerAnswer": "Ja! Du kannst dich in der App mit einem Personal Trainer verbinden. So kannst du Workouts zugewiesen bekommen und deinen Fortschritt begleiten lassen.",
     "health": "Wie synchronisiere ich meine Gesundheitsdaten?",
     "healthAnswer": "Öffne Profil > Gesundheit & Verbindungen, um Apple Health oder Health Connect zu verbinden. So können wir Schritte, Kalorien und andere Gesundheitswerte synchronisieren.",
     "subscription": "Wie ändere ich mein Abo?",

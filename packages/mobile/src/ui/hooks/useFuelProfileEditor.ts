@@ -4,7 +4,12 @@ import { updateProfileCommand } from "@/application/commands/update-profile.comm
 import { logMeasurementCommand } from "@/application/commands/log-measurement.command";
 import { processSyncQueue } from "@/application/commands/sync.command";
 import type { ProfilePageProfile } from "@/domain/models/profilePage";
-import { KG_PER_LB, localDayISO, weightInUnit } from "@/shared/utils";
+import {
+  KG_PER_LB,
+  localDayISO,
+  plainNumber,
+  weightInUnit,
+} from "@/shared/utils";
 import {
   formatHeightInput,
   parseHeightInput,
@@ -13,6 +18,7 @@ import {
 import { isIsoDateString } from "@/shared/utils/date";
 import { useAdapters } from "./useAdapters";
 import { useAuth } from "./useAuth";
+import { useRewriteNumbers } from "./useRewriteNumbers";
 import { parseTypedNumber } from "@/shared/utils/typed-number";
 
 export type FuelProfileField = "age" | "gender" | "height" | "weight";
@@ -46,6 +52,13 @@ export function useFuelProfileEditor(
   const current = profile ? { ...profile, ...ownSaved?.profile } : null;
   const weight = ownSaved?.weightKg ?? weightKg;
   const [editor, setEditor] = useState<FuelProfileEditorState | null>(null);
+  useRewriteNumbers((again) =>
+    setEditor((old) =>
+      old && (old.field === "weight" || old.field === "height")
+        ? { ...old, value: again(old.value), inches: again(old.inches) }
+        : old,
+    ),
+  );
 
   const open = (field: FuelProfileField) => {
     const heightFormat = current?.heightUnit ?? "cm";
@@ -58,7 +71,7 @@ export function useFuelProfileEditor(
           : field === "weight"
             ? weight === null
               ? ""
-              : String(weightInUnit(weight, current?.weightUnit ?? "kg"))
+              : plainNumber(weightInUnit(weight, current?.weightUnit ?? "kg"))
             : height.value;
     setEditor({
       field,

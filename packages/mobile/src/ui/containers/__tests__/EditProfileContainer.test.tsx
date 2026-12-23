@@ -1,3 +1,4 @@
+import { setCurrentLanguage } from "@persistence/i18n";
 import { act, fireEvent, render, waitFor } from "@testing-library/react-native";
 import { TamaguiProvider } from "@tamagui/core";
 import type { ReactNode } from "react";
@@ -11,6 +12,7 @@ import { StubNotificationsAdapter } from "@/adapters/notifications";
 import { InMemoryNetInfoAdapter } from "@/adapters/netInfo/__tests__/InMemoryNetInfoAdapter";
 import type { ProfilePageData } from "@/domain/models/profilePage";
 import type { Adapters } from "@/shared/types";
+import { parseTypedNumber } from "@/shared/utils/typed-number";
 import { EditProfilePresenter } from "@/ui/presenters/EditProfilePresenter";
 import { AdapterProvider } from "@/ui/hooks/useAdapters";
 import config from "../../../../tamagui.config";
@@ -366,6 +368,72 @@ describe("EditProfileContainer", () => {
     const [, init] = mockFetch.mock.calls[0];
     expect(JSON.parse(init.body)).toEqual({ heightCm: null });
   });
+
+  it("in German, a height with three decimals is read back as itself (PER-246)", async () => {
+    setCurrentLanguage("de");
+    try {
+      const { adapters, storage, auth } = await createTestAdapters();
+      const userId = (auth as InMemoryAuthAdapter).currentSession?.userId;
+      if (!userId) throw new Error("expected a signed-in session");
+      storage.cacheProfilePage(
+        userId,
+        makeProfilePagePayload({ heightCm: 178.435 }),
+      );
+      const { getByTestId } = render(
+        <TestWrapper adapters={adapters}>
+          <EditProfileContainer />
+        </TestWrapper>,
+      );
+      await waitFor(() =>
+        expect(getByTestId("stub-height").props.value).toBe("178,435"),
+      );
+      expect(parseTypedNumber(getByTestId("stub-height").props.value)).toBe(
+        178.435,
+      );
+    } finally {
+      await act(async () => setCurrentLanguage("en"));
+    }
+  });
+
+  it.each([
+    ["en", "de", "178.435", "178,435"],
+    ["de", "en", "178,435", "178.435"],
+  ] as const)(
+    "%s to %s leaves an untouched height unedited, so a new name still saves (PER-246)",
+    async (from, to, before, after) => {
+      setCurrentLanguage(from);
+      try {
+        const { adapters, storage, auth } = await createTestAdapters();
+        const userId = (auth as InMemoryAuthAdapter).currentSession?.userId;
+        if (!userId) throw new Error("expected a signed-in session");
+        storage.cacheProfilePage(
+          userId,
+          makeProfilePagePayload({ heightCm: 178.435 }),
+        );
+        const { getByTestId } = render(
+          <TestWrapper adapters={adapters}>
+            <EditProfileContainer />
+          </TestWrapper>,
+        );
+        await waitFor(() =>
+          expect(getByTestId("stub-height").props.value).toBe(before),
+        );
+        await act(async () => setCurrentLanguage(to));
+        expect(getByTestId("stub-height").props.value).toBe(after);
+        await act(async () => {
+          fireEvent.changeText(getByTestId("stub-full-name"), "Brad S");
+        });
+        await act(async () => {
+          fireEvent.press(getByTestId("stub-save"));
+        });
+        await waitFor(() => expect(mockBack).toHaveBeenCalled());
+        const [, init] = mockFetch.mock.calls[0];
+        expect(JSON.parse(init.body)).toEqual({ fullName: "Brad S" });
+      } finally {
+        await act(async () => setCurrentLanguage("en"));
+      }
+    },
+  );
 
   it("queues a weightUnit change + writes it to the cache", async () => {
     const { adapters, storage, auth } = await createTestAdapters();

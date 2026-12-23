@@ -22,6 +22,7 @@ import type {
   ProfilePageWeightUnit,
 } from "@/domain/models/profilePage";
 import { fixedNumber } from "@/shared/utils/locale";
+import { useRewriteNumbers } from "@/ui/hooks/useRewriteNumbers";
 import { parseTypedNumber } from "@/shared/utils/typed-number";
 import { useT } from "@/ui/hooks/useT";
 import { t } from "@persistence/i18n";
@@ -191,6 +192,10 @@ export function EditProfilePresenter({
   // from cm mode or from first mount.
   const [feetText, setFeetText] = useState("");
   const [inchesText, setInchesText] = useState("");
+  useRewriteNumbers((again) => {
+    setFeetText(again);
+    setInchesText(again);
+  });
 
   const seedFeetInchesFromCm = (cmString: string) => {
     const cmNum = parseTypedNumber(cmString);
@@ -227,7 +232,7 @@ export function EditProfilePresenter({
     const feet = trimmedFeet === "" ? 0 : parseTypedNumber(trimmedFeet);
     const inches = trimmedInches === "" ? 0 : parseTypedNumber(trimmedInches);
     if (feet === null || inches === null) return;
-    onHeightCmChange(fixedNumber(feetInchesToCm(feet, inches), 1));
+    onHeightCmChange(feetInchesToCm(feet, inches).toFixed(1));
   };
   const onFeetChange = (text: string) => {
     setFeetText(text);
