@@ -152,16 +152,19 @@ describe("reading exercises", () => {
       expect((await get(path)).status).toBe(422);
   });
 
-  it("pages through every exercise once", async () => {
-    const seen: string[] = [];
-    for (const offset of [0, 1, 2, 3])
-      seen.push(
-        ...(await page(`/exercises?lang=de&limit=1&offset=${offset}`)).rows.map(
-          (row) => row.id,
-        ),
-      );
-    expect(seen.sort()).toEqual(Object.values(id).sort());
-  });
+  it.each(["de", "en"])(
+    "pages through every exercise once (%s)",
+    async (lang) => {
+      const seen: string[] = [];
+      for (const offset of [0, 1, 2, 3])
+        seen.push(
+          ...(
+            await page(`/exercises?lang=${lang}&limit=1&offset=${offset}`)
+          ).rows.map((row) => row.id),
+        );
+      expect(seen.sort()).toEqual(Object.values(id).sort());
+    },
+  );
 });
 
 describe("searching", () => {

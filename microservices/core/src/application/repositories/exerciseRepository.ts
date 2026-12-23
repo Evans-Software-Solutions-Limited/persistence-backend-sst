@@ -268,8 +268,14 @@ export type LocalisedExercise = Exercise & { nameEn?: string };
 
 type TranslatedLanguage = Exclude<Language, "en">;
 
-/** Postgres's word rules for each language's `search_vector`. */
-const TEXT_SEARCH: Record<TranslatedLanguage, SQL> = { de: sql`'german'` };
+/**
+ * For searching each language: Postgres's word rules for its `search_vector`,
+ * and its code written into the query, which is what lets Postgres use the
+ * index that covers only that language.
+ */
+const TEXT_SEARCH: Record<TranslatedLanguage, { rules: SQL; code: SQL }> = {
+  de: { rules: sql`'german'`, code: sql`'de'` },
+};
 
 /** The translation if there is one, else the English. */
 const translated = <T extends string | null>(german: Column, english: Column) =>
@@ -647,26 +653,26 @@ export class ExerciseRepository {
     );
 
     if (language !== "en")
-      return (
-        db
-          .select(TRANSLATED_COLUMNS)
-          .from(exercises)
-          .leftJoin(exerciseTranslations, inLanguage(language))
-          .where(and(...conditions))
-          // The library is seeded in batches that share a time, and the join has
-          // no order of its own, so the id keeps pages from overlapping.
-          .orderBy(desc(exercises.createdAt), asc(exercises.id))
-          .limit(limit)
-          .offset(offset)
-      );
+      return db
+        .select(TRANSLATED_COLUMNS)
+        .from(exercises)
+        .leftJoin(exerciseTranslations, inLanguage(language))
+        .where(and(...conditions))
+        .orderBy(desc(exercises.createdAt), asc(exercises.id))
+        .limit(limit)
+        .offset(offset);
 
-    return db
-      .select()
-      .from(exercises)
-      .where(and(...conditions))
-      .orderBy(desc(exercises.createdAt))
-      .limit(limit)
-      .offset(offset);
+    return (
+      db
+        .select()
+        .from(exercises)
+        .where(and(...conditions))
+        // The library is seeded in batches that share a time: the id keeps pages
+        // from overlapping.
+        .orderBy(desc(exercises.createdAt), asc(exercises.id))
+        .limit(limit)
+        .offset(offset)
+    );
   }
 
   /**
@@ -794,6 +800,9 @@ export class ExerciseRepository {
   /**
    * `search()` in the reader's language and English together: each exercise
    * matches in either and ranks by its better score, so it appears once.
+   *
+   * The two are matched apart and put together by id. One OR across the join
+   * could use neither table's indexes.
    */
   private async searchTranslated(
     q: string,
@@ -817,9 +826,15 @@ export class ExerciseRepository {
         score: sql`(ts_rank(${vector}, ${query}) * 2 + ${similar})`,
       };
     };
+    const { rules, code } = TEXT_SEARCH[language];
     const english = side(exercises, sql`'english'`);
-    const own = side(exerciseTranslations, TEXT_SEARCH[language]);
-    const where = and(...filterConditions, or(english.match, own.match));
+    const own = side(exerciseTranslations, rules);
+    const matches = sql`${exercises.id} IN (
+      SELECT ${exercises.id} FROM ${exercises} WHERE ${english.match}
+      UNION ALL
+      SELECT ${exerciseTranslations.exerciseId} FROM ${exerciseTranslations}
+      WHERE ${exerciseTranslations.language} = ${code} AND ${own.match})`;
+    const where = and(...filterConditions, matches);
 
     const [rows, totalResult] = await Promise.all([
       db
@@ -838,7 +853,6 @@ export class ExerciseRepository {
       db
         .select({ total: sql<number>`count(*)::int` })
         .from(exercises)
-        .leftJoin(exerciseTranslations, inLanguage(language))
         .where(where),
     ]);
     return { rows, total: totalResult[0]?.total ?? 0 };

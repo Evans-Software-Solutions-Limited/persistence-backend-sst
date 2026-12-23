@@ -8,8 +8,9 @@
 -- exercises have rows; a person's own exercises are never translated here.
 -- Server-only: RLS on, no client grants.
 --
--- Additive and idempotent. A new language needs the CHECK and its own CASE
--- branch in search_vector.
+-- Additive and idempotent. A new language needs the CHECK, its own CASE branch
+-- in search_vector and its own two search indexes: each covers one language, so
+-- searching stays as fast however many there are.
 -- Rollback: supabase/rollbacks/20261223160000_exercise_translations.sql
 
 CREATE EXTENSION IF NOT EXISTS pg_trgm;
@@ -40,10 +41,10 @@ CREATE TABLE IF NOT EXISTS exercise_translations (
     CHECK (status IN ('machine', 'reviewed'))
 );
 
-CREATE INDEX IF NOT EXISTS exercise_translations_search_vector_idx
-  ON exercise_translations USING gin (search_vector);
-CREATE INDEX IF NOT EXISTS exercise_translations_name_trgm_idx
-  ON exercise_translations USING gin (name gin_trgm_ops);
+CREATE INDEX IF NOT EXISTS exercise_translations_de_search_vector_idx
+  ON exercise_translations USING gin (search_vector) WHERE language = 'de';
+CREATE INDEX IF NOT EXISTS exercise_translations_de_name_trgm_idx
+  ON exercise_translations USING gin (name gin_trgm_ops) WHERE language = 'de';
 
 ALTER TABLE exercise_translations ENABLE ROW LEVEL SECURITY;
 REVOKE ALL ON TABLE exercise_translations FROM PUBLIC, anon, authenticated;
