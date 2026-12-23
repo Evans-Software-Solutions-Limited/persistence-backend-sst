@@ -92,13 +92,14 @@ describe("mount-time fetches respect the cold-start bootstrap", () => {
     const { api, adapters } = bootstrapAdapters();
     const spy = jest.spyOn(api, "getMySubscription");
     const settle = beginBootstrap(USER);
-    renderHook(() => useMySubscription(), {
+    const { result } = renderHook(() => useMySubscription(), {
       wrapper: bootstrapWrapper(adapters),
     });
     await act(async () => {});
     expect(spy).not.toHaveBeenCalled();
     act(() => settle());
-    await waitFor(() => expect(spy).toHaveBeenCalledTimes(1));
+    await waitFor(() => expect(result.current.isFetched).toBe(true));
+    expect(spy).toHaveBeenCalledTimes(1);
   });
 
   it("fetchUnreadCount prefers the bootstrap's count for a mount-time call only", async () => {

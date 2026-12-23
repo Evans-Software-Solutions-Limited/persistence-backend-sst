@@ -159,6 +159,7 @@ describe("SubscriptionSuccessContainer", () => {
       "/(app)/accept-invite?code=AB23CD",
     );
     usePendingInvite.getState().reset();
+    await settle();
   });
 
   it("shows Manage Clients CTA on trainer tiers and routes appropriately", async () => {
@@ -248,6 +249,7 @@ describe("SubscriptionSuccessContainer", () => {
     expect(screen.queryByText("Subscription Activated!")).toBeNull();
     expect(screen.queryByText("Unlimited workouts")).toBeNull();
     expect(screen.getByText("What's included:")).toBeTruthy();
+    await settle();
   });
 
   it("falls back to generic messaging when no subscription is loaded yet", async () => {
@@ -262,6 +264,7 @@ describe("SubscriptionSuccessContainer", () => {
       expect(screen.getByText("Subscription Activated!")).toBeTruthy(),
     );
     expect(screen.getByText(/subscription is now active/)).toBeTruthy();
+    await settle();
   });
 });
 

@@ -8,13 +8,17 @@ import { act } from "@testing-library/react-native";
  * wait for but the component still has state to set; prefer `waitFor` when
  * something visible changes. Works under fake timers, and doesn't move them.
  *
- * React Query reports a result on a zero-delay timer. The immediate lets
+ * One load often starts the next (the session, then the subscription), and
+ * `act` holds the second back until it exits, so this goes round a few times.
+ * React Query reports a result on a zero-delay timer: the immediate lets
  * resolved fetches queue that timer, and ours then fires after it.
  */
 export async function settle() {
-  await act(async () => {
-    await new Promise<void>((resolve) =>
-      setImmediate(() => setTimeout(resolve, 0)),
-    );
-  });
+  for (let round = 0; round < 3; round++) {
+    await act(async () => {
+      await new Promise<void>((resolve) =>
+        setImmediate(() => setTimeout(resolve, 0)),
+      );
+    });
+  }
 }

@@ -383,6 +383,7 @@ describe("useMealprintGate", () => {
 
     await waitFor(() => expect(subSpy.mock.calls.length).toBeGreaterThan(1));
     expect(tiersSpy.mock.calls.length).toBeGreaterThan(tiersBefore);
+    await settle();
   });
 });
 

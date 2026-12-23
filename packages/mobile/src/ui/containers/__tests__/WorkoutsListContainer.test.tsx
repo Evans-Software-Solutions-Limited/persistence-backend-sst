@@ -329,7 +329,6 @@ describe("WorkoutsListContainer", () => {
       "/(app)/session?workoutId=tpl-1",
     );
     await settle();
-    await settle();
   });
 
   it("hides public defaults after returning with the profile preference disabled", async () => {
