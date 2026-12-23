@@ -1,6 +1,8 @@
+import { t } from "@persistence/i18n";
 import type { ReactNode } from "react";
 import { Pressable } from "react-native";
 import { Text, View } from "@tamagui/core";
+import { useLanguage } from "@/ui/hooks/useT";
 
 /**
  * Small shared pieces for the iPhone calendar (C4b), the schedule sheet
@@ -21,21 +23,45 @@ const PILLS: Record<
   Exclude<PillKind, null>,
   { label: string; bg: string; color: string }
 > = {
-  done: { label: "Done", bg: "rgba(52,211,153,0.12)", color: "#34D399" },
-  next: { label: "Next", bg: "rgba(167,139,250,0.14)", color: "#C4B5FD" },
+  done: {
+    get label() {
+      return t("coach:events.done");
+    },
+    bg: "rgba(52,211,153,0.12)",
+    color: "#34D399",
+  },
+  next: {
+    get label() {
+      return t("coach:calendar.next");
+    },
+    bg: "rgba(167,139,250,0.14)",
+    color: "#C4B5FD",
+  },
   cancelled: {
-    label: "Cancelled",
+    get label() {
+      return t("coach:calendar.status.cancelled");
+    },
     bg: "rgba(138,138,152,0.14)",
     color: "#C2C2CE",
   },
   declined: {
-    label: "Declined",
+    get label() {
+      return t("coach:calendar.status.declined");
+    },
     bg: "rgba(251,146,60,0.14)",
     color: "#FB923C",
   },
-  accepted: { label: "Going", bg: "rgba(52,211,153,0.12)", color: "#34D399" },
+  accepted: {
+    get label() {
+      return t("coach:answers.going");
+    },
+    bg: "rgba(52,211,153,0.12)",
+    color: "#34D399",
+  },
   invited: {
-    label: "Invited",
+    get label() {
+      return t("coach:calendar.status.invited");
+    },
     bg: "rgba(167,139,250,0.14)",
     color: "#C4B5FD",
   },
@@ -48,6 +74,7 @@ export function AgendaPillView(p: {
   label?: string;
   testID?: string;
 }) {
+  useLanguage();
   const spec = PILLS[p.kind];
   return (
     <View

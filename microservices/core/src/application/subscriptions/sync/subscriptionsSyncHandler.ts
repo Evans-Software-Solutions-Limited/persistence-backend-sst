@@ -35,7 +35,7 @@ import { syncRevenueCatCustomer } from "../../revenuecat/revenueCatSync";
  * - Profile row missing for the authed subject → 404.
  */
 
-type SyncError = { error: string };
+type SyncError = { code?: string; error: string };
 
 export const subscriptionsSyncHandler = new Elysia()
   .derive(async ({ headers }) => ({
@@ -68,12 +68,15 @@ export const subscriptionsSyncHandler = new Elysia()
           `[subscriptions:sync] findForUser failed for user=${userId}: ${message}`,
         );
         ctx.set.status = 500;
-        return { error: "Failed to load subscription state" };
+        return {
+          code: "subscription_load_failed",
+          error: "Failed to load subscription state",
+        };
       }
 
       if (sub === null) {
         ctx.set.status = 404;
-        return { error: "User profile not found" };
+        return { code: "profile_not_found", error: "User profile not found" };
       }
 
       return { data: sub };

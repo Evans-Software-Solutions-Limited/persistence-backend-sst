@@ -37,7 +37,7 @@ export async function disableClientHabitOnBehalf({
     return {
       ok: false,
       status: 404,
-      body: { error: "Unknown habit category" },
+      body: { code: "unknown_habit", error: "Unknown habit category" },
     };
   }
 
@@ -81,7 +81,11 @@ export async function disableClientHabitOnBehalf({
   });
 
   if (!goalId) {
-    return { ok: false, status: 404, body: { error: "Habit not enabled" } };
+    return {
+      ok: false,
+      status: 404,
+      body: { code: "habit_not_enabled", error: "Habit not enabled" },
+    };
   }
 
   return { ok: true, goalId };

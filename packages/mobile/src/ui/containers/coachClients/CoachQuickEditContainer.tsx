@@ -35,6 +35,7 @@ import {
   CoachQuickEditPresenter,
   QuickEditSheet,
 } from "@/ui/presenters/coach/CoachQuickEditPresenter";
+import { useT } from "@/ui/hooks/useT";
 
 /**
  * PER-214 (C5d, C5e): `/clients/[id]/quick-edit?programId=` — the coach's
@@ -61,6 +62,9 @@ type Loaded =
  */
 type Mode = "list" | "sheet" | "swap" | "add";
 
+/** Which workouts kept their version after "Rest of the programme". */
+type RestResult = { nextKept: boolean; keptDifferent: number };
+
 const EMPTY_VALUES: QuickEditValues = {
   exerciseId: "",
   exerciseName: "",
@@ -71,6 +75,7 @@ const EMPTY_VALUES: QuickEditValues = {
 const NEW_EXERCISE_REST = 90;
 
 export function CoachQuickEditContainer() {
+  const t = useT();
   const router = useRouter();
   const { id, programId, name } = useLocalSearchParams<{
     id: string;
@@ -111,7 +116,6 @@ export function CoachQuickEditContainer() {
     defaultValues: EMPTY_VALUES,
   });
   const values = form.watch();
-  const rootError = form.formState.errors.root?.message ?? null;
 
   const [mode, setMode] = useState<Mode>("list");
   // The exercise being changed: an index, or null for a new one at the end.
@@ -121,7 +125,10 @@ export function CoachQuickEditContainer() {
   const swapFromSheet = useRef(false);
   const [saving, setSaving] = useState(false);
   // A save that only partly applied (a started Next kept its version).
-  const [notice, setNotice] = useState<string | null>(null);
+  const [kept, setKept] = useState<RestResult | null>(null);
+  const [failure, setFailure] = useState<ReturnType<
+    typeof quickEditErrorCode
+  > | null>(null);
 
   const ready = loaded.status === "ready" ? loaded : null;
   const ordered = useMemo(
@@ -138,7 +145,7 @@ export function CoachQuickEditContainer() {
       if (!we) return false;
       form.reset({
         exerciseId: we.exerciseId,
-        exerciseName: we.exercise?.name ?? "Exercise",
+        exerciseName: we.exercise?.name ?? "",
         reps: setReps(we),
         scope: DEFAULT_SCOPE,
       });
@@ -184,6 +191,7 @@ export function CoachQuickEditContainer() {
     if (mode === "list") {
       setEditing(undefined);
       form.clearErrors();
+      setFailure(null);
     }
   }, [mode, form]);
 
@@ -210,7 +218,7 @@ export function CoachQuickEditContainer() {
       }
       form.reset({
         exerciseId: first.id,
-        exerciseName: first.name ?? "Exercise",
+        exerciseName: first.name ?? "",
         reps: [...NEW_EXERCISE_REPS],
         scope: DEFAULT_SCOPE,
       });
@@ -226,8 +234,9 @@ export function CoachQuickEditContainer() {
         if (!ready || editing === undefined || !id) return;
         const { next, workout } = ready;
         setSaving(true);
-        setNotice(null);
-        let kept: { nextKept: boolean; keptDifferent: number } | null = null;
+        setKept(null);
+        setFailure(null);
+        let result: RestResult | null = null;
         const exercises = editedExercises(workout, {
           index: editing,
           exerciseId: v.exerciseId,
@@ -263,7 +272,7 @@ export function CoachQuickEditContainer() {
               },
             );
             if (!r.ok) error = r.error;
-            else kept = r.value;
+            else result = r.value;
           }
           // A failed swap leaves the hidden copy in place on purpose: a lost
           // response can't tell us the swap didn't land, and deleting a
@@ -272,16 +281,14 @@ export function CoachQuickEditContainer() {
         }
         setSaving(false);
         if (error) {
-          form.setError("root", {
-            message: quickEditErrorCopy(quickEditErrorCode(error)),
-          });
+          setFailure(quickEditErrorCode(error));
           return;
         }
-        setNotice(kept ? restNotice(clientName, kept) : null);
+        setKept(result);
         setMode("list");
         setReload((n) => n + 1);
       }),
-    [form, ready, editing, id, api, clientName],
+    [form, ready, editing, id, api],
   );
 
   const onBack = useCallback(() => {
@@ -300,8 +307,12 @@ export function CoachQuickEditContainer() {
       <QuickEditSheet
         visible={mode === "sheet"}
         onClose={onCloseSheet}
-        exerciseName={values.exerciseName}
-        subline={who ? `${who} sets the weight` : "They set the weight"}
+        exerciseName={values.exerciseName || t("coach:quickEdit.exercise")}
+        subline={
+          who
+            ? t("coach:quickEdit.setsWeightNamed", { name: who })
+            : t("coach:quickEdit.setsWeight")
+        }
         reps={values.reps}
         rest={restSeconds ? restLabel(restSeconds) : null}
         onStep={(set, delta) =>
@@ -319,13 +330,13 @@ export function CoachQuickEditContainer() {
         onSave={() => void onSave()}
         canSave={quickEditAccepts(values)}
         saving={saving}
-        error={rootError}
+        error={failure ? quickEditErrorCopy(failure) : null}
       />
       <EquipmentAwareSwapSheet
         visible={mode === "swap"}
         onClose={onCloseSwap}
         forExerciseId={mode === "swap" ? values.exerciseId : null}
-        exerciseName={values.exerciseName}
+        exerciseName={values.exerciseName || t("coach:quickEdit.exercise")}
         existingExerciseIds={existingIds}
         onSelect={onPickSubstitute}
         testID="quick-edit-swap-picker"
@@ -343,16 +354,16 @@ export function CoachQuickEditContainer() {
   return (
     <CoachQuickEditPresenter
       status={loaded.status}
-      clientName={clientName ?? "Client"}
+      clientName={clientName ?? t("coach:calendar.client")}
       workoutName={ready?.next.workoutName ?? ""}
       line={ready ? quickEditLine(ready.next, ready.workout) : ""}
       rows={ordered.map((we) => ({
         key: we.id,
-        name: we.exercise?.name ?? "Exercise",
+        name: we.exercise?.name ?? t("coach:quickEdit.exercise"),
         line: setsLine(we),
       }))}
       activeIndex={editing ?? null}
-      notice={notice}
+      notice={kept ? restNotice(clientName, kept) : null}
       onBack={onBack}
       onDone={onBack}
       onRetry={() => {

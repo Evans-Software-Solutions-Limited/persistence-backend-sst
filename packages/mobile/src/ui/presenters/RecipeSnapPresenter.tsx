@@ -1,6 +1,7 @@
 import { ScreenShell } from "@/ui/components/ScreenShell";
 import { Text, View } from "@tamagui/core";
 import { Btn } from "@/ui/components/foundation";
+import { useT } from "@/ui/hooks/useT";
 
 /**
  * <RecipeSnapPresenter> — Snap-a-recipe-photo (recipes.jsx `SnapRecipePhoto`,
@@ -45,12 +46,12 @@ function PermissionStage({
   RecipeSnapPresenterProps,
   "offline" | "onRequestPermission" | "onPickFromLibrary"
 >) {
+  const t = useT();
   if (offline) {
     return (
       <View gap={16} testID="recipe-snap-offline">
         <Text fontFamily="$body" fontSize={14} color="$text2">
-          Snap needs a connection — try again once you&rsquo;re back online, or
-          enter the recipe manually.
+          {t("fuel:recipeSnap.offline")}
         </Text>
       </View>
     );
@@ -59,7 +60,7 @@ function PermissionStage({
   return (
     <View gap={16} testID="recipe-snap-permission">
       <Text fontFamily="$body" fontSize={14} color="$text2">
-        Persistence needs camera access to snap a photo of your recipe.
+        {t("fuel:recipeSnap.permission")}
       </Text>
       <Btn
         variant="filled"
@@ -69,7 +70,7 @@ function PermissionStage({
         onPress={onRequestPermission}
         testID="recipe-snap-grant"
       >
-        Enable camera
+        {t("fuel:snap.enableCamera")}
       </Btn>
       <Btn
         variant="outline"
@@ -79,7 +80,7 @@ function PermissionStage({
         onPress={onPickFromLibrary}
         testID="recipe-snap-pick-library-no-permission"
       >
-        Choose from library instead
+        {t("fuel:snap.library")}
       </Btn>
     </View>
   );
@@ -96,11 +97,12 @@ export function RecipeSnapPresenter({
   onBack,
   testID = "recipe-snap-screen",
 }: RecipeSnapPresenterProps) {
+  const t = useT();
   return (
     <ScreenShell
       template="pushed"
       bottomInset
-      title="Snap a recipe"
+      title={t("fuel:recipeSnap.title")}
       onBack={onBack}
       backTestID="recipe-snap-back"
       testID={testID}
@@ -126,16 +128,16 @@ export function RecipeSnapPresenter({
               fontSize={16}
               color="$text"
             >
-              Reading recipe…
+              {t("fuel:recipeSnap.reading")}
             </Text>
             <Text fontFamily="$body" fontSize={12.5} color="$text3">
-              Recognising ingredients &amp; steps
+              {t("fuel:recipeSnap.recognising")}
             </Text>
           </View>
         ) : (
           <View gap={16} testID="recipe-snap-error">
             <Text fontFamily="$body" fontSize={14} color="$text2">
-              {errorMessage ?? "Couldn't read this photo — try again."}
+              {errorMessage ?? t("fuel:recipeSnap.failed")}
             </Text>
             <Btn
               variant="filled"
@@ -145,7 +147,7 @@ export function RecipeSnapPresenter({
               onPress={onRetry}
               testID="recipe-snap-retry"
             >
-              Retry
+              {t("retry")}
             </Btn>
             <Btn
               variant="outline"
@@ -155,7 +157,7 @@ export function RecipeSnapPresenter({
               onPress={onChooseAnother}
               testID="recipe-snap-choose-another"
             >
-              Choose another photo
+              {t("fuel:snap.chooseAnother")}
             </Btn>
           </View>
         )}

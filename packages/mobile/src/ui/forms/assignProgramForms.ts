@@ -1,3 +1,4 @@
+import { t, translator } from "@persistence/i18n";
 import { Type } from "@sinclair/typebox";
 import { schemaAccepts, schemaResolver } from "@/shared/form";
 import type { TrainerClient } from "@/domain/models/trainerClient";
@@ -14,8 +15,11 @@ import type { TrainerClient } from "@/domain/models/trainerClient";
 
 export const ME = "me";
 
-export const PICK_WHO = "Pick who to assign it to.";
-export const PICK_PROGRAMME = "Pick a programme.";
+/** The English of the two messages, for tests; the form reads `t` each time. */
+export const PICK_WHO = translator("en")("coachTools:assign.needWho");
+export const PICK_PROGRAMME = translator("en")(
+  "coachTools:assign.needProgramme",
+);
 
 export interface AssignProgramValues {
   targets: string[];
@@ -27,9 +31,12 @@ export interface AssignProgramValues {
 export const assignProgramSchema = Type.Object({
   targets: Type.Array(Type.String({ minLength: 1 }), {
     minItems: 1,
-    errorMessage: PICK_WHO,
+    errorMessage: () => t("coachTools:assign.needWho"),
   }),
-  programId: Type.String({ minLength: 1, errorMessage: PICK_PROGRAMME }),
+  programId: Type.String({
+    minLength: 1,
+    errorMessage: () => t("coachTools:assign.needProgramme"),
+  }),
   showInPlan: Type.Boolean(),
   showInLibrary: Type.Boolean(),
 });
@@ -47,13 +54,9 @@ export function assignProgramAccepts(values: AssignProgramValues): boolean {
  * programme starts at workout 1 and Next moves on each time one is done.
  */
 export function startsInOrderLine(who: string | null): string {
-  const tail =
-    "does them in order. Next moves on each time they finish one. No start date.";
-  if (who === ME) {
-    return "You start at workout 1 and do them in order. Next moves on each time you finish one. No start date.";
-  }
-  if (who) return `${who} starts at workout 1 and ${tail}`;
-  return `They start at workout 1 and do them in order. Next moves on each time they finish one. No start date.`;
+  if (who === ME) return t("coachTools:assign.order.you");
+  if (who) return t("coachTools:assign.order.named", { name: who });
+  return t("coachTools:assign.order.they");
 }
 
 // ── PER-196: several people at once, with search and filters (C2d) ──────────
@@ -67,7 +70,9 @@ export type AssignClientFilter = "all" | "noProgramme";
 
 /** Who a client is on the list: their live programme, or "No programme". */
 export function assignClientLine(client: TrainerClient): string {
-  return client.programLabel ? `On ${client.programLabel}` : "No programme";
+  return client.programLabel
+    ? t("coachTools:assign.onProgramme", { programme: client.programLabel })
+    : t("coachTools:assign.noProgramme");
 }
 
 /** How many clients each chip would show (before the search). */
@@ -97,7 +102,10 @@ export function filterAssignClients(
 /** "you", "Tom", "you and Tom", "you, Tom and Sam". */
 function joinNames(names: readonly string[]): string {
   if (names.length <= 1) return names[0] ?? "";
-  return `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}`;
+  return t("coachTools:assign.and", {
+    names: names.slice(0, -1).join(", "),
+    last: names[names.length - 1],
+  });
 }
 
 /**
@@ -109,14 +117,17 @@ export function assignButtonLabel(
   targets: readonly string[],
   nameOf: (clientId: string) => string,
 ): string {
-  if (targets.length === 0) return "Assign programme";
+  if (targets.length === 0) return t("coachTools:assign.title");
   const me = targets.includes(ME);
-  const clients = targets.filter((t) => t !== ME);
+  const clients = targets.filter((id) => id !== ME);
   if (targets.length <= 3) {
-    return `Assign to ${joinNames([...(me ? ["you"] : []), ...clients.map(nameOf)])}`;
+    const names = clients.map(nameOf);
+    if (me) names.unshift(t("coachTools:assign.youInline"));
+    return t("coachTools:assign.toNames", { names: joinNames(names) });
   }
-  const count = `${clients.length} clients`;
-  return me ? `Assign to you and ${count}` : `Assign to ${count}`;
+  return me
+    ? t("coachTools:assign.toYouAndClients", { number: clients.length })
+    : t("coachTools:assign.toClients", { number: clients.length });
 }
 
 /** One person's result from an assign run. */
@@ -138,19 +149,19 @@ export function assignSummary(
     joinNames(
       outcomes
         .filter((o) => o.kind === kind)
-        .map((o) => (o.target === ME ? "you" : nameOf(o.target))),
+        .map((o) =>
+          o.target === ME ? t("coachTools:assign.youInline") : nameOf(o.target),
+        ),
     );
   const parts: string[] = [];
   const assigned = names("assigned");
   const queued = names("queued");
   const failed = names("failed");
-  if (assigned) parts.push(`Assigned to ${assigned}.`);
+  if (assigned) parts.push(t("coachTools:assign.done", { names: assigned }));
   if (queued) {
-    parts.push(
-      `Waiting to send to ${queued}: it assigns when you're back online.`,
-    );
+    parts.push(t("coachTools:assign.queued", { names: queued }));
   }
-  if (failed) parts.push(`Couldn't assign to ${failed}.`);
+  if (failed) parts.push(t("coachTools:assign.failed", { names: failed }));
   return parts.join(" ");
 }
 
@@ -165,8 +176,8 @@ export function scopeAssignTargets(
 ): { send: string[]; refused: string[] } {
   const send: string[] = [];
   const refused: string[] = [];
-  for (const t of targets) {
-    (t === ME || isActiveClient(t) ? send : refused).push(t);
+  for (const id of targets) {
+    (id === ME || isActiveClient(id) ? send : refused).push(id);
   }
   return { send, refused };
 }

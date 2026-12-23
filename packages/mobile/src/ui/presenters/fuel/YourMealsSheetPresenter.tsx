@@ -9,6 +9,7 @@ import { ReorderableList } from "@/ui/components/workouts/ReorderableList";
 import { ExerciseReorderHandle } from "@/ui/components/workouts/ExerciseReorderHandle";
 import { USER_MEAL_NAME_MAX } from "@/domain/models/userMeals";
 import { mealNameResolver, type MealNameValues } from "@/ui/forms/fuelForms";
+import { useT } from "@/ui/hooks/useT";
 
 /**
  * <YourMealsSheetPresenter> — canvas N1b "Your meals" (PER-132, PER-176):
@@ -51,10 +52,6 @@ export type YourMealsSheetProps = {
 
 export const YOUR_MEAL_ROW_HEIGHT = 60;
 
-/** Canvas N1b subtitle. */
-export const YOUR_MEALS_SUBTITLE =
-  "Days on a plan use the plan's meals. These are your meals for every other day.";
-
 function NameInput({
   initial,
   placeholder,
@@ -75,6 +72,9 @@ function NameInput({
     defaultValues: { name: initial },
   });
   const value = form.watch("name");
+  // What the field opened with. Leaving it untouched saves nothing, so a
+  // default name shown translated is never stored that way.
+  const [opened] = useState(initial);
   // Return then blur both submit; the submit is async, so only the first
   // one counts.
   const done = useRef(false);
@@ -82,7 +82,8 @@ function NameInput({
     if (done.current) return;
     done.current = true;
     void form.handleSubmit(
-      ({ name }) => onSubmit(name.trim()),
+      ({ name }) =>
+        name.trim() === opened ? onCancel() : onSubmit(name.trim()),
       () => onCancel(),
     )();
   };
@@ -126,6 +127,7 @@ export function YourMealsSheetPresenter({
   onRemove,
   testID = "your-meals-sheet",
 }: YourMealsSheetProps) {
+  const t = useT();
   const [renaming, setRenaming] = useState<string | null>(null);
   const [adding, setAdding] = useState(false);
 
@@ -172,12 +174,12 @@ export function YourMealsSheetPresenter({
             color="$text"
             accessibilityRole="header"
           >
-            Your meals
+            {t("fuel:mealsYours.title")}
           </Text>
           <Pressable
             onPress={onClose}
             accessibilityRole="button"
-            accessibilityLabel="Close"
+            accessibilityLabel={t("close")}
             testID={`${testID}-close`}
             style={({ pressed }) => ({ opacity: pressed ? 0.7 : 1 })}
           >
@@ -202,7 +204,7 @@ export function YourMealsSheetPresenter({
           color="$text2"
           testID={`${testID}-subtitle`}
         >
-          {YOUR_MEALS_SUBTITLE}
+          {t("fuel:mealsYours.subtitle")}
         </Text>
         <RNView style={{ height: listHeight }}>
           <ReorderableList
@@ -238,7 +240,9 @@ export function YourMealsSheetPresenter({
                 {renaming === meal.id ? (
                   <NameInput
                     initial={meal.name}
-                    placeholder={`Rename ${meal.name}`}
+                    placeholder={t("fuel:mealsYours.renameNamed", {
+                      name: meal.name,
+                    })}
                     onSubmit={(name) => {
                       setRenaming(null);
                       if (name !== meal.name) onRename(meal.id, name);
@@ -266,7 +270,9 @@ export function YourMealsSheetPresenter({
                       onPress={() => setRenaming(meal.id)}
                       disabled={!editable}
                       accessibilityRole="button"
-                      accessibilityLabel={`Rename ${meal.name}`}
+                      accessibilityLabel={t("fuel:mealsYours.renameNamed", {
+                        name: meal.name,
+                      })}
                       accessibilityState={{ disabled: !editable }}
                       testID={`your-meal-rename-${meal.id}`}
                       style={{ opacity: editable ? 1 : 0.4 }}
@@ -286,7 +292,7 @@ export function YourMealsSheetPresenter({
                           fontWeight="600"
                           color="$text2"
                         >
-                          Rename
+                          {t("fuel:mealsYours.rename")}
                         </Text>
                       </View>
                     </Pressable>
@@ -295,7 +301,9 @@ export function YourMealsSheetPresenter({
                         onPress={() => onRemove(meal.id)}
                         disabled={!editable}
                         accessibilityRole="button"
-                        accessibilityLabel={`Remove ${meal.name}`}
+                        accessibilityLabel={t("fuel:mealsYours.removeNamed", {
+                          name: meal.name,
+                        })}
                         accessibilityState={{ disabled: !editable }}
                         testID={`your-meal-remove-${meal.id}`}
                         hitSlop={6}
@@ -328,7 +336,7 @@ export function YourMealsSheetPresenter({
           <View flexDirection="row" gap={8} alignItems="center">
             <NameInput
               initial=""
-              placeholder="Meal name"
+              placeholder={t("fuel:mealsYours.newName")}
               onSubmit={(name) => {
                 setAdding(false);
                 onAdd(name);
@@ -361,7 +369,7 @@ export function YourMealsSheetPresenter({
         >
           <IconPlus size={16} color="#F4F4F8" />
           <Text fontFamily="$body" fontSize={15} fontWeight="600" color="$text">
-            Add a meal
+            {t("fuel:mealsYours.addMeal")}
           </Text>
         </Pressable>
         <Btn
@@ -372,7 +380,7 @@ export function YourMealsSheetPresenter({
           onPress={onClose}
           testID={`${testID}-done`}
         >
-          Done
+          {t("done")}
         </Btn>
       </View>
     </BottomSheet>

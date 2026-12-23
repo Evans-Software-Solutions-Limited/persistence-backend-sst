@@ -1,12 +1,12 @@
 import { describe, expect, it } from "vitest";
 import { CoachApiError } from "../api/coachApi";
 import {
-  FILE_MISSING,
-  FILE_SIZE_MESSAGE,
-  FILE_TYPE_MESSAGE,
+  fileMissing,
+  fileSizeMessage,
+  fileTypeMessage,
   RESOURCE_FILE_MAX_BYTES,
-  TITLE_MESSAGE,
-  URL_MESSAGE,
+  titleMessage,
+  urlMessage,
   countByKind,
   dayMonth,
   fileProblem,
@@ -114,12 +114,12 @@ describe("resources lib (PER-143)", () => {
   });
 
   it("checks the file a JSON schema can't", () => {
-    expect(fileProblem(null)).toBe(FILE_MISSING);
-    expect(fileProblem(sized("text/plain", 10))).toBe(FILE_TYPE_MESSAGE);
-    expect(fileProblem(sized("application/pdf", 0))).toBe(FILE_SIZE_MESSAGE);
+    expect(fileProblem(null)).toBe(fileMissing());
+    expect(fileProblem(sized("text/plain", 10))).toBe(fileTypeMessage());
+    expect(fileProblem(sized("application/pdf", 0))).toBe(fileSizeMessage());
     expect(
       fileProblem(sized("application/pdf", RESOURCE_FILE_MAX_BYTES + 1)),
-    ).toBe(FILE_SIZE_MESSAGE);
+    ).toBe(fileSizeMessage());
     expect(fileProblem(sized("image/png", 1000))).toBeUndefined();
   });
 
@@ -128,8 +128,8 @@ describe("resources lib (PER-143)", () => {
       title: "  ",
       url: "http://x.com",
     });
-    expect(bad.errors.title?.message).toBe(TITLE_MESSAGE);
-    expect(bad.errors.url?.message).toBe(URL_MESSAGE);
+    expect(bad.errors.title?.message).toBe(titleMessage());
+    expect(bad.errors.url?.message).toBe(urlMessage());
     const ok = await resolve(linkResolver as never, {
       title: " Booking ",
       url: " https://studio.example/book ",
@@ -142,8 +142,8 @@ describe("resources lib (PER-143)", () => {
       title: "",
       file: null,
     });
-    expect(bad.errors.title?.message).toBe(TITLE_MESSAGE);
-    expect(bad.errors.file?.message).toBe(FILE_MISSING);
+    expect(bad.errors.title?.message).toBe(titleMessage());
+    expect(bad.errors.file?.message).toBe(fileMissing());
     const ok = await resolve(uploadResolver as never, {
       title: "Guide",
       file: sized("application/pdf", 1000),

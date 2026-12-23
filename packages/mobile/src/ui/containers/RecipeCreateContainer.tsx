@@ -27,6 +27,7 @@ import {
   RecipeCreatePresenter,
   type IngredientRowVM,
 } from "@/ui/presenters/RecipeCreatePresenter";
+import { useT } from "@/ui/hooks/useT";
 
 /**
  * <RecipeCreateContainer> — the manual create-recipe form's data layer
@@ -104,10 +105,12 @@ function linkedRowMissingAmount(row: RowState): boolean {
   return row.foodId !== null && !(row.quantity !== null && row.quantity > 0);
 }
 
-const RESOLVE_LIMIT_MESSAGE =
-  "Daily AI limit reached — it resets tomorrow. Link a food manually instead.";
-const RESOLVE_GENERIC_MESSAGE =
-  "Couldn't create that ingredient — try again or link a food manually.";
+/** Held in state as keys, so a shown message follows the language. */
+const RESOLVE_LIMIT_MESSAGE = "fuel:recipe.form.aiLimit";
+const RESOLVE_GENERIC_MESSAGE = "fuel:recipe.form.aiFailed";
+type ResolveMessageKey =
+  | typeof RESOLVE_LIMIT_MESSAGE
+  | typeof RESOLVE_GENERIC_MESSAGE;
 
 /** The form's rows as the API's ingredient list (blank rows dropped). */
 function toIngredientInputs(
@@ -138,6 +141,7 @@ export function RecipeCreateContainer({
   /** The stored recipe (with its ingredients) to edit; null creates one. */
   editing?: Recipe | null;
 } = {}) {
+  const t = useT();
   const { storage } = useAdapters();
   const createRecipe = useCreateRecipe();
   const updateRecipe = useUpdateRecipe();
@@ -248,7 +252,9 @@ export function RecipeCreateContainer({
   const search = useSearchFoods(activeSearchRowId ? searchQuery : "");
 
   const [resolvingRowId, setResolvingRowId] = useState<string | null>(null);
-  const [rowMessages, setRowMessages] = useState<Record<string, string>>({});
+  const [rowMessages, setRowMessages] = useState<
+    Record<string, ResolveMessageKey>
+  >({});
   const pendingResolveRowIdRef = useRef<string | null>(null);
 
   const [saving, setSaving] = useState(false);
@@ -415,7 +421,8 @@ export function RecipeCreateContainer({
     fatG: Math.round(wholeRecipeMacroTotal.fatG / perServingDiv),
   };
 
-  const [estimateMessage, setEstimateMessage] = useState<string | null>(null);
+  const [estimateMessage, setEstimateMessage] =
+    useState<ResolveMessageKey | null>(null);
   const pendingEstimateRef = useRef(false);
 
   const onEstimateWholeRecipe = useCallback(async () => {
@@ -570,12 +577,16 @@ export function RecipeCreateContainer({
       onLinkFood={onLinkFood}
       onCreateWithAi={(id) => void onCreateWithAi(id)}
       resolvingRowId={resolvingRowId}
-      rowMessages={rowMessages}
+      rowMessages={Object.fromEntries(
+        Object.entries(rowMessages).map(([id, key]) => [id, t(key)]),
+      )}
       macroTotal={macroTotal}
       macrosProvided={providedTotals !== null}
       onEstimateWholeRecipe={() => void onEstimateWholeRecipe()}
       isEstimatingRecipe={estimateRecipe.isEstimating}
-      estimateRecipeMessage={estimateMessage}
+      estimateRecipeMessage={
+        estimateMessage === null ? null : t(estimateMessage)
+      }
       canSave={canSave}
       isSaving={saving}
       onSave={() => void onSave()}

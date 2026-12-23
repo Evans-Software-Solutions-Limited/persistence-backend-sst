@@ -74,6 +74,19 @@
     "switched": "Persistence ist jetzt auf Deutsch",
     "offline": "Du bist offline. Die App ist schon auf Deutsch. Übungsnamen folgen, sobald du wieder online bist."
   },
+  "foodMarket": {
+    "title": "Land für Lebensmittel",
+    "uk": "Vereinigtes Königreich",
+    "ukSub": "Lebensmittel, die es im Vereinigten Königreich gibt",
+    "germany": "Deutschland",
+    "germanySub": "Lebensmittel, die es in Deutschland gibt",
+    "note": "Die Lebensmittelsuche schaut zuerst hier, und Mealprint plant Mahlzeiten mit diesen Lebensmitteln.",
+    "footer": "Deine eigenen Lebensmittel siehst du immer, und du kannst Produkte aus beiden Ländern scannen.",
+    "switchedUk": "Die Suche schaut jetzt zuerst im Vereinigten Königreich",
+    "switchedGermany": "Die Suche schaut jetzt zuerst in Deutschland",
+    "offline": "Du bist offline. Die Lebensmittelsuche ändert sich, sobald du wieder online bist.",
+    "notSaved": "Das konnten wir noch nicht speichern. Die Lebensmittelsuche ändert sich, sobald es gespeichert ist."
+  },
   "permissions": {
     "NSHealthShareUsageDescription": "Persistence braucht Zugriff auf deine Gesundheitsdaten, um deinen Fortschritt zu verfolgen, zum Beispiel Schritte, Workouts und Aktivität.",
     "NSHealthUpdateUsageDescription": "Persistence speichert Gewicht und Schlaf, die du in der App einträgst, in Health, damit deine anderen Apps auf dem gleichen Stand bleiben. Es wird nur gespeichert, was du selbst einträgst.",

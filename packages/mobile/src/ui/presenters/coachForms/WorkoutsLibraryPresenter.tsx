@@ -7,6 +7,7 @@ import { PLogoDrawLoader } from "@/ui/components";
 import { Btn } from "@/ui/components/foundation";
 import { IconDumbbell } from "@/ui/components/icons";
 import { ListRow, OfflineNote } from "./kit";
+import { useT } from "@/ui/hooks/useT";
 
 /**
  * PER-215 — Library → Workouts on the coach iPhone. Canvas C5c's list row
@@ -30,6 +31,7 @@ export type WorkoutsLibraryPresenterProps = {
 };
 
 export function WorkoutsLibraryPresenter(p: WorkoutsLibraryPresenterProps) {
+  const t = useT();
   const nothing = p.workouts.length === 0;
   if (p.isLoading && nothing) {
     return (
@@ -55,17 +57,17 @@ export function WorkoutsLibraryPresenter(p: WorkoutsLibraryPresenterProps) {
       {p.offline ? <OfflineNote testID="workouts-library-offline" /> : null}
       {nothing && p.error !== null && !p.hasCache ? (
         <EmptyBlock
-          title="Couldn't load your workouts."
-          body="Check your connection and try again."
-          action="Try again"
+          title={t("coachTools:workouts.couldntLoadYours")}
+          body={t("coachTools:workouts.checkConnection")}
+          action={t("tryAgain")}
           onAction={p.onRefresh}
           testID="workouts-library-error"
         />
       ) : nothing ? (
         <EmptyBlock
-          title="No workouts yet"
-          body="Build a workout to assign to your clients or keep for yourself."
-          action="Create workout"
+          title={t("coachTools:workouts.none")}
+          body={t("coachTools:workouts.noneBody")}
+          action={t("coachTools:workouts.create")}
           onAction={p.onCreate}
           testID="workouts-library-empty"
         />

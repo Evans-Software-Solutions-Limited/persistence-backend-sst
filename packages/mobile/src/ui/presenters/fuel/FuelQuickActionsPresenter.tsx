@@ -10,6 +10,7 @@ import {
   IconSearch,
   IconSparkles,
 } from "@/ui/components/icons";
+import { useT } from "@/ui/hooks/useT";
 
 /**
  * <FuelQuickActionsPresenter> — the five quick buttons (PER-132; canvas N1,
@@ -56,6 +57,7 @@ function QuickAction({
   accessibilityLabel?: string;
   testID: string;
 }) {
+  const t = useT();
   return (
     <Pressable
       onPress={disabled ? undefined : onPress}
@@ -64,7 +66,8 @@ function QuickAction({
       accessibilityRole="button"
       accessibilityState={{ disabled }}
       accessibilityLabel={
-        accessibilityLabel ?? (locked ? `${label} (locked)` : label)
+        accessibilityLabel ??
+        (locked ? t("fuel:diary.quick.locked", { label }) : label)
       }
       style={({ pressed }) => ({
         flex: 1,
@@ -124,47 +127,50 @@ export function FuelQuickActionsPresenter({
   onSuggest,
   testID = "fuel-quick-actions",
 }: FuelQuickActionsProps) {
+  const t = useT();
   const snapLocked = aiLocked || snapOffline;
   return (
     <View flexDirection="row" gap={6} testID={testID}>
       <QuickAction
         testID={`${testID}-scan`}
         icon={<IconBarcode size={20} color={INK} />}
-        label="Scan"
+        label={t("fuel:diary.quick.scan")}
         onPress={onScan}
       />
       <QuickAction
         testID={`${testID}-snap`}
         icon={<IconCamera size={20} color={snapLocked ? GOLD : INK} />}
-        label="Snap"
+        label={t("fuel:diary.quick.snap")}
         onPress={onSnap}
         locked={snapLocked}
         disabled={snapOffline}
         lockTone={snapOffline ? "neutral" : "gold"}
-        accessibilityLabel={snapOffline ? "Snap needs a connection" : undefined}
+        accessibilityLabel={
+          snapOffline ? t("fuel:diary.quick.snapOffline") : undefined
+        }
       />
       <QuickAction
         testID={`${testID}-search`}
         icon={<IconSearch size={20} color={INK} />}
-        label="Search"
+        label={t("fuel:diary.quick.search")}
         onPress={onSearch}
       />
       <QuickAction
         testID={`${testID}-quick-log`}
         icon={<IconPlus size={20} color={INK} />}
-        label="Quick log"
+        label={t("fuel:diary.quick.quickLog")}
         onPress={onQuickLog}
       />
       <QuickAction
         testID={`${testID}-suggest`}
         icon={<IconSparkles size={20} color={suggestLocked ? GOLD : INK} />}
-        label="Suggest"
+        label={t("fuel:diary.quick.suggest")}
         onPress={onSuggest}
         locked={suggestLocked}
         accessibilityLabel={
           suggestLocked
-            ? "Suggest a meal with Mealprint (Premium+)"
-            : "Suggest a meal with Mealprint"
+            ? t("fuel:diary.quick.suggestLocked")
+            : t("fuel:diary.quick.suggestOpen")
         }
       />
     </View>

@@ -1,3 +1,7 @@
+import {
+  backToEnglish,
+  leftAfterGerman,
+} from "../../../../../__tests__/coachLeftInEnglish";
 import type { ReactNode } from "react";
 import { act, fireEvent, waitFor } from "@testing-library/react-native";
 import { renderWithTheme } from "../../../../../__tests__/test-utils";
@@ -835,5 +839,38 @@ describe("CoachQuickEditContainer (PER-214, C5d/C5e)", () => {
     await view.findByText("Bench press");
     await press(view, "coach-quick-edit-done");
     expect(mockRouter.back).not.toHaveBeenCalled();
+  });
+});
+
+describe("CoachQuickEditContainer in German (PER-246)", () => {
+  afterEach(backToEnglish);
+
+  it("the list, the sheet, a save error and a partly saved change follow the language", async () => {
+    const { api, view: v } = setup();
+    await v.findByText("Bench press");
+    await press(v, "coach-quick-edit-row-0-open");
+    jest.spyOn(api, "swapClientProgrammeWorkout").mockResolvedValueOnce({
+      ok: false,
+      error: { kind: "api", code: "server", message: "x" },
+    } as never);
+    await press(v, "quick-edit-sheet-save");
+    expect(v.getByTestId("quick-edit-sheet-error")).toBeTruthy();
+    expect(leftAfterGerman(v)).toEqual([]);
+    expect(v.getByText("Sam wählt das Gewicht")).toBeTruthy();
+    expect(v.getByText("Änderung speichern")).toBeTruthy();
+    expect(v.getByText("Rest des Programms von Sam")).toBeTruthy();
+    backToEnglish();
+    jest.spyOn(api, "swapClientProgrammeWorkout").mockResolvedValueOnce({
+      ok: true,
+      value: { nextKept: false, keptDifferent: 2 },
+    } as never);
+    await press(v, "quick-edit-sheet-save");
+    await v.findByTestId("coach-quick-edit-notice");
+    expect(leftAfterGerman(v)).toEqual([]);
+    expect(
+      v.getByText(
+        "Gespeichert. 2 spätere Einheiten im Programm von Sam haben eine andere Version und wurden nicht geändert.",
+      ),
+    ).toBeTruthy();
   });
 });

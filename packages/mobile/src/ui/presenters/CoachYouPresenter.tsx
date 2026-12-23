@@ -22,6 +22,7 @@ import type {
   PracticeDelta,
   YouCell,
 } from "@/domain/services/coachYou.service";
+import { useT } from "@/ui/hooks/useT";
 
 /**
  * <CoachYouPresenter> — the coach's iPhone You (PER-216; flat since PER-247,
@@ -61,11 +62,12 @@ export type CoachYouPresenterProps = {
 };
 
 function Practice(p: { practice: PracticeView }) {
+  const t = useT();
   const v = p.practice;
   return (
     <View gap={8}>
       <SectionHeading
-        title="Your practice"
+        title={t("coach:events.yourPractice")}
         meta={v.state === "ok" ? v.month : null}
         note={
           v.state === "ok" ? (
@@ -92,7 +94,7 @@ function Practice(p: { practice: PracticeView }) {
         >
           <LoadingSpinner
             size="md"
-            accessibilityLabel="Loading your practice"
+            accessibilityLabel={t("coach:you.loadingPractice")}
           />
         </View>
       ) : (
@@ -103,14 +105,14 @@ function Practice(p: { practice: PracticeView }) {
           testID="coach-you-practice-error"
         >
           <Text flex={1} fontFamily="$body" fontSize={12.5} color="$text3">
-            Couldn&apos;t load your practice.
+            {t("coach:you.practiceFailed")}
           </Text>
           <TextAction
             tone="trainer"
             onPress={v.onRetry}
             testID="coach-you-practice-retry"
           >
-            Try again
+            {t("tryAgain")}
           </TextAction>
         </View>
       )}
@@ -119,14 +121,15 @@ function Practice(p: { practice: PracticeView }) {
 }
 
 function Training(p: CoachYouPresenterProps) {
+  const t = useT();
   const s = p.session;
   const workoutId = s?.workoutId ?? null;
   return (
     <View>
       <SectionHeading
-        title="Your training"
+        title={t("coach:kinds.ownTraining")}
         link={{
-          label: "Open athlete mode",
+          label: t("coach:you.openAthlete"),
           onPress: p.onOpenAthleteMode,
           testID: "coach-you-athlete-mode",
         }}
@@ -134,15 +137,21 @@ function Training(p: CoachYouPresenterProps) {
       <FlatRow
         first
         leading={<RowIcon icon={IconDumbbell} />}
-        title={s ? s.name : "No training booked"}
-        detail={[s ? s.when : "Today", p.programme].filter(Boolean).join(" · ")}
+        title={s ? s.name : t("coach:you.noTraining")}
+        detail={[s ? s.when : t("coach:days.today"), p.programme]
+          .filter(Boolean)
+          .join(" · ")}
         testID="coach-you-session"
         trailing={
           workoutId ? (
             <Pressable
               onPress={() => p.onStart(workoutId)}
               accessibilityRole="button"
-              accessibilityLabel={`Start ${s?.name ?? "training"}`}
+              accessibilityLabel={
+                s
+                  ? t("coach:you.start", { name: s.name })
+                  : t("coach:you.startTraining")
+              }
               hitSlop={6}
               testID="coach-you-start"
               style={({ pressed }) => ({ opacity: pressed ? 0.7 : 1 })}
@@ -167,13 +176,13 @@ function Training(p: CoachYouPresenterProps) {
       />
       <FlatRow
         leading={<RowIcon icon={IconList} />}
-        title="Plan my training"
+        title={t("coach:you.planTraining")}
         onPress={p.onPlanTraining}
         testID="coach-you-plan-training"
       />
       <FlatRow
         leading={<RowIcon icon={IconApple} tone="gold" />}
-        title="Plan my meals"
+        title={t("coach:you.planMeals")}
         detail={p.mealPlan}
         onPress={p.onPlanMeals}
         testID="coach-you-plan-meals"
@@ -183,8 +192,9 @@ function Training(p: CoachYouPresenterProps) {
 }
 
 export function CoachYouPresenter(p: CoachYouPresenterProps) {
+  const t = useT();
   return (
-    <ScreenShell template="tab" title="You" testID="coach-you">
+    <ScreenShell template="tab" title={t("coach:you.you")} testID="coach-you">
       <ScrollView
         testID="coach-you-scroll"
         contentContainerStyle={{
@@ -248,12 +258,12 @@ export function CoachYouPresenter(p: CoachYouPresenterProps) {
         <Practice practice={p.practice} />
         <Training {...p} />
         <View>
-          <SectionHeading title="Settings" />
+          <SectionHeading title={t("coach:you.settings")} />
           <FlatRow
             first
             leading={<RowIcon icon={IconBell} tone="neutral" />}
-            title="Notifications"
-            detail="Which client events reach you"
+            title={t("notifications")}
+            detail={t("coach:you.notificationsDetail")}
             onPress={p.onOpenNotifications}
             testID="coach-you-notifications"
           />

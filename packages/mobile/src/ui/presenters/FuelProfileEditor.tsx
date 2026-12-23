@@ -2,6 +2,7 @@ import { BottomSheetTextInput } from "@gorhom/bottom-sheet";
 import { Text, View } from "@tamagui/core";
 import { BottomSheet, Btn } from "@/ui/components/foundation";
 import { DatePickerField } from "@/ui/components/DatePickerField";
+import { useT } from "@/ui/hooks/useT";
 import { localDayISO } from "@/shared/utils";
 import { color } from "@/ui/theme/tokens";
 import type { FuelProfileEditorState } from "@/ui/hooks/useFuelProfileEditor";
@@ -28,28 +29,29 @@ export function FuelProfileEditor({
   onSave,
   onCancel,
 }: FuelProfileEditorProps) {
+  const t = useT();
   const yesterday = new Date();
   yesterday.setDate(yesterday.getDate() - 1);
   const heightFormat = state.heightFormat ?? heightUnit;
   const splitHeight =
     state.field === "height" &&
     (heightFormat === "ftin" || heightFormat === "mcm");
-  const heightLabel =
+  const heightTitle =
     heightFormat === "ftin"
-      ? "feet"
+      ? t("fuel:profile.title.heightFeet")
       : heightFormat === "mcm"
-        ? "metres"
+        ? t("fuel:profile.title.heightMetres")
         : heightFormat === "in"
-          ? "inches"
-          : "cm";
+          ? t("fuel:profile.title.heightInches")
+          : t("fuel:profile.title.heightCm");
   const label =
     state.field === "age"
-      ? "Date of birth"
+      ? t("fuel:profile.title.dob")
       : state.field === "gender"
-        ? "Sex for calculation"
+        ? t("fuel:profile.title.sex")
         : state.field === "height"
-          ? `Height (${heightLabel})`
-          : `Weight (${weightUnit})`;
+          ? heightTitle
+          : t("fuel:profile.title.weight", { unit: weightUnit });
   const inputStyle = {
     flex: 1,
     minWidth: 0,
@@ -67,7 +69,7 @@ export function FuelProfileEditor({
       visible
       onClose={onCancel}
       title={label}
-      eyebrow="PROFILE DETAILS"
+      eyebrow={t("fuel:profile.editor.eyebrow")}
       accent="primary"
       height="peek"
       testID="fuel-profile-editor"
@@ -78,7 +80,7 @@ export function FuelProfileEditor({
             onPress={onCancel}
             testID="fuel-profile-cancel"
           >
-            Cancel
+            {t("cancel")}
           </Btn>
           <Btn
             variant="filled"
@@ -86,7 +88,7 @@ export function FuelProfileEditor({
             onPress={onSave}
             testID="fuel-profile-save"
           >
-            Save details
+            {t("fuel:profile.editor.save")}
           </Btn>
         </View>
       }
@@ -98,7 +100,7 @@ export function FuelProfileEditor({
               [
                 ["cm", "cm"],
                 ["mcm", "m + cm"],
-                ["in", "inches"],
+                ["in", t("fuel:profile.editor.inches")],
                 ["ftin", "ft + in"],
               ] as const
             ).map(([format, text]) => (
@@ -116,7 +118,7 @@ export function FuelProfileEditor({
         ) : null}
         {state.field === "age" ? (
           <DatePickerField
-            label="Date of birth"
+            label={t("fuel:profile.title.dob")}
             value={state.value}
             onChange={onChange}
             maximumDate={localDayISO(yesterday)}
@@ -133,11 +135,7 @@ export function FuelProfileEditor({
                 onPress={() => onChange(sex)}
                 testID={`fuel-profile-gender-${sex}`}
               >
-                {sex === "male"
-                  ? "Male"
-                  : sex === "female"
-                    ? "Female"
-                    : "Other"}
+                {t(`fuel:profile.sex.${sex}`)}
               </Btn>
             ))}
           </View>
@@ -157,12 +155,12 @@ export function FuelProfileEditor({
             {state.field === "height" ? (
               <Text color="$text3">
                 {heightFormat === "mcm"
-                  ? "m"
+                  ? t("fuel:profile.unit.m")
                   : heightFormat === "ftin"
-                    ? "ft"
+                    ? t("fuel:profile.unit.ft")
                     : heightFormat === "in"
-                      ? "in"
-                      : "cm"}
+                      ? t("fuel:profile.unit.in")
+                      : t("fuel:profile.unit.cm")}
               </Text>
             ) : null}
             {splitHeight ? (
@@ -172,17 +170,23 @@ export function FuelProfileEditor({
                   onChangeText={(value) => onChange(value, true)}
                   accessibilityLabel={
                     heightFormat === "mcm"
-                      ? "Height (remaining centimetres)"
-                      : "Height (inches)"
+                      ? t("fuel:profile.editor.remainingCm")
+                      : t("fuel:profile.title.heightInches")
                   }
-                  placeholder={heightFormat === "mcm" ? "cm" : "Inches"}
+                  placeholder={
+                    heightFormat === "mcm"
+                      ? t("fuel:profile.unit.cm")
+                      : t("fuel:profile.editor.inchesPlaceholder")
+                  }
                   placeholderTextColor={color.$text3}
                   keyboardType="decimal-pad"
                   style={inputStyle}
                   testID="fuel-profile-inches"
                 />
                 <Text color="$text3">
-                  {heightFormat === "mcm" ? "cm" : "in"}
+                  {heightFormat === "mcm"
+                    ? t("fuel:profile.unit.cm")
+                    : t("fuel:profile.unit.in")}
                 </Text>
               </>
             ) : null}
@@ -190,8 +194,8 @@ export function FuelProfileEditor({
         )}
         <Text fontFamily="$body" fontSize={12} color="$text3">
           {state.field === "weight"
-            ? "Saves today's weigh-in to your progress and updates this calculation."
-            : "Saves to your profile and updates this calculation."}
+            ? t("fuel:profile.editor.savesWeight")
+            : t("fuel:profile.editor.savesProfile")}
         </Text>
         {state.error ? (
           <Text

@@ -1,3 +1,4 @@
+import { type Translate, t } from "@persistence/i18n";
 import { useCallback, useEffect, useState } from "react";
 import { Pressable } from "react-native";
 import { TextInput } from "@/ui/components/foundation/TextInput";
@@ -8,6 +9,7 @@ import { IconCheck } from "@/ui/components/icons";
 import { useAssignWorkoutSheet } from "@/state/assign-workout-sheet";
 import { useAdapters } from "@/ui/hooks/useAdapters";
 import { useCloseAfterSave } from "@/ui/hooks/useCloseAfterSave";
+import { useT } from "@/ui/hooks/useT";
 
 /**
  * <AssignWorkoutSheet> — minimal ad-hoc single-workout assignment (specs/
@@ -25,15 +27,16 @@ export function assignWorkoutErrorCopy(
 ): string {
   switch (programCode) {
     case "invalid_workout":
-      return "That workout must be your own or a public one.";
+      return t("coachTools:assignWorkout.notYours");
     case "not_your_client":
-      return "You can only assign workouts to your active clients.";
+      return t("coachTools:assignWorkout.notYourClient");
     default:
-      return "Couldn't assign the workout. Please try again.";
+      return t("coachTools:assignWorkout.failed");
   }
 }
 
 export function AssignWorkoutSheet() {
+  const t = useT();
   const open = useAssignWorkoutSheet((s) => s.open);
   const clientId = useAssignWorkoutSheet((s) => s.clientId);
   const onAssigned = useAssignWorkoutSheet((s) => s.onAssigned);
@@ -45,7 +48,10 @@ export function AssignWorkoutSheet() {
   const [workouts, setWorkouts] = useState<{ id: string; name: string }[]>([]);
   const [workoutId, setWorkoutId] = useState<string | null>(null);
   const [dueDate, setDueDate] = useState("");
-  const [error, setError] = useState<string | null>(null);
+  // Worked out when shown, so it follows the language.
+  const [error, setError] = useState<{ text: (t: Translate) => string } | null>(
+    null,
+  );
   const [submitting, setSubmitting] = useState(false);
 
   // Load the coach's own workouts when the sheet opens; reset on close.
@@ -78,7 +84,7 @@ export function AssignWorkoutSheet() {
   const handleAssign = useCallback(async () => {
     if (clientId === null || workoutId === null) return;
     if (dueDate !== "" && !ISO_DATE.test(dueDate)) {
-      setError("Enter the due date as YYYY-MM-DD, or leave it blank.");
+      setError({ text: (t) => t("coachTools:assignWorkout.dueFormat") });
       return;
     }
     setError(null);
@@ -94,14 +100,15 @@ export function AssignWorkoutSheet() {
       save.close();
       return;
     }
-    setError(assignWorkoutErrorCopy(result.error.programCode));
+    const { programCode } = result.error;
+    setError({ text: () => assignWorkoutErrorCopy(programCode) });
   }, [api, clientId, workoutId, dueDate, onAssigned, startSave]);
 
   return (
     <BottomSheet
       visible={open}
       onClose={closeSheet}
-      title="Assign a workout"
+      title={t("coachTools:assignWorkout.title")}
       accent="trainer"
       height="default"
     >
@@ -115,11 +122,11 @@ export function AssignWorkoutSheet() {
             textTransform="uppercase"
             color="$text3"
           >
-            Workout
+            {t("coachTools:programme.workout")}
           </Text>
           {workouts.length === 0 ? (
             <Text fontFamily="$body" fontSize={13} color="$text3">
-              No workouts to assign — create one from the Train tab first.
+              {t("coachTools:assignWorkout.none")}
             </Text>
           ) : (
             workouts.map((w) => {
@@ -172,12 +179,12 @@ export function AssignWorkoutSheet() {
             textTransform="uppercase"
             color="$text3"
           >
-            Due date (optional)
+            {t("coachTools:assignWorkout.dueDate")}
           </Text>
           <TextInput
             value={dueDate}
             onChangeText={setDueDate}
-            placeholder="YYYY-MM-DD"
+            placeholder={t("coachTools:common.isoDate")}
             placeholderTextColor="#8A8A98"
             autoCapitalize="none"
             autoCorrect={false}
@@ -202,7 +209,7 @@ export function AssignWorkoutSheet() {
             color="$error"
             testID="assign-workout-error"
           >
-            {error}
+            {error.text(t)}
           </Text>
         ) : null}
 
@@ -213,7 +220,9 @@ export function AssignWorkoutSheet() {
           onPress={handleAssign}
           testID="assign-workout-submit"
         >
-          {submitting ? "Assigning…" : "Assign workout"}
+          {submitting
+            ? t("coachTools:common.assigning")
+            : t("coachTools:assignWorkout.assign")}
         </Btn>
       </View>
     </BottomSheet>

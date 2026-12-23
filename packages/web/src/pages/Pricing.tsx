@@ -1,9 +1,11 @@
+import type { Translate } from "@persistence/i18n";
+import { displayLocale } from "@/lib/locale";
+import { planText } from "@/lib/planText";
+import { useLanguage, useT } from "@/lib/useT";
 import { useMemo, useState, type ReactNode } from "react";
 import { Link, useSearchParams } from "react-router";
 import { useQuery } from "@tanstack/react-query";
 import {
-  ADAPTIVE_SUITE_LABEL,
-  ADAPTIVE_SUITE_PLAIN,
   annualSaving,
   ctaFor,
   monthlyEquivalent,
@@ -30,36 +32,35 @@ import { useSeo } from "@/marketing/seo";
 import { COACH_JOIN_PATH, COACH_SIGN_IN_PATH } from "@/lib/coachPlans";
 import { fetchLiveTierPricing } from "@/lib/tierPricing";
 
-const AUDIENCE_TABS: readonly {
+const audienceTabs = (
+  t: Translate,
+): readonly {
   id: SubscriptionAudience;
   label: string;
   eyebrow: string;
   title: string;
   description: string;
-}[] = [
+}[] => [
   {
     id: "consumer",
-    label: "Individuals",
-    eyebrow: "Personal plans",
-    title: "Train yourself",
-    description:
-      "Free to start. Premium adds unlimited workouts and Train Together with your partners. Premium+ adds every AI feature, including Mealprint and Loadout.",
+    label: t("marketing:pricing.tab.consumer.label"),
+    eyebrow: t("marketing:pricing.tab.consumer.eyebrow"),
+    title: t("marketing:pricing.tab.consumer.title"),
+    description: t("marketing:pricing.tab.consumer.body"),
   },
   {
     id: "coach",
-    label: "Coaches",
-    eyebrow: "Coach plans",
-    title: "Coach your clients",
-    description:
-      "Choose by client capacity, then add the adaptive suite at the entry rung or get it included above.",
+    label: t("marketing:pricing.tab.coach.label"),
+    eyebrow: t("marketing:pricing.tab.coach.eyebrow"),
+    title: t("marketing:pricing.tab.coach.title"),
+    description: t("marketing:pricing.tab.coach.body"),
   },
   {
     id: "org",
-    label: "Organisations",
-    eyebrow: "Organisation plans",
-    title: "Gyms, studios and teams",
-    description:
-      "Bought and managed on the web, with private member data kept out of organisation reporting.",
+    label: t("marketing:pricing.tab.org.label"),
+    eyebrow: t("marketing:pricing.tab.org.eyebrow"),
+    title: t("marketing:pricing.tab.org.title"),
+    description: t("marketing:pricing.tab.org.body"),
   },
 ];
 
@@ -76,8 +77,15 @@ function Price({
   compact?: boolean;
   monthlyEquivalentOnly?: boolean;
 }) {
+  const t = useT();
+  // "£4.99", and "4,99 £" in German.
+  const poundFirst = useLanguage() === "en";
   if (tier.invoiced) {
-    return <span className="catalog-price invoiced">Invoiced</span>;
+    return (
+      <span className="catalog-price invoiced">
+        {t("marketing:pricing.invoiced")}
+      </span>
+    );
   }
 
   const annual = cadence === "annual" && pricing.annual !== null;
@@ -89,10 +97,14 @@ function Price({
   const provisional = annual ? tier.provisionalAnnual : tier.provisionalMonthly;
 
   if (value === null) {
-    return <span className="catalog-price unavailable">Unavailable</span>;
+    return (
+      <span className="catalog-price unavailable">
+        {t("marketing:pricing.unavailable")}
+      </span>
+    );
   }
 
-  const formatted = value.toLocaleString("en-GB", {
+  const formatted = value.toLocaleString(displayLocale("en-GB"), {
     minimumFractionDigits: Number.isInteger(value) ? 0 : 2,
     maximumFractionDigits: Number.isInteger(value) ? 0 : 2,
   });
@@ -102,16 +114,19 @@ function Price({
       className={`catalog-price${compact ? " compact" : ""}${
         provisional ? " provisional" : ""
       }`}
-      title={provisional ? "Provisional — price not yet finalised" : undefined}
+      title={provisional ? t("marketing:pricing.provisional") : undefined}
     >
-      <span className="currency">£</span>
+      {poundFirst && <span className="currency">£</span>}
       <span className="amount">
         {formatted}
         {provisional && <sup>*</sup>}
       </span>
+      {!poundFirst && <span className="currency">{"\u00a0£"}</span>}
       {value !== 0 && (
         <span className="unit">
-          {annual && !monthlyEquivalentOnly ? "/yr" : "/mo"}
+          {annual && !monthlyEquivalentOnly
+            ? t("marketing:pricing.perYear")
+            : t("marketing:pricing.perMonth")}
         </span>
       )}
     </span>
@@ -125,8 +140,12 @@ function CadenceToggle({
   cadence: BillingCadence;
   onChange: (cadence: BillingCadence) => void;
 }) {
+  const t = useT();
   return (
-    <div className="catalog-cadence" aria-label="Billing cadence">
+    <div
+      className="catalog-cadence"
+      aria-label={t("marketing:pricing.cadence")}
+    >
       {(["monthly", "annual"] as const).map((value) => (
         <button
           key={value}
@@ -134,8 +153,10 @@ function CadenceToggle({
           className={cadence === value ? "active" : undefined}
           onClick={() => onChange(value)}
         >
-          {value === "monthly" ? "Monthly" : "Annual"}
-          {value === "annual" && <span>save</span>}
+          {value === "monthly"
+            ? t("marketing:pricing.monthly")
+            : t("marketing:pricing.annual")}
+          {value === "annual" && <span>{t("marketing:pricing.save")}</span>}
         </button>
       ))}
     </div>
@@ -143,37 +164,48 @@ function CadenceToggle({
 }
 
 function SuiteLine({ included }: { included: boolean }) {
+  const t = useT();
   return (
     <div className={`suite-line ${included ? "included" : "excluded"}`}>
       {included ? <IconSparkles size={16} /> : <IconX size={16} />}
       <span>
         {included
-          ? `Includes ${ADAPTIVE_SUITE_PLAIN} (${ADAPTIVE_SUITE_LABEL})`
-          : "No gym-ready workouts or meal suggestions"}
+          ? t("marketing:pricing.includesSuite")
+          : t("marketing:pricing.noSuite")}
       </span>
     </div>
   );
 }
 
 function IapCta({ tier }: { tier: CatalogTier }) {
+  const t = useT();
   return (
     <Link
       to={downloadSectionPath("/pricing")}
       className={`btn btn-block ${tier.highlight ? "btn-accent" : "btn-line"}`}
     >
-      Get the app
+      {t("marketing:store.getApp")}
     </Link>
   );
 }
 
-function WebCta({ tier }: { tier: CatalogTier }) {
+/** The button on a plan sold on the web. `ctaFor` picks which one. */
+function webCtaText(tier: CatalogTier, t: Translate): string {
   const cta = ctaFor(tier);
+  if (cta.kind === "contact") return t("marketing:pricing.talkToUs");
+  if (cta.kind === "trial") return t("marketing:pricing.startTrial");
+  if (cta.kind === "buy") return t("marketing:pricing.buy");
+  return cta.label;
+}
+
+function WebCta({ tier }: { tier: CatalogTier }) {
+  const t = useT();
   return (
     <a
       href={TEAMS_MAILTO}
       className={`btn btn-block ${tier.highlight ? "btn-accent" : "btn-line"}`}
     >
-      {cta.label}
+      {webCtaText(tier, t)}
     </a>
   );
 }
@@ -196,6 +228,8 @@ function PlanCard({
   pricing: TierPricing;
   cadence: BillingCadence;
 }) {
+  const t = useT();
+  const text = planText(tier, t);
   const saving = annualSaving(pricing);
   const equivalent = monthlyEquivalent(pricing);
   const isAnnual = cadence === "annual" && pricing.annual !== null;
@@ -211,19 +245,21 @@ function PlanCard({
         <span
           className={`plan-ribbon ${tier.audience === "org" ? "cyan" : "gold"}`}
         >
-          {tier.audience === "consumer" ? "Most complete" : "Recommended"}
+          {tier.audience === "consumer"
+            ? t("marketing:pricing.mostComplete")
+            : t("marketing:pricing.recommended")}
         </span>
       )}
       <div className="plan-name-row">
         <div>
           <div className="plan-name">{tier.name}</div>
-          <div className="plan-status">{tier.tagline}</div>
+          <div className="plan-status">{text.tagline}</div>
         </div>
         {tier.clients !== null && (
           <span className="seats">
             <IconUsers size={15} />
             {typeof tier.clients === "number"
-              ? `Up to ${tier.clients}`
+              ? t("marketing:pricing.upTo", { number: tier.clients })
               : tier.clients}
           </span>
         )}
@@ -232,7 +268,7 @@ function PlanCard({
       <Price tier={tier} pricing={pricing} cadence={cadence} />
       <div className="plan-sub">
         {tier.invoiced ? (
-          "Custom terms"
+          t("marketing:pricing.custom")
         ) : isAnnual && equivalent !== null ? (
           <>
             <Price
@@ -242,20 +278,23 @@ function PlanCard({
               compact
               monthlyEquivalentOnly
             />{" "}
-            billed annually{saving ? ` · save ${saving}%` : ""}
+            {t("marketing:pricing.billedAnnually")}
+            {saving
+              ? ` · ${t("marketing:pricing.savePercent", { percent: saving })}`
+              : ""}
           </>
         ) : tier.id === "free" ? (
-          "Free forever"
+          t("marketing:pricing.freeForever")
         ) : pricing.monthly === null ? (
-          "Live price temporarily unavailable"
+          t("marketing:pricing.noLivePrice")
         ) : (
-          "Billed monthly"
+          t("marketing:pricing.billedMonthly")
         )}
       </div>
 
       <SuiteLine included={tier.suite} />
       <ul className="plan-feats">
-        {tier.features.map((feature) => (
+        {text.features.map((feature) => (
           <PlanFeature key={feature}>{feature}</PlanFeature>
         ))}
       </ul>
@@ -265,45 +304,47 @@ function PlanCard({
   );
 }
 
-const MATRIX_ROWS: readonly {
+const matrixRows = (
+  t: Translate,
+): readonly {
   label: string;
   value: (tier: CatalogTier) => string | boolean;
-}[] = [
+}[] => [
   {
-    label: "Workout and nutrition tracking",
+    label: t("marketing:pricing.row.tracking"),
     value: () => true,
   },
   // Every paid plan lifts the Free cap of 3 custom workouts, lets you build
   // your own meal plans (PER-133) and opens Train Together (server:
   // `togetherEligibility`).
   {
-    label: "Unlimited workouts",
+    label: t("marketing:pricing.row.unlimited"),
     value: (tier) => tier.id !== "free",
   },
   {
-    label: "Build your own meal plans",
+    label: t("marketing:pricing.row.mealPlans"),
     value: (tier) => tier.id !== "free",
   },
   {
-    label: "Train Together",
+    label: t("marketing:pricing.row.together"),
     value: (tier) => tier.id !== "free",
   },
   // PER-103: Premium has no AI. Premium+ and every coach plan carry
   // `ai_access`, including Start Up Coach, which has no adaptive suite.
   {
-    label: "AI food logging and recipe import",
+    label: t("marketing:pricing.row.ai"),
     value: (tier) => tier.id === "premium_plus" || tier.audience === "coach",
   },
   {
-    label: `${ADAPTIVE_SUITE_PLAIN} (${ADAPTIVE_SUITE_LABEL})`,
+    label: t("marketing:pricing.row.suite"),
     value: (tier) => tier.suite,
   },
   {
-    label: "Coach tools",
+    label: t("marketing:pricing.row.coach"),
     value: (tier) => tier.audience === "coach",
   },
   {
-    label: "Client capacity",
+    label: t("marketing:pricing.row.capacity"),
     value: (tier) =>
       tier.audience === "coach" && tier.clients !== null
         ? String(tier.clients)
@@ -312,6 +353,7 @@ const MATRIX_ROWS: readonly {
 ];
 
 function TierMatrix() {
+  const t = useT();
   const tiers = [...tiersFor("consumer"), ...tiersFor("coach")];
   return (
     <section
@@ -319,23 +361,26 @@ function TierMatrix() {
       aria-labelledby="tier-matrix-title"
     >
       <div className="sec-head center">
-        <span className="kicker c-accent center">Compare plans</span>
+        <span className="kicker c-accent center">
+          {t("marketing:pricing.compare")}
+        </span>
         <h2 className="disp" id="tier-matrix-title">
-          The whole ladder, <span className="it">clearly.</span>
+          {t("marketing:pricing.ladder")}{" "}
+          <span className="it">{t("marketing:pricing.clearly")}</span>
         </h2>
       </div>
       <div className="catalog-matrix-wrap">
         <table className="catalog-matrix">
           <thead>
             <tr>
-              <th>Feature</th>
+              <th>{t("marketing:pricing.feature")}</th>
               {tiers.map((tier) => (
                 <th key={tier.id}>{tier.name}</th>
               ))}
             </tr>
           </thead>
           <tbody>
-            {MATRIX_ROWS.map((row) => (
+            {matrixRows(t).map((row) => (
               <tr key={row.label}>
                 <th>{row.label}</th>
                 {tiers.map((tier) => {
@@ -343,9 +388,14 @@ function TierMatrix() {
                   return (
                     <td key={tier.id}>
                       {value === true ? (
-                        <IconCheck aria-label="Included" size={17} />
+                        <IconCheck
+                          aria-label={t("marketing:pricing.included")}
+                          size={17}
+                        />
                       ) : value === false ? (
-                        <span aria-label="Not included">—</span>
+                        <span aria-label={t("marketing:pricing.notIncluded")}>
+                          —
+                        </span>
                       ) : (
                         value
                       )}
@@ -370,6 +420,7 @@ function audienceFromSearch(value: string | null): SubscriptionAudience {
 }
 
 export function Pricing() {
+  const t = useT();
   const revealRef = useReveal<HTMLDivElement>();
   const [searchParams] = useSearchParams();
   // Sent here by /coach without coach access (PER-146).
@@ -378,7 +429,8 @@ export function Pricing() {
     audienceFromSearch(searchParams.get("for")),
   );
   const [cadence, setCadence] = useState<BillingCadence>("annual");
-  const active = AUDIENCE_TABS.find((tab) => tab.id === audience)!;
+  const tabs = audienceTabs(t);
+  const active = tabs.find((tab) => tab.id === audience)!;
   const tiers = useMemo(() => tiersFor(audience), [audience]);
   const livePricingQuery = useQuery({
     queryKey: ["public-subscription-tier-pricing"],
@@ -388,10 +440,8 @@ export function Pricing() {
   const provisionalAnnuals = tiers.some((tier) => tier.provisionalAnnual);
 
   useSeo({
-    title:
-      "Pricing — Persistence Gym & Coaching App | Individuals, Coaches & Organisations",
-    description:
-      "Persistence plans for individuals, coaches and organisations, including Premium+ with Loadout and Mealprint.",
+    title: t("marketing:pricing.seo.title"),
+    description: t("marketing:pricing.seo.description"),
     path: "/pricing",
   });
 
@@ -400,21 +450,22 @@ export function Pricing() {
       <div ref={revealRef} className="catalog-page">
         <section className="ph catalog-hero">
           <div className="c">
-            <span className="kicker c-accent center">Pricing</span>
+            <span className="kicker c-accent center">
+              {t("marketing:pricing.kicker")}
+            </span>
             <h1 className="disp">
-              One subscription. <span className="it">Your</span> way to train.
+              {t("marketing:pricing.titleBefore")}{" "}
+              <span className="it">{t("marketing:pricing.titleAccent")}</span>{" "}
+              {t("marketing:pricing.titleAfter")}
             </h1>
-            <p className="ph-sub">
-              Start with the audience that fits you. Every card makes the
-              adaptive suite and client capacity explicit.
-            </p>
+            <p className="ph-sub">{t("marketing:pricing.body")}</p>
 
             <div
               className="catalog-tabs"
               role="tablist"
-              aria-label="Pricing audience"
+              aria-label={t("marketing:pricing.audience")}
             >
-              {AUDIENCE_TABS.map((tab) => (
+              {tabs.map((tab) => (
                 <button
                   key={tab.id}
                   type="button"
@@ -448,10 +499,15 @@ export function Pricing() {
               <div className="catalog-note coach-access-note" role="status">
                 <IconInfoCircle size={18} />
                 <span>
-                  <b>The coach platform needs a coach plan.</b>{" "}
-                  <a href={COACH_JOIN_PATH}>Choose one here</a> and pay by card,
-                  or get one in the Persistence app and then{" "}
-                  <a href={COACH_SIGN_IN_PATH}>sign in again</a>.
+                  <b>{t("marketing:pricing.needsPlan")}</b>{" "}
+                  <a href={COACH_JOIN_PATH}>
+                    {t("marketing:pricing.chooseHere")}
+                  </a>{" "}
+                  {t("marketing:pricing.payOr")}{" "}
+                  <a href={COACH_SIGN_IN_PATH}>
+                    {t("marketing:pricing.signInAgain")}
+                  </a>
+                  .
                 </span>
               </div>
             )}
@@ -460,9 +516,11 @@ export function Pricing() {
               <div className="catalog-note coach-join-note">
                 <IconInfoCircle size={18} />
                 <span>
-                  <b>Coach from your computer.</b>{" "}
-                  <a href={COACH_JOIN_PATH}>Get a coach plan on the web</a> and
-                  pay by card, or buy one in the Persistence app.
+                  <b>{t("marketing:pricing.fromComputer")}</b>{" "}
+                  <a href={COACH_JOIN_PATH}>
+                    {t("marketing:pricing.getOnWeb")}
+                  </a>{" "}
+                  {t("marketing:pricing.payOrApp")}
                 </span>
               </div>
             )}
@@ -471,8 +529,8 @@ export function Pricing() {
               <div className="suite-definition">
                 <IconSparkles size={17} />
                 <span>
-                  <b>The adaptive suite</b> = Loadout (equipment-aware training)
-                  + Mealprint (AI meal planning).
+                  <b>{t("marketing:pricing.suite")}</b>{" "}
+                  {t("marketing:pricing.suiteIs")}
                 </span>
               </div>
             )}
@@ -495,23 +553,22 @@ export function Pricing() {
 
             {provisionalAnnuals && (
               <p className="catalog-provisional-note">
-                * Provisional annual price — final value pending confirmation.
+                {t("marketing:pricing.provisionalNote")}
               </p>
             )}
 
             <div className="catalog-note">
               <IconInfoCircle size={18} />
               <span>
-                <b>Nutrition is built in.</b> Meal planning is included on every
-                plan carrying the adaptive suite, never sold as a separate
-                add-on.
+                <b>{t("marketing:pricing.nutrition")}</b>{" "}
+                {t("marketing:pricing.nutritionBody")}
               </span>
             </div>
 
             {audience === "org" && import.meta.env.DEV && (
               <p className="catalog-admin-link">
-                Already managing a plan?{" "}
-                <Link to="/org-admin">Open organisation admin</Link>
+                {t("marketing:pricing.managing")}{" "}
+                <Link to="/org-admin">{t("marketing:pricing.openAdmin")}</Link>
               </p>
             )}
           </div>
@@ -525,38 +582,32 @@ export function Pricing() {
           <div className="c">
             <div className="sec-head center">
               <h2 className="disp">
-                Good to <span className="it">know.</span>
+                {t("marketing:pricing.faq.before")}{" "}
+                <span className="it">{t("marketing:pricing.faq.accent")}</span>
               </h2>
             </div>
             <div className="faq-grid">
               <div className="faq-item">
-                <h4>What is the adaptive suite?</h4>
+                <h4>{t("marketing:pricing.faq.suite")}</h4>
+                <p>{t("marketing:pricing.faq.suiteBody")}</p>
+              </div>
+              <div className="faq-item">
+                <h4>{t("marketing:pricing.faq.buy")}</h4>
                 <p>
-                  Loadout adapts training to the equipment available; Mealprint
-                  builds meal plans around your targets.
+                  {t("marketing:pricing.faq.buyBefore")}{" "}
+                  <a href={COACH_JOIN_PATH}>
+                    {t("marketing:pricing.faq.buyLink")}
+                  </a>{" "}
+                  {t("marketing:pricing.faq.buyAfter")}
                 </p>
               </div>
               <div className="faq-item">
-                <h4>Where do I buy an individual or coach plan?</h4>
-                <p>
-                  Individual plans are bought in the Persistence app through the
-                  App Store or Google Play. Coach plans can be bought in the app
-                  too, or <a href={COACH_JOIN_PATH}>on the website</a> by card.
-                </p>
+                <h4>{t("marketing:pricing.faq.private")}</h4>
+                <p>{t("marketing:pricing.faq.privateBody")}</p>
               </div>
               <div className="faq-item">
-                <h4>How is organisation reporting kept private?</h4>
-                <p>
-                  Admin reporting is aggregate-only and engagement metrics are
-                  suppressed whenever the cohort has fewer than five members.
-                </p>
-              </div>
-              <div className="faq-item">
-                <h4>Is nutrition another add-on?</h4>
-                <p>
-                  No. Nutrition tracking is built in, and Mealprint is included
-                  wherever the adaptive suite is included.
-                </p>
+                <h4>{t("marketing:pricing.faq.addOn")}</h4>
+                <p>{t("marketing:pricing.faq.addOnBody")}</p>
               </div>
             </div>
           </div>

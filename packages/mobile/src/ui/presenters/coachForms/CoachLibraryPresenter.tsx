@@ -1,9 +1,11 @@
+import { type Translate, t, translator } from "@persistence/i18n";
 import type { ReactNode } from "react";
 import { TextInput } from "@/ui/components/foundation/TextInput";
 import { View } from "@tamagui/core";
 import { ScreenShell } from "@/ui/components/ScreenShell";
 import { HeaderIconButton, HeaderTabStrip } from "@/ui/components/foundation";
 import { IconPlus, IconSearch } from "@/ui/components/icons";
+import { useT } from "@/ui/hooks/useT";
 
 /**
  * PER-129 K shell — the coach Library tab (PER-242, canvas FC3): the app
@@ -14,7 +16,10 @@ import { IconPlus, IconSearch } from "@/ui/components/icons";
  * New programme on Programmes and New exercise on Exercises (PER-198).
  */
 
-export const LIBRARY_SEARCH_PLACEHOLDER = "Search programmes, workouts, forms…";
+/** The English of the search field's placeholder, for tests. */
+export const LIBRARY_SEARCH_PLACEHOLDER = translator("en")(
+  "coachTools:library.searchPlaceholder",
+);
 
 export const LIBRARY_SEGMENTS = [
   "workouts",
@@ -27,12 +32,24 @@ export const LIBRARY_SEGMENTS = [
 export type LibrarySegment = (typeof LIBRARY_SEGMENTS)[number];
 
 export const LIBRARY_SEGMENT_LABELS: Record<LibrarySegment, string> = {
-  workouts: "Workouts",
-  programmes: "Programmes",
-  exercises: "Exercises",
-  meals: "Meals",
-  resources: "Resources",
-  forms: "Forms",
+  get workouts() {
+    return t("coachTools:library.workouts");
+  },
+  get programmes() {
+    return t("coachTools:library.programmes");
+  },
+  get exercises() {
+    return t("coachTools:library.exercises");
+  },
+  get meals() {
+    return t("coachTools:library.meals");
+  },
+  get resources() {
+    return t("coachTools:library.resources");
+  },
+  get forms() {
+    return t("coachTools:library.forms");
+  },
 };
 
 export function isLibrarySegment(v: unknown): v is LibrarySegment {
@@ -54,28 +71,30 @@ export type CoachLibraryPresenterProps = {
   children: ReactNode;
 };
 
-const SECTION_TABS = LIBRARY_SEGMENTS.map((id) => ({
-  id,
-  label: LIBRARY_SEGMENT_LABELS[id],
-  testID: `coach-library-segment-${id}`,
-}));
-
 /** The header's + for the open section; Meals and Resources have their own. */
-function newAction(p: CoachLibraryPresenterProps) {
+function newAction(p: CoachLibraryPresenterProps, t: Translate) {
   switch (p.segment) {
     case "forms":
-      return { label: "New form", onPress: p.onNewForm, id: "form" };
+      return {
+        label: t("coachTools:forms.newForm"),
+        onPress: p.onNewForm,
+        id: "form",
+      };
     case "workouts":
-      return { label: "New workout", onPress: p.onNewWorkout, id: "workout" };
+      return {
+        label: t("coachTools:library.newWorkout"),
+        onPress: p.onNewWorkout,
+        id: "workout",
+      };
     case "programmes":
       return {
-        label: "New programme",
+        label: t("coachTools:library.newProgramme"),
         onPress: p.onNewProgramme,
         id: "programme",
       };
     case "exercises":
       return {
-        label: "New exercise",
+        label: t("coachTools:library.newExercise"),
         onPress: p.onNewExercise,
         id: "exercise",
       };
@@ -85,11 +104,12 @@ function newAction(p: CoachLibraryPresenterProps) {
 }
 
 export function CoachLibraryPresenter(p: CoachLibraryPresenterProps) {
-  const action = newAction(p);
+  const t = useT();
+  const action = newAction(p, t);
   return (
     <ScreenShell
       template="tab"
-      title="Library"
+      title={t("tabs.library")}
       testID="coach-library"
       actions={
         action ? (
@@ -103,13 +123,17 @@ export function CoachLibraryPresenter(p: CoachLibraryPresenterProps) {
       }
     >
       <HeaderTabStrip
-        tabs={SECTION_TABS}
+        tabs={LIBRARY_SEGMENTS.map((id) => ({
+          id,
+          label: LIBRARY_SEGMENT_LABELS[id],
+          testID: `coach-library-segment-${id}`,
+        }))}
         value={p.segment}
         onChange={(id) => {
           if (isLibrarySegment(id)) p.onSegment(id);
         }}
         accent="trainer"
-        accessibilityLabel="Library sections"
+        accessibilityLabel={t("coachTools:library.sections")}
         testID="coach-library-segments"
       />
       <View paddingHorizontal={20}>
@@ -128,6 +152,7 @@ function LibrarySearchField(p: {
   value: string;
   onChangeText: (v: string) => void;
 }) {
+  const t = useT();
   return (
     <View
       flexDirection="row"
@@ -145,9 +170,9 @@ function LibrarySearchField(p: {
       <TextInput
         value={p.value}
         onChangeText={p.onChangeText}
-        placeholder={LIBRARY_SEARCH_PLACEHOLDER}
+        placeholder={t("coachTools:library.searchPlaceholder")}
         placeholderTextColor="#8A8A98"
-        accessibilityLabel="Search the library"
+        accessibilityLabel={t("coachTools:library.search")}
         autoCorrect={false}
         autoCapitalize="none"
         returnKeyType="search"

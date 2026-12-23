@@ -4,10 +4,15 @@ import { useAdapters } from "@/ui/hooks/useAdapters";
 import { useAuth } from "@/ui/hooks/useAuth";
 import { useCreateMeal } from "@/ui/hooks/useCreateMeal";
 import { useLeaveAfterSave } from "@/ui/hooks/useLeaveAfterSave";
-import { localDayISO } from "@/shared/utils";
+import { localDayISO, plainNumber } from "@/shared/utils";
+import { useT } from "@/ui/hooks/useT";
+import {
+  displayDefaultName,
+  nameToStore,
+} from "@/domain/services/userMeals.service";
 import {
   MEAL_SLOTS,
-  entryDisplayLabel,
+  entryShownLabel,
   type EntryNameLookups,
 } from "@/domain/services";
 import type { MealItemInput, NutritionEntry } from "@/domain/models/nutrition";
@@ -38,6 +43,7 @@ function previousDayISO(dayIso: string): string {
 type CandidateRow = { entry: NutritionEntry; label: string };
 
 export function SaveMealContainer() {
+  const t = useT();
   const { storage } = useAdapters();
   const { session } = useAuth();
   const userId = session?.userId ?? null;
@@ -46,9 +52,11 @@ export function SaveMealContainer() {
   // PER-132: a meal's ⋯ → "Save as a meal" opens this with that meal's
   // entries ticked and its name filled in.
   const params = useLocalSearchParams<{ entryIds?: string; name?: string }>();
-  const [name, setName] = useState(
-    typeof params.name === "string" ? params.name : "",
-  );
+  // Null until edited: a default name is shown translated, saved as stored.
+  const [typedName, setName] = useState<string | null>(null);
+  const prefill = typeof params.name === "string" ? params.name : "";
+  const name = typedName ?? displayDefaultName(prefill);
+  const savedName = nameToStore(typedName, prefill);
   const [selectedIds, setSelectedIds] = useState<ReadonlySet<string>>(
     () =>
       new Set(
@@ -67,7 +75,7 @@ export function SaveMealContainer() {
           ? (storage.getCachedRecipe(userId, rid)?.name ?? undefined)
           : undefined,
       // Meal-referenced entries are filtered out of `candidates` below (a
-      // MealItemInput can only ref a food/recipe), so `entryDisplayLabel`
+      // MealItemInput can only ref a food/recipe), so `entryShownLabel`
       // never reaches the `mealId` branch and this resolver is never called.
       // Kept only because `EntryNameLookups` requires the field.
       meal: () => undefined,
@@ -80,8 +88,8 @@ export function SaveMealContainer() {
     const todayIso = localDayISO();
     const yesterdayIso = previousDayISO(todayIso);
     const days: { iso: string; label: string }[] = [
-      { iso: todayIso, label: "Today" },
-      { iso: yesterdayIso, label: "Yesterday" },
+      { iso: todayIso, label: t("fuel:mealsDay.today") },
+      { iso: yesterdayIso, label: t("fuel:mealsDay.yesterday") },
     ];
     const rows: CandidateRow[] = [];
     for (const day of days) {
@@ -95,16 +103,21 @@ export function SaveMealContainer() {
           // AI/custom macro entry — so we never build a ref-less item that the
           // backend would persist as a junk row contributing 0 macros.
           if (!entry.foodId && !entry.recipeId) continue;
-          const itemName = entryDisplayLabel(entry, lookups);
+          const itemName = entryShownLabel(entry, lookups);
           rows.push({
             entry,
-            label: `${day.label} · ${slot.label} — ${itemName} · ${entry.kcal} kcal`,
+            label: t("fuel:mealsSave.row", {
+              day: day.label,
+              slot: t(`fuel:slot.${slot.slot}`),
+              name: itemName,
+              kcal: plainNumber(entry.kcal),
+            }),
           });
         }
       }
     }
     return rows;
-  }, [storage, userId, lookups]);
+  }, [storage, userId, lookups, t]);
 
   const rows: SaveMealRowVM[] = useMemo(
     () =>
@@ -145,12 +158,12 @@ export function SaveMealContainer() {
     }));
     setIsSaving(true);
     try {
-      const meal = await createMeal({ name: name.trim(), items });
+      const meal = await createMeal({ name: savedName.trim(), items });
       if (meal !== null) leaveAfterSave(() => router.back());
     } finally {
       setIsSaving(false);
     }
-  }, [canSave, candidates, selectedIds, name, createMeal, leaveAfterSave]);
+  }, [canSave, candidates, selectedIds, savedName, createMeal, leaveAfterSave]);
 
   return (
     <SaveMealPresenter

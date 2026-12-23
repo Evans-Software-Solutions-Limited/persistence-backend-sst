@@ -1,8 +1,9 @@
 import { useState, type KeyboardEvent } from "react";
 import { PROGRAM_LIMITS } from "@persistence/form-limits";
+import { useT } from "@/lib/useT";
 import { IconGrip, IconPlus, IconSearch, IconUp, IconX } from "../ui/icons";
 import { Avatar, BackLink, Dialog, Notice } from "../ui/parts";
-import { BUILDER_NOTE, runsLine } from "./programmes";
+import { builderNote, runsLine } from "./programmes";
 import type { ProgrammeValues } from "./programmeForm";
 import "./library.css";
 
@@ -56,6 +57,7 @@ const L = PROGRAM_LIMITS;
 
 /** C12c Programme builder, C12h, S8, S13 and S14. */
 export function ProgrammeBuilder(p: ProgrammeBuilderProps) {
+  const t = useT();
   const v = p.values;
   const preview = p.entries.slice(
     0,
@@ -67,12 +69,16 @@ export function ProgrammeBuilder(p: ProgrammeBuilderProps) {
       <header className="lib-head">
         <div>
           <p className="eb" style={{ margin: 0 }}>
-            {p.isNew ? "New programme" : "Edit programme"}
+            {p.isNew
+              ? t("webCoachTools:programmes.new")
+              : t("webCoachTools:programmeBuilder.editEyebrow")}
           </p>
-          <h1 className="h1">{v.name.trim() || "New programme"}</h1>
+          <h1 className="h1">
+            {v.name.trim() || t("webCoachTools:programmes.new")}
+          </h1>
         </div>
         <button type="button" className="btn ghost sm" onClick={p.onCancel}>
-          Cancel
+          {t("common:cancel")}
         </button>
         <button
           type="button"
@@ -80,12 +86,16 @@ export function ProgrammeBuilder(p: ProgrammeBuilderProps) {
           onClick={p.onSave}
           disabled={p.busy || p.offline}
         >
-          {p.busy ? "Saving…" : p.isNew ? "Create programme" : "Save changes"}
+          {p.busy
+            ? t("webCoachTools:say.saving")
+            : p.isNew
+              ? t("webCoachTools:programmeBuilder.create")
+              : t("webCoachTools:programmeBuilder.saveChanges")}
         </button>
       </header>
       {p.offline && (
         <Notice tone="info">
-          You’re offline. Your changes stay here; save when you’re back online.
+          {t("webCoachTools:programmeBuilder.offlineStays")}
         </Notice>
       )}
       {p.notice && <Notice tone="info">{p.notice}</Notice>}
@@ -94,12 +104,12 @@ export function ProgrammeBuilder(p: ProgrammeBuilderProps) {
         <section style={{ display: "flex", flexDirection: "column", gap: 16 }}>
           <div>
             <label className="fl" htmlFor="prog-name">
-              Name
+              {t("webCoachTools:programmeBuilder.name")}
             </label>
             <input
               id="prog-name"
               className="fld"
-              placeholder="e.g. Strength Foundations"
+              placeholder={t("webCoachTools:programmeBuilder.namePlaceholder")}
               value={v.name}
               aria-invalid={!!p.errors.name}
               aria-describedby={p.errors.name ? "prog-name-err" : undefined}
@@ -113,13 +123,15 @@ export function ProgrammeBuilder(p: ProgrammeBuilderProps) {
           </div>
           <div>
             <label className="fl" htmlFor="prog-desc">
-              Description
+              {t("webCoachTools:programmeBuilder.description")}
             </label>
             <textarea
               id="prog-desc"
               className="fld"
               rows={2}
-              placeholder="Optional — a short line clients will see"
+              placeholder={t(
+                "webCoachTools:programmeBuilder.descriptionPlaceholder",
+              )}
               value={v.description}
               aria-invalid={!!p.errors.description}
               onChange={(e) => p.onDescription(e.target.value)}
@@ -128,14 +140,14 @@ export function ProgrammeBuilder(p: ProgrammeBuilderProps) {
               <span className="err">{p.errors.description}</span>
             ) : (
               <span className="hint">
-                Optional — a short line clients will see
+                {t("webCoachTools:programmeBuilder.descriptionPlaceholder")}
               </span>
             )}
           </div>
           <div style={{ display: "flex", gap: 24, flexWrap: "wrap" }}>
             <div>
               <span className="fl" id="dur-l">
-                Duration
+                {t("webCoachTools:programmeBuilder.duration")}
               </span>
               <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
                 <div className="seg" role="radiogroup" aria-labelledby="dur-l">
@@ -145,7 +157,7 @@ export function ProgrammeBuilder(p: ProgrammeBuilderProps) {
                     aria-checked={v.duration === "fixed"}
                     onClick={() => p.onDuration("fixed")}
                   >
-                    Fixed weeks
+                    {t("webCoachTools:programmeBuilder.fixedWeeks")}
                   </button>
                   <button
                     type="button"
@@ -153,7 +165,7 @@ export function ProgrammeBuilder(p: ProgrammeBuilderProps) {
                     aria-checked={v.duration === "ongoing"}
                     onClick={() => p.onDuration("ongoing")}
                   >
-                    Ongoing
+                    {t("webCoachTools:say.ongoing")}
                   </button>
                 </div>
                 {v.duration === "fixed" && (
@@ -161,14 +173,18 @@ export function ProgrammeBuilder(p: ProgrammeBuilderProps) {
                     <input
                       type="number"
                       inputMode="numeric"
-                      aria-label="Weeks"
+                      aria-label={t(
+                        "webCoachTools:programmeBuilder.weeksLabel",
+                      )}
                       min={L.minWeeks}
                       max={L.maxWeeks}
                       value={Number.isNaN(v.weeks) ? "" : v.weeks}
                       aria-invalid={!!p.errors.weeks}
                       onChange={(e) => p.onWeeks(e.target.valueAsNumber)}
                     />
-                    <span className="sub">weeks</span>
+                    <span className="sub">
+                      {t("webCoachTools:programmeBuilder.weeksUnit")}
+                    </span>
                   </label>
                 )}
               </div>
@@ -176,7 +192,7 @@ export function ProgrammeBuilder(p: ProgrammeBuilderProps) {
             </div>
             <div>
               <span className="fl" id="days-l">
-                Days per week
+                {t("webCoachTools:programmeBuilder.daysPerWeek")}
               </span>
               <div
                 className="lib-stepper"
@@ -186,7 +202,7 @@ export function ProgrammeBuilder(p: ProgrammeBuilderProps) {
                 <button
                   type="button"
                   className="ibtn"
-                  aria-label="Fewer days"
+                  aria-label={t("webCoachTools:programmeBuilder.fewerDays")}
                   disabled={v.daysPerWeek <= L.minDaysPerWeek}
                   onClick={() => p.onDays(v.daysPerWeek - 1)}
                 >
@@ -198,7 +214,7 @@ export function ProgrammeBuilder(p: ProgrammeBuilderProps) {
                 <button
                   type="button"
                   className="ibtn"
-                  aria-label="More days"
+                  aria-label={t("webCoachTools:programmeBuilder.moreDays")}
                   disabled={v.daysPerWeek >= L.maxDaysPerWeek}
                   onClick={() => p.onDays(v.daysPerWeek + 1)}
                 >
@@ -209,7 +225,7 @@ export function ProgrammeBuilder(p: ProgrammeBuilderProps) {
                 <span className="err">{p.errors.daysPerWeek}</span>
               ) : (
                 <span className="hint">
-                  How many workouts a week. Clients pick their own days.
+                  {t("webCoachTools:programmeBuilder.daysHint")}
                 </span>
               )}
             </div>
@@ -218,13 +234,15 @@ export function ProgrammeBuilder(p: ProgrammeBuilderProps) {
         </section>
         <aside className="lib-side" aria-labelledby="runs-h">
           <h2 className="h2" id="runs-h">
-            How it runs
+            {t("webCoachTools:programmeBuilder.howItRuns")}
           </h2>
           <span className="hint">
-            What a client sees after you assign it. No dates or weekdays.
+            {t("webCoachTools:programmeBuilder.howItRunsHint")}
           </span>
           {p.entries.length === 0 ? (
-            <p className="hint">Add a workout to see the order.</p>
+            <p className="hint">
+              {t("webCoachTools:programmeBuilder.addToSee")}
+            </p>
           ) : (
             <ol style={{ listStyle: "none", margin: 0, padding: 0 }}>
               {preview.map((e, i) => (
@@ -233,7 +251,11 @@ export function ProgrammeBuilder(p: ProgrammeBuilderProps) {
                   <span className="tx">
                     <span className="n">{e.name}</span>
                   </span>
-                  {i === 0 && <span className="lib-next">Next</span>}
+                  {i === 0 && (
+                    <span className="lib-next">
+                      {t("webCoachTools:programmes.next")}
+                    </span>
+                  )}
                 </li>
               ))}
             </ol>
@@ -249,7 +271,9 @@ export function ProgrammeBuilder(p: ProgrammeBuilderProps) {
           {!p.isNew && (
             <>
               <span className="fl" style={{ marginTop: 8 }}>
-                Clients on it {p.clients.length}
+                {t("webCoachTools:programmeBuilder.clientsOnItCount", {
+                  number: p.clients.length,
+                })}
               </span>
               <div style={{ display: "flex", gap: 4, flexWrap: "wrap" }}>
                 {p.clients.map((c) => (
@@ -264,9 +288,12 @@ export function ProgrammeBuilder(p: ProgrammeBuilderProps) {
       </div>
       {p.addRows !== null && <AddWorkoutDialog {...p} rows={p.addRows} />}
       {p.discardAsk && (
-        <Dialog title="Discard your changes?" onClose={p.onKeepEditing}>
+        <Dialog
+          title={t("webCoachTools:programmeBuilder.discardTitle")}
+          onClose={p.onKeepEditing}
+        >
           <p className="sub" style={{ margin: 0 }}>
-            Your edits to this programme won’t be saved.
+            {t("webCoachTools:programmeBuilder.discardBody")}
           </p>
           <div className="footer-bar">
             <button
@@ -274,10 +301,10 @@ export function ProgrammeBuilder(p: ProgrammeBuilderProps) {
               className="btn ghost sm"
               onClick={p.onKeepEditing}
             >
-              Keep editing
+              {t("webCoachTools:programmeBuilder.keepEditing")}
             </button>
             <button type="button" className="btn dang sm" onClick={p.onDiscard}>
-              Discard
+              {t("webCoachTools:programmeBuilder.discard")}
             </button>
           </div>
         </Dialog>
@@ -287,6 +314,7 @@ export function ProgrammeBuilder(p: ProgrammeBuilderProps) {
 }
 
 function OrderList(p: ProgrammeBuilderProps) {
+  const t = useT();
   const [dragging, setDragging] = useState<number | null>(null);
   const [over, setOver] = useState<number | null>(null);
   const n = p.entries.length;
@@ -305,12 +333,14 @@ function OrderList(p: ProgrammeBuilderProps) {
     <section aria-labelledby="wo-h">
       <div style={{ display: "flex", alignItems: "baseline", gap: 12 }}>
         <h2 className="h2" id="wo-h" style={{ flex: 1 }}>
-          Workouts in order
+          {t("webCoachTools:programmes.workoutsInOrder")}
         </h2>
-        {n > 1 && <span className="hint">Repeats as a cycle</span>}
+        {n > 1 && (
+          <span className="hint">{t("webCoachTools:programmes.cycle")}</span>
+        )}
       </div>
       <ol
-        aria-label="Workouts in order"
+        aria-label={t("webCoachTools:programmes.workoutsInOrder")}
         style={{ listStyle: "none", margin: 0, padding: 0 }}
       >
         {p.entries.map((e, i) => (
@@ -342,7 +372,11 @@ function OrderList(p: ProgrammeBuilderProps) {
             <button
               type="button"
               className="lib-grip"
-              aria-label={`Move ${e.name}, workout ${i + 1} of ${n}. Use the arrow keys.`}
+              aria-label={t("webCoachTools:programmeBuilder.moveGrip", {
+                name: e.name,
+                number: i + 1,
+                total: n,
+              })}
               onKeyDown={(ev) => onKey(ev, i)}
             >
               <IconGrip size={16} />
@@ -357,7 +391,9 @@ function OrderList(p: ProgrammeBuilderProps) {
             <button
               type="button"
               className="ibtn"
-              aria-label={`Move ${e.name} up`}
+              aria-label={t("webCoachTools:programmeBuilder.moveUp", {
+                name: e.name,
+              })}
               disabled={i === 0}
               onClick={() => p.onMove(i, i - 1)}
             >
@@ -366,7 +402,9 @@ function OrderList(p: ProgrammeBuilderProps) {
             <button
               type="button"
               className="ibtn"
-              aria-label={`Move ${e.name} down`}
+              aria-label={t("webCoachTools:programmeBuilder.moveDown", {
+                name: e.name,
+              })}
               disabled={i === n - 1}
               onClick={() => p.onMove(i, i + 1)}
             >
@@ -379,7 +417,9 @@ function OrderList(p: ProgrammeBuilderProps) {
             <button
               type="button"
               className="ibtn danger"
-              aria-label={`Remove ${e.name}`}
+              aria-label={t("webCoachTools:programmeBuilder.removeNamed", {
+                name: e.name,
+              })}
               onClick={() => p.onRemove(i)}
             >
               <IconX size={16} />
@@ -400,9 +440,9 @@ function OrderList(p: ProgrammeBuilderProps) {
         disabled={n >= L.maxWorkouts}
       >
         <IconPlus size={16} />
-        Add workout
+        {t("webCoachTools:programmeBuilder.addWorkout")}
       </button>
-      <p className="hint">{BUILDER_NOTE}</p>
+      <p className="hint">{builderNote()}</p>
     </section>
   );
 }
@@ -410,27 +450,38 @@ function OrderList(p: ProgrammeBuilderProps) {
 function AddWorkoutDialog(
   p: ProgrammeBuilderProps & { rows: AddWorkoutRow[] },
 ) {
+  const t = useT();
   return (
-    <Dialog title="Add a workout" onClose={p.onCloseAdd}>
+    <Dialog
+      title={t("webCoachTools:programmeBuilder.addTitle")}
+      onClose={p.onCloseAdd}
+    >
       <span className="sub" style={{ marginTop: -8 }}>
-        It goes to the end of the order. The same workout can appear more than
-        once.
+        {t("webCoachTools:programmeBuilder.addHint")}
       </span>
       <label className="search-field">
         <IconSearch size={16} />
-        <span className="sr-only">Search workouts</span>
+        <span className="sr-only">
+          {t("webCoachTools:programmeBuilder.searchWorkouts")}
+        </span>
         <input
           type="search"
           className="fld"
-          placeholder="Search workouts"
+          placeholder={t("webCoachTools:programmeBuilder.searchWorkouts")}
           value={p.addQuery}
           onChange={(e) => p.onAddQuery(e.target.value)}
         />
       </label>
-      <div className="lib-dlg-list" role="list" aria-label="Your workouts">
+      <div
+        className="lib-dlg-list"
+        role="list"
+        aria-label={t("webCoachTools:programmeBuilder.yourWorkouts")}
+      >
         {p.rows.length === 0 ? (
           <p className="hint">
-            {p.addQuery ? "No workouts match." : "No workouts yet."}
+            {p.addQuery
+              ? t("webCoachTools:programmeBuilder.noMatch")
+              : t("webCoachTools:programmeBuilder.noneYet")}
           </p>
         ) : (
           p.rows.map((r) => (
@@ -442,24 +493,28 @@ function AddWorkoutDialog(
               <button
                 type="button"
                 className="act"
-                aria-label={`Add ${r.name}`}
+                aria-label={t("webCoachTools:programmeBuilder.addNamed", {
+                  name: r.name,
+                })}
                 onClick={() => p.onAddWorkout(r.id)}
               >
-                Add
+                {t("webCoachTools:programmeBuilder.add")}
               </button>
             </div>
           ))
         )}
       </div>
       <div className="footer-bar" style={{ justifyContent: "space-between" }}>
-        <span className="sub">Not in your library yet?</span>
+        <span className="sub">
+          {t("webCoachTools:programmeBuilder.notInLibrary")}
+        </span>
         <button
           type="button"
           className="btn ghost sm"
           onClick={p.onCreateWorkout}
         >
           <IconPlus size={16} />
-          Create a workout
+          {t("webCoachTools:programmeBuilder.createWorkout")}
         </button>
       </div>
     </Dialog>

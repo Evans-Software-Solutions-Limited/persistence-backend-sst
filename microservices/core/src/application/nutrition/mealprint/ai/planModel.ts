@@ -1,3 +1,4 @@
+import { answerIn, type AnswerLanguage } from "../../../ai/answerLanguage";
 import { describeMealContext, type MealPreferenceContext } from "./mealContext";
 /**
  * Mealprint (spec-26 design § 1) — candidate-constrained composition for a
@@ -153,7 +154,7 @@ export interface PlanResult {
   usage: PlanUsage;
 }
 
-export interface PlanPromptInput extends MealPreferenceContext {
+export interface PlanPromptInput extends MealPreferenceContext, AnswerLanguage {
   /** The FULL day target — not remaining-today (that is suggest's input). */
   target: RemainingBudget;
   mealsPerDay: number;
@@ -219,9 +220,14 @@ function describeCandidate(candidate: MealprintCandidate): string {
 }
 
 export function buildPlanPrompt(input: PlanPromptInput): string {
-  if (input.alternatives !== undefined && input.alternatives > 1) {
-    return buildAlternativesPrompt(input, input.alternatives);
-  }
+  const prompt =
+    input.alternatives !== undefined && input.alternatives > 1
+      ? buildAlternativesPrompt(input, input.alternatives)
+      : buildDayPrompt(input);
+  return answerIn(input.language, prompt, "`name` and `reason`");
+}
+
+function buildDayPrompt(input: PlanPromptInput): string {
   const { target } = input;
   const lines = [
     "You are composing a full day of eating for an athlete, hitting their daily calorie and macro targets across a fixed number of meals.",

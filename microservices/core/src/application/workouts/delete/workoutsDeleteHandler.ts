@@ -32,7 +32,7 @@ export const workoutsDeleteHandler = new Elysia()
 
       if (!success) {
         ctx.set.status = 404;
-        return { error: "Workout not found" };
+        return { code: "workout_not_found", error: "Workout not found" };
       }
 
       ctx.set.status = 204;

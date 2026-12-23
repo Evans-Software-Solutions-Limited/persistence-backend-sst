@@ -2,6 +2,8 @@ import type { ReactNode } from "react";
 import { View } from "@tamagui/core";
 import { IconBtn, Stat } from "@/ui/components/foundation";
 import { IconMinus, IconPlus } from "@/ui/components/icons";
+import { plainNumber } from "@/shared/utils";
+import { useT } from "@/ui/hooks/useT";
 
 /**
  * <PortionStepperPresenter> — value + unit with -/+ IconBtns (fuel-sheets.jsx
@@ -28,6 +30,7 @@ export function PortionStepperPresenter({
   children,
   testID = "portion-stepper",
 }: PortionStepperProps) {
+  const t = useT();
   return (
     <View testID={testID}>
       <View
@@ -37,7 +40,7 @@ export function PortionStepperPresenter({
       >
         <View flexDirection="row" alignItems="baseline" gap={6}>
           <Stat
-            value={value}
+            value={plainNumber(value)}
             unit={unit}
             size="md"
             testID={`${testID}-value`}
@@ -49,14 +52,14 @@ export function PortionStepperPresenter({
             tone="neutral"
             onPress={onDec}
             testID={`${testID}-dec`}
-            accessibilityLabel="Decrease portion"
+            accessibilityLabel={t("fuel:foodStepper.decrease")}
           />
           <IconBtn
             icon={<IconPlus size={14} strokeWidth={2.5} />}
             tone="primary"
             onPress={onInc}
             testID={`${testID}-inc`}
-            accessibilityLabel="Increase portion"
+            accessibilityLabel={t("fuel:foodStepper.increase")}
           />
         </View>
       </View>

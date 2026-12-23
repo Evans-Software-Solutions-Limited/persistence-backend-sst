@@ -41,7 +41,7 @@ export const deleteHabitCompletionHandler = new Elysia()
       const day = parseHabitDay(date);
       if (day.kind === "invalid") {
         ctx.set.status = 400;
-        return { error: "Invalid date" };
+        return { code: "invalid_date", error: "Invalid date" };
       }
 
       // Clamp future instants to now — mirrors the create path so the lookup

@@ -14,6 +14,7 @@ import {
 } from "@/domain/services/nutritionPlans.service";
 import { useNutritionPlans } from "@/ui/hooks/useNutritionPlans";
 import { useOnlineStatus } from "@/ui/hooks/useOnlineStatus";
+import { useT } from "@/ui/hooks/useT";
 import { CoachPlanViewPresenter } from "@/ui/presenters/coachMealPlans/CoachPlanViewPresenter";
 import { useCoachPlanActions } from "./useCoachPlanActions";
 
@@ -27,6 +28,7 @@ import { useCoachPlanActions } from "./useCoachPlanActions";
 export function CoachPlanViewContainer() {
   const params = useLocalSearchParams<{ id?: string }>();
   const id = typeof params.id === "string" ? params.id : "";
+  const t = useT();
   const online = useOnlineStatus();
   const plans = useNutritionPlans();
   const [toast, setToast] = useState<string | null>(null);
@@ -71,7 +73,7 @@ export function CoachPlanViewContainer() {
         meals={meals.map((m) => ({
           id: m.id,
           name: m.name,
-          kcal: `${kcalText(m.totals.kcal)} kcal`,
+          kcal: t("coachTools:common.kcal", { kcal: kcalText(m.totals.kcal) }),
           items: [...m.items]
             .sort((a, b) => a.sortOrder - b.sortOrder)
             .map((it) => ({
@@ -86,8 +88,8 @@ export function CoachPlanViewContainer() {
           canAssign
             ? null
             : !online
-              ? "Assigning needs a connection"
-              : "Assign opens once this plan has synced"
+              ? t("coachTools:nutrition.assignOffline")
+              : t("coachTools:nutrition.assignSyncing")
         }
         conflict={plans.cache.conflictPlanIds.includes(plan.id)}
         toast={toast}

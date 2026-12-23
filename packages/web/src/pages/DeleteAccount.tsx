@@ -1,55 +1,48 @@
+import { useT } from "@/lib/useT";
 import { Link } from "react-router";
 import { MarketingLayout } from "@/marketing/MarketingLayout";
 import { useSeo } from "@/marketing/seo";
 
+const ACCOUNT_EMAIL = "admin@evans-software-solutions.com";
+
 export function DeleteAccount() {
+  const t = useT();
   useSeo({
-    title: "Delete Your Account — Persistence",
-    description:
-      "How to request deletion of your Persistence account and what to do if you cannot sign in.",
+    title: t("marketing:deleteAccount.seo.title"),
+    description: t("marketing:deleteAccount.seo.description"),
     path: "/delete-account",
   });
 
   return (
     <MarketingLayout>
       <section className="legal">
-        <span className="kicker c-accent legal-kicker">Account</span>
-        <h1>Delete your account</h1>
+        <span className="kicker c-accent legal-kicker">
+          {t("marketing:deleteAccount.kicker")}
+        </span>
+        <h1>{t("marketing:deleteAccount.title")}</h1>
 
+        <p>{t("marketing:deleteAccount.intro")}</p>
+
+        <h2>{t("marketing:deleteAccount.canTitle")}</h2>
+        <p>{t("marketing:deleteAccount.can")}</p>
+
+        <h2>{t("marketing:deleteAccount.cannotTitle")}</h2>
         <p>
-          This page explains how to request deletion of your Persistence account
-          and associated personal data.
+          {t("marketing:deleteAccount.emailBefore")}{" "}
+          <a href={`mailto:${ACCOUNT_EMAIL}`}>{ACCOUNT_EMAIL}</a>{" "}
+          {t("marketing:deleteAccount.emailAfter")}
         </p>
 
-        <h2>If you can sign in</h2>
+        <h2>{t("marketing:deleteAccount.whatTitle")}</h2>
         <p>
-          Open Profile in the Persistence app and select Delete account. Your
-          account is deactivated immediately and scheduled for permanent
-          deletion 30 days later. During that 30-day window, you can cancel the
-          deletion by signing back in and confirming when prompted.
-        </p>
-
-        <h2>If you cannot sign in</h2>
-        <p>
-          Email{" "}
-          <a href="mailto:admin@evans-software-solutions.com">
-            admin@evans-software-solutions.com
-          </a>{" "}
-          from the email address on your account. Include that account email in
-          your message. We may need to confirm your identity before deleting the
-          account.
-        </p>
-
-        <h2>What gets deleted</h2>
-        <p>
-          Your account and its associated personal data are permanently deleted
-          when the deletion window ends. See our{" "}
-          <Link to="/privacy">Privacy Policy</Link> for full details, including
-          any information we may need to retain.
+          {t("marketing:deleteAccount.whatBefore")}{" "}
+          <Link to="/privacy">{t("marketing:deleteAccount.whatLink")}</Link>{" "}
+          {t("marketing:deleteAccount.whatAfter")}
         </p>
 
         <p>
-          For anything else, visit our <Link to="/support">Support page</Link>.
+          {t("marketing:deleteAccount.elseBefore")}{" "}
+          <Link to="/support">{t("marketing:deleteAccount.elseLink")}</Link>.
         </p>
       </section>
     </MarketingLayout>

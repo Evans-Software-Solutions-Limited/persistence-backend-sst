@@ -6,6 +6,7 @@ import {
   getUser,
 } from "@persistence/api-utils/auth/supabaseAuth";
 import { todayIso } from "../trainers/programs/shared";
+import { withProgrammeTranslations } from "../translation/coachTextReads";
 
 /**
  * GET /programs/:id — ATHLETE-facing programme detail (specs/19-programs —
@@ -43,7 +44,7 @@ export const programGetHandler = new Elysia()
         ctx.set.status = 404;
         return { code: "not_found", message: "Programme not found" };
       }
-      return { data: detail };
+      return { data: await withProgrammeTranslations(userId, detail) };
     },
     { params: t.Object({ id: t.String({ minLength: 1 }) }) },
   );

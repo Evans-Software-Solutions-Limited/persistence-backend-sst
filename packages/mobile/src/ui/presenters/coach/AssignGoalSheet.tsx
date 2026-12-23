@@ -1,3 +1,4 @@
+import { t } from "@persistence/i18n";
 import { useCallback, useEffect, useState } from "react";
 import { Pressable } from "react-native";
 import { TextInput } from "@/ui/components/foundation/TextInput";
@@ -10,6 +11,7 @@ import { useAssignGoalSheet } from "@/state/assign-goal-sheet";
 import { useAdapters } from "@/ui/hooks/useAdapters";
 import { useCloseAfterSave } from "@/ui/hooks/useCloseAfterSave";
 import type { GoalApiError, GoalType } from "@/domain/ports/api.port";
+import { useT } from "@/ui/hooks/useT";
 
 /**
  * <AssignGoalSheet> — the coach assigns a new goal to a client or edits one it
@@ -37,17 +39,18 @@ export function assignGoalErrorCopy(
 ): string {
   switch (goalCode) {
     case "not_assigner":
-      return "You can only edit goals you assigned to this client.";
+      return t("coachTools:goal.notAssigner");
     case "goal_not_found":
-      return "That goal no longer exists — refresh and try again.";
+      return t("coachTools:goal.gone");
     case "no_fields":
-      return "Change at least one field before saving.";
+      return t("coachTools:goal.noFields");
     default:
-      return "Couldn't save the goal. Please try again.";
+      return t("coachTools:goal.couldntSave");
   }
 }
 
 export function AssignGoalSheet() {
+  const t = useT();
   const open = useAssignGoalSheet((s) => s.open);
   const clientId = useAssignGoalSheet((s) => s.clientId);
   const editGoal = useAssignGoalSheet((s) => s.editGoal);
@@ -61,7 +64,8 @@ export function AssignGoalSheet() {
 
   const [goalTypeId, setGoalTypeId] = useState("");
   const [targetDate, setTargetDate] = useState("");
-  const [error, setError] = useState<string | null>(null);
+  // The failure, not its text, so the text follows the language.
+  const [error, setError] = useState<GoalApiError | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [goalTypes, setGoalTypes] = useState<GoalType[]>([]);
   const [loadingTypes, setLoadingTypes] = useState(false);
@@ -124,7 +128,7 @@ export function AssignGoalSheet() {
         save.close();
         return;
       }
-      setError(assignGoalErrorCopy(result.error.goalCode));
+      setError(result.error);
       return;
     }
 
@@ -138,7 +142,7 @@ export function AssignGoalSheet() {
       save.close();
       return;
     }
-    setError(assignGoalErrorCopy(result.error.goalCode));
+    setError(result.error);
   }, [
     api,
     canSave,
@@ -155,7 +159,7 @@ export function AssignGoalSheet() {
     <BottomSheet
       visible={open}
       onClose={closeSheet}
-      title={isEdit ? "Edit goal" : "Assign a goal"}
+      title={isEdit ? t("coachTools:goal.edit") : t("coachTools:goal.assignA")}
       accent="trainer"
       height="default"
     >
@@ -170,7 +174,7 @@ export function AssignGoalSheet() {
               textTransform="uppercase"
               color="$text3"
             >
-              Goal
+              {t("coachTools:goal.goal")}
             </Text>
             <Text
               fontFamily="$display"
@@ -192,7 +196,7 @@ export function AssignGoalSheet() {
               textTransform="uppercase"
               color="$text3"
             >
-              Goal type
+              {t("coachTools:goal.type")}
             </Text>
             {loadingTypes ? (
               <View
@@ -203,13 +207,13 @@ export function AssignGoalSheet() {
                 <LoadingSpinner
                   size="sm"
                   color={toneHex("trainer").base}
-                  accessibilityLabel="Loading goal types"
+                  accessibilityLabel={t("coachTools:goal.loadingTypes")}
                 />
               </View>
             ) : typesError ? (
               <View gap={8} testID="assign-goal-types-error">
                 <Text fontFamily="$body" fontSize={13} color="$text3">
-                  Couldn’t load goal types.
+                  {t("coachTools:goal.typesError")}
                 </Text>
                 <Btn
                   variant="soft"
@@ -218,7 +222,7 @@ export function AssignGoalSheet() {
                   onPress={() => void loadGoalTypes()}
                   testID="assign-goal-types-retry"
                 >
-                  Retry
+                  {t("retry")}
                 </Btn>
               </View>
             ) : goalTypes.length === 0 ? (
@@ -228,7 +232,7 @@ export function AssignGoalSheet() {
                 color="$text3"
                 testID="assign-goal-types-empty"
               >
-                No goal types available.
+                {t("coachTools:goal.noTypes")}
               </Text>
             ) : (
               // Render the goal-type list as a plain (non-scrolling) column.
@@ -295,12 +299,12 @@ export function AssignGoalSheet() {
             textTransform="uppercase"
             color="$text3"
           >
-            Target date (optional)
+            {t("coachTools:goal.targetDate")}
           </Text>
           <TextInput
             value={targetDate}
             onChangeText={setTargetDate}
-            placeholder="YYYY-MM-DD"
+            placeholder={t("coachTools:common.isoDate")}
             placeholderTextColor="#8A8A98"
             autoCapitalize="none"
             autoCorrect={false}
@@ -325,7 +329,7 @@ export function AssignGoalSheet() {
             color="$error"
             testID="assign-goal-error"
           >
-            {error}
+            {assignGoalErrorCopy(error.goalCode)}
           </Text>
         ) : null}
 
@@ -338,11 +342,11 @@ export function AssignGoalSheet() {
         >
           {submitting
             ? isEdit
-              ? "Saving…"
-              : "Assigning…"
+              ? t("coachTools:common.saving")
+              : t("coachTools:common.assigning")
             : isEdit
-              ? "Save goal"
-              : "Assign goal"}
+              ? t("coachTools:goal.save")
+              : t("coachTools:goal.assign")}
         </Btn>
       </View>
     </BottomSheet>

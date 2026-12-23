@@ -40,7 +40,10 @@ export const notificationsUpdateHandler = new Elysia()
 
       if (!updated) {
         ctx.set.status = 404;
-        return { error: "Notification not found" };
+        return {
+          code: "notification_not_found",
+          error: "Notification not found",
+        };
       }
 
       return { data: updated };

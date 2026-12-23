@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { useForm } from "react-hook-form";
 import { useQuery } from "@tanstack/react-query";
+import { useT } from "@/lib/useT";
 import type { ChatChannel } from "../api/types";
 import {
   COACH_NETWORK_MODE,
@@ -11,7 +12,6 @@ import { Dialog } from "../ui/parts";
 import {
   composerNotice,
   firstName,
-  linkLabel,
   type ChatLink,
   type LinkKind,
 } from "./chatModel";
@@ -22,6 +22,17 @@ import {
 } from "./chatForm";
 import { useChat } from "./ChatProvider";
 import { ThreadView } from "./ThreadView";
+
+const SEND_TITLE = {
+  meal_plan: "webCoachTools:chat.send.meal_plan",
+  workout: "webCoachTools:chat.send.workout",
+  form: "webCoachTools:chat.send.form",
+} as const satisfies Record<LinkKind, string>;
+const NONE_YET = {
+  meal_plan: "webCoachTools:chat.noneYet.meal_plan",
+  workout: "webCoachTools:chat.noneYet.workout",
+  form: "webCoachTools:chat.noneYet.form",
+} as const satisfies Record<LinkKind, string>;
 
 /**
  * Pick a workout, meal plan or form to link (the coach's own). `only`
@@ -36,6 +47,7 @@ function LinkPicker({
   onPick(link: ChatLink): void;
   onClose(): void;
 }) {
+  const t = useT();
   const api = useCoachApi();
   const opts = { networkMode: COACH_NETWORK_MODE, staleTime: 60_000 } as const;
   const workouts = useQuery({
@@ -60,17 +72,17 @@ function LinkPicker({
   }[] = [
     {
       kind: "workout",
-      title: "Workouts",
+      title: t("webCoachTools:say.workouts"),
       items: workouts.data?.map((w) => ({ id: w.id, title: w.name })),
     },
     {
       kind: "meal_plan",
-      title: "Meal plans",
+      title: t("webCoachTools:say.mealPlans"),
       items: plans.data?.map((m) => ({ id: m.id, title: m.name })),
     },
     {
       kind: "form",
-      title: "Forms",
+      title: t("webCoachTools:chat.forms"),
       items: forms.data
         ?.filter((f) => !f.archivedAt)
         .map((f) => ({ id: f.id, title: f.title })),
@@ -79,20 +91,16 @@ function LinkPicker({
   const shown = only ? sections.filter((s) => s.kind === only) : sections;
   return (
     <Dialog
-      title={
-        only
-          ? `Send a ${linkLabel(only).toLowerCase()}`
-          : "Send a workout, plan or form"
-      }
+      title={only ? t(SEND_TITLE[only]) : t("webCoachTools:chat.sendAny")}
       onClose={onClose}
     >
       {shown.map((s) => (
         <div key={s.kind} style={{ marginTop: 12 }}>
           <p className="eb">{s.title}</p>
           {!s.items ? (
-            <p className="hint">Loading…</p>
+            <p className="hint">{t("common:loadingEllipsis")}</p>
           ) : s.items.length === 0 ? (
-            <p className="hint">{`No ${linkLabel(s.kind).toLowerCase()}s yet.`}</p>
+            <p className="hint">{t(NONE_YET[s.kind])}</p>
           ) : (
             <ul style={{ listStyle: "none", padding: 0, margin: 0 }}>
               {s.items.map((item) => (
@@ -116,7 +124,7 @@ function LinkPicker({
         style={{ display: "flex", justifyContent: "flex-end", marginTop: 16 }}
       >
         <button type="button" className="btn ghost sm" onClick={onClose}>
-          Cancel
+          {t("common:cancel")}
         </button>
       </div>
     </Dialog>
@@ -136,6 +144,7 @@ export function ThreadPane({
   /** C6a quick replies above the composer (Messages, not the client tab). */
   quickReplies?: boolean;
 }) {
+  const t = useT();
   const chat = useChat();
   const [file, setFile] = useState<File | null>(null);
   // null: closed; "all": every kind; else only that kind.
@@ -151,7 +160,8 @@ export function ThreadPane({
     [openThread, channel.channelId],
   );
 
-  const name = channel.otherParty.name?.trim() || "your client";
+  const name =
+    channel.otherParty.name?.trim() || t("webCoachTools:chat.yourClient");
   const frozen = channel.state === "frozen";
   const submit = form.handleSubmit(async (v) => {
     const input = { text: v.text, link: v.link, file };
@@ -170,19 +180,19 @@ export function ThreadPane({
           chat.summaries[channel.channelId]?.otherLastReadAt ?? null
         }
         loading={chat.status === "connecting"}
-        readOnly={
-          frozen ? "Coaching has ended. This conversation is read only." : null
-        }
+        readOnly={frozen ? t("webCoachTools:chat.readOnly") : null}
         notice={composerNotice(chat.status)}
         composer={{
           text: values.text,
-          placeholder: `Message ${firstName(name)}`,
+          placeholder: t("webCoachTools:chat.messageTo", {
+            name: firstName(name),
+          }),
           link: values.link,
           photo: values.photo,
           error: form.formState.errors.text?.message ?? null,
           disabled: chat.status !== "ready",
-          onText: (t) => {
-            form.setValue("text", t);
+          onText: (text) => {
+            form.setValue("text", text);
             if (form.formState.errors.text) form.clearErrors("text");
           },
           onPhoto: (f) => {

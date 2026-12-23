@@ -18,6 +18,7 @@ import {
 } from "@/ui/hooks/useCoachForms";
 import { useOnlineStatus } from "@/ui/hooks/useOnlineStatus";
 import { useGetPrograms } from "@/ui/hooks/useGetPrograms";
+import { useLanguage } from "@/ui/hooks/useT";
 import { useCoachResourceLibrary } from "@/ui/hooks/useCoachResources";
 import {
   useCoachWorkoutLibrary,
@@ -49,16 +50,14 @@ export function CoachFormsLibraryContainer() {
   const stats = useCoachFormStats();
   const { conflicts } = useCoachFormConflicts();
   const online = useOnlineStatus();
+  // The rows carry text, so a language change re-renders them.
+  useLanguage();
 
-  const sections = useMemo(
-    () =>
-      groupLibrary(
-        library.data?.forms ?? [],
-        schedules.data ?? [],
-        stats.data,
-        conflicts,
-      ),
-    [library.data, schedules.data, stats.data, conflicts],
+  const sections = groupLibrary(
+    library.data?.forms ?? [],
+    schedules.data ?? [],
+    stats.data,
+    conflicts,
   );
 
   const onRefresh = useCallback(() => {

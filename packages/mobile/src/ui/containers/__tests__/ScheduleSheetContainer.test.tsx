@@ -1,3 +1,8 @@
+import {
+  backToEnglish,
+  leftAfterGerman,
+} from "../../../../__tests__/coachLeftInEnglish";
+import { fail } from "@/shared/errors/result";
 import { act, fireEvent } from "@testing-library/react-native";
 import type { ProgramDetail } from "@/domain/models/program";
 import { ScheduleSheetContainer } from "@/ui/containers/coachCalendar/ScheduleSheetContainer";
@@ -197,5 +202,31 @@ describe("ScheduleSheetContainer from Client Detail (C4c)", () => {
     fireEvent.press(v.getByTestId("schedule-workout"));
     expect(v.getByTestId("schedule-workout-options-w-lib")).toBeTruthy();
     expect(v.queryByText(/from Lean bulk/)).toBeNull();
+  });
+});
+
+describe("ScheduleSheetContainer in German (PER-246)", () => {
+  afterEach(backToEnglish);
+
+  it("the sheet, its choices and a failed save follow the language", async () => {
+    const { h, v } = setUp();
+    await settle();
+    h.api.createCoachSessionResults.push(
+      fail({ kind: "api", code: "server", message: "boom", status: 500 }),
+    );
+    await act(async () => {
+      fireEvent.press(v.getByTestId("schedule-submit"));
+    });
+    expect(v.getByText(/^We couldn't save this session/)).toBeTruthy();
+    expect(leftAfterGerman(v)).toEqual([]);
+    expect(v.getByText("Einheit mit Sam")).toBeTruthy();
+    expect(v.getByText("Upper B · aus Lean bulk")).toBeTruthy();
+    expect(v.getByText("Einladung + Erinnerung 2 Std. vorher")).toBeTruthy();
+    expect(v.getByText(/^Wir konnten diese Einheit nicht/)).toBeTruthy();
+    fireEvent.press(v.getByTestId("schedule-repeat"));
+    fireEvent.press(v.getByTestId("schedule-repeat-options-mode-weekly"));
+    expect(v.getByLabelText("An diesen Tagen")).toBeTruthy();
+    expect(v.getByLabelText("Mittwoch, Tag des Datums")).toBeTruthy();
+    expect(v.getByLabelText("Montag")).toBeTruthy();
   });
 });

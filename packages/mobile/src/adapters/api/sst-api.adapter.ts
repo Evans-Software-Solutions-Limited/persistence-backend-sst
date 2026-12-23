@@ -1,4 +1,9 @@
-import { type Language, currentLanguage, t } from "@persistence/i18n";
+import {
+  type Language,
+  currentLanguage,
+  serverErrorText,
+  t,
+} from "@persistence/i18n";
 import type { UploadFile } from "@/domain/models/uploadFile";
 import { uploadBody } from "@/shared/utils/localFile";
 import { createOnePhoneApi } from "@/adapters/onePhone/onePhoneApi";
@@ -3498,7 +3503,10 @@ export class SSTApiAdapter implements ApiPort {
     if (status === 404) return fail({ kind: "not_found" });
     return fail({
       kind: "other",
-      message: json?.message ?? t("common:api.failedStatus", { status }),
+      message:
+        serverErrorText(json) ??
+        json?.message ??
+        t("common:api.failedStatus", { status }),
     });
   }
 
@@ -4299,6 +4307,7 @@ export function mapHttpErrorToApiError(
     message?: unknown;
   } | null;
   const message =
+    serverErrorText(body) ??
     (typeof errorBody?.error === "string" ? errorBody.error : null) ??
     (typeof errorBody?.message === "string" ? errorBody.message : null) ??
     (statusText || t("common:api.failed"));

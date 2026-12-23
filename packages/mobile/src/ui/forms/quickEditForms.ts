@@ -1,3 +1,4 @@
+import { t } from "@persistence/i18n";
 import { Type } from "@sinclair/typebox";
 import { schemaAccepts, schemaResolver } from "@/shared/form";
 import type { ApplyScope } from "@/domain/services/coachQuickEdit.service";
@@ -16,16 +17,16 @@ export type QuickEditValues = {
   scope: ApplyScope;
 };
 
-export const PICK_EXERCISE = "Pick an exercise.";
-export const REPS_RANGE = "Each set needs 1 to 100 reps.";
-export const SETS_RANGE = "Use 1 to 20 sets.";
+const pickExercise = () => t("coach:quickEdit.pickExercise");
+const repsRange = () => t("coach:quickEdit.repsRange");
+const setsRange = () => t("coach:quickEdit.setsRange");
 
 export const quickEditSchema = Type.Object({
-  exerciseId: Type.String({ minLength: 1, errorMessage: PICK_EXERCISE }),
+  exerciseId: Type.String({ minLength: 1, errorMessage: pickExercise }),
   exerciseName: Type.String(),
   reps: Type.Array(
-    Type.Integer({ minimum: 1, maximum: 100, errorMessage: REPS_RANGE }),
-    { minItems: 1, maxItems: 20, errorMessage: SETS_RANGE },
+    Type.Integer({ minimum: 1, maximum: 100, errorMessage: repsRange }),
+    { minItems: 1, maxItems: 20, errorMessage: setsRange },
   ),
   scope: Type.Union([
     Type.Literal("session"),
