@@ -1,3 +1,6 @@
+import { AppState } from "react-native";
+import { nearbyPermissionPrompt } from "../nearbyPermissions";
+import { togetherAppState } from "../promptLifecycle";
 import type { WorkoutSession } from "../../../domain/models/session";
 import { bindTogetherLobby } from "../bindTogetherLobby";
 import { TogetherProvisioning } from "../provisioning/togetherProvisioning";
@@ -8,11 +11,20 @@ import type {
 import { DatabaseSync } from "node:sqlite";
 import { randomBytes, randomUUID } from "node:crypto";
 import {
+  dualTransport,
+  FALLBACK_AFTER_MS,
+  SECONDARY_DISCOVERY_DELAY_MS,
+} from "../dualTransport";
+import {
   BROWSE_DEADLINE_MS,
+  CONNECT_RETRY_MS,
+  REJOIN_RETRY_MS,
+  SELECTED_DEADLINE_MS,
   SEARCH_DEADLINE_MS,
   TogetherLobbyController,
   type TogetherLobbyControllerOptions,
 } from "../lobbyController";
+import { withNativeDiagnostics } from "../nativeDiagnostics";
 import { createLobbyInvitation, readLobbyInvitation } from "../lobbyInvitation";
 import type { TogetherJournalDatabase } from "../../storage/togetherJournal";
 import type {
@@ -146,6 +158,153 @@ describe("reviewed lobby coordinator, real cryptography and SQLite, simulated na
     controller.setAccount(id(n));
     return { controller, native, provisioning, db, identity };
   }
+  describe("Android's permission prompt pauses the app (PER-249)", () => {
+    /** The real binding, prompt and transports; only the phone is simulated. */
+    async function android() {
+      const lan = new Native(),
+        google = new Native();
+      const answer: ((granted: boolean) => void)[] = [];
+      const callbacks: ((state: never) => void)[] = [];
+      jest
+        .spyOn(AppState, "addEventListener")
+        .mockImplementation((_, callback) => {
+          callbacks.push(callback as never);
+          return { remove: () => {} };
+        });
+      const prompt = nearbyPermissionPrompt({
+        granted: async () => false,
+        request: () => new Promise((resolve) => answer.push(resolve)),
+      });
+      const value = setup(1, {
+        nearby: prompt.before(
+          dualTransport(
+            { name: "nearby", native: prompt.googleOnly(google) },
+            { name: "lan", native: lan },
+          ),
+        ),
+      });
+      const session = { userId: id(1) } as never;
+      const unbind = bindTogetherLobby(
+        {
+          getPersistedSession: async () => session,
+          getSession: jest.fn(),
+          onAuthStateChange: () => () => {},
+        },
+        { isConnected: async () => true, subscribe: () => () => {} },
+        {
+          currentState: "active",
+          addEventListener: togetherAppState.addEventListener,
+        },
+        value.controller,
+      );
+      await settle();
+      return {
+        ...value,
+        lan,
+        google,
+        unbind,
+        answer: (granted: boolean) => answer.shift()!(granted),
+        app: (state: string) =>
+          callbacks.forEach((callback) => callback(state as never)),
+        radio: () =>
+          [lan, google].flatMap((n) => [
+            ...n.startDiscovery.mock.calls,
+            ...n.startHost.mock.calls,
+          ]).length,
+      };
+    }
+    it("a grant carries on with the same search", async () => {
+      const phone = await android();
+      const browsing = phone.controller.browse();
+      await settle();
+      phone.app("background");
+      await settle();
+      // Nothing is on the air while Android asks.
+      expect(phone.radio()).toBe(0);
+      phone.app("active");
+      phone.answer(true);
+      await browsing;
+      expect(phone.google.startDiscovery).toHaveBeenCalledTimes(1);
+      expect(phone.lan.startDiscovery).toHaveBeenCalledTimes(1);
+      expect(phone.controller.getSnapshot()).toMatchObject({
+        phase: "browsing",
+        searching: true,
+      });
+      // With no prompt open, leaving the app cancels as before.
+      phone.app("background");
+      await settle();
+      expect(phone.controller.getSnapshot().phase).toBe("idle");
+      expect(phone.google.stop).toHaveBeenCalled();
+      phone.unbind();
+    });
+    it("a grant carries on with the same host start", async () => {
+      const phone = await android();
+      const hosting = phone.controller.host("Strength A");
+      await settle();
+      phone.app("background");
+      phone.app("active");
+      phone.answer(true);
+      await hosting;
+      expect(phone.google.startHost).toHaveBeenCalledTimes(1);
+      expect(phone.controller.getSnapshot().phase).toBe("hosting");
+      phone.unbind();
+    });
+    describe.each(["browse", "host"] as const)("a refusal (%s)", (what) => {
+      const refuse = async (phone: Awaited<ReturnType<typeof android>>) => {
+        const work =
+          what === "host"
+            ? phone.controller.host("Strength A")
+            : phone.controller.browse();
+        await settle();
+        phone.app("background");
+        phone.app("active");
+        phone.answer(false);
+        await work;
+        await settle();
+      };
+      it("carries on over the same Wi-Fi without Google Nearby", async () => {
+        const phone = await android();
+        await refuse(phone);
+        const snapshot = phone.controller.getSnapshot();
+        expect(snapshot.phase).toBe(what === "host" ? "hosting" : "browsing");
+        expect(snapshot.error).toBeUndefined();
+        expect(phone.radio()).toBe(1);
+        expect(
+          phone.google.startHost.mock.calls.length +
+            phone.google.startDiscovery.mock.calls.length,
+        ).toBe(0);
+        phone.unbind();
+      });
+      it("says so when Wi-Fi cannot start either", async () => {
+        const phone = await android();
+        phone.lan.startHost.mockRejectedValue(new Error("lan_unavailable"));
+        phone.lan.startDiscovery.mockRejectedValue(
+          new Error("lan_unavailable"),
+        );
+        await refuse(phone);
+        expect(phone.controller.getSnapshot()).toMatchObject({
+          phase: "unavailable",
+          error: "permission_denied",
+        });
+        phone.unbind();
+      });
+    });
+    it("leaving the app for real with the prompt up never starts the radio", async () => {
+      const phone = await android();
+      const browsing = phone.controller.browse();
+      await settle();
+      phone.app("background");
+      await settle();
+      expect(phone.radio()).toBe(0);
+      // Answered with the app still away: the pause was real after all.
+      phone.answer(true);
+      await browsing;
+      await settle();
+      expect(phone.radio()).toBe(0);
+      expect(phone.controller.getSnapshot().phase).toBe("idle");
+      phone.unbind();
+    });
+  });
   const invitation = (n = 1) => {
     const identity = person(n);
     return createLobbyInvitation(
@@ -662,6 +821,12 @@ describe("reviewed lobby coordinator, real cryptography and SQLite, simulated na
       lobbyId: sessionId,
     });
     await settle();
+    // The search it belongs to is still running, so it carries on (PER-249).
+    expect(guest.controller.getSnapshot().phase).toBe("searching");
+    guest.native.connect.mockRejectedValue(new Error("host_unreachable"));
+    jest.advanceTimersByTime(SEARCH_DEADLINE_MS);
+    await settle();
+    guest.native.connect.mockResolvedValue(undefined);
     expect(guest.controller.getSnapshot()).toMatchObject({
       phase: "reconnecting",
       error: "host_unreachable",
@@ -696,9 +861,7 @@ describe("reviewed lobby coordinator, real cryptography and SQLite, simulated na
     await stranger.controller.selectInvite(
       host.controller.getSnapshot().invitation!,
     );
-    stranger.native.connect.mockRejectedValueOnce(
-      new Error("host_unreachable"),
-    );
+    stranger.native.connect.mockRejectedValue(new Error("host_unreachable"));
     await stranger.controller.join();
     stranger.native.emit({
       type: "discovered",
@@ -706,6 +869,7 @@ describe("reviewed lobby coordinator, real cryptography and SQLite, simulated na
       lobbyId: sessionId,
     });
     await settle();
+    await jest.advanceTimersByTimeAsync(SEARCH_DEADLINE_MS);
     expect(stranger.controller.getSnapshot()).toMatchObject({
       phase: "unavailable",
       error: "host_unreachable",
@@ -808,7 +972,7 @@ describe("reviewed lobby coordinator, real cryptography and SQLite, simulated na
     await guest.controller.selectInvite(invitation());
     // Expo rejects `promise.reject("connect_failed", "Nearby connection failed")`
     // as an Error whose `code` is ours and whose message is the description.
-    guest.native.connect.mockRejectedValueOnce(
+    guest.native.connect.mockRejectedValue(
       Object.assign(new Error("Nearby connection failed: BLE timed out"), {
         code: "connect_failed",
       }),
@@ -819,6 +983,8 @@ describe("reviewed lobby coordinator, real cryptography and SQLite, simulated na
       endpointId: "host",
       lobbyId: id(100),
     });
+    await settle();
+    await jest.advanceTimersByTimeAsync(SEARCH_DEADLINE_MS);
     await settle();
     expect(guest.controller.getSnapshot()).toMatchObject({
       phase: "unavailable",
@@ -834,6 +1000,7 @@ describe("reviewed lobby coordinator, real cryptography and SQLite, simulated na
         "lobby phase searching",
         "lobby session discovered",
         "lobby phase connecting",
+        "lobby connect failed; still searching",
         "lobby recoverable",
         "lobby failure",
         "lobby phase unavailable",
@@ -842,7 +1009,7 @@ describe("reviewed lobby coordinator, real cryptography and SQLite, simulated na
     expect(record).toHaveBeenCalledWith("lobby", "failure", {
       code: "connect_failed",
       message: "Nearby connection failed: BLE timed out",
-      phase: "connecting",
+      phase: "searching",
     });
     expect(record).toHaveBeenCalledWith("lobby", "session discovered", {
       peerId: undefined,
@@ -888,7 +1055,7 @@ describe("reviewed lobby coordinator, real cryptography and SQLite, simulated na
     expect(missing.controller.getSnapshot().phase).toBe("unavailable");
     const guest = setup(3);
     await guest.controller.selectInvite(invitation());
-    guest.native.connect.mockRejectedValueOnce(new Error("host_unreachable"));
+    guest.native.connect.mockRejectedValue(new Error("host_unreachable"));
     await guest.controller.join();
     guest.native.emit({
       type: "discovered",
@@ -896,7 +1063,59 @@ describe("reviewed lobby coordinator, real cryptography and SQLite, simulated na
       lobbyId: id(100),
     });
     await settle();
+    jest.advanceTimersByTime(SEARCH_DEADLINE_MS);
+    await settle();
     expect(guest.controller.getSnapshot().error).toBe("host_unreachable");
+  });
+  describe("an installed build with older native Together modules", () => {
+    const start = {
+      host: (c: TogetherLobbyController) => c.host("A"),
+      search: (c: TogetherLobbyController) => c.browse(),
+      join: async (c: TogetherLobbyController) => {
+        await c.selectInvite(invitation());
+        await c.join();
+      },
+    };
+    /** A module that loads but has none of today's methods. */
+    const bare = (name: string) => ({
+      name,
+      native: withNativeDiagnostics(
+        {
+          addListener: () => ({ remove: () => {} }),
+        } as unknown as TogetherLanNative,
+        { record: jest.fn() },
+        name,
+      ),
+    });
+    it.each(["host", "search", "join"] as const)(
+      "%s ends as unavailable, never a crash, when the modules are missing",
+      async (action) => {
+        const { controller } = setup(2, { native: null, nearby: null });
+        await expect(start[action](controller)).resolves.toBeUndefined();
+        await settle();
+        expect(controller.getSnapshot()).toMatchObject({
+          phase: "unavailable",
+          error: expect.stringMatching(/requires a compatible native build/),
+        });
+      },
+    );
+    it.each(["host", "search", "join"] as const)(
+      "%s ends as unavailable, never a crash, when their methods are missing",
+      async (action) => {
+        const { controller } = setup(2, {
+          nearby: dualTransport(bare("lan"), bare("nearby")),
+        });
+        await expect(start[action](controller)).resolves.toBeUndefined();
+        await settle();
+        expect(controller.getSnapshot()).toMatchObject({
+          phase: "unavailable",
+          error: expect.any(String),
+        });
+        // The app carries on: the failure can be dismissed.
+        await controller.cancel().catch(() => {});
+        expect(controller.getSnapshot().phase).toBe("idle");
+      },
+    );
   });
   it("rejects invalid friendship authorization and own invitations before sharing", async () => {
     const guest = setup(2);
@@ -1298,25 +1517,467 @@ describe("reviewed lobby coordinator, real cryptography and SQLite, simulated na
       });
     await guest.controller.selectDiscovered(sessionId);
     expect(guest.controller.getSnapshot().phase).toBe("selected");
-    expect(guest.native.stop).toHaveBeenCalled();
     expect(guest.provisioning.friendship).not.toHaveBeenCalled();
     await guest.controller.join();
-    const peerId = guest.identity.deviceId;
-    host.native.targets.set(peerId, { native: guest.native, peerId: "host" });
-    guest.native.targets.set("host", { native: host.native, peerId });
-    guest.native.emit({
-      type: "discovered",
-      endpointId: "real",
-      lobbyId: sessionId,
-    });
-    await settle();
-    host.native.emit({ type: "connected", peerId, incoming: true });
-    guest.native.emit({ type: "connected", peerId: "host", incoming: false });
     await settle();
     expect(guest.controller.getSnapshot().phase).toBe("pending-approval");
-    await host.controller.approve(peerId);
+    await host.controller.approve(
+      host.controller.getSnapshot().pending[0].peerId,
+    );
     await settle();
     expect(guest.controller.getSnapshot().phase).toBe("joined");
+    // One discovery and one connect, from the search through to the session.
+    expect(guest.native.startDiscovery).toHaveBeenCalledTimes(1);
+    expect(guest.native.connect).toHaveBeenCalledTimes(1);
+    expect(guest.native.stop).not.toHaveBeenCalled();
+    // From here the link belongs to the session: leaving stops it.
+    await guest.controller.cancel();
+    expect(guest.native.stop).toHaveBeenCalledTimes(1);
+  });
+  describe("joining what the search found (PER-249)", () => {
+    async function found(audience: "open" | "friends" = "open") {
+      const host = setup(),
+        guest = setup(2, { friendIds: jest.fn(async () => [id(1)]) });
+      // Outlives the time a card may stay open.
+      for (const side of [host, guest]) {
+        const { credential, seed, ...rest } = side.identity;
+        jest.mocked(side.provisioning.prepare).mockImplementation(async () =>
+          ok({
+            ...rest,
+            seed: seed.slice(),
+            credential: signPayload(
+              { ...credential.payload, expiresAt: now + 600_000 },
+              authority,
+            ),
+          }),
+        );
+      }
+      jest
+        .mocked(guest.provisioning.friendship)
+        .mockResolvedValue(ok(friendship(2)));
+      await host.controller.host("A", audience);
+      await guest.controller.browse();
+      const sessionId = await probe(host, guest);
+      await settle();
+      await guest.controller.selectDiscovered(sessionId);
+      return { host, guest, sessionId, peerId: guest.identity.deviceId };
+    }
+    it("a training partner joins over the connection that found the host", async () => {
+      const { host, guest } = await found("friends");
+      await guest.controller.join();
+      await settle();
+      expect(guest.controller.getSnapshot().phase).toBe("joined");
+      expect(host.controller.getSnapshot().members).toHaveLength(2);
+      expect(guest.native.connect).toHaveBeenCalledTimes(1);
+      expect(guest.native.startDiscovery).toHaveBeenCalledTimes(1);
+    });
+    it("an older host closes after its summary: the join connects again without a second discovery", async () => {
+      const { host, guest, peerId } = await found();
+      guest.native.emit({ type: "disconnected", peerId: "probe-host" });
+      host.native.emit({ type: "disconnected", peerId });
+      await guest.controller.join();
+      await settle();
+      expect(guest.controller.getSnapshot().phase).toBe("connecting");
+      expect(guest.native.startDiscovery).toHaveBeenCalledTimes(1);
+      expect(guest.native.connect).toHaveBeenCalledTimes(2);
+      host.native.emit({ type: "connected", peerId, incoming: true });
+      guest.native.emit({
+        type: "connected",
+        peerId: "probe-host",
+        incoming: false,
+      });
+      await settle();
+      expect(guest.controller.getSnapshot().phase).toBe("joined");
+    });
+    it("a kept connection that dies as the join starts is connected again", async () => {
+      const { guest } = await found();
+      guest.native.targets.clear();
+      await guest.controller.join();
+      expect(guest.controller.getSnapshot().phase).toBe("connecting");
+      guest.native.emit({
+        type: "error",
+        code: "read_failed",
+        peerId: "probe-host",
+      });
+      guest.native.emit({ type: "disconnected", peerId: "probe-host" });
+      expect(guest.controller.getSnapshot().phase).toBe("searching");
+      await jest.advanceTimersByTimeAsync(CONNECT_RETRY_MS);
+      expect(guest.native.connect).toHaveBeenCalledTimes(2);
+      expect(guest.controller.getSnapshot().phase).toBe("connecting");
+    });
+    it("a card left open past its limit stops the radio; Join then searches afresh", async () => {
+      const { guest } = await found();
+      await jest.advanceTimersByTimeAsync(SELECTED_DEADLINE_MS);
+      expect(guest.native.stop).toHaveBeenCalledTimes(1);
+      expect(guest.controller.getSnapshot().phase).toBe("selected");
+      await guest.controller.join();
+      expect(guest.native.startDiscovery).toHaveBeenCalledTimes(2);
+      expect(guest.controller.getSnapshot().phase).toBe("searching");
+    });
+    it("a radio failure while the card is open keeps the card; Join searches afresh", async () => {
+      const { guest } = await found();
+      guest.native.emit({ type: "error", code: "discovery_failed" });
+      await settle();
+      expect(guest.controller.getSnapshot().phase).toBe("selected");
+      await guest.controller.join();
+      expect(guest.native.startDiscovery).toHaveBeenCalledTimes(2);
+    });
+    it("a host that went out of range while the card was open is searched for afresh", async () => {
+      const { guest } = await found();
+      guest.native.emit({ type: "disconnected", peerId: "probe-host" });
+      guest.native.emit({ type: "lost", endpointId: "nearby" });
+      await guest.controller.join();
+      await settle();
+      expect(guest.native.stop).toHaveBeenCalledTimes(1);
+      expect(guest.native.startDiscovery).toHaveBeenCalledTimes(2);
+      expect(guest.controller.getSnapshot().phase).toBe("searching");
+    });
+    it("a link that drops while waiting to be let in is reported, and does not rejoin by itself", async () => {
+      const report = jest.fn();
+      const host = setup(),
+        guest = setup(2, { report });
+      await host.controller.host("A");
+      await join(host, guest);
+      expect(guest.controller.getSnapshot().phase).toBe("pending-approval");
+      guest.native.emit({ type: "disconnected", peerId: "host" });
+      expect(report).toHaveBeenCalledWith(
+        expect.objectContaining({ stage: "admission", code: "disconnected" }),
+      );
+      const searches = guest.native.startDiscovery.mock.calls.length;
+      await jest.advanceTimersByTimeAsync(REJOIN_RETRY_MS * 2);
+      expect(guest.native.startDiscovery).toHaveBeenCalledTimes(searches);
+    });
+    it("a radio failure while browsing ends the search with its code", async () => {
+      const report = jest.fn();
+      const guest = setup(2, { report });
+      await guest.controller.browse();
+      guest.native.emit({ type: "error", code: "discovery_failed" });
+      expect(guest.controller.getSnapshot()).toMatchObject({
+        phase: "unavailable",
+        error: "discovery_failed",
+      });
+      expect(report).toHaveBeenCalledWith(
+        expect.objectContaining({ stage: "discover" }),
+      );
+    });
+    it("cancelling while the join waits for a refresh stops the search and never joins", async () => {
+      const { guest } = await found();
+      guest.native.targets.clear();
+      // The host went quiet; its loss leaves the search nothing to hand over.
+      guest.native.emit({ type: "lost", endpointId: "nearby" });
+      const joining = guest.controller.join();
+      await guest.controller.cancel();
+      await joining;
+      await settle();
+      expect(guest.controller.getSnapshot().phase).toBe("idle");
+      expect(guest.native.stop).toHaveBeenCalled();
+    });
+  });
+  describe("a join keeps searching until its deadline (PER-249)", () => {
+    async function joining() {
+      const report = jest.fn();
+      const guest = setup(2, {
+        report,
+        sdkErrors: {
+          clear: jest.fn(),
+          recent: () => [
+            { transport: "nearby", domain: "com.google.nearby", code: 13 },
+          ],
+        },
+      });
+      await guest.controller.selectInvite(invitation());
+      await guest.controller.join();
+      const find = (endpointId: string) =>
+        guest.native.emit({
+          type: "discovered",
+          endpointId,
+          lobbyId: id(100),
+        });
+      const fail = (peerId: string) => {
+        guest.native.emit({ type: "error", code: "connect_failed", peerId });
+        guest.native.emit({ type: "disconnected", peerId });
+      };
+      return { guest, report, find, fail };
+    }
+    it("a failed connect is not the end: a new endpoint is used at once, a known one after a pause", async () => {
+      const { guest, report, find, fail } = await joining();
+      find("one");
+      fail("p1");
+      expect(guest.controller.getSnapshot().phase).toBe("searching");
+      find("two");
+      expect(guest.native.connect.mock.calls).toEqual([["one"], ["two"]]);
+      fail("p2");
+      await jest.advanceTimersByTimeAsync(CONNECT_RETRY_MS);
+      expect(guest.native.connect).toHaveBeenCalledTimes(3);
+      expect(report).not.toHaveBeenCalled();
+      guest.native.emit({ type: "connected", peerId: "p3", incoming: false });
+      // The search deadline passing does not touch a connection under way.
+      await jest.advanceTimersByTimeAsync(CONNECT_RETRY_MS);
+      expect(guest.controller.getSnapshot().phase).toBe("connecting");
+    });
+    it("no host found by the deadline is reported as a discovery failure, once", async () => {
+      const { guest, report } = await joining();
+      await jest.advanceTimersByTimeAsync(SEARCH_DEADLINE_MS + 1);
+      expect(guest.controller.getSnapshot()).toMatchObject({
+        phase: "unavailable",
+        error: "unreachable-host",
+      });
+      expect(report).toHaveBeenCalledTimes(1);
+      expect(report).toHaveBeenCalledWith(
+        expect.objectContaining({
+          stage: "discover",
+          code: "unreachable-host",
+        }),
+      );
+    });
+    it("a host that disappears during the pause is not connected again; found again, it is", async () => {
+      const { guest, find, fail } = await joining();
+      find("one");
+      fail("p1");
+      guest.native.emit({ type: "lost", endpointId: "one" });
+      await jest.advanceTimersByTimeAsync(CONNECT_RETRY_MS);
+      expect(guest.native.connect).toHaveBeenCalledTimes(1);
+      expect(guest.controller.getSnapshot().phase).toBe("searching");
+      find("one");
+      expect(guest.native.connect).toHaveBeenCalledTimes(2);
+    });
+    it("cancelling a connect that fails later leaves the lobby idle, with nothing reported or retried", async () => {
+      const { guest, report, find } = await joining();
+      let reject!: (error: Error) => void;
+      guest.native.connect.mockImplementationOnce(
+        () => new Promise((_, no) => (reject = no)),
+      );
+      find("one");
+      await guest.controller.cancel();
+      reject(new Error("connect_failed"));
+      await jest.advanceTimersByTimeAsync(SEARCH_DEADLINE_MS);
+      expect(guest.controller.getSnapshot()).toMatchObject({ phase: "idle" });
+      expect(guest.controller.getSnapshot().error).toBeUndefined();
+      expect(guest.native.connect).toHaveBeenCalledTimes(1);
+      expect(report).not.toHaveBeenCalled();
+    });
+    it.each(["event first", "rejection first"])(
+      "one failure told twice, by the native event and by the connect promise, is one failed connect (%s)",
+      async (order) => {
+        const { guest, find, fail } = await joining();
+        let reject!: (error: Error) => void;
+        guest.native.connect.mockImplementationOnce(
+          () => new Promise((_, no) => (reject = no)),
+        );
+        find("one");
+        if (order === "event first") fail("p1");
+        reject(new Error("connect_failed"));
+        await settle();
+        if (order === "rejection first") fail("p1");
+        await settle();
+        expect(guest.controller.getSnapshot().phase).toBe("searching");
+        await jest.advanceTimersByTimeAsync(CONNECT_RETRY_MS);
+        expect(guest.native.connect).toHaveBeenCalledTimes(2);
+        expect(guest.controller.getSnapshot().phase).toBe("connecting");
+      },
+    );
+    it("a connect that failed and rejects late does not disturb the next one", async () => {
+      const { guest, find, fail } = await joining();
+      let reject!: (error: Error) => void;
+      guest.native.connect.mockImplementationOnce(
+        () => new Promise((_, no) => (reject = no)),
+      );
+      find("one");
+      fail("p1");
+      find("two");
+      reject(new Error("connect_failed"));
+      await settle();
+      expect(guest.controller.getSnapshot().phase).toBe("connecting");
+      guest.native.emit({ type: "connected", peerId: "p2", incoming: false });
+      await settle();
+      expect(guest.controller.getSnapshot().phase).toBe("connecting");
+      expect(guest.native.connect.mock.calls).toEqual([["one"], ["two"]]);
+    });
+    describe.each([
+      ["lan", "nearby"],
+      ["nearby", "lan"],
+    ] as const)("%s wins the race and %s rejects late", (winner, loser) => {
+      it.each([
+        ["pending-approval", false],
+        ["joined", true],
+      ] as const)("a guest in %s keeps its session", async (phase, friend) => {
+        const sides = { lan: new Native(), nearby: new Native() };
+        const report = jest.fn();
+        const host = setup(),
+          guest = setup(2, {
+            report,
+            native: dualTransport(
+              { name: "lan", native: sides.lan },
+              { name: "nearby", native: sides.nearby },
+            ),
+          });
+        if (friend)
+          jest
+            .mocked(guest.provisioning.friendship)
+            .mockResolvedValue(ok(friendship(2)));
+        await host.controller.host("A");
+        await guest.controller.selectInvite(
+          host.controller.getSnapshot().invitation!,
+        );
+        await guest.controller.join();
+        const lobbyId = host.controller.getSnapshot().sessionId!;
+        const peerId = guest.identity.deviceId;
+        const won = sides[winner];
+        let reject!: (error: Error) => void;
+        sides[loser].connect.mockImplementationOnce(
+          () => new Promise((_, no) => (reject = no)),
+        );
+        host.native.targets.set(peerId, { native: won, peerId: "host" });
+        won.targets.set("host", { native: host.native, peerId });
+        // The loser is found first and hangs; the winner is tried beside it.
+        sides[loser].emit({ type: "discovered", endpointId: "a", lobbyId });
+        await jest.advanceTimersByTimeAsync(SECONDARY_DISCOVERY_DELAY_MS);
+        won.emit({ type: "discovered", endpointId: "b", lobbyId });
+        await jest.advanceTimersByTimeAsync(FALLBACK_AFTER_MS);
+        expect(won.connect).toHaveBeenCalledWith("b");
+        host.native.emit({ type: "connected", peerId, incoming: true });
+        won.emit({ type: "connected", peerId: "host", incoming: false });
+        await settle();
+        expect(guest.controller.getSnapshot().phase).toBe(phase);
+        reject(new Error("connect_failed"));
+        await settle();
+        expect(guest.controller.getSnapshot()).toMatchObject({ phase });
+        expect(guest.controller.getSnapshot().error).toBeUndefined();
+        expect(won.stop).not.toHaveBeenCalled();
+        expect(won.disconnect).not.toHaveBeenCalled();
+        expect(report).not.toHaveBeenCalled();
+      });
+    });
+    it("a closure without a code counts as a failed connect", async () => {
+      const { guest, find } = await joining();
+      find("one");
+      guest.native.emit({ type: "connected", peerId: "p1", incoming: false });
+      guest.native.emit({ type: "disconnected", peerId: "p1" });
+      expect(guest.controller.getSnapshot().phase).toBe("searching");
+    });
+    it("at the deadline the join fails with what the connect said, and the SDK's own error is reported", async () => {
+      const { guest, report, find, fail } = await joining();
+      guest.native.connect.mockImplementation(async () => {
+        fail("p");
+      });
+      find("one");
+      await jest.advanceTimersByTimeAsync(SEARCH_DEADLINE_MS + 1);
+      expect(guest.controller.getSnapshot()).toMatchObject({
+        phase: "unavailable",
+        error: "connect_failed",
+      });
+      expect(report.mock.calls).toEqual([
+        [
+          {
+            mode: "lan",
+            stage: "connect",
+            code: "connect_failed",
+            sdk: [
+              { transport: "nearby", domain: "com.google.nearby", code: 13 },
+            ],
+          },
+        ],
+      ]);
+      const attempts = guest.native.connect.mock.calls.length;
+      await jest.advanceTimersByTimeAsync(SEARCH_DEADLINE_MS);
+      expect(guest.native.connect).toHaveBeenCalledTimes(attempts);
+    });
+  });
+  describe("the 9 Dec drop: the host's phone locks or leaves the app (PER-249)", () => {
+    async function pair() {
+      const host = setup(),
+        guest = setup(2);
+      await host.controller.host("A");
+      await join(host, guest, true);
+      expect(guest.controller.getSnapshot().phase).toBe("joined");
+      const sessionId = guest.controller.getSnapshot().sessionId!;
+      return { host, guest, sessionId, peerId: guest.identity.deviceId };
+    }
+    /** What the guest's Android phone logged: the host closed the socket. */
+    const hostGone = (guest: ReturnType<typeof setup>) => {
+      guest.native.emit({
+        type: "error",
+        code: "read_failed",
+        peerId: "host",
+      });
+      guest.native.emit({ type: "disconnected", peerId: "host" });
+      guest.native.emit({ type: "lost", endpointId: "nearby" });
+    };
+    it("an idle session stays connected: both phones speak well inside the 30 s native read deadline", async () => {
+      const { host, guest } = await pair();
+      host.native.send.mockClear();
+      guest.native.send.mockClear();
+      for (let i = 1; i <= 2; i++) {
+        await jest.advanceTimersByTimeAsync(20_000);
+        await settle();
+        expect(host.native.send.mock.calls.length).toBeGreaterThanOrEqual(i);
+        expect(guest.native.send.mock.calls.length).toBeGreaterThanOrEqual(i);
+      }
+      expect(guest.controller.getSnapshot().phase).toBe("joined");
+    });
+    it("the guest keeps looking after the first search ends, and is back in when the host's phone is opened again", async () => {
+      const { host, guest, sessionId, peerId } = await pair();
+      host.controller.setActive(false);
+      await settle();
+      expect(host.native.stop).toHaveBeenCalled();
+      hostGone(guest);
+      await jest.advanceTimersByTimeAsync(1_000);
+      expect(guest.controller.getSnapshot().phase).toBe("searching");
+      await jest.advanceTimersByTimeAsync(SEARCH_DEADLINE_MS);
+      expect(guest.controller.getSnapshot()).toMatchObject({
+        phase: "reconnecting",
+        error: "unreachable-host",
+      });
+      // Before PER-249 it stopped here for good. Five minutes locked:
+      await jest.advanceTimersByTimeAsync(5 * 60_000);
+      expect(guest.controller.getSnapshot().members).toHaveLength(2);
+      host.controller.setActive(true);
+      await settle();
+      expect(host.controller.getSnapshot().phase).toBe("hosting");
+      while (guest.controller.getSnapshot().phase !== "searching")
+        await jest.advanceTimersByTimeAsync(1_000);
+      guest.native.emit({
+        type: "discovered",
+        endpointId: "back",
+        lobbyId: sessionId,
+      });
+      host.native.emit({ type: "connected", peerId, incoming: true });
+      guest.native.emit({ type: "connected", peerId: "host", incoming: false });
+      await settle();
+      expect(guest.controller.getSnapshot().phase).toBe("joined");
+    });
+    it("a host that cannot start again on return (Wi-Fi not up yet) tries again by itself", async () => {
+      const { host } = await pair();
+      host.controller.setActive(false);
+      await settle();
+      host.native.startHost.mockRejectedValueOnce(
+        new Error("wifi_unavailable"),
+      );
+      host.controller.setActive(true);
+      await settle();
+      expect(host.controller.getSnapshot().phase).toBe("reconnecting");
+      await jest.advanceTimersByTimeAsync(REJOIN_RETRY_MS);
+      await settle();
+      expect(host.controller.getSnapshot().phase).toBe("hosting");
+    });
+    it("stops looking once the host has ended the session, and while this app is in the background", async () => {
+      const ended = await pair();
+      await ended.host.controller.shared.close("finish_all");
+      await settle();
+      hostGone(ended.guest);
+      await jest.advanceTimersByTimeAsync(1_000 + SEARCH_DEADLINE_MS);
+      const searches = ended.guest.native.startDiscovery.mock.calls.length;
+      await jest.advanceTimersByTimeAsync(5 * 60_000);
+      expect(ended.guest.native.startDiscovery).toHaveBeenCalledTimes(searches);
+
+      const away = await pair();
+      hostGone(away.guest);
+      away.guest.controller.setActive(false);
+      await settle();
+      const before = away.guest.native.startDiscovery.mock.calls.length;
+      await jest.advanceTimersByTimeAsync(5 * 60_000);
+      expect(away.guest.native.startDiscovery).toHaveBeenCalledTimes(before);
+    });
   });
   it("advertises the start, plan and a session code; a typed code selects the discovered host (PER-60)", async () => {
     const host = setup(),
@@ -1536,7 +2197,7 @@ describe("reviewed lobby coordinator, real cryptography and SQLite, simulated na
     clock = now + 17000;
     await guest.controller.join();
     expect(guest.provisioning.friendship).toHaveBeenCalledTimes(2);
-    expect(guest.controller.getSnapshot().phase).toBe("searching");
+    expect(guest.controller.getSnapshot().phase).toBe("connecting");
   });
   it("a Training partners host answers a forged, expired, other-pair or blocked proof with no summary", async () => {
     const host = setup(1, { deniedPairs: () => [[id(1), id(4)]] });
@@ -1600,8 +2261,10 @@ describe("reviewed lobby coordinator, real cryptography and SQLite, simulated na
       g.accept(await say(g.challenge()));
       expect(host.native.disconnect).not.toHaveBeenCalled();
       await say(g.proof(friendship as Signed<FriendshipEvidence>));
-      expect(host.native.disconnect).toHaveBeenCalledWith(peerId);
       const replies = host.native.send.mock.calls.slice(2).map(([, f]) => f);
+      // Refused: closed with nothing. Accepted: kept open for the join.
+      if (replies.length) expect(host.native.disconnect).not.toHaveBeenCalled();
+      else expect(host.native.disconnect).toHaveBeenCalledWith(peerId);
       return { said, replies, summary: () => g.summary(replies[0]) };
     };
     for (const bad of [
@@ -1831,10 +2494,10 @@ describe("reviewed lobby coordinator, real cryptography and SQLite, simulated na
     expect(guest.controller.getSnapshot()).toMatchObject({ phase: "idle" });
     expect(guest.controller.getSnapshot().searching).toBeUndefined();
   });
-  it("ends a timed-out browse generation before a late connection can be attributed to another endpoint", async () => {
-    const guest = setup(2);
+  it("a host that cannot be reached in time keeps the search going, and is reported once", async () => {
+    const report = jest.fn();
+    const guest = setup(2, { report });
     await guest.controller.browse();
-    const stale = guest.native.listener!;
     guest.native.emit({
       type: "discovered",
       endpointId: "first",
@@ -1845,16 +2508,24 @@ describe("reviewed lobby coordinator, real cryptography and SQLite, simulated na
       endpointId: "second",
       lobbyId: id(101),
     });
-    expect(guest.native.connect).toHaveBeenCalledTimes(1);
     jest.advanceTimersByTime(5000);
     await settle();
-    stale({ type: "connected", peerId: "late", incoming: false });
-    expect(guest.native.send).not.toHaveBeenCalled();
+    // The slot still belongs to the first host: its late connection can never
+    // be taken for the second's.
+    expect(guest.native.connect.mock.calls).toEqual([["first"]]);
     expect(guest.controller.getSnapshot()).toMatchObject({
-      phase: "unavailable",
-      error: "unreachable-host",
+      phase: "browsing",
+      searching: true,
     });
-    expect(guest.native.connect).toHaveBeenCalledTimes(1);
+    expect(report.mock.calls).toEqual([
+      [{ mode: "lan", stage: "discover", code: "unreachable-host" }],
+    ]);
+    guest.native.emit({ type: "lost", endpointId: "first" });
+    guest.native.emit({ type: "connected", peerId: "late", incoming: false });
+    await settle();
+    expect(guest.native.disconnect).toHaveBeenCalledWith("late");
+    expect(guest.native.send).not.toHaveBeenCalled();
+    expect(guest.native.connect).toHaveBeenLastCalledWith("second");
   });
   it.each(["cancel", "background", "account"])(
     "invalidates browse callbacks on %s",
@@ -1887,7 +2558,7 @@ describe("reviewed lobby coordinator, real cryptography and SQLite, simulated na
     await absent.controller.browse();
     expect(absent.controller.getSnapshot().phase).toBe("unavailable");
   });
-  it("cancellation or expiry while selecting a verified summary cannot retain a stale pin", async () => {
+  it("an expired summary cannot be picked, and a pick that is cancelled leaves nothing behind", async () => {
     let clock = now;
     const host = setup(),
       guest = setup(2, { now: () => clock });
@@ -1896,13 +2567,8 @@ describe("reviewed lobby coordinator, real cryptography and SQLite, simulated na
     const session = await probe(host, guest);
     await guest.controller.selectDiscovered("missing");
     expect(guest.controller.getSnapshot().phase).toBe("browsing");
-    const stopping = deferred<void>();
-    guest.native.stop.mockImplementationOnce(() => stopping.promise);
-    const selection = guest.controller.selectDiscovered(session);
-    await settle();
     clock += 16000;
-    stopping.resolve();
-    await selection;
+    await guest.controller.selectDiscovered(session);
     expect(guest.controller.getSnapshot()).toMatchObject({
       phase: "unavailable",
       error: "discovery-expired",
@@ -1910,13 +2576,13 @@ describe("reviewed lobby coordinator, real cryptography and SQLite, simulated na
     clock = now;
     await guest.controller.browse();
     await probe(host, guest, "again");
-    const second = deferred<void>();
-    guest.native.stop.mockImplementationOnce(() => second.promise);
-    const cancelled = guest.controller.selectDiscovered(session);
-    await settle();
-    const cleanup = guest.controller.cancel();
-    second.resolve();
-    await Promise.all([cancelled, cleanup]);
+    guest.native.stop.mockClear();
+    await guest.controller.selectDiscovered(session);
+    expect(guest.controller.getSnapshot().phase).toBe("selected");
+    await guest.controller.cancel();
+    expect(guest.controller.getSnapshot().phase).toBe("idle");
+    expect(guest.native.stop).toHaveBeenCalledTimes(1);
+    await guest.controller.join();
     expect(guest.controller.getSnapshot().phase).toBe("idle");
   });
   it("verified selection remains readable beyond listing freshness while Join reauthenticates the host", async () => {
@@ -1931,7 +2597,7 @@ describe("reviewed lobby coordinator, real cryptography and SQLite, simulated na
     jest.advanceTimersByTime(16000);
     expect(guest.controller.getSnapshot().phase).toBe("selected");
     await guest.controller.join();
-    expect(guest.controller.getSnapshot().phase).toBe("searching");
+    expect(guest.controller.getSnapshot().phase).toBe("connecting");
   });
   async function sharedPair() {
     const host = setup(),
@@ -2347,13 +3013,15 @@ describe("reviewed lobby coordinator, real cryptography and SQLite, simulated na
     // A connect the native layer refuses after the host was found.
     const other = setup(3, { report });
     await other.controller.selectInvite(invitation());
-    other.native.connect.mockRejectedValueOnce(new Error("connect_failed"));
+    other.native.connect.mockRejectedValue(new Error("connect_failed"));
     await other.controller.join();
     other.native.emit({
       type: "discovered",
       endpointId: "host",
       lobbyId: id(100),
     });
+    await settle();
+    jest.advanceTimersByTime(SEARCH_DEADLINE_MS);
     await settle();
     expect(report).toHaveBeenLastCalledWith({
       mode: "lan",
@@ -2484,9 +3152,9 @@ describe("reviewed lobby coordinator, real cryptography and SQLite, simulated na
       expect(upload).toHaveBeenCalledTimes(outcome === "success" ? 1 : 0);
     },
   );
-  it.each([false, true])(
-    "new denial before selected host stop (%s) invalidates the verified selection",
-    async (duringStop) => {
+  it.each(["picking", "joining"])(
+    "a block that lands before %s invalidates the verified selection",
+    async (step) => {
       let blocked = false;
       const host = setup(),
         guest = setup(2, {
@@ -2495,16 +3163,16 @@ describe("reviewed lobby coordinator, real cryptography and SQLite, simulated na
       await host.controller.host("Open", "open");
       await guest.controller.browse();
       const session = await probe(host, guest);
-      if (duringStop)
-        guest.native.stop.mockImplementationOnce(async () => {
-          blocked = true;
-        });
-      else blocked = true;
-      await guest.controller.selectDiscovered(session);
+      if (step === "joining") await guest.controller.selectDiscovered(session);
+      blocked = true;
+      guest.native.send.mockClear();
+      if (step === "joining") await guest.controller.join();
+      else await guest.controller.selectDiscovered(session);
       expect(guest.controller.getSnapshot()).toMatchObject({
         phase: "unavailable",
         error: "host-unavailable",
       });
+      expect(guest.native.send).not.toHaveBeenCalled();
     },
   );
 

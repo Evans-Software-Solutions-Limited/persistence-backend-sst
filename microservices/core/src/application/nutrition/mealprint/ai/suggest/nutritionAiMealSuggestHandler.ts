@@ -30,12 +30,7 @@ import {
   assembleCandidates,
   describeAssembly,
 } from "../../candidates/assembleCandidates";
-import {
-  forbiddenAllergenTags,
-  forbiddenPatternAllergenTags,
-  hasAllergenConstraint,
-} from "../../safety/avoidanceFilter";
-import { isSupportedLocale } from "../../preferences/vocabulary";
+import { curatedPoolConstraints } from "../../safety/avoidanceFilter";
 import {
   composeSuggestions,
   MIN_USEFUL_GENERATION_MS,
@@ -266,17 +261,8 @@ export const nutritionAiMealSuggestHandler = new Elysia()
         }
 
         // 5. Candidate assembly (stage 1). Deterministic, no model involved.
-        const locale = isSupportedLocale(preferences.locale)
-          ? preferences.locale
-          : "en-GB";
-
-        const requireKnownAllergens = hasAllergenConstraint(preferences);
-        const forbidden = [
-          ...new Set([
-            ...forbiddenAllergenTags(preferences.avoidAllergens),
-            ...forbiddenPatternAllergenTags(preferences.dietaryPatterns),
-          ]),
-        ];
+        const poolConstraints = curatedPoolConstraints(preferences);
+        const { locale } = poolConstraints;
 
         // ⚠ Amendment § A.3 decision 1: the cheat-meal "Have it" card is meant to
         // be genuinely indulgent and MAY exceed the remaining budget. If
@@ -294,10 +280,8 @@ export const nutritionAiMealSuggestHandler = new Elysia()
 
         const [curated, ownFoods, ownRecipes, ownMeals] = await Promise.all([
           ctx.MealprintCandidateRepository.listCuratedCandidates({
-            locale,
+            ...poolConstraints,
             maxServingKcal: candidateKcalCeiling,
-            forbiddenAllergenTags: forbidden,
-            requireKnownAllergens,
           }),
           ctx.MealprintCandidateRepository.listOwnFoodCandidates(
             userId,

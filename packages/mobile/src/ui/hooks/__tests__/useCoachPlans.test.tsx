@@ -10,6 +10,7 @@ import type {
   HomePayload,
   TodaysTrainingItem,
 } from "@/domain/models/progress";
+import { session } from "@/domain/services/__tests__/youFixtures";
 import type { Adapters } from "@/shared/types";
 import { AdapterProvider } from "../useAdapters";
 import { useCoachPlans } from "../useCoachPlans";
@@ -39,6 +40,8 @@ async function plansOf(input: {
   };
   home?: Partial<HomePayload>;
   enabled?: boolean;
+  /** A workout finished on this phone and not uploaded yet. */
+  finishedWorkoutId?: string;
 }) {
   const api = new InMemoryApiAdapter();
   const auth = new InMemoryAuthAdapter();
@@ -66,10 +69,17 @@ async function plansOf(input: {
     api.shouldFail = true;
   }
   const getRelationships = jest.spyOn(api, "getClientRelationships");
+  const storage = new InMemoryStorageAdapter();
+  if (input.finishedWorkoutId) {
+    storage.saveTrainingLogEntry(input.user, {
+      ...session("local-1", new Date().toISOString(), {}),
+      workoutId: input.finishedWorkoutId,
+    });
+  }
   const adapters = {
     api,
     auth,
-    storage: new InMemoryStorageAdapter(),
+    storage,
   } as unknown as Adapters;
   const home = (input.home ?? null) as HomePayload | null;
   const { result } = renderHook(
@@ -110,6 +120,21 @@ describe("useCoachPlans", () => {
     const reads = getRelationships.mock.calls.length;
     await act(async () => result.current.refresh());
     expect(getRelationships.mock.calls.length).toBe(reads + 1);
+  });
+
+  it("a workout just finished on the phone makes way for the one after it", async () => {
+    const { result } = await plansOf({
+      user: "u-finished",
+      relationship: {
+        programme: BLOCK,
+        rows: [
+          row("a1", { sequenceIndex: 0 }),
+          row("a2", { sequenceIndex: 1 }),
+        ],
+      },
+      finishedWorkoutId: "w-a1",
+    });
+    expect(result.current.plans[0]?.order.map((r) => r.name)).toEqual(["a2"]);
   });
 
   it("the coach's own read wins: no programme there, none from the cached Home", async () => {

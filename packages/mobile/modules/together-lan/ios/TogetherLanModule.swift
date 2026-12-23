@@ -56,7 +56,8 @@ public final class TogetherLanModule: Module {
         peer.connection.send(content: wire, completion: .contentProcessed { error in
           timeout.cancel()
           peer.writes -= 1
-          if error != nil {
+          if let error {
+            self.log("send failed", self.detail(error))
             promise.reject("send_failed", "Local connection closed")
             self.drop(peerId, code: "send_failed")
           } else { promise.resolve() }
@@ -86,6 +87,23 @@ public final class TogetherLanModule: Module {
   }
 
   private func emit(_ event: [String: Any]) { sendEvent("onEvent", event) }
+  /// SDK detail for the Together log (`type: "log"`); never a transport event.
+  private func log(_ message: String, _ data: [String: Any] = [:]) {
+    emit(["type": "log", "message": message, "data": data])
+  }
+  /// The framework's own domain and code, so a failed join can be read from a report.
+  private func detail(_ error: NWError?) -> [String: Any] {
+    guard let error else { return [:] }
+    let domain: String, code: Int
+    switch error {
+    case let .posix(posix): domain = "NWError.posix"; code = Int(posix.rawValue)
+    // -65570 is a refused local-network permission.
+    case let .dns(dns): domain = "NWError.dns"; code = Int(dns)
+    case let .tls(status): domain = "NWError.tls"; code = Int(status)
+    default: domain = (error as NSError).domain; code = (error as NSError).code
+    }
+    return ["error": error.localizedDescription, "domain": domain, "errorCode": code]
+  }
 
   private func host(_ lobbyId: String) throws {
     guard UUID(uuidString: lobbyId)?.uuidString.lowercased() == lobbyId else { throw failure("invalid_lobby") }
@@ -100,7 +118,8 @@ public final class TogetherLanModule: Module {
     }
     next.stateUpdateHandler = { [weak self, weak next] state in
       guard let self, let next, self.listener === next else { return }
-      if case .failed = state {
+      if case let .failed(error) = state {
+        self.log("advertising failed", self.detail(error))
         self.emit(["type": "error", "code": "advertising_failed"])
         self.stopAll()
       }
@@ -131,7 +150,10 @@ public final class TogetherLanModule: Module {
     }
     next.stateUpdateHandler = { [weak self, weak next] state in
       guard let self, let next, self.browser === next else { return }
-      if case .failed = state {
+      // Waiting is where a refused local-network permission shows up.
+      if case let .waiting(error) = state { self.log("discovery waiting", self.detail(error)) }
+      if case let .failed(error) = state {
+        self.log("discovery failed", self.detail(error))
         self.emit(["type": "error", "code": "discovery_failed"])
         self.stopAll()
       }
@@ -153,7 +175,14 @@ public final class TogetherLanModule: Module {
         peer.ready = true
         self.emit(["type": "connected", "peerId": id, "incoming": incoming])
         self.readHeader(id, peer)
-      case .failed, .cancelled: self.drop(id)
+      case let .waiting(error):
+        // Still trying; the reason is the only trace of a connect that times out.
+        self.log("connection waiting", self.detail(error))
+      case let .failed(error):
+        self.log("connection failed", self.detail(error))
+        // Before it was ever ready this is a failed connect, not a lost link.
+        self.drop(id, code: peer.ready ? "read_failed" : "connect_failed")
+      case .cancelled: self.drop(id, code: peer.ready ? nil : "connect_failed")
       default: break
       }
     }
@@ -192,7 +221,11 @@ public final class TogetherLanModule: Module {
       var accumulated = buffered
       if let data { accumulated.append(data) }
       if accumulated.count == count { done(accumulated) }
-      else if complete || error != nil { self.drop(id) }
+      else if complete || error != nil {
+        // No error means the other phone closed the connection.
+        self.log(error == nil ? "closed by peer" : "read failed", self.detail(error))
+        self.drop(id)
+      }
       else { self.receive(id, peer, count: count, buffered: accumulated, done: done) }
     }
   }
