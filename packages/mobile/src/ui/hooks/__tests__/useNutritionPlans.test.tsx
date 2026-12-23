@@ -184,6 +184,45 @@ describe("useNutritionPlans", () => {
     expect(api.nutritionPlansCalls.slice(0, -1).every((c) => !c)).toBe(true);
   });
 
+  it("gets a translation made after the read that asked for it (PER-246)", async () => {
+    const { api, storage, wrapper } = setup();
+    const sent = { ...fromCoach(plan("c1", "coach-1")), note: "Iss zuerst." };
+    const note = { id: "t1", text: "Eat first.", sourceLanguage: "de" };
+    const answer = (asOf: string, fromCoaches: PlanFromCoach[]) => {
+      api.nutritionPlans = {
+        mine: [],
+        fromCoaches,
+        deletedIds: [],
+        asOf,
+        translatedInto: "en",
+      };
+    };
+    const hook = renderHook(() => useNutritionPlans(false), { wrapper });
+    const refresh = async () => {
+      api.nutritionPlansCalls = [];
+      await act(async () => void (await hook.result.current.refresh()));
+      return api.nutritionPlansCalls;
+    };
+    const saved = () => storage.getCachedNutritionPlans(USER)!.fromCoaches;
+
+    // The full read has the server translate it, and shows the original.
+    answer("t1", [sent]);
+    expect(await refresh()).toEqual([null]);
+    expect(saved()).toEqual([sent]);
+
+    // Not ready: only changes are read, there are none, and the plan stays.
+    answer("t2", []);
+    expect(await refresh()).toEqual(["t1"]);
+    expect(saved()).toEqual([sent]);
+
+    // Ready: the server sends the plan again, with its translation.
+    answer("t3", [{ ...sent, translations: { note } }]);
+    expect(await refresh()).toEqual(["t2"]);
+    expect(saved()).toHaveLength(1);
+    expect(saved()[0]!.note).toBe("Iss zuerst.");
+    expect(saved()[0]!.translations?.note).toEqual(note);
+  });
+
   it("reads in full once when translation comes on, goes off or changes language (PER-246)", async () => {
     const { api, wrapper } = setup();
     const answer = (asOf: string, translatedInto?: string) => {

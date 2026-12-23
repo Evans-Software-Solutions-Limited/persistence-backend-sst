@@ -3,7 +3,7 @@ import {
   and,
   eq,
   exists,
-  gt,
+  gte,
   inArray,
   isNull,
   ne,
@@ -254,8 +254,8 @@ async function lookUp(
 }
 
 /**
- * For `?since=` reads: also send a row whose translation was made after
- * `since`, or an offline app would keep only the original. Undefined (no
+ * For `?since=` reads: also send a row whose translation was made at or
+ * after `since`, or an offline app would keep only the original. Undefined (no
  * change to the query) while translation is off.
  */
 export function translatedSince(
@@ -271,7 +271,7 @@ export function translatedSince(
         and(
           or(...ids.map((id) => eq(contentTranslations.entityId, id))),
           eq(contentTranslations.status, "translated"),
-          gt(contentTranslations.createdAt, since),
+          gte(contentTranslations.createdAt, since),
         ),
       ),
   );
