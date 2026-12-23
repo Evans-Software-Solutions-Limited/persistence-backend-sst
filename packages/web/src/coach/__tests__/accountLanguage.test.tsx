@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { act, fireEvent, screen, waitFor } from "@testing-library/react";
 import { currentLanguage, setCurrentLanguage } from "@persistence/i18n";
+import { COACH_PLANS_PATH } from "@/lib/coachPlans";
 import { MarketingFooter } from "@/marketing/MarketingFooter";
 import { languagesOffered, restoreLanguage } from "@/lib/language";
 import { renderPage } from "@/test-utils";
@@ -107,14 +108,14 @@ describe("the page's language", () => {
   });
 
   it("still opens and switches when storage is blocked", () => {
+    renderPage(<MarketingFooter />);
     const blocked = () => {
       throw new Error("blocked");
     };
     vi.spyOn(Storage.prototype, "getItem").mockImplementation(blocked);
     vi.spyOn(Storage.prototype, "setItem").mockImplementation(blocked);
-    browser("en-GB");
     restoreLanguage();
-    renderPage(<MarketingFooter />);
+    expect(currentLanguage()).toBe("en");
     fireEvent.click(screen.getByRole("button", { name: "Deutsch" }));
     expect(screen.getByText("Sprache")).toBeTruthy();
     expect(currentLanguage()).toBe("de");
@@ -160,7 +161,7 @@ describe("the account menu (canvas W2)", () => {
         .getAttribute("href"),
     ).toBe("/coach/you");
     const billing = screen.getByRole("menuitem", { name: "Billing" });
-    expect(billing.getAttribute("href")).toBe("/pricing");
+    expect(billing.getAttribute("href")).toBe(COACH_PLANS_PATH);
     await waitFor(() =>
       expect(billing.getAttribute("href")).toBe(
         "https://apps.apple.com/account/subscriptions",

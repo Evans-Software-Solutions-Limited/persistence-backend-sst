@@ -98,3 +98,9 @@ it("does nothing when the language in use is pressed", () => {
   expect(storage.getQueuedEntriesForEntity("profile", USER)).toHaveLength(0);
   expect(view.queryByText("Persistence is now in English")).toBeNull();
 });
+
+it("goes back", () => {
+  const view = renderWithTheme(<LanguageContainer />);
+  fireEvent.press(view.getByLabelText("Back"));
+  expect(mockBack).toHaveBeenCalledTimes(1);
+});
