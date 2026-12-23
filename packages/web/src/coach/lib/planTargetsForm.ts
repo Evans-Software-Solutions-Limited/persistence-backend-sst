@@ -1,5 +1,7 @@
 import { CLIENT_SETUP_LIMITS } from "@persistence/form-limits";
+import { t } from "@persistence/i18n";
 import { Type } from "@sinclair/typebox";
+import { displayLocale } from "@/lib/locale";
 import { schemaResolver, type ServerFieldMap } from "@/lib/form";
 import type { TargetNumbers } from "./mealPlans";
 import { parseTypedNumber } from "@/lib/typedNumber";
@@ -26,17 +28,24 @@ export const TARGET_FIELDS = [
   "fatG",
 ] as const;
 
-export const KCAL_MESSAGE = `Enter calories from 0 to ${CLIENT_SETUP_LIMITS.maxKcal.toLocaleString("en-GB")}.`;
-export const MACRO_MESSAGE = `Enter grams from 0 to ${CLIENT_SETUP_LIMITS.maxMacroG.toLocaleString("en-GB")}.`;
+// Called when a message is shown, so it is in the language in use then.
+export const kcalMessage = () =>
+  t("webCoachTools:targets.kcalMessage", {
+    max: CLIENT_SETUP_LIMITS.maxKcal.toLocaleString(displayLocale("en-GB")),
+  });
+export const macroMessage = () =>
+  t("webCoachTools:targets.macroMessage", {
+    max: CLIENT_SETUP_LIMITS.maxMacroG.toLocaleString(displayLocale("en-GB")),
+  });
 
-const amount = (maximum: number, errorMessage: string) =>
+const amount = (maximum: number, errorMessage: () => string) =>
   Type.Number({ minimum: 0, maximum, errorMessage });
 
 export const targetFormSchema = Type.Object({
-  dailyKcal: amount(CLIENT_SETUP_LIMITS.maxKcal, KCAL_MESSAGE),
-  proteinG: amount(CLIENT_SETUP_LIMITS.maxMacroG, MACRO_MESSAGE),
-  carbsG: amount(CLIENT_SETUP_LIMITS.maxMacroG, MACRO_MESSAGE),
-  fatG: amount(CLIENT_SETUP_LIMITS.maxMacroG, MACRO_MESSAGE),
+  dailyKcal: amount(CLIENT_SETUP_LIMITS.maxKcal, kcalMessage),
+  proteinG: amount(CLIENT_SETUP_LIMITS.maxMacroG, macroMessage),
+  carbsG: amount(CLIENT_SETUP_LIMITS.maxMacroG, macroMessage),
+  fatG: amount(CLIENT_SETUP_LIMITS.maxMacroG, macroMessage),
 });
 
 /** Text → number; blank or not a number reads as NaN, which the schema refuses. */
@@ -53,14 +62,16 @@ export function toTargetNumbers(v: TargetFormValues): TargetNumbers {
   };
 }
 
-export function targetFormValues(t: TargetNumbers | null): TargetFormValues {
+export function targetFormValues(
+  target: TargetNumbers | null,
+): TargetFormValues {
   const text = (n: number | undefined) =>
     n === undefined ? "" : String(Math.round(n));
   return {
-    dailyKcal: text(t?.dailyKcal),
-    proteinG: text(t?.proteinG),
-    carbsG: text(t?.carbsG),
-    fatG: text(t?.fatG),
+    dailyKcal: text(target?.dailyKcal),
+    proteinG: text(target?.proteinG),
+    carbsG: text(target?.carbsG),
+    fatG: text(target?.fatG),
   };
 }
 
@@ -70,13 +81,13 @@ export const targetFormResolver = schemaResolver<TargetFormValues>(
 );
 
 /** Elysia's 422 (`validation[].path`, under `targets` for a plan) → the fields. */
-export const TARGET_SERVER_FIELDS: ServerFieldMap<TargetFormValues> = {
-  dailyKcal: { field: "dailyKcal", message: KCAL_MESSAGE },
-  proteinG: { field: "proteinG", message: MACRO_MESSAGE },
-  carbsG: { field: "carbsG", message: MACRO_MESSAGE },
-  fatG: { field: "fatG", message: MACRO_MESSAGE },
-  "targets.dailyKcal": { field: "dailyKcal", message: KCAL_MESSAGE },
-  "targets.proteinG": { field: "proteinG", message: MACRO_MESSAGE },
-  "targets.carbsG": { field: "carbsG", message: MACRO_MESSAGE },
-  "targets.fatG": { field: "fatG", message: MACRO_MESSAGE },
-};
+export const targetServerFields = (): ServerFieldMap<TargetFormValues> => ({
+  dailyKcal: { field: "dailyKcal", message: kcalMessage() },
+  proteinG: { field: "proteinG", message: macroMessage() },
+  carbsG: { field: "carbsG", message: macroMessage() },
+  fatG: { field: "fatG", message: macroMessage() },
+  "targets.dailyKcal": { field: "dailyKcal", message: kcalMessage() },
+  "targets.proteinG": { field: "proteinG", message: macroMessage() },
+  "targets.carbsG": { field: "carbsG", message: macroMessage() },
+  "targets.fatG": { field: "fatG", message: macroMessage() },
+});

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router";
+import { useT } from "@/lib/useT";
 import { IconForm, IconPlus, IconSend, IconX } from "../ui/icons";
 import {
   clockTime,
@@ -10,7 +11,7 @@ import {
   type ChatMessage,
   type LinkKind,
   type PendingMessage,
-  LEAVE_DRAFT,
+  leaveDraft,
   QUICK_TEXT_REPLIES,
 } from "./chatModel";
 
@@ -56,6 +57,8 @@ export interface ThreadViewProps {
 }
 
 function LinkCard({ link }: { link: ChatLink }) {
+  // Renders again when the language changes.
+  useT();
   const href = linkHref(link);
   const body = (
     <span style={{ display: "flex", alignItems: "center", gap: 8 }}>
@@ -90,6 +93,7 @@ function Bubble({
   own: boolean;
   status: string;
 }) {
+  const t = useT();
   if (m.system) {
     return <div className="chat-system">{m.text}</div>;
   }
@@ -101,10 +105,15 @@ function Bubble({
       {m.attachments.map((a, i) =>
         a.type === "image" ? (
           a.url ? (
-            <img key={i} src={a.url} alt="Photo" className="chat-photo" />
+            <img
+              key={i}
+              src={a.url}
+              alt={t("webCoachTools:chat.photo")}
+              className="chat-photo"
+            />
           ) : (
             <span key={i} className="chat-link">
-              Photo
+              {t("webCoachTools:chat.photo")}
             </span>
           )
         ) : (
@@ -118,6 +127,7 @@ function Bubble({
 }
 
 export function ThreadView(p: ThreadViewProps) {
+  const t = useT();
   const end = useRef<HTMLDivElement>(null);
   const file = useRef<HTMLInputElement>(null);
   const input = useRef<HTMLInputElement>(null);
@@ -146,7 +156,9 @@ export function ThreadView(p: ThreadViewProps) {
       <div className="chat-list" aria-live="polite">
         {count === 0 && (
           <p className="hint" style={{ textAlign: "center" }}>
-            {p.loading ? "Loading messages…" : "No messages yet. Say hello."}
+            {p.loading
+              ? t("webCoachTools:chat.loadingMessages")
+              : t("webCoachTools:chat.sayHello")}
           </p>
         )}
         {p.messages.map((m) => {
@@ -159,7 +171,7 @@ export function ThreadView(p: ThreadViewProps) {
               own={own}
               status={
                 own && isReadByOther(m, p.otherLastReadAt)
-                  ? `${time} · read`
+                  ? t("webCoachTools:chat.read", { time })
                   : time
               }
             />
@@ -171,7 +183,9 @@ export function ThreadView(p: ThreadViewProps) {
               m={x.message}
               own
               status={
-                x.status === "sending" ? "Sending…" : (x.error ?? "Not sent.")
+                x.status === "sending"
+                  ? t("webCoachTools:say.sending")
+                  : (x.error ?? t("webCoachTools:chat.notSent"))
               }
             />
             {x.status === "failed" && (
@@ -181,14 +195,14 @@ export function ThreadView(p: ThreadViewProps) {
                   className="lk"
                   onClick={() => p.onRetry(x.message.id)}
                 >
-                  Retry
+                  {t("common:retry")}
                 </button>
                 <button
                   type="button"
                   className="lk quiet"
                   onClick={() => p.onDiscard(x.message.id)}
                 >
-                  Delete
+                  {t("common:delete")}
                 </button>
               </span>
             )}
@@ -217,11 +231,11 @@ export function ThreadView(p: ThreadViewProps) {
             <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
               {c.photo && (
                 <span className="chip">
-                  Photo · {c.photo}
+                  {t("webCoachTools:chat.photo")} · {c.photo}
                   <button
                     type="button"
                     className="ibtn"
-                    aria-label="Remove photo"
+                    aria-label={t("webCoachTools:chat.removePhoto")}
                     onClick={c.onRemovePhoto}
                   >
                     <IconX size={14} />
@@ -234,7 +248,7 @@ export function ThreadView(p: ThreadViewProps) {
                   <button
                     type="button"
                     className="ibtn"
-                    aria-label="Remove link"
+                    aria-label={t("webCoachTools:chat.removeLink")}
                     onClick={c.onRemoveLink}
                   >
                     <IconX size={14} />
@@ -249,27 +263,33 @@ export function ThreadView(p: ThreadViewProps) {
             </p>
           )}
           {c.quickReplies && (
-            <div className="chat-quick" aria-label="Quick replies">
-              {QUICK_TEXT_REPLIES.map((reply) => (
-                <button
-                  key={reply}
-                  type="button"
-                  className="chip"
-                  onClick={() => {
-                    // Never wipe what the coach typed: the reply goes first.
-                    c.onText(c.text.trim() ? `${reply} ${c.text}` : reply);
-                    input.current?.focus();
-                  }}
-                >
-                  {reply}
-                </button>
-              ))}
+            <div
+              className="chat-quick"
+              aria-label={t("webCoachTools:chat.quickReplies")}
+            >
+              {QUICK_TEXT_REPLIES.map((key) => {
+                const reply = t(key);
+                return (
+                  <button
+                    key={key}
+                    type="button"
+                    className="chip"
+                    onClick={() => {
+                      // Never wipe what the coach typed: the reply goes first.
+                      c.onText(c.text.trim() ? `${reply} ${c.text}` : reply);
+                      input.current?.focus();
+                    }}
+                  >
+                    {reply}
+                  </button>
+                );
+              })}
               <button
                 type="button"
                 className="chip"
                 onClick={() => c.onPickLink("workout")}
               >
-                Send a workout
+                {t("webCoachTools:chat.send.workout")}
               </button>
               <Link
                 className="chip"
@@ -282,12 +302,12 @@ export function ThreadView(p: ThreadViewProps) {
                     e.button === 0 &&
                     !(e.metaKey || e.ctrlKey || e.shiftKey || e.altKey);
                   const draft = leaves && (c.text.trim() || c.photo || c.link);
-                  if (draft && !window.confirm(LEAVE_DRAFT)) {
+                  if (draft && !window.confirm(leaveDraft())) {
                     e.preventDefault();
                   }
                 }}
               >
-                Send a resource
+                {t("webCoachTools:chat.sendResource")}
               </Link>
             </div>
           )}
@@ -303,7 +323,7 @@ export function ThreadView(p: ThreadViewProps) {
               type="file"
               accept="image/*"
               hidden
-              aria-label="Photo file"
+              aria-label={t("webCoachTools:chat.photoFile")}
               onChange={(e) => {
                 const f = e.target.files?.[0];
                 if (f) c.onPhoto(f);
@@ -313,7 +333,7 @@ export function ThreadView(p: ThreadViewProps) {
             <button
               type="button"
               className="ibtn"
-              aria-label="Attach"
+              aria-label={t("webCoachTools:chat.attach")}
               aria-haspopup="menu"
               aria-expanded={attaching}
               onClick={() => setAttaching((open) => !open)}
@@ -321,7 +341,11 @@ export function ThreadView(p: ThreadViewProps) {
               <IconPlus />
             </button>
             {attaching && (
-              <div className="chat-attach" role="menu" aria-label="Attach">
+              <div
+                className="chat-attach"
+                role="menu"
+                aria-label={t("webCoachTools:chat.attach")}
+              >
                 <button
                   type="button"
                   role="menuitem"
@@ -330,7 +354,7 @@ export function ThreadView(p: ThreadViewProps) {
                     file.current?.click();
                   }}
                 >
-                  Photo
+                  {t("webCoachTools:chat.photo")}
                 </button>
                 <button
                   type="button"
@@ -340,7 +364,7 @@ export function ThreadView(p: ThreadViewProps) {
                     c.onPickLink();
                   }}
                 >
-                  Workout, plan or form
+                  {t("webCoachTools:chat.attachOther")}
                 </button>
               </div>
             )}
@@ -359,7 +383,7 @@ export function ThreadView(p: ThreadViewProps) {
               type="submit"
               className="ibtn chat-send"
               disabled={c.disabled}
-              aria-label="Send"
+              aria-label={t("webCoachTools:say.send")}
             >
               <IconSend size={16} />
             </button>

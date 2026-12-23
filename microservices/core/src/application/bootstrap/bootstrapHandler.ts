@@ -4,6 +4,7 @@ import {
   requireAuth,
   getUser,
 } from "@persistence/api-utils/auth/supabaseAuth";
+import { exerciseLanguage, langQuery } from "../exercises/shared/langQuery";
 import { VolumeService } from "../repositories/volumeService";
 import { HomeReadService } from "../repositories/homeReadService";
 import { HabitConfigService } from "../repositories/habitConfigService";
@@ -77,12 +78,14 @@ export const bootstrapHandler = new Elysia()
           email,
           sections: include.sections,
           ownerLibraryOnly: ctx.query.ownerLibraryOnly ?? false,
+          language: exerciseLanguage(ctx.query.lang),
         },
       );
       return { data };
     },
     {
       query: t.Object({
+        lang: langQuery,
         include: t.Optional(t.String()),
         ownerLibraryOnly: t.Optional(t.BooleanString()),
       }),

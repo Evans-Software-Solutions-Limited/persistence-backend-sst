@@ -1,0 +1,27 @@
+{
+  "about": "German for the built-in workouts in workouts.json (PER-246), by their English text. The server shows it in place of that exact English, so change both together. reviewed: false means no German speaker has checked it yet.",
+  "reviewed": false,
+  "text": {
+    "Upper Body": "Oberkörper",
+    "Machine-based upper body workout targeting chest, shoulders, back, biceps, and triceps.": "Oberkörper-Workout an Maschinen für Brust, Schultern, Rücken, Bizeps und Trizeps.",
+    "8-10 reps, adjust weight as needed": "8–10 Wiederholungen, pass das Gewicht bei Bedarf an",
+    "8-10 reps, focus on controlled movement": "8–10 Wiederholungen, achte auf eine kontrollierte Bewegung",
+    "8-10 reps, squeeze shoulder blades": "8–10 Wiederholungen, zieh die Schulterblätter zusammen",
+    "10-12 reps, control the weight": "10–12 Wiederholungen, führe das Gewicht kontrolliert",
+    "10-12 reps, keep elbows stable": "10–12 Wiederholungen, halte die Ellbogen ruhig",
+    "Lower Body": "Unterkörper",
+    "Machine-based lower body workout targeting quads, hamstrings, calves, and glutes.": "Unterkörper-Workout an Maschinen für Quadrizeps, Beinbeuger, Waden und Gesäß.",
+    "8-10 reps, focus on quad contraction": "8–10 Wiederholungen, spann den Quadrizeps bewusst an",
+    "8-10 reps, squeeze hamstrings at top": "8–10 Wiederholungen, spann die Beinbeuger am Endpunkt fest an",
+    "8-10 reps, full range of motion": "8–10 Wiederholungen, voller Bewegungsumfang",
+    "8-10 reps, drive through heels": "8–10 Wiederholungen, drück dich über die Fersen ab",
+    "Full Body Starter Workout": "Ganzkörper-Workout für den Einstieg",
+    "Complete full-body workout combining machine and free-weight exercises for beginners.": "Komplettes Ganzkörper-Workout mit Maschinen und freien Gewichten für den Einstieg.",
+    "8-10 reps, control the weight": "8–10 Wiederholungen, führe das Gewicht kontrolliert",
+    "20 reps total, 10 per leg": "20 Wiederholungen insgesamt, 10 pro Bein",
+    "8-10 reps, keep core tight": "8–10 Wiederholungen, halte den Rumpf angespannt",
+    "10-12 reps, wide grip": "10–12 Wiederholungen, weiter Griff",
+    "15-20 reps, controlled movement": "15–20 Wiederholungen, kontrollierte Bewegung",
+    "Hold for 30 seconds, keep body straight": "Halte die Position 30 Sekunden, der Körper bleibt gerade"
+  }
+}

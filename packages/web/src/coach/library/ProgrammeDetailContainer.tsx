@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router";
 import { useQueryClient } from "@tanstack/react-query";
+import { useT } from "@/lib/useT";
 import { isCoachApiError } from "../api/coachApi";
 import { useOnline } from "../hooks/coachQueries";
 import { clockTime } from "../lib/people";
@@ -14,6 +15,7 @@ import { useDuplicateProgramme } from "./useDuplicateProgramme";
 
 /** C12b Programme detail (`/coach/library/programmes/:programId`). */
 export function ProgrammeDetailContainer() {
+  const t = useT();
   const { programId } = useParams();
   const api = useLibraryApi();
   const navigate = useNavigate();
@@ -31,8 +33,8 @@ export function ProgrammeDetailContainer() {
   // the page unmounts, so it never sets state on an unmounted page.
   useEffect(() => {
     if (!toast) return;
-    const t = window.setTimeout(() => setToast(null), 2500);
-    return () => window.clearTimeout(t);
+    const timer = window.setTimeout(() => setToast(null), 2500);
+    return () => window.clearTimeout(timer);
   }, [toast]);
 
   function show(message: string) {
@@ -46,8 +48,8 @@ export function ProgrammeDetailContainer() {
         <LoadError
           message={
             gone
-              ? "This programme isn’t in your library."
-              : "Couldn’t load this programme. Check your connection and try again."
+              ? t("webCoachTools:programmes.notInLibrary")
+              : t("webCoachTools:programmes.loadFailed")
           }
           onRetry={() => void detail.refetch()}
         />
@@ -66,12 +68,16 @@ export function ProgrammeDetailContainer() {
     try {
       await api.unassignProgramme(prog.id, removing.id);
       await refreshProgrammes(queryClient);
-      show(`${removing.clientName || "Client"} removed`);
+      show(
+        removing.clientName
+          ? t("webCoachTools:programmes.removed", { name: removing.clientName })
+          : t("webCoachTools:programmes.clientRemoved"),
+      );
     } catch (e) {
       setError(
         isCoachApiError(e) && e.offline
-          ? "You’re offline. Removing a client needs a connection."
-          : "We couldn’t remove that client. Try again.",
+          ? t("webCoachTools:programmes.offlineRemove")
+          : t("webCoachTools:programmes.removeFailed"),
       );
     } finally {
       setRemoveBusy(false);

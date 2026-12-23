@@ -6,6 +6,7 @@ import {
   waitFor,
   within,
 } from "@testing-library/react";
+import { loadLanguage, setCurrentLanguage } from "@persistence/i18n";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { FormResponse, RosterClient } from "../api/types";
 import { clock, weekdayName } from "../calendar/lib";
@@ -69,6 +70,25 @@ const painResponse = (answer: unknown, over: Partial<FormResponse> = {}) =>
 
 afterEach(() => {
   vi.useRealTimers();
+});
+
+describe("weekRows in German (PER-246)", () => {
+  afterEach(() => setCurrentLanguage("en"));
+
+  it("still knows today's check-in when its day is translated", async () => {
+    const today = client({
+      checkIn: {
+        state: "toReview",
+        at: new Date(NOW - 3_600_000).toISOString(),
+      },
+    });
+    const sent = () =>
+      weekRows(today, null, null, NOW).find((r) => r.key === "check-in")!.value;
+    expect(sent()).toMatch(/^Sent today · /);
+    await loadLanguage("de");
+    setCurrentLanguage("de");
+    expect(sent()).toMatch(/^Gesendet heute · /);
+  });
 });
 
 describe("latestCheckIn (Inspector Brad, PR #626)", () => {

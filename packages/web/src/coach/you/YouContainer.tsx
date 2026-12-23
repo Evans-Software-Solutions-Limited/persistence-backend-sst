@@ -2,6 +2,7 @@ import { useState } from "react";
 import { useSearchParams } from "react-router";
 import { useQuery } from "@tanstack/react-query";
 import { COACH_PLANS_PATH } from "@/lib/coachPlans";
+import { useT } from "@/lib/useT";
 import { COACH_NETWORK_MODE, useCoachProfile } from "../hooks/coachQueries";
 import { initials } from "../lib/people";
 import { useNotificationSettings, useToday } from "../notifications/queries";
@@ -31,6 +32,8 @@ import { YouView } from "./YouView";
  * checklist can link straight to it.
  */
 export function YouContainer() {
+  // The view's lines are made here, so this renders again with the language.
+  const t = useT();
   const api = useYouApi();
   const layout = useCoachLayout();
   const profile = useCoachProfile();
@@ -62,7 +65,7 @@ export function YouContainer() {
   const editing = params.get("edit") === "profile";
 
   const ownName = profile.data?.fullName ?? practice.data?.trainer.name ?? null;
-  const name = ownName || "Coach";
+  const name = ownName || t("webCoachTools:you.coach");
   const p = practice.data;
 
   return (

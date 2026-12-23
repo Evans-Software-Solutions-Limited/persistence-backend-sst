@@ -1,3 +1,4 @@
+import { useT } from "@/lib/useT";
 import { IconSearch } from "../ui/icons";
 import { Avatar, Dialog, Notice, Toggle } from "../ui/parts";
 import { startsLine } from "./programmes";
@@ -39,9 +40,10 @@ export interface AssignProgrammeDialogProps {
 
 /** C12d Assign programme, several clients at once, and S10. */
 export function AssignProgrammeDialog(p: AssignProgrammeDialogProps) {
+  const t = useT();
   const chosen = (p.options ?? []).filter((o) => p.selected.includes(o.id));
   return (
-    <Dialog title="Assign programme" onClose={p.onClose}>
+    <Dialog title={t("webCoachTools:assign.title")} onClose={p.onClose}>
       <span className="sub" style={{ marginTop: -8 }}>
         {p.programmeName}
         {p.workoutsLine ? ` · ${p.workoutsLine}` : ""}
@@ -54,24 +56,32 @@ export function AssignProgrammeDialog(p: AssignProgrammeDialogProps) {
         style={{ display: "flex", flexDirection: "column", gap: 12 }}
       >
         <fieldset style={{ border: 0, margin: 0, padding: 0 }}>
-          <legend className="fl">Clients</legend>
+          <legend className="fl">{t("webCoachTools:say.clients")}</legend>
           <label className="search-field">
             <IconSearch size={16} />
-            <span className="sr-only">Search your clients</span>
+            <span className="sr-only">
+              {t("webCoachTools:assign.searchClients")}
+            </span>
             <input
               type="search"
               className="fld"
-              placeholder="Search your clients"
+              placeholder={t("webCoachTools:assign.searchClients")}
               value={p.query}
               onChange={(e) => p.onQuery(e.target.value)}
             />
           </label>
-          <div className="lib-dlg-list" role="group" aria-label="Clients">
+          <div
+            className="lib-dlg-list"
+            role="group"
+            aria-label={t("webCoachTools:say.clients")}
+          >
             {p.options === null ? (
-              <p className="sub">Loading…</p>
+              <p className="sub">{t("common:loadingEllipsis")}</p>
             ) : p.options.length === 0 ? (
               <p className="hint">
-                {p.query ? "No clients match." : "No active clients yet."}
+                {p.query
+                  ? t("webCoachTools:assign.noMatch")
+                  : t("webCoachTools:assign.noActive")}
               </p>
             ) : (
               p.options.map((o) => (
@@ -91,7 +101,9 @@ export function AssignProgrammeDialog(p: AssignProgrammeDialogProps) {
                   <span className="tx" style={{ flex: 1 }}>
                     <span className="n">{o.name}</span>
                     {o.onIt && (
-                      <span className="s">Already on this programme</span>
+                      <span className="s">
+                        {t("webCoachTools:assign.alreadyOn")}
+                      </span>
                     )}
                   </span>
                 </label>
@@ -111,22 +123,22 @@ export function AssignProgrammeDialog(p: AssignProgrammeDialogProps) {
         )}
         <div className="row">
           <span className="tx">
-            <span className="n">Show in training plan</span>
+            <span className="n">{t("webCoachTools:assign.showInPlan")}</span>
           </span>
           <Toggle
             checked={p.showInPlan}
-            label="Show in training plan"
+            label={t("webCoachTools:assign.showInPlan")}
             onChange={p.onShowInPlan}
             disabled={p.busy}
           />
         </div>
         <div className="row">
           <span className="tx">
-            <span className="n">Show in workouts library</span>
+            <span className="n">{t("webCoachTools:assign.showInLibrary")}</span>
           </span>
           <Toggle
             checked={p.showInLibrary}
-            label="Show in workouts library"
+            label={t("webCoachTools:assign.showInLibrary")}
             onChange={p.onShowInLibrary}
             disabled={p.busy}
           />
@@ -145,7 +157,7 @@ export function AssignProgrammeDialog(p: AssignProgrammeDialogProps) {
         {p.error && <Notice tone="error">{p.error}</Notice>}
         <div className="footer-bar">
           <button type="button" className="btn ghost sm" onClick={p.onClose}>
-            Cancel
+            {t("common:cancel")}
           </button>
           <button
             type="submit"
@@ -153,10 +165,12 @@ export function AssignProgrammeDialog(p: AssignProgrammeDialogProps) {
             disabled={p.busy || p.offline}
           >
             {p.busy
-              ? "Assigning…"
+              ? t("webCoachTools:assign.assigning")
               : chosen.length > 1
-                ? `Assign to ${chosen.length} clients`
-                : "Assign programme"}
+                ? t("webCoachTools:assign.assignToCount", {
+                    count: chosen.length,
+                  })
+                : t("webCoachTools:assign.title")}
           </button>
         </div>
       </form>

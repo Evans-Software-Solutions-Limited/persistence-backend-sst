@@ -1,4 +1,6 @@
 import { useId } from "react";
+import { plainNumber } from "@/lib/locale";
+import { useT } from "@/lib/useT";
 import { AMOUNT_CHIPS } from "../lib/foodPicking";
 import { rowKey } from "../lib/mealPlans";
 import { IconCheck, IconPlus } from "../ui/icons";
@@ -58,11 +60,11 @@ export interface AddToMealDialogProps {
   onClose: () => void;
 }
 
-const TABS: [AddTab, string][] = [
-  ["foods", "Foods"],
-  ["recipes", "Your recipes"],
-  ["meals", "Saved meals"],
-];
+const TABS = [
+  ["foods", "webCoachTools:addToMeal.tabFoods"],
+  ["recipes", "webCoachTools:addToMeal.tabRecipes"],
+  ["meals", "webCoachTools:addToMeal.tabMeals"],
+] as const;
 
 /**
  * C4 Add to a meal: foods, your recipes and saved meals. Tick to add one
@@ -70,27 +72,40 @@ const TABS: [AddTab, string][] = [
  * "tap a food for its amount"). Your recipes and Saved meals can be made here.
  */
 export function AddToMealDialog(p: AddToMealDialogProps) {
+  const t = useT();
   const n = p.selected.size;
   if (p.amount) {
     return (
-      <Dialog title={`Add to ${p.mealName}`} onClose={p.onClose}>
+      <Dialog
+        title={t("webCoachTools:addToMeal.title", { meal: p.mealName })}
+        onClose={p.onClose}
+      >
         <AmountView {...p.amount} mealName={p.mealName} />
       </Dialog>
     );
   }
   return (
-    <Dialog title={`Add to ${p.mealName}`} onClose={p.onClose}>
+    <Dialog
+      title={t("webCoachTools:addToMeal.title", { meal: p.mealName })}
+      onClose={p.onClose}
+    >
       <div style={{ display: "grid", gap: 12 }}>
-        <span className="hint">Meal plan · {p.planName}</span>
+        <span className="hint">
+          {t("webCoachTools:addToMeal.planLine", { name: p.planName })}
+        </span>
         <input
           className="fld"
           type="search"
-          placeholder="Search foods, your recipes and meals"
-          aria-label="Search foods, your recipes and meals"
+          placeholder={t("webCoachTools:addToMeal.search")}
+          aria-label={t("webCoachTools:addToMeal.search")}
           value={p.query}
           onChange={(e) => p.onQuery(e.target.value)}
         />
-        <div className="seg" role="radiogroup" aria-label="Add from">
+        <div
+          className="seg"
+          role="radiogroup"
+          aria-label={t("webCoachTools:addToMeal.from")}
+        >
           {TABS.map(([key, label]) => (
             <button
               key={key}
@@ -99,23 +114,21 @@ export function AddToMealDialog(p: AddToMealDialogProps) {
               aria-checked={p.tab === key}
               onClick={() => p.onTab(key)}
             >
-              {label}
+              {t(label)}
             </button>
           ))}
         </div>
         {p.offline && p.tab === "foods" && (
-          <Notice tone="info">
-            You’re offline. Food search needs a connection.
-          </Notice>
+          <Notice tone="info">{t("webCoachTools:addToMeal.offline")}</Notice>
         )}
         {p.error && <Notice tone="error">{p.error}</Notice>}
         <div
           role="group"
-          aria-label="Results"
+          aria-label={t("webCoachTools:addToMeal.results")}
           style={{ display: "grid", gap: 4, maxHeight: 360, overflow: "auto" }}
         >
           {p.rows === null ? (
-            <p className="sub">Loading…</p>
+            <p className="sub">{t("common:loadingEllipsis")}</p>
           ) : p.rows.length === 0 ? (
             <p className="hint">{p.empty}</p>
           ) : (
@@ -150,10 +163,12 @@ export function AddToMealDialog(p: AddToMealDialogProps) {
                   <button
                     type="button"
                     className="btn xs ghost"
-                    aria-label={`Choose an amount of ${r.name}`}
+                    aria-label={t("webCoachTools:addToMeal.chooseAmount", {
+                      name: r.name,
+                    })}
                     onClick={() => p.onOpenAmount(key)}
                   >
-                    Amount
+                    {t("webCoachTools:addToMeal.amount")}
                   </button>
                 </div>
               );
@@ -178,8 +193,11 @@ export function AddToMealDialog(p: AddToMealDialogProps) {
           onClick={p.onAdd}
         >
           {n > 0
-            ? `Add ${n} ${n === 1 ? "item" : "items"} to ${p.mealName}`
-            : "Pick something to add"}
+            ? t("webCoachTools:addToMeal.addItems", {
+                count: n,
+                meal: p.mealName,
+              })
+            : t("webCoachTools:addToMeal.pick")}
         </button>
       </div>
     </Dialog>
@@ -187,6 +205,7 @@ export function AddToMealDialog(p: AddToMealDialogProps) {
 }
 
 function AmountView(p: AmountPanel & { mealName: string }) {
+  const t = useT();
   const id = useId();
   return (
     <form
@@ -203,7 +222,7 @@ function AmountView(p: AmountPanel & { mealName: string }) {
       </div>
       <div>
         <label className="fl" htmlFor={`${id}-amt`}>
-          Servings
+          {t("webCoachTools:addToMeal.servings")}
         </label>
         <input
           id={`${id}-amt`}
@@ -220,14 +239,21 @@ function AmountView(p: AmountPanel & { mealName: string }) {
           </span>
         )}
       </div>
-      <div className="seg" role="radiogroup" aria-label="Quick amounts">
+      <div
+        className="seg"
+        role="radiogroup"
+        aria-label={t("webCoachTools:addToMeal.quickAmounts")}
+      >
         {AMOUNT_CHIPS.map((c) => (
           <button
             key={c.value}
             type="button"
             role="radio"
             aria-checked={p.chip === c.value}
-            aria-label={`${c.value} ${c.value === 1 ? "serving" : "servings"}`}
+            aria-label={t("webCoachTools:addToMeal.chip", {
+              count: c.value,
+              number: plainNumber(c.value),
+            })}
             onClick={() => p.onChip(c.value)}
           >
             {c.label}
@@ -235,17 +261,20 @@ function AmountView(p: AmountPanel & { mealName: string }) {
         ))}
       </div>
       <div className="kv">
-        <span>{p.total ?? "This amount"}</span>
+        <span>{p.total ?? t("webCoachTools:addToMeal.thisAmount")}</span>
         <b className="mono">
-          {p.kcal} kcal · {p.macros}
+          {t("webCoachTools:addToMeal.kcalLine", {
+            kcal: p.kcal,
+            macros: p.macros,
+          })}
         </b>
       </div>
       <div className="footer-bar">
         <button type="button" className="btn ghost sm" onClick={p.onBack}>
-          Back
+          {t("webCoachTools:addToMeal.back")}
         </button>
         <button type="submit" className="btn v sm">
-          Add to {p.mealName}
+          {t("webCoachTools:addToMeal.add", { meal: p.mealName })}
         </button>
       </div>
     </form>

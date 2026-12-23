@@ -1,4 +1,6 @@
 import { CLIENT_SETTINGS_LIMITS } from "@persistence/form-limits";
+import { t } from "@persistence/i18n";
+import { displayLocale } from "@/lib/locale";
 import type { ClientSettings, SettingsPatch } from "../api/types";
 
 /** C3.9 settings changes, kept pure for the container's optimistic update. */
@@ -95,7 +97,14 @@ export function sinceDate(iso: string | null | undefined): string | null {
   if (!iso) return null;
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return null;
-  return `${d.getDate()} ${MONTHS[d.getMonth()]} ${d.getFullYear()}`;
+  const locale = displayLocale();
+  return locale === undefined
+    ? `${d.getDate()} ${MONTHS[d.getMonth()]} ${d.getFullYear()}`
+    : d.toLocaleDateString(locale, {
+        day: "numeric",
+        month: "short",
+        year: "numeric",
+      });
 }
 
 /**
@@ -106,18 +115,30 @@ export function sinceDate(iso: string | null | undefined): string | null {
 export function coachingDetails(f: CoachingFacts): CoachingDetail[] {
   const rows: CoachingDetail[] = [];
   const since = sinceDate(f.since);
-  if (since) rows.push({ label: "Client since", value: since });
+  if (since) {
+    rows.push({
+      label: t("webCoachTools:coachSettings.clientSince"),
+      value: since,
+    });
+  }
   if (f.delivery === "in_person") {
     const place = f.place?.trim();
+    const inPerson = t("webCoachTools:say.inPerson");
     rows.push({
-      label: "Type",
-      value: place ? `In person · ${place}` : "In person",
+      label: t("webCoachTools:coachSettings.type"),
+      value: place ? `${inPerson} · ${place}` : inPerson,
     });
   } else if (f.delivery === "online") {
-    rows.push({ label: "Type", value: "Online" });
+    rows.push({
+      label: t("webCoachTools:coachSettings.type"),
+      value: t("webCoachTools:coachSettings.online"),
+    });
   }
   if (typeof f.seatLimit === "number" && f.seatLimit > 0) {
-    rows.push({ label: "Seat", value: `1 of your ${f.seatLimit}` });
+    rows.push({
+      label: t("webCoachTools:coachSettings.seat"),
+      value: t("webCoachTools:coachSettings.seatOf", { limit: f.seatLimit }),
+    });
   }
   return rows;
 }

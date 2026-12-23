@@ -9,11 +9,11 @@ export type PhotoPose = "front" | "side" | "back";
 
 export const POSES: readonly PhotoPose[] = ["front", "side", "back"];
 
-export const POSE_LABEL: Record<PhotoPose, string> = {
-  front: "Front",
-  side: "Side",
-  back: "Back",
-};
+export const POSE_KEY = {
+  front: "webCoach:photos.pose.front",
+  side: "webCoach:photos.pose.side",
+  back: "webCoach:photos.pose.back",
+} as const satisfies Record<PhotoPose, string>;
 
 export interface ClientPhoto {
   id: string;
