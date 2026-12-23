@@ -1284,7 +1284,7 @@ describe("CoachTabContainer — what the coach can see (PER-212)", () => {
     expect(checked(utils, "sleep")).toBe(false);
     expect(utils.queryByTestId("coach-tab-sharing-sleep-help")).toBeNull();
     expect(utils.getByTestId("coach-tab-sharing-note").props.children).toBe(
-      "Ellie sees only what's ticked. Sleep, heart and body data is health data: we share it only with your consent, and you can change this any time on your Coach tab.",
+      "Ellie sees only what's ticked. Sleep, heart and body data is health data: we share it only with your consent, and you can change this any time in Train › Plan.",
     );
     expect(utils.queryByTestId("coach-tab-sharing-save")).toBeNull();
   });

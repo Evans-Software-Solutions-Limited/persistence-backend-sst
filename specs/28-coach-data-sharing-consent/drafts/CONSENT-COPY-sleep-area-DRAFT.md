@@ -10,6 +10,12 @@ and the line under the rows are not in the app yet.
 **Date:** 6 Dec 2026, signed off 8 Dec 2026 · **Consent version:**
 `v2-2026-12`
 
+**22 Dec 2026 (PER-242):** the athlete Coach tab is now Train › Plan, so the app says
+"in Train › Plan" and "from Train › Plan" where this copy says "your Coach tab". Approved
+by Brad. Only the place name changed, not what is shared, with whom, or how to stop, so
+the version stays `v2-2026-12` (LEGAL_GUIDANCE.md, Decision 3) and nobody is asked again.
+The wording below is kept as it was signed off.
+
 ## Where the athlete sees it
 
 1. **Invite (canvas C11j):** the "{coach} can see" rows, then the separate

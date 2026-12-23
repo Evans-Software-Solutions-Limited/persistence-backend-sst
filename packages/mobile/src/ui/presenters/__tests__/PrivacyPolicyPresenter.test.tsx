@@ -146,6 +146,16 @@ describe("PrivacyPolicyPresenter", () => {
     ).toBeTruthy();
   });
 
+  it("PER-242: says where to change what a coach sees", () => {
+    const { getByText, queryByText } = renderWithTheme(
+      <PrivacyPolicyPresenter onBack={jest.fn()} />,
+    );
+    expect(
+      getByText(/change what a coach sees at any time from Train › Plan,/),
+    ).toBeTruthy();
+    expect(queryByText(/Coach tab/)).toBeNull();
+  });
+
   it("names all four legal bases with their Article references", () => {
     const { getByText } = renderWithTheme(
       <PrivacyPolicyPresenter onBack={jest.fn()} />,

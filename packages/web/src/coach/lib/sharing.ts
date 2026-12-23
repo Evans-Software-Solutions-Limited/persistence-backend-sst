@@ -42,7 +42,7 @@ export function isNotShared(e: unknown): boolean {
   return isCoachApiError(e) && e.status === 403 && e.code === "not_shared";
 }
 
-/** "Only Sam can change this, from their Coach tab." */
+/** "Only Sam can change this, from Train › Plan." */
 export function onlyTheyCanChange(clientFirst: string): string {
-  return `Only ${clientFirst} can change this, from their Coach tab.`;
+  return `Only ${clientFirst} can change this, from Train › Plan.`;
 }

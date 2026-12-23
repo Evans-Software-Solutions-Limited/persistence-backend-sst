@@ -139,7 +139,7 @@ describe("ClientHabitsContainer (C3.5d)", () => {
   it("Not shared from the page: no read, the PER-193 line, setup still reachable", async () => {
     const { view, api, onManageHabits } = setup({ notShared: true }, HABITS);
     expect(textOf(view.getByTestId("habits-not-shared"))).toBe(
-      "Not shared. Only Sam can change this, from their Coach tab.",
+      "Not shared. Only Sam can change this, from Train › Plan.",
     );
     await act(async () => {});
     expect(api.coachClientHabitsCalls).toEqual([]);

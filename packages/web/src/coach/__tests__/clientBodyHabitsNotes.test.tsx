@@ -694,7 +694,7 @@ describe("Notes tab (C3.8a)", () => {
 describe("PER-225: a revoked area on the Body and Habits tabs (round 2)", () => {
   const refused = (area: string) =>
     apiError(403, { code: "not_shared", area, message: "Not shared" });
-  const LINE = "Not shared. Only Sam can change this, from their Coach tab.";
+  const LINE = "Not shared. Only Sam can change this, from Train › Plan.";
 
   it("Habits: kept habits give way to Not shared after a refused refetch", async () => {
     const tabs = fakeTabsApi({

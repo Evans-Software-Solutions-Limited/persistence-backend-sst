@@ -472,7 +472,7 @@ describe("Nutrition tab container (C3.2a)", () => {
     open(withPlans({ foodShared: false }));
     expect(
       await screen.findByText(
-        "Not shared. Only Sam can change this, from their Coach tab.",
+        "Not shared. Only Sam can change this, from Train › Plan.",
       ),
     ).toBeTruthy();
     expect(screen.queryByText(/What Sam ate/)).toBeNull();
