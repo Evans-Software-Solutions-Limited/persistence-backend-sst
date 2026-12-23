@@ -2,7 +2,7 @@ import { Stack, useRouter } from "expo-router";
 import { useCallback, useMemo } from "react";
 import { View } from "@tamagui/core";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { Button, Row } from "../../../../src/ui/components";
+import { PageButton } from "../../../../src/ui/components/composite/Flat";
 import { getExercisesQuery } from "../../../../src/application/queries/exercises.query";
 import { useAdapters } from "../../../../src/ui/hooks/useAdapters";
 import { useExerciseFilters } from "../../../../src/ui/hooks/useExerciseFilters";
@@ -164,35 +164,28 @@ function FiltersLayoutInner() {
         screenLayout={SCREEN_LAYOUT}
       >
         <Stack.Screen name="index" options={{ title: "Filters" }} />
-        <Stack.Screen name="muscles" options={{ title: "Muscle Groups" }} />
+        <Stack.Screen name="muscles" options={{ title: "Muscle groups" }} />
         <Stack.Screen name="equipment" options={{ title: "Equipment" }} />
         <Stack.Screen name="difficulty" options={{ title: "Difficulty" }} />
-        <Stack.Screen name="created-by" options={{ title: "Created By" }} />
+        <Stack.Screen name="created-by" options={{ title: "Created by" }} />
       </Stack>
 
       {/* Sticky apply bar — lives outside the Stack so it persists across
           axis navigation (AC 7.12). Legacy parity: single Apply button in
           the sticky bar; Clear lives in the header (top-right). */}
-      <Row
-        gap="sm"
-        paddingHorizontal="$base"
-        paddingTop="$md"
+      <View
+        paddingHorizontal={16}
+        paddingTop={12}
         paddingBottom={Math.max(insets.bottom, 16)}
         borderTopWidth={1}
-        borderTopColor="$borderColor"
+        borderTopColor="$border"
         backgroundColor="$background"
         testID="filters-apply-bar"
       >
-        <View flex={1}>
-          <Button
-            label={buildApplyLabel(matchCount)}
-            onPress={onApply}
-            variant="primary"
-            fullWidth
-            testID="filters-apply-button"
-          />
-        </View>
-      </Row>
+        <PageButton onPress={onApply} testID="filters-apply-button">
+          {buildApplyLabel(matchCount)}
+        </PageButton>
+      </View>
     </View>
   );
 }

@@ -32,6 +32,9 @@ it("sends one event per code with mode, stage, code and copy tags and a stable f
         "together.stage": "join",
         "together.code": "Local sharing closed",
         "together.copy": "specific",
+        "together.sdk_transport": "none",
+        "together.sdk_domain": "none",
+        "together.sdk_code": "none",
       },
     },
   );
@@ -80,6 +83,39 @@ it("ignores cancels and host decisions, and sends nothing while Sentry is off", 
   mockSentryOn = false;
   reportTogetherFailure({ mode: "nearby", stage: "connect", code: "x" });
   expect(mockCapture).not.toHaveBeenCalled();
+});
+
+it("carries the SDK's own domain and code, and sends the same failure again when the SDK's reason differs", () => {
+  const fail = (code: number | string) =>
+    reportTogetherFailure({
+      mode: "nearby",
+      stage: "connect",
+      code: "connect_failed",
+      sdk: [
+        { transport: "lan", domain: "NWError.posix", code: 60 },
+        { transport: "nearby", domain: "com.google.android.gms.nearby", code },
+      ],
+    });
+  fail(8012);
+  expect(mockCapture.mock.calls[0][1]).toMatchObject({
+    // The last error is the one that ended it; both are kept.
+    tags: {
+      "together.code": "connect_failed",
+      "together.sdk_transport": "nearby",
+      "together.sdk_domain": "com.google.android.gms.nearby",
+      "together.sdk_code": "8012",
+    },
+    extra: {
+      "together.sdk_errors":
+        "lan NWError.posix 60, nearby com.google.android.gms.nearby 8012",
+    },
+  });
+  fail(8012);
+  expect(mockCapture).toHaveBeenCalledTimes(1);
+  fail(8007);
+  expect(mockCapture).toHaveBeenCalledTimes(2);
+  fail("sam@example.com");
+  expect(JSON.stringify(mockCapture.mock.calls[2])).not.toContain("sam");
 });
 
 it("sends no part of a code that is not a plain code", () => {

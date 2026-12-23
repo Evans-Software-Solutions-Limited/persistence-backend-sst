@@ -18,11 +18,14 @@ import { saveErrorCopy } from "@/ui/containers/CoachSharingContainer";
 import { renderWithTheme } from "../../../../__tests__/test-utils";
 import {
   CoachTabContainer,
-  coachingSince,
   latestFromCoach,
-  toCoachTabCoach,
   withProgramme,
 } from "@/ui/containers/CoachTabContainer";
+import {
+  coachingSince,
+  toCoachTabCoach,
+  usePlanCoach,
+} from "@/ui/containers/coachTab/usePlanCoach";
 import { StyleSheet } from "react-native";
 import { notifyChatChanged } from "@/application/commands/chat.command";
 import type { ClientTrainerRelationship } from "@/domain/models/clientRelationship";
@@ -38,7 +41,6 @@ import type {
 import type { WorkoutSession } from "@/domain/models/session";
 import { noteSessionSynced } from "@/domain/services/programmeOrder.service";
 import { usePlanSheets } from "@/state/plan-sheets";
-import { useTrainSegment } from "@/ui/hooks/useTrainSegment";
 
 const mockParams: { coachId?: string; nav?: string; sessionId?: string } = {};
 const mockFocus: { cb: (() => void | (() => void)) | null } = { cb: null };
@@ -50,6 +52,15 @@ jest.mock("expo-router", () => ({
     const React = jest.requireActual("react") as typeof import("react");
     mockFocus.cb = cb;
     React.useEffect(() => cb(), [cb]);
+  },
+}));
+
+// The training section has its own suite; here, what the page gives it.
+const mockTraining: { props: Record<string, unknown> | null } = { props: null };
+jest.mock("@/ui/containers/TrainOverviewContainer", () => ({
+  TrainOverviewContainer: (props: Record<string, unknown>) => {
+    mockTraining.props = props;
+    return null;
   },
 }));
 
@@ -78,6 +89,11 @@ function coach(id: string, name: string, since: string | null): MyCoach {
 
 const ELLIE = coach("rel-ellie", "Ellie Hart", "2026-08-04T09:00:00Z");
 const MARCUS = coach("rel-marcus", "Marcus Lee", "2026-09-12T09:00:00Z");
+
+/** As the Train hub mounts it. */
+function Plan() {
+  return <CoachTabContainer planCoach={usePlanCoach()} />;
+}
 
 function setup(opts: {
   server: MyCoach[];
@@ -178,7 +194,7 @@ function setup(opts: {
   };
   const tree = () => (
     <AdapterProvider adapters={adapters}>
-      <CoachTabContainer />
+      <Plan />
     </AdapterProvider>
   );
   const utils = renderWithTheme(tree());
@@ -223,6 +239,25 @@ describe("CoachTabContainer", () => {
     expect(utils.getByText("Coaching you since August")).toBeTruthy();
     expect(utils.queryByTestId("coach-tab-chips")).toBeNull();
     expect(utils.api.getMyCoachingCalls).toBeGreaterThan(0);
+  });
+
+  it("the training section follows the coach shown, and a pull refreshes it (PER-242)", async () => {
+    const utils = setup({ server: [ELLIE, MARCUS] });
+    await act(async () => {});
+    const names = () => ({
+      coach: (mockTraining.props?.coach as { name: string }).name,
+      others: (mockTraining.props?.otherCoaches as { name: string }[]).map(
+        (c) => c.name,
+      ),
+    });
+    expect(names()).toEqual({ coach: ELLIE.name, others: [MARCUS.name] });
+    fireEvent.press(utils.getByTestId("coach-tab-chip-rel-marcus"));
+    expect(names()).toEqual({ coach: MARCUS.name, others: [ELLIE.name] });
+    const before = mockTraining.props?.pulls as number;
+    await act(async () => {
+      utils.getByTestId("coach-tab").props.refreshControl.props.onRefresh();
+    });
+    expect(mockTraining.props?.pulls).toBe(before + 1);
   });
 
   it("two coaches: one chip each, the first selected, a tap switches coach", async () => {
@@ -1003,11 +1038,10 @@ describe("Coach tab: Your plan from <coach> (PER-170, C2e / C11k)", () => {
     expect(utils.getByText("Lean bulk · Upper / Lower")).toBeTruthy();
     expect(utils.getByText("Week 6 of 12 · Next: Upper B")).toBeTruthy();
     expect(programme.props.accessibilityLabel).toBe(
-      "Lean bulk · Upper / Lower, Week 6 of 12 · Next: Upper B. Open in Train",
+      "Lean bulk · Upper / Lower, Week 6 of 12 · Next: Upper B",
     );
     expect(utils.getByText("Training day meals")).toBeTruthy();
     expect(utils.getByText("2,500 kcal · 180 g protein")).toBeTruthy();
-    expect(utils.getByText("Train")).toBeTruthy();
     expect(utils.getByText("Fuel")).toBeTruthy();
     expect(utils.queryByTestId("coach-tab-plan-note")).toBeNull();
     expect(programme.props.accessibilityLabel).not.toMatch(DAY_WORDS);
@@ -1023,17 +1057,16 @@ describe("Coach tab: Your plan from <coach> (PER-170, C2e / C11k)", () => {
     expect(utils.getByText("Week 6 of 12 · Next: Lower B")).toBeTruthy();
   });
 
-  it("the programme row opens Train on Training", async () => {
-    useTrainSegment.getState().setSegment("Workouts");
+  it("the programme row opens the whole programme", async () => {
     const utils = setup({
       server: [ELLIE],
       relationships: [relationship(ELLIE, LEAN_BULK)],
     });
     await act(async () => {});
     fireEvent.press(utils.getByTestId("coach-tab-plan-programme"));
-    expect(mockPush).toHaveBeenCalledWith("/(app)/(tabs)/train");
-    expect(useTrainSegment.getState().segment).toBe("Training");
-    expect(useTrainSegment.getState().pendingSegment).toBe("Training");
+    expect(mockPush).toHaveBeenCalledWith(
+      `/(app)/programs/view/${LEAN_BULK.programId}`,
+    );
   });
 
   it("the meal-plan row opens Fuel's Plan on that plan", async () => {
@@ -1294,6 +1327,22 @@ describe("Coach tab: Your plan from <coach> (PER-170, C2e / C11k)", () => {
     expect(utils.getByTestId("coach-tab-plan-note").props.children).toBe(
       "Your programme shows here when you're back online.",
     );
+  });
+
+  it("offline: a namesake coach's cached programme isn't shown as this one's", async () => {
+    await withNoRelationshipRead();
+    const utils = setup({
+      server: [],
+      cached: [
+        ELLIE,
+        { ...ELLIE, relationshipId: "rel-9", trainerId: "coach-9" },
+      ],
+      online: false,
+      failApi: true,
+      cachedHome: homeWith({ ...LEAN_BULK, assignedById: "coach-9" }),
+    });
+    await act(async () => {});
+    expect(utils.queryByTestId("coach-tab-plan-programme")).toBeNull();
   });
 
   it("focus and pull to refresh re-read the programme and the plans", async () => {

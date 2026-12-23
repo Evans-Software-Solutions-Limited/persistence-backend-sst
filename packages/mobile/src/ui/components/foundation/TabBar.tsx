@@ -1,7 +1,11 @@
 import { Text, View } from "@tamagui/core";
 import type { ComponentType } from "react";
-import { useEffect } from "react";
-import { Pressable } from "react-native";
+import { Fragment, useEffect, useState } from "react";
+import {
+  type LayoutChangeEvent,
+  Pressable,
+  useWindowDimensions,
+} from "react-native";
 import Animated, {
   Easing,
   interpolateColor,
@@ -9,10 +13,18 @@ import Animated, {
   useSharedValue,
   withTiming,
 } from "react-native-reanimated";
+import Svg, { Path } from "react-native-svg";
 import { useReducedMotionGate } from "@/ui/hooks/useReducedMotionGate";
+import { TAB_BAR_CONTENT_HEIGHT } from "@/ui/navigation/tabBarGeometry";
 
 /**
  * <TabBar> — bottom tab bar, accent recolours the active state.
+ *
+ * PER-242 (canvas FINAL · Athlete / Coach): four tabs sit either side of a
+ * curved dip in the bar's top edge, and a pill on the bottom edge says which
+ * mode you are in (ATHLETE cyan, COACH violet). With any other number of tabs
+ * the top edge is straight, because a middle tab would sit in the dip.
+ *
  * Ports ~/Downloads/handoff/design-source/tab-bar.jsx:4-83.
  * Implements 01-design-system/design.md § Foundation primitives #10 +
  * STORY-003 AC 3.8.
@@ -65,6 +77,27 @@ const INACTIVE = "#8A8A98"; // $text3 — icons take a concrete colour string.
 const MODE_PROGRESS = { athlete: 0, coach: 1 } as const;
 
 const AnimatedText = Animated.Text;
+
+const SIDE_MARGIN = 12;
+/** Room left between the second and third tab for the dip. */
+const CRADLE_GAP = 86;
+
+/**
+ * The bar's outline at a given width: 22pt corners, and with `cradle` a dip
+ * 116 wide and 38 deep in the middle of the top edge.
+ */
+export function tabBarPath(width: number, cradle: boolean): string {
+  const c = width / 2;
+  const h = TAB_BAR_CONTENT_HEIGHT;
+  const dip = cradle
+    ? `H${c - 58} C${c - 38} 0 ${c - 36} 38 ${c} 38 C${c + 36} 38 ${c + 38} 0 ${c + 58} 0 `
+    : "";
+  return (
+    `M22 0 ${dip}H${width - 22} A22 22 0 0 1 ${width} 22 ` +
+    `V${h - 22} A22 22 0 0 1 ${width - 22} ${h} H22 ` +
+    `A22 22 0 0 1 0 ${h - 22} V22 A22 22 0 0 1 22 0 Z`
+  );
+}
 
 function TabBtn({
   tab,
@@ -120,13 +153,11 @@ function TabBtn({
       style={{ flex: 1 }}
     >
       <View
+        flex={1}
         alignItems="center"
         justifyContent="center"
         gap={3}
-        paddingTop={8}
-        paddingBottom={6}
-        paddingHorizontal={4}
-        borderRadius={16}
+        paddingTop={4}
         position="relative"
         minHeight={44}
       >
@@ -136,9 +167,9 @@ function TabBtn({
             style={[
               {
                 position: "absolute",
-                top: 4,
-                width: 30,
-                height: 4,
+                top: 0,
+                width: 28,
+                height: 3,
                 borderRadius: 2,
                 shadowOpacity: 1,
                 shadowRadius: 6,
@@ -149,15 +180,17 @@ function TabBtn({
           />
         ) : null}
 
-        <View marginTop={4} flexDirection="row">
-          <Icon size={22} color={iconColor} strokeWidth={active ? 2 : 1.75} />
-        </View>
+        <Icon size={22} color={iconColor} strokeWidth={active ? 2 : 1.75} />
 
         <AnimatedText
+          numberOfLines={1}
+          // The bar has a fixed height, so the label only grows so far.
+          maxFontSizeMultiplier={1.3}
           style={[
             {
               fontFamily: "Geist",
-              fontSize: 10,
+              fontSize: 10.5,
+              lineHeight: 13,
               letterSpacing: 0.2,
               fontWeight: active ? "600" : "500",
             },
@@ -171,9 +204,9 @@ function TabBtn({
           <View
             testID={`tabbar-tab-${tab.id}-badge`}
             position="absolute"
-            top={6}
-            right="50%"
-            marginRight={-22}
+            top={3}
+            left="50%"
+            marginLeft={5}
             // Unread counts are red in both modes (Brad, 8 Dec 2026), not the
             // canvas's orange or violet: red reads as "unread" everywhere.
             backgroundColor="$error"
@@ -224,62 +257,104 @@ export function TabBar({
     });
   }, [mode, reduceMotion, gate.tabAccentMs, progress]);
 
+  // The first frame uses the window's width, then the bar's own.
+  const windowWidth = useWindowDimensions().width;
+  const [measured, setMeasured] = useState<number | null>(null);
+  const width = measured ?? windowWidth - SIDE_MARGIN * 2;
+  const cradle = tabs.length === 4;
+  const isCoach = mode === "coach";
+
   return (
     <View
       testID={testID}
       accessibilityRole="tablist"
       flexDirection="row"
-      alignItems="center"
-      justifyContent="space-around"
-      marginHorizontal={12}
-      paddingVertical={8}
-      paddingHorizontal={4}
-      borderRadius={22}
-      backgroundColor="rgba(18,20,29,0.86)"
-      borderColor="$border2"
-      borderWidth={1}
+      alignItems="stretch"
+      height={TAB_BAR_CONTENT_HEIGHT}
+      marginHorizontal={SIDE_MARGIN}
       position="relative"
-      style={{
-        shadowColor: "rgba(0,0,0,0.6)",
-        shadowOpacity: 1,
-        shadowRadius: 32,
-        shadowOffset: { width: 0, height: 8 },
-      }}
+      onLayout={(e: LayoutChangeEvent) =>
+        setMeasured(e.nativeEvent.layout.width)
+      }
     >
-      {mode === "coach" ? (
-        <View
-          testID="tabbar-coach-dot"
-          position="absolute"
-          top={-10}
-          left="50%"
-          marginLeft={-22}
-          backgroundColor="$accentTrainer"
-          borderRadius={6}
-          paddingVertical={3}
-          paddingHorizontal={8}
+      <View
+        position="absolute"
+        // 1pt of slack each side so the outline isn't clipped.
+        top={-1}
+        left={-1}
+        pointerEvents="none"
+        style={{
+          shadowColor: "#000",
+          shadowOpacity: 0.6,
+          shadowRadius: 12,
+          shadowOffset: { width: 0, height: 8 },
+        }}
+      >
+        <Svg
+          width={width + 2}
+          height={TAB_BAR_CONTENT_HEIGHT + 2}
+          viewBox={`-1 -1 ${width + 2} ${TAB_BAR_CONTENT_HEIGHT + 2}`}
         >
-          <Text
-            fontFamily="$display"
-            fontWeight="700"
-            fontSize={9.5}
-            letterSpacing={1.5}
-            color="$accentTrainerInk"
-          >
-            COACH
-          </Text>
-        </View>
-      ) : null}
+          <Path
+            testID="tabbar-shape"
+            d={tabBarPath(width, cradle)}
+            fill="rgba(18,20,29,0.94)"
+            stroke="rgba(255,255,255,0.10)"
+            strokeWidth={1}
+          />
+        </Svg>
+      </View>
 
-      {tabs.map((tab) => (
-        <TabBtn
-          key={tab.id}
-          tab={tab}
-          active={active === tab.id}
-          onPress={() => onChange(tab.id)}
-          mode={mode}
-          progress={progress}
-        />
+      {tabs.map((tab, i) => (
+        <Fragment key={tab.id}>
+          {cradle && i === 2 ? (
+            <View
+              width={CRADLE_GAP}
+              pointerEvents="none"
+              testID="tabbar-cradle-gap"
+            />
+          ) : null}
+          <TabBtn
+            tab={tab}
+            active={active === tab.id}
+            onPress={() => onChange(tab.id)}
+            mode={mode}
+            progress={progress}
+          />
+        </Fragment>
       ))}
+
+      <View
+        position="absolute"
+        // 3pt of page colour around a pill centred on the bottom edge.
+        top={TAB_BAR_CONTENT_HEIGHT - 11}
+        left={0}
+        right={0}
+        alignItems="center"
+        pointerEvents="none"
+      >
+        <View padding={3} borderRadius={9} backgroundColor="$bg">
+          <View
+            testID="tabbar-mode-pill"
+            backgroundColor={isCoach ? "$accentTrainer" : "$primary"}
+            borderRadius={6}
+            paddingVertical={3}
+            paddingHorizontal={8}
+          >
+            <Text
+              fontFamily="$display"
+              fontWeight="700"
+              fontSize={9}
+              lineHeight={9}
+              letterSpacing={1}
+              color={isCoach ? "$bg" : "$primaryInk"}
+              allowFontScaling={false}
+            >
+              {isCoach ? "COACH" : "ATHLETE"}
+            </Text>
+          </View>
+        </View>
+      </View>
     </View>
   );
 }

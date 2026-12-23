@@ -33,7 +33,7 @@ type QuickFilter = { id: QuickFilterId; label: string };
 
 export const QUICK_FILTERS: readonly QuickFilter[] = [
   { id: "all", label: "All" },
-  { id: "mine", label: "My Exercises" },
+  { id: "mine", label: "My exercises" },
   { id: "system", label: "System" },
   { id: "beginner", label: "Beginner" },
   { id: "intermediate", label: "Intermediate" },
@@ -69,7 +69,7 @@ export function ExerciseFilterBar({
       style={{ flexGrow: 0 }}
       showsHorizontalScrollIndicator={false}
       contentContainerStyle={{
-        gap: 6,
+        gap: 8,
         paddingHorizontal: 16,
         alignItems: "center",
       }}

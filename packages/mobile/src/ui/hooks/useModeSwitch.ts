@@ -15,7 +15,7 @@ import { useUserMode, type UserMode } from "@/state/user-mode";
  * The mode-switch CARD lives in the ProfileDrawer (owned by
  * 08-profile-settings); it calls this handler. The handler owns the atomic
  * sequence so there's no flash of the wrong tabs (AC 3.7):
- *   1. closeDrawer() — the drawer slides down (250ms).
+ *   1. closeDrawer() — the drawer slides out (250ms).
  *   2. switchTo(next) — writes `mode` SYNCHRONOUSLY (the store's `set` call
  *      happens before its internal `await` on the AsyncStorage persist), so
  *      <TabBar>/<TabsLayout> re-read it and swap the spec immediately.
@@ -79,7 +79,7 @@ export function useModeSwitch(): UseModeSwitch {
         return;
       }
 
-      // 1. Close the drawer (slides down) before the tab spec swaps.
+      // 1. Close the drawer (slides out) before the tab spec swaps.
       closeDrawer();
 
       // 2. Kick off the mode switch. `switchTo` writes `mode` SYNCHRONOUSLY

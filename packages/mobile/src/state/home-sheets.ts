@@ -14,7 +14,7 @@ import { create } from "zustand";
  *   1. They rendered ABOVE the in-flow tab bar instead of over it — the visible
  *      symptom, and the reason `feedback_sheets_mount_at_root` exists.
  *   2. gorhom measures its PARENT for `containerHeight`, so these three got the
- *      tab scene rather than the window — `tabBarHeight = 60 + insetBottom + 8`
+ *      tab scene rather than the window — `tabBarHeight` in tabBarGeometry.ts
  *      ≈ 102pt shorter. <BottomSheet> derives its body height from
  *      `useWindowDimensions()`, so the body overshot the real content box by
  *      ~90pt (`tall`) / ~61pt (`peek`) and that band was unreachable. On Weigh

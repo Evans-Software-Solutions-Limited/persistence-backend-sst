@@ -19,6 +19,7 @@ import {
   isWaiting,
   nextJoiningForm,
 } from "@/domain/services/athleteForms.service";
+import { trainPlanRoute } from "@/ui/navigation/trainPlan";
 import { applyServerErrors, messageAt } from "@/shared/form";
 import {
   answerDefaults,
@@ -79,7 +80,7 @@ export function FormFillContainer() {
 
   const close = useCallback(() => {
     if (router.canGoBack()) router.back();
-    else router.replace("/(app)/(tabs)/coach");
+    else router.replace(trainPlanRoute() as never);
   }, [router]);
 
   // Sent from this phone and still able to send: read-only, so it can't be

@@ -28,7 +28,7 @@ export function inboxNotice(status: ChatStatus): string | null {
 }
 
 /**
- * <ChatInboxContainer> — the coach Messages tab (C6c, PER-136). Cache-first
+ * <ChatInboxContainer> — the coach Messages page (C6c, PER-136). Cache-first
  * from `cached_chat_threads`, so it opens offline; refreshes on focus.
  * The + (PER-192) lists the clients the coach can write to and opens the
  * chosen client's thread.
@@ -80,6 +80,10 @@ export function ChatInboxContainer() {
         onFilter={setFilter}
         onOpen={openThread}
         onRefresh={() => void refresh()}
+        onBack={() => {
+          if (router.canGoBack()) router.back();
+          else router.replace("/(app)/(tabs)" as never);
+        }}
         onNewMessage={() => setComposing(true)}
       />
       <ChatNewMessagePresenter

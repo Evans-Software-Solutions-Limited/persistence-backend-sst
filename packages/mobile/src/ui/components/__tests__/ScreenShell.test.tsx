@@ -11,6 +11,7 @@ const chrome = (over: Partial<TabChrome> = {}): TabChrome => ({
   mode: "athlete",
   initials: "BE",
   unread: 0,
+  messages: null,
   onOpenMenu: jest.fn(),
   onOpenNotifications: jest.fn(),
   ...over,

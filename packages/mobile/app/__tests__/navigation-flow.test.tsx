@@ -5,7 +5,7 @@
  * allows — the cross-cutting flow that no single phase's unit tests cover:
  *
  *   athlete: Home · Train (Workouts|Exercises) · Fuel · You
- *   trainer: open drawer → switch to coach → Today · Clients · Library · Messages · You
+ *   trainer: open drawer → switch to coach → Today · Clients · Library · You
  *
  * Spec: specs/14-navigation/tasks.md T-14.9.4 + Acceptance gate
  *       specs/14-navigation/requirements.md STORY-001, STORY-002, STORY-003,
@@ -85,6 +85,9 @@ jest.mock("../../src/ui/hooks/useChatSession", () => ({
 jest.mock("../../src/ui/hooks/useChat", () => ({
   useChatThreads: () => ({ threads: [] }),
 }));
+jest.mock("../../src/ui/hooks/useOnePhoneWaiting", () => ({
+  useOnePhoneWaitingCount: () => 0,
+}));
 // eslint-disable-next-line import/first
 import { useUserMode } from "../../src/state/user-mode";
 // eslint-disable-next-line import/first
@@ -136,7 +139,7 @@ describe("navigation acceptance flow", () => {
     expect(useDrawer.getState().open).toBe(true);
   });
 
-  it("an eligible trainer switching to coach sees the K shell: Today / Clients / Library / Messages / You", async () => {
+  it("an eligible trainer switching to coach sees Today / Clients / Library / You", async () => {
     // Eligibility resolved (trainer tier) → switchTo('coach') takes effect.
     await act(async () => {
       useUserMode.setState({ isTrainerEligible: true });
@@ -145,13 +148,15 @@ describe("navigation acceptance flow", () => {
 
     const { getByTestId } = renderTabs();
     const bar = within(getByTestId("nav-tab-bar"));
-    for (const label of ["Today", "Clients", "Library", "Messages", "You"]) {
+    for (const label of ["Today", "Clients", "Library", "You"]) {
       expect(bar.getByText(label)).toBeTruthy();
     }
     expect(bar.queryByText("Train")).toBeNull();
     expect(bar.queryByText("Fuel")).toBeNull();
-    // Coach chrome dot is visible.
-    expect(getByTestId("tabbar-coach-dot")).toBeTruthy();
+    // The mode pill says COACH.
+    expect(
+      within(getByTestId("tabbar-mode-pill")).getByText("COACH"),
+    ).toBeTruthy();
   });
 
   it("a non-eligible athlete cannot switch to coach (stays athlete IA)", async () => {

@@ -262,11 +262,17 @@ export default function TabsLayout() {
 }
 ```
 
+> **Revised 2026-12-22 (PER-242, canvas FINAL · Athlete / Coach):** the bar is 66pt with a curved dip between the second and third of four tabs (straight with any other number), and a mode pill, ATHLETE or COACH, on its bottom edge in both modes. This replaces the COACH chrome dot.
+>
+> Both modes have four tabs: athlete **Home · Train · Fuel · You**, coached or not, and coach **Today · Clients · Library · You**. The athlete Coach tab (PER-126) became Train › Plan, and the coach Messages tab (PER-129) became a page over the tabs (`/chat`), opened from a header button on every coach tab. Train's badge is the sum of the counts on its own header tabs (`useTrainCounts`).
+
 The `<TabBar>` foundation primitive owns all visual concerns (glass blur, accent shift, COACH chrome dot, active pill animation). This layout owns only the routing tree.
 
 ### Route registration pattern
 
 All six tab routes (`index`, `train`, `fuel`, `you`, `clients`, `programs`) stay registered as `<Tabs.Screen>` regardless of mode. The mode determines which are VISIBLE (`href: null` hides the icon while keeping the route navigable from deep links + programmatic `router.replace()`). This is the same pattern V2 uses today for the M10.5 W2 Clients tab gating, generalised.
+
+> **Revised 2026-12-22 (PER-242):** `coach`, `messages` and `programs` also stay registered, always hidden. They draw nothing and send old links on: `/coach` → Train › Plan (keeping `coachId`, `sessionId` and `nav`), `/messages` → Today with `/chat` over it, `/programs` → Library › Programmes. The stranded-route guard leaves each alone in its own mode; in the other mode it sends the route Home.
 
 ---
 
@@ -290,6 +296,13 @@ Sub-routes under `(app)/workouts/`, `(app)/exercises/`, `(app)/session/`, `(app)
 ---
 
 ## `<TrainHubContainer>` — Segmented composition
+
+> **Revised 2026-12-22 (PER-242, canvas FINAL · Train D1–D7):** the `<Segmented>` row is replaced by tabs in the header: **Plan · Library · Together**, or **Library · Together** with no coach and no programme of one's own. Library has a second level (`<SubTabs>`): Workouts · Exercises · Gyms. The code below is the original design.
+>
+> - `useTrainSegment` still holds one flat, saved segment, so saved values and existing callers keep working: `"Training"` is Plan; `"Workouts"`, `"Exercises"` and `"Gyms"` are Library. `librarySegment` remembers which library page to return to.
+> - Plan with a coach is `<CoachTabContainer>` (the old Coach tab) with `<TrainOverviewContainer coach>` inside it; with only one's own programme it is `<TrainOverviewContainer>`. Until the relationship read is here, a coach's page shows the cached Home programme and workouts only when they're known to be that coach's (`homeWorkFromCoach`: by id, or by a name no other coach of theirs has).
+> - `usePlanCoach()` belongs to the hub: the header's Messages button and the page must agree on the coach, and the choice survives switching tabs.
+> - Links to Plan use `trainPlanRoute({ coachId?, sessionId? })`, which also primes the segment. Plan's tab shows unread messages from coaches; Together's shows workouts a partner logged that are waiting to be saved (`useOnePhoneWaitingCount`, PER-254).
 
 ```tsx
 // packages/mobile/src/ui/containers/TrainHubContainer.tsx
@@ -434,6 +447,8 @@ The container's children (`WorkoutsListContainer`, `ExerciseListContainer`) are 
 ---
 
 ## `<ProfileDrawer>` mount-point
+
+> **Revised 2026-12-22 (PER-242, canvas FA9 / FC8):** the drawer is a `<SideMenu>` that opens from the left, not a `<BottomSheet>`. Its mount point, state and rows are unchanged.
 
 ```tsx
 // app/(app)/_layout.tsx
@@ -582,7 +597,7 @@ Lifespan: 6 months from the Phase 2 nav-restructure ship date. Phase 5 cleanup (
 
 ## Tab bar safe-area + ActiveWorkoutBar interaction
 
-Tab bar visual height: 60pt (per `<TabBar>` content) + `insets.bottom` padding.
+Tab bar visual height: 66pt plus the gap under it. Both live in `src/ui/navigation/tabBarGeometry.ts` (revised 2026-12-22, PER-242).
 
 When `useActiveWorkout().workout !== null && expanded === false`, the `<ActiveWorkoutBar>` (owned by `05-active-session`) floats at `bottom: tabBarHeight + 12`. The bar overlaps content but not the tab bar itself.
 

@@ -21,14 +21,17 @@
 1. Launch the app → land on **Home** (athlete). _(STORY-001, index branch)_
 2. Tab bar shows exactly four tabs: **Home · Train · Fuel · You**, cyan
    accent on the active tab, no COACH dot. _(STORY-001 AC 1.1–1.6, STORY-008)_
-3. Tap **Train** → eyebrow `TRAIN`, title `Workouts`, a `<Segmented>` with
-   `Workouts | Exercises`, and a search action top-right. _(STORY-005)_
-4. Switch the segment to **Exercises** → title becomes `Exercises`, the
-   top-right action becomes a **Create** button, the exercises list shows.
-   _(STORY-005 AC 5.3–5.6)_
+3. Tap **Train** → header tabs **Library · Together** (with a coach or your own
+   programme: **Plan · Library · Together**). Library shows **Workouts ·
+   Exercises · Gyms** underneath. _(STORY-005, revised by PER-242)_
+   3a. With a coach: Plan is the coach's page, with a Messages button in the
+   header. Unread messages show on Plan and on the Train tab, and clear once read.
+   3b. Open a coached-session notification → Train › Plan on that session.
+4. Tap **Library › Exercises** → the exercises list shows. Go to Together and
+   back to Library → it is still on Exercises.
    4a. On the Exercises segment, tap the filter button → adjust any axis → tap
    **Show N exercises**. The modal dismisses and lands back on the Train hub's
-   **Exercises** segment with the filter applied (not on a dead route).
+   **Library › Exercises** with the filter applied (not on a dead route).
    _(review #93 — `exercises/filters/_layout.tsx` dismissTo repointed at Train)_
 5. Kill + relaunch the app → Train opens on **Exercises** (the last segment
    persisted). _(STORY-005 AC 5.2)_
@@ -41,16 +44,18 @@
 ## Drawer + mode switch (trainer account)
 
 9. From any screen, tap the **avatar** in the header → the ProfileDrawer
-   slides up over the tab tree with a backdrop blur. _(STORY-004 AC 4.2–4.4)_
-10. Tap the backdrop → the drawer slides down and closes. Relaunch the app →
+   slides in from the left over a dimmed page. _(STORY-004 AC 4.2–4.4)_
+10. Tap outside it, swipe it left, or press Android back → the drawer
+    slides out and closes. Relaunch the app →
     the drawer is closed (not persisted). _(STORY-004 AC 4.5)_
 11. Open the drawer → tap **Switch to Coach** → the drawer closes, the tab-bar
     accent animates **cyan → violet over ~200ms**, the tab spec swaps, the
-    COACH dot appears, and you land on a tab that exists in coach mode (the
+    pill on the bar changes from ATHLETE to COACH, and you land on a tab that exists in coach mode (the
     equivalent of where you were; Train→Clients, Fuel→Programs, else Home).
     No flash of the wrong tabs. _(STORY-003 AC 3.7 — T-14.6.4)_
-12. Coach tab bar shows exactly: **Home · Clients · Programs · You** (no Fuel).
-    Clients / Programs render `ComingSoon` (M8). _(STORY-002)_
+12. Coach tab bar shows exactly: **Today · Clients · Library · You** (no Fuel).
+    Every one has a Messages button before the bell; it opens the inbox, and
+    Back returns to the same tab. _(STORY-002, revised by PER-242)_
 13. Open the drawer → **Switch to Athlete** → accent animates violet → cyan,
     tabs swap back to Home · Train · Fuel · You.
 14. (Optional) Enable the OS **Reduce Motion** setting and repeat 11/13 → the

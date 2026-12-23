@@ -27,6 +27,13 @@ describe("resolveAndPrimeNotificationRoute", () => {
     expect(useTrainSegment.getState().pendingSegment).toBe("Training");
   });
 
+  it("primes Plan for a session with the coach, keeping which session", () => {
+    expect(resolveAndPrimeNotificationRoute(null, "coach_session", "s-1")).toBe(
+      `${TRAIN_ROUTE}?sessionId=s-1`,
+    );
+    expect(useTrainSegment.getState().pendingSegment).toBe("Training");
+  });
+
   it("leaves the Train segment untouched for non-train links", () => {
     expect(
       resolveAndPrimeNotificationRoute("persistencemobile://requests"),

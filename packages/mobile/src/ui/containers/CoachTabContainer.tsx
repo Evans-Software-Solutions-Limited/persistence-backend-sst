@@ -1,10 +1,6 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
-import {
-  coachLabel,
-  firstName,
-  type MyCoach,
-} from "@/domain/models/myCoaching";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { useFocusEffect, useRouter } from "expo-router";
+import { coachLabel } from "@/domain/models/myCoaching";
 import {
   coachFormsView,
   joiningForms,
@@ -13,22 +9,16 @@ import {
 } from "@/domain/services/athleteForms.service";
 import { useAthleteForms } from "@/ui/hooks/useAthleteForms";
 import { useAthleteFormHistory } from "@/ui/hooks/useAthleteFormHistory";
-import { useMyCoaches } from "@/ui/hooks/useMyCoaches";
 import { useOnlineStatus } from "@/ui/hooks/useOnlineStatus";
-import {
-  CoachTabPresenter,
-  type CoachTabCoach,
-} from "@/ui/presenters/CoachTabPresenter";
+import { CoachTabPresenter } from "@/ui/presenters/CoachTabPresenter";
 import { CoachSharingContainer } from "@/ui/containers/CoachSharingContainer";
 import {
   CoachFormsDone,
   CoachFormsToFill,
 } from "@/ui/presenters/athleteForms/CoachFormsSection";
-import { coachInitials } from "@/ui/presenters/coaching/coachingKit";
 import { resourcesFromCoach } from "@/domain/services/coachResources.service";
 import { useMyResources } from "@/ui/hooks/useCoachResources";
 import { useOpenResource } from "@/ui/containers/coachResources/useOpenResource";
-import { chatThreadRoute } from "@/application/notifications/chatPushRoute";
 import type {
   ChatMessage,
   ChatOutboxItem,
@@ -39,11 +29,11 @@ import {
   outboxAsMessage,
   previewOf,
 } from "@/domain/services/chat.service";
-import { useChatThreads } from "@/ui/hooks/useChat";
 import { CoachMessageCard } from "@/ui/presenters/chat/CoachMessageCard";
 import { useMyCoachSessionsSection } from "./coachCalendar/useMyCoachSessionsSection";
-import { useMyCoachSessions } from "@/ui/hooks/useCoachCalendar";
+import { TrainOverviewContainer } from "./TrainOverviewContainer";
 import { useCoachTabPlan } from "./coachTab/useCoachTabPlan";
+import type { PlanCoach } from "./coachTab/usePlanCoach";
 
 /** The newest message in a thread, counting this phone's unsent ones. */
 export function latestFromCoach(
@@ -64,35 +54,6 @@ export function latestFromCoach(
   return thread.lastMessage;
 }
 
-const MONTHS = [
-  "January",
-  "February",
-  "March",
-  "April",
-  "May",
-  "June",
-  "July",
-  "August",
-  "September",
-  "October",
-  "November",
-  "December",
-];
-
-/**
- * C2e "Coaching you since August"; C11k "Your coach from today" on the day
- * coaching starts. The year is added once it isn't this year.
- */
-export function coachingSince(since: string | null, now: Date): string {
-  const d = since ? new Date(since) : null;
-  if (!d || Number.isNaN(d.getTime())) return "Your coach";
-  if (d.toDateString() === now.toDateString()) return "Your coach from today";
-  const month = MONTHS[d.getMonth()]!;
-  return d.getFullYear() === now.getFullYear()
-    ? `Coaching you since ${month}`
-    : `Coaching you since ${month} ${d.getFullYear()}`;
-}
-
 /**
  * C2e "Coaching you since August · Lean bulk": the header adds the
  * programme this coach set, when one is known (PER-180), as the coach's
@@ -106,86 +67,35 @@ export function withProgramme(
   return name ? `${subtitle} · ${name}` : subtitle;
 }
 
-export function toCoachTabCoach(c: MyCoach, now: Date): CoachTabCoach {
-  return {
-    id: c.relationshipId,
-    trainerId: c.trainerId,
-    // A coach with no name yet reads "Your coach", never a blank header.
-    name: c.name.trim() || "Your coach",
-    firstName: firstName(c.name).trim(),
-    initials: coachInitials(c.name) || "?",
-    subtitle: coachingSince(c.since, now),
-    // C3.9: the coach can switch Messages off for this client.
-    messages: c.features?.messages !== false,
-  };
-}
-
 /**
- * <CoachTabContainer> — the athlete Coach tab (PER-126). Cache-first from
- * `cached_my_coaches`, so it works offline; refreshes on focus. Opens on the
- * coach named by `?coachId=` (You → Coaching row), else the first coach.
- * When a coach is removed (ended coaching), the selection falls back to the
- * next coach; with none left the tab layout hides the tab.
+ * <CoachTabContainer> — Train › Plan while someone coaches the athlete
+ * (PER-242). It was the athlete's Coach tab (PER-126), and now also holds
+ * what Train's old Training page showed (`training`). Cache-first from
+ * `cached_my_coaches`, so it works offline; refreshes on focus. Which coach
+ * shows is {@link usePlanCoach}'s, because the Train header needs it too.
  *
- * PER-130: the selected coach's due forms lead the tab (C10p/r), from
+ * PER-130: the selected coach's due forms lead the page (C10p/r), from
  * `cached_form_requests` so they show offline. PER-154: "Done and missed"
  * adds the server's history (`cached_form_history`): the coach's reply,
  * missed and paused forms, and a chevron to a past response. While that coach's joining
- * forms are untouched, C10q opens by itself once, when the tab is in view.
+ * forms are untouched, C10q opens by itself once, when the page is in view.
  *
  * PER-170: "Your plan from <coach>" (`useCoachTabPlan`): that coach's
- * programme with Next (no weekday) and meal plan, refreshed with the tab.
+ * programme with Next (no weekday) and meal plan, refreshed with the page.
  *
  * PER-180: the order of C2e / C10p (see the presenter), and the header
  * names the programme ("Coaching you since August · Lean bulk").
  */
-export function CoachTabContainer() {
+export function CoachTabContainer({ planCoach }: { planCoach: PlanCoach }) {
   const router = useRouter();
-  const params = useLocalSearchParams<{
-    coachId?: string;
-    nav?: string;
-    sessionId?: string;
-  }>();
-  // Each You → Coaching tap carries its own `nav` key, so tapping the same
-  // coach again still wins over an earlier chip choice (Inspector Brad, #547).
-  // PER-144: a session push (`?sessionId=`) is a navigation of its own too.
-  const navKey =
-    params.coachId === undefined && params.sessionId === undefined
-      ? undefined
-      : `${params.coachId ?? ""}|${params.nav ?? ""}|${params.sessionId ?? ""}`;
-  const my = useMyCoaches();
+  const { my, chat, coaches, selected, sessions: mySessions } = planCoach;
   const forms = useAthleteForms();
   // PER-154: completed (with the coach's reply), missed and paused forms.
   const history = useAthleteFormHistory();
-  const chat = useChatThreads();
   const online = useOnlineStatus();
-  // A chip tap wins until the next You → Coaching navigation.
-  const [picked, setPicked] = useState<{
-    id: string;
-    param: string | undefined;
-  } | null>(null);
   const [focused, setFocused] = useState(false);
-
-  const coaches = useMemo(() => {
-    const now = new Date();
-    return my.coaches.map((c) => toCoachTabCoach(c, now));
-  }, [my.coaches]);
-
-  // PER-144: a session push opens the coach it's with, the session picked
-  // out. A session that's gone (or not loaded) leaves the tab as it is.
-  const mySessions = useMyCoachSessions();
-  const pushed = params.sessionId
-    ? (mySessions.data?.sessions.find((s) => s.id === params.sessionId) ?? null)
-    : null;
-  const pushedCoach = pushed
-    ? (coaches.find((c) => c.trainerId === pushed.coach.id) ?? null)
-    : null;
-
-  const wanted =
-    picked && picked.param === navKey
-      ? picked.id
-      : (pushedCoach?.id ?? params.coachId ?? null);
-  const selected = coaches.find((c) => c.id === wanted) ?? coaches[0] ?? null;
+  // Bumped by a pull, so the programme below is read again with the rest.
+  const [pulls, setPulls] = useState(0);
 
   const refresh = my.refresh;
   const refreshForms = forms.refresh;
@@ -199,13 +109,17 @@ export function CoachTabContainer() {
     coachId: selected?.trainerId ?? null,
     showCoach: false,
     online,
-    highlightId: pushed?.id ?? null,
+    highlightId: planCoach.pushedSessionId,
     testID: "coach-tab-sessions",
   });
   const refreshSessions = sessions.refresh;
   const refreshHistory = history.refresh;
   // PER-170: the selected coach's programme and meal plan.
-  const plan = useCoachTabPlan({ coach: selected, online });
+  const otherCoaches = useMemo(
+    () => coaches.filter((c) => c.id !== selected?.id),
+    [coaches, selected?.id],
+  );
+  const plan = useCoachTabPlan({ coach: selected, otherCoaches, online });
   const refreshPlan = plan.refresh;
   const programmeName = plan.vm.programme?.title;
   const shown = useMemo(
@@ -260,7 +174,9 @@ export function CoachTabContainer() {
 
   // C10q: open the joining forms page once per coach, while none of them
   // has been seen there or started ("Later" marks them seen).
-  const introOpened = useRef(new Set<string>());
+  // Which have been opened outlives this page, so leaving Plan and coming
+  // back doesn't open them again.
+  const introOpened = planCoach.introOpened;
   const coachId = selected?.trainerId ?? null;
   const showIntro = useMemo(
     () =>
@@ -279,16 +195,10 @@ export function CoachTabContainer() {
       pathname: "/(app)/forms/joining",
       params: { coachId },
     } as never);
-  }, [focused, showIntro, coachId, router]);
+  }, [focused, showIntro, coachId, introOpened, router]);
 
   // PER-136: the thread with the selected coach (one per coach).
-  const thread = selected
-    ? (chat.threads.find((t) => t.otherParty.id === selected.trainerId) ?? null)
-    : null;
-  const openThread = () => {
-    if (!thread) return;
-    router.push(chatThreadRoute(thread.channelId) as never);
-  };
+  const { thread, openThread } = planCoach;
   const latest = useMemo(() => {
     if (!thread) return null;
     const last = latestFromCoach(thread, chat.outbox, chat.userId ?? "");
@@ -311,7 +221,7 @@ export function CoachTabContainer() {
       selected={shown}
       isLoading={my.data === null}
       isRefreshing={my.isRefreshing}
-      onSelect={(id) => setPicked({ id, param: navKey })}
+      onSelect={planCoach.select}
       onRefresh={() => {
         void refresh();
         void refreshForms({ silent: true });
@@ -319,12 +229,22 @@ export function CoachTabContainer() {
         refreshSessions();
         void refreshHistory({ silent: true });
         refreshPlan();
+        setPulls((n) => n + 1);
       }}
       sessions={sessions.element}
+      training={
+        selected ? (
+          <TrainOverviewContainer
+            coach={selected}
+            otherCoaches={otherCoaches}
+            pulls={pulls}
+          />
+        ) : null
+      }
       plan={plan.vm}
       onOpenProgramme={plan.onOpenProgramme}
       onOpenMealPlan={plan.onOpenMealPlan}
-      onMessage={showMessages && thread ? openThread : null}
+      onMessage={showMessages ? openThread : null}
       messages={
         showMessages && selected ? (
           <CoachMessageCard
@@ -332,7 +252,7 @@ export function CoachTabContainer() {
             latest={latest}
             unread={thread?.unread ?? 0}
             available={thread !== null}
-            onOpen={openThread}
+            onOpen={() => openThread?.()}
             afterForms={(view?.toFill.length ?? 0) > 0}
             beforeDone={(view?.done.length ?? 0) > 0}
           />

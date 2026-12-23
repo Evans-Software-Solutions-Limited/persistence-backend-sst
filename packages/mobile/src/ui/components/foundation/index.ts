@@ -36,6 +36,7 @@ export {
   HeaderTabs,
   HeaderTabStrip,
   HeaderTextButton,
+  SubTabs,
   HEADER_HEIGHT,
 } from "./HeaderBar";
 export type {
@@ -44,6 +45,8 @@ export type {
   HeaderTab,
   HeaderTabsProps,
 } from "./HeaderBar";
+export { SideMenu } from "./SideMenu";
+export type { SideMenuProps } from "./SideMenu";
 export { BottomSheet } from "./BottomSheet";
 export type {
   BottomSheetProps,
