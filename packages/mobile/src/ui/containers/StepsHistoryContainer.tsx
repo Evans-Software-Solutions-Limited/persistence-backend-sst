@@ -9,6 +9,7 @@ import {
 } from "@/domain/services/stepsHistory";
 import { useGetHabitConfig } from "@/ui/hooks/useGetHabitConfig";
 import { useStepsHistory } from "@/ui/hooks/useStepsHistory";
+import { useLanguage } from "@/ui/hooks/useT";
 import { StepsHistoryPresenter } from "@/ui/presenters/StepsHistoryPresenter";
 import { stepsHistoryView } from "@/ui/presenters/history/historyViews";
 
@@ -23,6 +24,7 @@ export function StepsHistoryContainer() {
   const [range, setRange] = useState<StepsRange>("1m");
   const history = useStepsHistory(STEPS_READ_DAYS);
   const habits = useGetHabitConfig();
+  const language = useLanguage();
 
   // Coming back from Health settings after granting: read again. The first
   // focus is the mount, which the hook already reads on.
@@ -40,10 +42,10 @@ export function StepsHistoryContainer() {
     [history.buckets],
   );
   const goal = useMemo(() => stepsGoal(habits.configs), [habits.configs]);
-  const view = useMemo(
-    () => stepsHistoryView(all, { range, goal, now: new Date() }),
-    [all, range, goal],
-  );
+  const view = useMemo(() => {
+    void language; // Its text follows the language.
+    return stepsHistoryView(all, { range, goal, now: new Date() });
+  }, [all, range, goal, language]);
 
   const onBack = useCallback(() => router.back(), []);
   const onConnect = useCallback(

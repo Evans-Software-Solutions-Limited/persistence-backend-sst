@@ -3,6 +3,7 @@
  * meal containers (PER-133, canvas N5). Kept next to the containers because
  * they only shape text for the presenters.
  */
+import { t } from "@persistence/i18n";
 import type {
   Food,
   Meal,
@@ -24,28 +25,32 @@ import {
 import type { PlanItemRowVM } from "@/ui/presenters/fuel/plans/PlanBuilderPresenter";
 import type { MacroShareVM } from "@/ui/presenters/fuel/plans/PlanItemAmountSheetPresenter";
 import { parseTypedNumber } from "@/shared/utils/typed-number";
+import { displayLocale, plainNumber } from "@/shared/utils/locale";
 
-export const fmt = (n: number) => Math.round(n).toLocaleString("en-GB");
+export const fmt = (n: number) =>
+  Math.round(n).toLocaleString(displayLocale("en-GB"));
 
 /** 1 → "1", 1.5 → "1.5", 0.333 → "0.33". */
 export function amountText(n: number): string {
-  return String(Math.round(n * 100) / 100);
+  return plainNumber(Math.round(n * 100) / 100);
 }
 
-const plural = (n: number, one: string, many: string) =>
-  `${amountText(n)} ${n === 1 ? one : many}`;
+/** `{ count, number }` for an amount that can have decimals. */
+const counted = (n: number) => ({ count: n, number: amountText(n) });
 
 /** "Mine · target 2,371 kcal", or "Mine" without a target. */
 export function planSubtitle(targetKcal: number | null): string {
-  return targetKcal === null ? "Mine" : `Mine · target ${fmt(targetKcal)} kcal`;
+  return targetKcal === null
+    ? t("train:plans.subtitle.mine")
+    : t("train:plans.subtitle.mineTarget", { kcal: fmt(targetKcal) });
 }
 
 /** The serving an amount of 1 means (the amount sheet's Serving size). */
 export function servingSizeLabel(item: PlanItem): string {
   if (item.food)
     return `${amountText(item.food.servingSize)} ${item.food.servingUnit}`;
-  if (item.kind === "recipe") return "1 portion";
-  return "1 serving";
+  if (item.kind === "recipe") return t("train:plans.item.onePortion");
+  return t("train:plans.item.oneServing");
 }
 
 /** The grey line under an item (canvas: "Recipe · 1 portion", "1 bar"). */
@@ -53,15 +58,15 @@ export function itemSub(item: PlanItem): string {
   const s = item.servings;
   switch (item.kind) {
     case "recipe":
-      return `Recipe · ${plural(s, "portion", "portions")}`;
+      return t("train:plans.item.recipe", counted(s));
     case "meal":
-      return `My meal · ${plural(s, "serving", "servings")}`;
+      return t("train:plans.item.meal", counted(s));
     case "food":
       return item.food
         ? `${amountText(s * item.food.servingSize)} ${item.food.servingUnit}`
-        : plural(s, "serving", "servings");
+        : t("train:plans.item.servings", counted(s));
     default:
-      return plural(s, "serving", "servings");
+      return t("train:plans.item.servings", counted(s));
   }
 }
 
@@ -80,11 +85,16 @@ export function macroShares(m: PlanMacros): MacroShareVM[] {
   const kc = m.carbsG * 4;
   const kf = m.fatG * 9;
   const total = kp + kc + kf || 1;
-  const pct = (k: number) => Math.round((k / total) * 100);
+  // The sheet matches on the name, and shows it in the language on screen.
+  const share = (label: MacroShareVM["label"], grams: number, k: number) => ({
+    label,
+    grams: Math.round(grams),
+    pct: Math.round((k / total) * 100),
+  });
   return [
-    { label: "Protein", grams: Math.round(m.proteinG), pct: pct(kp) },
-    { label: "Carbs", grams: Math.round(m.carbsG), pct: pct(kc) },
-    { label: "Fat", grams: Math.round(m.fatG), pct: pct(kf) },
+    share("Protein", m.proteinG, kp),
+    share("Carbs", m.carbsG, kc),
+    share("Fat", m.fatG, kf),
   ];
 }
 

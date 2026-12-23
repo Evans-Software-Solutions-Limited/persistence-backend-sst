@@ -32,6 +32,7 @@ import { AddExerciseList } from "./AddExerciseList";
 import { ExerciseDetailsModal } from "./ExerciseDetailsModal";
 import { toPickerExerciseRow } from "./picker-row";
 import { styles } from "./styles";
+import { useT } from "@/ui/hooks/useT";
 
 interface AddExercisePopoverProps {
   readonly visible: boolean;
@@ -257,6 +258,7 @@ function AddExercisePopoverPresenter({
   isLoading,
   existingExerciseIds,
 }: AddExercisePopoverPresenterProps) {
+  const t = useT();
   const insets = useSafeAreaInsets();
   const hasAtLeastOne = selectedExerciseIds.length >= 1;
   const hasAtLeastTwo = selectedExerciseIds.length >= 2;
@@ -281,11 +283,13 @@ function AddExercisePopoverPresenter({
               style={styles.backButton}
               testID="details-back-button"
               accessibilityRole="button"
-              accessibilityLabel="Back to list"
+              accessibilityLabel={t("train:workout.picker.backToList")}
             >
               <Ionicons name="arrow-back" size={24} color={color.$text} />
             </TouchableOpacity>
-            <Text style={styles.detailsTitle}>Exercise Details</Text>
+            <Text style={styles.detailsTitle}>
+              {t("train:workout.picker.detailsTitle")}
+            </Text>
             <View style={styles.headerSpacer} />
           </View>
           <ScrollView showsVerticalScrollIndicator={false}>
@@ -316,17 +320,21 @@ function AddExercisePopoverPresenter({
               style={styles.backButton}
               testID="close-button"
               accessibilityRole="button"
-              accessibilityLabel="Close"
+              accessibilityLabel={t("close")}
             >
               <Ionicons name="arrow-back" size={24} color={color.$text} />
             </TouchableOpacity>
-            <Text style={styles.modalTitle}>Add Exercises</Text>
+            <Text style={styles.modalTitle}>
+              {t("train:workout.picker.addTitle")}
+            </Text>
             <TouchableOpacity
               onPress={onCreateExercise}
               style={styles.createButton}
               testID="create-exercise-button"
             >
-              <Text style={styles.createButtonText}>Create</Text>
+              <Text style={styles.createButtonText}>
+                {t("train:workout.picker.create")}
+              </Text>
             </TouchableOpacity>
           </View>
 
@@ -341,7 +349,7 @@ function AddExercisePopoverPresenter({
               />
               <TextInput
                 style={styles.searchInput}
-                placeholder="Search exercises..."
+                placeholder={t("train:workout.picker.search")}
                 placeholderTextColor={color.$text3}
                 value={searchQuery}
                 onChangeText={onSearchChange}
@@ -354,7 +362,7 @@ function AddExercisePopoverPresenter({
                   style={styles.clearButton}
                   testID="clear-search-button"
                   accessibilityRole="button"
-                  accessibilityLabel="Clear search"
+                  accessibilityLabel={t("train:workout.picker.clearSearch")}
                 >
                   <Ionicons
                     name="close-circle"
@@ -409,7 +417,7 @@ function AddExercisePopoverPresenter({
                   !hasAtLeastOne && styles.footerButtonTextDisabled,
                 ]}
               >
-                Add
+                {t("train:workout.picker.add")}
               </Text>
             </TouchableOpacity>
             <TouchableOpacity
@@ -427,7 +435,7 @@ function AddExercisePopoverPresenter({
                   !hasAtLeastTwo && styles.footerButtonTextDisabled,
                 ]}
               >
-                Superset
+                {t("train:workout.picker.superset")}
               </Text>
             </TouchableOpacity>
           </View>

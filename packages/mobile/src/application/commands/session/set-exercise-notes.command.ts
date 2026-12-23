@@ -9,6 +9,7 @@
  * Spec: persistence-mobile/hooks/useActiveWorkout.tsx (updateExerciseNote)
  */
 
+import { t } from "@persistence/i18n";
 import { setExerciseNotes } from "@/domain/services/sessionService";
 import type { WorkoutSession } from "@/domain/models/session";
 import type { StoragePort } from "@/domain/ports/storage.port";
@@ -34,7 +35,7 @@ export function setExerciseNotesCommand(
     return fail({
       kind: "session_not_found",
       code: "SESSION_NOT_FOUND",
-      message: "No active session — cannot update notes.",
+      message: t("train:sessionErrors.notes"),
     });
   }
   const trimmed = input.notes.trim();

@@ -30,6 +30,7 @@ import { weightInUnit, type WeightUnit } from "@/shared/utils";
 import type { HistoryBar } from "./HistoryChart";
 import type { HistoryFact } from "./HistorySummary";
 import type { HistorySectionView } from "./HistoryList";
+import { t } from "@persistence/i18n";
 
 /**
  * View models for the Weight / Body fat and Steps history screens: what the
@@ -105,7 +106,9 @@ export function bodyHistoryView(
 ): HistoryScreenView {
   const isWeight = p.metric === "weight";
   const unit = isWeight ? p.weightUnit : "%";
-  const title = isWeight ? "Weight" : "Body fat";
+  const title = isWeight
+    ? t("train:history.weight")
+    : t("train:history.bodyFat");
   const lowerIsBetter = isWeight ? null : true;
   const convert = (v: number) => (isWeight ? weightInUnit(v, p.weightUnit) : v);
   const { entries, graphPoints } = prepareMetricHistory(points, p.metric);
@@ -135,8 +138,10 @@ export function bodyHistoryView(
   const span = HISTORY_RANGE_LAST[p.range];
   const latestText =
     summary.latest != null
-      ? `latest ${withUnit(summary.latest, unit, 1)}`
-      : "nothing logged";
+      ? t("train:history.latest", {
+          value: withUnit(summary.latest, unit, 1),
+        })
+      : t("train:history.nothingLogged");
   const chart: HistoryChartView | null = domain
     ? {
         points: series,
@@ -147,7 +152,7 @@ export function bodyHistoryView(
         goal: null,
         emptyInRange: summary.count === 0,
         accessibilityLabel: [
-          `${title}, last ${span}`,
+          t("train:history.chartLabel", { title, span }),
           summary.change?.text,
           latestText,
         ]
@@ -188,15 +193,21 @@ export function bodyHistoryView(
 
   return {
     summary: {
-      eyebrow: "LATEST",
+      eyebrow: t("train:history.eyebrowLatest"),
       value: fixed(summary.latest),
       unit,
       change: summary.change,
       facts:
         summary.low != null && summary.high != null && summary.count > 1
           ? [
-              { label: "Low", value: withUnit(summary.low, unit, 1) },
-              { label: "High", value: withUnit(summary.high, unit, 1) },
+              {
+                label: t("train:history.fact.low"),
+                value: withUnit(summary.low, unit, 1),
+              },
+              {
+                label: t("train:history.fact.high"),
+                value: withUnit(summary.high, unit, 1),
+              },
             ]
           : [],
     },
@@ -238,8 +249,8 @@ export function stepsHistoryView(
   const span = HISTORY_RANGE_LAST[p.range];
   const avgText =
     summary.average != null
-      ? `average ${fmtNumber(summary.average)} a day`
-      : "no steps";
+      ? t("train:history.average", { number: fmtNumber(summary.average) })
+      : t("train:history.noSteps");
   const chart: HistoryChartView = {
     bars,
     window,
@@ -249,11 +260,17 @@ export function stepsHistoryView(
     goal: p.goal,
     emptyInRange: summary.average == null,
     accessibilityLabel: [
-      `Steps, last ${span}, ${p.range === "1m" ? "daily" : "weekly average"}`,
+      p.range === "1m"
+        ? t("train:history.stepsLabel.daily", { span })
+        : t("train:history.stepsLabel.weekly", { span }),
       avgText,
       summary.comparison?.text,
-      today != null ? `today ${fmtNumber(today)}` : null,
-      p.goal != null ? `goal ${fmtNumber(p.goal)}` : null,
+      today != null
+        ? t("train:history.todaySteps", { number: fmtNumber(today) })
+        : null,
+      p.goal != null
+        ? t("train:history.goalSteps", { number: fmtNumber(p.goal) })
+        : null,
     ]
       .filter(Boolean)
       .join(", "),
@@ -265,7 +282,7 @@ export function stepsHistoryView(
       t: dayNoon(d.day),
       key: d.day,
       date: rowDate(dayNoon(d.day), p.now),
-      value: `${fmtNumber(d.steps!)} steps`,
+      value: withUnit(d.steps!, "steps"),
     }))
     .reverse();
   const sections = groupByMonth(rows, p.range !== "1m").map((g) => ({
@@ -276,25 +293,29 @@ export function stepsHistoryView(
 
   const facts = [
     {
-      label: "Today",
+      label: t("train:history.fact.today"),
       value: today != null && today > 0 ? fmtNumber(today) : "—",
     },
     ...(summary.best
       ? [
           {
-            label: "Best",
+            label: t("train:history.fact.best"),
             value: `${fmtNumber(summary.best.steps)} · ${shortDate(dayNoon(summary.best.day))}`,
           },
         ]
       : []),
-    ...(p.goal != null ? [{ label: "Goal", value: fmtNumber(p.goal) }] : []),
+    ...(p.goal != null
+      ? [{ label: t("train:history.fact.goal"), value: fmtNumber(p.goal) }]
+      : []),
   ];
 
   return {
     summary: {
-      eyebrow: `DAILY AVERAGE · ${p.range.toUpperCase()}`,
+      eyebrow: t("train:history.eyebrowAverage", {
+        range: p.range.toUpperCase(),
+      }),
       value: summary.average != null ? fmtNumber(summary.average) : null,
-      unit: "steps",
+      unit: t("train:history.stepsUnit"),
       change: summary.comparison,
       facts,
     },

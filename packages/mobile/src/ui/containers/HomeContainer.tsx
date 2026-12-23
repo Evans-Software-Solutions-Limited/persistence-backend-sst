@@ -1,3 +1,4 @@
+import { currentLanguage } from "@persistence/i18n";
 import { useFocusEffect, useRouter } from "expo-router";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { ScrollViewInstance } from "react-native";
@@ -18,7 +19,8 @@ import { useLoadoutGate } from "@/ui/hooks/useLoadoutGate";
 import { useTrainSegment } from "@/ui/hooks/useTrainSegment";
 import { useStaggeredEntry } from "@/ui/hooks/useStaggeredEntry";
 import { useUserMode } from "@/state/user-mode";
-import { timeGreeting } from "@/shared/utils";
+import { displayLocale, timeGreeting } from "@/shared/utils";
+import { useLanguage } from "@/ui/hooks/useT";
 import type { RingDatum } from "@/domain/models/progress";
 import { useProfilePage } from "@/ui/hooks/useProfilePage";
 import { HomePresenter } from "@/ui/presenters/HomePresenter";
@@ -28,6 +30,17 @@ import { useWorkoutUse } from "@/ui/hooks/useWorkoutUse";
 import { longDay } from "@/domain/services/coachCalendar.service";
 import { trainPlanRoute } from "@/ui/navigation/trainPlan";
 import { useHomeCoach } from "./home/useHomeCoach";
+
+/** "Thu 30 Oct"; "Do., 30. Okt." in German. */
+function todayLabel(now: Date): string {
+  return currentLanguage() === "en"
+    ? longDay(now)
+    : now.toLocaleDateString(displayLocale(), {
+        weekday: "short",
+        day: "numeric",
+        month: "short",
+      });
+}
 
 /**
  * V2 Home container (06-progress-goals, STORY-001/002). Wires the cache-first
@@ -43,6 +56,8 @@ export function HomeContainer() {
   const { session, signOut } = useAuth();
   const { storage } = useAdapters();
   const mode = useUserMode((s) => s.mode);
+  // The greeting, date and carousel lines are written in this language.
+  const language = useLanguage();
 
   const scrollRef = useRef<ScrollViewInstance>(null);
   useScrollToTopOnTabPress(scrollRef);
@@ -81,27 +96,27 @@ export function HomeContainer() {
     refresh: refreshUse,
   } = useWorkoutUse(userId, workoutsState.mine.workouts);
   const plans = coach.plans;
-  const workoutItems = useMemo(
-    () =>
-      homeCarouselWorkouts({
-        mine: ownWorkouts,
-        assigned: workoutsState.assigned.workouts,
-        templates: workoutsState.default.workouts,
-        showTemplates: showTemplateWorkouts,
-        loadoutAllowed: loadoutGate.allowed,
-        use: workoutUse,
-        plans,
-      }),
-    [
-      workoutUse,
+  const workoutItems = useMemo(() => {
+    void language; // The lines under each title are written in it.
+    return homeCarouselWorkouts({
+      mine: ownWorkouts,
+      assigned: workoutsState.assigned.workouts,
+      templates: workoutsState.default.workouts,
+      showTemplates: showTemplateWorkouts,
+      loadoutAllowed: loadoutGate.allowed,
+      use: workoutUse,
       plans,
-      loadoutGate.allowed,
-      showTemplateWorkouts,
-      ownWorkouts,
-      workoutsState.assigned.workouts,
-      workoutsState.default.workouts,
-    ],
-  );
+    });
+  }, [
+    language,
+    workoutUse,
+    plans,
+    loadoutGate.allowed,
+    showTemplateWorkouts,
+    ownWorkouts,
+    workoutsState.assigned.workouts,
+    workoutsState.default.workouts,
+  ]);
   // Loading posture: actively fetching, OR stale with no error yet (cold
   // start). Crucially NOT "stale && empty" — useWorkouts leaves `isStale: true`
   // when a fetch FAILS (it only clears on success), so that would spin the
@@ -376,7 +391,7 @@ export function HomeContainer() {
         scrollRef={scrollRef}
         user={user}
         greeting={greeting}
-        dateLabel={longDay(new Date())}
+        dateLabel={todayLabel(new Date())}
         home={homeData}
         coachSections={coach.sections}
         workouts={workoutItems}

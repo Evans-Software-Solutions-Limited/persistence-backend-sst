@@ -49,6 +49,7 @@ import { shouldAutoShowOnboarding } from "../src/ui/state/onboardingEligibility"
 import { type Href } from "expo-router";
 import { color } from "../src/ui/theme/tokens";
 import { lockPortrait } from "@/lib/screenOrientation";
+import { useT } from "@/ui/hooks/useT";
 
 // Initialise Sentry at module load, before the app renders. No-op when
 // `EXPO_PUBLIC_SENTRY_DSN` is unset (fail-safe — DSN-less builds run
@@ -227,6 +228,7 @@ function AccountLanguage() {
 }
 
 function AuthGate() {
+  const t = useT();
   const { session, isLoading } = useAuth();
   // Cluster 2b (account-deletion soft-delete): drives the redirect below
   // off the cached/refreshed profile-page payload. `useProfilePage` is
@@ -477,8 +479,8 @@ function AuthGate() {
   if (onboardingUnavailable) {
     return (
       <ErrorState
-        title="Persistence is temporarily unavailable"
-        message="We couldn't finish loading your account. Your data is safe. Check your connection and try again."
+        title={t("train:screens.unavailable.title")}
+        message={t("train:screens.unavailable.message")}
         onRetry={onboarding?.retryLoad}
         testID="core-service-unavailable"
       />
@@ -495,7 +497,10 @@ function AuthGate() {
         }}
         testID="onboarding-bootstrap-loading"
       >
-        <PLogoDrawLoader size={120} accessibilityLabel="Loading your account" />
+        <PLogoDrawLoader
+          size={120}
+          accessibilityLabel={t("train:screens.loadingAccount")}
+        />
       </View>
     );
   }

@@ -4,6 +4,7 @@ import {
   WorkoutFormBody,
   type WorkoutSetEditorProps,
 } from "@/ui/presenters/WorkoutFormBody";
+import { useT } from "@/ui/hooks/useT";
 
 /**
  * <WorkoutCreatorPresenter> — v3 restyle onto the foundation kit + prototype
@@ -50,13 +51,14 @@ interface WorkoutCreatorPresenterProps extends WorkoutSetEditorProps {
 }
 
 export function WorkoutCreatorPresenter(props: WorkoutCreatorPresenterProps) {
+  const t = useT();
   return (
     <WorkoutFormBody
       {...props}
-      headerTitle="Create Workout"
+      headerTitle={t("train:workoutForm.createTitle")}
       backTestID="creator-back-button"
-      saveLabel="Save workout"
-      ownerToggleSub="Keep this workout in your own library. Off by default — it stays assignable to clients either way."
+      saveLabel={t("train:workoutForm.save")}
+      ownerToggleSub={t("train:workoutForm.creatorOwnerHint")}
     />
   );
 }

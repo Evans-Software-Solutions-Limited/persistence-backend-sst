@@ -37,6 +37,7 @@ import {
 } from "@/domain/services/userMeals.service";
 import { flattenFuelEntries } from "@/domain/services/nutrition.service";
 import { addDaysISO, localDayISO } from "@/shared/utils";
+import { useRewriteNumbers } from "@/ui/hooks/useRewriteNumbers";
 import { usePlanDraft } from "@/state/plan-draft";
 import { useAdapters } from "@/ui/hooks/useAdapters";
 import { useAuth } from "@/ui/hooks/useAuth";
@@ -119,11 +120,18 @@ export function PlanAddFoodContainer() {
     text: string;
     toMealId: string;
   } | null>(null);
+  useRewriteNumbers((again) =>
+    setAmount((open) => open && { ...open, text: again(open.text) }),
+  );
   const [quickOpen, setQuickOpen] = useState(false);
   // The quick item is a react-hook-form (PER-147), the same rules as Quick log.
   const quickForm = useForm<QuickLogValues>({
     resolver: quickLogResolver,
     defaultValues: EMPTY_QUICK,
+  });
+  useRewriteNumbers((again) => {
+    for (const field of ["kcal", "protein", "carbs", "fat"] as const)
+      quickForm.setValue(field, again(quickForm.getValues(field)));
   });
   const quick = quickForm.watch();
 

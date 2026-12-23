@@ -3,6 +3,9 @@ import { Platform, Pressable, StyleSheet, Text, View } from "react-native";
 import type { HealthPermissionStatus } from "@/domain/ports/health.port";
 import { color } from "@/ui/theme/tokens";
 import { SimpleLineGraph } from "./SimpleLineGraph";
+import { useT } from "@/ui/hooks/useT";
+import { displayLocale } from "@/shared/utils";
+import { t as translate } from "@persistence/i18n";
 
 /**
  * Steps-today MyProgress tile. Visual structure ported verbatim from
@@ -16,9 +19,10 @@ import { SimpleLineGraph } from "./SimpleLineGraph";
  */
 
 function unavailableMessage(platformOS: typeof Platform.OS): string {
-  if (platformOS === "android") return "Health Connect unavailable";
-  if (platformOS === "ios") return "Health not available on this iOS build";
-  return "Health data not available";
+  if (platformOS === "android")
+    return translate("train:body.healthConnectUnavailable");
+  if (platformOS === "ios") return translate("train:body.healthIosUnavailable");
+  return translate("train:body.healthUnavailable");
 }
 
 export type StepsTodayTileProps = {
@@ -37,10 +41,11 @@ export function StepsTodayTile({
   onConnectPress,
   history = [],
 }: StepsTodayTileProps) {
+  const t = useT();
   if (!isAvailable) {
     return (
       <View style={styles.container} testID="steps-tile-unavailable">
-        <Text style={styles.title}>Steps Today</Text>
+        <Text style={styles.title}>{t("train:body.stepsToday")}</Text>
         <Text style={styles.unavailable}>
           {unavailableMessage(Platform.OS)}
         </Text>
@@ -53,19 +58,23 @@ export function StepsTodayTile({
     return (
       <Pressable onPress={onConnectPress} testID="steps-tile-connect">
         <View style={styles.container}>
-          <Text style={styles.title}>Steps Today</Text>
-          <Text style={styles.connectLabel}>Connect Health</Text>
-          <Text style={styles.connectCaption}>Tap to grant permission</Text>
+          <Text style={styles.title}>{t("train:body.stepsToday")}</Text>
+          <Text style={styles.connectLabel}>
+            {t("train:body.connectHealth")}
+          </Text>
+          <Text style={styles.connectCaption}>
+            {t("train:body.tapToGrant")}
+          </Text>
         </View>
       </Pressable>
     );
   }
 
-  const value = (stepsToday ?? 0).toLocaleString();
+  const value = (stepsToday ?? 0).toLocaleString(displayLocale());
 
   return (
     <View style={styles.container} testID="steps-tile-granted">
-      <Text style={styles.title}>Steps Today</Text>
+      <Text style={styles.title}>{t("train:body.stepsToday")}</Text>
       <Text style={styles.value} testID="steps-tile-value">
         {value}
       </Text>

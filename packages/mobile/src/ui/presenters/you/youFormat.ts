@@ -3,6 +3,7 @@
  * `You.dc.html`): "24.1 t", "4h 05m", "120 kg × 7 · Mon", "+0.4 this week".
  */
 
+import { currentLanguage, t } from "@persistence/i18n";
 import type { MuscleCreditRow } from "@persistence/training-metrics";
 import type { TopLift, TrainingTotals } from "@/domain/services/youPage";
 import {
@@ -11,11 +12,16 @@ import {
   toLocalDate,
 } from "@/domain/services/youPage";
 import type { WeightUnit } from "@/shared/utils";
-import { volumeInUnit, weightInUnit } from "@/shared/utils";
+import {
+  displayLocale,
+  plainNumber,
+  volumeInUnit,
+  weightInUnit,
+} from "@/shared/utils";
 import type { LiftRowData } from "./youKit";
 
 const en = (n: number, digits = 0) =>
-  n.toLocaleString("en-GB", {
+  n.toLocaleString(displayLocale("en-GB"), {
     minimumFractionDigits: digits,
     maximumFractionDigits: digits,
   });
@@ -29,20 +35,27 @@ export function volumeShort(kg: number, unit: WeightUnit): string {
 /** "4h 05m". */
 export function hoursMinutes(seconds: number): string {
   const m = Math.max(0, Math.round(seconds / 60));
-  return `${Math.floor(m / 60)}h ${String(m % 60).padStart(2, "0")}m`;
+  return t("train:you.duration", {
+    hours: Math.floor(m / 60),
+    minutes: String(m % 60).padStart(2, "0"),
+  });
 }
 
 /** "58 min". */
 export const minutesText = (seconds: number) =>
-  `${Math.max(0, Math.round(seconds / 60))} min`;
+  t("train:count.minutes", {
+    number: plainNumber(Math.max(0, Math.round(seconds / 60))),
+  });
 
 /** "Mon". */
 export const weekday = (iso: string) =>
-  new Date(iso).toLocaleDateString("en-GB", { weekday: "short" });
+  new Date(iso).toLocaleDateString(displayLocale("en-GB"), {
+    weekday: "short",
+  });
 
 /** "07:10". */
 export const clockTime = (iso: string) =>
-  new Date(iso).toLocaleTimeString("en-GB", {
+  new Date(iso).toLocaleTimeString(displayLocale("en-GB"), {
     hour: "2-digit",
     minute: "2-digit",
     hour12: false,
@@ -51,14 +64,16 @@ export const clockTime = (iso: string) =>
 /** "22 Oct". */
 export const dayMonth = (iso: string | Date) =>
   (typeof iso === "string" ? toLocalDate(iso) : iso).toLocaleDateString(
-    "en-GB",
+    displayLocale("en-GB"),
     { day: "numeric", month: "short" },
   );
 
 /** "Today" for today's date, else "22 Oct". Date-only strings are local days. */
 export function whenLabel(iso: string, now: Date): string {
   const d = toLocalDate(iso);
-  return d.toDateString() === now.toDateString() ? "Today" : dayMonth(d);
+  return d.toDateString() === now.toDateString()
+    ? t("train:date.today")
+    : dayMonth(d);
 }
 
 /** "+0.4 this week", "−0.3 this month"; a true minus sign. */
@@ -86,10 +101,24 @@ export function liftRows(
     key: l.exerciseId,
     rank: String(i + 1),
     name: l.name,
-    detail: `${en(weightInUnit(l.weightKg, unit), 1).replace(/\.0$/, "")} ${unit} × ${l.reps} · ${weekday(l.startedAt)}`,
+    detail: `${en(weightInUnit(l.weightKg, unit), 1).replace(/[.,]0$/, "")} ${unit} × ${l.reps} · ${weekday(l.startedAt)}`,
     value: `${en(Math.round(weightInUnit(l.oneRepMaxKg, unit) * 2) / 2, 1)} ${unit}`,
     gold: l.isRecord,
   }));
+}
+
+/**
+ * "Hamstrings, calves". English keeps the shared labels in lower case after
+ * the first; German nouns keep their capitals.
+ */
+export function muscleList(rows: readonly MuscleCreditRow[]): string {
+  return sentenceList(
+    rows.map((r) =>
+      currentLanguage() === "en"
+        ? r.label.toLowerCase()
+        : t(`reference:muscle.${r.group === "quads" ? "quadriceps" : r.group}`),
+    ),
+  );
 }
 
 /** Train next / Rest lines for Y1, three muscles each. */
@@ -100,10 +129,14 @@ export function trainNextLine(
   if (!top.length) return null;
   const day = dayThatSorts(top.map((r) => r.group));
   return {
-    text: sentenceList(top.map((r) => r.label.toLowerCase())),
+    text: muscleList(top),
     hint: day
-      ? `Short of their week · ${day === "lower" ? "a lower" : "an upper"} day sorts it`
-      : "Short of their week",
+      ? t(
+          day === "lower"
+            ? "train:you.shortWeekLower"
+            : "train:you.shortWeekUpper",
+        )
+      : t("train:you.shortWeek"),
   };
 }
 
@@ -113,7 +146,7 @@ export function restLine(
   const top = rows.slice(0, 3);
   if (!top.length) return null;
   return {
-    text: sentenceList(top.map((r) => r.label.toLowerCase())),
-    hint: "Hit their week · nice work",
+    text: muscleList(top),
+    hint: t("train:you.hitWeek"),
   };
 }

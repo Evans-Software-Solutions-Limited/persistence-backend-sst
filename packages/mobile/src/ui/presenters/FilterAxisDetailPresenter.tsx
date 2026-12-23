@@ -5,6 +5,7 @@ import { memo, useCallback, useEffect, useMemo, useRef } from "react";
 import { FLAT_HAIRLINE } from "@/ui/components/composite/Flat";
 import { SearchBar } from "@/ui/components/composite/SearchBar";
 import { IconCheck } from "@/ui/components/icons";
+import { useT } from "@/ui/hooks/useT";
 import { color } from "@/ui/theme/tokens";
 
 /**
@@ -150,6 +151,7 @@ export function FilterAxisDetailPresenter({
   onSearchChange,
   testID,
 }: FilterAxisDetailPresenterProps) {
+  const t = useT();
   // Local filter — keep case-insensitive + trim so users can paste whole
   // words without precision. We don't score / rank here; legacy UX was a
   // simple contains-filter.
@@ -193,7 +195,9 @@ export function FilterAxisDetailPresenter({
         <View paddingHorizontal={16} paddingTop={14} paddingBottom={6}>
           <SearchBar
             tall
-            placeholder={searchPlaceholder ?? "Search"}
+            placeholder={
+              searchPlaceholder ?? t("train:exercise.filters.search")
+            }
             value={searchValue ?? ""}
             onChangeText={onSearchChange}
             testID={`${testID ?? "filter-axis"}-search`}
@@ -203,7 +207,7 @@ export function FilterAxisDetailPresenter({
       {visibleItems.length === 0 ? (
         <View padding={24} alignItems="center">
           <Text fontFamily="$body" fontSize={13} color="$text3">
-            No matches
+            {t("train:exercise.filters.noMatches")}
           </Text>
         </View>
       ) : (

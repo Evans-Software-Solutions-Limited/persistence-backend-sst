@@ -11,14 +11,12 @@ import { Text, View } from "@tamagui/core";
 
 import { Btn } from "@/ui/components/foundation/Btn";
 import { Note } from "@/ui/presenters/coachForms/kit";
-import {
-  NO_LONGER_NEEDED,
-  type AnswerValue,
-} from "@/domain/models/athleteForms";
+import { type AnswerValue } from "@/domain/models/athleteForms";
 import type { Question } from "@/domain/models/coachForms";
 import type { ProgressPhotoPose } from "@/domain/models/progressPhotos";
 import type { FilledRow } from "@/domain/services/formPrefill.service";
 import { QuestionInput } from "./QuestionInput";
+import { useT } from "@/ui/hooks/useT";
 
 /**
  * PER-130 — canvas C4f: filling in a form from the Coach tab. The whole
@@ -72,6 +70,7 @@ function FilledForYou(p: {
   rows: readonly FilledRow[];
   onOpen(index: number): void;
 }) {
+  const t = useT();
   return (
     <View marginTop={16} testID="form-fill-filled">
       <Text
@@ -84,14 +83,17 @@ function FilledForYou(p: {
         color="$text3"
         marginBottom={8}
       >
-        Filled for you
+        {t("train:forms.fill.filledForYou")}
       </Text>
       {p.rows.map((r) => (
         <Pressable
           key={r.index}
           onPress={() => p.onOpen(r.index)}
           accessibilityRole="button"
-          accessibilityLabel={`${r.prompt}, ${r.detail}. Change it`}
+          accessibilityLabel={t("train:forms.fill.filledRowLabel", {
+            prompt: r.prompt,
+            detail: r.detail,
+          })}
           testID={`form-fill-filled-${r.index}`}
         >
           <View
@@ -202,6 +204,7 @@ function QuestionBlock(p: {
 }
 
 function Message(p: { title: string; onClose(): void; testID: string }) {
+  const t = useT();
   return (
     <View
       flex={1}
@@ -222,13 +225,14 @@ function Message(p: { title: string; onClose(): void; testID: string }) {
         {p.title}
       </Text>
       <Btn variant="filled" tone="trainer" size="lg" full onPress={p.onClose}>
-        Back to Coach
+        {t("train:forms.fill.backToCoach")}
       </Btn>
     </View>
   );
 }
 
 function FormPage(p: FormFillPresenterProps) {
+  const t = useT();
   const total = p.questions.length;
   const progress = total > 0 ? p.answered / total : 0;
   const insets = useSafeAreaInsets();
@@ -302,7 +306,11 @@ function FormPage(p: FormFillPresenterProps) {
           color="$accentTrainer"
           testID="form-fill-eyebrow"
         >
-          {`${p.formTitle} · ${p.answered} of ${total} answered`}
+          {t("train:forms.fill.progress", {
+            title: p.formTitle,
+            answered: p.answered,
+            total,
+          })}
         </Text>
         {p.filled.length > 0 ? (
           <FilledForYou rows={p.filled} onOpen={scrollToQuestion} />
@@ -339,7 +347,7 @@ function FormPage(p: FormFillPresenterProps) {
           accessibilityState={{ disabled: p.busy, busy: p.busy }}
           testID="form-fill-send"
         >
-          {p.busy ? "Sending…" : "Send"}
+          {p.busy ? t("train:forms.fill.sending") : t("train:forms.fill.send")}
         </Btn>
       </View>
     </KeyboardAvoider>
@@ -347,12 +355,13 @@ function FormPage(p: FormFillPresenterProps) {
 }
 
 export function FormFillPresenter(p: FormFillPresenterProps) {
+  const t = useT();
   return (
     <ScreenShell
       template="pushed"
-      title="Form"
+      title={t("train:forms.fill.title")}
       onBack={p.onClose}
-      backLabel="Back to Coach"
+      backLabel={t("train:forms.fill.backToCoach")}
       backTestID="form-fill-close"
       action={
         p.state === "form" && p.saved ? (
@@ -364,7 +373,7 @@ export function FormFillPresenter(p: FormFillPresenterProps) {
             paddingRight={10}
             testID="form-fill-saved"
           >
-            Saved
+            {t("train:forms.fill.saved")}
           </Text>
         ) : undefined
       }
@@ -373,19 +382,19 @@ export function FormFillPresenter(p: FormFillPresenterProps) {
         <View flex={1} testID="form-fill-loading" />
       ) : p.state === "waiting" ? (
         <Message
-          title="Waiting to send"
+          title={t("train:forms.fill.waiting")}
           onClose={p.onClose}
           testID="form-fill-waiting"
         />
       ) : p.state === "closed" ? (
         <Message
-          title={NO_LONGER_NEEDED}
+          title={t("train:forms.noLongerNeeded")}
           onClose={p.onClose}
           testID="form-fill-closed"
         />
       ) : p.state === "missing" || p.questions.length === 0 ? (
         <Message
-          title={NO_LONGER_NEEDED}
+          title={t("train:forms.noLongerNeeded")}
           onClose={p.onClose}
           testID="form-fill-missing"
         />

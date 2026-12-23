@@ -3,6 +3,7 @@ import { StyleSheet, Text, View } from "react-native";
 
 import { ExerciseReorderHandle } from "@/ui/components/workouts/ExerciseReorderHandle";
 import { color } from "@/ui/theme/tokens";
+import { useT } from "@/ui/hooks/useT";
 
 type CompactReorderRowProps = {
   exerciseNames: readonly string[];
@@ -30,10 +31,13 @@ export function CompactReorderRow({
   onMove,
   wrapHandle = (handle) => handle,
 }: CompactReorderRowProps) {
+  const t = useT();
   const isSuperset = exerciseNames.length > 1;
   const label = isSuperset
-    ? `Superset: ${exerciseNames.join(", ")}`
-    : (exerciseNames[0] ?? "Exercise");
+    ? t("train:workout.reorder.supersetNames", {
+        names: exerciseNames.join(", "),
+      })
+    : (exerciseNames[0] ?? t("train:workout.exerciseFallback"));
 
   return (
     <View
@@ -53,8 +57,10 @@ export function CompactReorderRow({
       <View style={styles.content}>
         <Text style={[styles.eyebrow, isSuperset && styles.supersetBadge]}>
           {isSuperset
-            ? `SUPERSET · ${exerciseNames.length} EXERCISES`
-            : "EXERCISE"}
+            ? t("train:workout.reorder.supersetEyebrow", {
+                number: exerciseNames.length,
+              })
+            : t("train:workout.reorder.exerciseEyebrow")}
         </Text>
         <Text
           numberOfLines={isSuperset ? 2 : 1}

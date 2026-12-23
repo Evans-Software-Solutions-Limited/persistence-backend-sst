@@ -8,6 +8,7 @@ import { useLogEntry } from "@/ui/hooks/useLogEntry";
 import { useMealChoice } from "@/ui/hooks/useMealChoice";
 import { useNutritionAiGate } from "@/ui/hooks/useNutritionAiGate";
 import { useOnlineStatus } from "@/ui/hooks/useOnlineStatus";
+import { useRewriteNumbers } from "@/ui/hooks/useRewriteNumbers";
 import {
   SNAP_CAMERA_UNAVAILABLE,
   useSnapPhotoCapture,
@@ -97,6 +98,10 @@ export function QuickLogSheetContainer() {
   const form = useForm<QuickLogValues>({
     resolver: quickLogResolver,
     defaultValues: EMPTY,
+  });
+  useRewriteNumbers((again) => {
+    for (const field of ["kcal", "protein", "carbs", "fat"] as const)
+      form.setValue(field, again(form.getValues(field)));
   });
   const values = form.watch();
   const [label, setLabel] = useState<LabelState>({ kind: "idle" });

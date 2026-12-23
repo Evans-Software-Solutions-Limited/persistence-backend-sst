@@ -1,6 +1,9 @@
 import { useSegments } from "expo-router";
 import { useEffect, useMemo, useState } from "react";
-import { calculateSummary } from "@/domain/services/sessionService";
+import {
+  calculateSummary,
+  sessionDisplayName,
+} from "@/domain/services/sessionService";
 import {
   activeWorkoutElapsedSeconds,
   formatWorkoutElapsed,
@@ -9,6 +12,7 @@ import {
 import { useActiveSession } from "@/ui/hooks/useActiveSession";
 import { useAdapters } from "@/ui/hooks/useAdapters";
 import { useLoadoutGate } from "@/ui/hooks/useLoadoutGate";
+import { useT } from "@/ui/hooks/useT";
 import { showsCoachTabBar } from "@/ui/navigation/coachTabs";
 
 /**
@@ -34,6 +38,7 @@ export type RunningWorkout = {
 };
 
 export function useRunningWorkout(): RunningWorkout | null {
+  const t = useT();
   const { session, rereadCache } = useActiveSession();
   const { storage } = useAdapters();
   // Widened: the typed-route tuple narrows group segments to `never`.
@@ -76,7 +81,9 @@ export function useRunningWorkout(): RunningWorkout | null {
   if (!running || !summary) return null;
   return {
     sessionId: running.id,
-    name: running.name || "Active Workout",
+    name: running.name
+      ? sessionDisplayName(running.name)
+      : t("train:session.activeWorkout"),
     client: running.withClient ? { name: running.withClient.name } : null,
     elapsed: formatWorkoutElapsed(
       activeWorkoutElapsedSeconds(running.startedAt, now),

@@ -11,6 +11,7 @@ import {
   type PhotoPoseLabel,
   type PhotoTileView,
 } from "./PhotoTile";
+import { useT } from "@/ui/hooks/useT";
 
 /**
  * <ProgressPhotosGalleryPresenter> — canvas Y3 Gallery (PER-137): back,
@@ -54,16 +55,17 @@ export type ProgressPhotosGalleryPresenterProps = {
 export function ProgressPhotosGalleryPresenter(
   p: ProgressPhotosGalleryPresenterProps,
 ) {
+  const t = useT();
   return (
     <ScreenShell
       template="pushed"
-      title="Gallery"
+      title={t("train:photos.gallery.title")}
       onBack={p.onBack}
       backTestID="photo-gallery-back"
       action={
         <HeaderIconButton
           icon={IconCamera}
-          label="Add photos"
+          label={t("train:photos.addPhotos")}
           onPress={p.onAdd}
           testID="photo-gallery-add-icon"
         />
@@ -108,7 +110,7 @@ export function ProgressPhotosGalleryPresenter(
                 lineHeight={18}
                 color="$primaryBright"
               >
-                Compare photos
+                {t("train:photos.gallery.compare")}
               </Text>
             </View>
           </Pressable>
@@ -154,7 +156,9 @@ export function ProgressPhotosGalleryPresenter(
                 <Pressable
                   onPress={() => p.onEditSet(set.id)}
                   accessibilityRole="button"
-                  accessibilityLabel={`Edit the photos from ${set.dateLabel}`}
+                  accessibilityLabel={t("train:photos.gallery.editLabel", {
+                    date: set.dateLabel,
+                  })}
                   hitSlop={10}
                   testID={`photo-set-${set.id}-edit`}
                 >
@@ -164,7 +168,7 @@ export function ProgressPhotosGalleryPresenter(
                     fontSize={13}
                     color="$primary"
                   >
-                    Edit
+                    {t("train:photos.gallery.edit")}
                   </Text>
                 </Pressable>
               </View>

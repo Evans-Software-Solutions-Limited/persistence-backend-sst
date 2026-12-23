@@ -17,6 +17,7 @@ import {
 import type { VolumeUnit } from "@/shared/utils";
 import { HabitCardPresenter } from "./HabitCardPresenter";
 import { StreakSectionPresenter } from "./StreakSectionPresenter";
+import { useT } from "@/ui/hooks/useT";
 
 /**
  * <HabitSetupPresenter> — the one-page habit setup screen (18-habit-setup,
@@ -81,9 +82,6 @@ export type HabitSetupPresenterProps = {
   testID?: string;
 };
 
-const DEFAULT_INTRO =
-  "Set each target and how often you'll hit it. Your streak counts them all.";
-
 export function HabitSetupPresenter({
   configs,
   streak,
@@ -98,7 +96,7 @@ export function HabitSetupPresenter({
   saving,
   justSaved = false,
   deferredChangesPending = false,
-  title = "Your habits",
+  title: titleProp,
   intro,
   coachSubtitle,
   onBack,
@@ -112,7 +110,9 @@ export function HabitSetupPresenter({
   onSkip,
   testID = "habit-setup",
 }: HabitSetupPresenterProps) {
+  const t = useT();
   const insets = useSafeAreaInsets();
+  const title = titleProp ?? t("train:habits.setup.yours");
 
   /* The sticky Save footer rides the keyboard with the cards (a
         stepper's typed value must not hide behind the keyboard or Save). */
@@ -137,7 +137,7 @@ export function HabitSetupPresenter({
             color="$text3"
             testID={`${testID}-intro`}
           >
-            {intro ?? DEFAULT_INTRO}
+            {intro ?? t("train:habits.setup.intro")}
           </Text>
         )}
 
@@ -174,17 +174,16 @@ export function HabitSetupPresenter({
               lineHeight={17}
               flex={1}
             >
-              Changes take effect{" "}
+              {t("train:habits.setup.takeEffect")}{" "}
               <Text
                 fontFamily="$body"
                 fontSize={12}
                 color="$text"
                 lineHeight={17}
               >
-                next Monday
+                {t("train:habits.setup.nextMonday")}
               </Text>
-              . Habits you&rsquo;ve turned off still count this week, then drop
-              off — this keeps your streak fair.
+              {t("train:habits.setup.deferred")}
             </Text>
           </View>
         ) : null}
@@ -240,12 +239,11 @@ export function HabitSetupPresenter({
               lineHeight={17}
               flex={1}
             >
-              Going away? Schedule a break from{" "}
+              {t("train:habits.setup.away")}{" "}
               <Text fontFamily="$body" fontSize={11.5} color="$text2">
-                Home
+                {t("train:habits.setup.home")}
               </Text>{" "}
-              — your streak pauses for the dates you&rsquo;re gone, pro-rated
-              around the habits due that week.
+              {t("train:habits.setup.awayRest")}
             </Text>
           </View>
         )}
@@ -272,7 +270,7 @@ export function HabitSetupPresenter({
             marginBottom={8}
             testID={`${testID}-saved`}
           >
-            Saved
+            {t("train:habits.setup.saved")}
           </Text>
         ) : null}
         <Btn
@@ -284,7 +282,11 @@ export function HabitSetupPresenter({
           disabled={!canSave}
           testID={`${testID}-save`}
         >
-          {saving ? "Saving…" : onboarding ? "Continue" : "Save"}
+          {saving
+            ? t("train:habits.setup.saving")
+            : onboarding
+              ? t("train:habits.setup.continue")
+              : t("train:habits.setup.save")}
         </Btn>
       </View>
     </KeyboardAvoider>
@@ -308,22 +310,22 @@ export function HabitSetupPresenter({
     <View flex={1} paddingTop={insets.top} testID={testID}>
       <HeaderBar
         large
-        eyebrow="Step 3 of 5"
+        eyebrow={t("train:habits.setup.step")}
         title={title}
-        sub={intro ?? DEFAULT_INTRO}
+        sub={intro ?? t("train:habits.setup.intro")}
         leading={
           <IconBtn
             icon={<IconBack size={18} />}
             tone="ghost"
             onPress={onBack}
-            accessibilityLabel="Back"
+            accessibilityLabel={t("back")}
             testID={`${testID}-back`}
           />
         }
         trailing={
           onSkip ? (
             <Btn variant="ghost" tone="primary" size="md" onPress={onSkip}>
-              Skip
+              {t("train:habits.setup.skip")}
             </Btn>
           ) : undefined
         }
