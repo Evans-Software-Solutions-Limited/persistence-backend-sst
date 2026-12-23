@@ -169,6 +169,28 @@ describe("AddExercisePopover", () => {
     expect(queryByText("Bench Press")).toBeNull();
   });
 
+  it("finds a translated exercise by its English name (PER-246)", () => {
+    const storage = new InMemoryStorageAdapter();
+    seedCache(storage, [
+      buildExercise({ id: "a", name: "Bankdrücken", nameEn: "Bench Press" }),
+      buildExercise({ id: "b", name: "Kniebeuge", nameEn: "Squat" }),
+    ]);
+    const { getByPlaceholderText, queryByText } = renderWithTheme(
+      withAdapters(
+        makeAdapters(new InMemoryApiAdapter(), storage),
+        <AddExercisePopover
+          visible
+          onClose={jest.fn()}
+          onAddExercises={jest.fn()}
+          onAddSuperset={jest.fn()}
+        />,
+      ),
+    );
+    fireEvent.changeText(getByPlaceholderText("Search exercises..."), "bench");
+    expect(queryByText("Bankdrücken")).toBeTruthy();
+    expect(queryByText("Kniebeuge")).toBeNull();
+  });
+
   it("preserves selections that get filtered out by an active search", () => {
     const api = new InMemoryApiAdapter();
     const storage = new InMemoryStorageAdapter();

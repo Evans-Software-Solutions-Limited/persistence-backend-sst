@@ -142,6 +142,8 @@ export interface StreamUser {
   id: string;
   name?: string;
   image?: string;
+  /** Only ever set for someone who reads German: picks the push's words. */
+  reads_german?: true;
 }
 
 export type FetchLike = (
@@ -299,7 +301,7 @@ export class StreamChatClient {
     return "pending";
   }
 
-  /** Create or update users (`name`/`image` replace what Stream holds). */
+  /** Create or update users: this replaces everything Stream holds on them. */
   async upsertUsers(users: StreamUser[]): Promise<void> {
     if (users.length === 0) return;
     const body: Record<string, StreamUser> = {};
@@ -308,6 +310,7 @@ export class StreamChatClient {
         id: u.id,
         ...(u.name ? { name: u.name } : {}),
         ...(u.image ? { image: u.image } : {}),
+        ...(u.reads_german ? { reads_german: true as const } : {}),
       };
     }
     await this.request("POST", "/users", { users: body });

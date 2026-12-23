@@ -1,3 +1,4 @@
+import type { Language } from "@persistence/i18n";
 import type { DashboardPayload } from "@/domain/models/dashboard";
 import type { SharingAreas } from "@/domain/models/sharingAreas";
 import type {
@@ -783,6 +784,7 @@ export class InMemoryApiAdapter implements ApiPort {
     filters?: ExerciseFilters,
     _offset?: number,
     _limit?: number,
+    _language?: Language,
   ): Promise<Result<PaginatedResult<Exercise>, ApiError>> {
     const filtered = filters
       ? filterExercises(this.exercises, filters)

@@ -27,7 +27,10 @@ import {
   getExercisesQuery,
   refreshExerciseCache,
 } from "@/application/queries/exercises.query";
-import { tokenizeSearch } from "@/domain/services/exercise.service";
+import {
+  matchesExerciseName,
+  tokenizeSearch,
+} from "@/domain/services/exercise.service";
 import { Ionicons } from "@expo/vector-icons";
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { Modal, ScrollView, Text, TouchableOpacity, View } from "react-native";
@@ -115,10 +118,7 @@ function AddExerciseToSupersetPopoverContainer({
     const matched =
       tokens.length === 0
         ? allRows
-        : allRows.filter((ex) => {
-            const name = ex.name.toLowerCase();
-            return tokens.every((t) => name.includes(t));
-          });
+        : allRows.filter((ex) => matchesExerciseName(ex, tokens));
     return matched.slice(0, PICKER_DISPLAY_LIMIT);
   }, [allRows, searchQuery]);
 

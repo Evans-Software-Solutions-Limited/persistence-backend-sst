@@ -350,6 +350,35 @@ describe("AddExerciseToSupersetPopover", () => {
     expect(await findByTestId("superset-picker-search")).toBeTruthy();
   });
 
+  it("finds a translated exercise by its English name, in the same order (PER-246)", async () => {
+    const storage = new InMemoryStorageAdapter();
+    seedCache(storage, [
+      buildExercise({ id: "ex-1", name: "Bankdrücken", nameEn: "Bench Press" }),
+      buildExercise({ id: "ex-2", name: "Rudern", nameEn: "Row" }),
+      buildExercise({ id: "ex-3", name: "Trizeps-Dips", nameEn: "Bench Dips" }),
+    ]);
+    const { findByTestId, queryAllByText } = renderWithTheme(
+      <AdapterProvider
+        adapters={makeAdapters(storage, new InMemoryApiAdapter())}
+      >
+        <AddExerciseToSupersetPopover
+          visible={true}
+          onClose={jest.fn()}
+          onAddExercise={jest.fn()}
+        />
+      </AdapterProvider>,
+    );
+    const search = await findByTestId("superset-picker-search");
+    const shown = () =>
+      queryAllByText(/^(Bankdrücken|Rudern|Trizeps-Dips)$/).map(
+        (n) => n.props.children,
+      );
+    fireEvent.changeText(search, "bench");
+    expect(shown()).toEqual(["Bankdrücken", "Trizeps-Dips"]);
+    fireEvent.changeText(search, "rudern");
+    expect(shown()).toEqual(["Rudern"]);
+  });
+
   it("clear-search button empties the query field", async () => {
     const storage = new InMemoryStorageAdapter();
     const api = new InMemoryApiAdapter();

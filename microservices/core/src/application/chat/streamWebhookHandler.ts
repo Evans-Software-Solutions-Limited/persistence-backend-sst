@@ -8,6 +8,7 @@ import {
 } from "../coaching/events/coachEvents";
 import { NotificationDispatcher } from "../notifications/push/notificationDispatcher";
 import { channelByStreamId } from "./chatChannels";
+import { recipientLanguage } from "../notifications/text/recipientLanguage";
 import { messagePreview } from "./chatPushTemplates";
 import { noteCoachMessageForAthlete } from "./coachMessageNotice";
 import { getStreamConfig, STREAM_CHANNEL_TYPE } from "./streamClient";
@@ -178,8 +179,11 @@ export async function handleStreamWebhook(
   });
   // The coach's push previews the message (sender + text, or "Sent a
   // photo"); the preview goes to the push only, never into the event.
-  const preview = messagePreview(event.message);
   if (eventId) {
+    const preview = messagePreview(
+      event.message,
+      await recipientLanguage(channel.trainerId),
+    );
     await deliverCoachEvents(
       [eventId],
       dispatcher,
