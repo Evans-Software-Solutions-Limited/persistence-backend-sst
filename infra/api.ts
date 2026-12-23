@@ -1,3 +1,4 @@
+import { languageEnvironment } from "./languageFlag";
 import { getEnvironment } from "../packages/api-utils/src/domains";
 import {
   anthropicApiKey,
@@ -193,9 +194,7 @@ export const coreRoute = coreAPI.route("$default", {
   ],
   environment: {
     ...togetherEnvironment,
-    // PER-246: as VITE_SHOW_UNRELEASED_LANGUAGES in web.ts. Empty means English
-    // only, until German is released.
-    SHOW_UNRELEASED_LANGUAGES: $app.stage === "production" ? "" : "1",
+    ...languageEnvironment($app.stage),
     APP_MIN_IOS_VERSION: process.env.APP_MIN_IOS_VERSION || "1.1.3",
     APP_MIN_ANDROID_VERSION: process.env.APP_MIN_ANDROID_VERSION || "1.1.3",
     // PER-108 (design A D6b): the coach declaration version coaches must accept
@@ -431,6 +430,7 @@ export const streakCron = new sst.aws.Cron("streak-sweep", {
     handler: "microservices/core/src/streakCron.handler",
     timeout: "120 seconds",
     environment: {
+      ...languageEnvironment($app.stage),
       DATABASE_URL: databaseUrl.value,
       // Streak notifier emits push via the dispatcher; mirror the API route's
       // binding so Enhanced-Security-on sends don't silently 4xx in this Lambda.
@@ -575,6 +575,7 @@ export const coachSchedulerCron = new sst.aws.Cron("coach-scheduler", {
     handler: "microservices/core/src/coachSchedulerCron.handler",
     timeout: "300 seconds",
     environment: {
+      ...languageEnvironment($app.stage),
       DATABASE_URL: databaseUrl.value,
       // Same binding as the API route and the streak cron, so pushes work with
       // Expo Enhanced Security on.

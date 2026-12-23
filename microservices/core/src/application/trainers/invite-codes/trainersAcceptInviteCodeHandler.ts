@@ -13,6 +13,7 @@ import {
   getUser,
 } from "@persistence/api-utils/auth/supabaseAuth";
 import { NotificationDispatcher } from "../../notifications/push/notificationDispatcher";
+import { notice } from "../../notifications/text/notificationText";
 import type { EntitlementVerdict } from "../../entitlement/assertEntitlement";
 import {
   evaluateTrainerJoinSeat,
@@ -87,7 +88,7 @@ type AcceptInviteCodeTxResult =
       trainerId: string;
       trainerName: string;
       trainerRole: string | null;
-      clientName: string;
+      clientName: string | null;
     }
   | {
       // Client-slot cap rejection — carries the trainer + verdict so the
@@ -361,7 +362,7 @@ export const trainersAcceptInviteCodeHandler = new Elysia()
             .from(profiles)
             .where(eq(profiles.id, userId))
             .limit(1);
-          const clientName = clientRows[0]?.fullName ?? "A new client";
+          const clientName = clientRows[0]?.fullName ?? null;
 
           ctx.set.status = 201;
           return {
@@ -404,8 +405,10 @@ export const trainersAcceptInviteCodeHandler = new Elysia()
             result.trainerId,
             {
               type: isPhysio ? "physio_request" : "pt_request",
-              title: isPhysio ? "New physio request" : "New training request",
-              message: `${result.clientName} joined via your invite code`,
+              ...notice("inviteCodeRequest", {
+                client: result.clientName,
+                physio: isPhysio,
+              }),
               relatedEntityType: "pt_relationship",
               relatedEntityId: result.relationshipId,
               data: {
@@ -475,15 +478,14 @@ async function notifyPersonalAccept(result: {
   relationshipId: string;
   trainerId: string;
   trainerRole: string | null;
-  clientName: string;
+  clientName: string | null;
   afterCommit?: (() => Promise<void>)[];
 }): Promise<void> {
   const isPhysio = result.trainerRole === "physiotherapist";
   try {
     await new NotificationDispatcher().createAndDispatch(result.trainerId, {
       type: isPhysio ? "physio_accepted" : "pt_accepted",
-      title: "Client accepted",
-      message: `${result.clientName} accepted your invite`,
+      ...notice("inviteCodeAccepted", { client: result.clientName }),
       relatedEntityType: "pt_relationship",
       relatedEntityId: result.relationshipId,
       data: {

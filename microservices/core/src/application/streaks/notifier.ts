@@ -29,6 +29,7 @@ export class StreakNotificationDispatcher implements StreakNotifier {
       type: notification.type,
       title: notification.title,
       message: notification.message,
+      template: notification.template,
       data: notification.data,
       relatedEntityType: "streak",
       relatedEntityId: notification.relatedEntityId,

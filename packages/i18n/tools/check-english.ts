@@ -54,6 +54,22 @@ const english = (read: (file: string) => string, has: (f: string) => boolean) =>
     }),
   ) as Record<string, string>;
 
+/**
+ * The server has no list of files to convert: any of its files this change
+ * edits may be where the copy came from.
+ */
+const serverFiles = git(
+  "diff",
+  "--name-only",
+  "--diff-filter=M",
+  mergeBase,
+  "--",
+  "microservices/core/src",
+  "scripts",
+)
+  .split("\n")
+  .filter((file) => file.endsWith(".ts") && !file.includes("__tests__"));
+
 const exists = (file: string) => existsSync(path.join(root, file));
 const problems = [
   ...[...listed, ...Object.keys(JSON.parse(now(`${LISTS}/never.json`)))]
@@ -66,6 +82,7 @@ const problems = [
     converted: listedBefore
       .filter((file) => !listed.includes(file) && exists(file))
       .map((file) => ({ path: file, before: then(file), after: now(file) })),
+    sources: serverFiles.map((path) => ({ path, before: then(path) })),
     catalogueBefore: english(then, (file) => baseFiles.has(file)),
     catalogueAfter: english(now, exists),
     agreed: agreedEnglish(path.join(root, "packages/i18n")),

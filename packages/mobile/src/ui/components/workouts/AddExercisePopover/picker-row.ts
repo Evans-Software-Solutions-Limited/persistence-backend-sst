@@ -28,6 +28,7 @@ export function toPickerExerciseRow(ex: Exercise): any {
   return {
     id: ex.id,
     name: ex.name,
+    ...(ex.nameEn && { nameEn: ex.nameEn }),
     description: ex.description,
     instructions: ex.instructions,
     thumbnail_url: ex.thumbnailUrl,

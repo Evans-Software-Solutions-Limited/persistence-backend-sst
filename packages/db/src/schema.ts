@@ -1891,6 +1891,11 @@ export const notifications = pgTable("notifications", {
   type: notificationTypeEnum("type").notNull(),
   title: text("title").notNull(),
   message: text("message"),
+  // PER-246: which template wrote title and message, and with what values.
+  // Null for text without one, and for rows from before
+  // 20261223200000_notification_templates.sql.
+  templateKey: text("template_key"),
+  templateParams: jsonb("params").$type<Record<string, unknown>>(),
   data: jsonb("data").$type<Record<string, unknown>>(),
   isRead: boolean("is_read").default(false),
   readAt: timestamp("read_at", { withTimezone: true }),
