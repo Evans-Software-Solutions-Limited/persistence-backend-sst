@@ -8,18 +8,20 @@ import { useUserMode } from "@/state/user-mode";
 import { ScheduleSheetContainer } from "@/ui/containers/coachCalendar/ScheduleSheetContainer";
 import { useChatThreads } from "@/ui/hooks/useChat";
 import { useGetTrainerClients } from "@/ui/hooks/useGetTrainerClients";
+import { useT } from "@/ui/hooks/useT";
 import { ChatNewMessagePresenter } from "@/ui/presenters/chat/ChatNewMessagePresenter";
 import { PickerSheetPresenter } from "@/ui/presenters/coachMealPlans/CoachPlanSheets";
 
 /** New message, straight from P: the inbox's own sheet. */
 function MessageSheet({ onClose }: { onClose: () => void }) {
+  const t = useT();
   const { threads, refresh } = useChatThreads();
   useEffect(() => {
     void refresh();
   }, [refresh]);
   const targets = useMemo(
-    () => newMessageTargets(threads, "Your client"),
-    [threads],
+    () => newMessageTargets(threads, t("train:quickActions.yourClient")),
+    [threads, t],
   );
   return (
     <ChatNewMessagePresenter
@@ -35,6 +37,7 @@ function MessageSheet({ onClose }: { onClose: () => void }) {
 }
 
 function CoachSheets() {
+  const t = useT();
   const sheet = useQuickActions((s) => s.sheet);
   const onClose = useQuickActions((s) => s.closeSheet);
   const picking = sheet === "train" || sheet === "weight";
@@ -44,8 +47,11 @@ function CoachSheets() {
     () =>
       roster.data
         ?.filter((c) => c.status === "active")
-        .map((c) => ({ id: c.id, name: c.name?.trim() || "Client" })) ?? null,
-    [roster.data],
+        .map((c) => ({
+          id: c.id,
+          name: c.name?.trim() || t("train:quickActions.client"),
+        })) ?? null,
+    [roster.data, t],
   );
 
   const onPick = (id: string) => {
@@ -70,15 +76,17 @@ function CoachSheets() {
       <PickerSheetPresenter
         visible={picking}
         title={
-          sheet === "weight" ? "Log a client's weight" : "Train a client now"
+          sheet === "weight"
+            ? t("train:quickActions.logClientWeight")
+            : t("train:quickActions.trainClient")
         }
         options={
           failed
             ? []
             : (active?.map((c) => ({ id: c.id, title: c.name })) ?? null)
         }
-        empty={failed ? "" : "No active clients yet."}
-        error={failed ? "Couldn't load your clients." : null}
+        empty={failed ? "" : t("train:quickActions.noClients")}
+        error={failed ? t("train:quickActions.clientsError") : null}
         onPick={onPick}
         onClose={onClose}
         testID="quick-actions-client-picker"
