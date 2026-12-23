@@ -41,7 +41,10 @@ export const habitHolidayHandler = new Elysia()
       const { startDate, endDate } = ctx.body;
       if (!ISO_DATE.test(startDate) || !ISO_DATE.test(endDate)) {
         ctx.set.status = 422;
-        return { error: "startDate and endDate must be YYYY-MM-DD dates" };
+        return {
+          code: "invalid_date",
+          error: "startDate and endDate must be YYYY-MM-DD dates",
+        };
       }
       const result = await ctx.HabitHolidayRepository.declare(
         userId,
@@ -50,7 +53,7 @@ export const habitHolidayHandler = new Elysia()
       );
       if (!result.ok) {
         ctx.set.status = result.status;
-        return { error: result.error };
+        return { code: result.code, error: result.error };
       }
       ctx.set.status = 201;
       return { data: result.holiday };
@@ -72,7 +75,7 @@ export const habitHolidayHandler = new Elysia()
       );
       if (!result.ok) {
         ctx.set.status = result.status;
-        return { error: result.error };
+        return { code: result.code, error: result.error };
       }
       return {
         data: { action: result.action, holiday: result.holiday },

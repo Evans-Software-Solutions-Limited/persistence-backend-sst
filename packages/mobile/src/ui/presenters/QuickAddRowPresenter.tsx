@@ -8,6 +8,7 @@ import {
   IconLock,
   IconSearch,
 } from "@/ui/components/icons";
+import { useT } from "@/ui/hooks/useT";
 
 /**
  * <QuickAddRowPresenter> — the 4-button quick-add strip (Conflict C5:
@@ -55,6 +56,7 @@ function QuickBtn({
   accessibilityLabel?: string;
   testID: string;
 }) {
+  const t = useT();
   return (
     <Pressable
       onPress={disabled ? undefined : onPress}
@@ -63,7 +65,8 @@ function QuickBtn({
       accessibilityRole="button"
       accessibilityState={{ disabled }}
       accessibilityLabel={
-        accessibilityLabel ?? (locked ? `${label} (locked)` : label)
+        accessibilityLabel ??
+        (locked ? t("fuel:quickAdd.locked", { label }) : label)
       }
       style={({ pressed }) => ({
         flex: 1,
@@ -118,6 +121,7 @@ export function QuickAddRowPresenter({
   onRecipes,
   testID = "fuel-quick-add",
 }: QuickAddRowProps) {
+  const t = useT();
   const ink = toneHex("primary").base;
   const snapLocked = aiLocked || snapOffline;
   return (
@@ -125,7 +129,7 @@ export function QuickAddRowPresenter({
       <QuickBtn
         testID="fuel-quick-scan"
         icon={<IconBarcode size={20} color={ink} />}
-        label="Scan"
+        label={t("fuel:quickAdd.row.scan")}
         onPress={onScan}
       />
       <QuickBtn
@@ -136,27 +140,25 @@ export function QuickAddRowPresenter({
             color={snapLocked ? toneHex("gold").base : ink}
           />
         }
-        label="Snap"
+        label={t("fuel:quickAdd.row.snap")}
         onPress={onSnap}
         locked={snapLocked}
         disabled={snapOffline}
         lockTone={snapOffline ? "neutral" : "gold"}
         accessibilityLabel={
-          snapOffline
-            ? "Snap needs a connection — try Quick Add instead"
-            : undefined
+          snapOffline ? t("fuel:quickAdd.row.snapOffline") : undefined
         }
       />
       <QuickBtn
         testID="fuel-quick-search"
         icon={<IconSearch size={20} color={ink} />}
-        label="Search"
+        label={t("fuel:quickAdd.row.search")}
         onPress={onSearch}
       />
       <QuickBtn
         testID="fuel-quick-recipes"
         icon={<IconBook size={20} color={ink} />}
-        label="Recipes"
+        label={t("fuel:quickAdd.row.recipes")}
         onPress={onRecipes}
       />
     </View>

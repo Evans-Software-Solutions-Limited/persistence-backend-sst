@@ -7,6 +7,7 @@ import {
   type Tone,
 } from "@/ui/components/foundation/tones";
 import { IconX } from "@/ui/components/icons";
+import { useT } from "@/ui/hooks/useT";
 
 /**
  * <AdherenceLegend> — the "HOW ADHERENCE IS SCORED" explainer card.
@@ -15,11 +16,15 @@ import { IconX } from "@/ui/components/icons";
  * the composite-metric blurb, and the four labelled ranges.
  */
 
-const RANGES: { label: string; range: string; tone: Tone }[] = [
-  { label: "Stellar", range: "95+", tone: "gold" },
-  { label: "Strong", range: "85-94", tone: "success" },
-  { label: "Wobbling", range: "65-84", tone: "gold" },
-  { label: "At risk", range: "<65", tone: "ember" },
+const RANGES: {
+  id: "stellar" | "strong" | "wobbling" | "atRisk";
+  range: string;
+  tone: Tone;
+}[] = [
+  { id: "stellar", range: "95+", tone: "gold" },
+  { id: "strong", range: "85-94", tone: "success" },
+  { id: "wobbling", range: "65-84", tone: "gold" },
+  { id: "atRisk", range: "<65", tone: "ember" },
 ];
 
 function LegendRange({
@@ -64,6 +69,7 @@ export type AdherenceLegendProps = {
 };
 
 export function AdherenceLegend({ onClose, testID }: AdherenceLegendProps) {
+  const t = useT();
   return (
     <Card
       pad={14}
@@ -88,14 +94,14 @@ export function AdherenceLegend({ onClose, testID }: AdherenceLegendProps) {
           textTransform="uppercase"
           color="$accentTrainer"
         >
-          How adherence is scored
+          {t("coach:legend.title")}
         </Text>
         <IconBtn
           icon={<IconX size={12} />}
           size={22}
           tone="ghost"
           onPress={onClose}
-          accessibilityLabel="Hide adherence explanation"
+          accessibilityLabel={t("coach:legend.hide")}
           testID={testID ? `${testID}-close` : undefined}
         />
       </View>
@@ -106,14 +112,13 @@ export function AdherenceLegend({ onClose, testID }: AdherenceLegendProps) {
         color="$text2"
         marginBottom={10}
       >
-        Composite of workouts completed, nutrition targets hit, daily check-ins,
-        and sleep targets, weighted by the client&apos;s programme.
+        {t("coach:legend.body")}
       </Text>
       <View flexDirection="row" gap={8}>
         {RANGES.map((r) => (
           <LegendRange
-            key={r.label}
-            label={r.label}
+            key={r.id}
+            label={t(`coach:legend.${r.id}`)}
             range={r.range}
             tone={r.tone}
           />

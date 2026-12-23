@@ -218,6 +218,18 @@ export const AI_COSTS = {
         "PER-246: ~800 tokens of instructions and form plus one chat message in, the same message out.",
     },
   },
+  content_translation: {
+    key: "content_translation",
+    usageEndpoint: "content-translation",
+    profile: {
+      model: "claude-haiku-5-5",
+      inputTokens: 850,
+      outputTokens: 60,
+      measured: false,
+      basis:
+        "PER-246: ~800 tokens of instructions and form plus one title, note or form question in, the same text out.",
+    },
+  },
 } as const satisfies Record<string, AiCostEntry>;
 
 export type AiCostKey = keyof typeof AI_COSTS;

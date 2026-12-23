@@ -1,3 +1,4 @@
+import { t } from "@persistence/i18n";
 import { Pressable } from "react-native";
 import { Text, View } from "@tamagui/core";
 import { BottomSheet, Btn } from "@/ui/components/foundation";
@@ -36,6 +37,7 @@ import {
 } from "@/ui/forms/scheduleSessionForms";
 import { FieldError, KindTabs, LabeledField, ValueRow } from "./calendarKit";
 import { PickerModal, RepeatPicker } from "./SchedulePickers";
+import { useT } from "@/ui/hooks/useT";
 
 /**
  * <ScheduleSheetPresenter> — "Schedule with Sam" on iPhone (canvas C4c,
@@ -108,24 +110,27 @@ export function sheetHeight(
 
 /** C4c "Weekly · Mon and Thu"; "Doesn't repeat". */
 function repeatLabel(values: ScheduleValues): string {
-  if (values.repeatWeeks <= 1) return "Doesn't repeat";
+  if (values.repeatWeeks <= 1) return t("coach:schedule.noRepeat");
   const days = repeatWeekdays(values);
-  return days.length > 0 ? weeklyLabel(days) : "Weekly";
+  return days.length > 0 ? weeklyLabel(days) : t("coach:schedule.weekly");
 }
 
 /** C4c "Upper B · from Lean bulk"; a library workout by name. */
 function workoutText(w: SessionWorkoutOption | null): string {
-  if (!w) return "None";
-  return w.from ? `${w.name} · from ${w.from}` : w.name;
+  if (!w) return t("coach:words.none");
+  return w.from
+    ? t("coach:schedule.workoutFrom", { name: w.name, programme: w.from })
+    : w.name;
 }
 
 function reminderText(m: number): string {
   return m === 0
-    ? "Invite only"
-    : `Invite + reminder ${reminderLabel(m)} before`;
+    ? t("coach:schedule.inviteOnly")
+    : t("coach:schedule.inviteReminder", { time: reminderLabel(m) });
 }
 
 export function ScheduleSheetPresenter(p: ScheduleSheetPresenterProps) {
+  const t = useT();
   const v = p.values;
   const own = v.kind === "own_training";
   const set = (patch: Partial<ScheduleValues>) =>
@@ -158,17 +163,17 @@ export function ScheduleSheetPresenter(p: ScheduleSheetPresenterProps) {
               onPress={p.onSubmit}
               testID="schedule-submit"
             >
-              {p.busy ? "Saving…" : p.mode === "edit" ? "Save" : "Schedule"}
+              {p.busy
+                ? t("coach:quickEdit.saving")
+                : p.mode === "edit"
+                  ? t("coach:schedule.save")
+                  : t("coach:schedule.schedule")}
             </Btn>
           </View>
         }
       >
         {p.offline ? (
-          <Note testID="schedule-offline">
-            {
-              "You're offline. This is saved on this phone and sends when you're back."
-            }
-          </Note>
+          <Note testID="schedule-offline">{t("coach:schedule.offline")}</Note>
         ) : null}
         {p.error ? <Note testID="schedule-error">{p.error}</Note> : null}
 
@@ -198,11 +203,11 @@ export function ScheduleSheetPresenter(p: ScheduleSheetPresenterProps) {
               color="$text2"
               marginBottom={6}
             >
-              Who
+              {t("coach:schedule.who")}
             </Text>
             {p.clients.length === 0 ? (
               <Text fontFamily="$body" fontSize={12.5} color="$text3">
-                No active clients yet.
+                {t("coach:schedule.noClients")}
               </Text>
             ) : (
               <View flexDirection="row" flexWrap="wrap" gap={8}>
@@ -256,37 +261,47 @@ export function ScheduleSheetPresenter(p: ScheduleSheetPresenterProps) {
         ) : null}
 
         {p.withNames ? (
-          <ValueRow label="With" value={p.withNames} testID="schedule-with" />
+          <ValueRow
+            label={t("coach:schedule.with")}
+            value={p.withNames}
+            testID="schedule-with"
+          />
         ) : null}
 
         <View flexDirection="row" gap={8} marginTop={12}>
-          <LabeledField label="Date" flex={6}>
+          <LabeledField label={t("coach:schedule.date")} flex={6}>
             <FieldButton
               onPress={() => p.onDateOpen(true)}
-              accessibilityLabel={`Date: ${day ? longDay(day) : "pick a date"}`}
+              accessibilityLabel={t("coach:schedule.dateValue", {
+                date: day ? longDay(day) : t("coach:schedule.pickDateWord"),
+              })}
               testID="schedule-date"
             >
-              {day ? longDay(day) : "Pick a date"}
+              {day ? longDay(day) : t("coach:schedule.pickDate")}
             </FieldButton>
             <FieldError message={p.errors.date} testID="schedule-date-error" />
           </LabeledField>
-          <LabeledField label="Time" flex={4}>
+          <LabeledField label={t("coach:schedule.time")} flex={4}>
             <FieldButton
               onPress={() => p.onChooser("time")}
-              accessibilityLabel={`Time: ${v.time || "pick a time"}`}
+              accessibilityLabel={t("coach:schedule.timeValue", {
+                time: v.time || t("coach:schedule.pickTimeWord"),
+              })}
               testID="schedule-time"
             >
-              {v.time || "Pick a time"}
+              {v.time || t("coach:schedule.pickTime")}
             </FieldButton>
             <FieldError message={p.errors.time} testID="schedule-time-error" />
           </LabeledField>
         </View>
 
         <View flexDirection="row" gap={8} marginTop={12}>
-          <LabeledField label="Length" flex={4}>
+          <LabeledField label={t("coach:schedule.length")} flex={4}>
             <FieldButton
               onPress={() => p.onChooser("length")}
-              accessibilityLabel={`Length: ${lengthLabel(v.durationMin)}`}
+              accessibilityLabel={t("coach:schedule.lengthValue", {
+                length: lengthLabel(v.durationMin),
+              })}
               testID="schedule-length"
             >
               {lengthLabel(v.durationMin)}
@@ -297,13 +312,13 @@ export function ScheduleSheetPresenter(p: ScheduleSheetPresenterProps) {
             />
           </LabeledField>
           {v.kind === "in_person" ? (
-            <LabeledField label="Where" flex={6}>
+            <LabeledField label={t("coach:calendar.where")} flex={6}>
               <FieldInput
                 value={v.location}
                 onChangeText={(location) => set({ location })}
-                placeholder="Studio A"
+                placeholder={t("coach:schedule.studio")}
                 maxLength={LOCATION_MAX}
-                accessibilityLabel="Where"
+                accessibilityLabel={t("coach:calendar.where")}
                 testID="schedule-where"
               />
               <FieldError
@@ -312,13 +327,13 @@ export function ScheduleSheetPresenter(p: ScheduleSheetPresenterProps) {
               />
             </LabeledField>
           ) : v.kind === "video" ? (
-            <LabeledField label="Video link" flex={6}>
+            <LabeledField label={t("coach:calendar.videoLink")} flex={6}>
               <FieldInput
                 value={v.videoUrl}
                 onChangeText={(videoUrl) => set({ videoUrl })}
-                placeholder="https://"
+                placeholder={t("coach:schedule.linkStart")}
                 maxLength={VIDEO_URL_MAX}
-                accessibilityLabel="Video link"
+                accessibilityLabel={t("coach:calendar.videoLink")}
                 testID="schedule-video"
               />
               <FieldError
@@ -333,7 +348,7 @@ export function ScheduleSheetPresenter(p: ScheduleSheetPresenterProps) {
 
         <View marginTop={10}>
           <ValueRow
-            label="Workout"
+            label={t("coach:calendar.workout")}
             value={workoutText(workout)}
             onPress={() => p.onChooser("workout")}
             testID="schedule-workout"
@@ -346,7 +361,7 @@ export function ScheduleSheetPresenter(p: ScheduleSheetPresenterProps) {
           {p.mode === "create" ? (
             <>
               <ValueRow
-                label="Repeats"
+                label={t("coach:calendar.repeats")}
                 value={repeatLabel(v)}
                 onPress={() => p.onChooser("repeat")}
                 testID="schedule-repeat"
@@ -365,13 +380,13 @@ export function ScheduleSheetPresenter(p: ScheduleSheetPresenterProps) {
                 color="$text2"
                 marginBottom={6}
               >
-                Change
+                {t("coach:schedule.change")}
               </Text>
               <SegRow
-                label="Change"
+                label={t("coach:schedule.change")}
                 options={[
-                  { value: "this", label: "This session" },
-                  { value: "series", label: "This and later" },
+                  { value: "this", label: t("coach:schedule.thisSession") },
+                  { value: "series", label: t("coach:schedule.thisAndLater") },
                 ]}
                 value={p.scope}
                 onChange={p.onScope}
@@ -400,12 +415,12 @@ export function ScheduleSheetPresenter(p: ScheduleSheetPresenterProps) {
           p.onDateOpen(false);
         }}
         onClose={() => p.onDateOpen(false)}
-        label="Session date"
+        label={t("coach:schedule.sessionDate")}
         testID="schedule-date-modal"
       />
       <PickerModal
         visible={p.visible && p.chooser === "time"}
-        label="Time"
+        label={t("coach:schedule.time")}
         options={timeOptions(v.time).map((t) => ({ value: t, label: t }))}
         value={normaliseTime(v.time)}
         onPick={(time) => pick({ time })}
@@ -414,7 +429,7 @@ export function ScheduleSheetPresenter(p: ScheduleSheetPresenterProps) {
       />
       <PickerModal
         visible={p.visible && p.chooser === "length"}
-        label="Length"
+        label={t("coach:schedule.length")}
         options={withCurrent(LENGTH_OPTIONS, v.durationMin).map((m) => ({
           value: String(m),
           label: lengthLabel(m),
@@ -426,9 +441,9 @@ export function ScheduleSheetPresenter(p: ScheduleSheetPresenterProps) {
       />
       <PickerModal
         visible={p.visible && p.chooser === "workout"}
-        label="Workout"
+        label={t("coach:calendar.workout")}
         options={[
-          { value: "", label: "None" },
+          { value: "", label: t("coach:words.none") },
           ...p.workouts.map((w) => ({ value: w.id, label: workoutText(w) })),
         ]}
         value={v.workoutId}

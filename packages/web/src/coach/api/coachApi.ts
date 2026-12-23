@@ -1,4 +1,4 @@
-import { t } from "@persistence/i18n";
+import { serverErrorText, t } from "@persistence/i18n";
 import { apiBase } from "@/admin/adminApi";
 import {
   endSession,
@@ -6,6 +6,7 @@ import {
   loadSession,
   refreshStored,
 } from "./coachAuth";
+import { withLang } from "../lib/nameLanguage";
 import type { PlanTargets } from "../nutrition/nutritionTypes";
 import type {
   AcceptPreview,
@@ -75,11 +76,12 @@ export class CoachApiError extends Error {
     offline = false,
   ) {
     super(
-      typeof body?.message === "string"
-        ? body.message
-        : offline
-          ? t("webCoach:api.offline")
-          : t("common:api.failedStatus", { status }),
+      serverErrorText(body) ??
+        (typeof body?.message === "string"
+          ? body.message
+          : offline
+            ? t("webCoach:api.offline")
+            : t("common:api.failedStatus", { status })),
     );
     this.name = "CoachApiError";
     this.status = status;
@@ -778,7 +780,7 @@ export const coachApi = {
   workouts: async () =>
     (
       await coachFetch<{ data: WorkoutSummary[] }>(
-        "/workouts?type=mine&limit=100&ownerLibraryOnly=true",
+        withLang("/workouts?type=mine&limit=100&ownerLibraryOnly=true"),
       )
     ).data,
 

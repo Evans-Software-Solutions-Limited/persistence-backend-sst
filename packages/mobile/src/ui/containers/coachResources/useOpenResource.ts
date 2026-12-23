@@ -1,3 +1,4 @@
+import { t } from "@persistence/i18n";
 import { useCallback } from "react";
 import { Alert, Linking } from "react-native";
 import type { AthleteResource } from "@/domain/models/coachResources";
@@ -32,8 +33,8 @@ export function useOpenResource(
       if (!fileLinkUsable(row, new Date())) {
         if (!online) {
           Alert.alert(
-            "You're offline",
-            "Opening a file needs a connection. Try again when you're back online.",
+            t("coachTools:resources.offlineTitle"),
+            t("coachTools:resources.offlineOpen"),
           );
           return;
         }
@@ -45,8 +46,8 @@ export function useOpenResource(
           : undefined;
         if (!row || !fileLinkUsable(row, new Date())) {
           Alert.alert(
-            "Couldn't open it",
-            "This file isn't available right now. Pull to refresh and try again.",
+            t("coachTools:resources.couldntOpen"),
+            t("coachTools:resources.unavailable"),
           );
           return;
         }
@@ -54,7 +55,10 @@ export function useOpenResource(
       try {
         await Linking.openURL(row.url!);
       } catch {
-        Alert.alert("Couldn't open it", "Try again in a moment.");
+        Alert.alert(
+          t("coachTools:resources.couldntOpen"),
+          t("coachTools:resources.tryInAMoment"),
+        );
         return;
       }
       await markOpened(assignmentId);

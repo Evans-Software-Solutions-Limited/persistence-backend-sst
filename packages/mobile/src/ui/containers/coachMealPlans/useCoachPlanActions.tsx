@@ -1,3 +1,4 @@
+import { t as translate, translator } from "@persistence/i18n";
 import { useState, type ReactNode } from "react";
 
 import type { NutritionPlan } from "@/domain/models/nutritionPlans";
@@ -14,10 +15,10 @@ import {
   type SheetAction,
 } from "@/ui/presenters/coachMealPlans/CoachPlanSheets";
 import { CoachPlanSendContainer } from "./CoachPlanSendContainer";
+import { useT } from "@/ui/hooks/useT";
 
-/** The ⋯ menu's (and the plan page's primary) assign action. */
-export const ASSIGN_LABEL = "Assign to a client";
-const WAITING = "Waiting to sync";
+/** The ⋯ menu's (and the plan page's primary) assign action, in English. */
+export const ASSIGN_LABEL = translator("en")("coach:plans.assign");
 
 const isLocal = (id: string) => id.startsWith("local-");
 
@@ -43,6 +44,7 @@ export function useCoachPlanActions(opts: {
   canAssign: (planId: string) => boolean;
   sheets: ReactNode;
 } {
+  const t = useT();
   const { plans } = opts;
   const online = useOnlineStatus();
   const clients = useGetTrainerClients();
@@ -67,21 +69,25 @@ export function useCoachPlanActions(opts: {
     ? [
         {
           key: "send",
-          title: ASSIGN_LABEL,
+          title: t("coach:plans.assign"),
           subtitle: !online
-            ? "Needs a connection"
+            ? t("coach:plans.needsConnection")
             : isLocal(menuPlan.id)
-              ? WAITING
-              : "With a note, no days",
+              ? t("coach:plans.waiting")
+              : t("coach:plans.withNote"),
           disabled: !canAssign(menuPlan.id),
         },
-        { key: "edit", title: "Edit plan", subtitle: "Meals and portions" },
+        {
+          key: "edit",
+          title: t("coach:plans.editPlan"),
+          subtitle: t("coach:plans.editPlanHint"),
+        },
         {
           key: "me",
-          title: "Add to my plans",
-          subtitle: "A copy for your own Fuel plan",
+          title: t("coach:plans.addToMine"),
+          subtitle: t("coach:plans.addToMineHint"),
         },
-        { key: "delete", title: "Delete", danger: true },
+        { key: "delete", title: t("delete"), danger: true },
       ]
     : [];
 
@@ -101,7 +107,7 @@ export function useCoachPlanActions(opts: {
             // "Me": the coach's own copy. Plans made for clients stay out of
             // the coach's own Fuel plans (staging, Dec 2026); a copy goes in.
             void plans.duplicate(plan).then((copy) => {
-              if (copy) opts.onToast("Added to your plans");
+              if (copy) opts.onToast(translate("coach:plans.addedToMine"));
             });
           } else setDeleteId(plan.id);
         }}
@@ -109,9 +115,13 @@ export function useCoachPlanActions(opts: {
       />
       <ConfirmSheetPresenter
         visible={!!deletePlan}
-        title={deletePlan ? `Delete ${deletePlan.name}?` : ""}
-        body="It leaves your library, and clients you sent it to stop seeing it. Food they have already logged stays in their diary."
-        confirmLabel="Delete"
+        title={
+          deletePlan
+            ? t("coach:plans.deleteTitle", { name: deletePlan.name })
+            : ""
+        }
+        body={t("coach:plans.deleteBody")}
+        confirmLabel={t("delete")}
         busy={false}
         onConfirm={() => {
           const id = deletePlan?.id ?? null;
@@ -128,8 +138,8 @@ export function useCoachPlanActions(opts: {
           plan={sendPlan}
           client={null}
           clients={clients.data ?? []}
-          onDone={(m) => {
-            opts.onToast(m);
+          onDone={(text) => {
+            opts.onToast(text(translate));
             // The send changed this plan's "With N clients".
             void plans.refresh();
           }}

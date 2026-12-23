@@ -16,9 +16,11 @@ import { useMySubscription } from "@/ui/hooks/useMySubscription";
 import { coachClientRoutes } from "@/ui/containers/coachClients/routes";
 import { COACH_TAB_HREFS } from "@/ui/navigation/coachTabs";
 import type { QuickActionRow } from "@/ui/presenters/quickActions/QuickActionsPanelPresenter";
+import { useT } from "@/ui/hooks/useT";
 
 /** The coach's list (canvas FC6, FC7). `running`: no second session. */
 export function useCoachQuickActions(running: boolean): QuickActionRow[] {
+  const t = useT();
   const openSheet = useQuickActions((s) => s.openSheet);
   const gate = useFeatureGate("trainer_clients");
   const subscription = useMySubscription().data ?? null;
@@ -38,30 +40,30 @@ export function useCoachQuickActions(running: boolean): QuickActionRow[] {
     {
       id: "train-client",
       icon: IconDumbbell,
-      title: "Train a client now",
-      subtitle: "Log their session live, beside them",
+      title: t("coach:quick.train"),
+      subtitle: t("coach:quick.trainHint"),
       disabled: running,
       onPress: forClients(() => openSheet("train")),
     },
     {
       id: "schedule-session",
       icon: IconCalendar,
-      title: "Schedule a session",
-      subtitle: "Pick a client and a time",
+      title: t("coach:quick.schedule"),
+      subtitle: t("coach:quick.scheduleHint"),
       onPress: forClients(() => openSheet("schedule")),
     },
     {
       // The canvas adds "Or a group of clients"; there are no group messages.
       id: "message-client",
       icon: IconMessage,
-      title: "Message a client",
+      title: t("coach:quick.message"),
       onPress: forClients(() => openSheet("message")),
     },
     {
       id: "add-client",
       icon: IconUsers,
-      title: "Add a client",
-      subtitle: "Profile, set up, invite",
+      title: t("coach:quick.add"),
+      subtitle: t("coach:quick.addHint"),
       onPress:
         noClients || seat.atCap
           ? toClients
@@ -70,7 +72,7 @@ export function useCoachQuickActions(running: boolean): QuickActionRow[] {
     {
       id: "log-client-weight",
       icon: IconChart,
-      title: "Log a client's weight",
+      title: t("coach:quick.weight"),
       onPress: forClients(() => openSheet("weight")),
     },
   ];

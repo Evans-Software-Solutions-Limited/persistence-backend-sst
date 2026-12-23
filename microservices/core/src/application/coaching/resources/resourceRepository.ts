@@ -27,6 +27,7 @@ import { stripNul } from "../../shared/stripNul";
 import { finaliseMedia } from "../../media/privateMediaRepository";
 import { presignView, type ViewLink } from "../../media/privateMediaStore";
 import { resolveFeatures } from "../clientSettings";
+import { translatedSince } from "../../translation/contentTranslations";
 
 /**
  * The coach resources library and its assignments (PER-122, BE-I1, backend
@@ -779,6 +780,7 @@ export async function listAthleteResources(
               gt(coachResourceAssignments.removedAt, since),
               gt(coachResourceAssignments.openedAt, since),
               gt(coachResources.updatedAt, since),
+              translatedSince(since, coachResources.id),
               gt(ptClientRelationships.updatedAt, since),
               // Soft-delete and restore of the coach only touch profiles.
               gt(profiles.updatedAt, since),

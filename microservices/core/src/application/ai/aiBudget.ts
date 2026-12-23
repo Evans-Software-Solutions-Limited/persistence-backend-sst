@@ -1,4 +1,4 @@
-import { and, count, desc, eq, gte, ne, sum } from "drizzle-orm";
+import { and, count, desc, eq, gte, notInArray, sum } from "drizzle-orm";
 import {
   aiUsageLog,
   subscriptionTiers,
@@ -158,9 +158,9 @@ async function loadTierBudget(
 }
 
 /**
- * USD the user's AI calls have cost over the rolling window ending `now`. Chat
- * translation is left out (PER-246): it runs by itself and has its own daily
- * limit, so writing to someone must not use up the AI features a person pays for.
+ * USD the user's AI calls have cost over the rolling window ending `now`.
+ * Translation is left out (PER-246): it runs by itself and has its own daily
+ * limits, so writing to someone must not use up the AI features a person pays for.
  */
 export async function spentInWindowUsd(
   userId: string,
@@ -181,7 +181,10 @@ export async function spentInWindowUsd(
       and(
         eq(aiUsageLog.userId, userId),
         gte(aiUsageLog.createdAt, since),
-        ne(aiUsageLog.endpoint, AI_COSTS.chat_translation.usageEndpoint),
+        notInArray(aiUsageLog.endpoint, [
+          AI_COSTS.chat_translation.usageEndpoint,
+          AI_COSTS.content_translation.usageEndpoint,
+        ]),
       ),
     )
     .groupBy(aiUsageLog.endpoint);

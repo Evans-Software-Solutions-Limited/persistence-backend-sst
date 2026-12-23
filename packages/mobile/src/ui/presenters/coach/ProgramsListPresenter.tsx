@@ -10,6 +10,7 @@ import { IconLayers, IconPlus, iconDefaults } from "@/ui/components/icons";
 import { ErrorState, PLogoDrawLoader } from "@/ui/components";
 import type { ApiError } from "@/shared/errors";
 import type { ProgramSummary } from "@/domain/models/program";
+import { useT } from "@/ui/hooks/useT";
 
 /**
  * <ProgramsListPresenter> — the coach Programmes BODY (specs/24-coach-authoring
@@ -87,11 +88,12 @@ function ProgramRowV2({
   onPress: () => void;
   testID?: string;
 }) {
+  const t = useT();
   const active = isProgramActive(program);
   const subtle =
     program.description && program.description.trim().length > 0
       ? program.description
-      : `${program.daysPerWeek} days/wk`;
+      : t("coachTools:programmes.daysAWeek", { count: program.daysPerWeek });
 
   return (
     <Card
@@ -99,7 +101,9 @@ function ProgramRowV2({
       radius={14}
       onPress={onPress}
       testID={testID}
-      accessibilityLabel={`Programme: ${program.name}`}
+      accessibilityLabel={t("coachTools:programmes.label", {
+        name: program.name,
+      })}
       style={{ borderLeftWidth: 3, borderLeftColor: toneTokens(accent).base }}
     >
       <View
@@ -129,18 +133,24 @@ function ProgramRowV2({
           </Text>
         </View>
         <Pill tone={active ? "success" : "neutral"} size="xs">
-          {active ? "ACTIVE" : "DRAFT"}
+          {active
+            ? t("coachTools:programmes.activePill")
+            : t("coachTools:programmes.draftPill")}
         </Pill>
       </View>
       <View flexDirection="row" alignItems="center" gap={6} flexWrap="wrap">
         <Pill tone="neutral" size="xs">
           {program.durationWeeks !== null
-            ? `${program.durationWeeks} WKS`
-            : "ONGOING"}
+            ? t("coachTools:programmes.weeksPill", {
+                count: program.durationWeeks,
+              })
+            : t("coachTools:programmes.ongoingPill")}
         </Pill>
         {program.activeClientCount > 0 ? (
           <Pill tone="trainer" size="xs">
-            {`${program.activeClientCount} CLIENT${program.activeClientCount === 1 ? "" : "S"}`}
+            {t("coachTools:programmes.clientsPill", {
+              count: program.activeClientCount,
+            })}
           </Pill>
         ) : null}
       </View>
@@ -194,6 +204,7 @@ function EmptyState({
 }
 
 export function ProgramsListPresenter(props: ProgramsListPresenterProps) {
+  const t = useT();
   const {
     programs,
     searchQuery,
@@ -230,7 +241,7 @@ export function ProgramsListPresenter(props: ProgramsListPresenterProps) {
     return (
       <View flex={1} testID="programs-error-state">
         <ErrorState
-          message="Couldn't load your programmes."
+          message={t("coachTools:programmes.couldntLoad")}
           onRetry={onRefresh}
         />
       </View>
@@ -251,14 +262,17 @@ export function ProgramsListPresenter(props: ProgramsListPresenterProps) {
       >
         <View paddingHorizontal={16} gap={12}>
           <SearchBar
-            placeholder="Search programmes"
+            placeholder={t("coachTools:programmes.search")}
             value={searchQuery}
             onChangeText={onSearchChange}
             testID="programs-search"
           />
 
           <Segmented
-            options={["Active", "Drafts"]}
+            options={[
+              { value: "Active", label: t("coachTools:programmes.active") },
+              { value: "Drafts", label: t("coachTools:programmes.drafts") },
+            ]}
             value={segment}
             onChange={(v) => onSegmentChange(v as ProgramSegment)}
             accent="trainer"
@@ -267,14 +281,14 @@ export function ProgramsListPresenter(props: ProgramsListPresenterProps) {
 
           {!hasAny ? (
             <EmptyState
-              title="No programmes yet"
-              body="Build your first programme with the + button, then assign it to a client."
+              title={t("coachTools:programmes.none")}
+              body={t("coachTools:programmes.noneBody")}
               testID="programs-empty"
             />
           ) : filtered.length === 0 ? (
             <EmptyState
-              title="Nothing here"
-              body="No programmes match those filters."
+              title={t("coachTools:programmes.nothing")}
+              body={t("coachTools:programmes.nothingBody")}
               testID="programs-empty-filtered"
             />
           ) : (
@@ -295,7 +309,7 @@ export function ProgramsListPresenter(props: ProgramsListPresenterProps) {
           <Pressable
             onPress={onCreate}
             accessibilityRole="button"
-            accessibilityLabel="New programme"
+            accessibilityLabel={t("coachTools:library.newProgramme")}
             testID="programs-new-cta"
             style={({ pressed }) => ({ opacity: pressed ? 0.7 : 1 })}
           >
@@ -317,7 +331,7 @@ export function ProgramsListPresenter(props: ProgramsListPresenterProps) {
                 fontSize={13}
                 color="$accentTrainer"
               >
-                New programme
+                {t("coachTools:library.newProgramme")}
               </Text>
             </View>
           </Pressable>

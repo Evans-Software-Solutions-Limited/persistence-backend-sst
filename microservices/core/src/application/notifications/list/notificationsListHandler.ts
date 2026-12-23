@@ -6,6 +6,7 @@ import {
   requireAuth,
   getUser,
 } from "@persistence/api-utils/auth/supabaseAuth";
+import { withNotificationTranslations } from "../../translation/coachTextReads";
 
 const DEFAULT_LIMIT = 50;
 const MAX_LIMIT = 100;
@@ -76,7 +77,7 @@ export const notificationsListHandler = new Elysia()
       const unreadCount = await countPromise;
 
       return {
-        rows: page.rows,
+        rows: await withNotificationTranslations(userId, page.rows),
         nextCursor: page.nextCursor,
         unreadCount,
       };

@@ -1,7 +1,7 @@
 import { Pressable } from "react-native";
 import { Text, View } from "@tamagui/core";
-import { coachMention } from "@/domain/models/myCoaching";
 import { InitialsDisc } from "@/ui/components/composite";
+import { useT } from "@/ui/hooks/useT";
 
 /**
  * The top of a coach's page in Train › Plan (PER-247, canvas T1): who coaches
@@ -28,19 +28,24 @@ export type CoachPlanHeaderProps = {
 };
 
 export function CoachPlanHeader({ coach, messages }: CoachPlanHeaderProps) {
-  const who = coachMention(coach.firstName);
-  const title = coach.firstName ? `Coaching with ${who}` : "Your coach";
+  const t = useT();
+  const who = coach.firstName.trim();
+  const title = who
+    ? t("coach:header.with", { name: who })
+    : t("coach:header.yourCoach");
   const latest = messages?.onOpen ? messages.latest : null;
   const unread = !!latest && !!messages?.unread;
   const line = !messages
     ? coach.subtitle
     : !messages.onOpen
-      ? `Messages with ${who} open here once your conversation is ready.`
+      ? who
+        ? t("coach:header.notReadyNamed", { name: who })
+        : t("coach:header.notReady")
       : latest
         ? latest.quoted
-          ? `“${latest.preview}”`
+          ? t("coach:events.note", { note: latest.preview })
           : latest.preview
-        : "No messages yet. Say hello.";
+        : t("coach:header.none");
   const body = (
     <View
       flexDirection="row"
@@ -104,8 +109,14 @@ export function CoachPlanHeader({ coach, messages }: CoachPlanHeaderProps) {
       accessibilityRole="button"
       accessibilityLabel={
         latest
-          ? `${title}. ${latest.time}${unread ? ", unread" : ""}: ${latest.preview}`
-          : `Message ${who}`
+          ? t(unread ? "coach:header.latestUnread" : "coach:header.latest", {
+              title,
+              time: latest.time,
+              text: latest.preview,
+            })
+          : who
+            ? t("coach:header.messageNamed", { name: who })
+            : t("coach:header.message")
       }
       testID="coach-tab-messages"
       style={({ pressed }) => ({ opacity: pressed ? 0.7 : 1 })}

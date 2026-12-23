@@ -7,6 +7,7 @@ import { Utensils } from "lucide-react-native";
 import { Btn } from "@/ui/components/foundation";
 import { IconMore, IconPlus } from "@/ui/components/icons";
 import { EditedElsewhere, OfflineNote } from "@/ui/presenters/coachForms/kit";
+import { useT } from "@/ui/hooks/useT";
 
 export type MealsLibraryTab = "plans" | "recipes" | "meals";
 
@@ -48,21 +49,31 @@ const count = (list: readonly unknown[] | null) =>
  * Recipes end with "Import a recipe from a link".
  */
 export function CoachMealPlansLibraryPresenter(p: CoachMealPlansLibraryProps) {
+  const t = useT();
   const list =
     p.tab === "plans" ? p.plans : p.tab === "recipes" ? p.recipes : p.meals;
   const empty =
     p.tab === "plans"
-      ? "No plans yet. Build one, then send it to a client with a note."
+      ? t("coachTools:nutrition.noPlans")
       : p.tab === "recipes"
-        ? "No recipes yet. Recipes you save show here."
-        : "No saved meals yet. Meals you save show here.";
+        ? t("coachTools:nutrition.noRecipes")
+        : t("coachTools:nutrition.noMeals");
   const onPress =
     p.tab === "plans" ? p.onPlan : p.tab === "recipes" ? p.onRecipe : undefined;
   const onLongPress = p.tab === "plans" ? p.onPlanMenu : undefined;
   const tabs: { value: MealsLibraryTab; label: string }[] = [
-    { value: "plans", label: `Plans${count(p.plans)}` },
-    { value: "recipes", label: `Recipes${count(p.recipes)}` },
-    { value: "meals", label: `Meals${count(p.meals)}` },
+    {
+      value: "plans",
+      label: `${t("coachTools:nutrition.plans")}${count(p.plans)}`,
+    },
+    {
+      value: "recipes",
+      label: `${t("coachTools:nutrition.recipes")}${count(p.recipes)}`,
+    },
+    {
+      value: "meals",
+      label: `${t("coachTools:nutrition.meals")}${count(p.meals)}`,
+    },
   ];
   return (
     <ScrollView
@@ -74,16 +85,16 @@ export function CoachMealPlansLibraryPresenter(p: CoachMealPlansLibraryProps) {
         gap={6}
         marginTop={14}
         accessibilityRole="tablist"
-        accessibilityLabel="Nutrition library"
+        accessibilityLabel={t("coachTools:nutrition.label")}
         testID="coach-meals-tabs"
       >
-        {tabs.map((t) => (
+        {tabs.map((tab) => (
           <FilterPill
-            key={t.value}
-            label={t.label}
-            on={t.value === p.tab}
-            onPress={() => p.onTab(t.value)}
-            testID={`coach-meals-tabs-${t.value}`}
+            key={tab.value}
+            label={tab.label}
+            on={tab.value === p.tab}
+            onPress={() => p.onTab(tab.value)}
+            testID={`coach-meals-tabs-${tab.value}`}
           />
         ))}
       </View>
@@ -104,14 +115,14 @@ export function CoachMealPlansLibraryPresenter(p: CoachMealPlansLibraryProps) {
             onPress={p.onNew}
             testID="coach-meals-new"
           >
-            New plan
+            {t("coachTools:nutrition.newPlan")}
           </Btn>
         </View>
       ) : null}
       <View marginTop={6}>
         {list === null ? (
           <Text fontFamily="$body" fontSize={13} color="$text3" marginTop={12}>
-            Loading…
+            {t("loadingEllipsis")}
           </Text>
         ) : list.length === 0 ? (
           <Text
@@ -188,6 +199,7 @@ function LibraryRow(p: {
   onLongPress?: () => void;
   testID: string;
 }) {
+  const t = useT();
   const r = p.row;
   const body = (
     <View flexDirection="row" alignItems="center" gap={12} paddingVertical={12}>
@@ -277,9 +289,12 @@ function LibraryRow(p: {
         {body}
       </View>,
     );
-  const label = r.pill
-    ? `${r.title}, ${r.subtitle}, ${r.kcal} kcal, ${r.pill.text}`
-    : `${r.title}, ${r.subtitle}, ${r.kcal} kcal`;
+  const facts = t("coachTools:nutrition.rowLabel", {
+    title: r.title,
+    subtitle: r.subtitle,
+    kcal: r.kcal,
+  });
+  const label = r.pill ? `${facts}, ${r.pill.text}` : facts;
   return frame(
     <>
       <Pressable
@@ -288,10 +303,12 @@ function LibraryRow(p: {
         onLongPress={p.onLongPress}
         accessibilityRole="button"
         accessibilityLabel={label}
-        accessibilityHint={p.onLongPress ? "Opens the plan." : undefined}
+        accessibilityHint={
+          p.onLongPress ? t("coachTools:nutrition.opensPlan") : undefined
+        }
         accessibilityActions={
           p.onLongPress
-            ? [{ name: "longpress", label: "More actions" }]
+            ? [{ name: "longpress", label: t("coachTools:nutrition.more") }]
             : undefined
         }
         onAccessibilityAction={(e) => {
@@ -303,7 +320,7 @@ function LibraryRow(p: {
       </Pressable>
       {p.onLongPress ? (
         <MoreButton
-          label={`More actions for ${r.title}`}
+          label={t("coachTools:nutrition.moreFor", { title: r.title })}
           onPress={p.onLongPress}
           testID={`${p.testID}-more`}
         />
@@ -340,11 +357,12 @@ export function MoreButton(p: {
 
 /** Canvas `.btn.outline`, 46pt: "+ Import a recipe from a link". */
 function ImportButton(p: { onPress: () => void; testID: string }) {
+  const t = useT();
   return (
     <Pressable
       onPress={p.onPress}
       accessibilityRole="button"
-      accessibilityLabel="Import a recipe from a link"
+      accessibilityLabel={t("coachTools:nutrition.import")}
       testID={p.testID}
     >
       <View
@@ -360,7 +378,7 @@ function ImportButton(p: { onPress: () => void; testID: string }) {
       >
         <IconPlus size={16} color="#F4F4F8" />
         <Text fontFamily="$body" fontWeight="600" fontSize={15} color="$text">
-          Import a recipe from a link
+          {t("coachTools:nutrition.import")}
         </Text>
       </View>
     </Pressable>

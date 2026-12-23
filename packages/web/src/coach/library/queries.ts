@@ -14,6 +14,7 @@ export const libraryKeys = {
   workout: (id: string) => ["coach", "library-workout", id] as const,
   exercises: (search: string, muscles: string) =>
     ["coach", "exercises", search, muscles] as const,
+  exercise: (id: string) => ["coach", "exercise", id] as const,
   muscleGroups: ["coach", "muscle-groups"] as const,
   equipment: ["coach", "equipment"] as const,
 };
@@ -65,6 +66,28 @@ export function useLibraryWorkouts() {
     queryKey: libraryKeys.workouts,
     queryFn: () => api.workouts(),
     networkMode: COACH_NETWORK_MODE,
+  });
+}
+
+/**
+ * These exercises' names now, by id (PER-246): for ones added to a workout
+ * that isn't saved yet, so it can't be read again after the language changes.
+ */
+export function useExerciseNames(
+  ids: readonly string[],
+): ReadonlyMap<string, string> {
+  const api = useLibraryApi();
+  return useQueries({
+    queries: ids.map((id) => ({
+      queryKey: libraryKeys.exercise(id),
+      queryFn: () => api.exercise(id),
+      networkMode: COACH_NETWORK_MODE,
+      staleTime: 60_000,
+    })),
+    combine: (results) =>
+      new Map(
+        results.flatMap((r) => (r.data ? [[r.data.id, r.data.name]] : [])),
+      ),
   });
 }
 

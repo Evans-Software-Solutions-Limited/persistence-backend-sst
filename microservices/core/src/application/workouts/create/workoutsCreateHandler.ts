@@ -37,7 +37,10 @@ export const workoutsCreateHandler = new Elysia()
 
       if (!name || name.trim().length === 0) {
         ctx.set.status = 400;
-        return { error: "Workout name is required" };
+        return {
+          code: "workout_name_required",
+          error: "Workout name is required",
+        };
       }
 
       if (exercises) {
@@ -45,6 +48,7 @@ export const workoutsCreateHandler = new Elysia()
         if (badIndex !== null) {
           ctx.set.status = 400;
           return {
+            code: "exercise_reps_range_invalid",
             error: "targetRepsMin cannot exceed targetRepsMax for any exercise",
           };
         }

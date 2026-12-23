@@ -1,3 +1,4 @@
+import { answerLanguageFor } from "../../../ai/answerLanguage";
 import { AiUsageMeter } from "../../../ai/provider/aiUsageMeter";
 import { AI_BUDGET_EXHAUSTED_BODY, hasAiBudget } from "../../../ai/aiBudget";
 import Elysia, { t } from "elysia";
@@ -85,9 +86,10 @@ export const nutritionAiEstimateTextHandler = new Elysia()
         }
 
         const { description } = ctx.body;
+        const answerLanguage = await answerLanguageFor(userId);
         reachedModel = true;
         const estimate = await meter.run(() =>
-          estimateFromText({ description }),
+          estimateFromText({ description, ...answerLanguage }),
         );
 
         const body = { data: estimate };
