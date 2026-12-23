@@ -267,7 +267,7 @@ export function PlanSheetsContainer() {
           meals={coach.plan.meals.map((m) => ({
             id: m.id,
             slot: m.name,
-            name: mealLine(m.items.map((i) => i.name)),
+            name: mealLine(m.items.map(shownItemName)),
             kcal: kcalNumber(m.totals.kcal),
           }))}
           onClose={close}

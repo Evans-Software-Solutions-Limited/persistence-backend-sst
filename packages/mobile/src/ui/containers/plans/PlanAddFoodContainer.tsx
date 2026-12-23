@@ -277,7 +277,7 @@ export function PlanAddFoodContainer() {
     rows = (savedMeals.data ?? []).map((m) =>
       row(
         `m:${m.id}`,
-        m.name,
+        displayDefaultName(m.name),
         t("fuel:planAdd.myMealSub", { kcal: fmt(m.totalKcal) }),
       ),
     );

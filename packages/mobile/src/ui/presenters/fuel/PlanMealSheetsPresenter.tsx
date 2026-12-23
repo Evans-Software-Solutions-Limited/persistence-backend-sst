@@ -58,7 +58,7 @@ export function PlanMealDetailSheetPresenter(p: PlanMealDetailSheetProps) {
       visible={p.visible}
       onClose={p.onClose}
       eyebrow={p.eyebrow}
-      title={displayDefaultName(p.title)}
+      title={p.title}
       accent="trainer"
       height="tall"
       testID={testID}
@@ -134,7 +134,7 @@ export function PlanMealLogSheetPresenter(p: PlanMealLogSheetProps) {
       visible={p.visible}
       onClose={p.onClose}
       eyebrow={t("fuel:planMealSheet.addToToday")}
-      title={displayDefaultName(p.mealName)}
+      title={p.mealName}
       height="content"
       scrollable={false}
       testID={testID}

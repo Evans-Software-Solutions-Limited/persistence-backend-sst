@@ -568,9 +568,9 @@ export function PlanTabPresenter(props: PlanTabProps) {
           accessibilityRole="button"
           accessibilityLabel={
             coach
-              ? t("fuel:planTab.seeMeal", { name: displayDefaultName(m.name) })
+              ? t("fuel:planTab.seeMeal", { name: m.name })
               : t("fuel:planTab.changeMeal", {
-                  name: displayDefaultName(m.name),
+                  name: m.name,
                 })
           }
           testID={`plan-meal-open-${m.id}`}
@@ -617,7 +617,7 @@ export function PlanTabPresenter(props: PlanTabProps) {
                 fontWeight="600"
                 color="$text"
               >
-                {displayDefaultName(m.name)}
+                {m.name}
               </Text>
               <View flexDirection="row" gap={6}>
                 <MacroChip
@@ -647,7 +647,7 @@ export function PlanTabPresenter(props: PlanTabProps) {
               onPress={() => props.onLogMeal(m.id)}
               accessibilityRole="button"
               accessibilityLabel={t("fuel:planTab.logMeal", {
-                name: displayDefaultName(m.name),
+                name: m.name,
               })}
               testID={`plan-meal-log-${m.id}`}
               hitSlop={6}

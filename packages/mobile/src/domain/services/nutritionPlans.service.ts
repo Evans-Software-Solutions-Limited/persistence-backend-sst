@@ -917,6 +917,12 @@ export function mealSlotLabel(slot: MealSlot): string {
 export function shownItemName(
   item: Pick<PlanItem, "foodId" | "recipeId" | "mealId" | "name">,
 ): string {
+  // An entry logged before it synced loses its id but keeps the app's word.
+  if (!item.foodId && !item.recipeId && !item.mealId) {
+    if (item.name === "Logged food") return t("fuel:diary.entry.loggedFood");
+    if (item.name === "Recipe") return t("fuel:diary.entry.recipe");
+    if (item.name === "Meal") return t("fuel:diary.entry.meal");
+  }
   return shownEntryName(item, item.name);
 }
 
