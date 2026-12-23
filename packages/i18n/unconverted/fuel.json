@@ -19,6 +19,7 @@
   "packages/mobile/src/ui/hooks/aiDraftAmount.ts",
   "packages/mobile/src/ui/hooks/useFuelProfileEditor.ts",
   "packages/mobile/src/ui/hooks/useMealSuggest.ts",
+  "packages/mobile/src/ui/hooks/useSnapPhotoCapture.ts",
   "packages/mobile/src/ui/presenters/AIFailsafePresenter.tsx",
   "packages/mobile/src/ui/presenters/AddRecipeMenuPresenter.tsx",
   "packages/mobile/src/ui/presenters/AiAmountEditorPresenter.tsx",

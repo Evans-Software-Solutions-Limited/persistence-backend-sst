@@ -1,3 +1,4 @@
+import { t } from "@persistence/i18n";
 import type { TabSpec } from "@/ui/components/foundation/TabBar";
 import {
   IconBook,
@@ -19,10 +20,34 @@ import {
  * a person.
  */
 export const COACH_TABS: TabSpec[] = [
-  { id: "index", icon: IconInbox, label: "Today" },
-  { id: "clients", icon: IconUsers, label: "Clients" },
-  { id: "library", icon: IconBook, label: "Library" },
-  { id: "you", icon: IconUser, label: "You" },
+  {
+    id: "index",
+    icon: IconInbox,
+    get label() {
+      return t("tabs.today");
+    },
+  },
+  {
+    id: "clients",
+    icon: IconUsers,
+    get label() {
+      return t("tabs.clients");
+    },
+  },
+  {
+    id: "library",
+    icon: IconBook,
+    get label() {
+      return t("tabs.library");
+    },
+  },
+  {
+    id: "you",
+    icon: IconUser,
+    get label() {
+      return t("tabs.you");
+    },
+  },
 ];
 
 /** Where each coach tab lives, for screens outside the tab navigator. */

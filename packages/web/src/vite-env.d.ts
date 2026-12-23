@@ -30,4 +30,6 @@ interface ImportMetaEnv {
   readonly VITE_TRADEDOUBLER_ORG_ID?: string;
   readonly VITE_TRADEDOUBLER_PROGRAM_ID?: string;
   readonly VITE_TRADEDOUBLER_SALE_EVENT_ID?: string;
+  /** PER-246: "1" on every stage but production. */
+  readonly VITE_SHOW_UNRELEASED_LANGUAGES?: string;
 }

@@ -76,6 +76,8 @@ export function reconcilePendingProfilePreferences(
       const patch = update as Record<string, unknown>;
       if (typeof patch.showTemplateWorkouts === "boolean")
         profile.showTemplateWorkouts = patch.showTemplateWorkouts;
+      if (patch.language === "en" || patch.language === "de")
+        profile.language = patch.language;
       if (typeof patch.fullName === "string" || patch.fullName === null)
         profile.fullName = patch.fullName;
       if (typeof patch.dateOfBirth === "string" || patch.dateOfBirth === null)

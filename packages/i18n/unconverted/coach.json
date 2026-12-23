@@ -1,5 +1,6 @@
 [
   "packages/mobile/src/domain/models/coachSharing.ts",
+  "packages/mobile/src/domain/services/adherence.service.ts",
   "packages/mobile/src/domain/services/clientRoster.service.ts",
   "packages/mobile/src/domain/services/coachClientBody.service.ts",
   "packages/mobile/src/domain/services/coachClientHabits.service.ts",
@@ -24,6 +25,7 @@
   "packages/mobile/src/ui/containers/CoachNotificationSettingsContainer.tsx",
   "packages/mobile/src/ui/containers/CoachNotificationsContainer.tsx",
   "packages/mobile/src/ui/containers/CoachTodayContainer.tsx",
+  "packages/mobile/src/ui/containers/FormResponseContainer.tsx",
   "packages/mobile/src/ui/containers/coachClients/AddClientWhoContainer.tsx",
   "packages/mobile/src/ui/containers/coachClients/ClientPreviewContainer.tsx",
   "packages/mobile/src/ui/containers/coachClients/InvitedClientContainer.tsx",
@@ -42,7 +44,6 @@
   "packages/mobile/src/ui/forms/inviteForms.ts",
   "packages/mobile/src/ui/hooks/useCoachCalendar.ts",
   "packages/mobile/src/ui/hooks/useCoachNotifications.ts",
-  "packages/mobile/src/ui/navigation/coachTabs.ts",
   "packages/mobile/src/ui/presenters/AcceptInvitePresenter.tsx",
   "packages/mobile/src/ui/presenters/CoachTabPresenter.tsx",
   "packages/mobile/src/ui/presenters/CoachYouPresenter.tsx",

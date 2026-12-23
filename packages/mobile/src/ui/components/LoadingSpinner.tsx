@@ -19,7 +19,7 @@ export function LoadingSpinner({
   size = "md",
   testID,
   color,
-  accessibilityLabel = "Loading",
+  accessibilityLabel,
 }: LoadingSpinnerProps) {
   const theme = useTamaguiTheme();
 

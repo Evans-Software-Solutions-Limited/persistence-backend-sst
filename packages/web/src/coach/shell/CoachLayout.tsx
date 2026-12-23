@@ -18,6 +18,10 @@ import { ChatProvider } from "../chat/ChatProvider";
 import { placeFor } from "./places";
 import type { CoachLayoutContext } from "./layoutContext";
 import { useFeed, useToday } from "../notifications/queries";
+import { languagesOffered } from "@/lib/language";
+import { useT } from "@/lib/useT";
+import { AccountMenuContainer } from "./AccountMenuContainer";
+import { useCoachLanguage } from "./useCoachLanguage";
 
 /**
  * Container for every signed-in coach page: session → profile → role →
@@ -33,6 +37,7 @@ export function CoachLayout() {
   const location = useLocation();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
+  const t = useT();
   const [session, setSession] = useState<"checking" | "none" | "ok">(
     "checking",
   );
@@ -77,7 +82,7 @@ export function CoachLayout() {
     return (
       <div className="persistence-coach">
         <div className="center-page">
-          <Loading label="Checking your session…" />
+          <Loading label={t("webCoach:shell.checking")} />
         </div>
       </div>
     );
@@ -101,6 +106,8 @@ export function CoachLayout() {
 function SignedIn({ onSignOut }: { onSignOut: () => void }) {
   const location = useLocation();
   const profile = useCoachProfile();
+  const t = useT();
+  useCoachLanguage(profile.data);
   const isCoach = !!profile.data && COACH_ROLES.has(profile.data.role);
   const roster = useRoster();
   // PER-131: the rail's Today and Notifications counts.
@@ -136,8 +143,8 @@ function SignedIn({ onSignOut }: { onSignOut: () => void }) {
           <LoadError
             message={
               isCoachApiError(profile.error) && profile.error.offline
-                ? "You're offline. Connect to open your coach workspace."
-                : "We couldn't load your account."
+                ? t("webCoach:shell.offline")
+                : t("webCoach:shell.loadFailed")
             }
             onRetry={() => profile.refetch()}
           />
@@ -165,7 +172,7 @@ function SignedIn({ onSignOut }: { onSignOut: () => void }) {
     );
   }
 
-  const name = profile.data!.fullName ?? "Coach";
+  const name = profile.data!.fullName ?? t("tabs.coach");
   return (
     <ChatProvider>
       <CoachShell
@@ -174,6 +181,11 @@ function SignedIn({ onSignOut }: { onSignOut: () => void }) {
         unreadCount={feed.data ? feed.data.unreadCount : null}
         coachName={name}
         coachInitials={initials(name)}
+        accountMenu={
+          languagesOffered().length > 1 ? (
+            <AccountMenuContainer name={name} onSignOut={onSignOut} />
+          ) : undefined
+        }
         activeCount={
           roster.data
             ? roster.data.data.filter((c) => c.status === "active").length

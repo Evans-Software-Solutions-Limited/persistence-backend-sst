@@ -1,5 +1,6 @@
 import { Text, View } from "@tamagui/core";
 import type { ReactNode } from "react";
+import { useT } from "@/ui/hooks/useT";
 
 /**
  * <Field> — labeled form-field wrapper.
@@ -23,6 +24,7 @@ export function Field({
   optional = false,
   children,
 }: FieldProps) {
+  const t = useT();
   return (
     <View gap={7}>
       <Text
@@ -55,7 +57,7 @@ export function Field({
             color="$text5"
           >
             {" "}
-            · optional
+            {t("optionalSuffix")}
           </Text>
         ) : null}
       </Text>

@@ -268,5 +268,8 @@ export const frontend = new sst.aws.StaticSite("web", {
       process.env.VITE_TRADEDOUBLER_PROGRAM_ID ?? "",
     VITE_TRADEDOUBLER_SALE_EVENT_ID:
       process.env.VITE_TRADEDOUBLER_SALE_EVENT_ID ?? "",
+    // PER-246: languages not released yet show on every stage but production.
+    // Empty means production, so a build without it stays in English.
+    VITE_SHOW_UNRELEASED_LANGUAGES: $app.stage === "production" ? "" : "1",
   },
 });

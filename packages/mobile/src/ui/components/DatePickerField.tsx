@@ -15,22 +15,31 @@ import {
 } from "@/ui/components/icons";
 import { BottomSheet, Btn, IconBtn } from "@/ui/components/foundation";
 import { NEUTRAL_HEX, toneHex } from "@/ui/components/foundation/tones";
+import { currentLanguage, localeOf, t } from "@persistence/i18n";
+import { useT } from "@/ui/hooks/useT";
 
-const WEEKDAY_LETTERS = ["M", "T", "W", "T", "F", "S", "S"];
-const MONTHS = [
-  "January",
-  "February",
-  "March",
-  "April",
-  "May",
-  "June",
-  "July",
-  "August",
-  "September",
-  "October",
-  "November",
-  "December",
-] as const;
+/** A Monday, so the seven days from it are the calendar's columns. */
+const weekdayLetters = () =>
+  Array.from({ length: 7 }, (_, day) =>
+    new Date(Date.UTC(2024, 0, 1 + day)).toLocaleDateString(
+      localeOf(currentLanguage()),
+      { weekday: "narrow", timeZone: "UTC" },
+    ),
+  );
+const monthNames = () =>
+  Array.from({ length: 12 }, (_, month) =>
+    new Date(Date.UTC(2024, month, 1)).toLocaleDateString(
+      localeOf(currentLanguage()),
+      { month: "long", timeZone: "UTC" },
+    ),
+  );
+/**
+ * The locale a date is shown in: the one asked for, or the app's language.
+ * English keeps the phone's own locale, as it always has.
+ */
+const dateLocale = (locale?: string) =>
+  locale ??
+  (currentLanguage() === "en" ? undefined : localeOf(currentLanguage()));
 
 type CalendarMode = "days" | "months" | "years";
 
@@ -79,13 +88,16 @@ function monthGrid(monthIso: string): (string | null)[] {
 }
 
 function formatDisplayDate(value: string, locale?: string): string {
-  if (!validIsoDay(value)) return "Select date";
-  return new Date(`${value}T00:00:00.000Z`).toLocaleDateString(locale, {
-    day: "numeric",
-    month: "short",
-    year: "numeric",
-    timeZone: "UTC",
-  });
+  if (!validIsoDay(value)) return t("date.select");
+  return new Date(`${value}T00:00:00.000Z`).toLocaleDateString(
+    dateLocale(locale),
+    {
+      day: "numeric",
+      month: "short",
+      year: "numeric",
+      timeZone: "UTC",
+    },
+  );
 }
 
 function nativeDate(value: string, fallback: string): Date {
@@ -123,9 +135,10 @@ export function DateCalendarModal({
   maximumDate,
   allowClear = false,
   onClear,
-  label = "Choose date",
+  label,
   testID = "date-calendar-modal",
 }: DateCalendarModalProps) {
+  useT();
   const anchor = validIsoDay(selectedDate)
     ? selectedDate
     : maximumDate && validIsoDay(maximumDate)
@@ -140,6 +153,7 @@ export function DateCalendarModal({
     setMode("days");
   }, [visible, anchor]);
 
+  const months = monthNames();
   const cells = useMemo(() => monthGrid(viewMonth), [viewMonth]);
   const viewYear = Number(viewMonth.slice(0, 4));
   const viewMonthNumber = Number(viewMonth.slice(5, 7));
@@ -169,7 +183,7 @@ export function DateCalendarModal({
     >
       <Pressable
         onPress={onClose}
-        accessibilityLabel="Dismiss the date picker"
+        accessibilityLabel={t("date.dismiss")}
         style={{
           flex: 1,
           backgroundColor: "rgba(0,0,0,0.7)",
@@ -200,7 +214,7 @@ export function DateCalendarModal({
               marginBottom={10}
               accessibilityRole="header"
             >
-              {label}
+              {label ?? t("date.choose")}
             </Text>
             <View
               flexDirection="row"
@@ -217,17 +231,17 @@ export function DateCalendarModal({
                 testID={`${testID}-prev-month`}
                 accessibilityLabel={
                   mode === "years"
-                    ? "Previous twelve years"
+                    ? t("date.previousYears")
                     : mode === "months"
-                      ? "Previous year"
-                      : "Previous month"
+                      ? t("date.previousYear")
+                      : t("date.previousMonth")
                 }
               />
               <View flexDirection="row" alignItems="center" gap={4}>
                 <Pressable
                   onPress={() => setMode("months")}
                   accessibilityRole="button"
-                  accessibilityLabel="Choose month"
+                  accessibilityLabel={t("date.chooseMonth")}
                   testID={`${testID}-month-selector`}
                 >
                   <Text
@@ -236,13 +250,13 @@ export function DateCalendarModal({
                     fontSize={15}
                     color="$text"
                   >
-                    {MONTHS[viewMonthNumber - 1]}
+                    {months[viewMonthNumber - 1]}
                   </Text>
                 </Pressable>
                 <Pressable
                   onPress={() => setMode("years")}
                   accessibilityRole="button"
-                  accessibilityLabel="Choose year"
+                  accessibilityLabel={t("date.chooseYear")}
                   testID={`${testID}-year-selector`}
                 >
                   <Text
@@ -267,10 +281,10 @@ export function DateCalendarModal({
                 testID={`${testID}-next-month`}
                 accessibilityLabel={
                   mode === "years"
-                    ? "Next twelve years"
+                    ? t("date.nextYears")
                     : mode === "months"
-                      ? "Next year"
-                      : "Next month"
+                      ? t("date.nextYear")
+                      : t("date.nextMonth")
                 }
               />
               <View position="absolute" top={-4} right={-4}>
@@ -280,7 +294,7 @@ export function DateCalendarModal({
                   size={28}
                   onPress={onClose}
                   testID={`${testID}-close`}
-                  accessibilityLabel="Close"
+                  accessibilityLabel={t("close")}
                 />
               </View>
             </View>
@@ -334,7 +348,7 @@ export function DateCalendarModal({
               </View>
             ) : mode === "months" ? (
               <View flexDirection="row" flexWrap="wrap">
-                {MONTHS.map((month, index) => {
+                {months.map((month, index) => {
                   const monthIso = `${viewYear}-${String(index + 1).padStart(2, "0")}-01`;
                   const disabled =
                     (minMonth !== null && monthIso < minMonth) ||
@@ -378,7 +392,7 @@ export function DateCalendarModal({
             ) : (
               <>
                 <View flexDirection="row" marginBottom={6}>
-                  {WEEKDAY_LETTERS.map((letter, index) => (
+                  {weekdayLetters().map((letter, index) => (
                     <View
                       key={`weekday-${index}`}
                       width={`${100 / 7}%`}
@@ -457,7 +471,7 @@ export function DateCalendarModal({
                   onClose();
                 }}
                 accessibilityRole="button"
-                accessibilityLabel="Clear selected date"
+                accessibilityLabel={t("date.clearSelected")}
                 testID={`${testID}-clear`}
                 style={{
                   minHeight: 44,
@@ -467,7 +481,7 @@ export function DateCalendarModal({
                 }}
               >
                 <Text color="$primary" fontWeight="600">
-                  Clear date
+                  {t("date.clear")}
                 </Text>
               </Pressable>
             ) : null}
@@ -513,6 +527,7 @@ function NativeDateSheet({
   locale,
   testID,
 }: NativeDateSheetProps) {
+  useT();
   const { height: windowHeight, width: windowWidth } = useWindowDimensions();
   const fallback =
     maximumDate && validIsoDay(maximumDate) ? maximumDate : todayIso();
@@ -548,7 +563,7 @@ function NativeDateSheet({
             }}
             testID={`${testID}-clear`}
           >
-            Clear date
+            {t("date.clear")}
           </Btn>
         </View>
       ) : null}
@@ -564,7 +579,7 @@ function NativeDateSheet({
           }}
           testID={`${testID}-confirm`}
         >
-          Done
+          {t("done")}
         </Btn>
       </View>
     </View>
@@ -583,7 +598,7 @@ function NativeDateSheet({
         <BottomSheet
           visible={visible}
           onClose={onClose}
-          eyebrow="SELECT DATE"
+          eyebrow={t("date.selectEyebrow")}
           title={label}
           accent="primary"
           height={nativeDateSheetHeightPercent(windowHeight)}
@@ -598,7 +613,7 @@ function NativeDateSheet({
               display="spinner"
               minimumDate={minimum}
               maximumDate={maximum}
-              locale={locale}
+              locale={dateLocale(locale)}
               themeVariant="dark"
               accentColor={toneHex("primary").base}
               style={{
@@ -645,6 +660,7 @@ export function DatePickerField({
   locale,
   testID = "date-picker-field",
 }: DatePickerFieldProps) {
+  useT();
   const [open, setOpen] = useState(false);
   const display = formatDisplayDate(value, locale);
   const fallback =
@@ -689,8 +705,12 @@ export function DatePickerField({
         onPress={openPicker}
         disabled={disabled}
         accessibilityRole="button"
-        accessibilityLabel={`${label}, ${value ? `selected ${display}` : "not selected"}`}
-        accessibilityHint="Opens date selectors"
+        accessibilityLabel={
+          value
+            ? t("date.selected", { label, date: display })
+            : t("date.notSelected", { label })
+        }
+        accessibilityHint={t("date.opens")}
         accessibilityState={{ disabled }}
         testID={testID}
         style={({ pressed }) => ({
@@ -741,11 +761,13 @@ export function DatePickerField({
           onPress={() => onChange("")}
           disabled={disabled}
           accessibilityRole="button"
-          accessibilityLabel={`Clear ${label.toLowerCase()}`}
+          accessibilityLabel={t("date.clearField", {
+            field: label.toLowerCase(),
+          })}
           testID={`${testID}-clear`}
         >
           <Text color="$primary" fontSize={12} marginTop={6}>
-            Clear date
+            {t("date.clear")}
           </Text>
         </Pressable>
       ) : null}

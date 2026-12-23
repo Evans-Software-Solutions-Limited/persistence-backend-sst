@@ -1,6 +1,7 @@
 import { Component, type ErrorInfo, type ReactNode } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { colorPalette } from "../theme/tokens";
+import { t } from "@persistence/i18n";
 
 type Props = {
   children: ReactNode;
@@ -41,10 +42,10 @@ export class ErrorBoundary extends Component<Props, State> {
       if (this.props.fallback) return this.props.fallback;
       return (
         <View style={styles.container}>
-          <Text style={styles.title}>Something went wrong</Text>
+          <Text style={styles.title}>{t("somethingWentWrong")}</Text>
           <Text style={styles.message}>{this.state.error!.message}</Text>
           <Pressable style={styles.button} onPress={this.handleRetry}>
-            <Text style={styles.buttonText}>Try Again</Text>
+            <Text style={styles.buttonText}>{t("tryAgainTitle")}</Text>
           </Pressable>
         </View>
       );

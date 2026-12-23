@@ -7,6 +7,7 @@ import Animated, {
   withRepeat,
   withTiming,
 } from "react-native-reanimated";
+import { useT } from "@/ui/hooks/useT";
 
 const SkeletonFrame = styled(View, {
   overflow: "hidden",
@@ -50,6 +51,7 @@ export function Skeleton({
   height,
   testID,
 }: SkeletonProps) {
+  const t = useT();
   const theme = useTamaguiTheme();
   const translateX = useSharedValue(-1);
 
@@ -68,7 +70,7 @@ export function Skeleton({
     <SkeletonFrame
       variant={variant}
       testID={testID}
-      accessibilityLabel="Loading"
+      accessibilityLabel={t("loading")}
       {...(width !== undefined && { width })}
       {...(height !== undefined && { height })}
     >

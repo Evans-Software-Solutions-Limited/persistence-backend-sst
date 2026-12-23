@@ -157,7 +157,8 @@ jest.mock("../../src/ui/hooks/useOnePhoneWaiting", () => ({
 }));
 
 // eslint-disable-next-line import/first
-import { fireEvent, render, within } from "@testing-library/react-native";
+import { setCurrentLanguage } from "@persistence/i18n";
+import { act, fireEvent, render, within } from "@testing-library/react-native";
 // eslint-disable-next-line import/first
 import { StyleSheet } from "react-native";
 // eslint-disable-next-line import/first
@@ -196,6 +197,32 @@ beforeEach(() => {
   mockMode.mockReturnValue("athlete");
   mockCoaches.list = [];
   mockUseMyCoaches.mockClear();
+});
+
+describe("the tabs' language (PER-246, canvas L5)", () => {
+  afterEach(() => act(() => setCurrentLanguage("en")));
+
+  it.each([
+    [
+      "athlete",
+      ["Home", "Train", "Fuel", "You"],
+      ["Start", "Training", "Ernährung", "Du"],
+    ],
+    [
+      "coach",
+      ["Today", "Clients", "Library", "You"],
+      ["Heute", "Kunden", "Bibliothek", "Du"],
+    ],
+  ] as const)("switches the open %s tabs at once", (mode, english, german) => {
+    mockMode.mockReturnValue(mode);
+    const view = renderLayout();
+    for (const label of english) expect(view.getByText(label)).toBeTruthy();
+    act(() => setCurrentLanguage("de"));
+    for (const label of german) expect(view.getByText(label)).toBeTruthy();
+    expect(view.queryByText(english[1])).toBeNull();
+    // The navigator's own titles, which screen readers use.
+    expect(capturedScreens.at(-9)?.title).toBe("Start");
+  });
 });
 
 describe("TabsLayout — route registration", () => {

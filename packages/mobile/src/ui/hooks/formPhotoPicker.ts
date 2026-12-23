@@ -1,5 +1,6 @@
 import { Alert } from "react-native";
 import { chooseImageSource, pickImage } from "./imagePicker";
+import { t } from "@persistence/i18n";
 
 /** A picked photo with the size the picker reported (0/undefined if none). */
 export type PickedPhoto = { uri: string; width?: number; height?: number };
@@ -10,15 +11,15 @@ export type PickedPhoto = { uri: string; width?: number; height?: number };
  * chat photos). Null when nothing was picked.
  */
 export async function pickFormPhotoAsset(): Promise<PickedPhoto | null> {
-  const source = await chooseImageSource("Add a photo");
+  const source = await chooseImageSource(t("photo.add"));
   if (!source) return null;
   const picked = await pickImage(source);
   if (picked.status === "denied") {
     Alert.alert(
-      "Permission required",
+      t("photo.permissionRequired"),
       source === "camera"
-        ? "We need camera access to take this photo."
-        : "We need photo-library access to choose this photo.",
+        ? t("photo.cameraForPhoto")
+        : t("photo.libraryForPhoto"),
     );
     return null;
   }

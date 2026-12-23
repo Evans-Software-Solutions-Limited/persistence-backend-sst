@@ -43,6 +43,27 @@ it("allows it in a listed file, until its copy is gone", () => {
   expect(lint("packages/web/src/Old.tsx", '<A>{t("a")}</A>')).toEqual(["done"]);
 });
 
+it("reports copy given as a default", () => {
+  expect(
+    lint(
+      "packages/web/src/New.tsx",
+      'function Back({ label = "Back", size = "small" }) {}',
+    ),
+  ).toEqual(["Back"]);
+});
+
+it("doesn't take a colour or a measure for words", () => {
+  expect(
+    lint(
+      "packages/web/src/New.tsx",
+      'const a = { text: "#F4F4F8", label: "0.16em" };',
+    ),
+  ).toEqual([]);
+  expect(
+    lint("packages/web/src/New.tsx", 'const a = { label: "12 kg" };'),
+  ).toEqual(["12 kg"]);
+});
+
 it("skips what stays in English", () => {
   expect(lint("packages/web/src/admin/A.tsx", "<A>Words</A>")).toEqual([]);
   expect(lint("packages/web/src/administer.tsx", "<A>Words</A>")).toEqual([

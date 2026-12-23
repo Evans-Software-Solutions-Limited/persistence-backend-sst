@@ -44,6 +44,7 @@ export type UpdateProfileInput = Partial<
     | "heightUnit"
     | "isProfilePublic"
     | "showTemplateWorkouts"
+    | "language"
   >
 >;
 
@@ -131,6 +132,7 @@ export function updateProfileCommand(
         ...(input.showTemplateWorkouts !== undefined
           ? { showTemplateWorkouts: input.showTemplateWorkouts }
           : {}),
+        ...(input.language !== undefined ? { language: input.language } : {}),
       },
     };
     deps.storage.cacheProfilePage(deps.userId, merged);

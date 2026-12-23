@@ -11,6 +11,9 @@
     "test:unit": "vitest run --coverage",
     "lint": "oxlint"
   },
+  "dependencies": {
+    "i18next": "^27.2.16"
+  },
   "devDependencies": {
     "@babel/parser": "^7.29.3",
     "@tsconfig/node22": "^22",

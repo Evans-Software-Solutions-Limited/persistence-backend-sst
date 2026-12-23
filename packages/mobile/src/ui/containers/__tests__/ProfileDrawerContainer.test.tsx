@@ -129,6 +129,16 @@ import { useUserMode } from "@/state/user-mode";
 // eslint-disable-next-line import/first
 import { ProfileDrawerContainer } from "@/ui/containers/ProfileDrawerContainer";
 
+const mockExtra: { appVariant?: string } = {};
+jest.mock("expo-constants", () => ({
+  __esModule: true,
+  default: {
+    get expoConfig() {
+      return { extra: mockExtra };
+    },
+  },
+}));
+
 beforeEach(() => {
   lastProps = null;
   mockPush.mockClear();
@@ -504,5 +514,21 @@ describe("ProfileDrawerContainer", () => {
     });
     expect(mockSignOut).toHaveBeenCalledTimes(1);
     // Drawer stays open on failure (closeDrawer only runs on success).
+  });
+
+  it("offers Language only when there is one to choose (PER-246)", () => {
+    try {
+      mockExtra.appVariant = "production";
+      renderWithTheme(<ProfileDrawerContainer />);
+      expect(lastProps?.onOpenLanguage).toBeUndefined();
+
+      mockExtra.appVariant = "staging";
+      renderWithTheme(<ProfileDrawerContainer />);
+      act(() => (lastProps?.onOpenLanguage as () => void)());
+      expect(mockPush).toHaveBeenCalledWith("/(app)/profile/language");
+      expect(useDrawer.getState().open).toBe(false);
+    } finally {
+      delete mockExtra.appVariant;
+    }
   });
 });
