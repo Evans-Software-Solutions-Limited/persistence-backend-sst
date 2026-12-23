@@ -111,7 +111,8 @@ export function TrainOverviewContainer({
   );
 
   // This week's hits, from the same grid as Home. The server works out Gym
-  // and Calories days; until it has, those bars stay out rather than say 0.
+  // sessions and Calories days; until it has, those bars stay out rather than
+  // say 0. Gym counts sessions, as its target and the streak do.
   const habitWeek = useGetHabits();
   const refreshHabits = habitWeek.refresh;
   const { habits: grid, derivedKnown } = habitWeek;
@@ -120,7 +121,10 @@ export function TrainOverviewContainer({
       const derived = h.category === "gym" || h.category === "calories";
       if (!h.goalId || (derived && !derivedKnown)) return null;
       const row = grid.find((g) => g.id === h.goalId);
-      return row ? row.days.filter(Boolean).length : 0;
+      if (!row) return 0;
+      return h.category === "gym"
+        ? (row.sessions?.reduce((sum, n) => sum + n, 0) ?? null)
+        : row.days.filter(Boolean).length;
     },
     [grid, derivedKnown],
   );

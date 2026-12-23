@@ -136,6 +136,19 @@ describe("<TrainOverviewPresenter>", () => {
     expect(getByText("4× / week")).toBeTruthy();
   });
 
+  it("more sessions than the target fills the bar and says how many", () => {
+    const v = renderWithTheme(
+      <TrainOverviewPresenter
+        {...baseProps()}
+        habits={[ENABLED_HABITS[1]!]}
+        habitHits={() => 5}
+      />,
+    );
+    expect(v.getByText("5 of 4 sessions this week")).toBeTruthy();
+    expect(v.getAllByTestId("train-target-gym-hit")).toHaveLength(4);
+    expect(v.queryByTestId("train-target-gym-open")).toBeNull();
+  });
+
   it("a habit's bar has one segment per target day, filled by the days hit", () => {
     const v = renderWithTheme(
       <TrainOverviewPresenter

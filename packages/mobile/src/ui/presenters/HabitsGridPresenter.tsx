@@ -17,6 +17,7 @@ import { localDayISO } from "@/shared/utils";
  * gym and calories on the server), so a tile is filled only when the day's
  * habit was hit. A habit in `onLog` can be logged from its row: today's cell
  * shows a plus and the whole row opens that habit's sheet for today.
+ * Two or more gym sessions in a day show their number in the tick's place.
  * "Manage" beside the section's heading opens the habit setup screen. Days
  * after today read as locked; days before today without a tick as missed.
  */
@@ -27,6 +28,8 @@ export type HabitVM = {
   label: string;
   tone: HabitTone;
   days: boolean[]; // length 7, Mon→Sun (aligns with weekDates)
+  /** Gym: sessions on each of `days`; absent or null when not known. */
+  sessions?: number[] | null;
 };
 
 export type HabitsGridProps = {
@@ -52,6 +55,19 @@ const LOG_LABEL = { water: "Log water", sleep: "Log sleep" };
 const DOW = ["S", "M", "T", "W", "T", "F", "S"];
 const letterFor = (iso: string) =>
   DOW[new Date(`${iso}T00:00:00.000Z`).getUTCDay()] ?? "";
+
+/** "Gym Monday, 2 sessions"; one session, or any other habit, as "done". */
+function dayLabel(h: HabitVM, i: number, iso: string): string {
+  const sessions = h.sessions?.[i] ?? 0;
+  if (h.days[i] && sessions > 1) {
+    const day = new Date(`${iso}T00:00:00.000Z`).toLocaleDateString("en-GB", {
+      weekday: "long",
+      timeZone: "UTC",
+    });
+    return `${h.label} ${day}, ${sessions} sessions`;
+  }
+  return `${h.label} ${iso} ${h.days[i] ? "done" : "not done"}`;
+}
 
 const LABEL_WIDTH = 84;
 const CELL = 20;
@@ -154,12 +170,11 @@ export function HabitsGridPresenter({
                     tone={h.tone}
                     current={isToday}
                     size={CELL}
+                    count={h.sessions?.[i]}
                     plus={logToday ? !done || PLUS_WHEN_DONE[logToday] : false}
                     onPress={logToday ? log : undefined}
                     accessibilityLabel={
-                      logToday
-                        ? LOG_LABEL[logToday]
-                        : `${h.label} ${iso} ${done ? "done" : "not done"}`
+                      logToday ? LOG_LABEL[logToday] : dayLabel(h, i, iso)
                     }
                     testID={logToday ? `${testID}-log-${logToday}` : undefined}
                   />

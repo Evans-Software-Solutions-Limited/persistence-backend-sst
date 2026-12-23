@@ -814,27 +814,47 @@ describe("<TrainOverviewContainer> habits this week (PER-247)", () => {
     const two = (n: number) => String(n).padStart(2, "0");
     return `${d.getFullYear()}-${two(d.getMonth() + 1)}-${two(d.getDate())}`;
   };
-  const done = (id: string, goalId: string): HabitCompletion => ({
+  const done = (
+    id: string,
+    goalId: string,
+    value: number | null = null,
+  ): HabitCompletion => ({
     id,
     userId: USER,
     goalId,
     completedAt: `${today()}T09:00:00.000Z`,
     localCompletedDate: today(),
-    value: null,
+    value,
   });
 
   it("counts the days hit from the same grid as Home", async () => {
     const { adapters } = makeAdapters();
     (adapters.api as InMemoryApiAdapter).habitCompletions = [
       done("c1", "g-water"),
-      done("derived-g-gym-x", "g-gym"),
+      done("derived-g-gym-x", "g-gym", 2),
     ];
     renderContainer(adapters);
     const hits = (h: HabitConfig) => props().habitHits!(h);
     await waitFor(() => expect(hits(habit("water", "g-water"))).toBe(1));
-    expect(hits(habit("gym", "g-gym"))).toBe(1);
+    // Two sessions in one day are two.
+    expect(hits(habit("gym", "g-gym"))).toBe(2);
     expect(hits(habit("calories", "g-cal"))).toBe(0);
     expect(hits(habit("steps", null))).toBeNull();
+  });
+
+  it("an older server that only says which days: the gym bar stays out", async () => {
+    const { adapters } = makeAdapters();
+    (adapters.api as InMemoryApiAdapter).habitCompletions = [
+      done("c1", "g-water"),
+      done("derived-g-gym-x", "g-gym"),
+    ];
+    renderContainer(adapters);
+    await waitFor(() =>
+      expect(props().habitHits!(habit("water", "g-water"))).toBe(1),
+    );
+    expect(props().habitHits!(habit("gym", "g-gym"))).toBeNull();
+    // Nothing trained is 0 whichever server says so.
+    expect(props().habitHits!(habit("gym", "g-other"))).toBe(0);
   });
 
   it("offline, gym and calories aren't known, so they're never a false 0", async () => {

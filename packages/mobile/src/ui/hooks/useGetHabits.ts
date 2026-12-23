@@ -49,6 +49,31 @@ function addDays(iso: string, delta: number): string {
   return d.toISOString().slice(0, 10);
 }
 
+/**
+ * Sessions on each day of the week, from a habit's derived rows, which carry
+ * one count a day. A row without one (an older server) makes the whole week
+ * unknown: its days would undercount anyone who trained twice.
+ */
+function sessionsByDay(
+  completions: readonly HabitCompletion[],
+  goalId: string,
+  weekDates: readonly string[],
+): number[] | null {
+  const sessions = weekDates.map(() => 0);
+  for (const c of completions) {
+    if (c.goalId !== goalId || !isDerivedRow(c)) continue;
+    const day = weekDates.indexOf(
+      c.localCompletedDate ?? dayISO(c.completedAt),
+    );
+    if (day === -1) continue;
+    // The API sends numeric columns as text ("2").
+    const count = c.value === null ? NaN : Number(c.value);
+    if (!Number.isFinite(count)) return null;
+    sessions[day]! += count;
+  }
+  return sessions;
+}
+
 /** Build the per-goal boolean grid over the supplied Mon→Sun ISO window.
  *  Now config-aware: shows ALL enabled habits even when no completions exist. */
 export function buildHabitGrid(
@@ -107,6 +132,9 @@ export function buildHabitGrid(
             label: meta?.name ?? cfg.category,
             tone: (meta?.tone ?? "primary") as HabitTileTone,
             days: weekDates.map((d) => completionDays.has(d)),
+            ...(cfg.category === "gym"
+              ? { sessions: sessionsByDay(completions, cfg.goalId!, weekDates) }
+              : {}),
             targetValue: requiresValue ? cfg.targetValue : null,
             toggleable: !isCalories,
           };
@@ -114,12 +142,14 @@ export function buildHabitGrid(
     );
   }
 
-  // Fallback: build from completions alone (legacy path)
+  // Fallback: build from completions alone (legacy path, or before the
+  // configs load). The category isn't known here, so any habit may be Gym.
   return [...byGoal.entries()].map(([goalId, days]) => ({
     id: goalId,
     label: goalId,
     tone: "primary" as const,
     days: weekDates.map((d) => days.has(d)),
+    sessions: sessionsByDay(completions, goalId, weekDates),
   }));
 }
 
