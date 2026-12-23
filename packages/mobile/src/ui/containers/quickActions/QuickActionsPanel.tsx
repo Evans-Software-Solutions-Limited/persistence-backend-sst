@@ -1,5 +1,6 @@
 import { router, useSegments } from "expo-router";
 import { firstNameOf } from "@/domain/services/chat.service";
+import { useUserMode } from "@/state/user-mode";
 import type { TabBarMode } from "@/ui/components/foundation/TabBar";
 import { useModeSwitch } from "@/ui/hooks/useModeSwitch";
 import type { RunningWorkout } from "@/ui/hooks/useRunningWorkout";
@@ -16,7 +17,7 @@ export type QuickActionsPanelProps = {
   mode: TabBarMode;
   running: RunningWorkout | null;
   maxHeight: number;
-  /** The lit tab, so Athlete mode lands on its equivalent. */
+  /** The lit tab, so a mode switch lands on its equivalent. */
   activeTab: string;
   onClose: () => void;
 };
@@ -51,11 +52,11 @@ export function runningBlock(
 
 function Panel({
   rows,
-  onAthleteMode,
+  onSwitchMode,
   ...p
 }: QuickActionsPanelProps & {
   rows: QuickActionRow[];
-  onAthleteMode?: () => void;
+  onSwitchMode?: () => void;
 }) {
   // Every action closes the panel first, so it's gone when you come back.
   const closing = (action: () => void) => () => {
@@ -82,13 +83,28 @@ function Panel({
       rows={rows.map((row) =>
         row.onPress ? { ...row, onPress: closing(row.onPress) } : row,
       )}
-      onAthleteMode={onAthleteMode && closing(onAthleteMode)}
+      modeSwitch={
+        onSwitchMode && {
+          to: p.mode === "coach" ? "athlete" : "coach",
+          onPress: closing(onSwitchMode),
+        }
+      }
     />
   );
 }
 
 function AthletePanel(p: QuickActionsPanelProps) {
-  return <Panel {...p} rows={useAthleteQuickActions(p.running !== null)} />;
+  const { switchMode } = useModeSwitch();
+  const coaches = useUserMode((s) => s.isTrainerEligible);
+  return (
+    <Panel
+      {...p}
+      rows={useAthleteQuickActions(p.running !== null)}
+      onSwitchMode={
+        coaches ? () => void switchMode("coach", p.activeTab) : undefined
+      }
+    />
+  );
 }
 
 function CoachPanel(p: QuickActionsPanelProps) {
@@ -104,7 +120,7 @@ function CoachPanel(p: QuickActionsPanelProps) {
     <Panel
       {...p}
       rows={useCoachQuickActions(p.running !== null)}
-      onAthleteMode={toAthleteMode}
+      onSwitchMode={toAthleteMode}
     />
   );
 }
