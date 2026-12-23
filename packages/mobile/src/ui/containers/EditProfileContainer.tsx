@@ -23,7 +23,7 @@ import {
   type EditProfileFitnessLevel,
 } from "@/ui/presenters/EditProfilePresenter";
 import { plainNumber } from "@/shared/utils/locale";
-import { parseTypedNumber } from "@/shared/utils/typed-number";
+import { parseTypedNumber, sameTypedNumber } from "@/shared/utils/typed-number";
 
 /**
  * M6 PR-4: Edit Profile screen container.
@@ -123,9 +123,7 @@ export function EditProfileContainer({
   const [dateOfBirth, setDateOfBirth] = useState("");
   const [gender, setGender] = useState<ProfileGender | null>(null);
   const [heightCm, setHeightCm] = useState("");
-  useRewriteNumbers(
-    useCallback((again) => setHeightCm((text) => again(text)), []),
-  );
+  useRewriteNumbers(setHeightCm);
   const [weightUnit, setWeightUnit] = useState<ProfilePageWeightUnit>("kg");
   const [heightUnit, setHeightUnit] = useState<ProfilePageHeightUnit>("cm");
   const [isProfilePublic, setIsProfilePublic] = useState(false);
@@ -154,7 +152,7 @@ export function EditProfileContainer({
       fitnessLevel !== initial.fitnessLevel ||
       dateOfBirth !== initial.dateOfBirth ||
       gender !== initial.gender ||
-      heightCm !== initial.heightCm ||
+      !sameTypedNumber(heightCm, initial.heightCm) ||
       weightUnit !== initial.weightUnit ||
       heightUnit !== initial.heightUnit ||
       isProfilePublic !== initial.isProfilePublic
@@ -206,7 +204,7 @@ export function EditProfileContainer({
       if (gender !== initial.gender) {
         input.gender = gender;
       }
-      if (heightCm !== initial.heightCm) {
+      if (!sameTypedNumber(heightCm, initial.heightCm)) {
         // Empty string clears height (send null); otherwise parse to a
         // number — the command range-validates it before enqueueing.
         // Non-numeric text also parses to NaN, which the command's

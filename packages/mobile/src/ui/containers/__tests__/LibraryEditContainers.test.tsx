@@ -286,36 +286,43 @@ describe("MealEditContainer", () => {
     }
   });
 
-  it("keeps a portion of 1.125 when the language changes while the meal is open (PER-246)", async () => {
-    const { api, storage, Wrapper } = makeAdapters();
-    storage.cacheRecipe(USER, bowl);
-    const items = meal.items.map((i) =>
-      i.foodId ? { ...i, servings: 1.125 } : i,
-    );
-    jest.spyOn(api, "getMeal").mockResolvedValue(ok({ ...meal, items }));
-    mockParams.id = "m1";
-    render(
-      <Wrapper>
-        <MealEditContainer />
-      </Wrapper>,
-    );
-    await waitFor(() => expect(mockProbe.meal).not.toBeNull());
-    expect(mealVM().rows[0]!.servingsText).toBe("1.125");
-    try {
-      await act(async () => setCurrentLanguage("de"));
-      expect(mealVM().rows[0]!.servingsText).toBe("1,125");
-      act(() => mealVM().onServingsChange(mealVM().rows[1]!.key, "2"));
-      await act(async () => {
-        mealVM().onSave();
-      });
-      await waitFor(() => expect(mockRouterBack).toHaveBeenCalled());
-      expect(putBodies("/meals/m1").pop()).toMatchObject({
-        items: [{ servings: 1.125 }, { servings: 2 }],
-      });
-    } finally {
-      await act(async () => setCurrentLanguage("en"));
-    }
-  });
+  it.each([
+    ["en", "de", "1.125", "1,125"],
+    ["de", "en", "1,125", "1.125"],
+  ] as const)(
+    "keeps a portion of 1.125 when %s changes to %s while the meal is open (PER-246)",
+    async (from, to, before, after) => {
+      setCurrentLanguage(from);
+      const { api, storage, Wrapper } = makeAdapters();
+      storage.cacheRecipe(USER, bowl);
+      const items = meal.items.map((i) =>
+        i.foodId ? { ...i, servings: 1.125 } : i,
+      );
+      jest.spyOn(api, "getMeal").mockResolvedValue(ok({ ...meal, items }));
+      mockParams.id = "m1";
+      render(
+        <Wrapper>
+          <MealEditContainer />
+        </Wrapper>,
+      );
+      await waitFor(() => expect(mockProbe.meal).not.toBeNull());
+      expect(mealVM().rows[0]!.servingsText).toBe(before);
+      try {
+        await act(async () => setCurrentLanguage(to));
+        expect(mealVM().rows[0]!.servingsText).toBe(after);
+        act(() => mealVM().onServingsChange(mealVM().rows[1]!.key, "2"));
+        await act(async () => {
+          mealVM().onSave();
+        });
+        await waitFor(() => expect(mockRouterBack).toHaveBeenCalled());
+        expect(putBodies("/meals/m1").pop()).toMatchObject({
+          items: [{ servings: 1.125 }, { servings: 2 }],
+        });
+      } finally {
+        await act(async () => setCurrentLanguage("en"));
+      }
+    },
+  );
 
   it("opens from the full meal and saves the whole list with PUT /meals/:id", async () => {
     jest.useFakeTimers();

@@ -18,6 +18,7 @@ import {
 import { isIsoDateString } from "@/shared/utils/date";
 import { useAdapters } from "./useAdapters";
 import { useAuth } from "./useAuth";
+import { useRewriteNumbers } from "./useRewriteNumbers";
 import { parseTypedNumber } from "@/shared/utils/typed-number";
 
 export type FuelProfileField = "age" | "gender" | "height" | "weight";
@@ -51,6 +52,13 @@ export function useFuelProfileEditor(
   const current = profile ? { ...profile, ...ownSaved?.profile } : null;
   const weight = ownSaved?.weightKg ?? weightKg;
   const [editor, setEditor] = useState<FuelProfileEditorState | null>(null);
+  useRewriteNumbers((again) =>
+    setEditor((old) =>
+      old && (old.field === "weight" || old.field === "height")
+        ? { ...old, value: again(old.value), inches: again(old.inches) }
+        : old,
+    ),
+  );
 
   const open = (field: FuelProfileField) => {
     const heightFormat = current?.heightUnit ?? "cm";

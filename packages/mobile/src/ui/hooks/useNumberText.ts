@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useLanguage } from "@/ui/hooks/useT";
+import { useRewriteNumbers } from "@/ui/hooks/useRewriteNumbers";
 import { plainNumber } from "@/shared/utils/locale";
 import { editTypedNumber, parseTypedNumber } from "@/shared/utils/typed-number";
 
@@ -17,8 +17,8 @@ export function useNumberText(
   value: number | null,
   onChange: (value: number | null) => void,
 ): { text: string; onChangeText: (text: string) => void } {
-  useLanguage(); // An open field is rewritten when the language changes.
   const [typed, setTyped] = useState(() => show(value));
+  useRewriteNumbers(setTyped);
   return {
     text: parseTypedNumber(typed) === value ? typed : show(value),
     onChangeText: (text) => {

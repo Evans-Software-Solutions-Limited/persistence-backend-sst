@@ -23,3 +23,10 @@ export function parseTypedInteger(text: string): number | null {
 export function editTypedNumber(text: string) {
   return edit(text, currentLanguage());
 }
+
+/** Whether two field texts mean the same number: "82.40" and "82.4" do. */
+export function sameTypedNumber(a: string, b: string): boolean {
+  if (a === b) return true;
+  const value = parseTypedNumber(a);
+  return value !== null && value === parseTypedNumber(b);
+}
