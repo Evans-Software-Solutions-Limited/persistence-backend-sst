@@ -1,0 +1,407 @@
+{
+  "batch": "042",
+  "notes": [
+    {
+      "en": "X SMR",
+      "note": "\"X-SMR\"; where the English writes out \"Self-Myofascial Release\": \"Faszienmassage des/der X (SMR)\". In the text \"myofasziale Selbstmassage (SMR)\"."
+    },
+    {
+      "en": "peroneals / anterior tibialis / quadratus lumborum",
+      "note": "\"Wadenbeinmuskeln\" / \"vorderer Schienbeinmuskel\" / \"quadratischer Lendenmuskel\"."
+    },
+    {
+      "en": "iliotibial band",
+      "note": "\"IT-Band\"."
+    },
+    {
+      "en": "Anterior Tibialis Self-Myofascial Release (SMR)",
+      "note": "English has you sit with the leg straight and the roller under the FRONT of the lower leg, which isn't possible. Translated as written."
+    },
+    {
+      "en": "Foot Self-Myofascial Release (Foot-SMR)",
+      "note": "English has the leg crossed over the other and the object under the sole. Translated as written."
+    },
+    {
+      "en": "Dumbbell Single-Arm Snatch / Single-Arm Dumbbell Snatch",
+      "note": "Listed twice in English, not among the 19 pairs; told apart by word order only."
+    },
+    {
+      "en": "Snatch variants",
+      "note": "Hang/Muscle/Tall Muscle/Power/Split Snatch kept in English; Squat Snatch is \"Snatch in die Kniebeuge\"."
+    },
+    {
+      "en": "Toy Soldier",
+      "note": "Kept in English."
+    },
+    {
+      "en": "in-out sprawl",
+      "note": "\"Sprawl mit Sprüngen nach innen und außen\"."
+    },
+    {
+      "en": "Southpaw Sprawl",
+      "note": "English is unclear about the leg movement (\"out and across your body\"); translated as close as possible."
+    }
+  ],
+  "rows": [
+    {
+      "key": "Bent-over Scapular Slide",
+      "name": "Schulterblatt-Slide vorgebeugt",
+      "description": "Der Schulterblatt-Slide in vorgebeugter Haltung ist eine Oberkörperübung für bessere Kontrolle der Schulterblätter und bewegliche Schultern. Du beugst dich aus der Hüfte vor und führst die Schulterblätter in einem kontrollierten Bewegungsumfang zusammen und wieder auseinander. Damit eignet sich die Übung als dynamisches Aufwärmen oder als leichter Aktivierungsdrill für den oberen Rücken und den Latissimus.",
+      "instructions": "Stell dich schulterbreit hin und beug dich mit geradem Rücken aus der Hüfte vor. Lass in dieser vorgebeugten Haltung die Arme gestreckt nach unten hängen. Zieh die Schulterblätter zusammen und führ sie dann wieder auseinander, langsam und kontrolliert. Halte den Rumpf angespannt und bleib während der ganzen Übung in einer stabilen Position.",
+      "accessibility_modifications": null,
+      "source_hash": "34d514ab638697ff04a22a11a8dca980c643199e44cd1885b6c5ac42190addeb",
+      "second_pass": true
+    },
+    {
+      "key": "Plate Shoulder Circle Big to Small",
+      "name": "Schulterkreisen mit Hantelscheibe von groß zu klein",
+      "description": "Eine dynamische Aufwärmübung, bei der du eine Hantelscheibe mit gestreckten Armen hältst und große, kontrollierte Kreise ziehst, die nach und nach kleiner werden. Trainiert werden die Schultern und die Muskeln der Rotatorenmanschette.",
+      "instructions": "Halte eine Hantelscheibe mit gestreckten Armen auf Schulterhöhe. Zieh mit der Hantelscheibe einen großen Kreis, lass die Arme gestreckt und steuere die Bewegung aus den Schultern. Mach die Kreise nach und nach kleiner, bleib dabei kontrolliert und konzentrier dich auf die Schultermuskeln. Halte den Rumpf angespannt und mach die gewünschte Anzahl an Wiederholungen.",
+      "accessibility_modifications": null,
+      "source_hash": "e3b51d03bb604069a9342efdc1f5207c30dacc5dfe497b00491d4d97882002e9",
+      "second_pass": true
+    },
+    {
+      "key": "Adductor SMR",
+      "name": "Adduktoren-SMR",
+      "description": "Bei der myofaszialen Selbstmassage (SMR) der Adduktoren übst du mit einer Faszienrolle Druck auf die Muskeln an der Innenseite der Oberschenkel aus, um Verspannungen zu verringern und die Gewebequalität zu verbessern. Meist liegst du dabei auf dem Boden, die Innenseite des Oberschenkels liegt auf der Faszienrolle. Du rollst langsam und hältst an empfindlichen Stellen inne, damit sich die Adduktoren entspannen.",
+      "instructions": "Leg dich auf den Boden, die Faszienrolle liegt unter der Innenseite des Oberschenkels. Platzier die Rolle dort, wo du Verspannungen oder Spannung spürst. Roll langsam an der Innenseite des Oberschenkels entlang und halte an empfindlichen Stellen 20–30 Sekunden inne, um die Spannung zu lösen. Atme tief, entspann dich und lass die Adduktoren locker werden.",
+      "accessibility_modifications": null,
+      "source_hash": "1333a9df084df943cca0f80fc144ed654abe29409b7b45273bbdb4e1139aa267",
+      "second_pass": true
+    },
+    {
+      "key": "Lower Back SMR",
+      "name": "SMR des unteren Rückens",
+      "description": "Die myofasziale Selbstmassage (SMR) des unteren Rückens ist eine Weichteiltechnik, die du selbst anwendest. Mit einer Faszienrolle oder einem ähnlichen Hilfsmittel übst du sanften, anhaltenden Druck auf den quadratischen Lendenmuskel und die Rückenstrecker im unteren Rücken aus. Ziel ist es, in diesem häufig verspannten Bereich Verspannungen zu verringern, die Gewebequalität zu verbessern und die Entspannung zu fördern. Die Technik wird oft mit SMR oder Dehnübungen für Gesäß und Hüfte kombiniert. Weil direkter Druck auf den unteren Rücken bei manchen Menschen bestehende Schmerzen oder Verletzungen verschlimmern kann, solltest du vorsichtig vorgehen und aufhören, wenn die Beschwerden stärker werden.",
+      "instructions": "Leg dich auf den Rücken, die Faszienrolle liegt unter dem unteren Rücken. Platzier die Rolle so, dass sie den quadratischen Lendenmuskel und die Rückenstrecker trifft. Roll langsam mit sanftem Druck auf und ab, um die Spannung zu lösen. Halte an verspannten Stellen an, bleib mit Druck darauf und atme tief, um dich zu entspannen.",
+      "accessibility_modifications": null,
+      "source_hash": "bb95a2b5877350ac644171f007a60cea6d80d7f3902f7dd7a10cbadee42e2384",
+      "second_pass": true
+    },
+    {
+      "key": "Iliotibial Band SMR",
+      "name": "IT-Band-SMR",
+      "description": "Bei der myofaszialen Selbstmassage (SMR) des Iliotibialbands (IT-Band) übst du mit einer Faszienrolle Druck auf die Außenseite des Oberschenkels aus, um Verspannungen und Beschwerden in diesem Bereich zu verringern. Meist liegst du dabei auf der Seite, die Rolle liegt unter der Außenseite des Oberschenkels. Du rollst langsam, suchst empfindliche Stellen und hältst dort kurz inne, damit sich das Gewebe entspannt. Die Technik wird oft mit SMR oder Dehnübungen für Gesäß und Quadrizeps kombiniert, als Teil einer Regenerations- oder Mobility-Routine für den Unterkörper.",
+      "instructions": "Leg dich auf die Seite, die Faszienrolle liegt unter der Außenseite des Oberschenkels. Roll langsam über die ganze Länge der Oberschenkelaußenseite und üb dabei Druck auf den Bereich des IT-Bands aus. Halte an empfindlichen Stellen kurz inne, um die Entspannung zu fördern, und roll dann weiter. Achte auf langsame, kontrollierte Bewegungen, um die Spannung im IT-Band wirksam zu lösen.",
+      "accessibility_modifications": null,
+      "source_hash": "06fc3daa594a45f2d083162fdbd7f27dee5428c65979e53c3d54a344dc8ee25b",
+      "second_pass": true
+    },
+    {
+      "key": "Brachialis SMR",
+      "name": "Brachialis-SMR",
+      "description": "Die myofasziale Selbstmassage (SMR) des Brachialis ist eine Weichteiltechnik für den Oberarm. Mit einer Faszienrolle oder einem ähnlichen Hilfsmittel übst du Druck auf verspannte Stellen von Bizeps und Brachialis aus. Meist rollst du langsam und hältst an empfindlichen Stellen inne, damit sich der Muskel vor oder nach dem Training entspannt und die Spannung nachlässt.",
+      "instructions": "Leg dich auf den Boden, die Faszienrolle liegt unter dem Oberarm. Platzier die Rolle an einer verspannten Stelle von Bizeps oder Brachialis. Roll langsam vor und zurück und halte an empfindlichen Stellen inne, um die Spannung zu lösen. Halte den Druck 20–30 Sekunden, damit sich der Muskel entspannen kann.",
+      "accessibility_modifications": null,
+      "source_hash": "2b2afc186ac7a12aec99a91e2d0873768cc073ab8f1f3ac109ba318804869ad6",
+      "second_pass": true
+    },
+    {
+      "key": "Latissimus Dorsi SMR",
+      "name": "Latissimus-SMR",
+      "description": "Bei der myofaszialen Selbstmassage (SMR) des Latissimus übst du mit einer Faszienrolle langsam und kontrolliert Druck auf den Latissimus im mittleren bis oberen Rücken aus. Du liegst auf der Seite, die Rolle liegt unter dem äußeren Rücken unterhalb der Schulter. Dann rollst du kurze Strecken, suchst empfindliche Stellen und hältst dort inne, damit sich das Gewebe entspannt. Die Technik wird meist vor oder nach dem Oberkörpertraining oder Dehnübungen für den Latissimus genutzt, um Verspannungen zu verringern und die Beweglichkeit in Schultern und oberem Rücken zu verbessern.",
+      "instructions": "Leg dich auf die Seite, die Faszienrolle liegt unter dem äußeren Rücken unterhalb der Schulter. Platzier die Rolle so, dass sie den Latissimus trifft. Roll langsam kurze Strecken, um empfindliche Stellen zu finden, und halte dort ein paar Sekunden inne, um die Spannung zu lösen. Atme tief und entspann den Muskel, während du Druck ausübst.",
+      "accessibility_modifications": null,
+      "source_hash": "b544d46197f346802fac66534a5447a557c580eba41a8a19e3d4e3d1bb094f77",
+      "second_pass": true
+    },
+    {
+      "key": "Foot Self-Myofascial Release (Foot-SMR)",
+      "name": "Faszienmassage des Fußes (Fuß-SMR)",
+      "description": "Eine Selbstmassage, bei der du mit der Fußsohle über einen kleinen Gegenstand rollst, um Spannung in der Plantarfaszie und der Wadenmuskulatur zu lösen. Das hilft, die Beweglichkeit zu verbessern und Verspannungen zu verringern.",
+      "instructions": "Setz dich auf den Boden und schlag das betroffene Bein über das andere. Leg einen kleinen Gegenstand, zum Beispiel einen Tennisball oder eine Faszienrolle, unter die Fußsohle. Roll den Gegenstand mit mäßigem Druck vor und zurück, um Spannung in der Plantarfaszie und der Wadenmuskulatur zu lösen. Konzentrier dich auf empfindliche Stellen und bleib dort ein paar Sekunden, damit sie sich entspannen.",
+      "accessibility_modifications": null,
+      "source_hash": "dd41d796d11882f6a5c8796ab24dbc47303f136334cce829d15aebd6ecf1421f",
+      "second_pass": true
+    },
+    {
+      "key": "Hamstring-SMR",
+      "name": "Beinbeuger-SMR",
+      "description": "Myofasziale Selbstmassage (SMR) der Beinbeuger mit einer Faszienrolle. Setz dich mit der Rückseite der Oberschenkel auf die Rolle und stütz dich mit den Händen hinter dir auf dem Boden ab. Roll langsam von knapp oberhalb der Kniekehlen nach oben in Richtung Gesäß und halte an empfindlichen Stellen inne, um Verspannungen zu verringern und die Gewebequalität zu verbessern.",
+      "instructions": "Setz dich auf den Boden, die Rückseite der Oberschenkel liegt auf einer Faszienrolle. Stütz dich mit den Händen hinter dir ab, um dich zu halten und im Gleichgewicht zu bleiben. Roll langsam von knapp oberhalb des Knies nach oben in Richtung Gesäß und halte an empfindlichen Stellen inne, um die Spannung zu lösen. Roll in einem angenehmen Tempo und atme tief, damit sich die Muskeln entspannen.",
+      "accessibility_modifications": null,
+      "source_hash": "ae741ef2a60cdb7e0c3ad666dd614733c44eee13eae396847fceff38ad6704e7",
+      "second_pass": true
+    },
+    {
+      "key": "Neck Self-Myofascial Release (Neck-SMR)",
+      "name": "Faszienmassage des Nackens (Nacken-SMR)",
+      "description": "Eine myofasziale Selbstmassage für den Nacken, die mit sanftem Druck und langsamen Bewegungen Muskelverspannungen verringert und die Beweglichkeit im Bereich des oberen Rückens und der Schultern verbessert. Meist liegst du dabei oder lehnst an einer Wand und übst mit dem eigenen Körpergewicht Druck auf verspannte Stellen aus.",
+      "instructions": "Leg dich auf den Rücken oder setz dich mit dem Rücken an eine Wand. Leg die Finger oder eine Faszienrolle auf die verspannten Stellen im Nacken und üb sanften Druck aus. Roll langsam oder beweg die Finger von Seite zu Seite und halte an verspannten Stellen 30 Sekunden inne, um die Spannung zu lösen. Atme tief und langsam und spür die Entspannung in Nacken und oberem Rücken.",
+      "accessibility_modifications": null,
+      "source_hash": "4db7bc9801c7e4b28eace31c91506123debd155f37a1ce4d2a832edb324b8e56",
+      "second_pass": true
+    },
+    {
+      "key": "Piriformis SMR",
+      "name": "Piriformis-SMR",
+      "description": "Bei der myofaszialen Selbstmassage (SMR) des Piriformis übst du mit einer Faszienrolle oder einem ähnlichen Hilfsmittel gezielt Druck auf den Bereich des Piriformis im oberen Gesäß aus. Die Technik soll Verspannungen und Beschwerden an Gesäß und Hüfte verringern. Oft wird die Technik mit SMR für das IT-Band oder den Tensor fasciae latae (TFL) und anschließendem Dehnen kombiniert.",
+      "instructions": "Setz dich auf den Boden und schlag das betroffene Bein über das andere. Leg eine Faszienrolle unter das Gesäß, sodass sie den Bereich des Piriformis trifft. Roll langsam mit mäßigem Druck vor und zurück, um die Spannung zu lösen. Halte an unangenehmen Stellen 20–30 Sekunden inne, damit sich die Spannung löst.",
+      "accessibility_modifications": null,
+      "source_hash": "cd82d47b5f850dc9419c63ff7933f81a59873a9a8b8d5454a1c9482307dcee11",
+      "second_pass": true
+    },
+    {
+      "key": "Quadriceps SMR",
+      "name": "Quadrizeps-SMR",
+      "description": "Bei der myofaszialen Selbstmassage (SMR) des Quadrizeps übst du mit einer Faszienrolle Druck auf die Vorderseite der Oberschenkel aus, um Verspannungen zu verringern und die Gewebequalität im Quadrizeps zu verbessern. Meist liegst du dabei auf dem Bauch, die Rolle liegt unter einem oder beiden Oberschenkeln. Du rollst langsam von knapp oberhalb der Knie nach oben in Richtung Hüfte und hältst an empfindlichen Stellen inne, damit sich der Muskel entspannt.",
+      "instructions": "Leg dich auf den Bauch, die Faszienrolle liegt unter einem oder beiden Oberschenkeln. Platzier die Rolle knapp oberhalb der Knie und roll langsam nach oben in Richtung Hüfte. Halte an empfindlichen Stellen inne, damit sich der Muskel entspannt und die Spannung löst. Wiederhole das mehrmals, um Verspannungen im Quadrizeps zu verringern.",
+      "accessibility_modifications": null,
+      "source_hash": "c51a87f93ce0d0e7b6b0507b979f6b8f472ec3c32db13a6fa524a245e6b186c9",
+      "second_pass": true
+    },
+    {
+      "key": "Peroneals Self-Myofascial Release (SMR)",
+      "name": "Faszienmassage der Wadenbeinmuskeln (SMR)",
+      "description": "Leg dich auf die Seite, die Außenseite des Unterschenkels (Wadenbeinmuskeln) liegt auf einer Faszienrolle oder einem ähnlichen Hilfsmittel. Stütz den Oberkörper mit den Händen oder dem Unterarm ab und roll langsam von knapp unterhalb des Knies bis knapp oberhalb des Knöchels. Halte an empfindlichen Stellen 20–30 Sekunden inne und atme dabei ruhig weiter. Den Druck passt du an, indem du mehr oder weniger Körpergewicht auf die Rolle verlagerst.",
+      "instructions": "Leg dich auf die Seite, die Außenseite des Unterschenkels liegt auf einer Faszienrolle. Stütz den Oberkörper mit den Händen oder dem Unterarm ab. Roll langsam von knapp unterhalb des Knies bis knapp oberhalb des Knöchels und halte an empfindlichen Stellen 20–30 Sekunden inne. Pass den Druck an, indem du dein Körpergewicht auf die Rolle verlagerst.",
+      "accessibility_modifications": null,
+      "source_hash": "1d2ebaddc1fd01529a019c4b083d8769c2a4a8ee69a64c553a01a1878a7a08ca",
+      "second_pass": true
+    },
+    {
+      "key": "Anterior Tibialis Self-Myofascial Release (SMR)",
+      "name": "Faszienmassage des vorderen Schienbeinmuskels (SMR)",
+      "description": "Einsteigerfreundliche myofasziale Selbstmassage für die Vorderseite des Unterschenkels (vorderer Schienbeinmuskel). Du rollst sanft am Muskel entlang, um Verspannungen zu verringern und die Beweglichkeit im Sprunggelenk zu verbessern.",
+      "instructions": "Setz dich auf den Boden, das betroffene Bein ist gerade nach vorn gestreckt. Leg die Faszienrolle unter die Vorderseite des Unterschenkels, knapp oberhalb des Knöchels. Roll langsam mit sanftem Druck auf und ab, um die Spannung im Muskel zu lösen. Konzentrier dich auf empfindliche Stellen und bleib dort ein paar Sekunden, damit sie sich entspannen.",
+      "accessibility_modifications": null,
+      "source_hash": "99ac5de154b607cc93827d582375e18e8c0fc0edce73cc473b6c6301a2f2f005",
+      "second_pass": true
+    },
+    {
+      "key": "Rhomboids SMR",
+      "name": "Rhomboiden-SMR",
+      "description": "Die myofasziale Selbstmassage (SMR) der Rhomboiden ist eine Weichteiltechnik für den mittleren Rücken. Mit einer Faszienrolle oder einem ähnlichen Hilfsmittel übst du Druck auf verspannte Triggerpunkte im Bereich der Rhomboiden aus. Das hilft, die Spannung zu verringern und die Beweglichkeit rund um die Schulterblätter zu verbessern.",
+      "instructions": "Leg dich auf den Boden, die Faszienrolle liegt unter dem mittleren Rücken. Platzier die Faszienrolle quer zur Wirbelsäule, sodass sie den Bereich der Rhomboiden trifft. Roll langsam mit Druck auf und ab, um die Spannung im Muskel zu lösen. Halte an unangenehmen Stellen 30 Sekunden inne, um Triggerpunkte zu lösen.",
+      "accessibility_modifications": null,
+      "source_hash": "4e15fe953277161b2e94675adffa55a4dc0f476479e75013c916ad02a4e17a88",
+      "second_pass": true
+    },
+    {
+      "key": "Dumbbell Single-Arm Snatch",
+      "name": "Kurzhantel-Snatch einarmig",
+      "description": "Beug dich aus dem Stand aus der Hüfte vor und senk eine Kurzhantel mit einer Hand zwischen die Knie. Drück dich in einer explosiven Bewegung aus Beinen und Hüfte ab und zieh die Kurzhantel nah am Körper nach oben. Stoß die Kurzhantel dann über den Kopf, bis der Arm vollständig gestreckt ist. Senk die Kurzhantel kontrolliert in die Ausgangsposition und wiederhole die Bewegung mit demselben oder dem anderen Arm.",
+      "instructions": "Stell dich schulterbreit hin und halte eine Kurzhantel in einer Hand. Beug dich aus der Hüfte vor und senk die Kurzhantel zwischen die Knie. Drück dich explosiv aus Beinen und Hüfte ab, zieh die Kurzhantel nah am Körper nach oben und stoß sie dann über den Kopf, bis der Arm vollständig gestreckt ist. Senk die Kurzhantel kontrolliert in die Ausgangsposition und wiederhole die Bewegung mit demselben oder dem anderen Arm.",
+      "accessibility_modifications": null,
+      "source_hash": "0d184258d3c730081bc2ee24c00c3f16b53ed3afb06254c8550b9ea6b9cfc56f",
+      "second_pass": true
+    },
+    {
+      "key": "Alternating Dumbbell Snatch",
+      "name": "Snatch mit Kurzhantel im Wechsel",
+      "description": "Der Snatch mit Kurzhantel im Wechsel ist eine explosive Ganzkörperübung für Schnellkraft, die vor allem Hüfte, Rücken und Schultern trainiert. Weil du bei jeder Wiederholung den Arm wechselst, kann sich jede Seite kurz erholen und du schaffst insgesamt mehr hochwertige Arbeit. Mit wenigen Wiederholungen liegt der Schwerpunkt auf Schnellkraft und Tempo, mit vielen Wiederholungen auf Muskelaufbau und Kondition als Teil eines Stoffwechselzirkels.",
+      "instructions": "Stell dich schulterbreit hin und halte eine Kurzhantel in einer Hand. Heb die Kurzhantel in einer schnellen Bewegung explosiv vom Boden bis über den Kopf und wechsle bei jeder Wiederholung den Arm. Halte während der ganzen Bewegung den Rumpf angespannt und den Rücken gerade. Senk die Kurzhantel zurück in die Ausgangsposition und wiederhole die Bewegung sofort mit dem anderen Arm.",
+      "accessibility_modifications": null,
+      "source_hash": "0ea5738455308fb7b0f79847b036b84a7a4044e75e3636a8ac5dd4eef211f289",
+      "second_pass": true
+    },
+    {
+      "key": "Single-Arm Dumbbell Snatch",
+      "name": "Snatch einarmig mit Kurzhantel",
+      "description": "Beug dich aus dem Stand aus der Hüfte vor und greif mit einer Hand eine Kurzhantel zwischen den Füßen. Drück dich in einer explosiven Bewegung aus Beinen und Hüfte ab, zieh die Kurzhantel nah am Körper nach oben und stoß sie über den Kopf, bis der Arm vollständig gestreckt ist. Führ die Kurzhantel kontrolliert zurück in die Ausgangsposition und wiederhole die Bewegung auf der anderen Seite.",
+      "instructions": "Stell dich schulterbreit hin, beug dich aus der Hüfte vor und greif mit einer Hand eine Kurzhantel zwischen den Füßen. Drück dich aus Beinen und Hüfte ab, zieh die Kurzhantel nah am Körper nach oben und stoß sie über den Kopf, bis der Arm vollständig gestreckt ist. Senk die Kurzhantel kontrolliert zurück in die Ausgangsposition. Wiederhole die Bewegung auf der anderen Seite mit dem anderen Arm.",
+      "accessibility_modifications": null,
+      "source_hash": "de2fcd6a1ba2f6302328cb207be5787056fc42e354a150c9da4531c3a640581a",
+      "second_pass": true
+    },
+    {
+      "key": "Hang Snatch",
+      "name": "Hang Snatch",
+      "description": "Halte die Langhantel im Stand auf Höhe der Hüfte oder der Oberschenkelmitte und beug dich aus der Hüfte vor. Streck dann Hüfte, Knie und Sprunggelenke explosiv, um die Stange nach oben zu treiben. Zieh die Stange nah am Körper hoch und fang sie in einer Teilkniebeuge über dem Kopf. Steh dann ganz auf, die Arme sind vollständig gestreckt.",
+      "instructions": "Stell dich schulterbreit hin und halte die Langhantel auf Hüfthöhe. Beug dich mit geradem Rücken aus der Hüfte vor und streck dann Hüfte, Knie und Sprunggelenke explosiv, um die Stange nach oben zu treiben. Zieh die Stange nah am Körper hoch und fang sie in einer Teilkniebeuge über dem Kopf. Steh ganz auf, die Arme sind vollständig gestreckt, und spann Schultern und Rumpf an, um im Gleichgewicht zu bleiben.",
+      "accessibility_modifications": null,
+      "source_hash": "3f83548622cfa50b32fddc29d8b5a86ce20246bd205a97b055d81bca9f49aea7",
+      "second_pass": true
+    },
+    {
+      "key": "Dumbbell Hang Snatch",
+      "name": "Hang Snatch mit Kurzhantel",
+      "description": "Der Hang Snatch mit Kurzhantel ist eine explosive Ganzkörperübung für Schnellkraft, die im Stand aus dem Hang beginnt. Du hältst die Kurzhantel etwa auf Höhe der Oberschenkelmitte und beugst dich aus der Hüfte vor. Dann drückst du dich explosiv aus Hüfte und Beinen ab und bringst das Gewicht in einer fließenden Bewegung nach oben, bis der Arm über dem Kopf vollständig gestreckt ist. Diese Variante betont die Hüftstreckung, die Schnellkraft in oberem Rücken und Schultern und die Rumpfstabilität. Sie lässt sich mit wenigen Wiederholungen für Schnellkraft oder mit höheren Wiederholungszahlen für Kondition einsetzen.",
+      "instructions": "Stell dich schulterbreit hin und halte eine Kurzhantel auf Höhe der Oberschenkelmitte. Beug dich aus der Hüfte vor, der Rücken bleibt gerade und der Rumpf angespannt. Drück dich explosiv aus Hüfte und Beinen ab und bring die Kurzhantel nach oben, bis der Arm über dem Kopf vollständig gestreckt ist. Senk die Kurzhantel zurück in die Ausgangsposition und kontrollier die Bewegung während der ganzen Übung.",
+      "accessibility_modifications": null,
+      "source_hash": "37a882dcd2f2e39a00ede7ccb88a12584a501c79406a907e044de7cafb93ef57",
+      "second_pass": true
+    },
+    {
+      "key": "Single-arm Kettlebell Snatch",
+      "name": "Snatch einarmig mit Kettlebell",
+      "description": "Der einarmige Snatch mit Kettlebell ist eine dynamische Ganzkörperübung, bei der du eine Kettlebell in einer explosiven Bewegung zwischen den Beinen hervor oder vom Boden bis zur vollständigen Streckung über den Kopf bringst. Die Übung entwickelt Schnellkraft, Kraft und Kondition, besonders in Schultern, Hüfte und hinterer Muskelkette.",
+      "instructions": "Stell dich schulterbreit hin, die Kettlebell steht zwischen den Füßen auf dem Boden. Beug dich aus der Hüfte vor und greif die Kettlebell mit einer Hand, der Rücken bleibt gerade und der Rumpf angespannt. Heb die Kettlebell explosiv mit gestrecktem Arm und bring sie über den Kopf, bis der Arm dort vollständig gestreckt ist. Senk die Kettlebell zurück in die Ausgangsposition und kontrollier die Bewegung während der ganzen Übung.",
+      "accessibility_modifications": null,
+      "source_hash": "36e275a2355664e7ad179d24df42c0814c584587635f5c533e482eaf9bbe6ccb",
+      "second_pass": true
+    },
+    {
+      "key": "Double Kettlebell Snatch",
+      "name": "Snatch mit zwei Kettlebells",
+      "description": "Eine explosive Ganzkörperübung, bei der du zwei Kettlebells in einer fließenden Bewegung zwischen den Beinen hervor bis über den Kopf schwingst. Am Ende sind die Arme gestreckt und die Kettlebells über den Schultern.",
+      "instructions": "Stell dich schulterbreit hin und halte in jeder Hand eine Kettlebell, die Handflächen zeigen zum Körper. Schwing die Kettlebells zwischen den Beinen nach hinten und schieb dann die Hüfte explosiv nach vorn, um Kraft zu erzeugen. Heb die Kettlebells schnell auf Schulterhöhe und drück sie dann über den Kopf, bis die Arme vollständig gestreckt sind. Halte während der ganzen Bewegung den Rumpf angespannt und die Kettlebells unter Kontrolle.",
+      "accessibility_modifications": null,
+      "source_hash": "ab14a75ab165ad391f12bd3eb34c9eba063b5a7b2a1c12f5cb5172e57410e2cf",
+      "second_pass": true
+    },
+    {
+      "key": "Muscle Snatch",
+      "name": "Muscle Snatch",
+      "description": "Beginn im Stand mit einer Langhantel auf Hüfthöhe oder mit der Langhantel auf dem Boden. Streck Hüfte und Knie explosiv und zieh die Stange dabei nah am Körper nach oben. Während die Stange steigt, ziehst du kräftig die Schultern hoch und ziehst mit den Armen weiter. Stoß die Stange dann über den Kopf, bis die Arme vollständig gestreckt sind, ohne noch einmal in eine tiefe Kniebeuge zu gehen. Steh aufrecht mit der Stange über dem Kopf, senk die Stange dann kontrolliert und wiederhole die Bewegung.",
+      "instructions": "Stell dich schulterbreit hin und greif die Langhantel auf Hüfthöhe. Streck Hüfte und Knie explosiv und zieh die Stange nah am Körper nach oben. Zieh kräftig die Schultern hoch, zieh mit den Armen weiter und stoß die Stange über den Kopf, bis die Arme vollständig gestreckt sind. Senk die Stange kontrolliert in die Ausgangsposition und wiederhole die Bewegung.",
+      "accessibility_modifications": null,
+      "source_hash": "775ce8b2ddb37a6f334c679767b1784d77e9b66fb7e29b529721ec9b88a0259f",
+      "second_pass": true
+    },
+    {
+      "key": "Tall Muscle Snatch",
+      "name": "Tall Muscle Snatch",
+      "description": "Stell dich aufrecht hin und halte eine Langhantel im weiten Snatch-Griff. Zieh explosiv die Schultern hoch und die Stange nah am Körper nach oben, ohne in die Knie zu gehen oder dich mit den Beinen abzudrücken. Dreh die Ellenbogen unter die Stange und stoß die Stange über den Kopf, bis die Arme vollständig gestreckt sind. Dabei bleibst du ganz aufrecht, dann senkst du die Stange kontrolliert. Achte auf einen kräftigen Zug aus dem Oberkörper und ein flüssiges Umsetzen ohne Hilfe der Beine.",
+      "instructions": "Stell dich aufrecht hin und halte die Langhantel im weiten Snatch-Griff. Zieh explosiv die Schultern hoch und die Stange nah am Körper nach oben. Dreh die Ellenbogen unter die Stange und stoß die Stange über den Kopf, bis die Arme vollständig gestreckt sind, dabei bleibst du ganz aufrecht. Senk die Stange kontrolliert in die Ausgangsposition.",
+      "accessibility_modifications": null,
+      "source_hash": "1bca309a026cd0ecd8d333174dd86e189efa6556fc1e17b5ee3c143b584632b2",
+      "second_pass": true
+    },
+    {
+      "key": "Power Snatch",
+      "name": "Power Snatch",
+      "description": "Der Power Snatch ist eine explosive olympische Hebeübung. Du ziehst eine Langhantel in einer kraftvollen Bewegung vom Boden bis über den Kopf und fängst sie in einer Teilkniebeuge, bei der die Oberschenkel noch über der Parallelen sind. Die Übung entwickelt Schnellkraft, Koordination und Schnelligkeit im ganzen Körper und betont die hintere Muskelkette.",
+      "instructions": "Stell dich schulterbreit über die Langhantel. Greif die Langhantel etwas weiter als schulterbreit, der Rücken ist gerade und der Rumpf angespannt. Heb die Langhantel explosiv vom Boden, zieh sie in einer schnellen Bewegung über den Kopf und fang sie in einer Teilkniebeuge, bei der die Oberschenkel noch über der Parallelen sind. Senk die Langhantel zurück in die Ausgangsposition und kontrollier die Bewegung während der ganzen Übung.",
+      "accessibility_modifications": null,
+      "source_hash": "cac2dfc2517ac9b42a4258d7279bab5a51d33d4b36ececb31dbda5009e3c4b29",
+      "second_pass": true
+    },
+    {
+      "key": "Split Snatch",
+      "name": "Split Snatch",
+      "description": "Zieh die Langhantel explosiv vom Boden nach oben und streck dabei Hüfte, Knie und Sprunggelenke. Während die Stange über den Kopf wandert, gehst du schnell in eine tiefe Schrittstellung und fängst die Stange mit vollständig gestreckten Armen und aufrechtem Oberkörper über dem Kopf. Stabilisier dich und stell die Füße dann kontrolliert wieder zusammen, bis du mit der Stange über dem Kopf stehst. Danach senkst du die Stange sicher ab.",
+      "instructions": "Stell dich hüftbreit über die Langhantel. Zieh die Stange explosiv nach oben und streck dabei Hüfte, Knie und Sprunggelenke. Während die Stange über den Kopf wandert, geh in eine tiefe Schrittstellung und fang die Stange mit vollständig gestreckten Armen über dem Kopf. Stell die Füße kontrolliert wieder zusammen, bis du mit der Stange über dem Kopf stehst, und senk die Stange dann sicher ab.",
+      "accessibility_modifications": null,
+      "source_hash": "d17ff02487802913d4b6a7e4f083448b06dc10870536a3146b9a8bc1b795a3cd",
+      "second_pass": true
+    },
+    {
+      "key": "Dumbbell Squat Snatch",
+      "name": "Snatch in die Kniebeuge mit Kurzhantel",
+      "description": "Halte im Stand eine Kurzhantel mit einer Hand zwischen den Beinen. Beug dich leicht aus der Hüfte vor und beug die Knie, um das Gewicht zu senken. Drück dich in einer explosiven Bewegung aus den Beinen ab, streck die Hüfte und zieh die Kurzhantel nah am Körper nach oben. Stoß die Kurzhantel dann über den Kopf, während du in eine volle Kniebeuge gehst. Steh mit vollständig gestrecktem Arm und der Kurzhantel über dem Kopf ganz auf, senk die Kurzhantel kontrolliert, wiederhole die Bewegung und wechsle bei Bedarf den Arm.",
+      "instructions": "Stell dich schulterbreit hin und halte eine Kurzhantel mit einer Hand zwischen den Beinen. Beug dich aus der Hüfte vor und beug die Knie, um das Gewicht zu senken, dann drück dich explosiv aus den Beinen ab und zieh die Kurzhantel nach oben. Stoß die Kurzhantel über den Kopf, während du in eine volle Kniebeuge gehst, und halte die Kurzhantel dabei nah am Körper. Steh mit gestrecktem Arm und der Kurzhantel über dem Kopf auf, senk die Kurzhantel dann kontrolliert und wiederhole die Bewegung auf der anderen Seite.",
+      "accessibility_modifications": null,
+      "source_hash": "b7b6f432717276b11a356bf2fc8427ea1e97c7e6823af669b422a51fb3b3011c",
+      "second_pass": true
+    },
+    {
+      "key": "Toy Soldier",
+      "name": "Toy Soldier",
+      "description": "Der Toy Soldier ist eine dynamische Kick-Übung, bei der du im Wechsel jedes Bein gestreckt nach vorn schwingst und mit der gegenüberliegenden Hand zum Fuß greifst. Die Übung dient vor allem dazu, Hüftbeuger und Beine vor dem Training aufzuwärmen und zu kräftigen. Dabei arbeitet auch der Rumpf mit, und Koordination und Beweglichkeit verbessern sich.",
+      "instructions": "Stell dich hüftbreit hin. Heb ein Bein gestreckt nach vorn und berühr mit der gegenüberliegenden Hand den Fuß. Wechsle die Beine in einer fortlaufenden Bewegung wie beim Marschieren und halte den Rumpf angespannt, um im Gleichgewicht zu bleiben. Beweg dich kontrolliert und zügig, um den Rhythmus zu halten und Hüftbeuger und Beine gezielt zu trainieren.",
+      "accessibility_modifications": null,
+      "source_hash": "13fe58f0dd1206b7510c74120f1d7420064b438a7c952c8903926dfa922a5449",
+      "second_pass": true
+    },
+    {
+      "key": "Plank To Sphinx",
+      "name": "Plank zur Sphinx",
+      "description": "Beginn im Unterarmstütz, die Ellenbogen sind unter den Schultern und der Körper bildet eine gerade Linie von Kopf bis Fersen. Lass den Rumpf angespannt und die Hüfte auf gleicher Höhe. Drück dich über die Unterarme ab und schieb die Brust sanft nach vorn und unten, sodass die Schultern etwas vor die Ellenbogen in eine sphinxähnliche Position kommen, ohne dass der untere Rücken durchhängt. Halte kurz inne und kehr die Bewegung dann um, zurück in einen stabilen Unterarmstütz. Beweg dich langsam und kontrolliert, halte die Wirbelsäule neutral und atme ruhig weiter.",
+      "instructions": "Beginn im Unterarmstütz, die Ellenbogen sind unter den Schultern und der Körper bildet eine gerade Linie. Drück dich über die Unterarme ab und schieb die Brust nach vorn und unten, bis die Schultern vor den Ellenbogen sind. Halte kurz inne und kehr die Bewegung dann um, zurück in den Unterarmstütz. Beweg dich langsam und kontrollier den Körper während der ganzen Übung.",
+      "accessibility_modifications": null,
+      "source_hash": "bd0bf8b5e30aa85a2aa0e446f233a38fa8bf344674af39916ab96264d3da4c42",
+      "second_pass": true
+    },
+    {
+      "key": "Sprawl",
+      "name": "Sprawl",
+      "description": "Eine explosive Übung mit dem eigenen Körpergewicht, ähnlich wie ein Burpee. Du gehst schnell nach unten in den Plank und kommst dann ohne Sprung und ohne Liegestütz wieder in den Stand. Das fordert den Rumpf und beansprucht Ober- und Unterkörper. Auf Zeit oder mit hohen Wiederholungszahlen ist die Übung wirksam für Fettabbau und athletische Kondition.",
+      "instructions": "Beginn im Stand, die Füße sind schulterbreit auseinander. Geh nach unten in den Plank, setz dafür die Hände auf den Boden und kick die Füße nach hinten, bis der Körper eine gerade Linie von Kopf bis Fersen bildet. Zieh die Füße schnell wieder nach vorn und richte dich ganz auf. Halte den Rumpf angespannt und beweg dich während der ganzen Übung explosiv.",
+      "accessibility_modifications": null,
+      "source_hash": "89cb02a5a61ca241f75d075d0ca420334033c0b2bec6bd96a0a72a5092c65bb5",
+      "second_pass": true
+    },
+    {
+      "key": "MetaBurn Alternating Diagonal Sprawl",
+      "name": "MetaBurn Diagonaler Sprawl im Wechsel",
+      "description": "Geh aus dem Stand in die Hocke, setz die Hände auf den Boden und spring mit den Füßen nach hinten in einen diagonalen Plank. Wechsle dabei bei jeder Wiederholung die Seite. Spring mit den Füßen wieder zurück zu den Händen und steh auf oder spring leicht hoch, bevor du die Bewegung zur anderen Diagonale wiederholst. Halte während der ganzen Übung den Rumpf angespannt und lande kontrolliert.",
+      "instructions": "Stell dich schulterbreit hin. Geh in die Hocke, setz die Hände auf den Boden und spring dann mit den Füßen nach hinten in einen diagonalen Plank, bei jeder Wiederholung zur anderen Seite. Spring mit den Füßen wieder zurück zu den Händen und steh auf oder spring leicht hoch, der Rumpf bleibt angespannt und du landest kontrolliert. Wiederhole die Bewegung zur anderen Diagonale und beweg dich während der ganzen Übung zügig und kontrolliert.",
+      "accessibility_modifications": null,
+      "source_hash": "259d30deb1eb1b595684a2167caaa6b867d16de4491d9c23c22a5b204e7dc1f2",
+      "second_pass": true
+    },
+    {
+      "key": "Dumbbell Fix Dumbbell Sprawl",
+      "name": "Dumbbell Fix Sprawl mit Kurzhanteln",
+      "description": "Halte im Stand die Kurzhanteln seitlich am Körper, beug dich aus der Hüfte vor und setz die Kurzhanteln auf den Boden. Spring oder steig mit den Füßen nach hinten in den hohen Plank und halte dabei die Kurzhanteln fest, der Rumpf ist angespannt und der Körper bildet eine gerade Linie. Spring oder steig mit den Füßen wieder in Richtung Hände und steh dann explosiv auf, zurück in die Ausgangsposition. Mach die gewünschte Anzahl an Wiederholungen und halte dabei den Rumpf angespannt und die Wirbelsäule neutral.",
+      "instructions": "Stell dich hin und halte die Kurzhanteln seitlich am Körper. Beug dich aus der Hüfte vor, setz die Kurzhanteln auf den Boden und spring oder steig dann mit den Füßen nach hinten in den hohen Plank. Spring oder steig mit den Füßen wieder in Richtung Hände und steh dann explosiv auf, zurück in die Ausgangsposition. Halte während der ganzen Bewegung den Rumpf angespannt und den Körper in einer geraden Linie.",
+      "accessibility_modifications": null,
+      "source_hash": "cc6d030127124f2353a7cf6f2fd58e87f4663a3a64b3ba6c3891e78b2b82d70f",
+      "second_pass": true
+    },
+    {
+      "key": "MetaBurn Alternating Lateral Sprawl",
+      "name": "MetaBurn Seitlicher Sprawl im Wechsel",
+      "description": "Mach aus dem Stand einen Schritt oder Sprung zur Seite und geh schnell nach unten in einen Sprawl: Setz die Hände auf den Boden und kick die Beine nach hinten in den hohen Plank. Hol die Füße sofort wieder unter den Körper, steh auf oder spring leicht hoch, beweg dich dann zur anderen Seite und wiederhole die Bewegung. Halte den Rumpf angespannt, lande weich und lass die Brust oben, während du die Seite wechselst.",
+      "instructions": "Stell dich mit geschlossenen Füßen hin und mach dann einen Schritt oder Sprung zur Seite. Geh schnell nach unten in einen Sprawl, setz die Hände auf den Boden und kick die Beine nach hinten in den hohen Plank. Hol die Füße wieder unter den Körper und steh auf oder spring leicht hoch, dann beweg dich sofort zur anderen Seite und wiederhole die Bewegung. Halte den Rumpf angespannt, lande weich und lass die Brust während der ganzen Bewegung aufrecht.",
+      "accessibility_modifications": null,
+      "source_hash": "d157eec587e91ccd10d607a215c9f75d8b010141884f71749f646bbb4baa36bd",
+      "second_pass": true
+    },
+    {
+      "key": "Alternating Single-Leg Sprawl",
+      "name": "Sprawl einbeinig im Wechsel",
+      "description": "Der einbeinige Sprawl im Wechsel ist eine explosive Übung mit dem eigenen Körpergewicht, bei der du aus dem Stand nach unten in einen einbeinigen Plank gehst und bei jeder Wiederholung das Bein wechselst. Die Übung fordert Rumpf, Schultern und Beine und treibt den Puls nach oben. Damit eignet sie sich für Zirkel, in denen es um Fettabbau oder Athletik geht.",
+      "instructions": "Beginn im Stand, die Füße sind hüftbreit auseinander. Geh nach unten in einen einbeinigen Plank und lande auf einer Hand und einem Fuß, das andere Bein bleibt in der Luft. Wechsle schnell zum anderen Bein und bei jeder Wiederholung die Seite. Halte während der ganzen Bewegung den Rumpf angespannt und den Körper in einer geraden Linie von Kopf bis Ferse.",
+      "accessibility_modifications": null,
+      "source_hash": "ac8f33caa956f05542b76ce7df2f82d1c75ac6740ac7acf3e0f0138388989a49",
+      "second_pass": true
+    },
+    {
+      "key": "In-out Sprawl",
+      "name": "Sprawl mit Sprüngen nach innen und außen",
+      "description": "Dieser Sprawl ist eine explosive Ganzkörperübung mit dem eigenen Körpergewicht. Du beginnst im Plank, springst mit den Füßen nach vorn zu den Händen und wieder zurück und endest mit einem schnellen Sprawl. Die Übung fordert Gleichgewicht, Rumpfkraft und Kondition und ist damit wirksam in zeitsparenden Zirkeln.",
+      "instructions": "Beginn im Plank, die Hände sind unter den Schultern und die Zehen auf dem Boden. Spring mit den Füßen nach vorn in Richtung Hände und dann schnell zurück in die Ausgangsposition. Spring sofort mit den Füßen nach außen und senk den Körper in den Sprawl, Hände und Füße sind auf dem Boden. Geh schnell zurück in den Plank, um die Übung abzuschließen.",
+      "accessibility_modifications": null,
+      "source_hash": "d181a37ced2daea0914029a1d4ebf784904c9b563eeea9f92bd3ae49e26e673c",
+      "second_pass": true
+    },
+    {
+      "key": "Southpaw Sprawl",
+      "name": "Southpaw-Sprawl",
+      "description": "Der Southpaw-Sprawl ist eine dynamische plyometrische Ganzkörperübung, die einen einarmigen Plank mit einem schnellen Sprawl und einem Überkreuzen der Beine mit Drehung verbindet. Aus dem einarmigen Plank springst du mit den Beinen nach außen und über Kreuz, drehst dabei den Oberkörper und kehrst dann schnell zurück. Das fordert Rumpfstabilität, Schulterkraft und Schnellkraft im Unterkörper. Am besten eignet sich die Übung für hochintensive Zirkel mit dem eigenen Körpergewicht, um Koordination, Gleichgewicht und Kondition aufzubauen.",
+      "instructions": "Beginn im einarmigen Plank, eine Hand ist auf dem Boden und der Fuß der anderen Seite vorn. Spring mit den Beinen nach außen und über Kreuz zur anderen Seite und dreh dabei den Oberkörper. Geh schnell zurück in die Ausgangsposition und wechsle dabei den vorderen Fuß. Wiederhole die Bewegung auf der anderen Seite und wechsle Arme und Beine, um im Gleichgewicht zu bleiben und Kraft zu erzeugen.",
+      "accessibility_modifications": null,
+      "source_hash": "51f139369113791945b150f3cb8fa34ffe944b0d9f493f9f36e25830965f83cf",
+      "second_pass": true
+    },
+    {
+      "key": "Surfer Sprawl",
+      "name": "Surfer-Sprawl",
+      "description": "Der Surfer-Sprawl ist eine explosive Ganzkörperübung im Stil des Körpergewichtstrainings, ähnlich wie ein Burpee. Statt gerade nach oben zu springen, gehst du aus dem Plank in eine tiefe, versetzte „Surfer“-Schrittstellung und wechselst bei jeder Wiederholung die vordere Seite. Meist wird die Übung auf Zeit oder mit hohen Wiederholungszahlen in Zirkeln für Fettabbau oder athletische Kondition gemacht. Wichtig ist, tief zu bleiben. Das fordert Schultern, Rumpf und Beine und baut Schnellkraft und Wendigkeit auf.",
+      "instructions": "Beginn im Plank, die Hände sind unter den Schultern und die Zehen auf dem Boden. Kick aus dem Plank einen Fuß nach vorn und den anderen nach hinten in eine tiefe Schrittstellung, der Rücken bleibt gerade und der Rumpf angespannt. Geh schnell zurück in den Plank, wiederhole die Bewegung auf der anderen Seite und wechsle bei jeder Wiederholung den vorderen Fuß. Beweg dich explosiv und kontrolliert und bleib tief, um Schultern, Rumpf und Beine zu fordern.",
+      "accessibility_modifications": null,
+      "source_hash": "9902ef77ec03964010a7913faedccd9422d632d160aaf1eb7794425dd0a92ab9",
+      "second_pass": true
+    },
+    {
+      "key": "Wall Sprawl",
+      "name": "Sprawl an der Wand",
+      "description": "Ein dynamischer Drill mit dem eigenen Körpergewicht. Du beginnst im Vierfüßlerstand mit dem Gesicht zur Wand, kickst die Füße nach oben, bis sie in einem halben Handstand kurz die Wand berühren oder ihr nahekommen, und gehst dann schnell zurück in die Ausgangsposition. Die Übung fordert die Schultern und verlangt Koordination im ganzen Körper und Herz-Kreislauf-Ausdauer.",
+      "instructions": "Beginn im Vierfüßlerstand mit dem Gesicht zur Wand. Kick die Füße nach oben in Richtung Wand, bis sie in einem halben Handstand kurz die Wand berühren oder ihr nahekommen. Geh schnell zurück in die Ausgangsposition im Vierfüßlerstand. Wiederhole die Bewegung und achte während der ganzen Übung auf Explosivkraft und Kontrolle.",
+      "accessibility_modifications": null,
+      "source_hash": "5a860a426c8dcfcb5ff5e2260f6519954b3bc484905149ac957638bfbe10e1b9",
+      "second_pass": true
+    },
+    {
+      "key": "Muscle Beach Sprint",
+      "name": "Muscle Beach Sprint",
+      "description": "Mach wiederholte Sprints über kurze Strecken auf einer ebenen Fläche, beschleunige so schnell wie möglich und behalte eine saubere Lauftechnik bei. Achte auf einen kraftvollen Abdruck der Beine, einen aufrechten Oberkörper und kontrolliertes Abbremsen zwischen den Läufen.",
+      "instructions": "Stell dich auf einer ebenen Fläche schulterbreit hin. Starte explosiv in den Sprint und drück die Beine nach unten und hinten, um Kraft zu erzeugen. Halte den Oberkörper aufrecht, achte auf eine saubere Lauftechnik und beschleunige so schnell wie möglich. Brems bis zum Stillstand ab und mach dann mehrere Wiederholungen.",
+      "accessibility_modifications": null,
+      "source_hash": "7c22361ae32ee7a3f747d4cdef3de0554c4b0b51e0e1a37b0fbda58f775639d1",
+      "second_pass": true
+    },
+    {
+      "key": "Side Hop-Sprint",
+      "name": "Seitlicher Sprung mit Sprint",
+      "description": "Ein plyometrischer Drill, bei dem du schnelle seitliche Sprünge machst und sofort danach einen kurzen Sprint nach vorn. Die Übung trainiert den Quadrizeps und die Schnellkraft im Unterkörper und fordert Koordination und Kondition.",
+      "instructions": "Stell dich hüftbreit hin. Spring schnell zu einer Seite und lande auf beiden Füßen. Sprinte sofort eine kurze Strecke nach vorn und achte auf Explosivkraft und Tempo. Wiederhole den seitlichen Sprung und den Sprint auf der anderen Seite und wechsle so die Richtungen.",
+      "accessibility_modifications": null,
+      "source_hash": "b80464ac3d58286d61346eaea2ee10e3f06b21b02263c77cb1cb234efe8dc7bf",
+      "second_pass": true
+    }
+  ]
+}
