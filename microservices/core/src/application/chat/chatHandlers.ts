@@ -22,6 +22,7 @@ import {
   removeChatDevice,
   safeErrorSummary,
 } from "./chatDevices";
+import { chatTranslationRoutes } from "./chatTranslationHandler";
 import { ensureMessagePushTemplatesOnce } from "./chatPushTemplates";
 import { recipientLanguage } from "../notifications/text/recipientLanguage";
 import { rateLimitExceeded } from "../leads/rateLimit";
@@ -132,7 +133,8 @@ export const chatRoutes = new Elysia()
       data: await listChannelsFor(getUser(ctx).sub),
     })),
   )
-  .use(chatDeviceRoutes());
+  .use(chatDeviceRoutes())
+  .use(chatTranslationRoutes);
 
 /**
  * PER-153: Stream push devices go through the server, so a phone that signs

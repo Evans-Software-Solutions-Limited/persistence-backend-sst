@@ -51,11 +51,19 @@ const BUILT_IN_DEFAULT_GRANTS = (): Record<string, string[]> => ({
 });
 const BUILT_INS = ["messaging", "team", "livestream", "gaming", "commerce"];
 
+export interface FakeMessage {
+  id: string;
+  text: string;
+  userId: string;
+  /** Anything else Stream keeps on it: `type`, `deleted_at`, custom data. */
+  extra?: Record<string, unknown>;
+}
+
 export interface FakeChannel {
   createdBy: string;
   members: Set<string>;
   frozen: boolean;
-  messages: { id: string; text: string; userId: string }[];
+  messages: FakeMessage[];
 }
 
 export interface FakeCall {
@@ -232,6 +240,38 @@ export class FakeStream {
         return reply(404, { code: 16, message: "device not found" });
       }
       return reply(200, {});
+    }
+    // PER-246: one message by id, and changing its custom data.
+    const messageMatch = /^\/messages\/([^/]+)$/.exec(path);
+    if (messageMatch) {
+      const id = decodeURIComponent(messageMatch[1]!);
+      const found = [...this.channels.entries()].find(([, c]) =>
+        c.messages.some((x) => x.id === id),
+      );
+      const stored = found?.[1].messages.find((x) => x.id === id);
+      if (!found || !stored) {
+        return reply(404, { code: 16, message: "message does not exist" });
+      }
+      if (method === "PUT") {
+        // Stream's own answer to an invalid request can repeat it.
+        if (Buffer.byteLength(JSON.stringify(body.set)) > 5_000) {
+          return reply(400, {
+            code: 4,
+            message: `custom data too large: ${JSON.stringify(body.set)}`,
+          });
+        }
+        stored.extra = { ...stored.extra, ...(body.set as object) };
+      }
+      return reply(200, {
+        message: {
+          id,
+          type: "regular",
+          text: stored.text,
+          user: { id: stored.userId },
+          cid: `coaching:${found[0]}`,
+          ...stored.extra,
+        },
+      });
     }
     const m = /^\/channels\/([^/]+)\/([^/]+)(\/query|\/message)?$/.exec(path);
     if (!m) return reply(404, { code: 16, message: "unknown route" });

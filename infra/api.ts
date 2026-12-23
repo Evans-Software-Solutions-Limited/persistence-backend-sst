@@ -1,4 +1,5 @@
 import { languageEnvironment } from "./languageFlag";
+import { translationEnvironment } from "./translationFlag";
 import { getEnvironment } from "../packages/api-utils/src/domains";
 import {
   anthropicApiKey,
@@ -25,6 +26,7 @@ import { coreApiDomain, hostedZoneId, supabaseUrl, webDomain } from "./domains";
 import { avatarsBucket, coachPrivateMediaBucket } from "./storage";
 import { aiJobQueue } from "./jobs";
 import { clientInviteQueue } from "./invites";
+import { chatTranslationQueue } from "./translation";
 import { togetherEnvironment, togetherQueue } from "./together";
 
 // PER-104: staging runs on the Claude API, everything else on Bedrock. To roll
@@ -142,11 +144,15 @@ export const coreRoute = coreAPI.route("$default", {
   // `clientInviteQueue`: the client-profile invite route publishes one message
   // per invite (`Resource.ClientInviteQueue.url`, read by
   // `application/coaching/clientInviteQueue.ts`); `infra/invites.ts` consumes.
+  //
+  // `chatTranslationQueue` (PER-246): Stream's webhook publishes the ids of
+  // messages to translate; `infra/translation.ts` consumes.
   link: [
     avatarsBucket,
     coachPrivateMediaBucket,
     aiJobQueue,
     clientInviteQueue,
+    chatTranslationQueue,
     ...(togetherQueue ? [togetherQueue] : []),
   ],
   // ⚠ EXPLICIT, and load-bearing for every AI endpoint. SST defaults a Lambda to
@@ -283,6 +289,8 @@ export const coreRoute = coreAPI.route("$default", {
     // Days after the sale on which Tradedoubler may approve it (`validOn`) —
     // the 14-day refund window. Defaults to 14 in `tradedoubler/reportSale.ts`.
     TRADEDOUBLER_VALID_ON_DAYS: process.env.TRADEDOUBLER_VALID_ON_DAYS ?? "",
+    // Translating people's messages (PER-246): its own switch, off by default.
+    ...translationEnvironment($app.stage, process.env.TRANSLATION_ENABLED),
     // Which provider serves every Claude call, and its key (PER-104).
     AI_PROVIDER: claudeApiStage ? "anthropic" : "bedrock",
     ANTHROPIC_API_KEY: anthropicApiKey.value,
