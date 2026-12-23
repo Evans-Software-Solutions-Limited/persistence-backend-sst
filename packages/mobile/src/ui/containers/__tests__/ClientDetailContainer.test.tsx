@@ -621,6 +621,48 @@ describe("ClientDetailContainer — degraded", () => {
     await settle();
   });
 
+  it.each([
+    ["pull", () => props().onRefresh()],
+    [
+      "re-focus",
+      () => {
+        focusCallbacks[0]?.(); // the first focus is the mount, and is skipped
+        focusCallbacks[0]?.();
+      },
+    ],
+  ])("asks for no client when the route has no id: %s", async (_, refresh) => {
+    mockParams.id = undefined;
+    const { adapters, api } = makeAdapters();
+    const trend = jest.spyOn(api, "getClientBodyTrend");
+    const programme = jest.spyOn(api, "getClientActiveProgramme");
+    renderWith(adapters);
+    await settle();
+    await act(async () => refresh());
+    await settle();
+    expect(api.getClientDetailCalls).toEqual([]);
+    expect(trend).not.toHaveBeenCalled();
+    expect(programme).not.toHaveBeenCalled();
+    expect(props().error).toBeNull();
+    expect(props().isRefreshing).toBe(false);
+    expect(props().isLoading).toBe(false);
+  });
+
+  it("a sheet that saves after the route loses its id asks for no empty client", async () => {
+    mockParams.id = "client-1";
+    const { adapters, api } = makeAdapters();
+    api.clientDetails["client-1"] = fullDetail();
+    const view = renderWith(adapters);
+    await waitFor(() => expect(props().detail).not.toBeNull());
+    act(() => props().onAssignWorkout());
+    mockParams.id = undefined;
+    view.rerender(<ClientDetailContainer />);
+    await act(async () => useAssignWorkoutSheet.getState().onAssigned?.());
+    await settle();
+    expect(api.getClientDetailCalls).not.toContain("");
+    expect(props().error).toBeNull();
+    expect(props().isRefreshing).toBe(false);
+  });
+
   it("still passes a degraded (null-goal) aggregate through", async () => {
     const { adapters, api } = makeAdapters();
     api.clientDetails["client-1"] = fullDetail({
