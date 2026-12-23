@@ -1,9 +1,11 @@
+import { currentLanguage, formatNumber, t } from "@persistence/i18n";
 import type {
   AthleteResource,
   ClientResource,
   CoachResource,
   ResourceKind,
 } from "@/domain/models/coachResources";
+import { dayAndMonth } from "@/domain/services/coachForms.service";
 
 /**
  * PER-143: pure helpers for the resources screens (coach C3.7b/c, Library →
@@ -21,19 +23,23 @@ export function isLocalResourceId(id: string): boolean {
 }
 
 export function typeLabel(r: { kind: ResourceKind; mime: string | null }) {
-  if (r.kind === "link") return "Link";
+  if (r.kind === "link") return t("coachTools:resources.type.link");
   if (r.mime === "application/pdf") return "PDF";
-  if (r.mime?.startsWith("image/")) return "Image";
+  if (r.mime?.startsWith("image/")) return t("coachTools:resources.type.image");
   // PER-191 (C3.7b "Video · shared 20 Oct"): a video file reads Video.
-  if (r.mime?.startsWith("video/")) return "Video";
-  return "File";
+  if (r.mime?.startsWith("video/")) return t("coachTools:resources.type.video");
+  return t("coachTools:resources.type.file");
 }
 
 /** "2.4 MB", "840 KB". */
 export function formatBytes(bytes: number): string {
   if (bytes >= 1024 * 1024) {
     const mb = bytes / (1024 * 1024);
-    return `${mb >= 10 ? Math.round(mb) : mb.toFixed(1)} MB`;
+    const digits = mb >= 10 ? 0 : 1;
+    return `${formatNumber(mb, currentLanguage(), {
+      minimumFractionDigits: digits,
+      maximumFractionDigits: digits,
+    })} MB`;
   }
   return `${Math.max(1, Math.round(bytes / 1024))} KB`;
 }
@@ -51,35 +57,22 @@ export function resourceMeta(r: {
   bytes: number | null;
   url: string | null;
 }): string {
-  if (r.kind === "link") return r.url ? `Link · ${hostOf(r.url)}` : "Link";
   const type = typeLabel(r);
+  if (r.kind === "link") return r.url ? `${type} · ${hostOf(r.url)}` : type;
   return r.bytes ? `${type} · ${formatBytes(r.bytes)}` : type;
 }
 
-const MONTHS = [
-  "Jan",
-  "Feb",
-  "Mar",
-  "Apr",
-  "May",
-  "Jun",
-  "Jul",
-  "Aug",
-  "Sep",
-  "Oct",
-  "Nov",
-  "Dec",
-];
-
 /** "20 Oct". */
 export function dayMonth(iso: string): string {
-  const d = new Date(iso);
-  return `${d.getDate()} ${MONTHS[d.getMonth()]}`;
+  return dayAndMonth(new Date(iso));
 }
 
 /** C3.7b row: "PDF · shared 20 Oct". */
 export function sharedLine(cr: ClientResource): string {
-  return `${typeLabel(cr.resource)} · shared ${dayMonth(cr.assignedAt)}`;
+  return t("coachTools:resources.shared", {
+    type: typeLabel(cr.resource),
+    date: dayMonth(cr.assignedAt),
+  });
 }
 
 /**
@@ -90,9 +83,11 @@ export function openedLabel(r: {
   openedAt: string | null;
   openCount?: number;
 }): string {
-  if (!r.openedAt) return "Not opened";
+  if (!r.openedAt) return t("coachTools:resources.notOpened");
   const n = r.openCount ?? 1;
-  return n > 1 ? `Opened ${n} times` : "Opened";
+  return n > 1
+    ? t("coachTools:resources.openedTimes", { number: n })
+    : t("coachTools:resources.opened");
 }
 
 export function matchesQuery(
@@ -136,17 +131,17 @@ export function fileLinkUsable(r: AthleteResource, now: Date): boolean {
 
 export function resourcesOffMessage(clientFirst: string | null): string {
   return clientFirst
-    ? `Resources are switched off for ${clientFirst}, so nothing was shared. Switch Resources on in ${clientFirst}'s settings to share.`
-    : "Resources are switched off for one of these clients, so nothing was shared. Switch Resources on in their settings to share.";
+    ? t("coachTools:resources.offNamed", { name: clientFirst })
+    : t("coachTools:resources.offSome");
 }
 
 /** The file name without its extension, else "Image 26 Nov". */
 export function defaultImageTitle(fileName: string | null, now: Date): string {
   const base = fileName?.replace(/\.[^.]+$/, "").trim();
-  return (base || `Image ${dayMonth(now.toISOString())}`).slice(
-    0,
-    RESOURCE_TITLE_MAX,
-  );
+  return (
+    base ||
+    t("coachTools:resources.imageDated", { date: dayMonth(now.toISOString()) })
+  ).slice(0, RESOURCE_TITLE_MAX);
 }
 
 /** How many names Library → Resources shows before "+N" (PER-155). */
@@ -162,15 +157,20 @@ export function sharedWithLine(
   clientIds: readonly string[],
   nameOf: (clientId: string) => string | null,
 ): string {
-  if (clientIds.length === 0) return "Not shared yet";
+  if (clientIds.length === 0) return t("coachTools:resources.notShared");
   const names = clientIds
     .map(nameOf)
     .filter((n): n is string => !!n)
     .slice(0, SHARED_WITH_SHOWN)
     .map((n) => n.trim().split(/\s+/)[0] || n);
   if (names.length === 0) {
-    return `Shared with ${clientIds.length === 1 ? "1 client" : `${clientIds.length} clients`}`;
+    return t("coachTools:resources.sharedWithCount", {
+      count: clientIds.length,
+    });
   }
   const more = clientIds.length - names.length;
-  return `Shared with ${names.join(", ")}${more > 0 ? ` +${more}` : ""}`;
+  const list = names.join(", ");
+  return more > 0
+    ? t("coachTools:resources.sharedWithMore", { names: list, number: more })
+    : t("coachTools:resources.sharedWith", { names: list });
 }
