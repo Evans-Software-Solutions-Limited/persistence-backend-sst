@@ -173,7 +173,11 @@ export async function translateChatMessage(
   const { language } = reader;
   if (!language || !hasWords(message.text)) return { status: "not_needed" };
 
-  const existing = currentTranslation(message, language, stream.signingSecret);
+  const existing = currentTranslation(
+    message,
+    language,
+    stream.translationKeys,
+  );
   if (existing) return { status: "already", translation: existing };
 
   const save = async (
@@ -184,7 +188,7 @@ export async function translateChatMessage(
         messageId,
         message.text,
         { ...parts, language },
-        stream.signingSecret,
+        stream.translationKeys,
       );
     const whole = make(t);
     const translation = fitsOnMessage(whole)

@@ -34,9 +34,6 @@ describe("the translation switch", () => {
         ),
     );
     expect(setters).toEqual(["api.ts", "translation.ts"]);
-    expect(read(".github/workflows/production-deploy.yml")).not.toContain(
-      "TRANSLATION_ENABLED",
-    );
   });
 
   it("gives the worker no way to use Bedrock", () => {

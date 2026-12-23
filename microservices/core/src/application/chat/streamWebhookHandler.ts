@@ -17,7 +17,7 @@ import {
   type ChatTranslationQueue,
   sqsChatTranslationQueue,
 } from "./chatTranslationQueue";
-import { currentTranslation } from "./messageTranslation";
+import { currentTranslation, translationKeys } from "./messageTranslation";
 import { getStreamConfig, STREAM_CHANNEL_TYPE } from "./streamClient";
 import { readerOf } from "./translateChatMessage";
 
@@ -128,7 +128,7 @@ async function queueTranslation(
     const saved = currentTranslation(
       { id: message.id, text, translation: message.translation },
       reader.language,
-      secret,
+      translationKeys(secret),
     );
     if (!saved) await queue.send(message.id);
   } catch (err) {

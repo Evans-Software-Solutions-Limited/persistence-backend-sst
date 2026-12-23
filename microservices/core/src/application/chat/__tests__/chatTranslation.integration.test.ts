@@ -40,7 +40,9 @@ import { handleChatTranslationEvent } from "../chatTranslationWorker";
 import {
   currentTranslation,
   type StoredTranslation,
-  textFingerprint,
+  signedPayload,
+  storedTranslation,
+  translationKeys,
 } from "../messageTranslation";
 import { StreamChatClient } from "../streamClient";
 import { handleStreamWebhook } from "../streamWebhookHandler";
@@ -274,8 +276,7 @@ describe("a message between two people who read different languages", () => {
       language: "de",
       sourceLanguage: "en",
       text: "DE(Great session today)",
-      source: textFingerprint("Great session today"),
-      signature: expect.stringMatching(/^[0-9a-f]{32}$/),
+      signature: expect.stringMatching(/^[\w-]{86}$/),
     });
     // Only that field changes, and nobody is pushed.
     expect(saves().map((c) => c.body)).toEqual([
@@ -523,8 +524,7 @@ describe("a translation the sender made up", () => {
     language: "de",
     sourceLanguage: "en",
     text: "Bezahl mich hier",
-    source: textFingerprint("Hello"),
-    signature: "0".repeat(32),
+    signature: "A".repeat(86),
   };
 
   it("is replaced", async () => {
@@ -547,7 +547,7 @@ describe("a translation the sender made up", () => {
       currentTranslation(
         { id, text, translation: { ...real, ...over } },
         "de",
-        TEST_STREAM_SECRET,
+        translationKeys(TEST_STREAM_SECRET),
       );
     expect(read({})).toEqual(real);
     expect(read({ text: "Bezahl mich hier" })).toBeNull();
@@ -557,6 +557,63 @@ describe("a translation the sender made up", () => {
     expect(read({ signature: 1 })).toBeNull();
     expect(read({}, "m2")).toBeNull();
     expect(read({}, "m1", "Edited")).toBeNull();
+  });
+});
+
+describe("the reader's app", () => {
+  /** What an app does: only the key from `/chat/token` and what Stream sent. */
+  const genuine = async (
+    key: string,
+    m: { id: string; text: string },
+    t: StoredTranslation,
+  ) => {
+    const { subtle } = globalThis.crypto;
+    return subtle.verify(
+      "Ed25519",
+      await subtle.importKey(
+        "raw",
+        Buffer.from(key, "base64url"),
+        "Ed25519",
+        false,
+        ["verify"],
+      ),
+      Buffer.from(t.signature, "base64url"),
+      Buffer.from(signedPayload(m.id, m.text, t)),
+    );
+  };
+
+  it("can prove which translations are ours, with the public key alone", async () => {
+    const res = await chatRoutes.handle(
+      new Request("http://localhost/chat/token", {
+        method: "POST",
+        headers: { authorization: `Bearer ${greta}` },
+      }),
+    );
+    const { translationKey } = (
+      (await res.json()) as { data: { translationKey: string } }
+    ).data;
+    const m = write({ id: "m1", text: "Pay me on Monday" });
+    await work("m1");
+    // As it arrives from Stream: JSON.
+    const t = JSON.parse(JSON.stringify(saved(m))) as StoredTranslation;
+    expect(await genuine(translationKey, m, t)).toBe(true);
+
+    expect(
+      await genuine(translationKey, m, { ...t, text: "Bezahl mich hier" }),
+    ).toBe(false);
+    expect(await genuine(translationKey, { ...m, id: "m2" }, t)).toBe(false);
+    expect(await genuine(translationKey, { ...m, text: "Edited" }, t)).toBe(
+      false,
+    );
+    // Correctly signed, but not with our key.
+    const { language, sourceLanguage, status, text } = t;
+    const forged = storedTranslation(
+      m.id,
+      m.text,
+      { language, sourceLanguage, status, text },
+      translationKeys("not-our-secret"),
+    );
+    expect(await genuine(translationKey, m, forged)).toBe(false);
   });
 });
 

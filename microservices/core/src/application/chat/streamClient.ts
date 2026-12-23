@@ -1,3 +1,4 @@
+import { type TranslationKeys, translationKeys } from "./messageTranslation";
 import { signHs256Jwt } from "@persistence/api-utils/jwt";
 
 /**
@@ -183,9 +184,9 @@ export class StreamChatClient {
     return this.config.apiKey;
   }
 
-  /** Signs what we save on messages (`messageTranslation.ts`). Server-only. */
-  get signingSecret(): string {
-    return this.config.apiSecret;
+  /** Signs translations saved on messages (`messageTranslation.ts`). */
+  get translationKeys(): TranslationKeys {
+    return translationKeys(this.config.apiSecret);
   }
 
   /** A 24-hour token for one Stream user. */
