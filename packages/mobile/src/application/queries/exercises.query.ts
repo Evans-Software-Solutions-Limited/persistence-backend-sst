@@ -6,6 +6,7 @@ import {
   type Language,
   SUPPORTED_LANGUAGES,
   currentLanguage,
+  onLanguageChange,
   t,
 } from "@persistence/i18n";
 
@@ -17,6 +18,12 @@ const syncKey = (language: Language) =>
   language === "en" ? "exercises" : `exercises:${language}`;
 /** Marks a language whose rows another one has started to replace. */
 const NEVER = new Date(0).toISOString();
+
+/** Counts changes of language, so a switch and a switch back both show. */
+let languageChanges = 0;
+onLanguageChange(() => {
+  languageChanges += 1;
+});
 
 function lastRefresh(storage: StoragePort, language: Language): string | null {
   const at = storage.getLastSyncedAt(syncKey(language));
@@ -156,7 +163,8 @@ export const REFRESH_PAGE_SIZE = 1250;
  *
  * Reads the language on screen (PER-246). The other language's rows stay
  * readable until their replacements arrive. If the language changes during the
- * walk, it starts again in the new one, so it never mixes the two.
+ * walk, even if it changes back, the walk starts again: another refresh may
+ * have written the other language's rows meanwhile.
  */
 export async function refreshExerciseCache(
   api: ApiPort,
@@ -164,6 +172,7 @@ export async function refreshExerciseCache(
   filters?: ExerciseFilters,
 ): Promise<Result<Exercise[], ApiError>> {
   const language = currentLanguage();
+  const changesAtStart = languageChanges;
   const all: Exercise[] = [];
   let offset = 0;
   let reachedEnd = false;
@@ -175,7 +184,7 @@ export async function refreshExerciseCache(
       REFRESH_PAGE_SIZE,
       language,
     );
-    if (currentLanguage() !== language)
+    if (languageChanges !== changesAtStart)
       return refreshExerciseCache(api, storage, filters);
     if (!result.ok) return result;
 

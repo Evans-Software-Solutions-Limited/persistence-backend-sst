@@ -320,7 +320,7 @@ describe("a library in pages, in two languages (PER-246)", () => {
   let library: string[];
   let calls: { offset: number; language?: Language }[];
   /** Runs while a page is on its way. */
-  let during: (call: number) => void;
+  let during: (call: number) => void | Promise<void>;
 
   /** The server: a slice of the whole library, and how many there are. */
   beforeEach(() => {
@@ -335,7 +335,7 @@ describe("a library in pages, in two languages (PER-246)", () => {
       .mockImplementation(
         async (_filters, offset = 0, limit = 20, language) => {
           calls.push({ offset, language });
-          during(calls.length);
+          await during(calls.length);
           const page = library.slice(offset, offset + limit);
           return {
             ok: true,
@@ -429,5 +429,37 @@ describe("a library in pages, in two languages (PER-246)", () => {
     ]);
     expect(names()).toEqual(["a de", "b de", "c de"]);
     expect(stale()).toBe(false);
+  });
+
+  // English's second page is on its way while the user switches to German,
+  // whose first page is written, and straight back.
+  const switchThereAndBack = async (call: number) => {
+    if (call === 2) {
+      setCurrentLanguage("de");
+      await expect(refreshExerciseCache(api, storage)).rejects.toThrow("lost");
+    }
+    if (call === 4) {
+      setCurrentLanguage("en");
+      throw new Error("connection lost");
+    }
+  };
+
+  it("starts again after a switch there and back during a refresh", async () => {
+    library = Array.from({ length: REFRESH_PAGE_SIZE + 1 }, (_, i) => `e${i}`);
+    during = switchThereAndBack;
+    await refreshExerciseCache(api, storage);
+    expect(names().filter((name) => name.endsWith(" de"))).toEqual([]);
+    expect(names()).toHaveLength(library.length);
+    expect(stale()).toBe(false);
+  });
+
+  it("stays out of date when that second try fails", async () => {
+    library = Array.from({ length: REFRESH_PAGE_SIZE + 1 }, (_, i) => `e${i}`);
+    during = async (call) => {
+      await switchThereAndBack(call);
+      if (call > 4) throw new Error("still offline");
+    };
+    await expect(refreshExerciseCache(api, storage)).rejects.toThrow("offline");
+    expect(stale()).toBe(true);
   });
 });
