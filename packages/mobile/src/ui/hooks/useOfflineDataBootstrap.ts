@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef } from "react";
 
 import { getApiBaseUrl } from "@/adapters/api";
+import { EXERCISE_TABLES } from "@/adapters/storage";
 import { bootstrapSettled } from "@/application/bootstrap/gate";
 import {
   BOOTSTRAP_FRESH_MS,
@@ -8,7 +9,7 @@ import {
 } from "@/application/bootstrap/freshness";
 import { processSyncQueue } from "@/application/commands/sync.command";
 import {
-  getExercisesQuery,
+  isExerciseCacheStale,
   refreshExerciseCache,
 } from "@/application/queries/exercises.query";
 import type { ApiPort } from "@/domain/ports/api.port";
@@ -17,6 +18,8 @@ import type { StoragePort } from "@/domain/ports/storage.port";
 import { localDayISO } from "@/shared/utils";
 import { useAdapters } from "./useAdapters";
 import { useAuth } from "./useAuth";
+import { useExerciseLibrary } from "./useExerciseLibrary";
+import { useLanguage } from "./useT";
 import { liveUserMealEdits } from "./useUserMeals";
 import { livePlanEdits } from "@/application/commands/nutritionPlans.command";
 import { mergePlansResponse } from "@/domain/services/nutritionPlans.service";
@@ -95,7 +98,7 @@ export async function warmOfflineData({
   // Prioritise it ahead of secondary labels and Progress enrichments so the
   // two primary offline tabs become usable as early in the sequence as possible.
   await run(async () => {
-    if (!getExercisesQuery(storage).isStale) return;
+    if (!isExerciseCacheStale(storage)) return;
     await refreshExerciseCache(api, storage);
   });
 
@@ -201,6 +204,21 @@ export function useOfflineDataBootstrap(): void {
     null,
   );
 
+  // PER-246: true from a change of language until its exercises are cached.
+  // An exercise left open behind the language page then re-reads its row,
+  // whichever refresh brought the new names in, now or after a reconnect.
+  const oldNamesRef = useRef(false);
+  const showNewNames = useCallback(() => {
+    if (!oldNamesRef.current || isExerciseCacheStale(storage)) return;
+    oldNamesRef.current = false;
+    useExerciseLibrary.getState().markChanged();
+  }, [storage]);
+  // The exercise list and the pickers refresh the exercises too.
+  useEffect(
+    () => storage.subscribe(EXERCISE_TABLES, showNewNames),
+    [storage, showNewNames],
+  );
+
   const warm = useCallback(
     async (activeUserId: string, shouldStop: () => boolean) => {
       const existing = inFlightRef.current;
@@ -218,6 +236,7 @@ export function useOfflineDataBootstrap(): void {
           userId: activeUserId,
           shouldStop,
         });
+        showNewNames();
       })()
         .catch(() => {
           // Connectivity probes are best-effort. A later NetInfo transition
@@ -232,7 +251,7 @@ export function useOfflineDataBootstrap(): void {
       inFlightRef.current = { userId: activeUserId, promise };
       return promise;
     },
-    [api, auth, storage, netInfo],
+    [api, auth, storage, netInfo, showNewNames],
   );
 
   useEffect(() => {
@@ -274,4 +293,33 @@ export function useOfflineDataBootstrap(): void {
       unsubscribe();
     };
   }, [netInfo, userId, warm]);
+
+  // PER-246: after a change of language, fetch the exercises again, once. One
+  // at a time: a refresh still running moves to the new language by itself, so
+  // the next in line finds nothing left to do. Offline or after a failure the
+  // library stays stale, and the next warm-up picks it up.
+  const language = useLanguage();
+  const lastLanguageRef = useRef(language);
+  const refreshingRef = useRef<Promise<void>>(Promise.resolve());
+  useEffect(() => {
+    if (lastLanguageRef.current === language) return;
+    lastLanguageRef.current = language;
+    oldNamesRef.current = true;
+    if (!userId) return;
+    let cancelled = false;
+    refreshingRef.current = refreshingRef.current
+      .then(async () => {
+        await inFlightRef.current?.promise;
+        if (cancelled) return;
+        if (isExerciseCacheStale(storage)) {
+          if (!(await netInfo.isConnected()) || cancelled) return;
+          await refreshExerciseCache(api, storage);
+        }
+        showNewNames();
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [api, language, netInfo, showNewNames, storage, userId]);
 }

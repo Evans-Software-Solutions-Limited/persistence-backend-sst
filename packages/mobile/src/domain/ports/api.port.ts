@@ -1,3 +1,4 @@
+import type { Language } from "@persistence/i18n";
 import type { UploadFile } from "@/domain/models/uploadFile";
 import type { TogetherCloudApi } from "./togetherCloud.port";
 import type { SharingAreas } from "@/domain/models/sharingAreas";
@@ -471,10 +472,12 @@ export interface ApiPort extends ReferralsPort {
   enrichExerciseLabels(exercise: Exercise): Exercise;
 
   // -- Exercises --
+  /** `language` defaults to the one on screen, as for the two reads below. */
   getExercises(
     filters?: ExerciseFilters,
     offset?: number,
     limit?: number,
+    language?: Language,
   ): Promise<Result<PaginatedResult<Exercise>, ApiError>>;
   /**
    * Full-text + trigram search via the backend `/exercises/search`
@@ -2879,6 +2882,8 @@ export type PersonalRecordType =
 export type ApiExercise = {
   id: string;
   name: string;
+  /** Sent only when another language was asked for (PER-246). */
+  nameEn?: string;
   description: string | null;
   instructions: string | null;
   category: string;
