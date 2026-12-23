@@ -1,0 +1,411 @@
+{
+  "batch": "027",
+  "notes": [
+    {
+      "en": "Holman Seated Pike",
+      "note": "The text describes leaning back from a long sit with the legs on the floor, not a pike lift. Translated as it is."
+    },
+    {
+      "en": "Holman Heavy Double Split Pike",
+      "note": "Nothing in the text explains \"Split\". Translated as it is; \"Split Pike\" kept in English."
+    },
+    {
+      "en": "Holman Weighted Burpee to Pike",
+      "note": "The English has you lift the dumbbell while folding the torso down towards the legs. Translated as it is."
+    },
+    {
+      "en": "tall pillar position",
+      "note": "\"Pillar\" is the straight-arm plank here: \"hoher Stütz\"."
+    },
+    {
+      "en": "Up-Down Plank / Up-Down Elbow Plank",
+      "note": "Same movement twice: \"Plank Up-Down mit erhöhten Füßen\" and \"Up-Down in den Unterarmstütz mit erhöhten Füßen\"."
+    },
+    {
+      "en": "Plate Pinch",
+      "note": "\"Pinch-Griff mit Hantelscheiben\"; \"Pinch\" is what German lifters say."
+    },
+    {
+      "en": "safety pins",
+      "note": "\"Sicherheitsablagen\"; \"off Pins\" = \"von der Ablage\". The text has the bar at mid-thigh height, where a good morning can't start; translated as it is."
+    },
+    {
+      "en": "Elbow Plank",
+      "note": "The English says the toes are lifted, which contradicts the exercise. Translated as it is."
+    },
+    {
+      "en": "Child's Pose",
+      "note": "\"Kindhaltung\"; \"Stellung des Kindes\" is the common alternative."
+    },
+    {
+      "en": "Copenhagen Plank",
+      "note": "The description says advanced, the tag says intermediate. Follows the description."
+    },
+    {
+      "en": "Banded Biceps Curl in Squat Position",
+      "note": "The English starts with the hands at shoulder height, palms forward, where the curl would already be finished. Translated as it is."
+    }
+  ],
+  "rows": [
+    {
+      "key": "Holman Straight Plank Pike",
+      "name": "Holman Pike im hohen Plank",
+      "description": "Beginn im hohen Plank, die Hände unter den Schultern und der Körper vom Kopf bis zu den Fersen in einer geraden Linie. Spann die Bauchmuskeln an und heb die Hüfte mit gestreckten Beinen in Richtung Decke in die Pike-Position, sodass dein Körper ein umgekehrtes V bildet. Halte oben kurz und senk dich dann langsam zurück in den hohen Plank, ohne dass die Hüfte durchhängt. Mach die gewünschte Anzahl an Wiederholungen, mit angespanntem Rumpf und kontrollierter Bewegung.",
+      "instructions": "Beginn im hohen Plank, die Hände unter den Schultern und der Körper in einer geraden Linie. Spann die Bauchmuskeln an und heb die Hüfte in Richtung Decke in die Pike-Position, die Beine bleiben gestreckt. Halte oben kurz und senk dich dann langsam zurück in den hohen Plank. Halte den Rumpf während der ganzen Übung angespannt und die Bewegung kontrolliert.",
+      "accessibility_modifications": null,
+      "source_hash": "17e8df8903c3da5d436d7e97e505069cbcd828e8272de6ec32195edc405bbd6e",
+      "second_pass": true
+    },
+    {
+      "key": "Holman Single-Leg Right Pike",
+      "name": "Holman Pike einbeinig rechts",
+      "description": "Heb im hohen Plank das rechte Bein vom Boden ab und halte es gestreckt. Spann den Rumpf an und schieb die Hüfte in Richtung Decke in die Pike-Position. Zieh dabei das rechte Bein leicht heran, während sich dein Oberkörper in Richtung eines umgekehrten V bewegt. Halte oben kurz und senk dann die Hüfte zurück in den Plank, das rechte Bein bleibt dabei angehoben. Mach die gewünschte Anzahl an Wiederholungen, mit angespannten Bauchmuskeln und kontrollierter Bewegung.",
+      "instructions": "Beginn im hohen Plank. Heb das rechte Bein gestreckt vom Boden ab und spann den Rumpf an. Schieb die Hüfte in Richtung Decke in die Pike-Position, zieh dabei das rechte Bein leicht heran und halte oben kurz. Senk die Hüfte zurück in den Plank, das rechte Bein bleibt dabei angehoben. Mach so die gewünschte Anzahl an Wiederholungen.",
+      "accessibility_modifications": null,
+      "source_hash": "3feacd7f6943bb486417783f9ad2ad63830163b6e688e614c6c35ef71ba632f2",
+      "second_pass": true
+    },
+    {
+      "key": "Holman Seated Pike",
+      "name": "Holman Pike sitzend",
+      "description": "Setz dich aufrecht auf den Boden, die Beine sind gerade nach vorn gestreckt und die Fersen liegen auf dem Boden. Spann den Rumpf an, halte die Brust angehoben und streck die Arme auf Schulterhöhe nach vorn. Beug dich mit geradem Rücken leicht aus der Hüfte und lehn den Oberkörper zurück, bis du die Spannung in den Bauchmuskeln spürst. Komm dann zurück in den aufrechten Sitz, ohne den Rücken rund zu machen. Beweg dich langsam und kontrolliert, die Beine bleiben durchgehend gestreckt und der Rumpf angespannt.",
+      "instructions": "Setz dich aufrecht auf den Boden, die Beine sind gestreckt und die Fersen liegen auf dem Boden. Streck die Arme auf Schulterhöhe nach vorn und spann den Rumpf an. Beug dich leicht aus der Hüfte und lehn dich zurück, bis die Bauchmuskeln arbeiten. Komm dann zurück in den aufrechten Sitz. Rücken und Beine bleiben während der ganzen Bewegung gerade und der Rumpf angespannt.",
+      "accessibility_modifications": null,
+      "source_hash": "321b4476c65f8dbcab2d1824406a9aca5021d9c9f71bb7576de6f5e30f0ce4fe",
+      "second_pass": true
+    },
+    {
+      "key": "Holman Heavy Double Split Pike",
+      "name": "Holman Schwerer Doppel-Split-Pike",
+      "description": "Eine mittelschwere Rumpfübung, bei der du auf dem Rücken liegst und eine Kurzhantel hältst. Für die Pike-Bewegung hebst du beide Beine und den Oberkörper gleichzeitig an. Das betont die Bauchmuskeln mit zusätzlichem Widerstand.",
+      "instructions": "Leg dich auf den Rücken, streck die Arme über den Kopf und halte eine Kurzhantel. Heb beide Beine und den Oberkörper gleichzeitig in die Pike-Position. Halte den Rumpf angespannt und heb bewusst mit den Bauchmuskeln, nicht nur mit den Beinen. Senk dich zurück in die Ausgangsposition und kontrollier dabei die ganze Bewegung.",
+      "accessibility_modifications": null,
+      "source_hash": "39fd0dea330f1676bcb6f3026f1fd78e3714ff6207587cb6871bec893965e79d",
+      "second_pass": true
+    },
+    {
+      "key": "Holman Weighted Burpee to Pike",
+      "name": "Holman Burpee mit Gewicht zum Pike",
+      "description": "Geh aus dem Stand mit einer Kurzhantel in die Hocke und setz die Kurzhantel auf dem Boden ab. Spring oder steig dann nach hinten in den hohen Plank. Mach einen Liegestütz, wenn du möchtest, spring mit den Füßen wieder in Richtung Hände und spring explosiv nach oben. Beug dich beim Landen aus der Hüfte vor und heb die Kurzhantel in eine Pike-Position: Dazu klappst du den Oberkörper zu den Beinen und spannst die Bauchmuskeln an. Richte dich wieder auf und wiederhole die Übung.",
+      "instructions": "Stell dich schulterbreit hin und halte eine Kurzhantel. Geh in die Hocke, setz die Kurzhantel auf dem Boden ab und spring oder steig dann nach hinten in den hohen Plank. Mach einen Liegestütz, wenn du möchtest, spring mit den Füßen wieder in Richtung Hände und spring explosiv nach oben. Lande, beug dich aus der Hüfte vor und heb die Kurzhantel in eine Pike-Position, indem du den Oberkörper zu den Beinen klappst.",
+      "accessibility_modifications": null,
+      "source_hash": "f3bb9323fee4fe7b0818cf661073c56f3b593270f592e2dd4e2885c0e4bc6925",
+      "second_pass": true
+    },
+    {
+      "key": "Holman Elbow Plank to Towel Pike",
+      "name": "Holman Unterarmstütz zum Pike mit Handtuch",
+      "description": "Geh in den Unterarmstütz, die Füße stehen auf einem Handtuch oder auf Gleitscheiben. Spann den Rumpf an und heb die Hüfte in Richtung Decke, die Füße gleiten dabei in Richtung Hände in die Pike-Position. Halte oben kurz und geh dann langsam zurück in den Unterarmstütz. Der Körper bleibt dabei von den Schultern bis zu den Fersen in einer geraden Linie und der untere Rücken hängt nicht durch.",
+      "instructions": "Beginn im Unterarmstütz, die Füße stehen auf einem Handtuch oder auf Gleitscheiben. Spann den Rumpf an und heb die Hüfte in Richtung Decke, die Füße gleiten dabei in Richtung Hände in die Pike-Position. Halte oben kurz und geh dann langsam zurück in den Unterarmstütz. Halte den Körper während der Bewegung von den Schultern bis zu den Fersen in einer geraden Linie.",
+      "accessibility_modifications": null,
+      "source_hash": "9ca8d85c9fbdbb02974c12693133200b6286866de8c9af18e1aa9b5b201fbfe0",
+      "second_pass": true
+    },
+    {
+      "key": "Holman Elbow Plank to Walk-Up Pike",
+      "name": "Holman Unterarmstütz zum Pike über den hohen Plank",
+      "description": "Beginn im Unterarmstütz, der Körper bildet vom Kopf bis zu den Fersen eine gerade Linie und der Rumpf ist angespannt. Drück dich mit einem Arm nach dem anderen von den Unterarmen in den hohen Plank auf die Hände hoch. Heb aus dem hohen Plank die Hüfte nach hinten oben in die Pike-Position, halte die Beine so gestreckt, wie es angenehm ist, und spann die Bauchmuskeln an. Senk die Hüfte zurück in den hohen Plank und geh dann mit einem Arm nach dem anderen auf die Ellenbogen zurück in die Ausgangsposition. Mach die gewünschte Anzahl an Wiederholungen, halte den Rumpf angespannt und lass den unteren Rücken nicht durchhängen.",
+      "instructions": "Beginn im Unterarmstütz mit geradem Körper und angespanntem Rumpf. Drück dich mit einem Arm nach dem anderen in den hohen Plank hoch und heb dann die Hüfte nach hinten oben in die Pike-Position, die Beine bleiben gestreckt. Senk die Hüfte zurück in den hohen Plank und geh dann mit einem Arm nach dem anderen auf die Ellenbogen zurück in die Ausgangsposition. Halte den Rumpf während der ganzen Bewegung angespannt und lass den unteren Rücken nicht durchhängen.",
+      "accessibility_modifications": null,
+      "source_hash": "6f3ceee14655ba2e96f2604f83b102963eca2a7106ea3408bab46ea024042e63",
+      "second_pass": true
+    },
+    {
+      "key": "Holman Weighted Pike",
+      "name": "Holman Pike mit Gewicht",
+      "description": "Leg dich mit gestreckten Beinen auf den Rücken und halte ein Gewicht mit gestreckten Armen über der Brust. Spann den Rumpf an und heb Beine und oberen Rücken gleichzeitig vom Boden ab. Führ das Gewicht dabei in Richtung Zehen, bis du in der Pike-Position bist. Halte oben kurz und senk dann Beine und Oberkörper kontrolliert ab, ohne dass sich der untere Rücken vom Boden wölbt.",
+      "instructions": "Leg dich mit gestreckten Beinen auf den Rücken und halte ein Gewicht mit gestreckten Armen über der Brust. Spann den Rumpf an, heb Beine und oberen Rücken vom Boden ab und führ das Gewicht in Richtung Zehen. Halte oben kurz und senk dich dann kontrolliert ab, der untere Rücken bleibt dabei in den Boden gedrückt. Mach auf dem Weg zurück in die Ausgangsposition kein Hohlkreuz.",
+      "accessibility_modifications": null,
+      "source_hash": "1635ca5f5059397446d19f045022a50dc73cf651ed2ba4af9f44be9af41acd47",
+      "second_pass": true
+    },
+    {
+      "key": "Plate Pinch",
+      "name": "Pinch-Griff mit Hantelscheiben",
+      "description": "Stell dich aufrecht hin und halte zwei Hantelscheiben mit den glatten Seiten nach außen aneinander. Drück sie dabei nur mit Fingern und Daumen fest zusammen. Halte die Schultern locker und die Arme gestreckt oder leicht gebeugt neben dem Körper. Halte den festen Griff für die gewünschte Zeit und leg die Scheiben dann sicher ab. Die Übung trainiert die Griffkraft und die Ausdauer der Unterarme.",
+      "instructions": "Stell dich aufrecht und schulterbreit hin. Halte zwei Hantelscheiben mit Fingern und Daumen aneinander, die glatten Seiten zeigen nach außen, und drück sie fest zusammen. Halte die Schultern locker und die Arme gestreckt oder leicht gebeugt neben dem Körper. Halte den festen Griff für die gewünschte Zeit und leg die Scheiben dann sicher ab.",
+      "accessibility_modifications": null,
+      "source_hash": "18f8ecd99e57f0261195e7deae58a8d6d35fb9eaafba9575d076e796f47c0295",
+      "second_pass": true
+    },
+    {
+      "key": "Good Morning off Pins",
+      "name": "Good Morning von der Ablage",
+      "description": "Eine Langhantelübung aus der Hüfte, bei der die Stange auf den Sicherheitsablagen im Rack liegt. Du startest von den Ablagen und beugst dich mit neutraler Wirbelsäule aus der Hüfte vor. Dann streckst du die Hüfte und richtest dich weiter auf. Die Übung betont Beinbeuger und Gesäß. Der Bewegungsumfang ist durch die Ablagen kleiner, das gibt mehr Kontrolle und Sicherheit.",
+      "instructions": "Stell dich in ein Rack, die Langhantel liegt auf den Sicherheitsablagen in Höhe der Oberschenkelmitte. Beug dich mit neutraler Wirbelsäule aus der Hüfte vor und senk den Oberkörper leicht, sodass die Beinbeuger gedehnt werden. Drück dich über die Fersen ab, um die Hüfte zu strecken und dich weiter aufzurichten, und spann dabei das Gesäß an. Geh zurück in die Ausgangsposition und kontrollier dabei die ganze Bewegung.",
+      "accessibility_modifications": null,
+      "source_hash": "14c40a0d0fe928424f2129e0273aa255caad5acf707c5e438946da1563c8948b",
+      "second_pass": true
+    },
+    {
+      "key": "Seated Twist with PVC Pipe",
+      "name": "Twist sitzend mit PVC-Rohr",
+      "description": "Setz dich aufrecht auf eine Bank oder eine flache Unterlage, ein PVC-Rohr liegt quer auf dem oberen Rücken und den Schultern. Spann den Rumpf an und dreh den Oberkörper zu einer Seite, die Hüfte zeigt weiter nach vorn. Dreh dich dann kontrolliert zur anderen Seite. Arbeite bewusst mit den schrägen Bauchmuskeln und beweg den unteren Rücken nicht zu stark.",
+      "instructions": "Setz dich aufrecht auf eine Bank, ein PVC-Rohr liegt quer auf dem oberen Rücken und den Schultern. Spann den Rumpf an und dreh den Oberkörper zu einer Seite, die Hüfte zeigt weiter nach vorn. Dreh dich kontrolliert zur anderen Seite und spann dabei bewusst die schrägen Bauchmuskeln an. Beweg den unteren Rücken nicht und bleib während der ganzen Übung in einer stabilen Position.",
+      "accessibility_modifications": null,
+      "source_hash": "aff7d5d93b4b5a5b330b53e5dce99828fec8eac9a2c50e203eae1a4f226cdf8c",
+      "second_pass": true
+    },
+    {
+      "key": "Plank",
+      "name": "Plank",
+      "description": "Isometrische Übung für die Rumpfstabilität.",
+      "instructions": "Stütz dich auf Unterarme und Zehen. Halte den Körper vom Kopf bis zu den Fersen gerade. Spann den Rumpf an. Halte die Position.",
+      "accessibility_modifications": null,
+      "source_hash": "3c030adf5ddccb92cc7c9d6edcc5450d0691a13c157f8d359b201793c8cf8aa6",
+      "second_pass": true
+    },
+    {
+      "key": "Straight-Arm Plank",
+      "name": "Hoher Plank",
+      "description": "Der hohe Plank ist eine Übung für die Rumpfstabilität in der oberen Position eines Liegestützes, mit ganz gestreckten Ellenbogen und den Handflächen auf dem Boden. Du hältst den Körper vom Kopf bis zu den Fersen in einer geraden Linie und kräftigst so Bauchmuskeln, schräge Bauchmuskeln, Schultern und unteren Rücken.",
+      "instructions": "Beginn in der Liegestützposition, die Hände schulterbreit und die Handflächen auf dem Boden. Spann den Rumpf an und streck die Arme, die Ellenbogen bleiben ganz gestreckt. Halte den Körper vom Kopf bis zu den Fersen in einer geraden Linie, spann die Bauchmuskeln an und lass die Schultern unten. Halte diese Position für die gewünschte Zeit und atme dabei ruhig weiter.",
+      "accessibility_modifications": null,
+      "source_hash": "0f902a93d7cd74e7c82df26e38aa0b3ea9429680e875c279d5f1d29d890e547b",
+      "second_pass": true
+    },
+    {
+      "key": "Copenhagen Plank",
+      "name": "Copenhagen Plank",
+      "description": "Der Copenhagen Plank ist eine Seitstütz-Variante für Fortgeschrittene. Das obere Bein liegt auf einer Bank, das untere schwebt darunter. So müssen die schrägen Bauchmuskeln und die Schultern mehr leisten, und die Adduktoren und die seitlichen Hüftstabilisatoren werden stark gefordert. Meist wird diese Variante erst genutzt, wenn man den normalen Seitstütz und den Seitstütz mit erhöhten Füßen beherrscht.",
+      "instructions": "Leg zuerst das obere Bein mit angezogenem Fuß auf eine Bank. Das untere Bein ist darunter und schwebt mit angezogenem Fuß über dem Boden. Heb die Hüfte in den Seitstütz, spann den Rumpf an und halte den Körper vom Kopf bis zur Ferse in einer geraden Linie. Halte diese Position und bleib dabei durchgehend kontrolliert und stabil.",
+      "accessibility_modifications": null,
+      "source_hash": "1f4f6e07713b2baab80e08539543cf6015e39ce46abf5a93f5fc3c29af6c3c42",
+      "second_pass": true
+    },
+    {
+      "key": "Holman Feet-Elevated Up-Down Plank",
+      "name": "Holman Plank Up-Down mit erhöhten Füßen",
+      "description": "Eine mittelschwere Übung für die Rumpfstabilität. Die Füße stehen erhöht, und du wechselst zwischen dem hohen Plank auf den Händen und dem tiefen Plank auf den Unterarmen. Das fordert die Bauchmuskeln und die stabilisierenden Schultermuskeln stärker.",
+      "instructions": "Beginn im hohen Plank, die Hände unter den Schultern und die Füße auf einer erhöhten Fläche. Senk erst den einen, dann den anderen Unterarm auf den Boden, bis du im tiefen Plank bist. Drück dich zurück in den hohen Plank und setz die Hände dabei unter die Schultern. Wiederhole die Bewegung und wechsle so zwischen hohem und tiefem Plank. Halte dabei den Rumpf angespannt und die Bewegung kontrolliert.",
+      "accessibility_modifications": null,
+      "source_hash": "82a0472accb297cefdb8cb19307c6739a916b8f6246ca685cefb72f424bff384",
+      "second_pass": true
+    },
+    {
+      "key": "Elbow Plank",
+      "name": "Unterarmstütz",
+      "description": "Der Unterarmstütz ist eine isometrische Rumpfübung. Du stützt dich auf Unterarme und Zehen und hältst den Körper vom Kopf bis zu den Fersen in einer geraden Linie. Die Übung aktiviert vor allem die tiefe Rumpfmuskulatur, besonders den queren Bauchmuskel (Transversus abdominis). Sie wird oft genutzt, um die Rumpfstabilität zu verbessern, die richtige Rumpfspannung zu lernen und bei sauberer Ausführung den unteren Rücken gesund zu halten.",
+      "instructions": "Beginn in der Plank-Position, die Unterarme liegen auf dem Boden und die Zehen sind angehoben. Spann den Rumpf an und zieh dafür den Bauchnabel in Richtung Wirbelsäule. Halte den Körper vom Kopf bis zu den Fersen in einer geraden Linie und bleib für die gewünschte Zeit in dieser Position. Achte auf eine saubere Haltung, die Ellenbogen bleiben direkt unter den Schultern.",
+      "accessibility_modifications": null,
+      "source_hash": "75e8662c49c9edab65776d0d191cfbe73128de1cac9c8dcc8c06ab7790c06483",
+      "second_pass": true
+    },
+    {
+      "key": "Holman Feet-Elevated Up-Down Elbow Plank",
+      "name": "Holman Up-Down in den Unterarmstütz mit erhöhten Füßen",
+      "description": "Eine Plank-Variante für den Rumpf mit erhöhten Füßen, bei der du zwischen Unterarmstütz und hohem Plank wechselst. Du verlagerst die Last zwischen Unterarmen und Händen und hältst den Körper dabei fest in einer geraden Linie. Das fordert den Rumpf und die Schulterstabilität stärker.",
+      "instructions": "Beginn im hohen Plank, die Füße stehen auf einer erhöhten Fläche. Senk die Unterarme auf den Boden und geh so in den Unterarmstütz, der Körper bleibt dabei in einer geraden Linie. Drück dich zurück in den hohen Plank, setz die Hände dabei unter die Schultern und wiederhole die Bewegung. Halte während der ganzen Übung den Rumpf angespannt und den Körper stabil.",
+      "accessibility_modifications": null,
+      "source_hash": "9c149c83576c6b12d32e2b276d5960aaf4a96df781239b6b3c9f69101560ac9f",
+      "second_pass": true
+    },
+    {
+      "key": "Holman Elbow Plank",
+      "name": "Holman Unterarmstütz",
+      "description": "Geh in Bauchlage auf den Boden und stütz dich auf Unterarme und Zehen, die Ellenbogen sind direkt unter den Schultern. Halte den Körper vom Kopf bis zu den Fersen in einer geraden Linie. Spann Bauchmuskeln und Gesäß an, damit die Hüfte weder durchhängt noch nach oben kommt. Halte den Nacken neutral und atme gleichmäßig, während du die Position für die gewünschte Dauer hältst.",
+      "instructions": "Beginn in Bauchlage auf dem Boden und stütz dich auf Unterarme und Zehen. Halte die Ellenbogen direkt unter den Schultern und den Körper vom Kopf bis zu den Fersen in einer geraden Linie. Spann Bauchmuskeln und Gesäß an, um stabil zu bleiben, halte den Nacken neutral und atme gleichmäßig. Halte die Position für die gewünschte Dauer.",
+      "accessibility_modifications": null,
+      "source_hash": "cdef3f451c9d01f8ad888558eafcd37e5369c5bf16d8a367c1af382eda56c764",
+      "second_pass": true
+    },
+    {
+      "key": "Holman Alternating Rolling Elbow Plank",
+      "name": "Holman Rollender Unterarmstütz im Wechsel",
+      "description": "Beginn im Unterarmstütz, die Ellenbogen sind unter den Schultern und der Körper bildet vom Kopf bis zu den Fersen eine gerade Linie. Spann die Bauchmuskeln an und dreh dann den Körper zu einer Seite. Roll dabei auf die Fußkante und heb den oberen Arm in Richtung Decke, bis du im Seitstütz bist. Geh zurück in den Unterarmstütz in der Mitte und wiederhole die Bewegung zur anderen Seite. Roll so abwechselnd zu beiden Seiten, die Hüfte bleibt durchgehend auf gleicher Höhe und der Rumpf angespannt.",
+      "instructions": "Beginn im Unterarmstütz, die Ellenbogen sind unter den Schultern und der Körper ist in einer geraden Linie. Dreh den Körper zu einer Seite, roll dabei auf die Fußkante und heb den oberen Arm in Richtung Decke. Geh zurück in die Mitte und wiederhole die Bewegung zur anderen Seite, die Hüfte bleibt auf gleicher Höhe und der Rumpf angespannt. Roll im Wechsel zu beiden Seiten und bleib während der ganzen Übung kontrolliert und im Gleichgewicht.",
+      "accessibility_modifications": null,
+      "source_hash": "a6afd2f1bc0030218bd7067b644ee583083c34535cf5ade77ae482958e10d546",
+      "second_pass": true
+    },
+    {
+      "key": "Tyler Holt Plank",
+      "name": "Tyler Holt Plank",
+      "description": "Eine mittelschwere Plank-Variante für Kraft und Stabilität im Rumpf. Du hältst den Körper von den Schultern bis zu den Fersen fest in einer geraden Linie und spannst dabei die Bauchmuskeln an.",
+      "instructions": "Beginn in der Plank-Position, die Hände unter den Schultern und die Zehen auf dem Boden. Spann Rumpf und Bauchmuskeln an und halte den Körper vom Kopf bis zu den Fersen in einer geraden Linie. Halte diese Position für die gewünschte Zeit, der Körper bleibt dabei fest und stabil. Atme ruhig weiter, lass die Hüfte nicht durchhängen und mach kein Hohlkreuz.",
+      "accessibility_modifications": null,
+      "source_hash": "298d39a1507814601e356544a3a559990cbd8bfb574439f98584b85a52148e31",
+      "second_pass": true
+    },
+    {
+      "key": "MetaBurn Scapular Retraction Plank",
+      "name": "MetaBurn Plank mit Zusammenziehen der Schulterblätter",
+      "description": "Geh in den hohen Plank, die Hände unter den Schultern und der Körper vom Kopf bis zu den Fersen in einer geraden Linie. Halte die Ellenbogen gestreckt und den Rumpf angespannt und zieh die Schulterblätter aktiv zusammen (Retraktion). Die Brust senkt sich dabei leicht in Richtung Boden, die Hüfte hängt nicht durch. Drück dann den Boden weg, damit die Schulterblätter auseinandergehen (Protraktion), und komm so zurück in die Ausgangsposition. Beweg dich langsam und kontrolliert, die Wirbelsäule bleibt durchgehend neutral und die Bauchmuskeln angespannt.",
+      "instructions": "Geh in den hohen Plank, die Hände unter den Schultern und der Körper in einer geraden Linie. Halte die Ellenbogen gestreckt und den Rumpf angespannt. Zieh dann die Schulterblätter zusammen, die Brust senkt sich dabei leicht. Drück den Boden weg, damit die Schulterblätter auseinandergehen, und komm so zurück in die Ausgangsposition. Beweg dich langsam und kontrolliert, die Wirbelsäule bleibt durchgehend neutral und die Bauchmuskeln angespannt.",
+      "accessibility_modifications": null,
+      "source_hash": "414f436bf0c187c50a0648a0790400405e1f55b7df66f9755f2768470bb0f166",
+      "second_pass": true
+    },
+    {
+      "key": "Hand Shift Plank",
+      "name": "Plank mit seitlichem Versetzen der Hände",
+      "description": "Eine mittelschwere Rumpfübung im hohen Plank, bei der du die Hände im Wechsel zur Seite versetzt. Durch diese zusätzliche Bewegung müssen die Bauchmuskeln und die schrägen Bauchmuskeln mehr leisten, um den Körper zu stabilisieren und einer Drehung zu widerstehen.",
+      "instructions": "Beginn im hohen Plank, die Hände schulterbreit auf dem Boden. Spann den Rumpf an und halte den Körper vom Kopf bis zu den Fersen in einer geraden Linie. Versetz die rechte Hand ein paar Zoll nach rechts, geh dann schnell zurück in die Ausgangsposition und wiederhole die Bewegung mit der linken Hand. Wechsle die Seiten langsam und kontrolliert. Halte den Körper während der ganzen Übung stabil und dreh die Hüfte nicht mit.",
+      "accessibility_modifications": null,
+      "source_hash": "07b6ea3b8d9a5cee005e086d9ece327c7bf18855a581a5c3440333e052b0f8db",
+      "second_pass": true
+    },
+    {
+      "key": "MetaBurn Plank To Alternating Side Plank",
+      "name": "MetaBurn Plank zum Seitstütz im Wechsel",
+      "description": "Beginn im hohen Plank, die Hände unter den Schultern und der Körper vom Kopf bis zu den Fersen in einer geraden Linie. Spann die Bauchmuskeln an und halte die Hüfte auf gleicher Höhe. Dreh den Körper zu einer Seite und heb den Arm dieser Seite in Richtung Decke, bis du im Seitstütz bist. Stell die Füße dabei übereinander oder für mehr Stabilität versetzt auf. Halte kurz mit angespanntem Rumpf, geh dann zurück in den hohen Plank und dreh dich zur anderen Seite. Mach im Wechsel weiter und bleib dabei kontrolliert. Lass die Hüfte nicht durchhängen und dreh nicht aus dem unteren Rücken.",
+      "instructions": "Beginn im hohen Plank, die Hände unter den Schultern und der Körper in einer geraden Linie. Dreh dich zu einer Seite und heb den Arm dieser Seite in Richtung Decke. Stell die Füße dabei übereinander oder für mehr Stabilität versetzt auf. Halte kurz, geh dann zurück in den hohen Plank und dreh dich zur anderen Seite. Mach im Wechsel weiter, der Rumpf bleibt angespannt und die Hüfte auf gleicher Höhe.",
+      "accessibility_modifications": null,
+      "source_hash": "ac840af63a35584145822d7406663da40f4b9d2ce9d8a859bc6a58c0d630c026",
+      "second_pass": true
+    },
+    {
+      "key": "Feet-Elevated Bench Side Plank",
+      "name": "Seitstütz mit den Füßen auf der Bank",
+      "description": "Eine Seitstütz-Variante für Fortgeschrittene mit erhöhten Füßen auf einer Bank. Im Vergleich zum normalen Seitstütz auf dem Boden werden die schrägen Bauchmuskeln, die Schultern und die seitliche Hüftmuskulatur stärker belastet. Das fordert die Rumpfstabilität und die seitliche Kraft.",
+      "instructions": "Leg die Füße auf eine Bank und leg dich auf die Seite, die Hände unter den Schultern. Heb die Hüfte vom Boden ab, bis der Körper vom Kopf bis zu den Fersen eine gerade Linie bildet. Spann den Rumpf an und halte die Position, der Körper bleibt stabil und die Schultern bleiben unten. Halte für die gewünschte Dauer und senk die Hüfte dann langsam wieder ab.",
+      "accessibility_modifications": null,
+      "source_hash": "2fc5653f48bc5006c89f82f4ad8ef00b43840f4ff5076080d239e556453bbc37",
+      "second_pass": true
+    },
+    {
+      "key": "Total Fitness Side Plank",
+      "name": "Total Fitness Seitstütz",
+      "description": "Der Seitstütz ist eine isometrische Rumpfübung, die vor allem die schrägen Bauchmuskeln und die tiefe Rumpfmuskulatur fordert und so seitliche Stabilität und Kraft im Rumpf aufbaut. Du machst die Übung auf Zeit. Sie unterstützt die Stabilität der Wirbelsäule und passt zum Aufwärmen oder in den Rumpfteil eines Workouts.",
+      "instructions": "Leg dich auf die Seite, die Füße übereinander und die Hände unter den Schultern. Heb die Hüfte vom Boden ab, spann den Rumpf an und halte den Körper in einer geraden Linie. Halte diese Position für die gewünschte Zeit, atme dabei ruhig weiter und bleib kontrolliert. Halte die Schultern unten und weg von den Ohren, damit die Haltung sauber bleibt.",
+      "accessibility_modifications": null,
+      "source_hash": "f9af6fcec388aeb5fc301364a8ae3f2fa7b82911177f9ce58f017a9ca46c956e",
+      "second_pass": true
+    },
+    {
+      "key": "Holman Feet-Elevated Left Side Plank",
+      "name": "Holman Seitstütz links mit erhöhten Füßen",
+      "description": "Geh in den linken Seitstütz, die Füße liegen erhöht auf einer stabilen Fläche. Du stützt dich auf den linken Unterarm und die Fußkanten. Halte den Körper vom Kopf bis zu den Fersen in einer geraden Linie, spann den Rumpf an und lass die Hüfte weder durchhängen noch wegdrehen. Halte die Position für die vorgegebene Zeit und atme gleichmäßig. Senk dich dann vorsichtig ab und wiederhole die Übung nach Bedarf.",
+      "instructions": "Geh in den linken Seitstütz, die Füße liegen erhöht auf einer stabilen Fläche. Stütz dich auf den linken Unterarm und die Fußkanten, der Körper bildet vom Kopf bis zu den Fersen eine gerade Linie. Spann den Rumpf an und halte die Position für die vorgegebene Zeit. Atme dabei gleichmäßig und lass die Hüfte weder durchhängen noch wegdrehen. Senk dich vorsichtig ab und wiederhole die Übung nach Bedarf.",
+      "accessibility_modifications": null,
+      "source_hash": "adebc9faeeb361a399d0785e3b375ca08e29284e512b84a86dd847ca63a0c42f",
+      "second_pass": true
+    },
+    {
+      "key": "Holman Feet-Elevated Right Side Plank",
+      "name": "Holman Seitstütz rechts mit erhöhten Füßen",
+      "description": "Geh in Position für den rechten Seitstütz: Die Füße liegen erhöht auf einer stabilen Fläche, der rechte Unterarm liegt auf dem Boden und der Ellenbogen ist unter der Schulter. Leg die Füße übereinander, halte den Körper vom Kopf bis zu den Fersen in einer geraden Linie und spann den Rumpf an. Heb die Hüfte vom Boden ab und halte die Position. Die Bauchmuskeln und die schrägen Bauchmuskeln bleiben angespannt, die Hüfte hängt nicht durch und dreht sich nicht weg. Atme gleichmäßig, bleib für die gewünschte Zeit in dieser Linie und senk dich dann kontrolliert ab.",
+      "instructions": "Geh in Position für den rechten Seitstütz, die Füße liegen erhöht auf einer stabilen Fläche und der rechte Unterarm liegt auf dem Boden. Leg die Füße übereinander und halte den Körper vom Kopf bis zu den Fersen in einer geraden Linie. Heb die Hüfte vom Boden ab und spann den Rumpf an, auch die Bauchmuskeln und die schrägen Bauchmuskeln bleiben angespannt. Halte die Position für die gewünschte Zeit in dieser Linie, atme gleichmäßig und senk dich dann kontrolliert ab.",
+      "accessibility_modifications": null,
+      "source_hash": "cbd1e60c5ef9c0180a5458ad025d9dbfe22cbdaeb3fc41f8d593e55816b23620",
+      "second_pass": true
+    },
+    {
+      "key": "Push Up to Side Plank",
+      "name": "Liegestütz zum Seitstütz",
+      "description": "Eine Mehrgelenksübung mit dem eigenen Körpergewicht, die einen normalen Liegestütz mit einer Drehung in den Seitstütz verbindet. Der Liegestütz betont Brust, Trizeps und Schultern. Der Übergang in den Seitstütz fordert den Rumpf stärker, besonders die Bauchmuskeln und die schrägen Bauchmuskeln. Die Bewegung trainiert außerdem die Schulterstabilität und die Körperkontrolle.",
+      "instructions": "Beginn in der Plank-Position, die Hände schulterbreit auf dem Boden. Senk den Körper, bis die Brust fast den Boden berührt, und drück dich dann zurück in die Plank-Position. Dreh den Körper sofort zu einer Seite, heb dabei Arm und Bein ab und halte einen kurzen Moment. Wechsle bei jeder Wiederholung die Seite und bleib während der ganzen Bewegung kontrolliert und technisch sauber.",
+      "accessibility_modifications": null,
+      "source_hash": "be47185075d4abf7d2fed813a706b965c102ee66179c8750ccc037a0d691fb4f",
+      "second_pass": true
+    },
+    {
+      "key": "Push-up to Side Plank",
+      "name": "Liegestütz zum Seitstütz",
+      "description": "Eine Mehrgelenksübung mit dem eigenen Körpergewicht, die einen normalen Liegestütz mit einer Drehung in den Seitstütz verbindet. Der Liegestütz betont Brust, Schultern und Trizeps. Der Übergang in den Seitstütz fordert die schrägen Bauchmuskeln, die Bauchmuskeln und die stabilisierenden Schultermuskeln. Die Übung baut Kraft im Oberkörper und Stabilität im Rumpf auf und passt in Kraftzirkel oder zum dynamischen Aufwärmen.",
+      "instructions": "Beginn in der Plank-Position, die Hände schulterbreit auf dem Boden. Senk den Körper, bis die Brust fast den Boden berührt, und drück dich dann zurück in die Ausgangsposition. Dreh den Körper zu einer Seite, heb dabei Arm und Bein ab und halte einen kurzen Moment im Seitstütz. Wiederhole die Übung auf der anderen Seite und wechsle die Seite bei jeder Wiederholung.",
+      "accessibility_modifications": null,
+      "source_hash": "45c29bb90b6bd838291af5e53a3a89df0c4418e6ec523b6a4faea1a355c9d603",
+      "second_pass": true
+    },
+    {
+      "key": "Holman Alternating Diagonal Straight Plank",
+      "name": "Holman Hoher Plank diagonal im Wechsel",
+      "description": "Beginn im hohen Plank, die Hände unter den Schultern und der Körper vom Kopf bis zu den Fersen in einer geraden Linie. Spann Rumpf und Gesäß an. Heb gleichzeitig den rechten Arm und das linke Bein. Streck dabei den Arm diagonal nach vorn und das Bein nach hinten, ohne die Hüfte zu drehen. Halte kurz, geh dann zurück in die Ausgangsposition und wiederhole die Bewegung mit dem linken Arm und dem rechten Bein. Mach im Wechsel weiter, der Plank bleibt dabei stabil und gerade und der Atem kontrolliert.",
+      "instructions": "Beginn im hohen Plank, die Hände unter den Schultern und der Körper in einer geraden Linie. Spann Rumpf und Gesäß an. Heb gleichzeitig einen Arm und das gegenüberliegende Bein, streck den Arm diagonal nach vorn und das Bein nach hinten und halte dann kurz. Geh zurück in die Ausgangsposition und wiederhole die Bewegung mit dem anderen Arm und dem anderen Bein. Wechsle die Seiten und halte den Plank dabei stabil.",
+      "accessibility_modifications": null,
+      "source_hash": "d10bb1fa66cb59d1f1c0a8dbfca8f9a7c98dd4d1b9a0d7f57ddcc44de5f61a78",
+      "second_pass": true
+    },
+    {
+      "key": "Holman Ninja Knee Straight Plank",
+      "name": "Holman Hoher Plank mit Ninja-Knien",
+      "description": "Beginn im hohen Plank, die Hände unter den Schultern und der Körper vom Kopf bis zu den Fersen in einer geraden Linie. Spann den Rumpf an, die Hüfte bleibt auf gleicher Höhe und das Gesäß angespannt. Halte den Plank gerade und führ ein Knie unter dem Körper leicht nach vorn, ohne dass die Hüfte absinkt oder sich dreht. Geh dann zurück in die Ausgangsposition und wiederhole die Bewegung mit dem anderen Bein. Wechsle weiter die Beine, halte die Spannung in den Bauchmuskeln und lass die Hüfte weder durchhängen noch nach oben kommen.",
+      "instructions": "Beginn im hohen Plank, die Hände unter den Schultern und der Körper in einer geraden Linie. Spann den Rumpf an, die Hüfte bleibt auf gleicher Höhe und das Gesäß angespannt. Führ ein Knie unter dem Körper nach vorn, die Hüfte bleibt dabei stabil. Geh dann zurück in die Ausgangsposition und wiederhole die Bewegung mit dem anderen Bein. Wechsle die Beine und halte dabei die Spannung in den Bauchmuskeln.",
+      "accessibility_modifications": null,
+      "source_hash": "0b3668686632445725160e51603d4025956e4f76e471ac9058c67507abec76c5",
+      "second_pass": true
+    },
+    {
+      "key": "Holman In-Out Straight Plank",
+      "name": "Holman Hoher Plank mit Schritten nach außen und innen",
+      "description": "Setz aus dem hohen Plank, die Hände unter den Schultern und der Körper in einer geraden Linie, beide Füße weiter als hüftbreit nach außen. Setz sie dann zurück in die Ausgangsposition, der Plank bleibt dabei fest und stabil. Wiederhole die Fußbewegung nach außen und innen, ohne dass die Hüfte durchhängt oder nach oben kommt. Das fordert Stabilität und Ausdauer im Rumpf.",
+      "instructions": "Beginn im hohen Plank, die Hände unter den Schultern und der Körper in einer geraden Linie. Setz beide Füße weiter als hüftbreit nach außen, der Rumpf bleibt dabei angespannt und der Körper stabil. Setz die Füße zurück in die Ausgangsposition und halte den Körper vom Kopf bis zu den Fersen in einer geraden Linie. Wiederhole die Fußbewegung nach außen und innen, ohne dass die Hüfte durchhängt oder nach oben kommt.",
+      "accessibility_modifications": null,
+      "source_hash": "4ac6561295e02bfc397cc7f47c702dd219b222cf8abb24ea840633ebb38fd4b0",
+      "second_pass": true
+    },
+    {
+      "key": "Pillar-To-Plank",
+      "name": "Hoher Stütz zum Unterarmstütz",
+      "description": "Beginn im hohen Stütz, die Hände unter den Schultern und der Körper vom Kopf bis zu den Fersen in einer geraden Linie. Spann Bauchmuskeln und Gesäß an und senk dann erst den einen, dann den anderen Unterarm auf den Boden, bis du im Unterarmstütz bist. Die Hüfte bleibt dabei auf gleicher Höhe. Drück dich mit einem Arm nach dem anderen zurück in den hohen Stütz, ohne den Oberkörper zu verdrehen. Mach mehrere Wiederholungen und beginn bei jeder mit dem anderen Arm. Der Rumpf bleibt durchgehend angespannt und die Wirbelsäule neutral.",
+      "instructions": "Beginn im hohen Stütz, die Hände unter den Schultern und der Körper in einer geraden Linie. Senk erst den einen, dann den anderen Unterarm auf den Boden, bis du im Unterarmstütz bist, die Hüfte bleibt dabei auf gleicher Höhe. Drück dich mit einem Arm nach dem anderen zurück in den hohen Stütz und verdreh den Oberkörper nicht. Wiederhole die Übung und beginn jedes Mal mit dem anderen Arm. Der Rumpf bleibt dabei angespannt und die Wirbelsäule neutral.",
+      "accessibility_modifications": null,
+      "source_hash": "4eeabc93d466a355b794b3e3fcf869868626a5bc7617aab9b735622bcec6c50a",
+      "second_pass": true
+    },
+    {
+      "key": "Yoga Plex",
+      "name": "Yoga Plex",
+      "description": "Der Yoga Plex ist eine dynamische Mobilitätsdehnung für den ganzen Körper. Die Übung verbindet eine Position ähnlich dem herabschauenden Hund mit dem „World’s Greatest Stretch“. Sie wärmt den Körper auf, mobilisiert Hüfte, oberen Rücken und Schultern und bereitet den unteren Rücken auf Belastung vor.",
+      "instructions": "Beginn im herabschauenden Hund, Hände und Füße sind auf dem Boden. Heb das rechte Bein nach hinten oben und dreh dann den Oberkörper nach rechts, die linke Hand bleibt auf dem Boden. Führ den rechten Arm unter dem Körper durch und dehn dabei Schulter und oberen Rücken. Wiederhole die Bewegung auf der linken Seite und wechsle dabei Beine und Arme, um die Übung abzuschließen.",
+      "accessibility_modifications": null,
+      "source_hash": "85a104e2eebfa5d9b551c03bd445cce88778527202593be5e83f3833986d7820",
+      "second_pass": true
+    },
+    {
+      "key": "HM Downward-Facing Dog Pose",
+      "name": "HM Herabschauender Hund",
+      "description": "Heb aus dem hohen Plank die Hüfte nach hinten oben, sodass dein Körper ein umgekehrtes V bildet. Drück die Hände fest in den Boden, streck die Wirbelsäule und schieb die Fersen sanft in Richtung Boden. Beug die Knie dabei leicht, wenn du es brauchst. Halte die Position und atme gleichmäßig. Konzentrier dich darauf, Beinbeuger, Waden und Schultern zu dehnen, und halte Rumpf und unteren Rücken für mehr Stabilität angespannt.",
+      "instructions": "Beginn im hohen Plank. Heb die Hüfte nach hinten oben, sodass dein Körper ein umgekehrtes V bildet. Drück die Hände in den Boden und streck die Wirbelsäule, die Knie bleiben leicht gebeugt, wenn du es brauchst. Halte die Position und atme gleichmäßig. Konzentrier dich darauf, dich zu dehnen und den Rumpf anzuspannen.",
+      "accessibility_modifications": null,
+      "source_hash": "279d2b4fe68a65516c3023b2c38d28f3ebb0c63ddd7afa6e73df96bbac84d537",
+      "second_pass": true
+    },
+    {
+      "key": "HM Upward-Facing Dog Pose",
+      "name": "HM Heraufschauender Hund",
+      "description": "Leg dich auf den Bauch und drück dich dann über die Hände hoch, bis Brust und Hüfte vom Boden abheben. Streck dabei die Wirbelsäule, die Beine bleiben lang gestreckt und angespannt. Öffne bewusst die Brust und beug den unteren Rücken sanft nach hinten, ohne in den Schultern einzusinken.",
+      "instructions": "Leg dich auf den Bauch, die Hände unter den Schultern auf dem Boden. Drück dich über die Hände hoch, bis Brust und Hüfte vom Boden abheben, und streck dabei die Wirbelsäule. Halte die Beine lang gestreckt und angespannt, öffne bewusst die Brust und beug den unteren Rücken sanft nach hinten. Sink nicht in den Schultern ein und halte die Position kontrolliert.",
+      "accessibility_modifications": null,
+      "source_hash": "2ab3542ba1c9629b7412800636f0ce78810af7aab305d6a8ceaf10cb7924b597",
+      "second_pass": true
+    },
+    {
+      "key": "Child's Pose",
+      "name": "Kindhaltung",
+      "description": "Die Kindhaltung ist eine Mobilitäts- und Erholungsübung am Boden. Sie beugt Wirbelsäule und Hüfte sanft und hilft dir, dich zu entspannen. Häufig wird die Übung beim Aufwärmen, beim Cool-down und in Yoga-Abfolgen eingesetzt, um die Beweglichkeit von Brust- und Lendenwirbelsäule zu verbessern und Spannung im unteren Rücken und in der Hüfte abzubauen.",
+      "instructions": null,
+      "accessibility_modifications": null,
+      "source_hash": "ac3cc0a084dbe847ab2e39c618d7da16ee84ffbe00451d23de269f2abeeb3c80",
+      "second_pass": true
+    },
+    {
+      "key": "Bottoms-Up Clean From The Hang Position",
+      "name": "Bottoms-up Hang Clean mit Kettlebell",
+      "description": "Halte im Stand eine Kettlebell mit neutralem Griff in einer Hand, sie hängt am gestreckten Arm. Beug dich leicht aus der Hüfte vor, streck dann explosiv die Hüfte und zieh die Kettlebell nach oben. Führ sie in die Bottoms-up-Position: Die Kugel ist über dem Griff und dein Unterarm steht senkrecht. Halte kurz, um die Kettlebell zu stabilisieren, senk sie dann kontrolliert zurück in die hängende Position und wiederhole die Übung.",
+      "instructions": "Stell dich hin und halte eine Kettlebell in einer Hand, sie hängt am gestreckten Arm. Beug dich leicht aus der Hüfte vor und streck dann explosiv die Hüfte, um die Kettlebell nach oben zu ziehen. Führ sie in die Bottoms-up-Position, die Kugel über dem Griff und der Unterarm senkrecht, und halte kurz, um sie zu stabilisieren. Senk die Kettlebell kontrolliert zurück in die hängende Position und wiederhole die Übung.",
+      "accessibility_modifications": null,
+      "source_hash": "3406b10d971135420642b0d367e4e7f2f8cb0e9c199a91ab819e787a3764df37",
+      "second_pass": true
+    },
+    {
+      "key": "Banded Biceps Curl in Squat Position",
+      "name": "Bizepscurl in der Kniebeuge mit Band",
+      "description": "Der Bizepscurl in der Kniebeuge mit Band trainiert den Bizeps. Zugleich arbeiten Rumpf und Unterkörper, um die Kniebeuge während der ganzen Curl-Bewegung stabil zu halten.",
+      "instructions": "Geh schulterbreit in die Kniebeuge und bleib in dieser Position. Halte ein Widerstandsband mit beiden Händen auf Schulterhöhe, die Handflächen zeigen nach vorn. Beug für den Bizepscurl die Ellenbogen, die Oberarme bleiben still, und geh dann zurück in die Ausgangsposition. Halte die Kniebeuge während der ganzen Übung stabil.",
+      "accessibility_modifications": null,
+      "source_hash": "1694eec18f8dddc225c6396ddcc8b403d4c3491c4bd6b3f274e4835ae20bc5a2",
+      "second_pass": true
+    },
+    {
+      "key": "Taylor Exercise Ball Stir-The-Pot",
+      "name": "Taylor Stir-the-Pot auf dem Gymnastikball",
+      "description": "Geh in die Plank-Position, die Unterarme liegen auf einem Gymnastikball. Spann den Rumpf an und mach mit den Unterarmen langsam kleine Kreise, als würdest du in einem Topf rühren. Der Körper bleibt dabei in einer geraden Linie. Kreise sowohl im als auch gegen den Uhrzeigersinn, ohne dass die Hüfte durchhängt oder nach oben kommt.",
+      "instructions": "Beginn in der Plank-Position, die Unterarme liegen auf einem Gymnastikball. Spann den Rumpf an, um den Körper vom Kopf bis zu den Fersen in einer geraden Linie zu halten. Mach mit den Unterarmen kleine, rührende Kreise, sowohl im als auch gegen den Uhrzeigersinn. Halte den Körper während der ganzen Übung stabil und angespannt, ohne dass die Hüfte durchhängt oder nach oben kommt.",
+      "accessibility_modifications": null,
+      "source_hash": "2234387b19be9dcbca9698e61960dcad2ce962296c7155ad44bdb7a6405b4607",
+      "second_pass": true
+    }
+  ]
+}

@@ -1,0 +1,407 @@
+{
+  "batch": "028",
+  "notes": [
+    {
+      "en": "Bench Press / Barbell Bench Press / AM Flat Bench Barbell Press",
+      "note": "Same exercise three times: \"Bankdrücken\", \"Langhantel-Bankdrücken\", \"AM Flachbankdrücken mit Langhantel\"."
+    },
+    {
+      "en": "Decline bench press",
+      "note": "\"Bankdrücken auf der Negativbank mit …\"."
+    },
+    {
+      "en": "Close-grip / wide-grip bench press",
+      "note": "\"Enges Bankdrücken\" and \"Bankdrücken mit weitem Griff\"."
+    },
+    {
+      "en": "Board Bench Press",
+      "note": "\"Board-Bankdrücken\"; the text explains \"Bretter (Boards)\"."
+    },
+    {
+      "en": "Arnold Press",
+      "note": "Masculine, like \"der Push Press\". The English says to keep the upper arms still, which is impossible in a press. Translated as it is."
+    },
+    {
+      "en": "Kettlebell Arnold Press",
+      "note": "One kettlebell, but \"palms\" and \"wrists\" in the plural. Translated as it is."
+    },
+    {
+      "en": "Kettlebell Upright Row and Press",
+      "note": "\"Elbows close to body\" is unusual for an upright row. Translated as it is."
+    },
+    {
+      "en": "Decline Barbell / Dumbbell Bench Press",
+      "note": "The English puts the feet on the floor on a decline bench. Translated as it is."
+    },
+    {
+      "en": "Single-arm Decline / Incline Dumbbell Bench Press",
+      "note": "The English says the arm is extended overhead; above the chest would be right. Translated as it is."
+    },
+    {
+      "en": "spotter",
+      "note": "\"Spotter\" kept in English, as gyms do."
+    }
+  ],
+  "rows": [
+    {
+      "key": "Bench Press - Powerlifting",
+      "name": "Bankdrücken (Powerlifting)",
+      "description": "Eine schwere Variante des Bankdrückens mit der Langhantel, bei der es um maximale Kraft und Schnellkraft geht. Meist wird die Übung mit weniger Wiederholungen und mehr Gewicht ausgeführt, um die Druckkraft für das Powerlifting zu entwickeln.",
+      "instructions": "Leg dich auf eine Flachbank und stell die Füße fest auf den Boden. Fass die Langhantel etwas weiter als schulterbreit und zieh dabei die Schulterblätter zusammen. Senk die Stange zur Brust und drück sie dann nach oben, bis die Arme ganz gestreckt sind. Atme oben aus. Führ die Stange in die Ausgangsposition zurück und kontrollier das Absenken, damit sie nicht von der Brust abprallt.",
+      "accessibility_modifications": null,
+      "source_hash": "77b9e3a929dd2b69313f2b423787d0444ba794a94231caea4abb2e6885174eae",
+      "second_pass": true
+    },
+    {
+      "key": "Clean and Press",
+      "name": "Clean and Press",
+      "description": "Der Clean and Press ist eine Ganzkörperübung mit der Langhantel. Er verbindet einen Clean vom Boden zu den Schultern mit Überkopfdrücken. Du ziehst die Stange in drei Phasen vom Boden in die Front-Rack-Position und drückst sie dann über Kopf bis zur vollständigen Streckung. Das entwickelt Schnellkraft, Kraft und Koordination im ganzen Körper. Mit wenigen Wiederholungen trainierst du die Maximalkraft, mit mittleren bis höheren Wiederholungszahlen die Kondition.",
+      "instructions": "Stell dich schulterbreit über die Langhantel. Heb die Stange vom Boden in die Front-Rack-Position, der Rücken bleibt gerade und der Rumpf angespannt. Drück die Stange aus der Front-Rack-Position kraftvoll über Kopf bis zur vollständigen Streckung, sodass die Arme gestreckt sind und du aufrecht stehst. Senk die Stange zurück in die Front-Rack-Position und dann auf den Boden und kontrollier dabei die ganze Bewegung.",
+      "accessibility_modifications": null,
+      "source_hash": "e1aab31acc7a5bf649ba4c9d5c6eaac646f1f9370e0e44b697a5a84c974a7c4c",
+      "second_pass": true
+    },
+    {
+      "key": "Axle Clean And Press",
+      "name": "Clean and Press mit Axle-Bar",
+      "description": "Eine Strongman-Übung für den ganzen Körper: Du hebst eine Axle-Bar oder Langhantel vom Boden zu den Schultern (Clean) und drückst sie dann über Kopf. Das betont Schulterkraft, Schnellkraft und Koordination.",
+      "instructions": "Stell dich schulterbreit über die Axle-Bar. Beug Hüfte und Knie und fass die Axle-Bar etwas weiter als schulterbreit. Heb sie explosiv auf Schulterhöhe und drück sie dann gerade nach oben über den Kopf. Senk die Axle-Bar zurück in die Ausgangsposition und kontrollier dabei die ganze Bewegung.",
+      "accessibility_modifications": null,
+      "source_hash": "94dbf505ee137cdb4e57907f3366df4b4495b52db9dbbf490a613e003e5c7d37",
+      "second_pass": true
+    },
+    {
+      "key": "Dumbbell Clean and Press",
+      "name": "Clean and Press mit Kurzhanteln",
+      "description": "Eine Mehrgelenksübung für den ganzen Körper: Du bringst die Kurzhanteln mit einem explosiven Clean vom Boden oder aus dem Hang an die Schultern und drückst sie dann über Kopf. Das trainiert Schnellkraft, Kraft und Koordination über Hüfte, Beine, Rücken, Schultern und Arme.",
+      "instructions": "Stell dich schulterbreit hin und halte die Kurzhanteln, die Handflächen zeigen zum Körper. Heb die Kurzhanteln explosiv an die Schultern, der Rücken bleibt gerade und der Rumpf angespannt. Drück die Kurzhanteln gerade nach oben über den Kopf, bis die Arme ganz gestreckt sind. Senk die Kurzhanteln zurück in die Ausgangsposition und kontrollier dabei die ganze Bewegung.",
+      "accessibility_modifications": null,
+      "source_hash": "1d80dad7a3eec4eac0219c28966747c1c72f53a53994f18c5f26b4f79a391331",
+      "second_pass": true
+    },
+    {
+      "key": "Decline Dumbbell Fly and Press",
+      "name": "Fliegende und Drücken auf der Negativbank mit Kurzhanteln",
+      "description": "Ein Kurzhantel-Complex für die Brust auf der Negativbank. Bei jeder Wiederholung wechselst du zwischen Fliegenden in weitem Bogen und normalem Drücken. Das betont den unteren Teil der Brust. Schultern und Trizeps arbeiten mit. Weil die Fliegenden das Gewicht begrenzen, wird die Übung meist mit mittleren bis hohen Wiederholungszahlen ausgeführt. So entsteht mit relativ leichten Gewichten viel Spannung im Muskel.",
+      "instructions": "Leg dich auf eine Negativbank und halte in jeder Hand eine Kurzhantel. Senk die Kurzhanteln in weitem Bogen zur Seite, die Arme bleiben gestreckt, und heb die Kurzhanteln dann zurück in die Ausgangsposition. Drück die Kurzhanteln sofort danach nach oben, bis die Arme ganz gestreckt sind, und senk die Hanteln wieder in die Ausgangsposition. Wechsle für die gewünschte Anzahl an Wiederholungen zwischen Fliegenden und Drücken.",
+      "accessibility_modifications": null,
+      "source_hash": "293e67b6f3a4c44aba021160e8bba20192a6e46e2764c1f86b037c961d2b6dfe",
+      "second_pass": true
+    },
+    {
+      "key": "Incline Dumbbell Fly and Press",
+      "name": "Fliegende und Drücken auf der Schrägbank mit Kurzhanteln",
+      "description": "Ein Kurzhantel-Complex für die Brust auf der Schrägbank. Bei jeder Wiederholung wechselst du zwischen Fliegenden und Drücken. Die Fliegenden betonen eine tiefe Dehnung und Anspannung der oberen Brust, das Drücken erlaubt als Mehrgelenksübung mehr Gewicht. Die Kombination erhöht die Zeit unter Spannung und den metabolischen Stress für die Brust, besonders für den oberen Teil, auch mit relativ leichten Gewichten. Meist wird die Übung mit mittleren bis hohen Wiederholungszahlen, zum Beispiel 8–12 oder mehr, im Oberkörper- oder Brusttraining ausgeführt.",
+      "instructions": "Setz dich auf eine Schrägbank und halte in jeder Hand eine Kurzhantel. Führ die Kurzhanteln für die Fliegenden zur Seite, bis sie in einem Winkel von 45 Grad sind, und dehn dabei die Brust. Drück die Kurzhanteln direkt danach nach oben, bis die Arme ganz gestreckt sind. Senk die Kurzhanteln zurück in die Ausgangsposition und wiederhole die Übung, immer im Wechsel zwischen Fliegenden und Drücken.",
+      "accessibility_modifications": null,
+      "source_hash": "a7621a644d5359a2d643817c45ca58bea68f5090fecda8efb700a040923421b6",
+      "second_pass": true
+    },
+    {
+      "key": "Single-arm Landmine Pull and Press",
+      "name": "Landmine-Ziehen und -Drücken einarmig",
+      "description": "Eine explosive Rotationsübung mit der Langhantel in der Landmine. Du ziehst die Stange mit einem Arm vom Boden nach oben und drehst dabei Hüfte und Oberkörper. Daraus gehst du direkt ins Drücken über Kopf oder diagonal über. Im Mittelpunkt stehen Tempo, Kontrolle und die Drehung aus dem Rumpf, nicht maximales Gewicht.",
+      "instructions": "Stell dich schulterbreit mit dem Gesicht zur Landmine. Halte die Stange mit einem Arm, der Rumpf ist angespannt und der Körper gerade. Zieh die Stange nach oben und dreh dabei Hüfte und Oberkörper. Drück sie dann über Kopf oder diagonal nach oben und achte dabei auf Tempo und Kontrolle. Senk die Stange zurück in die Ausgangsposition, der Rumpf bleibt während der ganzen Bewegung stabil.",
+      "accessibility_modifications": null,
+      "source_hash": "cef8d66722915ec77d3527716d7e6b7204532803f160c432a27b0cea4a05a275",
+      "second_pass": true
+    },
+    {
+      "key": "Dumbbell Front Raise and Press",
+      "name": "Frontheben und Drücken mit Kurzhanteln",
+      "description": "Eine Mehrgelenksübung für den Oberkörper, die Frontheben mit Überkopfdrücken verbindet. Sie trainiert die Schultern und bringt zugleich den Puls nach oben. Das ist ideal für ein zeitsparendes Oberkörper- oder Zirkeltraining.",
+      "instructions": "Stell dich schulterbreit hin und halte die Kurzhanteln auf Höhe der Oberschenkel, die Handflächen zeigen nach vorn. Heb die Kurzhanteln mit gestreckten Armen auf Schulterhöhe und drück sie dann über Kopf. Senk die Kurzhanteln zurück auf Schulterhöhe, geh dann in die Ausgangsposition und kontrollier dabei die ganze Bewegung. Halte den Rumpf während der Übung angespannt und mach kein Hohlkreuz.",
+      "accessibility_modifications": null,
+      "source_hash": "535bc805f22c5e0490e87f46d868555a4b6c354f6e49e2dc5355e0951e8c6eee",
+      "second_pass": true
+    },
+    {
+      "key": "Kettlebell Upright Row and Press",
+      "name": "Aufrechtes Rudern und Drücken mit Kettlebell",
+      "description": "Eine Mehrgelenksübung mit der Kettlebell, die aufrechtes Rudern mit Überkopfdrücken verbindet. Sie baut Schulterkraft und Kondition im Oberkörper auf.",
+      "instructions": "Halte eine Kettlebell mit beiden Händen auf Höhe der Oberschenkel. Zieh sie für das aufrechte Rudern auf Brusthöhe, die Ellenbogen bleiben nah am Körper. Drück die Kettlebell aus dieser Position gerade nach oben über den Kopf. Senk die Kettlebell zurück in die Ausgangsposition und kontrollier dabei die ganze Bewegung.",
+      "accessibility_modifications": null,
+      "source_hash": "e97e1fac3e62fdf4e0c3cb46c6419e9ea0b4cbf8ef913517dbad3709c53e7025",
+      "second_pass": true
+    },
+    {
+      "key": "Arnold Press",
+      "name": "Arnold Press",
+      "description": "Die Arnold Press ist eine Variante des Schulterdrückens mit Kurzhanteln, bei der sich die Unterarme während der Bewegung mitdrehen. Du beginnst auf Schulterhöhe mit den Handflächen zum Körper und drehst die Hände beim Drücken über Kopf nach außen. So trainierst du alle drei Köpfe des Deltamuskels. Meist wird die Übung mit mittleren bis hohen Wiederholungszahlen, zum Beispiel 8–12 oder mehr, im Oberkörper- oder Schultertraining ausgeführt.",
+      "instructions": "Halte die Kurzhanteln auf Schulterhöhe, die Handflächen zeigen zum Körper. Drück die Kurzhanteln gerade nach oben und dreh dabei die Hände nach außen, sodass die Handflächen oben nach vorn zeigen. Halte bei der Drehung die Oberarme still und beweg nur Unterarme und Hände. Senk die Kurzhanteln zurück in die Ausgangsposition und dreh dabei die Hände wieder zurück, um die Übung abzuschließen.",
+      "accessibility_modifications": null,
+      "source_hash": "2695b348807d1db33fbb56a8bda0958b79b89b6f6687e35369ca0b278e513924",
+      "second_pass": true
+    },
+    {
+      "key": "Dumbbell Fix Standing Dumbbell Arnold Press",
+      "name": "Dumbbell Fix Arnold Press stehend mit Kurzhanteln",
+      "description": "Stell dich schulterbreit hin und halte in jeder Hand eine Kurzhantel auf Schulterhöhe, die Handflächen zeigen zu dir. Spann den Rumpf an und drück die Kurzhanteln über Kopf. Dreh dabei gleichzeitig die Handflächen, sodass sie oben nach vorn zeigen. Senk die Gewichte in umgekehrter Bewegung kontrolliert zurück in die Ausgangsposition. Halte die Wirbelsäule neutral und lehn dich beim Drücken nicht zurück.",
+      "instructions": "Stell dich schulterbreit hin und halte in jeder Hand eine Kurzhantel auf Schulterhöhe, die Handflächen zeigen zu dir. Spann den Rumpf an, drück die Kurzhanteln über Kopf und dreh dabei die Handflächen nach vorn. Senk die Gewichte in umgekehrter Bewegung kontrolliert zurück in die Ausgangsposition. Halte die Wirbelsäule während der ganzen Übung neutral.",
+      "accessibility_modifications": null,
+      "source_hash": "d3fd22a4681b5774c97c8262f68f5ed2f890e14c72f06b8b287fe28eb132de0d",
+      "second_pass": true
+    },
+    {
+      "key": "Neutral-Grip Arnold Press",
+      "name": "Arnold Press im neutralen Griff",
+      "description": "Eine Variante des Schulterdrückens mit Kurzhanteln im Sitzen oder Stehen. Du beginnst auf Schulterhöhe mit den Handflächen zueinander und drehst die Handgelenke beim Drücken über Kopf nach außen. So trainierst du den Deltamuskel über einen größeren Bewegungsumfang.",
+      "instructions": "Halte die Kurzhanteln im Sitzen oder Stehen auf Schulterhöhe, die Handflächen zeigen zueinander. Drück die Kurzhanteln gerade nach oben und dreh die Handgelenke nach außen, während du die Arme streckst. Halte den Rumpf angespannt und kontrollier die Bewegung über den gesamten Bewegungsumfang. Senk die Kurzhanteln zurück in die Ausgangsposition und dreh dabei die Handgelenke zurück in den neutralen Griff.",
+      "accessibility_modifications": null,
+      "source_hash": "7d105fea29d68d11b8d0342452c45255fc494bb972e1d0afc1c620f3879d554e",
+      "second_pass": true
+    },
+    {
+      "key": "Kettlebell Arnold Press",
+      "name": "Arnold Press mit Kettlebell",
+      "description": "Eine Variante des Schulterdrückens mit einer Kettlebell. Du beginnst auf Schulterhöhe mit den Handflächen zu dir und drehst die Handgelenke beim Drücken über Kopf nach außen. So trainierst du alle Köpfe des Deltamuskels.",
+      "instructions": "Halte eine Kettlebell auf Schulterhöhe, die Handflächen zeigen zu dir. Drück die Kettlebell gerade nach oben und dreh dabei die Handgelenke nach außen, sodass die Handflächen oben nach vorn zeigen. Halte den Rumpf angespannt und mach kein Hohlkreuz. Senk die Kettlebell kontrolliert zurück in die Ausgangsposition und dreh dabei die Handgelenke wieder zurück.",
+      "accessibility_modifications": null,
+      "source_hash": "a75456a656c14f35a67d5705eeaba5e33b78d442d593ccc1588e646b2dd90fbd",
+      "second_pass": true
+    },
+    {
+      "key": "MetaBurn Single-Leg Arnold Press",
+      "name": "MetaBurn Arnold Press einbeinig",
+      "description": "Stell dich auf ein Bein und halte die Kurzhanteln auf Schulterhöhe, die Handflächen zeigen zu dir. Drück die Gewichte über Kopf und dreh dabei die Handflächen nach vorn, während du auf dem einen Bein das Gleichgewicht hältst. Senk die Kurzhanteln kontrolliert zurück in die Ausgangsposition und dreh dabei die Handflächen wieder zu dir. Mach mehrere Wiederholungen und wechsle dann das Bein.",
+      "instructions": "Stell dich auf ein Bein und halte die Kurzhanteln auf Schulterhöhe, die Handflächen zeigen zu dir. Drück die Kurzhanteln über Kopf, dreh dabei die Handflächen nach vorn und halte das Gleichgewicht. Senk die Kurzhanteln kontrolliert zurück in die Ausgangsposition und dreh dabei die Handflächen wieder zu dir. Wechsle nach der gewünschten Anzahl an Wiederholungen das Bein.",
+      "accessibility_modifications": null,
+      "source_hash": "c946700498a59a1e6eac14dc59e923ffeeb11b410566ce744196c85c8bf30df6",
+      "second_pass": true
+    },
+    {
+      "key": "Holman Slow Arnold Press",
+      "name": "Holman Langsame Arnold Press",
+      "description": "Eine kontrollierte Variante der Arnold Press. Auf Schulterhöhe zeigen die Handflächen zum Körper, und du drehst die Kurzhanteln, bis die Handflächen über Kopf nach außen zeigen. Im Mittelpunkt steht die Zeit unter Spannung für die Schultern.",
+      "instructions": "Halte die Kurzhanteln auf Schulterhöhe, die Handflächen zeigen zum Körper. Drück die Kurzhanteln nach oben und dreh dabei die Handgelenke, sodass die Handflächen am höchsten Punkt nach vorn zeigen. Senk die Kurzhanteln zurück in die Ausgangsposition. Lass dir dabei Zeit, um die Bewegung zu kontrollieren und die Spannung in den Schultern zu betonen. Beweg dich über den gesamten Bewegungsumfang langsam und bewusst.",
+      "accessibility_modifications": null,
+      "source_hash": "728df939f49785a1cfb9bdcb4b4ab30986fa1ef98dc2a950ab8d430cdb744f31",
+      "second_pass": true
+    },
+    {
+      "key": "AM Flat Bench Barbell Press",
+      "name": "AM Flachbankdrücken mit Langhantel",
+      "description": "Das Flachbankdrücken mit Langhantel ist eine Mehrgelenksübung, die vor allem die Brust und dazu Trizeps und Schultern trainiert. Du liegst auf einer Flachbank, senkst die Langhantel zur Mitte der Brust und drückst sie wieder nach oben. So baust du Kraft und Muskelmasse im Oberkörper auf.",
+      "instructions": "Leg dich auf eine Flachbank und stell die Füße auf den Boden. Fass die Langhantel etwas weiter als schulterbreit. Senk die Langhantel zur Mitte der Brust, drück sie dann nach oben, bis die Arme ganz gestreckt sind, und spann oben die Brustmuskeln an. Geh zurück in die Ausgangsposition und senk die Langhantel dabei kontrolliert.",
+      "accessibility_modifications": null,
+      "source_hash": "e74937d5cb18a375e1cd23be6d898a61116959e63a3ea636d8ec2e44dc1eb78b",
+      "second_pass": true
+    },
+    {
+      "key": "Bench Press",
+      "name": "Bankdrücken",
+      "description": "Das Bankdrücken ist eine Kraftübung für den Oberkörper mit der Langhantel, die vor allem die Brust und dazu Trizeps und Schultern trainiert. Du liegst auf einer Bank, senkst die Langhantel kontrolliert zur Brust und drückst sie dann wieder nach oben, bis die Arme ganz gestreckt sind. Bankdrücken ist eine zentrale Übung im Powerlifting und ein gängiger Maßstab für die Kraft im Oberkörper. Je nach Gewicht und Wiederholungszahl baut es Kraft und Muskeln wirksam auf.",
+      "instructions": "Leg dich auf eine Flachbank und stell die Füße auf den Boden. Fass die Langhantel etwas weiter als schulterbreit und senk sie kontrolliert zur Brust. Drück die Langhantel wieder nach oben, bis die Arme ganz gestreckt sind. Atme ruhig weiter und mach während der ganzen Bewegung kein Hohlkreuz.",
+      "accessibility_modifications": null,
+      "source_hash": "f754527e77d48c58dd77a03f2ec936e3dfb7158254765ecc6fea00c9ff4906bb",
+      "second_pass": true
+    },
+    {
+      "key": "Incline Band Bench Press",
+      "name": "Schrägbankdrücken mit Band",
+      "description": "Das Schrägbankdrücken mit Band ist eine Druckübung für den Oberkörper. Es betont die obere Brust und trainiert auch Schultern und Trizeps. Der elastische Widerstand steigt, während du nach oben drückst. Deshalb eignet sich die Übung gut für mittlere bis hohe Wiederholungszahlen im Brust- oder Oberkörpertraining.",
+      "instructions": "Setz dich auf eine Schrägbank, der Rücken liegt am Polster an. Halte ein Widerstandsband mit beiden Händen, das Band ist hinter dir befestigt. Drück das Band nach oben, bis die Arme ganz gestreckt sind, führ es dann zurück in die Ausgangsposition und spann dabei die Brustmuskeln an. Kontrollier die Bewegung während der ganzen Übung, damit obere Brust, Schultern und Trizeps wirksam arbeiten.",
+      "accessibility_modifications": null,
+      "source_hash": "4c90cb42d7dcc6a31774d1d295142fa97cdbca8e50c9b997382bcceb31d4dd3b",
+      "second_pass": true
+    },
+    {
+      "key": "Reverse Band Bench Press",
+      "name": "Bankdrücken mit Reverse Band",
+      "description": "Eine Variante des Bankdrückens mit der Langhantel, bei der Widerstandsbänder oberhalb der Stange befestigt sind. Sie helfen unten beim Heben und entlasten die Schultern. Trizeps und Brust werden bei der vollständigen Streckung trotzdem gefordert.",
+      "instructions": "Leg dich auf eine Flachbank und stell die Füße auf den Boden. Fass die Langhantel etwas weiter als schulterbreit und lass die Widerstandsbänder von einem Spotter oberhalb der Stange befestigen. Senk die Stange zur Brust, drück sie dann nach oben, bis die Arme ganz gestreckt sind, und geh kontrolliert zurück in die Ausgangsposition. Spann am höchsten Punkt bewusst Brust und Trizeps an.",
+      "accessibility_modifications": null,
+      "source_hash": "2abb78626c61da72730c09d5bdaa8513d0a4687ed5a2be1c5295b236360f2854",
+      "second_pass": true
+    },
+    {
+      "key": "Close-Grip EZ-Bar Bench Press",
+      "name": "Enges Bankdrücken mit SZ-Stange",
+      "description": "Das enge Bankdrücken mit SZ-Stange ist eine Mehrgelenksübung, die den Trizeps betont und auch Brust und Schultern trainiert. Du liegst auf einer Bank und hältst die SZ-Stange mit engem Griff. Die Übung wird oft genutzt, um Druckkraft und Armumfang aufzubauen. Sie lässt sich auch in einem Complex mit Übungen wie Überzügen oder Skullcrushern verbinden.",
+      "instructions": "Leg dich auf eine Flachbank und fass die SZ-Stange enger als schulterbreit. Senk die Stange zur Brust, die Ellenbogen bleiben nah am Körper. Drück die Stange nach oben, bis die Arme ganz gestreckt sind, und senk die Stange dann zurück in die Ausgangsposition. Atme ruhig weiter und mach während der ganzen Übung kein Hohlkreuz.",
+      "accessibility_modifications": null,
+      "source_hash": "ebd7019ed355a076cada9ee958a038689a7d8cd3bc569a25b1193b943d80e63e",
+      "second_pass": true
+    },
+    {
+      "key": "Barbell Bench Press",
+      "name": "Langhantel-Bankdrücken",
+      "description": "Die klassische Übung für den Brustaufbau auf der Flachbank.",
+      "instructions": "Leg dich flach auf die Bank. Fass die Langhantel etwas weiter als schulterbreit. Senk die Stange zur Brust und drück sie dann explosiv nach oben. Lass die Füße flach auf dem Boden und halte den unteren Rücken gewölbt.",
+      "accessibility_modifications": null,
+      "source_hash": "5535bd70f4eb0409480ee40eeb1593ab563a2447db65e7e4500c6ad103698bb3",
+      "second_pass": true
+    },
+    {
+      "key": "Decline Barbell Bench Press",
+      "name": "Bankdrücken auf der Negativbank mit Langhantel",
+      "description": "Das Bankdrücken auf der Negativbank mit Langhantel ist eine Mehrgelenksübung für den Oberkörper, die den unteren Teil der Brust betont. Du senkst die Langhantel zur unteren Brust und drückst sie wieder nach oben. Das baut Kraft und Masse in den Brustmuskeln auf. Schultern und Trizeps arbeiten mit.",
+      "instructions": "Leg dich auf eine Negativbank und stell die Füße sicher auf den Boden. Fass die Langhantel etwas weiter als schulterbreit. Senk die Langhantel zur unteren Brust und drück sie dann zurück in die Ausgangsposition, bis die Arme ganz gestreckt sind. Kontrollier die Bewegung während der ganzen Übung und vermeide ruckartige Bewegungen.",
+      "accessibility_modifications": null,
+      "source_hash": "b04cc71b77f39d1ce74952186ba7acf911b791ecc3e98e52a7f6897ba9411c13",
+      "second_pass": true
+    },
+    {
+      "key": "Wide-Grip Decline Barbell Bench Press",
+      "name": "Langhantel-Bankdrücken auf der Negativbank mit weitem Griff",
+      "description": "Bankdrücken mit der Langhantel auf der Negativbank, bei dem du weiter als schulterbreit greifst. Das betont die untere Brust und vergrößert den Bewegungsumfang.",
+      "instructions": "Leg dich auf eine Negativbank und fixier die Füße unter dem Beinpolster. Fass die Langhantel weiter als schulterbreit, die Hände zeigen nach vorn. Senk die Stange zur unteren Brust, drück sie dann nach oben, bis die Arme ganz gestreckt sind, und spann dabei die Brustmuskeln an. Führ die Stange zurück in die Ausgangsposition und kontrollier die Bewegung während der ganzen Übung.",
+      "accessibility_modifications": null,
+      "source_hash": "fce2dff2b5922c4a44da7d7471baff96ca3f03425bf6310e99ca1a78c19ad731",
+      "second_pass": true
+    },
+    {
+      "key": "Incline Barbell Bench Press",
+      "name": "Schrägbankdrücken mit Langhantel",
+      "description": "Eine Druckübung mit der Langhantel auf der Schrägbank für die obere Brust und die vorderen Schultern.",
+      "instructions": "Setz dich auf eine Schrägbank und stell die Füße fest auf den Boden. Fass die Langhantel etwas weiter als schulterbreit und zieh dabei die Schulterblätter zusammen. Senk die Langhantel zur oberen Brust und drück sie dann nach oben, bis die Arme ganz gestreckt sind. Arbeite dabei bewusst mit der oberen Brust und den vorderen Schultern. Führ die Langhantel zurück in die Ausgangsposition und kontrollier die Bewegung während der ganzen Übung.",
+      "accessibility_modifications": null,
+      "source_hash": "d44657652bc09d085297fae4e57a6b07859a94c70716d2ad0bd16fc8303946c2",
+      "second_pass": true
+    },
+    {
+      "key": "Board Bench Press",
+      "name": "Board-Bankdrücken",
+      "description": "Das Board-Bankdrücken ist im Powerlifting eine Zusatzübung für das klassische Bankdrücken. Bretter (Boards) auf der Brust begrenzen den Bewegungsumfang. So betont die Übung den oberen Teil der Bewegung, und du kannst mehr Gewicht nehmen. Diese Variante trainiert Brust und Schultern, belastet den Trizeps besonders stark und verbessert die Kraft bei der vollständigen Streckung.",
+      "instructions": "Leg dich auf eine Flachbank, die Bretter liegen auf deiner Brust. Fass die Langhantel etwas weiter als schulterbreit. Senk die Stange auf die Bretter und drück sie dann nach oben bis zur vollständigen Streckung der Arme. Kontrollier die Stange über den gesamten Bewegungsumfang.",
+      "accessibility_modifications": null,
+      "source_hash": "099f2294d03a4abe6eb56cd7838e5999a8cae8852b36205b38b06a2a7ead5de0",
+      "second_pass": true
+    },
+    {
+      "key": "Smith Machine Decline Bench Press",
+      "name": "Bankdrücken auf der Negativbank an der Multipresse",
+      "description": "Das Bankdrücken auf der Negativbank an der Multipresse ist eine Druckübung für die Brust. Die Stange ist geführt und gibt dir mehr Stabilität als eine freie Langhantel. So kannst du den unteren Teil der Brustmuskeln gut in kontrollierten Sätzen mit mittleren bis hohen Wiederholungszahlen trainieren.",
+      "instructions": "Leg dich auf die Negativbank und fixier die Füße unter der Fußstütze. Fass die Stange schulterbreit im Obergriff und zieh dabei die Schulterblätter zusammen. Senk die Stange zur unteren Brust und drück sie dann kontrolliert und gleichmäßig nach oben, bis die Arme ganz gestreckt sind. Geh zurück in die Ausgangsposition, die Stange bleibt während der ganzen Übung in der Führung der Multipresse.",
+      "accessibility_modifications": null,
+      "source_hash": "c0e80dd5b9d9f32987102db2915d619f16ee4926c3770a7ee75416cf60a05e7b",
+      "second_pass": true
+    },
+    {
+      "key": "Dumbbell Bench Press",
+      "name": "Kurzhantel-Bankdrücken",
+      "description": "Das Kurzhantel-Bankdrücken ist eine klassische Kraftübung für eine größere, stärkere Brust. Im Brusttraining für den Masseaufbau wird es oft als Hauptübung eingesetzt.",
+      "instructions": "Leg dich auf eine Flachbank und stell die Füße auf den Boden. Halte in jeder Hand eine Kurzhantel mit gestreckten Armen über der Brust, die Handflächen zeigen nach vorn. Senk die Kurzhanteln zur Seite, bis die Arme in einem Winkel von 45 Grad gebeugt sind, und drück die Hanteln dann zurück in die Ausgangsposition. Atme ruhig weiter und kontrollier die Bewegung während der ganzen Übung.",
+      "accessibility_modifications": null,
+      "source_hash": "590c890b6af37f47aeca870a3edc74d3cb9e9369fc0a5d0ffa6cd15ab74a932b",
+      "second_pass": true
+    },
+    {
+      "key": "AM Dumbbell Bench Press",
+      "name": "AM Kurzhantel-Bankdrücken",
+      "description": "Das Kurzhantel-Bankdrücken ist eine klassische Kraftübung auf der Bank. Du drückst die Kurzhanteln von Brusthöhe nach oben, bis die Arme gestreckt sind, und baust so Masse und Kraft in der Brust auf.",
+      "instructions": "Leg dich auf eine Flachbank und stell die Füße auf den Boden. Fass die Kurzhanteln so, dass die Handflächen nach vorn zeigen, und halte sie über der Brust. Drück die Kurzhanteln nach oben, bis die Arme ganz gestreckt sind, und senk die Hanteln dann kontrolliert zurück in die Ausgangsposition. Atme ruhig weiter und mach während der ganzen Bewegung kein Hohlkreuz.",
+      "accessibility_modifications": null,
+      "source_hash": "689243987d3c1b7e7e95c9b7b33759a63071cb530509491b25d31c4bf172b170",
+      "second_pass": true
+    },
+    {
+      "key": "Decline Dumbbell Bench Press",
+      "name": "Bankdrücken auf der Negativbank mit Kurzhanteln",
+      "description": "Das Bankdrücken auf der Negativbank mit Kurzhanteln ist eine Kraftübung für den Oberkörper, die den unteren Teil der Brust betont. Meist wird die Übung mit mittleren bis hohen Wiederholungszahlen, zum Beispiel 8–12 Wiederholungen pro Satz, im Brust- oder Oberkörpertraining ausgeführt.",
+      "instructions": "Leg dich auf eine Negativbank und stell die Füße flach auf den Boden. Halte die Kurzhanteln über der Brust, die Handflächen zeigen nach vorn. Senk die Kurzhanteln seitlich neben die Brust und drück sie dann nach oben, bis die Arme ganz gestreckt sind. Kontrollier die ganze Bewegung, um Verletzungen zu vermeiden.",
+      "accessibility_modifications": null,
+      "source_hash": "a0e27f914a177afe767ebb418d8ed435bca81bbb5038eb8b5830e3ed9d04cd1c",
+      "second_pass": true
+    },
+    {
+      "key": "Single-arm Decline Dumbbell Bench Press",
+      "name": "Bankdrücken einarmig auf der Negativbank mit Kurzhantel",
+      "description": "Das einarmige Bankdrücken auf der Negativbank ist eine Kraftübung für die Brust, bei der du immer nur eine Kurzhantel benutzt. Es betont den unteren Teil der Brustmuskeln. Schultern, Trizeps und Rumpf arbeiten mit und stabilisieren den Körper gegen eine Drehung. Meist wird die Übung mit mittleren Gewichten und 8–12 Wiederholungen pro Arm ausgeführt. Sie eignet sich gut für Trainierende mit mittlerem Niveau, die ihre einseitige Kraft verbessern und muskuläre Ungleichgewichte ausgleichen wollen.",
+      "instructions": "Leg dich auf eine Negativbank und fixier die Füße. Halte eine Kurzhantel mit gestrecktem Arm in einer Hand über Kopf. Senk die Kurzhantel zur Seite, der Ellenbogen bleibt nah am Körper, und drück sie dann zurück in die Ausgangsposition. Wechsle den Arm, um die Übung abzuschließen.",
+      "accessibility_modifications": null,
+      "source_hash": "019bbf1c439429790be6d8d6456fb4648b4b7e492965f4746d7c6b06995cf28e",
+      "second_pass": true
+    },
+    {
+      "key": "Close-Grip Dumbbell Bench Press",
+      "name": "Enges Bankdrücken mit Kurzhanteln",
+      "description": "Das enge Bankdrücken mit Kurzhanteln ist eine Variante des normalen Kurzhantel-Bankdrückens, bei der du die Kurzhanteln enger als schulterbreit hältst. Der engere Griff betont den Trizeps stärker. Brust und Schultern arbeiten weiter mit. Du kannst mehr Gewicht für den Kraftaufbau nehmen oder mittleres Gewicht und mehr Wiederholungen für den Muskelaufbau.",
+      "instructions": "Leg dich auf eine Flachbank und stell die Füße auf den Boden. Halte die Kurzhanteln mit engem Griff, etwa 6–8 Zoll auseinander, über der Brust. Senk die Kurzhanteln zur Brust, drück sie dann nach oben, bis die Arme ganz gestreckt sind, und spann dabei Brust und Trizeps an. Geh zurück in die Ausgangsposition und kontrollier die Bewegung während der ganzen Übung.",
+      "accessibility_modifications": null,
+      "source_hash": "aec9db6193833eeea6f3765d9c84134279b40751f355d204c69755becfaf91c6",
+      "second_pass": true
+    },
+    {
+      "key": "Neutral-grip Dumbbell Bench Press",
+      "name": "Kurzhantel-Bankdrücken im neutralen Griff",
+      "description": "Das Kurzhantel-Bankdrücken im neutralen Griff ist eine Druckübung für die Brust. Du liegst auf einer Bank und hältst die Kurzhanteln so, dass die Handflächen zueinander zeigen. Bei diesem Griff bleiben die Ellenbogen näher am Oberkörper. So arbeitet der Trizeps stärker mit und die Schultern werden weniger belastet als beim klassischen Bankdrücken im Obergriff. Du kannst mehr Gewicht für den Kraftaufbau nehmen oder mittleres Gewicht und mehr Wiederholungen für den Muskelaufbau.",
+      "instructions": "Leg dich auf eine Flachbank und stell die Füße auf den Boden. Halte die Kurzhanteln mit gestreckten Armen über der Brust, die Handflächen zeigen zueinander. Senk die Kurzhanteln zur Seite, bis die Oberarme parallel zum Boden sind, und drück die Hanteln dann nach oben, bis die Arme ganz gestreckt sind. Spann am höchsten Punkt Brust und Trizeps an.",
+      "accessibility_modifications": null,
+      "source_hash": "f9c4c599b0bdeb09e29d6f642d5c68e5da864f12c33d4c85e3097774073ab0aa",
+      "second_pass": true
+    },
+    {
+      "key": "Incline Dumbbell Bench Press",
+      "name": "Schrägbankdrücken mit Kurzhanteln",
+      "description": "Leg dich auf eine Schrägbank und halte in jeder Hand eine Kurzhantel, die Handflächen zeigen nach vorn. Drück die Gewichte über der Brust nach oben, bis die Arme ganz gestreckt sind. Senk die Gewichte dann kontrolliert ab, bis die Ellenbogen knapp unter Schulterhöhe sind. Die Brust bleibt dabei angehoben und die Schultern stabil.",
+      "instructions": "Stell die Bank auf 30–45 Grad ein. Drück die Kurzhanteln nach oben und zusammen. Senk sie kontrolliert ab, bis du in der Dehnung bist.",
+      "accessibility_modifications": null,
+      "source_hash": "dc21772e76d3891f3fa9aed6f952842736b3bffca4724442bef319086ce7e2e5",
+      "second_pass": true
+    },
+    {
+      "key": "Single-arm Incline Dumbbell Bench Press",
+      "name": "Schrägbankdrücken einarmig mit Kurzhantel",
+      "description": "Das einarmige Schrägbankdrücken mit Kurzhantel ist eine Kraftübung für den Oberkörper. Es trainiert die Brust und fordert zugleich die Schulterstabilität und die Kontrolle im Rumpf. Du nimmst immer nur eine Kurzhantel, meist mit leichterem Gewicht und mittleren bis hohen Wiederholungszahlen.",
+      "instructions": "Setz dich auf eine Schrägbank, der Rücken liegt am Polster an. Halte eine Kurzhantel mit gestrecktem Arm in einer Hand über Kopf, die Handfläche zeigt nach vorn. Senk die Kurzhantel zur Schulter, drück sie dann zurück in die Ausgangsposition und spann dabei die Brustmuskeln an. Wechsle bei jeder Wiederholung den Arm.",
+      "accessibility_modifications": null,
+      "source_hash": "d3267e6f553144a9c656fd29e3d206541af828783bc2417543104bcae235629b",
+      "second_pass": true
+    },
+    {
+      "key": "Hammer Grip Incline Dumbbell Bench Press",
+      "name": "Schrägbankdrücken im neutralen Griff mit Kurzhanteln",
+      "description": "Leg dich auf eine Schrägbank und halte in jeder Hand eine Kurzhantel im neutralen Griff (Hammergriff), die Handflächen zeigen zueinander. Die Füße stehen fest und die Schulterblätter sind nach hinten gezogen. Drück die Kurzhanteln über der Brust nach oben, bis die Arme gestreckt, aber nicht ganz durchgedrückt sind. Senk die Gewichte kontrolliert ab, bis die Ellenbogen knapp unter Schulterhöhe sind. Behalte den neutralen Griff durchgehend bei und drück die Kurzhanteln dann zurück in die Ausgangsposition.",
+      "instructions": "Leg dich auf eine Schrägbank, die Füße stehen fest und die Schulterblätter sind nach hinten gezogen. Halte in jeder Hand eine Kurzhantel, die Handflächen zeigen zueinander. Drück die Kurzhanteln über der Brust nach oben, bis die Arme gestreckt sind, und senk die Hanteln dann kontrolliert ab, bis die Ellenbogen knapp unter Schulterhöhe sind. Behalte den neutralen Griff durchgehend bei und wiederhole die Bewegung.",
+      "accessibility_modifications": null,
+      "source_hash": "943baeb8614c9cd5a2b309a671296d5f4e48208dd0ad05aabc98d62675378642",
+      "second_pass": true
+    },
+    {
+      "key": "Reverse-Grip Incline Dumbbell Bench Press",
+      "name": "Schrägbankdrücken im Untergriff mit Kurzhanteln",
+      "description": "Das Schrägbankdrücken im Untergriff mit Kurzhanteln ist eine Kraftübung für den Oberkörper, die den oberen Teil der Brust betont. Du liegst auf einer Schrägbank und hältst in jeder Hand eine Kurzhantel im Untergriff, die Handflächen zeigen zu dir. Du drückst die Gewichte in diesem Griff nach oben und senkst sie dann kontrolliert ab, um die Brust vor dem nächsten Drücken zu dehnen. Meist wird die Übung mit mittleren bis hohen Wiederholungszahlen, zum Beispiel 8–12 Wiederholungen pro Satz, im Oberkörper- oder Brusttraining ausgeführt.",
+      "instructions": "Setz dich auf eine Schrägbank, die Füße stehen flach auf dem Boden. Halte in jeder Hand eine Kurzhantel, die Handflächen zeigen zu dir. Drück die Kurzhanteln nach oben, bis die Arme ganz gestreckt sind, und senk die Hanteln dann kontrolliert zurück in die Ausgangsposition. Mach die gewünschte Anzahl an Wiederholungen.",
+      "accessibility_modifications": null,
+      "source_hash": "75b635a0193d8a9e82f5b57b1557f7506da45ec22f9585d8d42b964f3acc5403",
+      "second_pass": true
+    },
+    {
+      "key": "Close-Grip Bench Press",
+      "name": "Enges Bankdrücken",
+      "description": "Das enge Bankdrücken ist eine Druckübung mit der Langhantel, die den Trizeps betont. Brust und Schultern arbeiten mit. Weil die Hände enger greifen als beim klassischen Bankdrücken, geht mehr Last auf den Trizeps. Das macht das enge Bankdrücken zu einer wirksamen Zusatzübung für mehr Druckkraft und kräftigere Arme. Du kannst mehr Gewicht für den Kraftaufbau nehmen oder mittlere bis hohe Wiederholungszahlen für Muskelaufbau und Kraftausdauer.",
+      "instructions": "Leg dich auf eine Flachbank und stell die Füße auf den Boden. Fass die Langhantel enger als schulterbreit. Senk die Stange zur Brust, drück sie dann nach oben, bis die Arme ganz gestreckt sind, und spann oben den Trizeps an. Führ die Stange zurück in die Ausgangsposition und kontrollier die Bewegung während der ganzen Übung.",
+      "accessibility_modifications": null,
+      "source_hash": "5cac9386f414f95b46746579bb99a80726b40a4c16c3d7c05d030b1e1b96707b",
+      "second_pass": true
+    },
+    {
+      "key": "Smith Machine Close-Grip Bench Press",
+      "name": "Enges Bankdrücken an der Multipresse",
+      "description": "Eine geführte Druckübung an der Multipresse mit engem Griff, die den Trizeps betont und auch Brust und Schultern trainiert. Du liegst auf einer Bank unter der Multipresse, senkst die Stange zur unteren Brust und drückst sie wieder nach oben. Das eignet sich für kontrollierte Sätze mit mittleren bis hohen Wiederholungszahlen.",
+      "instructions": "Leg dich auf die Bank unter der Multipresse und stell die Füße fest auf den Boden. Fass die Stange mit engem Griff, die Hände etwa 6–8 Zoll auseinander, und senk sie zur unteren Brust. Drück die Stange nach oben, bis die Arme ganz gestreckt sind, senk die Stange dann zurück in die Ausgangsposition und kontrollier dabei die ganze Bewegung. Atme ruhig weiter, mach kein Hohlkreuz und heb das Gewicht nicht mit Schwung.",
+      "accessibility_modifications": null,
+      "source_hash": "a4d4f29344fad479fa16e8e4b79f3d7f951f19039cbb15befbaaee02678e5a3a",
+      "second_pass": true
+    },
+    {
+      "key": "Reverse-Grip Bench Press",
+      "name": "Bankdrücken im Untergriff",
+      "description": "Das Bankdrücken im Untergriff ist eine Druckübung mit der Langhantel, die die obere Brust und den Trizeps betont. Die Unterarme arbeiten mit, um die Stange zu greifen und zu stabilisieren. Am Anfang kann sich die Übung ungewohnt anfühlen. Beginn deshalb mit leichterem Gewicht und überleg, ob du zur Sicherheit einen Spotter dazuholst.",
+      "instructions": "Leg dich auf eine Bank und fass die Langhantel im Untergriff. Senk die Stange zur Brust, die Ellenbogen bleiben nah am Körper. Drück die Stange nach oben, bis die Arme ganz gestreckt sind, und geh dann kontrolliert zurück in die Ausgangsposition. Beginn mit leichterem Gewicht und überleg, ob du zur Sicherheit einen Spotter dazuholst.",
+      "accessibility_modifications": null,
+      "source_hash": "a67dc2d6ac5435a9473fa7e66f635ce3e13fb9ff214dacb4a836978d5ce86220",
+      "second_pass": true
+    },
+    {
+      "key": "Wide-Grip Bench Press",
+      "name": "Bankdrücken mit weitem Griff",
+      "description": "Das Bankdrücken mit weitem Griff ist eine Mehrgelenksübung mit der Langhantel, die vor allem die Brust betont. Trizeps und Schultern arbeiten mit. Weil du weiter als schulterbreit greifst, wird die Brust stärker aktiviert, und manche können damit mehr Gewicht drücken als mit normalem Griff. Der weitere Abstand der Hände kann aber die Schultern stärker belasten. Kontrollierte Technik und ein passendes Gewicht sind deshalb wichtig. Häufig wird die Übung als Hauptübung für die Brust oder als Zusatzübung für mehr Kraft beim Bankdrücken eingesetzt.",
+      "instructions": "Leg dich auf eine Flachbank und stell die Füße fest auf den Boden. Fass die Langhantel weiter als schulterbreit. Senk die Stange zur Brust, drück sie dann nach oben, bis die Arme ganz gestreckt sind, und kontrollier dabei die ganze Bewegung. Atme ruhig weiter, mach kein Hohlkreuz und heb das Gewicht nicht mit Schwung.",
+      "accessibility_modifications": null,
+      "source_hash": "f5821c3c0ab6740a8209677a4eb2ba2353dec148421344bc8b025e6e2e3b3898",
+      "second_pass": true
+    }
+  ]
+}
