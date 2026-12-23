@@ -1,4 +1,6 @@
+import { t as translate } from "@persistence/i18n";
 import { Text, View } from "@tamagui/core";
+import { useT } from "@/ui/hooks/useT";
 import {
   HABIT_CATEGORY_META,
   formatTarget,
@@ -18,18 +20,18 @@ export type HabitHits = (habit: HabitConfig) => number | null;
 
 /** "2.5 L / day", "4× / week", "10,000 / day", "8 h / night", "2,400 kcal". */
 export function habitTargetLabel(h: HabitConfig): string {
-  const n = formatTarget(h.category, h.targetValue);
+  const number = formatTarget(h.category, h.targetValue);
   switch (h.category) {
     case "water":
-      return `${n} L / day`;
+      return translate("train:trainPlan.habits.perDayLitres", { number });
     case "gym":
-      return `${n}× / week`;
+      return translate("train:trainPlan.habits.perWeek", { number });
     case "steps":
-      return `${n} / day`;
+      return translate("train:trainPlan.habits.perDay", { number });
     case "sleep":
-      return `${n} h / night`;
+      return translate("train:trainPlan.habits.perNight", { number });
     case "calories":
-      return `${n} kcal`;
+      return translate("train:trainPlan.habits.kcal", { number });
   }
 }
 
@@ -40,15 +42,17 @@ export function habitWeekTarget(h: HabitConfig): number {
     : (h.daysPerWeek ?? 7);
 }
 
-const UNIT: Partial<Record<HabitConfig["category"], string>> = {
-  gym: "session",
-  sleep: "night",
-};
+const WEEK_LINE = {
+  gym: "train:trainPlan.habits.sessions",
+  sleep: "train:trainPlan.habits.nights",
+  water: "train:trainPlan.habits.days",
+  steps: "train:trainPlan.habits.days",
+  calories: "train:trainPlan.habits.days",
+} as const satisfies Record<HabitConfig["category"], string>;
 
 /** "3 of 4 sessions this week", "1 of 1 day this week". */
 function weekLine(h: HabitConfig, hits: number, of: number): string {
-  const unit = UNIT[h.category] ?? "day";
-  return `${hits} of ${of} ${unit}${of === 1 ? "" : "s"} this week`;
+  return translate(WEEK_LINE[h.category], { count: of, hits });
 }
 
 export function PlanHabits(p: {
@@ -59,16 +63,17 @@ export function PlanHabits(p: {
   hits: HabitHits;
   onManage?: () => void;
 }) {
+  const t = useT();
   return (
     <View gap={6} testID="train-targets-card">
       <SectionHeading
         title={p.title}
-        meta="this week"
+        meta={t("train:trainPlan.habits.thisWeek")}
         link={
           p.onManage
             ? {
-                label: "Manage",
-                accessibilityLabel: "Manage habits",
+                label: t("train:trainPlan.habits.manage"),
+                accessibilityLabel: t("train:trainPlan.habits.manageLabel"),
                 onPress: p.onManage,
                 testID: "train-habits-manage",
               }
@@ -99,7 +104,9 @@ function HabitBar(p: {
   hits: number | null;
   first: boolean;
 }) {
+  const t = useT();
   const { habit, hits } = p;
+  const name = t(`reference:habit.${habit.category}`);
   const meta = HABIT_CATEGORY_META[habit.category];
   const colour = toneTokens(meta.tone).base;
   const of = habitWeekTarget(habit);
@@ -111,7 +118,7 @@ function HabitBar(p: {
       borderTopWidth={p.first ? 0 : 1}
       style={{ borderTopColor: FLAT_HAIRLINE }}
       accessible
-      accessibilityLabel={[meta.name, habitTargetLabel(habit), footer]
+      accessibilityLabel={[name, habitTargetLabel(habit), footer]
         .filter(Boolean)
         .join(", ")}
       testID={`train-target-${habit.category}`}
@@ -131,7 +138,7 @@ function HabitBar(p: {
           lineHeight={18}
           color="$text"
         >
-          {meta.name}
+          {name}
         </Text>
         <Text fontFamily="$mono" fontSize={12} lineHeight={16} color="$text2">
           {habitTargetLabel(habit)}

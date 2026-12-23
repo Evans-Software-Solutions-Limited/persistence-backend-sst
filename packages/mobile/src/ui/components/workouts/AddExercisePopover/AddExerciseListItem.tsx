@@ -4,6 +4,8 @@ import React from "react";
 import { Text, TouchableOpacity, View } from "react-native";
 import { Image } from "expo-image";
 import { styles } from "./styles";
+import { useT } from "@/ui/hooks/useT";
+import { referenceName } from "@/shared/utils";
 
 interface AddExerciseListItemProps {
   readonly exercise: any; // Using any to match the original
@@ -20,9 +22,10 @@ export function AddExerciseListItem({
   onInfo,
   isDisabled = false,
 }: AddExerciseListItemProps) {
+  const t = useT();
   const primaryMuscles = exercise.primary_muscles
 
-    ?.map((muscle: any) => muscle.name)
+    ?.map((muscle: any) => referenceName("muscleGroup", muscle.name))
     .join(", ");
 
   return (
@@ -83,7 +86,7 @@ export function AddExerciseListItem({
           style={styles.infoButton}
           testID={`exercise-info-button-${exercise.id}`}
           accessibilityRole="button"
-          accessibilityLabel="Exercise details"
+          accessibilityLabel={t("train:workout.picker.detailsLabel")}
         >
           <Ionicons
             name="information-circle-outline"

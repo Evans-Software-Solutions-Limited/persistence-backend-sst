@@ -17,6 +17,7 @@
  *       specs/milestones/M3-active-session/EXECUTION_PLAN.md § 2 Commit 8
  */
 
+import { t } from "@persistence/i18n";
 import {
   calculateSummary,
   hasEnteredSetData,
@@ -124,7 +125,10 @@ export function finalizeSessionCommand(
     return fail({
       kind: "session_not_found",
       code: "SESSION_NOT_FOUND",
-      message: `No active session — cannot ${status === "completed" ? "complete" : "cancel"}.`,
+      message:
+        status === "completed"
+          ? t("train:sessionErrors.complete")
+          : t("train:sessionErrors.cancel"),
     });
   }
 
@@ -134,8 +138,7 @@ export function finalizeSessionCommand(
     return fail({
       kind: "together_completion_pending",
       code: "TOGETHER_COMPLETION_PENDING",
-      message:
-        "Your Together workout is saved on this device. Result saving is not available yet.",
+      message: t("train:sessionErrors.togetherPending"),
     });
   }
 

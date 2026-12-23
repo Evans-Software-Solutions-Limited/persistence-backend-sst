@@ -2,6 +2,8 @@ import React from "react";
 import { StyleSheet, Text, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { color } from "@/ui/theme/tokens";
+import { displayLocale } from "@/shared/utils";
+import { useT } from "@/ui/hooks/useT";
 
 /**
  * Energy (active / basal / stand-time) MyProgress tile. Ported verbatim
@@ -19,27 +21,34 @@ export function EnergyTile({
   basalEnergy,
   standTime,
 }: EnergyTileProps) {
+  const t = useT();
   return (
     <View style={styles.container} testID="tile-energy">
-      <Text style={styles.title}>Energy</Text>
+      <Text style={styles.title}>{t("train:home.energy.title")}</Text>
       <View style={styles.energyRow}>
         <Ionicons name="flame" size={16} color={color.$warning} />
-        <Text style={styles.label}>Active:</Text>
+        <Text style={styles.label}>{t("train:home.energy.active")}</Text>
         <Text style={styles.value}>
-          {Math.round(activeEnergy).toLocaleString()} kcal
+          {t("train:home.energy.kcal", {
+            number: Math.round(activeEnergy).toLocaleString(displayLocale()),
+          })}
         </Text>
       </View>
       <View style={styles.energyRow}>
         <Ionicons name="battery-charging" size={16} color={color.$primary} />
-        <Text style={styles.label}>Basal:</Text>
+        <Text style={styles.label}>{t("train:home.energy.basal")}</Text>
         <Text style={styles.value}>
-          {Math.round(basalEnergy).toLocaleString()} kcal
+          {t("train:home.energy.kcal", {
+            number: Math.round(basalEnergy).toLocaleString(displayLocale()),
+          })}
         </Text>
       </View>
       <View style={styles.energyRow}>
         <Ionicons name="person" size={16} color={color.$success} />
-        <Text style={styles.label}>Stand:</Text>
-        <Text style={styles.value}>{Math.round(standTime)}h</Text>
+        <Text style={styles.label}>{t("train:home.energy.stand")}</Text>
+        <Text style={styles.value}>
+          {t("train:home.energy.hours", { number: Math.round(standTime) })}
+        </Text>
       </View>
     </View>
   );

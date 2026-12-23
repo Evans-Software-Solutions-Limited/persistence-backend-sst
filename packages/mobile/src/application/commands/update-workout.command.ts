@@ -8,6 +8,7 @@
  *       STORY-008 AC 8.3
  */
 
+import { t } from "@persistence/i18n";
 import type {
   UpdateWorkoutInput,
   Workout,
@@ -35,7 +36,7 @@ export function updateWorkoutCommand(
   // input must be present; update is partial by design.
   const fields: Record<string, string> = {};
   if (input.name !== undefined && input.name.trim().length === 0) {
-    fields.name = "Workout name cannot be empty";
+    fields.name = t("train:workoutErrors.nameEmpty");
   }
   if (input.exercises) {
     input.exercises.forEach((ex, idx) => {
@@ -44,8 +45,9 @@ export function updateWorkoutCommand(
         ex.targetRepsMax !== undefined &&
         ex.targetRepsMin > ex.targetRepsMax
       ) {
-        fields[`exercises[${idx}].targetRepsMin`] =
-          "Min reps cannot exceed max reps";
+        fields[`exercises[${idx}].targetRepsMin`] = t(
+          "train:workoutErrors.repsOrder",
+        );
       }
     });
   }
@@ -58,7 +60,7 @@ export function updateWorkoutCommand(
     // Without a cached source we can't form a valid optimistic merge.
     return fail({
       kind: "validation",
-      fields: { workout: "Workout is not cached locally" },
+      fields: { workout: t("train:workoutErrors.notCached") },
     });
   }
 
