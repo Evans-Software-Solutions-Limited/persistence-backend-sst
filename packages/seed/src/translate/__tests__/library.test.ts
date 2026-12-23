@@ -2,7 +2,7 @@ import { existsSync, rmSync } from "node:fs";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { run } from "../commands";
 import { sourceHash, type CatalogueRow, type Texts } from "../source";
-import { paths, writeJson } from "../store";
+import { paths, writeJson, writeText } from "../store";
 import { DATA, english, GOOD, makeKit } from "./fixtures";
 
 /** Two spellings of one exercise, which need one German name. */
@@ -79,8 +79,54 @@ describe("check-library", () => {
     ],
     [
       "a blank text",
+      () => (row("Side Plank").description = " "),
+      `  empty · Side Plank · description: the English has text here`,
+    ],
+    [
+      "text where the English is blank",
+      () => (row("30 Day Back Barbell Rack Pull").instructions = "Heb an."),
+      `  added · 30 Day Back Barbell Rack Pull · instructions: the English is blank`,
+    ],
+    [
+      "a number that was changed",
+      () =>
+        (row("Dumbbell Bulgarian Split Squat").description = GOOD[
+          "Dumbbell Bulgarian Split Squat"
+        ]!.description!.replace("8–12", "8–15")),
+      `  numbers · Dumbbell Bulgarian Split Squat · description: numbers differ.`,
+    ],
+    [
+      "a number that lost its unit",
+      () =>
+        (row("Dumbbell Bulgarian Split Squat").instructions = GOOD[
+          "Dumbbell Bulgarian Split Squat"
+        ]!.instructions!.replace("90-Grad-Winkel", "Winkel von 90")),
+      `  units · Dumbbell Bulgarian Split Squat · instructions: `,
+    ],
+    [
+      "German for English that has changed",
+      () => (row("Side Plank").source_hash = "0".repeat(64)),
+      `  changed · Side Plank · the English has changed`,
+    ],
+    [
+      "a missing hash",
+      () => delete (row("Side Plank") as Partial<Row>).source_hash,
+      `  row · Side Plank · the seed can't use its source_hash`,
+    ],
+    [
+      "a status the seed doesn't know",
+      () => (row("Side Plank").status = "approved"),
+      `  row · Side Plank · the seed can't use its status`,
+    ],
+    [
+      "a blank name",
       () => (row("Side Plank").name = " "),
-      `  empty · Side Plank · name: the English has text here`,
+      `  row · Side Plank · the seed can't use its name`,
+    ],
+    [
+      "something that isn't a row",
+      () => rows.push(null as unknown as Row),
+      `  row · row 9 · the seed can't use its key, name, source_hash, status`,
     ],
     [
       "an exercise that is there twice",
@@ -121,6 +167,55 @@ describe("check-library", () => {
     expect(lines.at(-1)).toBe(
       "9 rows. Problems: 1 key, 2 spelling, 1 shared-name.",
     );
+  });
+
+  describe("with an exception", () => {
+    const KEY = "Single-arm cable front raise";
+    const NAME = "Einarmiges Heben am Kabelzug";
+    const line = (over: object = {}) =>
+      JSON.stringify({
+        key: KEY,
+        name: NAME,
+        exceptions: { name: { term: "Gyms here call it this." } },
+        ...over,
+      });
+    const allow = (...lines: string[]) =>
+      writeText(paths({ data }).exceptions, `${lines.join("\n")}\n`);
+
+    it("accepts that German, and stops when it changes", () => {
+      row(KEY).name = NAME;
+      expect(check().ok).toBe(false);
+      allow(line());
+      expect(check().ok).toBe(true);
+      row(KEY).name = `${NAME} im Stehen`;
+      expect(check().lines[0]).toContain(`term · ${KEY}`);
+    });
+
+    it("covers only the check it names", () => {
+      row(KEY).name = "Einarmiges Heben";
+      allow(line({ name: "Einarmiges Heben" }));
+      const { lines } = check();
+      expect(lines).toHaveLength(2);
+      expect(lines[0]).toContain(`equipment · ${KEY}`);
+    });
+
+    it.each([
+      [
+        "no reason",
+        line({ exceptions: { name: { term: "" } } }),
+        /real reason/,
+      ],
+      [
+        "a check that has none",
+        line({ exceptions: { name: { numbers: "It is right really." } } }),
+        /can't have an exception/,
+      ],
+      ["an unknown exercise", line({ key: "Nope" }), /line 2: no exercise/],
+      ["half a line", "{", /isn't one JSON object/],
+    ])("refuses %s", (_name, bad, message) => {
+      allow(line(), bad);
+      expect(check).toThrow(message);
+    });
   });
 
   it("says when there is no file, or it isn't a list", () => {

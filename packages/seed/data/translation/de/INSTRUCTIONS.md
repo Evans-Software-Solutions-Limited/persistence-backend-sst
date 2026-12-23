@@ -6,9 +6,14 @@ and follow "How to write the German" below. If you change a name, change it for
 the whole group in `shared-names.json`.
 
 Then run `bun run src/translate/cli.ts check-library` from `packages/seed`. It
-lists every problem with keys, names, glossary terms and spellings in one go. The
+lists every problem in one go: keys, names, numbers, glossary terms, spellings and
+rows the seed can't use. The
 seed tests run the same check, and **it must pass before the file is merged**. It
 can't judge meaning, so read the rest yourself.
+
+If the check is wrong about good German, add a line to `exceptions.jsonl` with the
+exercise, its German and the reason. A line stops counting when that German
+changes, so give a new reason if it is still needed.
 
 Don't run `kit todo` or `kit merge` for corrections. The batch results have been
 deleted, so they would see every exercise as untranslated.

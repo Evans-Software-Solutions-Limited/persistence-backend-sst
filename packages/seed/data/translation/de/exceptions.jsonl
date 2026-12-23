@@ -1,0 +1,9 @@
+{"key": "Barbell Curls Lying Against An Incline", "name": "Langhantel-Curl in Bauchlage auf der Schrägbank", "exceptions": {"name": {"term": "\"in Bauchlage\" already means lying face down; adding \"liegend\" would say it twice."}}}
+{"key": "Holman Heels-Elevated Sissy Squat", "name": "Holman Sissy Squat mit erhöhten Fersen", "exceptions": {"name": {"term": "Sissy Squat is the name German gyms use; Kniebeuge isn't part of it"}}}
+{"key": "Holman Pilates Single-Leg Stretch", "name": "Holman Pilates Single-Leg Stretch", "exceptions": {"name": {"term": "„Single-Leg Stretch“ ist der feste Name dieser Pilates-Übung, auch in deutschen Studios; „einbeinig“ würde sie unkenntlich machen."}}}
+{"key": "Lower Back Curl", "name": "Aufrollen des unteren Rückens", "exceptions": {"name": {"term": "This is a spine roll in a stretch, not an arm curl; German calls the movement Aufrollen."}}}
+{"key": "Pop Squat", "name": "Pop Squat", "exceptions": {"name": {"term": "Pop Squat is the name German gyms use for this explosive squat; Kniebeuge would hide it"}}}
+{"key": "Pop Squat on Leg Press", "name": "Pop Squat an der Beinpresse", "exceptions": {"name": {"term": "Pop Squat is the name German gyms use for this explosive squat; Kniebeuge would hide it"}}}
+{"key": "Sissy Squat", "name": "Sissy Squat", "exceptions": {"name": {"term": "Sissy Squat is the name German gyms use; Kniebeuge isn't part of it"}}}
+{"key": "Sit-up with Single-Arm Overhand Throw", "name": "Sit-up mit einarmigem Überkopfwurf", "exceptions": {"name": {"term": "„Overhand“ beschreibt hier den Wurf über Kopf, nicht einen Obergriff"}}}
+{"key": "Weighted Sissy Squat", "name": "Sissy Squat mit Gewicht", "exceptions": {"name": {"term": "Sissy Squat is the name German gyms use"}}}

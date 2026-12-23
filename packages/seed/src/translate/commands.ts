@@ -488,7 +488,11 @@ export function check(where: Paths, ids: string[]): Outcome {
 export function checkLibrary(where: Paths): Outcome {
   const file = paths(where).merged;
   if (!existsSync(file)) throw new KitError(`${file} isn't there yet`);
-  const { rows, problems } = assessLibrary(loadKit(where), file);
+  const { rows, problems } = assessLibrary(
+    loadKit(where),
+    file,
+    paths(where).exceptions,
+  );
   const counts = [...Map.groupBy(problems, (p) => p.check)].map(
     ([check, found]) => `${found.length} ${check}`,
   );

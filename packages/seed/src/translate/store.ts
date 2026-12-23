@@ -26,13 +26,15 @@ import {
   type Problem,
 } from "./checks";
 import {
+  badProperties,
   englishTexts,
   FIELDS,
-  sourceHash,
+  isStale,
   type Batch,
   type CatalogueRow,
   type Field,
   type Texts,
+  type TranslationEntry,
 } from "./source";
 
 /** Why a word-list check is wrong about the German in one field. */
@@ -74,6 +76,7 @@ export const paths = ({ data }: Paths) => {
     merged: join(data, "exercises.de.json"),
     batches: join(de, "batches.json"),
     glossary: join(de, "glossary.json"),
+    exceptions: join(de, "exceptions.jsonl"),
     shared: join(de, "shared-names.json"),
     results: join(de, "results"),
     work: join(de, "work"),
@@ -330,7 +333,7 @@ export function assess(kit: Kit): Report {
           excused: RowReport["excused"] = [],
         ) => ({ key, batch: batch.id, state, problems, excused });
         if (!row) return report("missing");
-        if (row.source_hash !== sourceHash(english)) return report("changed");
+        if (isStale(row, english)) return report("changed");
         const problems: Problem[] = [];
         const excused: RowReport["excused"] = [];
         for (const problem of checkRow(
@@ -377,39 +380,85 @@ export function assess(kit: Kit): Report {
 /** What `data/exercises.de.json` is checked for. */
 const LIBRARY_CHECKS = [
   "empty",
+  "added",
+  "numbers",
+  "units",
   "equipment",
   "term",
   "spelling",
   "name-clash",
   "shared-name",
 ] as const satisfies readonly Check[];
-type LibraryCheck = (typeof LIBRARY_CHECKS)[number] | "key";
+type LibraryCheck = (typeof LIBRARY_CHECKS)[number] | "key" | "row" | "changed";
 export interface LibraryReport {
   rows: number;
   problems: { check: LibraryCheck; message: string }[];
 }
 
 /**
- * The merged file, which is corrected by hand once the batches are gone. It has
- * no exceptions: those stay behind in the batch results.
+ * The exceptions that were agreed in the batches, one JSON object a line: the
+ * key, the German the reason is about, and `exceptions` as in a batch.
  */
-export function assessLibrary(kit: Kit, file: string): LibraryReport {
+function readExceptions(kit: Kit, file: string) {
+  if (!existsSync(file)) return [];
+  return readFileSync(file, "utf8")
+    .split("\n")
+    .flatMap((line, index) => {
+      if (!line.trim()) return [];
+      const where = `${basename(file)}, line ${index + 1}`;
+      let value: unknown;
+      try {
+        value = JSON.parse(line);
+      } catch {
+        throw new KitError(`${where} isn't one JSON object`);
+      }
+      const row = parseRow(value, where);
+      if (!kit.english.has(row.key))
+        throw new KitError(`${where}: no exercise is called "${row.key}"`);
+      return [row];
+    });
+}
+
+/**
+ * The merged file, which is corrected by hand once the batches are gone. What
+ * the seed would refuse or show in English is a problem here too.
+ */
+export function assessLibrary(
+  kit: Kit,
+  file: string,
+  exceptionsFile: string,
+): LibraryReport {
   const where = basename(file);
   const value = readJson(file);
   if (!Array.isArray(value)) throw new KitError(`${where} is not a list`);
-  const rows = value.map((raw: unknown) => {
-    const row = parseRow(raw, where, ["source_hash", "status"]);
-    return {
-      key: row.key,
-      name: row.name ?? null,
-      description: row.description ?? null,
-      instructions: row.instructions ?? null,
-      accessibility_modifications: row.accessibility_modifications ?? null,
-    };
-  });
+  const rows = value as unknown[];
   const problems: LibraryReport["problems"] = [];
-  const german = new Map<string, (typeof rows)[number]>();
-  for (const row of rows) {
+  const german = new Map<
+    string,
+    { key: string; source_hash: string } & Texts
+  >();
+  const refused = new Set<string>();
+  for (const [index, raw] of rows.entries()) {
+    const bad = badProperties(raw);
+    if (bad.length) {
+      const key = isRecord(raw) ? raw.key : undefined;
+      if (typeof key === "string") refused.add(key);
+      problems.push({
+        check: "row",
+        message: `${typeof key === "string" ? key : `row ${index + 1}`} · the seed can't use its ${bad.join(", ")}`,
+      });
+      continue;
+    }
+    const { source_hash } = raw as TranslationEntry;
+    const texts = parseRow(raw, where, ["source_hash", "status"]);
+    const row = {
+      key: texts.key,
+      source_hash,
+      name: texts.name ?? null,
+      description: texts.description ?? null,
+      instructions: texts.instructions ?? null,
+      accessibility_modifications: texts.accessibility_modifications ?? null,
+    };
     if (!kit.english.has(row.key))
       problems.push({
         check: "key",
@@ -419,19 +468,35 @@ export function assessLibrary(kit: Kit, file: string): LibraryReport {
       problems.push({ check: "key", message: `"${row.key}" is there twice` });
     else german.set(row.key, row);
   }
+  const exceptions = readExceptions(kit, exceptionsFile);
+  // A reason is about one German text, so it ends when that text changes.
+  const accepted = (row: { key: string } & Texts, check: Check, field: Field) =>
+    exceptions.some(
+      (given) =>
+        given.key === row.key &&
+        given[field] === row[field] &&
+        isExcusable(check) &&
+        given.exceptions?.[field]?.[check] !== undefined,
+    );
   for (const [key, english] of kit.english) {
     const row = german.get(key);
     if (!row) {
-      problems.push({ check: "key", message: `"${key}" is missing` });
+      if (!refused.has(key))
+        problems.push({ check: "key", message: `"${key}" is missing` });
       continue;
     }
+    if (isStale(row, english))
+      problems.push({
+        check: "changed",
+        message: `${key} · the English has changed since this German was written`,
+      });
     for (const { check, field, message } of checkRow(
       englishTexts(english),
       row,
       kit.glossary,
     )) {
       const wanted = LIBRARY_CHECKS.find((name) => name === check);
-      if (wanted)
+      if (wanted && !accepted(row, check, field))
         problems.push({
           check: wanted,
           message: `${key} · ${field}: ${message}`,
