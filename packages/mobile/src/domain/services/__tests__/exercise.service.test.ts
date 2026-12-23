@@ -1,6 +1,7 @@
 import type { Exercise, CreateExerciseInput } from "@/domain/models/exercise";
 import {
   filterExercises,
+  matchesExerciseName,
   scoreExercise,
   sortExercisesByName,
   tokenizeSearch,
@@ -100,6 +101,26 @@ const EXERCISES: Exercise[] = [
     equipment: ["barbell"],
   }),
 ];
+
+// -- matchesExerciseName --
+
+describe("matchesExerciseName", () => {
+  const matches = (term: string, over: Partial<Exercise> = {}) =>
+    matchesExerciseName(makeExercise(over), tokenizeSearch(term));
+
+  it("needs every word in the name, in any order, and not the description", () => {
+    expect(matches("PRESS ben")).toBe(true);
+    expect(matches("bench row")).toBe(false);
+    expect(matches("barbell")).toBe(false);
+  });
+
+  it("finds a translated exercise by either name, not a mix of the two", () => {
+    const german = { name: "Bankdrücken", nameEn: "Bench Press" };
+    expect(matches("bankdr", german)).toBe(true);
+    expect(matches("press bench", german)).toBe(true);
+    expect(matches("bankdr bench", german)).toBe(false);
+  });
+});
 
 // -- scoreExercise --
 

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef } from "react";
 
 import { getApiBaseUrl } from "@/adapters/api";
+import { EXERCISE_TABLES } from "@/adapters/storage";
 import { bootstrapSettled } from "@/application/bootstrap/gate";
 import {
   BOOTSTRAP_FRESH_MS,
@@ -212,6 +213,11 @@ export function useOfflineDataBootstrap(): void {
     oldNamesRef.current = false;
     useExerciseLibrary.getState().markChanged();
   }, [storage]);
+  // The exercise list and the pickers refresh the exercises too.
+  useEffect(
+    () => storage.subscribe(EXERCISE_TABLES, showNewNames),
+    [storage, showNewNames],
+  );
 
   const warm = useCallback(
     async (activeUserId: string, shouldStop: () => boolean) => {

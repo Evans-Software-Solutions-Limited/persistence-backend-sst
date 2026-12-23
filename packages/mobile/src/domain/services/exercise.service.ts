@@ -38,6 +38,21 @@ export function tokenizeSearch(term: string): string[] {
 }
 
 /**
+ * Whether every word of a search is somewhere in the name: the one match for
+ * the pickers, which keep their own order. In another language the English
+ * name counts too (PER-246).
+ */
+export function matchesExerciseName(
+  exercise: Pick<Exercise, "name" | "nameEn">,
+  tokens: readonly string[],
+): boolean {
+  return [exercise.name, exercise.nameEn].some((name) => {
+    const lower = name?.toLowerCase();
+    return lower !== undefined && tokens.every((t) => lower.includes(t));
+  });
+}
+
+/**
  * How well an exercise matches a search. In another language it is found by its
  * English name too (PER-246), and ranks by whichever name matches better.
  */

@@ -2,6 +2,7 @@ import { act, renderHook, waitFor } from "@testing-library/react-native";
 import type { ReactNode } from "react";
 import { type Language, setCurrentLanguage } from "@persistence/i18n";
 
+import { EXERCISE_TABLES } from "@/adapters/storage";
 import { InMemoryApiAdapter } from "@/adapters/api/__tests__/in-memory-api.adapter";
 import { InMemoryAuthAdapter } from "@/adapters/auth/__tests__/in-memory-auth.adapter";
 import { InMemoryNetInfoAdapter } from "@/adapters/netInfo/__tests__/InMemoryNetInfoAdapter";
@@ -11,12 +12,15 @@ import type { AuthSession } from "@/domain/ports/auth.port";
 import type { SyncResult } from "@/application/commands/sync.command";
 import { fail, ok } from "@/shared/errors";
 import type { Adapters } from "@/shared/types";
+import { AddExerciseToSupersetPopover } from "@/ui/components/workouts/AddExerciseToSupersetPopover/AddExerciseToSupersetPopover";
 import { AdapterProvider } from "@/ui/hooks/useAdapters";
 import { useExercise } from "@/ui/hooks/useExercise";
+import { useExerciseLibrary } from "@/ui/hooks/useExerciseLibrary";
 import {
   useOfflineDataBootstrap,
   warmOfflineData,
 } from "@/ui/hooks/useOfflineDataBootstrap";
+import { renderWithTheme } from "../../../../__tests__/test-utils";
 
 const EMPTY_SYNC_RESULT: SyncResult = {
   processed: 0,
@@ -622,6 +626,53 @@ describe("changing the language (PER-246)", () => {
     expect(detail.current.exercise?.name).toBe("Squat en");
     act(() => netInfo.setConnected(true));
     await waitFor(() => expect(detail.current.exercise?.name).toBe("Squat de"));
+  });
+
+  it("an open exercise changes when a picker's refresh does the switch", async () => {
+    const { adapters, api, asked, name, storage } = open();
+    await waitFor(() => expect(name()).toBe("Squat en"));
+    const { result: detail } = renderHook(() => useExercise("exercise-1"), {
+      wrapper: wrapper(adapters),
+    });
+    await settle();
+    // The switch's own refresh fails, so the old names stay for now.
+    jest
+      .spyOn(api, "getExercises")
+      .mockImplementationOnce(async () =>
+        fail({ kind: "api", code: "server", message: "down" }),
+      );
+    act(() => setCurrentLanguage("de"));
+    await settle();
+    expect(detail.current.exercise?.name).toBe("Squat en");
+
+    renderWithTheme(
+      <AdapterProvider adapters={adapters}>
+        <AddExerciseToSupersetPopover
+          visible
+          onClose={jest.fn()}
+          onAddExercise={jest.fn()}
+        />
+      </AdapterProvider>,
+    );
+    await waitFor(() => expect(name()).toBe("Squat de"));
+    // The database's own change signal, which this storage doesn't send.
+    act(() => storage.emitChange(...EXERCISE_TABLES));
+    expect(detail.current.exercise?.name).toBe("Squat de");
+    expect(asked).toEqual(["en", "de"]);
+
+    // Later refreshes in the same language don't redraw it.
+    const { revision } = useExerciseLibrary.getState();
+    act(() => storage.emitChange(...EXERCISE_TABLES));
+    expect(useExerciseLibrary.getState().revision).toBe(revision);
+  });
+
+  it("an ordinary start doesn't mark the exercises as changed", async () => {
+    const { revision } = useExerciseLibrary.getState();
+    const { name, storage } = open();
+    await waitFor(() => expect(name()).toBe("Squat en"));
+    act(() => storage.emitChange(...EXERCISE_TABLES));
+    await settle();
+    expect(useExerciseLibrary.getState().revision).toBe(revision);
   });
 
   it("asks for nothing when signed out, or after leaving", async () => {
