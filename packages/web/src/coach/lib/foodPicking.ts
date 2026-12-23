@@ -2,6 +2,7 @@ import { Type } from "@sinclair/typebox";
 import { schemaResolver } from "@/lib/form";
 import type { FoodResult, Macros } from "../api/types";
 import { PORTION_MAX } from "./mealPlans";
+import { parseTypedNumber } from "@/lib/typedNumber";
 
 /**
  * Picking foods on the web (C4 Add to a meal, and the recipe and saved-meal
@@ -102,12 +103,7 @@ export function addMacros(list: Macros[]): Macros {
 }
 
 /** "1,5" or "1.5" → 1.5; blank or not a number → null. */
-export function parseAmount(text: string): number | null {
-  const t = text.trim().replace(",", ".");
-  if (t === "") return null;
-  const n = Number(t);
-  return Number.isFinite(n) ? n : null;
-}
+export const parseAmount = parseTypedNumber;
 
 // ─── The amount form (N31 on the web) ─────────────────────────────────────────
 

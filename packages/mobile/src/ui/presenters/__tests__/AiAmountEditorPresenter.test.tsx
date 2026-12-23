@@ -48,11 +48,11 @@ describe("AiAmountEditorPresenter (Brad, 15 Dec)", () => {
     );
   });
 
-  it("cleans what's typed: comma decimals, letters, a second point", () => {
+  it("cleans what's typed: letters and a second mark go, a comma stays", () => {
     const v = render();
     const input = v.getByTestId("ai-amount-input");
     fireEvent.changeText(input, "1,5");
-    expect(v.props.onChangeText).toHaveBeenLastCalledWith("1.5");
+    expect(v.props.onChangeText).toHaveBeenLastCalledWith("1,5");
     fireEvent.changeText(input, "12g");
     expect(v.props.onChangeText).toHaveBeenLastCalledWith("12");
     fireEvent.changeText(input, "1.2.");

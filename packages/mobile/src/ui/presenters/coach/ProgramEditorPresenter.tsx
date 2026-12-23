@@ -19,6 +19,7 @@ import {
 import { ErrorState, PLogoDrawLoader } from "@/ui/components";
 import type { ApiError } from "@/shared/errors";
 import type { ProgramAssignmentEntry } from "@/domain/models/program";
+import { parseTypedInteger } from "@/shared/utils/typed-number";
 
 /**
  * <ProgramEditorPresenter> — create/edit a programme (specs/19-programs
@@ -318,8 +319,8 @@ export function ProgramEditorPresenter(props: ProgramEditorPresenterProps) {
                 <TextInput
                   value={String(durationWeeks)}
                   onChangeText={(t) => {
-                    const n = parseInt(t.replace(/[^0-9]/g, ""), 10);
-                    onDurationWeeksChange(Number.isFinite(n) ? n : 0);
+                    const digits = t.replace(/[^0-9.,]/g, "");
+                    onDurationWeeksChange(parseTypedInteger(digits) ?? 0);
                   }}
                   keyboardType="number-pad"
                   testID="program-duration-weeks"

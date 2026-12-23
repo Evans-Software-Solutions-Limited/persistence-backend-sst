@@ -675,7 +675,7 @@ describe("FuelTargetsContainer", () => {
     expect(mockFetch).not.toHaveBeenCalled();
 
     await act(async () => {
-      mockProbe.last?.onManualKcalTextChange("2600");
+      mockProbe.last?.onManualKcalTextChange("2,600");
     });
     await act(async () => {
       mockProbe.last?.onMacroModeChange("high_protein");

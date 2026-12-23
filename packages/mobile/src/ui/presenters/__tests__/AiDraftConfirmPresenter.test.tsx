@@ -223,7 +223,10 @@ describe("AiDraftConfirmPresenter (N2b, PER-175)", () => {
     fireEvent(input(), "focus");
     fireEvent.changeText(input(), "1,5");
     expect(v.props.onEditGrams).toHaveBeenLastCalledWith(0, 1.5);
-    expect(input().props.value).toBe("1.5");
+    expect(input().props.value).toBe("1,5");
+    // A thousand typed with a comma is a thousand, not 1.
+    fireEvent.changeText(input(), "1,000");
+    expect(v.props.onEditGrams).toHaveBeenLastCalledWith(0, 1000);
   });
 
   it("never shows a positive gram or ml portion as 0", () => {

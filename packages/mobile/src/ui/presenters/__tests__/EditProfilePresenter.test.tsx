@@ -223,6 +223,8 @@ describe("EditProfilePresenter", () => {
     expect(onHeightCmChange).toHaveBeenLastCalledWith("152.4"); // 5ft 0in
     fireEvent.changeText(getByTestId("edit-profile-height-inches"), "10");
     expect(onHeightCmChange).toHaveBeenLastCalledWith("177.8"); // 5ft 10in
+    fireEvent.changeText(getByTestId("edit-profile-height-inches"), "10,5");
+    expect(onHeightCmChange).toHaveBeenLastCalledWith("179.1"); // 5ft 10.5in
   });
 
   it("clearing both feet and inches sends an empty string to clear height", () => {

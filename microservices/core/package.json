@@ -24,6 +24,7 @@
     "@persistence/api-utils": "workspace:*",
     "@persistence/db": "workspace:*",
     "@persistence/form-limits": "workspace:*",
+    "@persistence/i18n": "workspace:*",
     "@persistence/subscription-catalog": "workspace:*",
     "@persistence/training-metrics": "workspace:*",
     "@sentry/aws-serverless": "^10.65.0",

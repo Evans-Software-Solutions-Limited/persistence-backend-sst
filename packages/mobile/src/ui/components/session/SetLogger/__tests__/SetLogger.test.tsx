@@ -82,6 +82,57 @@ describe("SetLogger", () => {
     expect(onChange).toHaveBeenCalledWith({ weightKg: 82.5 });
   });
 
+  it.each([
+    ["82,5", 82.5],
+    ["82.5", 82.5],
+    ["1,000", 1000],
+  ])("reads a typed weight of %s as %s kg (PER-246)", (typed, weightKg) => {
+    const onChange = jest.fn();
+    const { getByTestId } = renderWithTheme(
+      <SetLogger
+        set={buildSet()}
+        setNumber={1}
+        previous={null}
+        onChange={onChange}
+        onRemove={jest.fn()}
+        onFillPrevious={jest.fn()}
+      />,
+    );
+    fireEvent.changeText(getByTestId("set-logger-weight"), typed);
+    expect(onChange).toHaveBeenLastCalledWith({ weightKg });
+  });
+
+  it("reads 1,000 reps as a thousand and 2,5 km as 2,500 m (PER-246)", () => {
+    const onChange = jest.fn();
+    const strength = renderWithTheme(
+      <SetLogger
+        set={buildSet()}
+        setNumber={1}
+        previous={null}
+        onChange={onChange}
+        onRemove={jest.fn()}
+        onFillPrevious={jest.fn()}
+      />,
+    );
+    fireEvent.changeText(strength.getByTestId("set-logger-reps"), "1,000");
+    expect(onChange).toHaveBeenLastCalledWith({ reps: 1000 });
+    strength.unmount();
+    const cardio = renderWithTheme(
+      <SetLogger
+        set={buildSet()}
+        setNumber={1}
+        previous={null}
+        trackingMode="cardio"
+        preferredUnits="metric"
+        onChange={onChange}
+        onRemove={jest.fn()}
+        onFillPrevious={jest.fn()}
+      />,
+    );
+    fireEvent.changeText(cardio.getByTestId("set-logger-distance"), "2,5");
+    expect(onChange).toHaveBeenLastCalledWith({ distanceMeters: 2500 });
+  });
+
   it("shows the stored weight in lb and stores a typed lb weight as kg (PER-98)", () => {
     // The column header reads LB for an lb athlete; the field used to show and
     // write the raw kg number underneath it.

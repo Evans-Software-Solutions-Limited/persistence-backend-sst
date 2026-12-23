@@ -31,6 +31,7 @@
         "@persistence/api-utils": "workspace:*",
         "@persistence/db": "workspace:*",
         "@persistence/form-limits": "workspace:*",
+        "@persistence/i18n": "workspace:*",
         "@persistence/subscription-catalog": "workspace:*",
         "@persistence/training-metrics": "workspace:*",
         "@sentry/aws-serverless": "^10.65.0",
@@ -107,6 +108,18 @@
         "vitest": "5.1.1",
       },
     },
+    "packages/i18n": {
+      "name": "@persistence/i18n",
+      "version": "0.0.0",
+      "devDependencies": {
+        "@babel/parser": "^7.29.3",
+        "@tsconfig/node22": "^22",
+        "@types/node": "^22",
+        "@vitest/coverage-v8": "5.1.1",
+        "typescript": "^7.0.2",
+        "vitest": "5.1.1",
+      },
+    },
     "packages/mobile": {
       "name": "@persistence/mobile",
       "version": "0.1.0",
@@ -121,6 +134,7 @@
         "@noble/curves": "2.4.0",
         "@noble/hashes": "2.4.0",
         "@persistence/form-limits": "workspace:*",
+        "@persistence/i18n": "workspace:*",
         "@persistence/subscription-catalog": "workspace:*",
         "@persistence/training-metrics": "workspace:*",
         "@react-native-async-storage/async-storage": "2.2.0",
@@ -259,6 +273,7 @@
         "@hookform/resolvers": "^6.0.2",
         "@persistence/core": "workspace:*",
         "@persistence/form-limits": "workspace:*",
+        "@persistence/i18n": "workspace:*",
         "@persistence/subscription-catalog": "workspace:*",
         "@sinclair/typebox": "^0.34.49",
         "@tabler/icons-react": "^3.36.1",
@@ -1119,6 +1134,8 @@
     "@persistence/db": ["@persistence/db@workspace:packages/db"],
 
     "@persistence/form-limits": ["@persistence/form-limits@workspace:packages/form-limits"],
+
+    "@persistence/i18n": ["@persistence/i18n@workspace:packages/i18n"],
 
     "@persistence/mobile": ["@persistence/mobile@workspace:packages/mobile"],
 

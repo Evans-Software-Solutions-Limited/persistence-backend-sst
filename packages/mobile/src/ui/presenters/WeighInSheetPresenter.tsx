@@ -14,6 +14,8 @@ import { IconMinus, IconPlus, IconCheck } from "@/ui/components/icons";
 import { KG_PER_LB, localDayISO } from "@/shared/utils";
 import { DatePickerField } from "@/ui/components/DatePickerField";
 import { computePath } from "./charts";
+import { parseTypedNumber } from "@/shared/utils/typed-number";
+import { useNumberText } from "@/ui/hooks/useNumberText";
 
 /**
  * <WeighInSheetPresenter> — body-weight log sheet (06-progress-goals,
@@ -54,16 +56,13 @@ const parseWeight = (
   second: string,
   format: WeightFormat,
 ): number | null => {
-  const decimal = /^(?:\d+(?:\.\d*)?|\.\d+)$/;
-  const primary = first.trim().replace(",", ".");
-  const secondary = second.trim().replace(",", ".");
-  if (!decimal.test(primary)) return null;
-  const value = Number(primary);
+  const value = parseTypedNumber(first);
+  if (value === null || value < 0) return null;
   let pounds = value;
   if (format === "st+lb") {
-    if (!Number.isInteger(value) || !decimal.test(secondary)) return null;
-    const remainder = Number(secondary);
-    if (remainder >= 14) return null;
+    const remainder = parseTypedNumber(second);
+    if (!Number.isInteger(value) || remainder === null) return null;
+    if (remainder < 0 || remainder >= 14) return null;
     pounds = value * 14 + remainder;
   }
   const kg = format === "kg" ? value : pounds * KG_PER_LB;
@@ -203,18 +202,12 @@ export function WeighInSheetPresenter({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [visible, defaultUnit, defaultWeightKg, defaultBodyFat, history]);
 
-  const onTypeBodyFat = (text: string) => {
+  const bodyFatField = useNumberText(bodyFat, (v) => {
     editedBodyFat.current = true;
-    if (text.trim() === "") {
-      setBodyFat(null);
-      return;
-    }
-    const v = parseFloat(text);
-    if (Number.isNaN(v)) return;
     // Clamp to a sane 0..100 range so a fat-finger entry can't poison the
     // optimistic cache or the HealthKit write.
-    setBodyFat(Math.min(100, Math.max(0, v)));
-  };
+    setBodyFat(v === null ? null : Math.min(100, Math.max(0, v)));
+  });
 
   const payloadUnit: WeighInUnit = unit === "kg" ? "kg" : "lb";
   const display = toDisplay(kg, payloadUnit);
@@ -478,8 +471,8 @@ export function WeighInSheetPresenter({
             </Text>
             <View flexDirection="row" alignItems="baseline" gap={4}>
               <TextInput
-                value={bodyFat === null ? "" : String(bodyFat)}
-                onChangeText={onTypeBodyFat}
+                value={bodyFatField.text}
+                onChangeText={bodyFatField.onChangeText}
                 inputMode="decimal"
                 placeholder="—"
                 placeholderTextColor="#8A8A98"

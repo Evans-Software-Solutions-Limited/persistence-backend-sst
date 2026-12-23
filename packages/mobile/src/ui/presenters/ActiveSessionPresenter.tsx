@@ -63,6 +63,7 @@ import type { WeightUnit } from "@/shared/utils";
 import { localDayISO } from "@/shared/utils/date";
 import { DatePickerField } from "@/ui/components/DatePickerField";
 import { format, isValid, parseISO } from "date-fns";
+import { parseTypedInteger } from "@/shared/utils/typed-number";
 
 /**
  * Per-exercise template metadata threaded from the container's
@@ -584,7 +585,7 @@ export function ActiveSessionPresenter(props: ActiveSessionPresenterProps) {
                           blurOnSubmit={false}
                           onSubmitEditing={focusNextInput}
                           onChangeText={(value) => {
-                            const minutes = Number.parseInt(value, 10);
+                            const minutes = parseTypedInteger(value) ?? 0;
                             if (minutes > 0 && minutes <= 24 * 60)
                               props.onRetrospectiveDurationChange?.(
                                 minutes * 60,

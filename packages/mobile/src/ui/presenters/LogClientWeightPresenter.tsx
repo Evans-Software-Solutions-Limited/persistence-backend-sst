@@ -7,6 +7,8 @@ import { Btn, Card } from "@/ui/components/foundation";
 import { toneHex } from "@/ui/components/foundation/tones";
 import { IconCheck, IconMinus, IconPlus } from "@/ui/components/icons";
 import { KG_PER_LB } from "@/shared/utils";
+import { parseTypedNumber } from "@/shared/utils/typed-number";
+import { useNumberText } from "@/ui/hooks/useNumberText";
 
 /**
  * <LogClientWeightPresenter> — coach logs a weight (+ optional body fat) for
@@ -85,20 +87,14 @@ export function LogClientWeightPresenter({
   };
   const onType = (text: string) => {
     setWeightText(text);
-    const v = parseFloat(text);
-    if (Number.isNaN(v)) return;
+    const v = parseTypedNumber(text);
+    if (v === null) return;
     setKg(unit === "kg" ? v : +(v * KG_PER_LB).toFixed(3));
   };
-  const onTypeBodyFat = (text: string) => {
-    if (text.trim() === "") {
-      setBodyFat(null);
-      return;
-    }
-    const v = parseFloat(text);
-    if (Number.isNaN(v)) return;
+  const bodyFatField = useNumberText(bodyFat, (v) => {
     // Clamp to a sane 0..100 range — mirrors WeighInSheetPresenter.
-    setBodyFat(Math.min(100, Math.max(0, v)));
-  };
+    setBodyFat(v === null ? null : Math.min(100, Math.max(0, v)));
+  });
 
   return (
     <ScreenShell template="pushed" title="Log weight" onBack={onBack}>
@@ -238,8 +234,8 @@ export function LogClientWeightPresenter({
               </Text>
               <View flexDirection="row" alignItems="baseline" gap={4}>
                 <TextInput
-                  value={bodyFat === null ? "" : String(bodyFat)}
-                  onChangeText={onTypeBodyFat}
+                  value={bodyFatField.text}
+                  onChangeText={bodyFatField.onChangeText}
                   inputMode="decimal"
                   placeholder="—"
                   placeholderTextColor="#8A8A98"

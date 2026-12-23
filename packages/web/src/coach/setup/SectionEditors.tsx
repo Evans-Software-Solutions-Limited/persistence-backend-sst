@@ -37,6 +37,7 @@ import {
 } from "../ui/icons";
 import { resourceMeta } from "../lib/resources";
 import { ResourceIcon } from "../resources/ClientResourcesTab";
+import { useNumberText } from "@/lib/useNumberText";
 
 /**
  * The right-hand pane of the set-up step (C11b and the clickable prototype),
@@ -621,10 +622,25 @@ const MACROS = [
   ["fatG", "Fat"],
 ] as const;
 
-function numOrNull(raw: string): number | null {
-  if (raw.trim() === "") return null;
-  const n = Number(raw);
-  return Number.isFinite(n) ? n : null;
+/** One target: keeps what's typed, so a decimal mark survives the keystroke. */
+function TargetInput(p: {
+  value: unknown;
+  disabled?: boolean;
+  invalid: boolean;
+  onChange: (value: number | null) => void;
+}) {
+  const value = typeof p.value === "number" ? p.value : null;
+  const field = useNumberText(value, p.onChange);
+  return (
+    <input
+      className="fld num mono"
+      inputMode="numeric"
+      value={field.text}
+      disabled={p.disabled}
+      aria-invalid={p.invalid && value === null}
+      onChange={(e) => field.onChangeText(e.target.value)}
+    />
+  );
 }
 
 export function TargetsEditor({
@@ -638,16 +654,14 @@ export function TargetsEditor({
   const numbers = targetNumbers(items[0]);
   const [editing, setEditing] = useState(!numbers);
   const config = items[0]?.config ?? {};
-  const set = (key: string, raw: string) =>
+  const set = (key: string, value: number | null) =>
     onChange([
       {
         refId: null,
         sortOrder: 0,
-        config: { ...config, [key]: numOrNull(raw) },
+        config: { ...config, [key]: value },
       },
     ]);
-  const value = (key: string) =>
-    typeof config[key] === "number" ? String(config[key]) : "";
   return (
     <>
       <Heading
@@ -692,25 +706,21 @@ export function TargetsEditor({
             <div style={{ display: "flex", gap: 12, flexWrap: "wrap" }}>
               <label>
                 <span className="fl">kcal a day</span>
-                <input
-                  className="fld num mono"
-                  inputMode="numeric"
-                  value={value("dailyKcal")}
+                <TargetInput
+                  value={config.dailyKcal}
                   disabled={disabled}
-                  aria-invalid={!!error && value("dailyKcal") === ""}
-                  onChange={(e) => set("dailyKcal", e.target.value)}
+                  invalid={!!error}
+                  onChange={(v) => set("dailyKcal", v)}
                 />
               </label>
               {MACROS.map(([key, label]) => (
                 <label key={key}>
                   <span className="fl">{label}, g</span>
-                  <input
-                    className="fld num mono"
-                    inputMode="numeric"
-                    value={value(key)}
+                  <TargetInput
+                    value={config[key]}
                     disabled={disabled}
-                    aria-invalid={!!error && value(key) === ""}
-                    onChange={(e) => set(key, e.target.value)}
+                    invalid={!!error}
+                    onChange={(v) => set(key, v)}
                   />
                 </label>
               ))}

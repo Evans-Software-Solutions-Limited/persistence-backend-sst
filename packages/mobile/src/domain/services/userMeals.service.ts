@@ -20,6 +20,7 @@ import type {
 } from "@/domain/models/nutrition";
 import type { UserMeal, UserMealPutRow } from "@/domain/models/userMeals";
 import { USER_MEALS_MAX, USER_MEAL_NAME_MAX } from "@/domain/models/userMeals";
+import { parseTypedNumber } from "@/shared/utils/typed-number";
 
 const SLOT_ORDER: readonly { slot: MealSlot; label: string }[] = [
   { slot: "breakfast", label: "Breakfast" },
@@ -502,10 +503,8 @@ export type QuickLogDraft = {
 };
 
 function num(value: string): number | null {
-  const trimmed = value.trim().replace(",", ".");
-  if (trimmed === "") return null;
-  const n = Number(trimmed);
-  return Number.isFinite(n) && n >= 0 ? n : null;
+  const n = parseTypedNumber(value);
+  return n !== null && n >= 0 ? n : null;
 }
 
 /**
