@@ -2,6 +2,7 @@ import { useId, useState } from "react";
 import { useForm } from "react-hook-form";
 import { useQueryClient } from "@tanstack/react-query";
 import { applyServerErrors, messageAt } from "@/lib/form";
+import { useRewriteNumbers } from "@/lib/useRewriteNumbers";
 import { isCoachApiError } from "../api/coachApi";
 import { coachKeys, useCoachApi, useOnline } from "../hooks/coachQueries";
 import type { TargetNumbers } from "../lib/mealPlans";
@@ -147,6 +148,11 @@ export function TargetsContainer({
     defaultValues: targetFormValues(initial),
   });
   const values = form.watch();
+  useRewriteNumbers((inNewLanguage) =>
+    TARGET_FIELDS.forEach((f) =>
+      form.setValue(f, inNewLanguage(form.getValues(f))),
+    ),
+  );
   const errors = Object.fromEntries(
     TARGET_FIELDS.map((f) => [f, messageAt(form.formState.errors, f)]),
   ) as TargetsDialogProps["errors"];

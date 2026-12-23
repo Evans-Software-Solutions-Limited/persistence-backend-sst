@@ -14,5 +14,56 @@
     "englishSub": "English (UK)",
     "germanSub": "German",
     "signOut": "Sign out"
+  },
+  "weekday": {
+    "short": {
+      "1": "Mo",
+      "2": "Tu",
+      "3": "We",
+      "4": "Th",
+      "5": "Fr",
+      "6": "Sa",
+      "7": "Su"
+    },
+    "abbr": {
+      "1": "Mon",
+      "2": "Tue",
+      "3": "Wed",
+      "4": "Thu",
+      "5": "Fri",
+      "6": "Sat",
+      "7": "Sun"
+    },
+    "long": {
+      "1": "Monday",
+      "2": "Tuesday",
+      "3": "Wednesday",
+      "4": "Thursday",
+      "5": "Friday",
+      "6": "Saturday",
+      "7": "Sunday"
+    },
+    "every": {
+      "1": "Mondays",
+      "2": "Tuesdays",
+      "3": "Wednesdays",
+      "4": "Thursdays",
+      "5": "Fridays",
+      "6": "Saturdays",
+      "7": "Sundays"
+    }
+  },
+  "rule": {
+    "weekly": "Weekly",
+    "daily": "Daily",
+    "once": "Once",
+    "reminders_one": "{{count}} reminder",
+    "reminders_other": "{{count}} reminders",
+    "due": "due {{when}}",
+    "pickTime": "Choose a time to send it.",
+    "pickDay": "Choose a day to send it.",
+    "pickDue": "Choose when it's due.",
+    "checkReminders": "Check the reminders.",
+    "pickClients": "Add at least one client."
   }
 }

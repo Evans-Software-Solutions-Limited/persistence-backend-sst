@@ -17,6 +17,7 @@ import {
   View,
   type TextInputInstance,
 } from "react-native";
+import { useRewriteNumbers } from "@/ui/hooks/useRewriteNumbers";
 import { TextInput } from "@/ui/components/foundation/TextInput";
 import { focusNextInput } from "@/ui/components/foundation/KeyboardToolbar";
 import { styles } from "./styles";
@@ -117,6 +118,10 @@ export function SetLogger(props: SetLoggerProps) {
         ? jumpDistanceFromMeters(props.set.distanceMeters, preferredUnits)
         : activityDistanceFromMeters(props.set.distanceMeters, preferredUnits);
     return Number(value.toFixed(2)).toString();
+  });
+  useRewriteNumbers((again) => {
+    setWeightText(again);
+    setDistance(again);
   });
   const weightInputRef = useRef<TextInputInstance | null>(null);
   const durationInputFocusedRef = useRef(false);

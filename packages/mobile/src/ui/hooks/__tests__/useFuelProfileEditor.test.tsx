@@ -1,3 +1,4 @@
+import { setCurrentLanguage } from "@persistence/i18n";
 import { act, renderHook } from "@testing-library/react-native";
 import { InMemoryStorageAdapter } from "@/adapters/storage/__tests__/in-memory-storage.adapter";
 import { useFuelProfileEditor } from "../useFuelProfileEditor";
@@ -261,3 +262,59 @@ it("keeps an invalid draft editable rather than switching to an old height", () 
   expect(result.current.editor?.error).toMatch(/valid height/);
   expect(mockStorage.getUncompletedMutations()).toHaveLength(0);
 });
+
+it("in German, saving an untouched weight keeps its decimals (PER-246)", async () => {
+  setCurrentLanguage("de");
+  try {
+    const { result } = renderHook(() => useFuelProfileEditor(profile, 81.125));
+    act(() => result.current.open("weight"));
+    expect(result.current.editor?.value).toBe("81,125");
+    await act(async () => result.current.save());
+    expect(result.current.editor).toBeNull();
+    expect(result.current.weightKg).toBe(81.125);
+  } finally {
+    act(() => setCurrentLanguage("en"));
+  }
+});
+
+describe.each([
+  ["en", "de"],
+  ["de", "en"],
+] as const)(
+  "the language changes from %s to %s with the editor open",
+  (from, to) => {
+    beforeEach(() => setCurrentLanguage(from));
+    afterEach(() => act(() => setCurrentLanguage("en")));
+    const text = (language: string, value: string) =>
+      language === "de" ? value.replace(".", ",") : value;
+
+    it("saves the same weight", async () => {
+      const { result } = renderHook(() =>
+        useFuelProfileEditor(profile, 81.125),
+      );
+      act(() => result.current.open("weight"));
+      expect(result.current.editor?.value).toBe(text(from, "81.125"));
+      act(() => setCurrentLanguage(to));
+      expect(result.current.editor?.value).toBe(text(to, "81.125"));
+      await act(async () => result.current.save());
+      expect(result.current.weightKg).toBe(81.125);
+    });
+
+    it("keeps typed inches when feet are edited", async () => {
+      const { result } = init({ heightUnit: "ftin" });
+      act(() => result.current.open("height"));
+      act(() => result.current.change(text(from, "1.125"), true));
+      act(() => setCurrentLanguage(to));
+      act(() => result.current.change("6"));
+      await act(async () => result.current.save());
+      expect(result.current.profile?.heightCm).toBeCloseTo(73.125 * 2.54);
+    });
+
+    it("leaves a date of birth alone", () => {
+      const { result } = init();
+      act(() => result.current.open("age"));
+      act(() => setCurrentLanguage(to));
+      expect(result.current.editor?.value).toBe("1990-01-01");
+    });
+  },
+);

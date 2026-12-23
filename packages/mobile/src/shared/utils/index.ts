@@ -44,4 +44,6 @@ export {
 
 export { stripUnpairedSurrogates, capText } from "./text";
 export { itemLabel } from "./copy";
+export { displayLocale, fixedNumber, plainNumber } from "./locale";
+export { type ReferenceKind, referenceName } from "./reference";
 export { type ResizeAction, resizeToLongEdge } from "./image";

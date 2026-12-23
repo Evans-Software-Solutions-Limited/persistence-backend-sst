@@ -11,8 +11,7 @@ import type {
   RuleOverride,
 } from "../api/types";
 import {
-  WEEKDAY_ABBR,
-  WEEKDAY_LONG,
+  weekdayName,
   dueLabel,
   effectiveRule,
   pointAfter,
@@ -253,7 +252,7 @@ export function rowLine(row: LibraryRow, sentAt?: string | null): string {
     const r = effectiveRule(s, null);
     const when =
       s.trigger === "weekly" && r.weekday && r.timeLocal
-        ? `Weekly · ${WEEKDAY_ABBR[r.weekday - 1]} ${r.timeLocal}`
+        ? `Weekly · ${weekdayName(r.weekday, "abbr")} ${r.timeLocal}`
         : `Daily · ${r.timeLocal ?? ""}`;
     const rem = s.reminders.length
       ? plural(s.reminders.length, "reminder")
@@ -293,7 +292,7 @@ export function whoLabel(s: FormSchedule): string {
 /** "Weekly, Sunday 09:00" (C10a Schedule → Sent). */
 export function sentLabel(s: FormSchedule): string {
   if (s.trigger === "weekly" && s.weekday && s.timeLocal) {
-    return `Weekly, ${WEEKDAY_LONG[s.weekday - 1]} ${s.timeLocal}`;
+    return `Weekly, ${weekdayName(s.weekday, "long")} ${s.timeLocal}`;
   }
   if (s.trigger === "daily" && s.timeLocal) return `Daily, ${s.timeLocal}`;
   return TRIGGER_LABELS[s.trigger] ?? s.trigger;
@@ -335,7 +334,7 @@ export function dueWords(rule: EffectiveRule): string | null {
   if (!p) return null;
   return p.weekday === null
     ? nextDayWords(rule, rule.dueAfterHours, p.time)
-    : `${WEEKDAY_LONG[p.weekday - 1]} ${p.time}`;
+    : `${weekdayName(p.weekday, "long")} ${p.time}`;
 }
 
 function nextDayWords(rule: EffectiveRule, hours: number, time: string) {
@@ -375,7 +374,7 @@ export function sendSentence(
     : `${plural(who.count, "client")} ${who.count === 1 ? "gets" : "get"} it`;
   const when =
     rule.trigger === "weekly" && rule.weekday && rule.timeLocal
-      ? `every ${WEEKDAY_LONG[rule.weekday - 1]} at ${rule.timeLocal}`
+      ? `every ${weekdayName(rule.weekday, "long")} at ${rule.timeLocal}`
       : rule.trigger === "daily" && rule.timeLocal
         ? `every day at ${rule.timeLocal}`
         : rule.trigger === "on_join"
@@ -453,13 +452,13 @@ export function ruleOf(s: FormSchedule): EffectiveRule {
 /** "Sun 26 Oct". */
 export function shortDate(iso: string): string {
   const d = new Date(iso);
-  return `${WEEKDAY_ABBR[(d.getDay() + 6) % 7]} ${d.getDate()} ${d.toLocaleString("en-GB", { month: "short" })}`;
+  return `${weekdayName(((d.getDay() + 6) % 7) + 1, "abbr")} ${d.getDate()} ${d.toLocaleString("en-GB", { month: "short" })}`;
 }
 
 /** "Sun 10:14". */
 export function dayTime(iso: string): string {
   const d = new Date(iso);
-  return `${WEEKDAY_ABBR[(d.getDay() + 6) % 7]} ${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
+  return `${weekdayName(((d.getDay() + 6) % 7) + 1, "abbr")} ${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
 }
 
 /** The next local time a weekly or daily rule sends, as "Sun 2 Nov". */
@@ -610,7 +609,7 @@ export function entryLine(
   if (rule.trigger === "weekly" && rule.weekday && rule.timeLocal) {
     const due = dueLabel(rule);
     return [
-      `Every ${WEEKDAY_ABBR[rule.weekday - 1]} ${rule.timeLocal}`,
+      `Every ${weekdayName(rule.weekday, "abbr")} ${rule.timeLocal}`,
       due ? `due ${due}` : null,
     ]
       .filter(Boolean)

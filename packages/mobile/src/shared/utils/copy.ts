@@ -1,3 +1,5 @@
+import { t } from "@persistence/i18n";
+
 /**
  * Small user-facing copy helpers.
  *
@@ -17,5 +19,5 @@
  * moment a scan finds one thing or a user ticks one chip.
  */
 export function itemLabel(count: number): string {
-  return count === 1 ? "1 item" : `${count} items`;
+  return t("train:equipment.items", { count });
 }

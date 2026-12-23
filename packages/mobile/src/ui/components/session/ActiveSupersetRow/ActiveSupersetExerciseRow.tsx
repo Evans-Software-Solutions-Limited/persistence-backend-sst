@@ -23,6 +23,7 @@ import {
   View,
   type TextInputInstance,
 } from "react-native";
+import { useRewriteNumbers } from "@/ui/hooks/useRewriteNumbers";
 import { TextInput } from "@/ui/components/foundation/TextInput";
 import { focusNextInput } from "@/ui/components/foundation/KeyboardToolbar";
 import { IconSwap, IconTrash } from "@/ui/components/icons";
@@ -83,6 +84,7 @@ export function ActiveSupersetExerciseRow({
   const [weightValue, setWeightValue] = useState(() =>
     weightToInputText(currentSet?.weightKg ?? null, weightUnit),
   );
+  useRewriteNumbers(setWeightValue);
 
   // Reset local state when the underlying set data changes (e.g. after
   // tapping the previous-set chip to fill values, or after a paired
