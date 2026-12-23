@@ -123,6 +123,40 @@ describe("HabitsGridPresenter", () => {
     expect(old.queryByText(/^\d+$/)).toBeNull();
   });
 
+  it("today is open until it's hit; later days are locked, earlier ones missed", () => {
+    jest.useFakeTimers({ now: new Date(2026, 5, 7, 12) });
+    try {
+      const row = (days: boolean[], sessions: number[]) =>
+        renderWithTheme(
+          <HabitsGridPresenter
+            habits={[{ id: "g", label: "Gym", tone: "ember", days, sessions }]}
+            weekDates={WEEK}
+          />,
+        );
+      const none = [0, 0, 0, 0, 0, 0, 0];
+      const v = row(
+        none.map(() => false),
+        none,
+      );
+      const disabled = (iso: string) =>
+        v.getByLabelText(`Gym ${iso} not done`).props.accessibilityState
+          .disabled;
+      expect(disabled("2026-06-06")).toBe(false);
+      expect(disabled("2026-06-07")).toBe(false);
+      expect(disabled("2026-06-08")).toBe(true);
+      v.unmount();
+      // Trained twice today: the number, on today's cell.
+      const twice = row(
+        none.map((_, i) => i === 3),
+        none.map((_, i) => (i === 3 ? 2 : 0)),
+      );
+      expect(twice.getByText("2")).toBeTruthy();
+      expect(twice.getByLabelText("Gym Sunday, 2 sessions")).toBeTruthy();
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+
   it("empty-state CTA navigates to setup when onManageHabits is wired (STORY-007 7.1)", () => {
     const onManageHabits = jest.fn();
     const { getByTestId } = renderWithTheme(

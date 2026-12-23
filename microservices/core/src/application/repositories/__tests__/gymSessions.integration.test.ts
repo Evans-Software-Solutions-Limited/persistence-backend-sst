@@ -28,6 +28,7 @@ vi.mock("@persistence/db/client", () => ({
 import { habitsGridWindow } from "../../habits/habitsView";
 import { weekMet } from "../../streaks/collection";
 import { periodEndISO, periodStartFromEndISO } from "../../streaks/period";
+import type { UserStreak } from "@persistence/db/schema";
 import { StreakRepository } from "../streakRepository";
 
 const dialect = new PgDialect();
@@ -230,6 +231,83 @@ describe("Gym sessions this week: the bar agrees with the streak", () => {
     expect(await week(SAM, "2026-11-23T07:00:00Z")).toMatchObject({
       bar: 0,
       streak: 0,
+    });
+  });
+});
+
+describe("StreakRepository on targets that are missing or can't be used", () => {
+  const streak = (over: Partial<UserStreak>) =>
+    ({ userId: SAM, sourceGoalId: null, ...over }) as UserStreak;
+  const satisfied = (s: UserStreak, start: string, end = start) =>
+    repo.isPeriodSatisfied(s, start, end, "Europe/London");
+
+  it("a workout streak whose goal has no target, or is gone, needs one session", async () => {
+    for (const sourceGoalId of [GOALS[SAM]!, randomUUID()]) {
+      const s = streak({ streakType: "workout_streak", sourceGoalId });
+      await pg.exec("delete from workout_sessions");
+      expect(await satisfied(s, "2026-11-16", "2026-11-22")).toBe(false);
+      await trained(SAM, "2026-11-17T07:00:00Z");
+      expect(await satisfied(s, "2026-11-16", "2026-11-22")).toBe(true);
+    }
+  });
+
+  it("a calorie target of 0 is never met, not even by eating nothing", async () => {
+    await db.insert(schema.nutritionTargets).values({
+      id: randomUUID(),
+      userId: SAM,
+      dailyKcal: 0,
+      proteinG: 0,
+      carbsG: 0,
+      fatG: 0,
+    } as unknown as typeof schema.nutritionTargets.$inferInsert);
+    const s = streak({ streakType: "nutrition_streak" });
+    expect(await satisfied(s, "2026-11-17")).toBe(false);
+  });
+
+  it("a calorie habit without a leniency counts only days exactly on target", async () => {
+    const goalId = randomUUID();
+    await db.insert(schema.userGoals).values({
+      id: goalId,
+      userId: SAM,
+      goalTypeId: randomUUID(),
+      isActive: true,
+    } as unknown as typeof schema.userGoals.$inferInsert);
+    await db.insert(schema.habitConfigs).values({
+      id: randomUUID(),
+      userId: SAM,
+      goalId,
+      category: "calories",
+      completionRule: "within_tolerance",
+      period: "daily",
+      unit: "kcal",
+      targetValue: "2000",
+      daysPerWeek: 6,
+      tolerancePct: null,
+      effectiveFrom: "2026-01-05",
+    } as unknown as typeof schema.habitConfigs.$inferInsert);
+    const ate = (kcal: number, loggedAt: string) =>
+      db.insert(schema.nutritionEntries).values({
+        id: randomUUID(),
+        userId: SAM,
+        kcal,
+        loggedAt: new Date(loggedAt),
+        mealSlot: "lunch",
+        servings: "1",
+        proteinG: 0,
+        carbsG: 0,
+        fatG: 0,
+      } as unknown as typeof schema.nutritionEntries.$inferInsert);
+    await ate(2000, "2026-11-16T12:00:00Z");
+    await ate(2001, "2026-11-17T12:00:00Z");
+    const all = await repo.getCollectionHabitAggregates(
+      SAM,
+      "2026-11-16",
+      "2026-11-22",
+      "Europe/London",
+    );
+    expect(all.find((h) => h.goalId === goalId)).toMatchObject({
+      qualifyingDays: 1,
+      tolerancePct: null,
     });
   });
 });
