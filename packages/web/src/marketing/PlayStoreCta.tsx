@@ -1,4 +1,5 @@
-import { useT } from "@/lib/useT";
+import { type Language, translator } from "@persistence/i18n";
+import { useLanguage } from "@/lib/useT";
 import { GooglePlayIcon } from "./icons";
 import { playStoreLive, playStoreUrl } from "./config";
 import { useCampaign } from "./campaign";
@@ -38,11 +39,15 @@ import { reportStoreClick } from "@/lib/storeClick";
 export function PlayStoreCta({
   className,
   variant = "store",
+  language,
 }: {
   className?: string;
   variant?: "hero" | "store";
+  /** Set on English-only pages. Otherwise the visitor's language. */
+  language?: Language;
 }) {
-  const t = useT();
+  const visitorLanguage = useLanguage();
+  const t = translator(language ?? visitorLanguage);
   const campaign = useCampaign();
   const href = playStoreUrl(campaign);
   const extra = className ? ` ${className}` : "";

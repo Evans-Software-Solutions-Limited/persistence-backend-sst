@@ -1,4 +1,5 @@
-import { useT } from "@/lib/useT";
+import { type Language, translator } from "@persistence/i18n";
+import { useLanguage } from "@/lib/useT";
 import { AppleIcon } from "./icons";
 import { appStoreLive, appStoreUrl } from "./config";
 import { useCampaign } from "./campaign";
@@ -10,6 +11,8 @@ export interface AppStoreCtaProps {
   variant: AppStoreCtaVariant;
   campaign?: string;
   className?: string;
+  /** Set on English-only pages. Otherwise the visitor's language. */
+  language?: Language;
 }
 
 /**
@@ -31,8 +34,10 @@ export function AppStoreCta({
   variant,
   campaign,
   className,
+  language,
 }: AppStoreCtaProps) {
-  const t = useT();
+  const visitorLanguage = useLanguage();
+  const t = translator(language ?? visitorLanguage);
   // An explicit prop wins; otherwise inherit the landing route's campaign, so
   // a CTA on /uon attributes without every call-site having to know the route.
   const routeCampaign = useCampaign();
