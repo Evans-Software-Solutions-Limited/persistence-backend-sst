@@ -204,7 +204,7 @@ export type ActiveSessionPresenterProps = {
   onLocationNameChange?: (value: string) => void;
   onRetrospectiveDateChange?: (value: string) => void;
   onRetrospectiveDurationChange?: (seconds: number) => void;
-  /** Collapse the session to the floating bar (header chevron-down). */
+  /** Leave the session running and go back to the app (header chevron-down). */
   onMinimize: () => void;
   /**
    * End the session WITHOUT completing it (header "End" pill → end-confirm).

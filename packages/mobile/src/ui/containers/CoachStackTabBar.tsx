@@ -1,15 +1,12 @@
-import { View } from "@tamagui/core";
 import { useRouter } from "expo-router";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-import { TabBar } from "@/ui/components/foundation/TabBar";
+import { QuickActionsBar } from "@/ui/containers/quickActions/QuickActionsBar";
 import {
   COACH_TAB_HREFS,
   COACH_TABS,
   isCoachTabId,
   type CoachTabId,
 } from "@/ui/navigation/coachTabs";
-import { tabBarBottomGap } from "@/ui/navigation/tabBarGeometry";
 
 /**
  * <CoachStackTabBar> — PER-185 (canvas C3b, C3.xb): the coach tab bar on a
@@ -18,7 +15,7 @@ import { tabBarBottomGap } from "@/ui/navigation/tabBarGeometry";
  * The client screen stays a stack route, so every way in (Today, Clients,
  * Messages, Calendar, notifications and deep links to `/clients/[id]`) keeps
  * working. It draws the same bar as the tab layout: same tabs and icons,
- * Clients lit. A tap goes back to that tab with
+ * Clients lit, P and its quick actions included. A tap goes back to that tab with
  * `dismissTo`, which pops the stack down to the tabs (or, opened from a deep
  * link with nothing beneath, replaces the screen with the tab).
  *
@@ -32,7 +29,6 @@ export function CoachStackTabBar({
   active?: CoachTabId;
 }) {
   const router = useRouter();
-  const insets = useSafeAreaInsets();
 
   const onChange = (id: string) => {
     if (!isCoachTabId(id)) return;
@@ -40,22 +36,13 @@ export function CoachStackTabBar({
   };
 
   return (
-    <View
-      position="absolute"
-      left={0}
-      right={0}
-      bottom={0}
-      paddingBottom={tabBarBottomGap(insets.bottom)}
-      pointerEvents="box-none"
+    <QuickActionsBar
+      tabs={COACH_TABS}
+      active={active}
+      mode="coach"
+      onChange={onChange}
+      style={{ position: "absolute", left: 0, right: 0, bottom: 0 }}
       testID="coach-stack-tab-bar"
-    >
-      <TabBar
-        tabs={COACH_TABS}
-        active={active}
-        mode="coach"
-        onChange={onChange}
-        testID="nav-tab-bar"
-      />
-    </View>
+    />
   );
 }
