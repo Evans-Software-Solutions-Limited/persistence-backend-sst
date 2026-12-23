@@ -1,0 +1,419 @@
+{
+  "batch": "036",
+  "notes": [
+    {
+      "en": "Shoulder Raise",
+      "note": "\"Schulterheben\" means a shrug in German, so \"Schulter-Frontheben\" (raised forward in the text) and \"3-/6-Wege-Heben für die Schultern\"."
+    },
+    {
+      "en": "6 Way Shoulder Raise",
+      "note": "English lists only three directions. Translated as it is."
+    },
+    {
+      "en": "Standing Dumbbell Scap Raise",
+      "note": "The text describes a shrug; \"Schulterblattheben\" keeps the name apart from Shrugs. Description squeezes the blades upward, instructions together: translated as it is."
+    },
+    {
+      "en": "Hanging Exercise Ball Leg Raise",
+      "note": "The text and tags say medicine ball, so \"Medizinball\"."
+    },
+    {
+      "en": "Parallel Bars Leg Raise",
+      "note": "\"Hang from parallel bars\" with locked arms: translated as it is, although it is a support position."
+    },
+    {
+      "en": "Hanging Leg Raise / Hanging Leg Raises",
+      "note": "Two rows for one exercise: \"Beinheben im Hang\" / \"Hängendes Beinheben\"."
+    },
+    {
+      "en": "Flat Bench Leg Raise / Flat Bench Lying Leg Raise",
+      "note": "Same exercise twice: \"Beinheben auf der Flachbank\" / \"Beinheben liegend auf der Flachbank\"."
+    },
+    {
+      "en": "Plate Front Raise / Front Plate Raise",
+      "note": "Same exercise twice: \"Frontheben mit Hantelscheibe\" / \"Hantelscheiben-Frontheben\"."
+    },
+    {
+      "en": "Standing Calf Raises",
+      "note": "\"auf einer Stufe\" from the text; tells it apart from Standing Calf Raise (batch 034)."
+    },
+    {
+      "en": "Smith Machine Reverse Calf Raises",
+      "note": "English text describes an ordinary calf raise, not a toe raise. Name follows the English."
+    },
+    {
+      "en": "Side Leg Raises",
+      "note": "\"Seitliches Beinheben\"; \"Beinheben seitlich liegend\" is Side-lying Leg Lift."
+    },
+    {
+      "en": "AA",
+      "note": "Series prefix, not in keptNames; kept."
+    },
+    {
+      "en": "reverse tabletop",
+      "note": "\"umgekehrter Vierfüßlerstand\"."
+    }
+  ],
+  "rows": [
+    {
+      "key": "Seated Dumbbell Lateral Raise",
+      "name": "Seitheben sitzend mit Kurzhanteln",
+      "description": "Das Seitheben im Sitzen mit Kurzhanteln ist eine Isolationsübung für die Schultern, die den mittleren (seitlichen) Kopf des Deltamuskels betont. Weil du auf einer Bank sitzt, kannst du weniger Schwung holen. Das fördert eine saubere Technik und eine bessere Muskelaktivierung. Üblich sind mittlere bis hohe Wiederholungszahlen in einem Oberkörper- oder Schultertraining.",
+      "instructions": "Setz dich auf eine Bank, die Füße stehen auf dem Boden. Halte die Kurzhanteln seitlich am Körper, die Handflächen zeigen zu den Oberschenkeln. Heb die Kurzhanteln mit gestreckten Armen zur Seite, bis sie auf Schulterhöhe sind. Senk die Kurzhanteln zurück in die Ausgangsposition und kontrollier dabei die ganze Bewegung.",
+      "accessibility_modifications": null,
+      "source_hash": "4ab99fc75915fb6ac538fb831e594852d6eeb61223aa4c662e5212056aa9d1e6",
+      "second_pass": true
+    },
+    {
+      "key": "RG Alternating Seated Dumbbell Lateral Raise",
+      "name": "RG Seitheben sitzend mit Kurzhanteln im Wechsel",
+      "description": "Setz dich aufrecht auf eine Bank und halte in jeder Hand eine Kurzhantel seitlich am Körper, die Handflächen zeigen nach innen. Heb eine Kurzhantel mit ruhigem Oberkörper und leicht gebeugtem Ellenbogen zur Seite, bis der Arm etwa parallel zum Boden ist. Heb dabei aus der Schulter, statt die Schulter hochzuziehen. Senk die Kurzhantel kontrolliert und wiederhole die Bewegung auf der anderen Seite. Wechsle die Arme, bis du die gewünschte Anzahl an Wiederholungen erreicht hast, und bleib dabei stabil und aufrecht sitzen.",
+      "instructions": "Setz dich aufrecht auf eine Bank und halte in jeder Hand eine Kurzhantel, die Handflächen zeigen nach innen. Heb eine Kurzhantel zur Seite, bis der Arm parallel zum Boden ist, der Ellenbogen bleibt leicht gebeugt. Senk die Kurzhantel kontrolliert, wiederhole die Bewegung auf der anderen Seite und wechsle so die Arme. Halte den Körper während der ganzen Übung stabil.",
+      "accessibility_modifications": null,
+      "source_hash": "b948a2be1f48586e5fa4294871f768c99666cd4f43ec699ce01d12f38ae49b6d",
+      "second_pass": true
+    },
+    {
+      "key": "Single-arm incline lateral raise",
+      "name": "Seitheben einarmig auf der Schrägbank",
+      "description": "Das einarmige Seitheben auf der Schrägbank ist eine Isolationsübung für die Schultern, bei der du seitlich auf einer um 45 Grad geneigten Schrägbank liegst. Du hebst den arbeitenden Arm mit einer leichten Kurzhantel zur Seite und trainierst so den seitlichen Kopf der Schultermuskulatur über einen größeren Bewegungsumfang und mit sauberer Technik. Üblich sind mittlere bis hohe Wiederholungszahlen.",
+      "instructions": "Leg dich seitlich auf eine um 45 Grad geneigte Schrägbank, die Füße stehen flach auf dem Boden. Halte eine leichte Kurzhantel in einer Hand, der Arm liegt seitlich am Körper. Heb die Kurzhantel mit gestrecktem Ellenbogen zur Seite, bis der Arm auf Schulterhöhe ist. Senk die Kurzhantel zurück in die Ausgangsposition und kontrollier die Bewegung während der ganzen Übung.",
+      "accessibility_modifications": null,
+      "source_hash": "51f8a1b5992532be7696adebe3461dc3e32f253fd52803a8622ace76a989030a",
+      "second_pass": true
+    },
+    {
+      "key": "Machine Lateral Raise",
+      "name": "Seitheben an der Maschine",
+      "description": "Eine Isolationsübung für die Schultern an der Seithebe-Maschine. Du hebst die Arme gegen den Widerstand zur Seite und trainierst so den mittleren Deltamuskel.",
+      "instructions": "Setz dich in die Maschine, die Arme sind seitlich am Körper. Heb die Arme zur Seite, bis sie parallel zum Boden sind. Senk sie kontrolliert in die Ausgangsposition.",
+      "accessibility_modifications": null,
+      "source_hash": "ac0a05a889220bbfd140fc9d972a533686fd5a899fc571c58578c6955113c46e",
+      "second_pass": true
+    },
+    {
+      "key": "Side Plank Lateral Raise",
+      "name": "Seitstütz mit Seitheben",
+      "description": "Der Seitstütz mit Seitheben verbindet den isometrisch gehaltenen Seitstütz mit dem Seitheben mit einer Kurzhantel und fordert so Rumpf und Schultern gleichzeitig. Mit leichtem Gewicht, damit du das Gleichgewicht halten kannst, trainiert die Übung effizient die schrägen und geraden Bauchmuskeln und die Schulterstabilisatoren. Zugleich verbessert sie die seitliche Rumpfkraft und die allgemeine Stabilität.",
+      "instructions": "Beginn im Seitstütz, die Füße liegen übereinander und die Hände sind unter den Schultern. Halte eine leichte Kurzhantel in der oberen Hand, der Arm ist gestreckt. Heb die Kurzhantel zur Seite, bis sie auf Schulterhöhe ist, und senk sie dann zurück in die Ausgangsposition. Halte den Rumpf während der ganzen Bewegung angespannt und den Körper stabil.",
+      "accessibility_modifications": null,
+      "source_hash": "94ff50491e9c435ec883bda75a96fbb0107e432e349a5f9ebd75e6e0857e22a8",
+      "second_pass": true
+    },
+    {
+      "key": "Plate Lateral Raise",
+      "name": "Seitheben mit Hantelscheiben",
+      "description": "Das Seitheben mit Hantelscheiben ist eine Isolationsübung für die Schultern, die den seitlichen Deltamuskel trainiert. Du hältst leichte Hantelscheiben seitlich am Körper, hebst die Arme mit leicht gebeugten Ellenbogen zur Seite bis auf Schulterhöhe und senkst sie dann kontrolliert. In einem Schulter- oder Oberkörpertraining sind mittlere bis hohe Wiederholungszahlen üblich, um die Schultern breiter und definierter zu machen.",
+      "instructions": "Halte leichte Hantelscheiben seitlich am Körper, die Ellenbogen sind leicht gebeugt. Heb die Arme zur Seite bis auf Schulterhöhe, die Ellenbogen bleiben leicht gebeugt. Senk die Scheiben kontrolliert zurück in die Ausgangsposition. Behalte ein langsames, gleichmäßiges Tempo bei, um den seitlichen Deltamuskel wirksam zu trainieren.",
+      "accessibility_modifications": null,
+      "source_hash": "686634d0d11328ff0e65e6e7ab4d4a51a54c064f911cd12f5144d903bdbb69b5",
+      "second_pass": true
+    },
+    {
+      "key": "Dumbbell Lying Rear Lateral Raise",
+      "name": "Seitheben liegend mit Kurzhanteln für die hintere Schulter",
+      "description": "Eine Kraftübung für den Oberkörper, bei der du bäuchlings liegst und Kurzhanteln zur Seite hebst, um die hintere Schulter und die Haltemuskeln des oberen Rückens zu trainieren. Üblich sind leichte Gewichte und höhere Wiederholungszahlen.",
+      "instructions": "Leg dich bäuchlings auf eine Flachbank, in jeder Hand eine Kurzhantel. Halte die Kurzhanteln mit gestreckten Armen unter den Schultern, die Handflächen zeigen zueinander. Heb die Kurzhanteln zur Seite, bis sie in einem Winkel von 45 Grad zum Körper sind, und spann die hintere Schulter an. Senk die Kurzhanteln kontrolliert zurück in die Ausgangsposition.",
+      "accessibility_modifications": null,
+      "source_hash": "aa9a09b59209c36efe54e31332df785cb3def9c3500265f3ffb05077a2051e29",
+      "second_pass": true
+    },
+    {
+      "key": "Cable Seated Lateral Raise",
+      "name": "Seitheben sitzend am Kabelzug",
+      "description": "Setz dich mit dem Rücken zum unteren Kabelzug aufrecht auf eine Bank und halte in jeder Hand einen D-Griff seitlich am Körper. Heb die Arme mit leicht gebeugten Ellenbogen und angespanntem Rumpf zur Seite, bis sie auf Schulterhöhe sind. Die Handflächen zeigen dabei nach unten und die Schultern bleiben weg von den Ohren. Halte oben kurz inne und senk die Griffe dann kontrolliert zurück in die Ausgangsposition. Halte die Kabel während der ganzen Bewegung unter Spannung.",
+      "instructions": "Setz dich mit dem Rücken zum unteren Kabelzug aufrecht auf eine Bank und halte in jeder Hand einen D-Griff. Beug die Ellenbogen leicht und spann den Rumpf an. Heb die Arme zur Seite, bis sie auf Schulterhöhe sind, die Handflächen zeigen nach unten und die Schultern bleiben locker. Senk die Griffe kontrolliert zurück in die Ausgangsposition und halte die Kabel dabei unter Spannung.",
+      "accessibility_modifications": null,
+      "source_hash": "f103fb0ebafa42529a2089191195a2c96d33c976995c81fce41c94a572a97ecc",
+      "second_pass": true
+    },
+    {
+      "key": "Side Lateral Raise",
+      "name": "Seitheben",
+      "description": "Das Seitheben ist eine isolierte Kraftübung mit Kurzhanteln für den seitlichen Kopf der Schultermuskulatur. Du hebst die Gewichte im Stehen oder Sitzen zur Seite, bis die Arme etwa parallel zum Boden sind. Das hilft, breitere und definiertere Schultern aufzubauen, und verbessert die Schulterstabilität.",
+      "instructions": "Stell dich schulterbreit hin und halte die Kurzhanteln seitlich am Körper. Heb die Kurzhanteln mit gestreckten Armen zur Seite, bis sie auf Schulterhöhe und parallel zum Boden sind. Hol keinen Schwung und beweg die Gewichte nicht ruckartig, sondern kontrolliert. Senk die Kurzhanteln zurück in die Ausgangsposition und spann die Schultermuskeln beim Heben und Senken an.",
+      "accessibility_modifications": null,
+      "source_hash": "59dbe37aac4cdd35182c5a2b515956c75b02f2f55ea8a006471e8228278e16a9",
+      "second_pass": true
+    },
+    {
+      "key": "Seated Side Lateral Raise",
+      "name": "Seitheben sitzend",
+      "description": "Eine Übung im Sitzen mit Kurzhanteln für den seitlichen (mittleren) Kopf der Schultermuskulatur. Du sitzt aufrecht und hebst die Kurzhanteln zur Seite, bis die Arme etwa parallel zum Boden sind. Die Bewegung bleibt kontrolliert, um Größe und Kraft der Schultern aufzubauen und dabei mit weniger Schwung und weniger Hilfe aus dem Unterkörper zu arbeiten.",
+      "instructions": "Setz dich aufrecht hin und halte die Kurzhanteln seitlich am Körper. Heb die Kurzhanteln zur Seite, bis die Arme parallel zum Boden sind. Halte den Rumpf angespannt und kontrollier die Bewegung, damit du keinen Schwung holst. Senk die Kurzhanteln langsam und bewusst zurück in die Ausgangsposition.",
+      "accessibility_modifications": null,
+      "source_hash": "6c6f5d4b54fed8d8dadf2b3b66e1aec791fd283fa104874f4e25a23746adb4c9",
+      "second_pass": true
+    },
+    {
+      "key": "MetaBurn Biceps Curl To Lateral Raise",
+      "name": "MetaBurn Bizepscurl zum Seitheben",
+      "description": "Stell dich hin und halte die Kurzhanteln seitlich am Körper, die Handflächen zeigen nach vorn. Beug die Arme und führ die Gewichte zu den Schultern, die Ellenbogen bleiben nah am Oberkörper und du holst keinen Schwung. Senk die Kurzhanteln kontrolliert wieder neben den Körper. Dreh dann die Handflächen nach innen und heb die Kurzhanteln mit leicht gebeugten Ellenbogen zur Seite, bis die Arme etwa parallel zum Boden sind. Senk die Kurzhanteln langsam und wiederhole den Ablauf. Der Rumpf bleibt durchgehend stabil und die Wirbelsäule neutral.",
+      "instructions": "Stell dich hin und halte die Kurzhanteln seitlich am Körper, die Handflächen zeigen nach vorn. Beug die Arme und führ die Gewichte zu den Schultern, die Ellenbogen bleiben nah am Oberkörper. Senk die Kurzhanteln wieder, dreh dann die Handflächen nach innen und heb die Kurzhanteln zur Seite, bis die Arme parallel zum Boden sind. Senk die Kurzhanteln langsam, der Rumpf bleibt durchgehend stabil und die Wirbelsäule neutral.",
+      "accessibility_modifications": null,
+      "source_hash": "8b147d4ce0e85344f9a8ae957d9fd195b08cf77b4f85a3b88dc5fd5e740015cb",
+      "second_pass": true
+    },
+    {
+      "key": "Dumbbell Front Raise to Lateral Raise",
+      "name": "Frontheben zum Seitheben mit Kurzhanteln",
+      "description": "Ein Komplex mit Kurzhanteln für die Schultern, der Frontheben und Seitheben in einem Ablauf verbindet. Mach ein kontrolliertes Frontheben bis auf Schulterhöhe, senk die Kurzhanteln und mach dann ein Seitheben bis auf Schulterhöhe. Die Übung betont den vorderen und mittleren Deltamuskel und ist damit eine effiziente Zusatz- oder Burnout-Übung an Oberkörpertagen.",
+      "instructions": "Halte die Kurzhanteln seitlich am Körper, die Handflächen zeigen zu den Oberschenkeln. Heb die Kurzhanteln nach vorn bis auf Schulterhöhe und senk sie dann wieder. Heb die Kurzhanteln sofort danach zur Seite, bis sie wieder auf Schulterhöhe sind. Senk die Kurzhanteln zurück in die Ausgangsposition und kontrollier dabei den ganzen Ablauf.",
+      "accessibility_modifications": null,
+      "source_hash": "acb536e2676598c6b1c549b07254022d7195d6b29a2856bfc2d070e3808b5495",
+      "second_pass": true
+    },
+    {
+      "key": "Hanging Exercise Ball Leg Raise",
+      "name": "Beinheben im Hang mit Medizinball",
+      "description": "Das Beinheben im Hang mit Medizinball ist eine mittelschwere Rumpfübung, bei der du an einer Stange hängst und einen Medizinball zwischen den Beinen hältst. Die Übung trainiert vor allem Bauchmuskeln und Hüftbeuger. Unterarme und Schultern arbeiten zur Stabilisierung mit.",
+      "instructions": "Häng dich mit schulterbreitem Griff an eine Stange. Halte einen Medizinball zwischen den Beinen und drück ihn leicht zusammen. Heb die Beine gerade nach oben in Richtung Decke, der Medizinball bleibt an seinem Platz, und senk sie dann langsam zurück in die Ausgangsposition. Halte den Rumpf während der ganzen Bewegung angespannt und den Körper stabil.",
+      "accessibility_modifications": null,
+      "source_hash": "259f7aa8ca7dbacc37dc0c300be155748943546d01fcae8a895c7a935a1b8ed9",
+      "second_pass": true
+    },
+    {
+      "key": "Parallel Bars Leg Raise",
+      "name": "Beinheben am Barren",
+      "description": "Das Beinheben am Barren ist eine mittelschwere Rumpfübung mit dem eigenen Körpergewicht in der oberen Position eines Dips am Barren. Aus einem kräftigen Stütz mit durchgestreckten Armen und stabilen Schultern hebst du die Beine kontrolliert und möglichst ohne Schwung, um die Bauchmuskeln zu fordern. In einem Bauchtraining sind mittlere bis hohe Wiederholungszahlen üblich. Viele Trainierende müssen aber erst Kraft und Kontrolle aufbauen, bevor sie höhere Wiederholungsbereiche erreichen.",
+      "instructions": "Häng dich in den Barren, die Arme sind durchgestreckt und die Schultern stabil. Heb die geschlossenen Beine gerade nach oben, um den Rumpf zu fordern. Heb die Beine, bis sie in einem Winkel von 90 Grad zum Boden sind, und senk sie dann kontrolliert. Hol mit den Beinen keinen Schwung und beweg dich langsam und bewusst.",
+      "accessibility_modifications": null,
+      "source_hash": "97e1d0946e9aa77ccbdbb46a30260ba202c276e582efd57a5c1ac3ec7faf131a",
+      "second_pass": true
+    },
+    {
+      "key": "Flat Bench Leg Raise",
+      "name": "Beinheben auf der Flachbank",
+      "description": "Ein Beinheben im Liegen auf der Flachbank für den geraden Bauchmuskel. Du hebst die Beine kontrolliert, der untere Rücken bleibt dabei stabil auf der Bank.",
+      "instructions": "Leg dich auf eine Flachbank und halte dich zur Unterstützung mit den Händen an der Kante fest. Heb die Beine gerade nach oben zur Decke, sie bleiben gestreckt und der Rumpf angespannt. Heb die Beine, bis sie in einem Winkel von 90 Grad zur Bank sind, und senk sie dann langsam zurück in die Ausgangsposition. Halte den unteren Rücken während der ganzen Bewegung an die Bank gedrückt.",
+      "accessibility_modifications": null,
+      "source_hash": "11ed113e2f100d88c95081277b74d8b3c87867dbf4b1ec34b5f8c8f13b325f36",
+      "second_pass": true
+    },
+    {
+      "key": "Hanging Leg Raise",
+      "name": "Beinheben im Hang",
+      "description": "Das Beinheben im Hang ist eine mittelschwere Rumpfübung an einer Stange. Die Übung trainiert vor allem die Bauchmuskeln. Hüftbeuger und Latissimus arbeiten mit, um den Körper zu stabilisieren. Aus dem ruhigen Hang hebst du die Beine kontrolliert und ohne Schwung. Im Mittelpunkt stehen Rumpfkraft bei sauberer Ausführung und Körperkontrolle.",
+      "instructions": "Häng dich mit schulterbreitem Griff an eine Stange. Spann den Rumpf an und heb die geschlossenen Beine gerade nach oben. Heb die Beine kontrolliert und hol dabei keinen Schwung. Senk die Beine zurück in die Ausgangsposition und behalte während der ganzen Übung die Kontrolle.",
+      "accessibility_modifications": null,
+      "source_hash": "8fbdec98d4987bae82c4b0a1c8693ada66d91b326f85262ca35fedc1be62d042",
+      "second_pass": true
+    },
+    {
+      "key": "Alternating Lying Leg Raise",
+      "name": "Beinheben liegend im Wechsel",
+      "description": "Eine Rumpfübung mit dem eigenen Körpergewicht in Rückenlage. Du hebst abwechselnd immer ein gestrecktes Bein, um den geraden Bauchmuskel zu trainieren, der Rumpf bleibt angespannt und der untere Rücken neutral.",
+      "instructions": "Leg dich auf den Rücken, die Arme sind über dem Kopf ausgestreckt oder die Hände liegen zur Unterstützung unter dem unteren Rücken. Heb ein gestrecktes Bein 6–8 Zoll vom Boden ab, das andere Bein bleibt flach liegen. Wechsle die Beine langsam und kontrolliert, der Rumpf bleibt während der ganzen Übung angespannt und der untere Rücken neutral. Beweg dich gleichmäßig und bewusst, ohne zu rucken oder zu federn.",
+      "accessibility_modifications": null,
+      "source_hash": "fedcb46dafcae195d8ea4852808c92abe657fbc95fe2d2846dcd452103d89a9f",
+      "second_pass": true
+    },
+    {
+      "key": "Flat Bench Lying Leg Raise",
+      "name": "Beinheben liegend auf der Flachbank",
+      "description": "Eine Rumpfübung mit dem eigenen Körpergewicht, bei der du flach auf einer Bank liegst und die gestreckten Beine hebst und senkst, um den geraden Bauchmuskel zu trainieren. Der untere Rücken bleibt dabei an die Bank gedrückt.",
+      "instructions": "Leg dich flach auf eine Bank, die Arme sind über dem Kopf ausgestreckt oder du hältst dich zur Unterstützung an der Bank fest. Heb die gestreckten Beine zur Decke, sie bleiben gestreckt und der Rumpf angespannt. Senk die Beine zurück in die Ausgangsposition und mach dabei kein Hohlkreuz. Halte den unteren Rücken während der ganzen Bewegung an die Bank gedrückt.",
+      "accessibility_modifications": null,
+      "source_hash": "068420fd325c087a8ccf3d21692ce7f8be1456e573be3ba09a7f05d55230c0a2",
+      "second_pass": true
+    },
+    {
+      "key": "Plank Leg Raise",
+      "name": "Plank mit Beinheben",
+      "description": "Der Plank mit Beinheben ist eine isometrische Rumpfübung, bei der du in der Plank-Position abwechselnd immer ein Bein hebst. Die Übung betont die tiefen Rumpfmuskeln, besonders den queren Bauchmuskel. Gesäß und Hüfte arbeiten mit, um den Körper stabil und in einer Linie zu halten. Du kannst die Übung im Rumpfteil eines Trainings auf Zeit oder auf Wiederholungen machen.",
+      "instructions": "Beginn in der Plank-Position, die Hände sind unter den Schultern und die Zehen auf dem Boden. Spann den Rumpf an, indem du den Bauchnabel zur Wirbelsäule ziehst. Heb ein gestrecktes Bein vom Boden ab, halte es einen kurzen Moment und senk es dann wieder. Wechsle die Beine, um die Übung fortzusetzen, und halte die Plank-Position durchgehend stabil.",
+      "accessibility_modifications": null,
+      "source_hash": "0a74c55f69cb0ce146bc72b418bb885fb4a89ba9b7691efadf684e6d0218c33a",
+      "second_pass": true
+    },
+    {
+      "key": "Squat with Alternating Side Leg Raise",
+      "name": "Kniebeuge mit seitlichem Beinheben im Wechsel",
+      "description": "Eine Kniebeuge mit dem eigenen Körpergewicht, kombiniert mit seitlichem Beinheben. Die Übung trainiert den Quadrizeps und die Hüftabduktoren und fordert zugleich Rumpfstabilität und Gleichgewicht. Mach eine normale Kniebeuge, heb beim Aufstehen ein Bein zur Seite und wechsle bei jeder Wiederholung das Bein. Die Übung eignet sich als dynamisches Aufwärmen oder als Teil eines Kraftzirkels für den Unterkörper.",
+      "instructions": "Stell dich schulterbreit hin. Senk dich in die Kniebeuge, der Rücken bleibt gerade und die Knie bleiben hinter den Zehen. Heb beim Aufstehen ein gestrecktes Bein zur Seite und wechsle bei jeder Wiederholung das Bein. Halte während der ganzen Bewegung den Rumpf angespannt und bleib im Gleichgewicht.",
+      "accessibility_modifications": null,
+      "source_hash": "b4e1bff9be2fe0bc6419d89e7a725cec880ea2fe3056af3ac127e7464020929a",
+      "second_pass": true
+    },
+    {
+      "key": "Hanging Alternating Single-Leg Raise",
+      "name": "Beinheben einbeinig im Hang im Wechsel",
+      "description": "Eine Rumpfübung im Hang an einer Stange, bei der du immer nur ein Bein hebst und bei jeder Wiederholung die Seite wechselst. Die Übung trainiert Bauchmuskeln und Hüftbeuger, auch der Latissimus arbeitet mit.",
+      "instructions": "Häng dich im Obergriff an eine Stange. Heb ein gestrecktes Bein in Richtung Decke und senk es dann wieder. Wechsle bei jeder Wiederholung das Bein, eines hebt sich, während das andere ruhig bleibt. Halte den Rumpf während der ganzen Übung angespannt und den Körper stabil.",
+      "accessibility_modifications": null,
+      "source_hash": "ef4fd77b19569d367a9bc0f350a9b28db5d900d78666b5f580cef7a167b0f2ad",
+      "second_pass": true
+    },
+    {
+      "key": "Eiffel Tower Leg Raise",
+      "name": "Eiffelturm-Beinheben",
+      "description": "Das Eiffelturm-Beinheben ist eine Rumpfübung mit dem eigenen Körpergewicht, die vor allem den geraden Bauchmuskel trainiert. Du hebst die Beine und zeichnest mit ihnen eine Pyramide in die Luft. Die Übung ähnelt einem V-Up, hat aber eine zusätzliche Beinbewegung. Das verlängert die Zeit unter Spannung für die Bauchmuskeln und fordert Koordination und Kontrolle. Mach die Übung in einem Rumpftraining mit kontrollierten Wiederholungen oder auf Zeit.",
+      "instructions": "Leg dich auf den Rücken, die Arme sind über dem Kopf ausgestreckt und die Beine gestreckt. Heb Beine und Oberkörper mit gestreckten Armen und Beinen vom Boden ab und bring die Beine nach oben, bis sie die Spitze des „Eiffelturms“ bilden. Senk die Beine langsam zu einer Seite, dann zur anderen, und zeichne so eine Pyramide in die Luft. Senk dich zurück in die Ausgangsposition und kontrollier dabei die ganze Bewegung.",
+      "accessibility_modifications": null,
+      "source_hash": "b9c93601ad210fb27f3e2bbb3e56966f78b9d4027d9a534f34adf892fdde6c75",
+      "second_pass": true
+    },
+    {
+      "key": "MetaBurn Reverse Lunge With Overhead Raise",
+      "name": "MetaBurn Ausfallschritt rückwärts mit Heben über Kopf",
+      "description": "Stell dich hin und halte die Kurzhanteln seitlich am Körper. Mach mit einem Fuß einen Ausfallschritt rückwärts, der Oberkörper bleibt aufrecht. Heb die Kurzhanteln kontrolliert über den Kopf, während du dich in den Ausfallschritt senkst. Drück dich dann über die vordere Ferse zurück in den Stand und senk die Gewichte dabei wieder neben den Körper. Wechsle bei jeder Wiederholung das Bein, halte den Rumpf durchgehend angespannt und bleib im Gleichgewicht.",
+      "instructions": "Stell dich hin und halte die Kurzhanteln seitlich am Körper. Mach mit einem Fuß einen Ausfallschritt rückwärts, der Oberkörper bleibt aufrecht, und heb die Kurzhanteln kontrolliert über den Kopf. Drück dich über die vordere Ferse zurück in den Stand und senk die Gewichte dabei wieder neben den Körper. Wechsle bei jeder Wiederholung das Bein, halte den Rumpf durchgehend angespannt und bleib im Gleichgewicht.",
+      "accessibility_modifications": null,
+      "source_hash": "0a00f8a412586cbf5e8705d388b25dd0126dc42b6406c4e7dfa97adbe053fd6b",
+      "second_pass": true
+    },
+    {
+      "key": "Front Plate Raise",
+      "name": "Hantelscheiben-Frontheben",
+      "description": "Das Hantelscheiben-Frontheben ist eine Schulterübung, bei der du eine Hantelscheibe mit beiden Händen hältst und sie gerade vor dem Körper bis auf Schulterhöhe hebst. Die Übung betont den vorderen Deltamuskel und hilft, Kraft und Ausdauer der Schultern aufzubauen.",
+      "instructions": "Stell dich schulterbreit hin. Halte eine Hantelscheibe mit beiden Händen auf Höhe der Oberschenkel, die Handflächen zeigen zum Körper. Heb die Scheibe mit gestreckten Armen gerade nach vorn bis auf Schulterhöhe. Senk die Scheibe zurück in die Ausgangsposition und kontrollier dabei die ganze Bewegung.",
+      "accessibility_modifications": null,
+      "source_hash": "b180f7eb1cf3f5acce18030c47e73b2fcde838f84e67624745dda55a4e245821",
+      "second_pass": true
+    },
+    {
+      "key": "Standing Dumbbell Scap Raise",
+      "name": "Schulterblattheben stehend mit Kurzhanteln",
+      "description": "Stell dich aufrecht hin und halte die Kurzhanteln seitlich am Körper, die Arme sind gestreckt und die Schulterblätter locker. Zieh die Schultern gerade nach oben zu den Ohren, ohne die Ellenbogen zu beugen, und konzentrier dich darauf, die Schulterblätter kraftvoll nach oben zu ziehen. Senk die Schultern dann langsam und kontrolliert. Halte den Nacken neutral und roll die Schultern nicht nach vorn oder hinten.",
+      "instructions": "Stell dich aufrecht hin und halte die Kurzhanteln seitlich am Körper, die Arme sind gestreckt. Die Schulterblätter bleiben locker und der Nacken neutral. Zieh die Schultern gerade nach oben zu den Ohren und drück die Schulterblätter zusammen, senk die Schultern dann langsam und kontrolliert. Beug die Ellenbogen nicht und roll die Schultern nicht nach vorn oder hinten.",
+      "accessibility_modifications": null,
+      "source_hash": "5ca07989e045d740a1d5831f3ebd5180ceed5396dda3e87192f72acb6cdd3c94",
+      "second_pass": true
+    },
+    {
+      "key": "Dumbbell Incline Shoulder Raise",
+      "name": "Schulter-Frontheben auf der Schrägbank mit Kurzhanteln",
+      "description": "Leg dich mit dem Rücken auf eine Schrägbank und halte die Kurzhanteln mit gestreckten Armen seitlich am Körper. Heb die Kurzhanteln mit leicht gebeugten Ellenbogen nach vorn und oben bis auf Schulterhöhe. Konzentrier dich darauf, aus den Schultern zu heben und nicht aus den Armen. Halte oben kurz inne und senk die Gewichte dann kontrolliert in die Ausgangsposition.",
+      "instructions": "Leg dich mit dem Rücken auf eine Schrägbank und halte die Kurzhanteln mit gestreckten Armen seitlich am Körper. Heb die Kurzhanteln mit leicht gebeugten Ellenbogen nach vorn und oben bis auf Schulterhöhe. Konzentrier dich darauf, aus den Schultern zu heben und nicht aus den Armen. Senk die Gewichte kontrolliert in die Ausgangsposition.",
+      "accessibility_modifications": null,
+      "source_hash": "e035e9856beb589e50afb64b86ad87eb368fbf1cc619fb952439c183d4c0240c",
+      "second_pass": true
+    },
+    {
+      "key": "Smith Incline Shoulder Raise",
+      "name": "Schulter-Frontheben auf der Schrägbank an der Multipresse",
+      "description": "Eine Isolationsübung für die Schultern an der Multipresse, die Bank ist dabei schräg gestellt. Du hebst die Stange auf einer festen Bahn und trainierst so den vorderen und mittleren Deltamuskel.",
+      "instructions": "Setz dich auf die Schrägbank, der Rücken liegt am Polster an. Greif die Stange der Multipresse etwas weiter als schulterbreit. Heb die Stange mit gestreckten Armen gerade nach oben, bis die Arme in einem Winkel von 45 Grad zum Körper sind. Senk die Stange zurück in die Ausgangsposition und kontrollier die Bewegung während der ganzen Übung.",
+      "accessibility_modifications": null,
+      "source_hash": "18cb7c889940563592687034bdd065612c720f69b9425949402e51ef4c0adb79",
+      "second_pass": true
+    },
+    {
+      "key": "MetaBurn 3-Way Shoulder Raise",
+      "name": "MetaBurn 3-Wege-Heben für die Schultern",
+      "description": "Eine Schulterübung mit Kurzhanteln, die das Heben nach vorn, zur Seite und nach hinten nacheinander verbindet, um alle Köpfe der Schultermuskulatur zu trainieren. Du machst die Übung im Stehen mit kontrollierten Bewegungen und forderst so Kraft und Muskelausdauer der Schultern.",
+      "instructions": "Stell dich schulterbreit hin und halte die Kurzhanteln seitlich am Körper. Heb die Kurzhanteln nach vorn bis auf Schulterhöhe und senk sie dann wieder. Heb die Kurzhanteln als Nächstes zur Seite bis auf Schulterhöhe und senk sie wieder. Heb die Kurzhanteln zum Schluss hinter dem Körper bis auf Schulterhöhe, drück dabei die Schulterblätter zusammen und senk die Kurzhanteln in die Ausgangsposition.",
+      "accessibility_modifications": null,
+      "source_hash": "b1917bb2613c64a2dc5824a6b5a86153df973db89b80ce96b6fe32b6964abf4d",
+      "second_pass": true
+    },
+    {
+      "key": "6 Way Shoulder Raise",
+      "name": "6-Wege-Heben für die Schultern",
+      "description": "Ein Heben mit Kurzhanteln in mehrere Richtungen, das Bewegungen nach vorn, zur Seite und über Kopf verbindet. Die Übung trainiert alle Köpfe der Schultermuskulatur und verbessert Stabilität und Kontrolle der Schultern.",
+      "instructions": "Stell dich schulterbreit hin und halte in jeder Hand eine Kurzhantel. Heb die Kurzhanteln nach vorn bis auf Schulterhöhe und senk sie dann in die Ausgangsposition. Heb die Kurzhanteln als Nächstes zur Seite, bis sie auf Schulterhöhe sind, und senk sie wieder. Heb die Kurzhanteln zum Schluss gerade nach oben über den Kopf und senk sie dann, um die Übung abzuschließen.",
+      "accessibility_modifications": null,
+      "source_hash": "09deb693fab2a7eae27dda67b6e0ad50cd2b88f061fc67bb761fbbcfb87fb77c",
+      "second_pass": true
+    },
+    {
+      "key": "AM Dumbbell Side Raise",
+      "name": "AM Seitheben mit Kurzhanteln",
+      "description": "Das Seitheben mit Kurzhanteln ist eine Isolationsübung für den Oberkörper, die die Schultermuskeln und besonders den seitlichen Deltamuskel trainiert, um Breite und Kraft aufzubauen. Du hebst die Kurzhanteln mit kontrollierten Bewegungen zur Seite. Die Übung wird häufig an Krafttagen für den Oberkörper als Zusatzübung gemacht.",
+      "instructions": "Stell dich schulterbreit hin und halte die Kurzhanteln seitlich am Körper. Heb die Kurzhanteln mit gestreckten Armen zur Seite, bis sie auf Schulterhöhe sind. Senk die Kurzhanteln kontrolliert und ohne ruckartige Bewegungen zurück in die Ausgangsposition. Halte die Rumpfmuskeln während der ganzen Übung angespannt, um stabil zu bleiben.",
+      "accessibility_modifications": null,
+      "source_hash": "6ff827b4414f503513ba07601b2598e344d273a44f7173e0d877fea65ae46e51",
+      "second_pass": true
+    },
+    {
+      "key": "AA Cable Leaning Side Raise",
+      "name": "AA Seitheben zur Seite gelehnt am Kabelzug",
+      "description": "Stell dich seitlich zu einem Kabelzug und halte den Griff mit der äußeren Hand. Lehn den Körper vom Gerät weg, um den Bewegungsumfang zu vergrößern, und heb dann den Arm mit leicht gebeugtem Ellenbogen zur Seite bis auf Schulterhöhe. Führ das Gewicht kontrolliert zurück in die Ausgangsposition und mach die gewünschte Anzahl an Wiederholungen, bevor du die Seite wechselst.",
+      "instructions": "Stell dich seitlich zu einem Kabelzug und halte den Griff mit der äußeren Hand. Lehn den Körper vom Gerät weg, um den Bewegungsumfang zu vergrößern. Heb den Arm zur Seite bis auf Schulterhöhe, der Ellenbogen bleibt leicht gebeugt. Führ das Gewicht kontrolliert zurück in die Ausgangsposition, um die Wiederholung abzuschließen.",
+      "accessibility_modifications": null,
+      "source_hash": "e311f039a7bffc4c6e779bea4513a1660395d51ecf976960890e482f0d0fa5c4",
+      "second_pass": true
+    },
+    {
+      "key": "Holman 180 Jump to Renegade Side Raise",
+      "name": "Holman 180-Grad-Sprung zum Renegade-Seitheben",
+      "description": "Eine dynamische Kombination, die mit einer Sprungkniebeuge mit 180-Grad-Drehung beginnt und in die Renegade-Position mit Seitheben mit einer Kurzhantel übergeht. Die Übung trainiert Beine, Rumpf und Schultern und fordert zugleich Koordination und Schnellkraft.",
+      "instructions": "Beginn schulterbreit in der Kniebeuge. Spring nach oben, dreh dich dabei um 180 Grad und lande weich auf den Fußballen. Geh sofort in die Renegade-Position über, die Hände sind auf dem Boden und eine Hand hält eine Kurzhantel. Heb die Kurzhantel zur Seite, bis der Arm auf Schulterhöhe ist, senk sie dann wieder und wiederhole die Bewegung auf der anderen Seite.",
+      "accessibility_modifications": null,
+      "source_hash": "b5d1fb5ebed2529d73aab03faed73c91bb7c923c87850f82b2adedba9a0463c5",
+      "second_pass": true
+    },
+    {
+      "key": "Holman Alternating Front Raise to Side Raise",
+      "name": "Holman Frontheben zum Seitheben im Wechsel",
+      "description": "Stell dich aufrecht hin und halte in jeder Hand eine Kurzhantel, die Arme hängen seitlich am Körper und die Handflächen zeigen zu den Oberschenkeln. Heb einen Arm mit leicht gebeugtem Ellenbogen und angespanntem Rumpf gerade vor dir bis auf Schulterhöhe und senk ihn dann kontrolliert. Heb als Nächstes den anderen Arm zur Seite bis auf Schulterhöhe und senk ihn wieder. Wechsle weiter zwischen Frontheben und Seitheben. Behalte ein kontrolliertes Tempo bei, hol keinen Schwung und lehn dich nicht zurück.",
+      "instructions": "Stell dich aufrecht hin und halte die Kurzhanteln seitlich am Körper, die Handflächen zeigen zu den Oberschenkeln. Heb einen Arm gerade vor dir bis auf Schulterhöhe und senk ihn dann. Heb im Wechsel dazu den anderen Arm zur Seite bis auf Schulterhöhe und senk ihn dann. Wechsle weiter zwischen Frontheben und Seitheben, das Tempo bleibt kontrolliert und der Rumpf angespannt.",
+      "accessibility_modifications": null,
+      "source_hash": "650eae66471807770bed36812b19433568045d56c1cdc60b583bbb8b8af37c45",
+      "second_pass": true
+    },
+    {
+      "key": "Incline Dumbbell Y Raise",
+      "name": "Y-Heben auf der Schrägbank mit Kurzhanteln",
+      "description": "Leg dich mit der Brust auf eine Schrägbank und halte die Kurzhanteln, die Arme hängen gerade nach unten. Heb die Arme mit leicht gebeugten Ellenbogen und nach oben zeigenden Daumen in einer Y-Form, in einem Winkel von etwa 45 Grad zum Kopf, bis sie in einer Linie mit dem Körper sind. Konzentrier dich darauf, den oberen Rücken und die Schultern anzuspannen. Senk die Gewichte kontrolliert und wiederhole die Bewegung.",
+      "instructions": "Leg dich mit der Brust auf eine Schrägbank und halte die Kurzhanteln, die Arme hängen gerade nach unten. Heb die Arme in einer Y-Form in einem Winkel von 45 Grad zum Kopf, die Ellenbogen bleiben leicht gebeugt und die Daumen zeigen nach oben. Konzentrier dich beim Heben darauf, den oberen Rücken und die Schultern anzuspannen. Senk die Gewichte kontrolliert in die Ausgangsposition.",
+      "accessibility_modifications": null,
+      "source_hash": "5e300edf2da3290bbd78103e23792ad1da5559188a6ca515faccf9dbd5f9b97c",
+      "second_pass": true
+    },
+    {
+      "key": "Smith Machine Reverse Calf Raises",
+      "name": "Umgekehrtes Wadenheben an der Multipresse",
+      "description": "Stell dich unter der Stange der Multipresse mit den Fußballen auf eine Erhöhung, die Fersen ragen über die Kante hinaus. Die Stange liegt sicher auf dem oberen Rücken und den Schultern. Senk die Fersen zum Boden, um die Waden zu dehnen, und drück dich dann über die Fußballen ab, um die Fersen so hoch wie möglich zu heben. Spann die Waden oben an und senk die Fersen dann langsam wieder.",
+      "instructions": "Stell dich unter der Multipresse mit den Fußballen auf eine Erhöhung. Senk die Fersen zum Boden und dehn dabei die Waden. Drück dich über die Fußballen ab, um die Fersen so hoch wie möglich zu heben, und spann die Wadenmuskeln an. Senk die Fersen langsam zurück in die Ausgangsposition.",
+      "accessibility_modifications": null,
+      "source_hash": "9dea5c3fdb53f506e80e896585cb3773bd0e165c564446db311c73e8f80bb4b7",
+      "second_pass": true
+    },
+    {
+      "key": "Standing Calf Raises",
+      "name": "Wadenheben stehend auf einer Stufe",
+      "description": "Das Wadenheben im Stehen ist eine Übung für die Unterschenkel, die den zweiköpfigen Wadenmuskel (Gastrocnemius) trainiert. Du hebst dabei die Fersen vom Boden, die Knie bleiben weitgehend gestreckt. Die Übung ist ohne Gewicht oder mit zusätzlichem Widerstand möglich und wird oft mit höheren Wiederholungszahlen oder auf Zeit gemacht.",
+      "instructions": "Stell dich auf eine Stufe oder Plattform, die Fersen ragen über die Kante hinaus. Halte die Knie gestreckt, drück dich auf die Zehenspitzen hoch und heb die Fersen so hoch wie möglich. Senk die Fersen zurück in die Ausgangsposition und behalte dabei durchgehend die Kontrolle. Mach die gewünschte Anzahl an Wiederholungen.",
+      "accessibility_modifications": null,
+      "source_hash": "4044a1280705d085fee938af0c12a937c32c1029b953523df70a4cb39a5df171",
+      "second_pass": true
+    },
+    {
+      "key": "Hanging Leg Raises",
+      "name": "Hängendes Beinheben",
+      "description": "Häng dich mit gestreckten Armen und angespanntem Rumpf an eine Stange. Heb dann die gestreckten Beine nach vorn, bis sie mindestens auf Hüfthöhe oder höher sind, und senk sie kontrolliert wieder, ohne Schwung zu holen.",
+      "instructions": "Häng dich mit gestreckten Armen und angespanntem Rumpf an eine Stange. Heb die gestreckten Beine nach vorn, bis sie mindestens auf Hüfthöhe oder höher sind. Senk die Beine kontrolliert wieder, ohne Schwung zu holen. Halte den Rumpf während der ganzen Übung angespannt, damit du stabil bleibst und die Technik sauber ist.",
+      "accessibility_modifications": null,
+      "source_hash": "4251d4f0caa6060d5fb53496938bb78e0911380fa45d1380340360bf86754c48",
+      "second_pass": true
+    },
+    {
+      "key": "Rear Leg Raises",
+      "name": "Beinheben nach hinten",
+      "description": "Halte dich im Stehen an einer stabilen Stütze fest und streck ein Bein gerade nach hinten. Spann dabei das Gesäß an und halte den Oberkörper aufrecht. Heb das Bein nur so hoch, wie es ohne Hohlkreuz geht, senk es dann kontrolliert und wiederhole die Bewegung.",
+      "instructions": "Stell dich hin und halte dich für das Gleichgewicht mit einer Hand an einer stabilen Stütze fest. Heb ein Bein gerade nach hinten, spann das Gesäß an und halte den Oberkörper aufrecht. Heb das Bein nur so hoch, wie es ohne Hohlkreuz geht. Senk das Bein kontrolliert in die Ausgangsposition und wiederhole die Übung mit dem anderen Bein.",
+      "accessibility_modifications": null,
+      "source_hash": "ec51782b33ab08780b53a32dfd484ad8b7c4af3e61719f03973ee24feee47357",
+      "second_pass": true
+    },
+    {
+      "key": "Side Leg Raises",
+      "name": "Seitliches Beinheben",
+      "description": "Leg dich auf die Seite, die Beine liegen gestreckt übereinander. Halte den Rumpf angespannt, die Hüftknochen bleiben übereinander. Heb das obere Bein langsam und kontrolliert nach oben. Senk es dann wieder, ohne es ganz abzulegen. Mach die gewünschten Wiederholungen und wechsle dann die Seite. Die Übung trainiert die Außenseiten von Hüfte und Oberschenkeln und hilft, die Beweglichkeit der Hüfte und die seitliche Stabilität zu verbessern.",
+      "instructions": "Leg dich auf die Seite, die Beine liegen gestreckt übereinander. Spann den Rumpf an und heb das obere Bein kontrolliert nach oben. Senk das Bein wieder, ohne es ganz abzulegen, und mach die gewünschten Wiederholungen. Wechsle die Seite, um die Übung abzuschließen.",
+      "accessibility_modifications": null,
+      "source_hash": "96e5c48963f455b6abec7c9705cf4c31aff673141424248e7c2bac24ea66a7cd",
+      "second_pass": true
+    },
+    {
+      "key": "Crab Single-Arm Reach",
+      "name": "Crab Reach einarmig",
+      "description": "Der einarmige Crab Reach ist eine Ganzkörperübung mit dem eigenen Körpergewicht aus dem umgekehrten Vierfüßlerstand. Du hebst die Hüfte und streckst abwechselnd einen Arm über den Kopf. Das fördert die Beweglichkeit von Schultern und Hüfte, aktiviert den Rumpf und eignet sich als dynamisches Aufwärmen.",
+      "instructions": "Beginn im umgekehrten Vierfüßlerstand, Hände und Füße sind auf dem Boden. Heb die Hüfte an, der Rumpf ist angespannt und der Körper gerade. Streck einen Arm nach oben und über den Kopf hinweg, er bleibt gestreckt, und halte dabei Gleichgewicht und Stabilität. Wechsle bei jeder Wiederholung den Arm und kontrollier die Bewegungen, damit der Ablauf flüssig und dynamisch ist.",
+      "accessibility_modifications": null,
+      "source_hash": "d1702309f60b01ee24bf65c16c240a94ba8f6b84a82238a8027dfdde4050156f",
+      "second_pass": true
+    }
+  ]
+}
