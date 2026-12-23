@@ -484,6 +484,8 @@ describe("quick log draft (N2e)", () => {
     // Whether it can be logged is the form's schema (fuelForms.test.ts).
     expect(quickLogDraft(v("")).kcal).toBeNull();
     expect(quickLogDraft(v("0")).kcal).toBe(0);
+    expect(quickLogDraft(v("1,000")).kcal).toBe(1000);
+    expect(quickLogDraft(v("99,5")).kcal).toBe(99.5);
     expect(quickLogDraft(v("abc")).kcal).toBeNull();
     const d = quickLogDraft(v("450", "", "", "", "  "));
     expect(d).toMatchObject({

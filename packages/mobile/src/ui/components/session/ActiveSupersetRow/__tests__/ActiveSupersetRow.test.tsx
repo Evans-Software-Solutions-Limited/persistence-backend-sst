@@ -297,6 +297,21 @@ describe("ActiveSupersetRow", () => {
     expect(baseProps.onAddExerciseToSuperset).toHaveBeenCalledWith(1);
   });
 
+  it("reads a comma decimal weight, and 1,000 reps as a thousand (PER-246)", () => {
+    const onUpdateSet = jest.fn();
+    const { getByTestId } = renderWithTheme(
+      <ActiveSupersetRow {...baseProps} onUpdateSet={onUpdateSet} />,
+    );
+    fireEvent.changeText(getByTestId("superset-row-se-A-1-weight"), "82,5");
+    expect(onUpdateSet).toHaveBeenLastCalledWith("se-A", "set-A1", {
+      weightKg: 82.5,
+    });
+    fireEvent.changeText(getByTestId("superset-row-se-A-1-reps"), "1,000");
+    expect(onUpdateSet).toHaveBeenLastCalledWith("se-A", "set-A1", {
+      reps: 1000,
+    });
+  });
+
   it("editing reps / weight on a peer mini-row forwards onUpdateSet with the matching setId", () => {
     const { getByTestId } = renderWithTheme(
       <ActiveSupersetRow {...baseProps} />,
