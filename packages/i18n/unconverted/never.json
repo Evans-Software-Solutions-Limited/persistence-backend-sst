@@ -10,5 +10,17 @@
   "packages/mobile/src/adapters/together/dualTransport.ts": "Failure codes and checks between the two phones, which no screen shows.",
   "packages/mobile/src/adapters/together/cloudApi.ts": "Requests to the server and error codes, which no screen shows.",
   "packages/mobile/src/ui/containers/TogetherProbeContainer.tsx": "A connection test for the team, which athletes never see.",
-  "packages/mobile/src/ui/presenters/TogetherProbePresenter.tsx": "A connection test for the team, which athletes never see."
+  "packages/mobile/src/ui/presenters/TogetherProbePresenter.tsx": "A connection test for the team, which athletes never see.",
+  "packages/web/src/founding": "The founding member offer is sold in English only.",
+  "packages/web/src/marketing/FoundingBanner.tsx": "The founding member offer is sold in English only.",
+  "packages/web/src/marketing/FoundingPlans.tsx": "The founding member offer is sold in English only.",
+  "packages/web/src/marketing/foundingOffer.ts": "The founding member offer is sold in English only.",
+  "packages/web/src/pages/Founding.tsx": "The founding member offer is sold in English only.",
+  "packages/web/src/pages/FoundingThanks.tsx": "The founding member offer is sold in English only.",
+  "packages/web/src/marketing/blc": "The Blue Light Card offer is for the UK, in English only.",
+  "packages/web/src/pages/BlueLightCard.tsx": "The Blue Light Card offer is for the UK, in English only.",
+  "packages/web/src/pages/BlueLightCardThanks.tsx": "The Blue Light Card offer is for the UK, in English only.",
+  "packages/web/src/pages/Privacy.tsx": "The legal pages stay in English.",
+  "packages/web/src/pages/Terms.tsx": "The legal pages stay in English.",
+  "packages/web/src/components/component-example.tsx": "A leftover example that no page uses."
 }

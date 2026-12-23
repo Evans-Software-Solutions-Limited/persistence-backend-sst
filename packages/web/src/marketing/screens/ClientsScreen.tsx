@@ -1,70 +1,81 @@
 /** Coach clients list — mirrors packages/mobile ClientsListPresenter (violet). */
+import type { Translate } from "@persistence/i18n";
+import { useT } from "@/lib/useT";
 import { CoachTabs, Avatar, StatusBar } from "./coachData";
 
-const roster = [
+const roster = (t: Translate) => [
   {
     in: "TH",
-    name: "Tom Hayward",
+    name: t("marketing:mock.name.tom"),
     pct: 38,
-    band: "Crisis",
+    band: t("marketing:mock.clients.crisis"),
     tone: "#F87171",
-    flag: "4d idle",
+    flag: t("marketing:mock.clients.idle"),
   },
   {
     in: "MR",
-    name: "Marcus Reid",
+    name: t("marketing:mock.name.marcus"),
     pct: 64,
-    band: "At risk",
+    band: t("marketing:mock.clients.atRisk"),
     tone: "#FF9A5A",
-    flag: "2 missed",
+    flag: t("marketing:mock.missed"),
   },
   {
     in: "JB",
-    name: "Jonas Berg",
+    name: t("marketing:mock.name.jonas"),
     pct: 78,
-    band: "Wobbling",
+    band: t("marketing:mock.clients.wobbling"),
     tone: "#F2C94C",
     flag: null,
   },
   {
     in: "AW",
-    name: "Aisha Williams",
+    name: t("marketing:mock.name.aisha"),
     pct: 88,
-    band: "Strong",
+    band: t("marketing:mock.clients.strong"),
     tone: "#5FD9A6",
     flag: null,
   },
   {
     in: "PS",
-    name: "Priya Shah",
+    name: t("marketing:mock.name.priya"),
     pct: 100,
-    band: "Stellar",
+    band: t("marketing:mock.clients.stellar"),
     tone: "#F2C94C",
-    flag: "New PR",
+    flag: t("marketing:mock.clients.newPr"),
   },
 ];
 
 export function ClientsScreen() {
+  const t = useT();
   return (
     <div className="app-ui">
       <StatusBar />
 
       <div className="app-topbar">
         <div className="app-title">
-          <span className="app-eyebrow co-vi">COACHING · 5 ACTIVE</span>
-          <span className="app-greet">Clients</span>
+          <span className="app-eyebrow co-vi">
+            {t("marketing:mock.clients.eyebrow")}
+          </span>
+          <span className="app-greet">{t("marketing:mock.clients.title")}</span>
         </div>
         <span className="co-add">＋</span>
       </div>
 
       <div className="co-chips">
-        <span className="co-chip ember">2 need attention</span>
-        <span className="co-chip gold">1 new PR</span>
-        <span className="co-chip violet">1 ending</span>
+        <span className="co-chip ember">
+          {t("marketing:mock.clients.attention")}
+        </span>
+        <span className="co-chip gold">
+          {t("marketing:mock.clients.onePr")}
+        </span>
+        <span className="co-chip violet">
+          {t("marketing:mock.clients.ending")}
+        </span>
       </div>
 
       <div className="co-roster">
-        {roster.map((c) => (
+        {roster(t).map((c) => (
           <div className="co-crow" key={c.in}>
             <Avatar
               initials={c.in}

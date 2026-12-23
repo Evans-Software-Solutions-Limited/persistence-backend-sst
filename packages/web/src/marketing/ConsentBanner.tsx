@@ -1,3 +1,4 @@
+import { useLanguage, useT } from "@/lib/useT";
 import { useEffect, useState } from "react";
 import { Link } from "react-router";
 import {
@@ -30,6 +31,8 @@ import {
 export const CONSENT_REOPEN_EVENT = "persistence:consent-reopen";
 
 export function ConsentBanner() {
+  const t = useT();
+  const language = useLanguage();
   // Show initially only when the visitor hasn't decided under the current
   // version. The footer link re-opens it later without disturbing the stored
   // answer until they re-choose.
@@ -87,32 +90,36 @@ export function ConsentBanner() {
       className="mkt-consent"
       role="dialog"
       aria-modal="false"
-      aria-label="Cookie consent"
+      aria-label={t("marketing:cookies.label")}
     >
       <div className="mkt-consent-inner">
         <p className="mkt-consent-copy">
-          We use optional cookies to measure whether our ads bring people to
-          Persistence. No training, food or health data is ever shared.{" "}
-          <Link to="/privacy">Privacy policy</Link>.
+          {t("marketing:cookies.body")}{" "}
+          <Link to="/privacy">{t("marketing:cookies.policy")}</Link>.
         </p>
 
         {managing && (
           <div className="mkt-consent-prefs">
             <div className="mkt-consent-cat mkt-consent-cat-locked">
               <div className="mkt-consent-cat-text">
-                <span className="mkt-consent-cat-name">Strictly necessary</span>
+                <span className="mkt-consent-cat-name">
+                  {t("marketing:cookies.necessary")}
+                </span>
                 <span className="mkt-consent-cat-desc">
-                  Required for the site to work (theme, security).
+                  {t("marketing:cookies.necessaryBody")}
                 </span>
               </div>
-              <span className="mkt-consent-always">Always on</span>
+              <span className="mkt-consent-always">
+                {t("marketing:cookies.alwaysOn")}
+              </span>
             </div>
             <label className="mkt-consent-cat" htmlFor="cat-advertising">
               <div className="mkt-consent-cat-text">
-                <span className="mkt-consent-cat-name">Advertising</span>
+                <span className="mkt-consent-cat-name">
+                  {t("marketing:cookies.advertising")}
+                </span>
                 <span className="mkt-consent-cat-desc">
-                  A Meta (Facebook) cookie that measures whether our ads bring
-                  people here. Off by default.
+                  {t("marketing:cookies.advertisingBody")}
                 </span>
               </div>
               <input
@@ -125,11 +132,10 @@ export function ConsentBanner() {
             <label className="mkt-consent-cat" htmlFor="cat-affiliate">
               <div className="mkt-consent-cat-text">
                 <span className="mkt-consent-cat-name">
-                  Affiliate measurement
+                  {t("marketing:cookies.affiliate")}
                 </span>
                 <span className="mkt-consent-cat-desc">
-                  Lets Blue Light Card and our affiliate network count sign-ups
-                  that came from them (Tradedoubler).
+                  {t("marketing:cookies.affiliateBody")}
                 </span>
               </div>
               <input
@@ -145,14 +151,18 @@ export function ConsentBanner() {
         {/* "Accept all" and "Reject all" are equal-weight and one click each
             (ICO expectation); "Manage" is the lower-key path to per-category
             choice. In Manage mode "Save choices" applies the toggles above. */}
-        <div className="mkt-consent-actions">
+        <div
+          className="mkt-consent-actions"
+          // German buttons are too wide for one row on a phone.
+          style={language === "en" ? undefined : { flexWrap: "wrap" }}
+        >
           {managing ? (
             <button
               type="button"
               className="btn btn-line"
               onClick={() => apply({ advertising, affiliate })}
             >
-              Save choices
+              {t("marketing:cookies.save")}
             </button>
           ) : (
             <button
@@ -160,7 +170,7 @@ export function ConsentBanner() {
               className="btn btn-ghost mkt-consent-manage"
               onClick={() => setManaging(true)}
             >
-              Manage
+              {t("marketing:cookies.manage")}
             </button>
           )}
           <button
@@ -168,14 +178,14 @@ export function ConsentBanner() {
             className="btn btn-line"
             onClick={() => apply({ advertising: false, affiliate: false })}
           >
-            Reject all
+            {t("marketing:cookies.reject")}
           </button>
           <button
             type="button"
             className="btn btn-line"
             onClick={() => apply({ advertising: true, affiliate: true })}
           >
-            Accept all
+            {t("marketing:cookies.accept")}
           </button>
         </div>
       </div>
