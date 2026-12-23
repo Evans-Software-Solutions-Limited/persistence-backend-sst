@@ -1,1 +1,156 @@
-{}
+{
+  "names": {
+    "yourCoach": "Your coach",
+    "yourCoachInline": "your coach",
+    "yourClient": "Your client",
+    "aClient": "A client",
+    "partner": "Your training partner",
+    "coach": "Coach {{name}}"
+  },
+  "coachMessage": {
+    "title": "{{name}} sent you a message",
+    "read": "Tap to read.",
+    "count_one": "{{count}} new message. Tap to read.",
+    "count_other": "{{count}} new messages. Tap to read."
+  },
+  "chatPush": {
+    "newMessage": "New message",
+    "photo": "Sent a photo",
+    "message": "Sent you a message"
+  },
+  "friendRequest": {
+    "title": "Training partner request",
+    "message": "You have a new training partner request. Review it in Persistence."
+  },
+  "requestAccepted": {
+    "title": "Request accepted",
+    "message": "{{name}} accepted your request"
+  },
+  "brief": {
+    "title": "Brief from {{name}}",
+    "titleNoName": "Brief from your coach"
+  },
+  "welcome": {
+    "title": "Welcome from {{name}}",
+    "titleNoName": "Welcome from your coach"
+  },
+  "mealPlan": {
+    "title": "{{name}} sent you a meal plan"
+  },
+  "coachInvite": {
+    "title": "{{name}} invited you to train with them",
+    "message": "Open the invite to see what's ready. Your code is {{code}}."
+  },
+  "sentWorkout": {
+    "receivedTitle": "{{name}} logged a workout with you",
+    "receivedBody": "{{workout}}, {{weekday}} {{time}}. Check your sets and save it to your history.",
+    "reminderTitle": "{{name}}’s workout is still waiting",
+    "reminderTitleNoName": "Your training partner’s workout is still waiting",
+    "reminderBody": "Save {{workout}} to your history. It’s removed {{weekday}} at {{time}}.",
+    "lastTitle": "Last chance to save {{name}}’s workout",
+    "lastTitleNoName": "Last chance to save Your training partner’s workout",
+    "lastToday": "{{workout}} is removed at {{time}} today unless you save it.",
+    "lastTomorrow": "{{workout}} is removed at {{time}} tomorrow unless you save it.",
+    "notSaved": "{{name}} didn’t save your workout",
+    "expired": "{{name}} didn’t save your workout in time"
+  },
+  "onBehalf": {
+    "workoutAssigned": {
+      "title": "New workout from your coach",
+      "message": "{{name}} assigned you a workout"
+    },
+    "programmeChanged": {
+      "title": "Your coach updated your programme",
+      "message": "{{name}} changed a workout in your programme"
+    },
+    "workoutSwapped": {
+      "title": "Your coach swapped a workout",
+      "message": "{{name}} swapped one of your workouts"
+    },
+    "goalAssigned": {
+      "title": "New goal from your coach",
+      "message": "{{name}} set a new goal for you"
+    },
+    "workoutLogged": {
+      "title": "Workout logged by your coach",
+      "message": "{{name}} logged a workout for you"
+    },
+    "programmeAssigned": {
+      "title": "New programme from your coach",
+      "message": "{{name}} assigned you a programme"
+    },
+    "nutritionTarget": {
+      "title": "Nutrition target set by your coach",
+      "message": "{{name}} set your nutrition target"
+    },
+    "measurementLogged": {
+      "title": "Measurement logged by your coach",
+      "message": "{{name}} logged a measurement for you"
+    }
+  },
+  "coachEvent": {
+    "message": "{{name}} sent you a message",
+    "messageBody": "Tap to reply.",
+    "formCompleted": "{{name}} completed {{form}}",
+    "formCompletedNoTitle": "{{name}} completed a form",
+    "formCompletedBody": "Tap to review their answers.",
+    "workoutFinished": "{{name}} finished {{workout}}",
+    "workoutFinishedNoTitle": "{{name}} finished a workout",
+    "rated": "Rated {{rating}}/5",
+    "difficulty": "Difficulty {{difficulty}}/10",
+    "note": "\"{{note}}\"",
+    "record": "{{name}} hit a new record",
+    "records_one": "{{name}} hit {{count}} new record",
+    "records_other": "{{name}} hit {{count}} new records",
+    "formMissed": "{{name}} missed {{form}}",
+    "formMissedNoTitle": "{{name}} missed a form",
+    "inviteAccepted": "{{name}} accepted your invite",
+    "inviteExpired": "{{name}}'s invite expired",
+    "inviteExpiredNoName": "Your client's invite expired",
+    "inviteExpiredBody": "You can resend it.",
+    "programmeEnding": "{{name}}'s programme ends soon",
+    "programmeEndingNoName": "Your client's programme ends soon",
+    "behind": "{{name}} is behind on training",
+    "behindBody": "{{done}} of {{target}} in the last 7 days",
+    "left": "{{name}} left your coaching",
+    "photos": "{{name}} added progress photos",
+    "photosBody": "Tap to see them.",
+    "planNotOpened": "{{name}} hasn't opened {{plan}}",
+    "planNotOpenedNoTitle": "{{name}} hasn't opened their meal plan",
+    "streakEnded": "{{name}}'s habit streak ended",
+    "streakEndedNoName": "Your client's habit streak ended",
+    "streakEndedBody_one": "It had run for {{count}} week.",
+    "streakEndedBody_other": "It had run for {{count}} weeks.",
+    "listFull": "Your client list is full",
+    "listFullBody": "Someone tried to join. Upgrade to add more clients.",
+    "other": "{{name}}: a new update",
+    "updates_one": "{{name}}: {{count}} update",
+    "updates_other": "{{name}}: {{count}} updates"
+  },
+  "coachEmail": {
+    "open": "Open your notifications: {{url}}",
+    "button": "Open notifications",
+    "why": "You get this email because of your notification settings. Change them in Persistence: You, then Notifications."
+  },
+  "inviteEmail": {
+    "there": "there",
+    "subject": "{{coach}} has set you up as their client on Persistence",
+    "title": "{{coach}} wants to coach you",
+    "intro": "Hi {{client}}, {{coach}} has set you up as their client on Persistence, the app they use to coach.",
+    "introNoName": "Hi {{client}}, your coach has set you up as their client on Persistence, the app they use to coach.",
+    "meaning": "Once you accept, {{coach}} will be your coach. They can set your training and nutrition plans, send you check-ins and follow your progress with you. You choose what they can see before anything is shared.",
+    "meaningNoName": "Once you accept, they'll be your coach. They can set your training and nutrition plans, send you check-ins and follow your progress with you. You choose what they can see before anything is shared.",
+    "action": "To get started, download the Persistence app (or open it if you already have it) and accept the invite with your code.",
+    "stepApp": "Get the Persistence app and sign in, or create your account.",
+    "stepCode": "Go to You, then Have a coach's code?, and enter your code. If you already have the app, you can open the invite link on your phone instead.",
+    "stepShare": "Check what {{coach}} has set up and choose what they can see.",
+    "stepShareNoName": "Check what your coach has set up and choose what they can see.",
+    "code": "Your code",
+    "expires": "Expires",
+    "getApp": "Get the app",
+    "openOnPhone": "Already have the app? Open the invite on your phone",
+    "open": "Already have the app? Open the invite",
+    "how": "How to accept",
+    "ignore": "Didn't expect this? You can ignore this email; nothing happens unless you enter the code."
+  }
+}

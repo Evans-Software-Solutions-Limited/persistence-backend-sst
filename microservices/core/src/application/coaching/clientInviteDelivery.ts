@@ -6,6 +6,7 @@ import {
   trainerInviteCodes,
 } from "@persistence/db";
 import { getDb } from "@persistence/db/client";
+import { formatDate } from "@persistence/i18n";
 import type { DbOrTx } from "../repositories/personalRecordsRepository";
 import { NotificationRepository } from "../repositories/notificationRepository";
 import {
@@ -20,6 +21,12 @@ import {
 import { isRetryableEmailError, sendEmail } from "../leads/resendClient";
 import { NotificationDispatcher } from "../notifications/push/notificationDispatcher";
 import { captureServerError } from "../../shared/sentry";
+import { notice } from "../notifications/text/notificationText";
+import {
+  languagesOffered,
+  recipientLanguage,
+} from "../notifications/text/recipientLanguage";
+import { type Language, translator } from "../notifications/text/serverText";
 import { inviteLink } from "./clientProfileRepository";
 import {
   type ClientInviteQueue,
@@ -57,64 +64,71 @@ export interface InviteEmailInput {
   expiresAt: Date;
 }
 
-/** Who the invite comes from when the coach's profile has no name. */
-export const COACH_NAME_FALLBACK = "Your coach";
-
-function formatDate(d: Date): string {
-  return d.toLocaleDateString("en-GB", {
+/** The day a code expires, in UK time. */
+const expiryDate = (d: Date, language: Language): string =>
+  formatDate(d, language, {
     day: "numeric",
     month: "long",
     year: "numeric",
     timeZone: "Europe/London",
   });
-}
 
 /**
  * The invite email (Brad, Dec 2026: personal, from the coach): who set the
  * client up, what having them as a coach means, the code, and how to accept.
  * A coach with no name on their profile reads as "Your coach".
  */
-export function buildClientInviteEmail(input: InviteEmailInput): {
+export function buildClientInviteEmail(
+  input: InviteEmailInput,
+  language: Language = "en",
+): {
   subject: string;
   text: string;
   html: string;
 } {
-  const fullName = input.coachName?.trim() || null;
-  const coachFirst = fullName ? fullName.split(/\s+/)[0]! : null;
-  const subject = `${fullName ?? COACH_NAME_FALLBACK} has set you up as their client on Persistence`;
-  const title = fullName
-    ? `${fullName} wants to coach you`
-    : "Your coach wants to coach you";
-  const intro = fullName
-    ? `Hi ${input.clientFirst}, ${fullName} has set you up as their client on Persistence, the app they use to coach.`
-    : `Hi ${input.clientFirst}, your coach has set you up as their client on Persistence, the app they use to coach.`;
-  const meaning = `Once you accept, ${coachFirst ? `${coachFirst} will be your coach` : "they'll be your coach"}. They can set your training and nutrition plans, send you check-ins and follow your progress with you. You choose what they can see before anything is shared.`;
-  const action =
-    "To get started, download the Persistence app (or open it if you already have it) and accept the invite with your code.";
+  const t = translator(language);
+  const coach = input.coachName?.trim() || null;
+  const coachFirst = coach ? coach.split(/\s+/)[0]! : null;
+  const client = input.clientFirst || t("notifications:inviteEmail.there");
+  const named = { coach: coach ?? t("notifications:names.yourCoach") };
+  const subject = t("notifications:inviteEmail.subject", named);
+  const title = t("notifications:inviteEmail.title", named);
+  const intro = coach
+    ? t("notifications:inviteEmail.intro", { client, coach })
+    : t("notifications:inviteEmail.introNoName", { client });
+  const meaning = coachFirst
+    ? t("notifications:inviteEmail.meaning", { coach: coachFirst })
+    : t("notifications:inviteEmail.meaningNoName");
+  const action = t("notifications:inviteEmail.action");
   const steps = [
-    "Get the Persistence app and sign in, or create your account.",
-    "Go to You, then Have a coach's code?, and enter your code. If you already have the app, you can open the invite link on your phone instead.",
-    `Check what ${coachFirst ?? "your coach"} has set up and choose what they can see.`,
+    t("notifications:inviteEmail.stepApp"),
+    t("notifications:inviteEmail.stepCode"),
+    coachFirst
+      ? t("notifications:inviteEmail.stepShare", { coach: coachFirst })
+      : t("notifications:inviteEmail.stepShareNoName"),
   ];
-  const expires = formatDate(input.expiresAt);
-  const ignore =
-    "Didn't expect this? You can ignore this email; nothing happens unless you enter the code.";
+  const code = t("notifications:inviteEmail.code");
+  const expiresLabel = t("notifications:inviteEmail.expires");
+  const expires = expiryDate(input.expiresAt, language);
+  const getApp = t("notifications:inviteEmail.getApp");
+  const how = t("notifications:inviteEmail.how");
+  const ignore = t("notifications:inviteEmail.ignore");
   const text = [
     title,
     intro,
     meaning,
     action,
-    `Your code: ${input.code}`,
-    `Expires: ${expires}`,
-    `Get the app: ${INVITE_APP_URL}`,
-    `Already have the app? Open the invite on your phone: ${input.link}`,
-    `How to accept\n${steps.map((s, i) => `${i + 1}. ${s}`).join("\n")}`,
+    `${code}: ${input.code}`,
+    `${expiresLabel}: ${expires}`,
+    `${getApp}: ${INVITE_APP_URL}`,
+    `${t("notifications:inviteEmail.openOnPhone")}: ${input.link}`,
+    `${how}\n${steps.map((s, i) => `${i + 1}. ${s}`).join("\n")}`,
     ignore,
     emailFooterText(),
   ].join("\n\n");
   // The accept link is the app's own scheme, which `emailUrl` (http/https
   // only) refuses; it is built from a code of A-Z and 2-9, and escaped.
-  const appLink = `<a href="${escapeHtml(input.link)}" style="color:#002c62;">Already have the app? Open the invite</a>`;
+  const appLink = `<a href="${escapeHtml(input.link)}" style="color:#002c62;">${escapeHtml(t("notifications:inviteEmail.open"))}</a>`;
   const html = renderEmailShell({
     title: subject,
     bodyHtml: [
@@ -123,12 +137,12 @@ export function buildClientInviteEmail(input: InviteEmailInput): {
       emailParagraph(meaning),
       emailParagraph(action),
       emailSummary([
-        ["Your code", input.code],
-        ["Expires", expires],
+        [code, input.code],
+        [expiresLabel, expires],
       ]),
-      emailButton("Get the app", INVITE_APP_URL),
+      emailButton(getApp, INVITE_APP_URL),
       `<p style="margin:0 0 20px;font-size:16px;line-height:26px;">${appLink}</p>`,
-      `<h2 style="font-size:21px;line-height:28px;margin:8px 0 16px;">How to accept</h2>`,
+      `<h2 style="font-size:21px;line-height:28px;margin:8px 0 16px;">${escapeHtml(how)}</h2>`,
       steps.map((s, i) => emailParagraph(`${i + 1}. ${s}`)).join(""),
       emailParagraph(ignore),
     ].join(""),
@@ -138,14 +152,13 @@ export function buildClientInviteEmail(input: InviteEmailInput): {
 
 /** The athlete's in-app/push notice for an account that already exists. */
 export function inviteNotification(
-  coachName: string,
+  coach: string | null,
   code: string,
   link: string,
 ) {
   return {
     type: "coach_invite" as const,
-    title: `${coachName} invited you to train with them`,
-    message: `Open the invite to see what's ready. Your code is ${code}.`,
+    ...notice("coachInvite", { coach, code }),
     data: { code, deepLink: link },
   };
 }
@@ -179,16 +192,20 @@ async function emailInvite(
   target: Target,
   code: string,
   mailer: DeliveryDeps["mailer"],
+  language: Language,
 ): Promise<void> {
   await mailer({
     to: target.email,
-    ...buildClientInviteEmail({
-      coachName: target.coachName,
-      clientFirst: target.clientFirst,
-      code,
-      link: inviteLink(code),
-      expiresAt: target.expiresAt,
-    }),
+    ...buildClientInviteEmail(
+      {
+        coachName: target.coachName,
+        clientFirst: target.clientFirst,
+        code,
+        link: inviteLink(code),
+        expiresAt: target.expiresAt,
+      },
+      language,
+    ),
     signal: AbortSignal.timeout(SEND_TIMEOUT_MS),
     // Per code: a redelivered message, a replayed request or the route's
     // fallback can't send a second email for the same code.
@@ -229,7 +246,14 @@ export async function requestClientInviteDelivery(
   try {
     const target = await loadTarget(trainerId, profileId, code);
     if (!target?.email) return;
-    await emailInvite({ ...target, email: target.email }, code, deps.mailer);
+    // The coach's language: looking up the recipient's here is what the queue
+    // exists to avoid (see above).
+    await emailInvite(
+      { ...target, email: target.email },
+      code,
+      deps.mailer,
+      await recipientLanguage(trainerId),
+    );
   } catch (err) {
     report("fallback email", profileId, err);
   }
@@ -273,7 +297,12 @@ export async function deliverClientInvite(
   let retry = false;
   const email = async () => {
     try {
-      await emailInvite(target, code, deps.mailer);
+      await emailInvite(
+        target,
+        code,
+        deps.mailer,
+        await inviteLanguage(target.email, trainerId),
+      );
     } catch (err) {
       report("email", profileId, err);
       // Only a failure another try could fix goes back to the queue: a
@@ -300,11 +329,7 @@ export async function deliverClientInvite(
         return deps.notices.create(
           athleteId,
           {
-            ...inviteNotification(
-              target.coachName ?? COACH_NAME_FALLBACK,
-              code,
-              inviteLink(code),
-            ),
+            ...inviteNotification(target.coachName, code, inviteLink(code)),
             relatedEntityType: "trainer_invite_code",
             relatedEntityId: target.codeId,
           },
@@ -360,7 +385,7 @@ async function loadTarget(trainerId: string, profileId: string, code: string) {
   const email = row.email?.trim() || null;
   return {
     email,
-    clientFirst: row.displayName.trim().split(/\s+/)[0] || "there",
+    clientFirst: row.displayName.trim().split(/\s+/)[0] || "",
     coachName: coach?.fullName?.trim() || null,
     codeId: row.codeId,
     expiresAt: row.expiresAt,
@@ -384,6 +409,20 @@ async function existingAccount(
     )
     .limit(1);
   return row?.id ?? null;
+}
+
+/**
+ * The recipient's language when they have an account, else the coach's: a
+ * coach who works in German is most likely inviting someone who reads it.
+ */
+async function inviteLanguage(
+  email: string,
+  trainerId: string,
+): Promise<Language> {
+  if (!languagesOffered()) return "en";
+  return recipientLanguage(
+    (await existingAccount(email, trainerId)) ?? trainerId,
+  );
 }
 
 async function alreadyNotified(

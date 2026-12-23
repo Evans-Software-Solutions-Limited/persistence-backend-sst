@@ -1,6 +1,12 @@
 import { and, desc, eq, lt, or, sql } from "drizzle-orm";
 import { notifications } from "@persistence/db";
 import { getDb } from "@persistence/db/client";
+import {
+  type NotificationParams,
+  renderNotification,
+  type TemplateRef,
+} from "../notifications/text/notificationText";
+import { recipientLanguage } from "../notifications/text/recipientLanguage";
 import type { DbOrTx } from "./personalRecordsRepository";
 
 /**
@@ -285,9 +291,39 @@ export interface CreateNotificationInput {
   type: NotificationType;
   title: string;
   message?: string | null;
+  /** From `notice()`: writes the text in the recipient's language. */
+  template?: TemplateRef;
   data?: Record<string, unknown>;
   relatedEntityType?: string | null;
   relatedEntityId?: string | null;
+}
+
+/**
+ * The words to store for `userId`, in the language they use (PER-246), and the
+ * template they came from. Text without a template is stored as it is.
+ */
+async function wordsFor(
+  userId: string,
+  input: Pick<CreateNotificationInput, "title" | "message" | "template">,
+  db: DbOrTx,
+) {
+  const { template, title, message = null } = input;
+  if (!template)
+    return { title, message, templateKey: null, templateParams: null };
+  const saved = { templateKey: template.key, templateParams: template.params };
+  const language = await recipientLanguage(userId, db);
+  // `notice()` already wrote the English.
+  if (language === "en") return { title, message, ...saved };
+  const written = renderNotification(
+    template.key,
+    template.params as NotificationParams[typeof template.key],
+    language,
+  );
+  return {
+    title: written.title,
+    message: written.message ?? message,
+    ...saved,
+  };
 }
 
 export class NotificationRepository {
@@ -319,8 +355,7 @@ export class NotificationRepository {
       .values({
         userId,
         type: input.type,
-        title: input.title,
-        message: input.message ?? null,
+        ...(await wordsFor(userId, input, db)),
         data: input.data ?? {},
         relatedEntityType: input.relatedEntityType ?? null,
         relatedEntityId: input.relatedEntityId ?? null,
@@ -525,15 +560,16 @@ export class NotificationRepository {
     patch: {
       title: string;
       message: string | null;
+      template?: TemplateRef;
       data: Record<string, unknown>;
     },
     tx?: DbOrTx,
   ): Promise<AppNotification | null> {
-    const rows = await (tx ?? getDb())
+    const db = tx ?? getDb();
+    const rows = await db
       .update(notifications)
       .set({
-        title: patch.title,
-        message: patch.message,
+        ...(await wordsFor(userId, patch, db)),
         data: patch.data,
         createdAt: new Date(),
       })

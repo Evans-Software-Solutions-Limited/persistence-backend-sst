@@ -3,6 +3,7 @@ import {
   pushProviderNameForStage,
   safeErrorSummary,
 } from "./chatDevices";
+import { type Language, translator } from "../notifications/text/serverText";
 import type { ChatPushProvider, StreamChatClient } from "./streamClient";
 
 /**
@@ -199,7 +200,10 @@ const isRecord = (v: unknown): v is Record<string, unknown> =>
  * "Sent a photo" for a photo with no text; null when there is nothing to
  * show (the push keeps its generic line).
  */
-export function messagePreview(message: unknown): string | null {
+export function messagePreview(
+  message: unknown,
+  language: Language = "en",
+): string | null {
   if (!isRecord(message)) return null;
   const text =
     typeof message.text === "string"
@@ -217,6 +221,7 @@ export function messagePreview(message: unknown): string | null {
   const attachments = Array.isArray(message.attachments)
     ? message.attachments.filter(isRecord)
     : [];
-  if (attachments.some((a) => a.type === "image")) return "Sent a photo";
+  if (attachments.some((a) => a.type === "image"))
+    return translator(language)("notifications:chatPush.photo");
   return null;
 }

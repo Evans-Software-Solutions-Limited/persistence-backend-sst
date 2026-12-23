@@ -8,6 +8,7 @@ import {
   type AppNotification,
 } from "../../repositories/notificationRepository";
 import { NotificationDispatcher } from "../../notifications/push/notificationDispatcher";
+import { notice } from "../../notifications/text/notificationText";
 
 /**
  * Where a tapped brief lands: the athlete Training page (Train tab →
@@ -19,13 +20,6 @@ export const CLIENT_BRIEF_DEEP_LINK = "persistencemobile://train";
 
 /** Max brief length, shared with the handler's body validator. */
 export const CLIENT_BRIEF_MAX_LENGTH = 500;
-
-/**
- * Fallback title when the trainer's profile row is missing or has no
- * `full_name` — mirrors `onBehalfNotifications.ts`'s "your coach" posture
- * (sensible copy, no raw id leak).
- */
-const FALLBACK_BRIEF_TITLE = "Brief from your coach";
 
 export interface SendClientBriefArgs {
   trainerId: string;
@@ -43,14 +37,18 @@ export type SendClientBriefResult =
  * attribution copy conventions: "Coach {name}" for a personal trainer,
  * bare "{name}" for a physio ("Set by Coach X" / "Set by X" precedent).
  */
-function briefTitle(
+const briefNotice = (
   trainer: { fullName: string | null; role: string | null } | undefined,
-): string {
-  if (!trainer?.fullName) return FALLBACK_BRIEF_TITLE;
-  return trainer.role === "physiotherapist"
-    ? `Brief from ${trainer.fullName}`
-    : `Brief from Coach ${trainer.fullName}`;
-}
+  message: string,
+) =>
+  notice(
+    "coachBrief",
+    {
+      coach: trainer?.fullName || null,
+      physio: trainer?.role === "physiotherapist",
+    },
+    message,
+  );
 
 /**
  * Shared core for a coach sending a client a free-text brief (M17 "Send
@@ -92,8 +90,7 @@ export async function sendClientBriefOnBehalf({
       clientId,
       {
         type: "coach_brief",
-        title: briefTitle(trainerRows[0]),
-        message,
+        ...briefNotice(trainerRows[0], message),
         // trainerId is non-sensitive relationship metadata and lets the shared
         // coaching aggregate include only briefs from this relationship.
         data: { deepLink: CLIENT_BRIEF_DEEP_LINK, trainerId },

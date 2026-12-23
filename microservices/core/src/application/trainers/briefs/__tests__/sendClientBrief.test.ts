@@ -139,6 +139,10 @@ describe("sendClientBriefOnBehalf", () => {
         type: "coach_brief",
         title: "Brief from Coach Alex",
         message: ARGS.message,
+        template: {
+          key: "coachBrief",
+          params: { coach: "Alex", physio: false },
+        },
         data: { deepLink: CLIENT_BRIEF_DEEP_LINK, trainerId: "trainer-1" },
       },
       txStub,

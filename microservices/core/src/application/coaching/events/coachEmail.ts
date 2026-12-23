@@ -15,6 +15,8 @@ import {
   renderEmailShell,
 } from "../../email/emailShell";
 import { sendEmail } from "../../leads/resendClient";
+import { recipientLanguages } from "../../notifications/text/recipientLanguage";
+import { type Language, translator } from "../../notifications/text/serverText";
 import { pushText } from "./kinds";
 
 /**
@@ -53,16 +55,17 @@ export const COACH_NOTIFICATIONS_URL = `${EMAIL_ORIGIN}/coach/notifications`;
 /** One event's email: the push's words, a button, the settings pointer. */
 export function coachEmail(
   kind: string,
-  name: string,
+  client: string | null,
   payload: Record<string, unknown>,
+  language: Language = "en",
 ): { subject: string; text: string; html: string } {
-  const { title, body } = pushText(kind, name, payload);
-  const why =
-    "You get this email because of your notification settings. Change them in Persistence: You, then Notifications.";
+  const t = translator(language);
+  const { title, body } = pushText(kind, client, payload, null, language);
+  const why = t("notifications:coachEmail.why");
   const text = [
     title,
     body,
-    `Open your notifications: ${COACH_NOTIFICATIONS_URL}`,
+    t("notifications:coachEmail.open", { url: COACH_NOTIFICATIONS_URL }),
     why,
     emailFooterText(),
   ]
@@ -73,7 +76,10 @@ export function coachEmail(
     bodyHtml: [
       `<h1 style="margin:0 0 20px;font-size:24px;line-height:32px;">${escapeHtml(title)}</h1>`,
       body ? emailParagraph(body) : "",
-      emailButton("Open notifications", COACH_NOTIFICATIONS_URL),
+      emailButton(
+        t("notifications:coachEmail.button"),
+        COACH_NOTIFICATIONS_URL,
+      ),
       `<p style="margin:0;font-size:13px;line-height:20px;color:#5c5a62;">${escapeHtml(why)}</p>`,
     ].join(""),
   });
@@ -82,14 +88,18 @@ export function coachEmail(
 
 type Mailer = typeof sendEmail;
 
-/** The names emails use: the client's name, else "Your client". */
+/** The clients' names; one with no name on their profile is left out. */
 async function namesOf(ids: string[]): Promise<Map<string, string>> {
   if (ids.length === 0) return new Map();
   const rows = await getDb()
     .select({ id: profiles.id, fullName: profiles.fullName })
     .from(profiles)
     .where(inArray(profiles.id, ids));
-  return new Map(rows.map((r) => [r.id, r.fullName?.trim() || "Your client"]));
+  return new Map(
+    rows.flatMap((r) =>
+      r.fullName?.trim() ? [[r.id, r.fullName.trim()] as const] : [],
+    ),
+  );
 }
 
 /** Coaches' email addresses, for accounts that aren't deleted. */
@@ -215,9 +225,9 @@ export async function deliverCoachEmails(
       const names = await namesOf([
         ...new Set(claimed.flatMap((e) => (e.clientId ? [e.clientId] : []))),
       ]);
-      const to = await addressesOf([
-        ...new Set(claimed.map((e) => e.trainerId)),
-      ]);
+      const coaches = [...new Set(claimed.map((e) => e.trainerId))];
+      const to = await addressesOf(coaches);
+      const languageOf = await recipientLanguages(coaches);
       for (let i = 0; i < claimed.length; i++) {
         const e = claimed[i]!;
         const address = to.get(e.trainerId);
@@ -233,7 +243,7 @@ export async function deliverCoachEmails(
           if (wait > 0) await sleep(wait);
         }
         lastSendAt = now();
-        const name = (e.clientId && names.get(e.clientId)) || "Your client";
+        const client = (e.clientId && names.get(e.clientId)) || null;
         try {
           // A stalled call is cut off and takes the "no answer" retry path.
           // The key is stable per event, so a retry after a timeout or a 5xx
@@ -241,7 +251,12 @@ export async function deliverCoachEmails(
           // the same as the sweep window).
           await mailer({
             to: address,
-            ...coachEmail(e.kind, name, publicPayload(e.payload)),
+            ...coachEmail(
+              e.kind,
+              client,
+              publicPayload(e.payload),
+              languageOf(e.trainerId),
+            ),
             signal: AbortSignal.timeout(sendTimeoutMs),
             idempotencyKey: `coach-event/${e.id}`,
           });
