@@ -24,8 +24,10 @@ import {
   type SupportedLocale,
   type TokenQualifier,
 } from "../preferences/vocabulary";
+import { offeredLanguages } from "@persistence/i18n";
 import {
   DAIRY_CATEGORIES,
+  ENGLISH_LOOKALIKES,
   GERMAN_ALLERGEN_CONFLICT_CATEGORIES,
   GERMAN_PATTERN_ANALYSIS_TAG,
   GERMAN_PATTERN_CONFLICT_CATEGORIES,
@@ -112,6 +114,12 @@ export type AvoidanceVerdict =
       /** The tag or token that matched. Diagnostic, not user-facing copy. */
       evidence: string;
     };
+
+/** The same switch as the app's language setting. */
+const isGermanOffered = (): boolean =>
+  offeredLanguages(process.env.SHOW_UNRELEASED_LANGUAGES !== "1").includes(
+    "de",
+  );
 
 /** Tag → owning allergen key, precomputed once (module load, not per call). */
 const TAG_TO_ALLERGEN: ReadonlyMap<string, AllergenKey> = (() => {
@@ -728,9 +736,15 @@ export function assessAvoidance(
       };
     }
 
-    // 2d. German names, for the rows whose verdict is still their name.
-    if (isGermanMarket) {
-      const germanHit = matchGermanAxisNames(subject.name, axes);
+    // 2d. German names, for the rows whose verdict is still their name. In the
+    //     English market that is only a person's own foods, and only where the
+    //     app offers German (PER-246). It runs last, so it can only add blocks.
+    if (isGermanMarket || (subject.isOwn === true && isGermanOffered())) {
+      const germanHit = matchGermanAxisNames(
+        subject.name,
+        axes,
+        isGermanMarket ? undefined : ENGLISH_LOOKALIKES,
+      );
       if (germanHit !== null) {
         return {
           allowed: false,

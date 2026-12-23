@@ -8,7 +8,9 @@
  *   2. **A person's own foods, recipes and meals** have no tags, so their name
  *      is all there is. German joins words, so {@link matchGermanAxisNames}
  *      looks for a stem INSIDE each word ("Hähnchenbrustfilet"), where the
- *      English rules compare whole words.
+ *      English rules compare whole words. Where German is switched on, the
+ *      English market uses it for these too, after its own rules: people name
+ *      their foods in their own language wherever they shop.
  *
  * Names are never used for allergens, in either market. In Germany an allergen
  * list also has to be one OFF could actually build: see
@@ -532,6 +534,24 @@ export const GERMAN_NAME_AXES: Readonly<Record<string, GermanNameAxis>> = {
   },
 };
 
+/**
+ * English words the German stems catch by accident: "brot" is in "broth". Only
+ * for English-market names, where the English rules have already judged the
+ * word. Whole words only, so "Brothefe" and "Peanut Butterkeks" still count.
+ */
+export interface EnglishLookalike {
+  word: string;
+  /** Exempt only when this word is directly before it. */
+  after?: string;
+}
+
+export const ENGLISH_LOOKALIKES: Readonly<
+  Record<string, readonly EnglishLookalike[]>
+> = {
+  dairy: [{ word: "butter", after: "peanut" }],
+  gluten: [{ word: "broth" }, { word: "broths" }, { word: "toasting" }],
+};
+
 /** "ohne Gelatine", "kein Käse": the word right before negates this one. */
 const NEGATING_WORDS: ReadonlySet<string> = new Set([
   "ohne",
@@ -654,13 +674,16 @@ function nameWords(name: string): NameWord[] {
 export function matchGermanAxisNames(
   name: string,
   axes: readonly NameAxis[],
+  lookalikes: Readonly<Record<string, readonly EnglishLookalike[]>> = {},
 ): string | null {
   const words = nameWords(name);
   for (const { key } of axes) {
     const axis = GERMAN_NAME_AXES[key];
+    const english = lookalikes[key] ?? [];
     const hit = words.find(
       (word, index) =>
         matchingReadings(word, axis).length > 0 &&
+        !english.some((entry) => isLookalike(words, index, entry)) &&
         !isFreeFrom(words, index, axis) &&
         !isNegated(words, index) &&
         !isCleared(words, index, axis),
@@ -668,6 +691,18 @@ export function matchGermanAxisNames(
     if (hit !== undefined) return hit.text;
   }
   return null;
+}
+
+function isLookalike(
+  words: readonly NameWord[],
+  index: number,
+  { word, after }: EnglishLookalike,
+): boolean {
+  return (
+    words[index].text === word &&
+    (after === undefined ||
+      (words[index].followsDirectly && words[index - 1].text === after))
+  );
 }
 
 /** "ohne Speck". Not "kein gelatinefreies": two negatives make no claim. */
