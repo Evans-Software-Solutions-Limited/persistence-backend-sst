@@ -1,3 +1,4 @@
+import { langQuery } from "@/adapters/api/langParam";
 import type { UploadFile } from "@/domain/models/uploadFile";
 import type { AuthPort } from "@/domain/ports/auth.port";
 import type {
@@ -118,6 +119,16 @@ function isMealprintPreferencesEcho(
     typeof row.effortLevel === "string"
   );
 }
+
+/**
+ * Where an entry is sent. A finished workout's reply brings back its records,
+ * so it asks for exercise names in the language on screen (PER-246). The
+ * language is the one now, not the one the workout was queued in.
+ */
+const addressOf = (entry: SyncQueueEntry) =>
+  entry.endpoint === "/sessions/record"
+    ? `${entry.endpoint}${langQuery()}`
+    : entry.endpoint;
 
 class SyncHttpError extends Error {
   constructor(
@@ -1079,7 +1090,7 @@ export async function processSyncQueue(
       const response =
         entry.entityType === WATER_LOG_ENTITY
           ? await sendWaterLog(storage, entry, apiBaseUrl, headers)
-          : await fetch(`${apiBaseUrl}${entry.endpoint}`, {
+          : await fetch(`${apiBaseUrl}${addressOf(entry)}`, {
               method: entry.method,
               headers,
               body: entry.method !== "DELETE" ? body : undefined,

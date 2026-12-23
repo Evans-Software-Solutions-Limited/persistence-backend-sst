@@ -1,3 +1,4 @@
+import { langParam } from "@/adapters/api/langParam";
 import type { OnePhoneApi, OnePhoneError } from "@/domain/ports/onePhone.port";
 import type { Result } from "@/shared/errors";
 import { flag, person, record } from "@/adapters/together/cloudSchema";
@@ -12,6 +13,7 @@ type Request = <T>(
   options?: {
     method?: "GET" | "POST" | "PUT";
     body?: unknown;
+    params?: Record<string, string>;
     idempotencyKey?: string;
     timeoutMs?: number;
     validateResponse?: (value: unknown) => boolean;
@@ -100,9 +102,11 @@ export function createOnePhoneApi(request: Request): OnePhoneApi {
     validateResponse: (v: unknown) => boolean,
     idempotencyKey?: string,
     body?: unknown,
+    params?: Record<string, string>,
   ) =>
     request<T>(path, {
       method,
+      params,
       body,
       idempotencyKey,
       timeoutMs: 15_000,
@@ -130,7 +134,8 @@ export function createOnePhoneApi(request: Request): OnePhoneApi {
         { exerciseIds },
       ),
     waiting: () => call("GET", "/together/sent-workouts", list(waiting, 100)),
-    read: (id) => call("GET", sent(id), sentWorkout),
+    read: (id) =>
+      call("GET", sent(id), sentWorkout, undefined, undefined, langParam()),
     accept: (id, key, body) =>
       call(
         "POST",

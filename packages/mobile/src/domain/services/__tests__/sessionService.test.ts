@@ -25,7 +25,7 @@ import {
   setExerciseNotes,
   substituteExercise,
 } from "../sessionService";
-import type { Exercise } from "@/domain/models/exercise";
+import { type Exercise, SYSTEM_USER_ID } from "@/domain/models/exercise";
 import type { PersonalRecord } from "@/domain/models/record";
 import type { ExerciseSet, WorkoutSession } from "@/domain/models/session";
 import type { Workout } from "@/domain/models/workout";
@@ -109,6 +109,17 @@ const makeWorkout = (overrides: Partial<Workout> = {}): Workout => ({
 });
 
 describe("createSessionFromWorkout", () => {
+  it("logs a built-in workout started in German under its English name (PER-246)", () => {
+    const start = (createdBy: string) =>
+      createSessionFromWorkout(
+        { ...makeWorkout(), name: "Oberkörper", createdBy },
+        ctx(),
+        idFactory(),
+      ).name;
+    expect(start(SYSTEM_USER_ID)).toBe("Upper Body");
+    expect(start("user-1")).toBe("Oberkörper");
+  });
+
   it("seeds local-prefixed ids, in_progress status, and pre-seeded sets", () => {
     const session = createSessionFromWorkout(makeWorkout(), ctx(), idFactory());
     expect(session.id).toBe("local-id1");

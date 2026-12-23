@@ -20,6 +20,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import type { WorkoutSession } from "@/domain/models/session";
 import { useAdapters } from "./useAdapters";
 import { useAuth } from "./useAuth";
+import { useExerciseNames } from "./useExerciseNames";
 
 export type UseActiveSession = {
   session: WorkoutSession | null;
@@ -35,11 +36,14 @@ export function useActiveSession(): UseActiveSession {
 
   const [cacheVersion, setCacheVersion] = useState(0);
 
+  const names = useExerciseNames();
+
   const session = useMemo(() => {
     void cacheVersion;
+    void names;
     if (!userId) return null;
     return storage.getActiveSession(userId);
-  }, [storage, userId, cacheVersion]);
+  }, [storage, userId, cacheVersion, names]);
 
   const rereadCache = useCallback(() => {
     setCacheVersion((v) => v + 1);

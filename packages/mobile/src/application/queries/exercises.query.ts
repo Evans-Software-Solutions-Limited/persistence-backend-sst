@@ -14,7 +14,7 @@ import {
  * `sync_metadata` key for the last full refresh in a language (PER-246).
  * English keeps the key it always had, so installed apps stay fresh.
  */
-const syncKey = (language: Language) =>
+export const exerciseSyncKey = (language: Language) =>
   language === "en" ? "exercises" : `exercises:${language}`;
 /** Marks a language whose rows another one has started to replace. */
 const NEVER = new Date(0).toISOString();
@@ -26,7 +26,7 @@ onLanguageChange(() => {
 });
 
 function lastRefresh(storage: StoragePort, language: Language): string | null {
-  const at = storage.getLastSyncedAt(syncKey(language));
+  const at = storage.getLastSyncedAt(exerciseSyncKey(language));
   return at === NEVER ? null : at;
 }
 
@@ -192,7 +192,7 @@ export async function refreshExerciseCache(
     if (data.length > 0) {
       for (const other of SUPPORTED_LANGUAGES)
         if (other !== language && lastRefresh(storage, other))
-          storage.setLastSyncedAt(syncKey(other), NEVER);
+          storage.setLastSyncedAt(exerciseSyncKey(other), NEVER);
       storage.cacheExercises(data);
     }
     all.push(...data);
@@ -212,6 +212,6 @@ export async function refreshExerciseCache(
     });
   }
 
-  storage.setLastSyncedAt(syncKey(language), new Date().toISOString());
+  storage.setLastSyncedAt(exerciseSyncKey(language), new Date().toISOString());
   return ok(all);
 }

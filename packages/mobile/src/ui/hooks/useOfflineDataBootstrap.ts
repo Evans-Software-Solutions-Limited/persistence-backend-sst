@@ -7,6 +7,9 @@ import {
   BOOTSTRAP_FRESH_MS,
   recallBootstrapSection,
 } from "@/application/bootstrap/freshness";
+import { runBootstrap } from "@/application/commands/bootstrap.command";
+import { noteLanguageChange } from "@/application/languageChange";
+import { useUserMode } from "@/state/user-mode";
 import { processSyncQueue } from "@/application/commands/sync.command";
 import {
   isExerciseCacheStale,
@@ -219,6 +222,30 @@ export function useOfflineDataBootstrap(): void {
     [storage, showNewNames],
   );
 
+  // PER-246: true from a change of language until Home, the workouts and the
+  // records have been fetched in it: one request, the cold start's own.
+  const oldRepliesRef = useRef(false);
+  const refreshReplies = useCallback(
+    async (activeUserId: string, shouldStop: () => boolean) => {
+      while (oldRepliesRef.current && !shouldStop()) {
+        oldRepliesRef.current = false;
+        const result = await runBootstrap({
+          api,
+          auth,
+          storage,
+          userId: activeUserId,
+          ownerLibraryOnly: useUserMode.getState().isTrainerEligible,
+          include: ["home", "workouts", "recentPRs"],
+        });
+        if (result.ok) continue;
+        // The next reconnect tries again.
+        oldRepliesRef.current = true;
+        return;
+      }
+    },
+    [api, auth, storage],
+  );
+
   const warm = useCallback(
     async (activeUserId: string, shouldStop: () => boolean) => {
       const existing = inFlightRef.current;
@@ -237,6 +264,7 @@ export function useOfflineDataBootstrap(): void {
           shouldStop,
         });
         showNewNames();
+        await refreshReplies(activeUserId, shouldStop);
       })()
         .catch(() => {
           // Connectivity probes are best-effort. A later NetInfo transition
@@ -251,7 +279,7 @@ export function useOfflineDataBootstrap(): void {
       inFlightRef.current = { userId: activeUserId, promise };
       return promise;
     },
-    [api, auth, storage, netInfo, showNewNames],
+    [api, auth, storage, netInfo, showNewNames, refreshReplies],
   );
 
   useEffect(() => {
@@ -305,6 +333,8 @@ export function useOfflineDataBootstrap(): void {
     if (lastLanguageRef.current === language) return;
     lastLanguageRef.current = language;
     oldNamesRef.current = true;
+    oldRepliesRef.current = true;
+    noteLanguageChange();
     if (!userId) return;
     let cancelled = false;
     refreshingRef.current = refreshingRef.current
@@ -316,10 +346,12 @@ export function useOfflineDataBootstrap(): void {
           await refreshExerciseCache(api, storage);
         }
         showNewNames();
+        if (!(await netInfo.isConnected())) return;
+        await refreshReplies(userId, () => cancelled);
       })
       .catch(() => {});
     return () => {
       cancelled = true;
     };
-  }, [api, language, netInfo, showNewNames, storage, userId]);
+  }, [api, language, netInfo, refreshReplies, showNewNames, storage, userId]);
 }

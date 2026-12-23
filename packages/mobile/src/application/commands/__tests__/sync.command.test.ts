@@ -1,3 +1,4 @@
+import { setCurrentLanguage } from "@persistence/i18n";
 import {
   processSyncQueue,
   purgeUnrecordableSessionRecords,
@@ -1504,6 +1505,37 @@ describe("processSyncQueue", () => {
     // Token should be fetched once per entry, not once globally
     expect(getTokenSpy).toHaveBeenCalledTimes(2);
     getTokenSpy.mockRestore();
+  });
+
+  it("asks for a finished workout's records in the language on screen (PER-246)", async () => {
+    const send = async (endpoint: string) => {
+      storage.enqueueMutation({
+        entityType: "session",
+        entityId: "local-1",
+        operation: "create",
+        payload: { status: "completed" },
+        endpoint,
+        method: "POST",
+      });
+      mockFetch.mockResolvedValueOnce({
+        ok: true,
+        json: async () => ({ data: { id: "server-1" } }),
+      });
+      await processSyncQueue(storage, auth, "https://api.test");
+      return mockFetch.mock.calls.at(-1)![0];
+    };
+    expect(await send("/sessions/record")).toBe(
+      "https://api.test/sessions/record",
+    );
+    setCurrentLanguage("de");
+    try {
+      expect(await send("/sessions/record")).toBe(
+        "https://api.test/sessions/record?lang=de",
+      );
+      expect(await send("/other")).toBe("https://api.test/other");
+    } finally {
+      setCurrentLanguage("en");
+    }
   });
 
   it("captures POST /sessions/record response into the record-response cache slot (M3 Phase 3b cache-and-subscribe)", async () => {

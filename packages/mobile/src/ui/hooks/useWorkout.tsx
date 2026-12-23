@@ -7,6 +7,9 @@ import {
 import type { ApiError } from "@/shared/errors";
 import { useAdapters } from "./useAdapters";
 import { useAuth } from "./useAuth";
+import { useExerciseNames } from "./useExerciseNames";
+import { useLanguage } from "./useT";
+import { savedBeforeLanguageChange } from "@/application/languageChange";
 
 /**
  * Single-workout hook backing the editor's initial load + the popover
@@ -47,8 +50,10 @@ export function useWorkout(workoutId: string | null): WorkoutDetailState {
 
   const [cacheVersion, setCacheVersion] = useState(0);
 
+  const names = useExerciseNames();
   const initial = useMemo(() => {
     void cacheVersion;
+    void names;
     if (!userId || !workoutId) {
       return {
         cached: null as CachedWorkoutDetail | null,
@@ -56,8 +61,13 @@ export function useWorkout(workoutId: string | null): WorkoutDetailState {
       };
     }
     const cached = storage.getCachedWorkoutDetail(userId, workoutId);
-    return { cached, isStale: isWorkoutDetailStale(cached) };
-  }, [storage, userId, workoutId, cacheVersion]);
+    return {
+      cached,
+      isStale:
+        isWorkoutDetailStale(cached) ||
+        savedBeforeLanguageChange(cached?.syncedAt ?? null),
+    };
+  }, [storage, userId, workoutId, cacheVersion, names]);
 
   const [workout, setWorkout] = useState<Workout | null>(
     initial.cached?.workout ?? null,
@@ -138,6 +148,17 @@ export function useWorkout(workoutId: string | null): WorkoutDetailState {
     autoRefreshedForKeyRef.current = key;
     void refresh();
   }, [userId, workoutId, initialIsStale, refresh]);
+
+  // PER-246: a built-in workout's own words come from the server, so an open
+  // workout asks again after a change of language.
+  const language = useLanguage();
+  const shownLanguageRef = useRef(language);
+  useEffect(() => {
+    if (shownLanguageRef.current === language) return;
+    shownLanguageRef.current = language;
+    // One still on its way was asked for in the old language.
+    void (inFlightRef.current?.promise ?? Promise.resolve()).then(refresh);
+  }, [language, refresh]);
 
   if (!userId || !workoutId) return EMPTY;
 

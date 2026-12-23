@@ -79,7 +79,9 @@ export function hostDetailsFrom(session: {
       .sort((a, b) => a.sortOrder - b.sortOrder)
       .slice(0, PLAN_ROWS_MAX)
       .map((e) => ({
-        name: e.exerciseName.trim().slice(0, PLAN_NAME_MAX) || "Exercise",
+        name:
+          (e.exerciseNameEn ?? e.exerciseName).trim().slice(0, PLAN_NAME_MAX) ||
+          "Exercise",
         sets: Math.min(100, Math.max(1, e.sets.length)),
         reps: e.sets.find((s) => s.reps !== null)?.reps ?? null,
       })),
