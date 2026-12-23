@@ -253,6 +253,14 @@ describe("keys", () => {
 
 describe("exceptions", () => {
   const bad = { name: "Seitliches Brett" };
+  const why = "Testing that a reason is enough";
+  const odd = { name: "Brettposition", exceptions: { name: { term: why } } };
+  const KEY = "Side Plank";
+  const alone = () => {
+    plan(["001", [KEY]]);
+    setCatalogue([english(KEY)]);
+  };
+  const stored = () => result("001").rows[0]!.exceptions;
 
   it("lets a word-list check be overruled with a reason, and shows it", () => {
     plan(["001", ["Side Plank"]]);
@@ -262,21 +270,77 @@ describe("exceptions", () => {
     translate("001", [
       draft("Side Plank", {
         ...wrong,
-        exceptions: { term: "Testing that a reason is enough" },
+        exceptions: { name: { term: why } },
       }),
     ]);
     secondPass("001", [{ key: "Side Plank", ok: true }]);
-    expect(text("check")).toContain("Exceptions used: 1");
+    expect(text("check")).toContain("Exceptions used: 1, in 1 rows.");
     expect(go("merge").ok).toBe(true);
     go("sheet", "one", "001");
     expect(readFileSync(join(at().results, "one.md"), "utf8")).toContain(
-      "Reason: Testing that a reason is enough",
+      "Exception (Name, term): ",
     );
   });
 
+  it("excuses only the field the reason is about", () => {
+    alone();
+    const long = `${GOOD[KEY]!.description} `.repeat(4);
+    const outcome = translate("001", [
+      draft(KEY, { description: long, exceptions: { name: { length: why } } }),
+    ]);
+    expect(outcome.ok).toBe(false);
+    expect(outcome.lines.join("\n")).toContain("description · length");
+  });
+
+  it("drops the reason when the second pass changes that German", () => {
+    alone();
+    translate("001", [draft(KEY, odd)]);
+    const outcome = secondPass("001", [{ key: KEY, name: "Ganz anders" }]);
+    expect(outcome.ok).toBe(false);
+    expect(outcome.lines.join("\n")).toContain("name · term");
+    expect(stored()).toBeUndefined();
+  });
+
+  it("keeps it when another field changes, and takes a new one", () => {
+    alone();
+    translate("001", [draft(KEY, odd)]);
+    const description = `${GOOD[KEY]!.description} Gut so.`;
+    expect(secondPass("001", [{ key: KEY, description }]).ok).toBe(true);
+    expect(stored()).toEqual({ name: { term: why } });
+
+    rmSync(join(at().results, "001.json"));
+    translate("001", [draft(KEY, odd)]);
+    const next = { name: { term: "A new reason for the new name" } };
+    expect(
+      secondPass("001", [{ key: KEY, name: "Ganz anders", exceptions: next }])
+        .ok,
+    ).toBe(true);
+    expect(stored()).toEqual(next);
+  });
+
+  it("carries it over in a new draft only if German and English are the same", () => {
+    alone();
+    const short = { instructions: "Kurz." };
+    translate("001", [draft(KEY, { ...odd, ...short })]);
+    translate("001", [draft(KEY, { name: odd.name, ...short })]);
+    expect(stored()).toEqual({ name: { term: why } });
+    translate("001", [draft(KEY, { name: "Ganz anders", ...short })]);
+    expect(stored()).toBeUndefined();
+
+    translate("001", [draft(KEY, { ...odd, ...short })]);
+    setCatalogue([{ ...english(KEY), description: "Hold it." }]);
+    translate("001", [draft(KEY, { name: odd.name, ...short })]);
+    expect(stored()).toBeUndefined();
+  });
+
   it.each([
-    ["for numbers", { numbers: "Trust me about the number" }, "can't have"],
-    ["without a reason", { term: "ok" }, "needs a real reason"],
+    [
+      "for numbers",
+      { name: { numbers: "Trust me about the number" } },
+      "can't have",
+    ],
+    ["without a reason", { name: { term: "ok" } }, "needs a real reason"],
+    ["without a field", { term: "For the whole row" }, "under their field"],
     ["that isn't an object", "term", "is not an object"],
   ])("refuses one %s", (_, exceptions, message) => {
     expect(() =>
@@ -308,6 +372,41 @@ describe("the second pass", () => {
       description: GOOD[KEYS[0]!]!.description,
       second_pass: true,
     });
+  });
+
+  it("can't be undone by saving the first draft again", () => {
+    const first = KEYS.slice(0, 3).map((key) => draft(key));
+    const fixed = "Frontheben einarmig am Kabelzug";
+    // An agent that still has its files from before the second pass.
+    const todo = {
+      rows: KEYS.slice(0, 3).map((key) => ({
+        key,
+        source_hash: sourceHash(english(key)),
+      })),
+    };
+    secondPass("001", [
+      { key: KEYS[0]!, name: fixed },
+      ok(KEYS[1]!),
+      ok(KEYS[2]!),
+    ]);
+    expect(() => go("save", "001")).toThrow('run "todo 001" first');
+    writeJson(join(at().work, "001.todo.json"), todo);
+    write("001.german.json", first);
+    expect(() => go("save", "001")).toThrow("already passes");
+    expect(result("001").rows[0]).toMatchObject({
+      name: fixed,
+      second_pass: true,
+    });
+    go("todo", "001");
+    expect(existsSync(join(at().work, "001.todo.json"))).toBe(false);
+  });
+
+  it("clears each work file once it has been taken in", () => {
+    const there = (kind: string) =>
+      existsSync(join(at().work, `001.${kind}.json`));
+    expect([there("todo"), there("german")]).toEqual([false, false]);
+    secondPass("001", KEYS.slice(0, 3).map(ok));
+    expect([there("review"), there("reviewed")]).toEqual([false, false]);
   });
 
   it("refuses a row with no answer, or with both answers", () => {
@@ -456,13 +555,10 @@ describe("files that aren't right", () => {
 
 describe("the sheet and the command line", () => {
   it("puts English beside German with the notes", () => {
-    translate(
-      "001",
-      KEYS.slice(0, 3).map((key) => draft(key)),
-      [{ en: "half jack", note: "No common German name" }],
-    );
     // The same note twice is one note.
-    translate("001", [], [{ en: "half jack", note: "No common German name" }]);
+    const notes = [{ en: "half jack", note: "No common German name" }];
+    translate("001", [draft(KEYS[0]!), draft(KEYS[1]!)], notes);
+    translate("001", [draft(KEYS[2]!)], notes);
     expect(result("001").notes).toHaveLength(1);
     expect(go("sheet", "pilot", "001").ok).toBe(true);
     const sheet = readFileSync(join(at().results, "pilot.md"), "utf8");
@@ -471,6 +567,32 @@ describe("the sheet and the command line", () => {
     expect(() => go("sheet", "../x", "001")).toThrow("can only have");
     expect(() => go("sheet", "pilot")).toThrow("which batches");
     expect(() => go("sheet", "pilot", "002")).toThrow("no results yet");
+  });
+
+  it("says what to run when stored German has lost its English", () => {
+    finish("001", KEYS.slice(0, 3));
+    setCatalogue(KEYS.slice(1).map(english));
+    for (const args of [
+      ["sheet", "pilot", "001"],
+      ["review", "001"],
+    ])
+      expect(() => go(...args)).toThrow(
+        `001 has German for "${KEYS[0]}", which isn't in that batch any more: run "batches"`,
+      );
+    go("batches");
+    expect(go("sheet", "pilot", "001").ok).toBe(true);
+  });
+
+  it("does the same when the row is in no batch, and keeps its German", () => {
+    finish("001", KEYS.slice(0, 3));
+    plan(["001", KEYS.slice(1, 3)], ["002", KEYS.slice(3)]);
+    expect(() => go("sheet", "pilot", "001")).toThrow('run "batches"');
+    expect(text("batches")).toContain("Moved 1 rows");
+    expect(go("sheet", "pilot", "001").ok).toBe(true);
+    expect(result("003").rows).toMatchObject([
+      { key: KEYS[0], second_pass: true },
+    ]);
+    expect(text("status")).toContain("003: 1 done");
   });
 
   it("explains itself and refuses wrong arguments", () => {

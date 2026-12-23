@@ -225,3 +225,54 @@ describe("one German name for two exercises", () => {
     expect(findClashes(rows, [["Goblet Squat", "Burpee"]])).toHaveLength(2);
   });
 });
+
+describe("the glossary's list of English words", () => {
+  const found = (field: "name" | "description", de: string) =>
+    checkRow(
+      { ...blank, [field]: "Hold this one position." },
+      { ...blank, [field]: de },
+      glossary,
+    )
+      .filter((problem) => problem.check === "english")
+      .map((problem) => problem.message);
+  const blank = {
+    name: null,
+    description: null,
+    instructions: null,
+    accessibility_modifications: null,
+  };
+
+  it.each([
+    "Halte die Position des Arms.",
+    "Fülle die Lunge mit Luft.",
+    "Ich handle ruhig.",
+    "Schuhe mit mehr Grip helfen.",
+    "Das Knie bewegt sich nach lateral.",
+    "Fahr mit dem Lift.",
+    "Halte den Stretch.",
+    "Ein Wall aus Matten.",
+  ])("takes real German: %s", (de) => {
+    expect(found("description", de)).toEqual([]);
+  });
+
+  it("allows every term the glossary itself asks for", () => {
+    const terms = [
+      ...glossary.equipment,
+      ...glossary.movements,
+      ...glossary.modifiers,
+      ...glossary.muscles,
+      ...glossary.phrases,
+    ];
+    expect(terms.flatMap((term) => found("name", term.de))).toEqual([]);
+    expect(found("name", "Renegade Row mit Kurzhanteln")).toEqual([]);
+  });
+
+  it("still finds those words elsewhere", () => {
+    expect(found("name", "Row am Kabelzug")).toEqual([
+      "English words left in: row",
+    ]);
+    expect(found("description", "Halte die arms und legs still.")).toEqual([
+      "English words left in: legs",
+    ]);
+  });
+});

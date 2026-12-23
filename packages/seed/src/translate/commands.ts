@@ -1,6 +1,6 @@
 /** The steps of the translation, as INSTRUCTIONS.md calls them. */
 
-import { existsSync } from "node:fs";
+import { existsSync, rmSync } from "node:fs";
 import { join } from "node:path";
 import { EXCUSABLE } from "./checks";
 import {
@@ -10,6 +10,7 @@ import {
   sourceHash,
   type Batch,
   type CatalogueRow,
+  type Texts,
 } from "./source";
 import {
   assess,
@@ -19,8 +20,10 @@ import {
   parseRow,
   paths,
   readJson,
+  strays,
   writeJson,
   writeText,
+  type Exceptions,
   type Kit,
   type Note,
   type Paths,
@@ -76,18 +79,41 @@ export function batches(where: Paths): Outcome {
   const kit = loadKit(where);
   const plan = planBatches(kit.catalogue, kit.batches);
   writeJson(paths(where).batches, plan);
+  // Rows follow their exercise, so German is never lost to a changed split.
+  const home = new Map(plan.flatMap((b) => b.keys.map((key) => [key, b.id])));
+  const files = [...kit.results.values()];
+  const stray = files.flatMap((file) =>
+    file.rows.filter((row) => home.get(row.key) !== file.batch),
+  );
+  const settled = new Map(
+    files.map((file) => [
+      file.batch,
+      file.rows.filter((row) => home.get(row.key) === file.batch),
+    ]),
+  );
   let removed = 0;
-  for (const file of kit.results.values()) {
-    const rows = file.rows.filter((row) => kit.english.has(row.key));
-    if (rows.length === file.rows.length) continue;
-    removed += file.rows.length - rows.length;
-    saveBatch(where, file.batch, file.notes, rows);
+  let moved = 0;
+  for (const row of stray) {
+    const id = home.get(row.key);
+    const there = id === undefined ? [] : (settled.get(id) ?? []);
+    if (id === undefined || there.some((other) => other.key === row.key))
+      removed++;
+    else {
+      settled.set(id, [...there, row]);
+      moved++;
+    }
   }
+  if (stray.length)
+    for (const [id, rows] of settled)
+      saveBatch(where, id, kit.results.get(id)?.notes ?? [], rows);
   return {
     ok: true,
     lines: [
       `${kit.catalogue.length} exercises in ${plan.length} batches.`,
-      ...(removed ? [`Dropped ${removed} rows no longer in English.`] : []),
+      ...(moved ? [`Moved ${moved} rows to the batch they belong to.`] : []),
+      ...(removed
+        ? [`Dropped ${removed} rows no longer in English or already done.`]
+        : []),
     ],
   };
 }
@@ -123,6 +149,37 @@ export function status(where: Paths): Outcome {
   };
 }
 
+/** The commands that read stored rows can't use one without its English. */
+function refuseStrays(kit: Kit, id: string) {
+  const [stray] = strays(kit, id);
+  if (stray)
+    throw new KitError(
+      `${id} has German for "${stray.key}", which isn't in that batch any more: run "batches", then try again`,
+    );
+}
+/** Taken in once: a leftover copy could be saved over later corrections. */
+function clearWork(where: Paths, id: string, kinds: string[]) {
+  for (const kind of kinds)
+    rmSync(join(paths(where).work, `${id}.${kind}.json`), { force: true });
+}
+/** A reason is about one German text, so it goes when that text changes. */
+function reasonsFor(
+  after: Texts,
+  given: Exceptions = {},
+  before?: ResultRow,
+): { exceptions?: Exceptions } {
+  const kept: Exceptions = {};
+  for (const field of FIELDS) {
+    const reasons =
+      given[field] ??
+      (before?.[field] === after[field]
+        ? before.exceptions?.[field]
+        : undefined);
+    if (reasons && Object.keys(reasons).length) kept[field] = reasons;
+  }
+  return Object.keys(kept).length ? { exceptions: kept } : {};
+}
+
 const needsGerman = (row: RowReport) =>
   ["missing", "changed", "failed"].includes(row.state);
 
@@ -134,8 +191,10 @@ export function todo(where: Paths, id: string): Outcome {
   const rows = assess(kit).rows.filter(
     (row) => row.batch === id && needsGerman(row),
   );
-  if (!rows.length)
+  if (!rows.length) {
+    clearWork(where, id, ["todo", "german"]);
     return { ok: true, lines: [`${id}: no row needs translating.`] };
+  }
   const file = join(paths(where).work, `${id}.todo.json`);
   writeJson(file, {
     batch: id,
@@ -234,25 +293,44 @@ export function save(where: Paths, id: string): Outcome {
     hashes,
     id,
   );
+  refuseStrays(kit, id);
+  const settled = assess(kit).rows.find(
+    (row) => row.batch === id && rows.has(row.key) && !needsGerman(row),
+  );
+  if (settled)
+    throw new KitError(
+      `"${settled.key}" already passes, so nothing was saved: run "todo ${id}" for the rows that still need German. Corrections go through "review ${id}"`,
+    );
   const before = kit.results.get(id);
   const have = new Map(before?.rows.map((row) => [row.key, row]));
-  for (const [key, row] of rows)
-    have.set(key, {
-      key,
+  for (const [key, row] of rows) {
+    const source_hash = hashes.get(key)!;
+    const last = have.get(key);
+    const texts: Texts = {
       name: row.name ?? null,
       description: row.description ?? null,
       instructions: row.instructions ?? null,
       accessibility_modifications: row.accessibility_modifications ?? null,
-      source_hash: hashes.get(key)!,
+    };
+    have.set(key, {
+      key,
+      ...texts,
+      source_hash,
       second_pass: false,
-      ...(row.exceptions && { exceptions: row.exceptions }),
+      ...reasonsFor(
+        texts,
+        row.exceptions,
+        last?.source_hash === source_hash ? last : undefined,
+      ),
     });
+  }
   saveBatch(
     where,
     id,
     mergeNotes(before?.notes ?? [], draft.notes),
     batch.keys.flatMap((key) => have.get(key) ?? []),
   );
+  clearWork(where, id, ["todo", "german"]);
   return outcomeOf(where, id, `${id}: saved ${rows.size} rows.`);
 }
 
@@ -260,6 +338,7 @@ export function save(where: Paths, id: string): Outcome {
 export function review(where: Paths, id: string): Outcome {
   const kit = loadKit(where);
   batchOf(kit, id);
+  refuseStrays(kit, id);
   const waiting = assess(kit).rows.filter((row) => row.batch === id);
   if (waiting.some(needsGerman))
     return {
@@ -340,9 +419,14 @@ export function saveReview(where: Paths, id: string): Outcome {
     mergeNotes(before.notes, draft.notes),
     before.rows.map((row) => {
       const answer = answers.get(row.key);
-      return answer ? { ...row, ...answer, second_pass: true } : row;
+      if (!answer) return row;
+      const { exceptions: _, ...last } = row;
+      const { exceptions: given, ...changes } = answer;
+      const next = { ...last, ...changes, second_pass: true };
+      return { ...next, ...reasonsFor(next, given, row) };
     }),
   );
+  clearWork(where, id, ["review", "reviewed"]);
   const changed = [...answers.values()].filter(
     (row) => Object.keys(row).length > 1,
   ).length;
@@ -378,12 +462,16 @@ function unfinished(report: Report, ids: string[]): Outcome {
       : []),
     ...clashes,
   ];
-  const excused = mine.flatMap((row) => row.excused).length;
+  // One reason can cover two words in a field, and still is one exception.
+  const excused = mine.map(
+    (row) => new Set(row.excused.map((p) => `${p.field} ${p.check}`)).size,
+  );
+  const total = excused.reduce((sum, count) => sum + count, 0);
   return {
     ok: !open.length && !report.structure.length,
     lines: [
       ...lines,
-      `${mine.length - open.length} of ${mine.length} rows are finished. Exceptions used: ${excused}.`,
+      `${mine.length - open.length} of ${mine.length} rows are finished. Exceptions used: ${total}, in ${excused.filter(Boolean).length} rows.`,
     ],
   };
 }
@@ -440,6 +528,7 @@ export function sheet(where: Paths, name: string, ids: string[]): Outcome {
     batchOf(kit, id);
     const file = kit.results.get(id);
     if (!file) throw new KitError(`${id} has no results yet`);
+    refuseStrays(kit, id);
     return file;
   });
   const cell = (value: string | null) => value?.replace(/\|/g, "\\|") ?? "";
@@ -470,7 +559,7 @@ export function sheet(where: Paths, name: string, ids: string[]): Outcome {
           ),
           "",
           ...excused.flatMap((p) => [
-            `Exception (${p.check}): ${p.message}. Reason: ${p.reason}`,
+            `Exception (${LABELS[p.field]}, ${p.check}): ${p.message}. Reason: ${p.reason}`,
             "",
           ]),
         ];

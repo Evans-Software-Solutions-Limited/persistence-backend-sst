@@ -33,13 +33,16 @@ import {
   type Texts,
 } from "./source";
 
+/** Why a word-list check is wrong about the German in one field. */
+export type Exceptions = Partial<
+  Record<Field, Partial<Record<Excusable, string>>>
+>;
 export interface ResultRow extends Texts {
   key: string;
   source_hash: string;
   /** A second agent has compared this row with its English. */
   second_pass: boolean;
-  /** Why a word-list check is wrong about this row. */
-  exceptions?: Partial<Record<Excusable, string>>;
+  exceptions?: Exceptions;
 }
 export interface Note {
   en: string;
@@ -98,6 +101,30 @@ const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === "object" && value !== null && !Array.isArray(value);
 const FIELD_NAMES: readonly string[] = FIELDS;
 
+function parseExceptions(value: unknown, where: string): Exceptions {
+  if (!isRecord(value))
+    throw new KitError(`${where}: exceptions is not an object`);
+  const exceptions: Exceptions = {};
+  for (const [field, checks] of Object.entries(value)) {
+    if (!FIELD_NAMES.includes(field) || !isRecord(checks))
+      throw new KitError(
+        `${where}: exceptions go under their field, such as {"name": {"term": "why"}}`,
+      );
+    const reasons: Partial<Record<Excusable, string>> = {};
+    for (const [check, reason] of Object.entries(checks)) {
+      if (!isExcusable(check))
+        throw new KitError(`${where}: "${check}" can't have an exception`);
+      if (typeof reason !== "string" || reason.trim().length < 10)
+        throw new KitError(
+          `${where}: the ${check} exception needs a real reason`,
+        );
+      reasons[check] = reason.trim();
+    }
+    exceptions[field as Field] = reasons;
+  }
+  return exceptions;
+}
+
 /** Rejects wrong types and unknown properties; `null` and "" both mean blank. */
 export function parseRow(
   value: unknown,
@@ -111,23 +138,7 @@ export function parseRow(
   for (const [name, content] of Object.entries(value)) {
     if (name === "key" || extra.includes(name)) continue;
     if (name === "exceptions") {
-      if (!isRecord(content))
-        throw new KitError(
-          `${where}, ${value.key}: exceptions is not an object`,
-        );
-      const exceptions: Partial<Record<Excusable, string>> = {};
-      for (const [check, reason] of Object.entries(content)) {
-        if (!isExcusable(check))
-          throw new KitError(
-            `${where}, ${value.key}: "${check}" can't have an exception`,
-          );
-        if (typeof reason !== "string" || reason.trim().length < 10)
-          throw new KitError(
-            `${where}, ${value.key}: the ${check} exception needs a real reason`,
-          );
-        exceptions[check] = reason.trim();
-      }
-      if (Object.keys(exceptions).length) row.exceptions = exceptions;
+      row.exceptions = parseExceptions(content, `${where}, ${value.key}`);
       continue;
     }
     if (!FIELD_NAMES.includes(name))
@@ -264,6 +275,14 @@ export interface Report {
   structure: string[];
 }
 
+/** Rows in a batch's file that have no English any more or no place in it. */
+export function strays({ batches, english, results }: Kit, id: string) {
+  const keys = new Set(batches.find((batch) => batch.id === id)?.keys);
+  return (results.get(id)?.rows ?? []).filter(
+    (row) => !english.has(row.key) || !keys.has(row.key),
+  );
+}
+
 export function assess(kit: Kit): Report {
   const structure: string[] = [];
   const home = new Map<string, string>();
@@ -314,7 +333,7 @@ export function assess(kit: Kit): Report {
           kit.glossary,
         )) {
           const reason = isExcusable(problem.check)
-            ? row.exceptions?.[problem.check]
+            ? row.exceptions?.[problem.field]?.[problem.check]
             : undefined;
           if (reason) excused.push({ ...problem, reason });
           else problems.push(problem);

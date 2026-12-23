@@ -289,7 +289,20 @@ function checkLanguage(
   glossary: Glossary,
 ): Problem[] {
   const problems: Problem[] = [];
-  const rest = withoutKeptNames(de, glossary);
+  // An English word is right inside a term the glossary keeps: "Renegade Row".
+  const kept = [
+    ...glossary.equipment,
+    ...glossary.movements,
+    ...glossary.modifiers,
+    ...glossary.muscles,
+    ...glossary.phrases,
+  ]
+    .flatMap((term) => [term.de, ...term.accept])
+    .filter((phrase) => /[\s-]/.test(phrase));
+  const rest = flat(withoutKeptNames(de, glossary)).replace(
+    whole(kept.map((phrase) => escape(flat(phrase))).join("|")),
+    " ",
+  );
   const words = new Set(
     (rest.match(whole(FUNCTION_WORDS)) ?? []).map((word) => word.toLowerCase()),
   );
