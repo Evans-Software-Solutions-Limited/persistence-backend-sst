@@ -3,6 +3,7 @@ import { useForm } from "react-hook-form";
 import { useNavigate, useParams, useSearchParams } from "react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { applyServerErrors, messageAt } from "@/lib/form";
+import { useRewriteNumbers } from "@/lib/useRewriteNumbers";
 import { isCoachApiError, newIdempotencyKey } from "../api/coachApi";
 import type { LibraryPlan } from "../api/types";
 import {
@@ -138,6 +139,12 @@ export function PlanEditorContainer() {
     defaultValues: { amount: "1" },
   });
   const amountValue = amountForm.watch("amount");
+  useRewriteNumbers((inNewLanguage) =>
+    amountForm.setValue(
+      "amount",
+      inNewLanguage(amountForm.getValues("amount")),
+    ),
+  );
   // Make a recipe or a saved meal without leaving Add to a meal.
   const [creating, setCreating] = useState<"recipe" | "meal" | null>(null);
   const foods = useFoodSearch(query, addTo !== null && addTab === "foods");

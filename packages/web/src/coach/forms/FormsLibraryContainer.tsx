@@ -21,7 +21,7 @@ import {
 import { applyServerErrors, firstMessage } from "@/lib/form";
 import { clockTime } from "../lib/people";
 import {
-  SEND_SERVER_FIELDS,
+  sendServerFields,
   sendResolver,
   type SendFormValues,
 } from "../lib/ruleForm";
@@ -264,7 +264,7 @@ export function FormsLibraryContainer() {
         setNotice(EDITED_ELSEWHERE);
         void close();
       } else if (
-        !applyServerErrors(e, sendForm.setError, SEND_SERVER_FIELDS, {
+        !applyServerErrors(e, sendForm.setError, sendServerFields(), {
           fieldsInMessage: SEND_FIELD_WORDS,
         })
       ) {

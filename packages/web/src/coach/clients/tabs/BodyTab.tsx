@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { applyServerErrors } from "@/lib/form";
+import { useRewriteNumbers } from "@/lib/useRewriteNumbers";
 import { isCoachApiError } from "../../api/coachApi";
 import { Dialog, Notice } from "../../ui/parts";
 import { stateLine } from "../sections/stateLine";
@@ -338,6 +339,11 @@ function MeasurementDialog({
     resolver: kind === "weight" ? weightResolver : measurementResolver,
     defaultValues: EMPTY_MEASUREMENT,
   });
+  useRewriteNumbers((inNewLanguage) =>
+    MEASUREMENT_FIELDS.forEach((f) =>
+      form.setValue(f.name, inNewLanguage(form.getValues(f.name))),
+    ),
+  );
   const { errors, isSubmitting } = form.formState;
   const fields =
     kind === "weight"
