@@ -492,6 +492,41 @@ describe("one German name for two exercises", () => {
   });
 });
 
+describe("a group that shares one German name", () => {
+  const [A, B] = ["Side Plank", "Side Plank Hold"] as const;
+  /** Two exercises Brad agreed are the same, each in a batch of its own. */
+  const group = (nameOfB: string) => {
+    setCatalogue([A, B].map((name) => ({ ...english("Side Plank"), name })));
+    plan(["001", [A]], ["002", [B]]);
+    writeJson(at().shared, [[A, B]]);
+    finish("001", [A]);
+    translate("002", [{ ...GOOD["Side Plank"]!, key: B, name: nameOfB }]);
+  };
+
+  it("refuses the merge while the names differ, and says which", () => {
+    group("Seitlicher Plank");
+    expect(go("merge").ok).toBe(false);
+    expect(text("merge")).toContain(`${A} · name · shared-name`);
+    expect(text("merge")).toContain(
+      `must have the same German name as "${B}" ("Seitlicher Plank")`,
+    );
+    expect(existsSync(at().merged)).toBe(false);
+  });
+
+  it("merges once they match", () => {
+    group("Seitstütz");
+    secondPass("002", [{ key: B, ok: true }]);
+    expect(go("merge").ok).toBe(true);
+  });
+
+  it("leaves a group alone while only one of its exercises is translated", () => {
+    setCatalogue([A, B].map((name) => ({ ...english("Side Plank"), name })));
+    plan(["001", [A]], ["002", [B]]);
+    writeJson(at().shared, [[A, B]]);
+    expect(finish("001", [A]).ok).toBe(true);
+  });
+});
+
 describe("files that aren't right", () => {
   const save = (value: unknown) => {
     go("todo", "001");
