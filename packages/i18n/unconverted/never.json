@@ -5,5 +5,7 @@
   "packages/mobile/src/lib/sentry.ts": "Error reports, which only the team reads.",
   "packages/mobile/src/application/commands/bootstrap.command.ts": "Error reports, which only the team reads.",
   "packages/mobile/src/ui/theme/tokens.ts": "Colours and spacing, not words.",
-  "packages/mobile/src/ui/components/foundation/Avatar.tsx": "The one match is a colour. The initials come from the caller."
+  "packages/mobile/src/ui/components/foundation/Avatar.tsx": "The one match is a colour. The initials come from the caller.",
+  "packages/mobile/src/ui/presenters/PrivacyPolicyPresenter.tsx": "Legal text stays in English until a lawyer has approved a translation. Its title and buttons are translated.",
+  "packages/mobile/src/ui/presenters/TermsOfServicePresenter.tsx": "Legal text stays in English until a lawyer has approved a translation. Its title and buttons are translated."
 }

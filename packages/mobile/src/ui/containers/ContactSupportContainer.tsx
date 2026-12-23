@@ -1,7 +1,10 @@
 import { useRouter } from "expo-router";
 import { useCallback, useState } from "react";
 import { Alert, Linking } from "react-native";
-import { ContactSupportPresenter } from "@/ui/presenters/ContactSupportPresenter";
+import {
+  ContactSupportPresenter,
+  SUPPORT_EMAIL,
+} from "@/ui/presenters/ContactSupportPresenter";
 import { useAuth } from "@/ui/hooks/useAuth";
 import { t } from "@persistence/i18n";
 
@@ -18,7 +21,7 @@ import { t } from "@persistence/i18n";
  * - If `Linking.openURL` rejects, we surface the same fallback Alert
  *   legacy did, naming the direct support address.
  */
-export const SUPPORT_EMAIL = "admin@evans-software-solutions.com";
+export { SUPPORT_EMAIL };
 
 export function ContactSupportContainer() {
   const router = useRouter();

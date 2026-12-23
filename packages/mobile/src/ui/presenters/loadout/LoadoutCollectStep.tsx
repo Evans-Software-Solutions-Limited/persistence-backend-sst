@@ -5,6 +5,8 @@ import { itemLabel } from "@/shared/utils";
 import { Pill } from "@/ui/components/foundation";
 import { LoadoutScaffold } from "./LoadoutScaffold";
 import { color, radius, space } from "@/ui/theme/tokens";
+import { useT } from "@/ui/hooks/useT";
+import { fillSlots, slots } from "./textSlots";
 
 /**
  * <LoadoutCollectStep> — "What have you got today?" (T-2.3, AC-2.1/2.2/2.3,
@@ -48,29 +50,32 @@ export function LoadoutCollectStep({
   onManual,
   onUseGym,
 }: LoadoutCollectStepProps) {
+  const t = useT();
   return (
     <LoadoutScaffold
-      title="Set up Loadout"
+      title={t("account:loadout.collect.title")}
       onBack={onBack}
       backIcon="close"
-      backLabel="Close Loadout"
+      backLabel={t("account:loadout.collect.close")}
       testID="loadout-collect"
     >
       <View style={styles.intro}>
-        <Text style={styles.heading}>What have you got today?</Text>
+        <Text style={styles.heading}>
+          {t("account:loadout.collect.heading")}
+        </Text>
         <Text style={styles.blurb}>
-          Tell Loadout what&apos;s available and it re-maps{" "}
-          <Text style={styles.blurbStrong}>{workoutName}</Text> to fit — same
-          targets, matched movements.
+          {fillSlots(t("account:loadout.collect.blurb", slots("workout")), {
+            workout: <Text style={styles.blurbStrong}>{workoutName}</Text>,
+          })}
         </Text>
       </View>
 
       {scanAvailable ? (
         <SourceOption
           icon="camera-outline"
-          title="Scan the gym"
-          subtitle="Point your camera — Loadout reads the kit"
-          badge="FASTEST"
+          title={t("account:gym.start.scan")}
+          subtitle={t("account:loadout.collect.scanBody")}
+          badge={t("account:gym.start.fastest")}
           onPress={onScan}
           testID="loadout-collect-scan"
         />
@@ -78,8 +83,8 @@ export function LoadoutCollectStep({
 
       <SourceOption
         icon="grid-outline"
-        title="Pick equipment"
-        subtitle="Tick off what you can see"
+        title={t("account:gym.start.pick")}
+        subtitle={t("account:gym.start.pickBody")}
         onPress={onManual}
         testID="loadout-collect-manual"
       />
@@ -88,7 +93,9 @@ export function LoadoutCollectStep({
         <View style={styles.gyms}>
           <View style={styles.dividerRow}>
             <View style={styles.dividerLine} />
-            <Text style={styles.dividerLabel}>OR REUSE A SAVED GYM</Text>
+            <Text style={styles.dividerLabel}>
+              {t("account:loadout.collect.reuse")}
+            </Text>
             <View style={styles.dividerLine} />
           </View>
           {savedGyms.map((gym) => (
@@ -118,7 +125,7 @@ export function LoadoutCollectStep({
           <View style={styles.manageRow}>
             <Ionicons name="settings-outline" size={13} color={color.$text4} />
             <Text style={styles.manageText}>
-              Manage saved gyms in Train · Gyms
+              {t("account:loadout.collect.manage")}
             </Text>
           </View>
         </View>
@@ -127,7 +134,7 @@ export function LoadoutCollectStep({
         // spinner over an empty area would imply the screen is not yet usable
         // when both real options above it already are.
         <Text style={styles.gymsLoading} testID="loadout-collect-gyms-loading">
-          Checking your saved gyms…
+          {t("account:loadout.collect.checking")}
         </Text>
       ) : null}
     </LoadoutScaffold>

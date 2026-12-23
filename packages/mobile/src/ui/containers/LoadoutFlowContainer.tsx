@@ -11,6 +11,7 @@ import type { ApiError } from "@/shared/errors";
 import {
   buildVariationExercises,
   deriveVariationName,
+  equipmentName,
   describeLoadoutRow,
   describeVariationSaveError,
   groupEquipmentForPicker,
@@ -36,6 +37,8 @@ import {
   type LoadoutRowView,
 } from "@/ui/presenters/loadout/LoadoutReviewStep";
 import { LoadoutSavedStep } from "@/ui/presenters/loadout/LoadoutSavedStep";
+import { useT } from "@/ui/hooks/useT";
+import { t } from "@persistence/i18n";
 
 /**
  * <LoadoutFlowContainer> — the whole athlete flow (T-2.3 … T-2.8b, T-3.4).
@@ -127,7 +130,7 @@ export function buildRowTags(
 
 /** What to call the equipment context on screen. */
 function contextLabel(context: LoadoutContext | null): string {
-  if (context === null) return "your kit";
+  if (context === null) return t("account:loadout.yourKit");
   return context.kind === "gym" ? context.gymName : context.label;
 }
 
@@ -154,6 +157,7 @@ function contextEquipmentIds(
 }
 
 export function LoadoutFlowContainer() {
+  const t = useT();
   const { api } = useAdapters();
   const online = useOnlineStatus();
   const gate = useLoadoutGate();
@@ -246,16 +250,19 @@ export function LoadoutFlowContainer() {
 
   const equipmentGroups = useMemo(
     () => groupEquipmentForPicker(equipmentEntries),
-    [equipmentEntries],
+    // The group names follow the language, as do the names below.
+    // oxlint-disable-next-line react/exhaustive-deps -- re-read in the new language
+    [equipmentEntries, t],
   );
 
   const equipmentNameById = useMemo(() => {
     const map = new Map<string, string>();
     for (const entry of equipmentEntries) {
-      map.set(entry.id, entry.displayName ?? entry.name);
+      map.set(entry.id, equipmentName(entry));
     }
     return map;
-  }, [equipmentEntries]);
+    // oxlint-disable-next-line react/exhaustive-deps -- re-read in the new language
+  }, [equipmentEntries, t]);
 
   // ── The preview request ───────────────────────────────────────────────────
   //
@@ -463,7 +470,7 @@ export function LoadoutFlowContainer() {
         displayName:
           (pick ? pickedNames.get(row.sortOrder) : undefined) ??
           row.exercise?.name ??
-          "This exercise",
+          t("account:loadout.thisExercise"),
         displayExerciseId: pick?.exerciseId ?? row.exerciseId,
         isManualPick: pick !== undefined,
         isDropped,
@@ -482,6 +489,7 @@ export function LoadoutFlowContainer() {
     droppedRows,
     acceptedRows,
     pickedNames,
+    t,
   ]);
 
   const attentionCount = rowViews.filter((view) => view.needsAttention).length;
@@ -516,9 +524,12 @@ export function LoadoutFlowContainer() {
   }, [reset]);
 
   const onManualAdapt = useCallback(() => {
-    const label = gymName.trim().length > 0 ? gymName.trim() : "Custom gym";
+    const label =
+      gymName.trim().length > 0
+        ? gymName.trim()
+        : t("account:loadout.customGym");
     selectEquipmentIds([...selectedEquipment], label, saveAsGym);
-  }, [gymName, selectedEquipment, saveAsGym, selectEquipmentIds]);
+  }, [gymName, selectedEquipment, saveAsGym, selectEquipmentIds, t]);
 
   const onRetryAdapt = useCallback(() => {
     setAdaptError(null);
@@ -536,10 +547,10 @@ export function LoadoutFlowContainer() {
         // `adaptWorkout` sets `substitutedFromExerciseId` to the source on every
         // unresolved row precisely so the original is still reachable here.
         exerciseId: row.exerciseId ?? row.substitutedFromExerciseId,
-        exerciseName: row.exercise?.name ?? "This exercise",
+        exerciseName: row.exercise?.name ?? t("account:loadout.thisExercise"),
       });
     },
-    [openSwap],
+    [openSwap, t],
   );
 
   const onSwapSelect = useCallback(
@@ -642,9 +653,7 @@ export function LoadoutFlowContainer() {
 
       if (exercises.length === 0) {
         setIsSaving(false);
-        setSaveError(
-          "There's nothing left to save — every exercise has been left out.",
-        );
+        setSaveError(t("account:loadout.nothingLeft"));
         return;
       }
 
@@ -710,6 +719,7 @@ export function LoadoutFlowContainer() {
       markSaved,
       reset,
       leaveAfterSave,
+      t,
     ],
   );
 

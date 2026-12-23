@@ -10,6 +10,7 @@ import {
 } from "@/ui/components/composite";
 import { IconPin, IconPlus } from "@/ui/components/icons";
 import { GymsLoader } from "./GymsLoader";
+import { useT } from "@/ui/hooks/useT";
 
 /**
  * <SavedGymsPresenter> — the Gyms list (T-2.9, AC-7.1/7.2; PER-247, canvas
@@ -67,6 +68,7 @@ export function SavedGymsPresenter({
   onNewGym,
   onOpenGym,
 }: SavedGymsPresenterProps) {
+  const t = useT();
   if (isLoading && gyms.length === 0)
     return <GymsLoader testID="saved-gyms-loading" />;
   return (
@@ -87,7 +89,7 @@ export function SavedGymsPresenter({
           onPress={onNewGym}
           testID="saved-gyms-create"
         >
-          New gym
+          {t("account:gym.new")}
         </PageButton>
 
         {loadError !== null ? (
@@ -110,15 +112,17 @@ export function SavedGymsPresenter({
             color="$text3"
             testID="saved-gyms-empty"
           >
-            No gyms yet. Add the kit you have at each place you train and
-            Loadout can re-map any workout to it in one tap.
+            {t("account:gym.empty")}
           </Text>
         ) : null}
 
         {gyms.length > 0 ? (
           <>
             <View gap={6}>
-              <SectionHeading title="Your gyms" meta={gyms.length} />
+              <SectionHeading
+                title={t("account:gym.yours")}
+                meta={gyms.length}
+              />
               <View>
                 {gyms.map((gym, i) => (
                   <FlatRow
@@ -131,7 +135,9 @@ export function SavedGymsPresenter({
                       equipmentNameById,
                     )}
                     onPress={() => onOpenGym(gym.id)}
-                    accessibilityLabel={`Edit ${gym.name}`}
+                    accessibilityLabel={t("account:gym.editName", {
+                      name: gym.name,
+                    })}
                     testID={`saved-gym-${gym.id}`}
                   />
                 ))}
@@ -143,8 +149,7 @@ export function SavedGymsPresenter({
               lineHeight={17}
               color="$text3"
             >
-              Tap a gym to edit it. Pick one when you adapt a workout, and swaps
-              only suggest what is there.
+              {t("account:gym.listNote")}
             </Text>
           </>
         ) : null}

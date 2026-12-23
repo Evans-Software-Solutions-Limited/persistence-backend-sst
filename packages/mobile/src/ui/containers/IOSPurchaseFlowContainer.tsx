@@ -40,6 +40,7 @@ import {
   type OnboardingRecommendationMode,
   type SubscriptionRailScreen,
 } from "@/ui/presenters/IOSPurchaseFlowPresenter";
+import { t } from "@persistence/i18n";
 
 /**
  * Native RevenueCat purchase-flow container (App Store + Google Play rails).
@@ -378,10 +379,13 @@ export function IOSPurchaseFlowContainer({
 
       const pkg = findPackageForTier(packages, tier, billingCycle);
       if (pkg === null) {
-        const cycleLabel = billingCycle === "yearly" ? "yearly" : "monthly";
         Alert.alert(
-          "Not available",
-          `This plan isn't available for in-app purchase on a ${cycleLabel} basis yet. Please check back soon.`,
+          t("account:plan.buy.unavailable"),
+          t(
+            billingCycle === "yearly"
+              ? "account:plan.buy.noYearly"
+              : "account:plan.buy.noMonthly",
+          ),
         );
         return;
       }
@@ -414,18 +418,18 @@ export function IOSPurchaseFlowContainer({
           await refetchSubscription();
           if (syncedTier !== null && syncedTier !== tier) {
             Alert.alert(
-              "Plan Change Pending",
-              "Your existing plan is still active while the store confirms this change. Your access will update automatically once confirmation completes.",
+              t("account:plan.buy.changePending"),
+              t("account:plan.buy.changePendingBody"),
             );
           } else if (syncedTier === tier) {
             Alert.alert(
-              "Purchase Confirmed",
-              "Your plan is active on our server, but this device is still refreshing its store access. Please keep Persistence open and try again shortly.",
+              t("account:plan.buy.confirmed"),
+              t("account:plan.buy.confirmedDevice"),
             );
           } else {
             Alert.alert(
-              "Activation Pending",
-              "Your purchase completed, but we couldn't confirm the active plan yet. Please keep Persistence open and try again shortly.",
+              t("account:plan.buy.activationPending"),
+              t("account:plan.buy.activationPendingBody"),
             );
           }
           setScreen("manage");
@@ -436,8 +440,8 @@ export function IOSPurchaseFlowContainer({
         if (syncedTier !== tier) {
           await refetchSubscription();
           Alert.alert(
-            "Purchase Confirmed",
-            "Apple confirmed your purchase, but we haven't finished activating the plan yet. Please keep the app open and try again shortly.",
+            t("account:plan.buy.confirmed"),
+            t("account:plan.buy.confirmedApple"),
           );
           return;
         }
@@ -455,14 +459,14 @@ export function IOSPurchaseFlowContainer({
         // the entitlement isn't active until the purchase is approved.
         if (error.kind === "pending") {
           Alert.alert(
-            "Purchase Pending",
-            "Your purchase is awaiting approval. It'll activate automatically once approved.",
+            t("account:plan.buy.pending"),
+            t("account:plan.buy.pendingBody"),
           );
           return;
         }
         Alert.alert(
-          "Purchase Error",
-          error.message ?? "Something went wrong. Please try again.",
+          t("account:plan.buy.error"),
+          error.message ?? t("somethingWentWrongRetry"),
         );
       } finally {
         if (navigationStarted) {
@@ -508,8 +512,8 @@ export function IOSPurchaseFlowContainer({
       const entitlements = await restoreMutation.mutateAsync();
       if (entitlements.length === 0) {
         Alert.alert(
-          "Nothing to Restore",
-          "We couldn't find any previous purchases for this Apple ID.",
+          t("account:plan.restore.nothing"),
+          t("account:plan.restore.nothingBody"),
         );
         return;
       }
@@ -530,20 +534,24 @@ export function IOSPurchaseFlowContainer({
           return;
         }
         Alert.alert(
-          "Couldn't Confirm Subscription",
-          `We couldn't confirm an active subscription for this ${Platform.OS === "android" ? "Google Play account" : "Apple ID"}. If you believe this is an error, contact support.`,
+          t("account:plan.restore.unconfirmed"),
+          t(
+            Platform.OS === "android"
+              ? "account:plan.restore.unconfirmedGoogle"
+              : "account:plan.restore.unconfirmedApple",
+          ),
         );
       } catch {
         Alert.alert(
-          "Almost There",
-          "We restored your purchases on this device but couldn't confirm your plan just yet — it can take a moment. Pull to refresh or reopen the app shortly.",
+          t("account:plan.restore.almost"),
+          t("account:plan.restore.almostBody"),
         );
       }
     } catch (err) {
       const error = err as { message?: string };
       Alert.alert(
-        "Restore Failed",
-        error.message ?? "Couldn't restore purchases. Please try again.",
+        t("account:plan.restore.failed"),
+        error.message ?? t("account:plan.restore.failedBody"),
       );
     }
   }, [

@@ -129,9 +129,7 @@ export function PrivacySettingsPresenter({
         </View>
 
         <View style={styles.section}>
-          <Text style={styles.sectionTitle}>
-            {t("account:privacy.data")}vacy
-          </Text>
+          <Text style={styles.sectionTitle}>{t("account:privacy.data")}</Text>
           <Text style={styles.sectionDescription}>
             {t("account:privacy.dataBody")}
           </Text>
@@ -145,7 +143,7 @@ export function PrivacySettingsPresenter({
                   {t("account:privacy.ads")}
                 </Text>
                 <Text style={styles.optionDescription}>
-                  {t("account:privacy.adsBody")}uded.
+                  {t("account:privacy.adsBody")}
                 </Text>
               </View>
               <Switch
@@ -193,7 +191,7 @@ export function PrivacySettingsPresenter({
         <View style={styles.section}>
           <Text style={styles.sectionTitle}>{t("account:delete.confirm")}</Text>
           <Text style={styles.sectionDescription}>
-            {t("account:delete.what")}ions.
+            {t("account:delete.what")}
           </Text>
           <TouchableOpacity
             style={[styles.option, styles.dangerOption]}

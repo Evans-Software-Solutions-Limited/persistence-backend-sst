@@ -30,7 +30,8 @@ import type {
 } from "@/domain/models/loadout";
 import type { LoadoutApiError } from "@/domain/ports/api.port";
 import type { ReferenceEntry } from "@/domain/models/reference-list";
-import { capText } from "@/shared/utils";
+import { capText, referenceName } from "@/shared/utils";
+import { t } from "@persistence/i18n";
 
 // ─── Review-step copy (§ 7.2 — rendered FROM the code) ───────────────────────
 
@@ -67,14 +68,14 @@ export type LoadoutRowCopy = {
   readonly intensityMismatch: boolean;
 };
 
-const SIGNAL_PHRASES: Record<RankSignal, string> = {
-  primary_muscles: "same primary muscles",
-  secondary_muscles: "similar supporting muscles",
-  difficulty: "same difficulty",
-  movement_type: "same movement pattern",
-  category: "same exercise type",
-  logged_before: "you've trained it before",
-};
+const SIGNAL_PHRASES = {
+  primary_muscles: "account:loadout.match.primary",
+  secondary_muscles: "account:loadout.match.secondary",
+  difficulty: "account:loadout.match.difficulty",
+  movement_type: "account:loadout.match.movement",
+  category: "account:loadout.match.category",
+  logged_before: "account:loadout.match.logged",
+} as const satisfies Record<RankSignal, string>;
 
 /**
  * Turn the ranker's signals into a phrase, in the order given.
@@ -88,12 +89,16 @@ export function describeMatchSignals(
   matchedOn: readonly RankSignal[],
 ): string | null {
   const phrases = matchedOn
-    .map((signal) => SIGNAL_PHRASES[signal])
-    .filter((phrase): phrase is string => Boolean(phrase))
-    .slice(0, 3);
+    // A signal from a newer server has no phrase here, so it is left out.
+    .filter((signal) => Object.hasOwn(SIGNAL_PHRASES, signal))
+    .slice(0, 3)
+    .map((signal) => t(SIGNAL_PHRASES[signal]));
   if (phrases.length === 0) return null;
   if (phrases.length === 1) return phrases[0] as string;
-  return `${phrases.slice(0, -1).join(", ")} and ${phrases[phrases.length - 1]}`;
+  return t("account:loadout.match.list", {
+    list: phrases.slice(0, -1).join(", "),
+    last: phrases[phrases.length - 1],
+  });
 }
 
 /**
@@ -134,9 +139,9 @@ export function describeLoadoutRow(
   switch (reason.code) {
     case "kept_compatible":
       return {
-        badge: "KEPT",
+        badge: t("account:loadout.row.kept"),
         tone: intensityMismatch ? "attention" : "kept",
-        explanation: "Your kit covers this one — unchanged.",
+        explanation: t("account:loadout.row.keptBody"),
         modelNote,
         intensityMismatch,
       };
@@ -144,10 +149,10 @@ export function describeLoadoutRow(
     case "equipment_unavailable": {
       const signals = describeMatchSignals(reason.matchedOn);
       const lead = missingPhrase
-        ? `No ${missingPhrase} available`
-        : "Swapped for your kit";
+        ? t("account:loadout.row.missing", { equipment: missingPhrase })
+        : t("account:loadout.row.swappedForKit");
       return {
-        badge: "SWAPPED",
+        badge: t("account:loadout.row.swapped"),
         tone: intensityMismatch ? "attention" : "swapped",
         explanation: signals ? `${lead} · ${signals}` : lead,
         modelNote,
@@ -157,23 +162,23 @@ export function describeLoadoutRow(
 
     case "user_override":
       return {
-        badge: "YOUR PICK",
+        badge: t("account:loadout.row.yourPick"),
         tone: "swapped",
         // Said plainly rather than hidden: the user chose this knowing it does not
         // fit, and the row's provenance records that. Pretending otherwise would
         // make the saved variation confusing to read back later (AC-3.3).
-        explanation: "You chose this one.",
+        explanation: t("account:loadout.row.yourPickBody"),
         modelNote,
         intensityMismatch,
       };
 
     case "no_candidate":
       return {
-        badge: "NO MATCH",
+        badge: t("account:loadout.row.noMatch"),
         tone: "attention",
         explanation: missingPhrase
-          ? `Nothing in your kit replaces this — needs ${missingPhrase}.`
-          : "Nothing in your kit replaces this one.",
+          ? t("account:loadout.row.noMatchNeeds", { equipment: missingPhrase })
+          : t("account:loadout.row.noMatchBody"),
         modelNote,
         intensityMismatch,
       };
@@ -195,9 +200,9 @@ export function describeLoadoutRow(
       // crashes the review screen on a provenance display (AC-3.3). A neutral copy
       // makes the round trip version-tolerant.
       return {
-        badge: "CHANGED",
+        badge: t("account:loadout.row.changed"),
         tone: "swapped",
-        explanation: "This row was adapted.",
+        explanation: t("account:loadout.row.changedBody"),
         modelNote,
         intensityMismatch,
       };
@@ -402,15 +407,26 @@ export type EquipmentPickerGroup = {
   readonly items: readonly ReferenceEntry[];
 };
 
-/** Display order and copy for the six seeded categories (migration 20260726120300). */
-const CATEGORY_LABELS: readonly (readonly [string, string])[] = [
-  ["free_weights", "Free weights"],
-  ["machines", "Machines"],
-  ["cables", "Cables"],
-  ["bodyweight", "Bodyweight"],
-  ["cardio", "Cardio"],
-  ["accessories", "Accessories"],
-];
+/** Display order of the six seeded categories (migration 20260726120300). */
+const EQUIPMENT_CATEGORIES = [
+  "free_weights",
+  "machines",
+  "cables",
+  "bodyweight",
+  "cardio",
+  "accessories",
+] as const;
+
+/** A piece of equipment, named in the language on screen. */
+export function equipmentName(
+  entry: Pick<ReferenceEntry, "name" | "displayName">,
+): string {
+  return referenceName(
+    "equipment",
+    entry.name,
+    entry.displayName ?? entry.name,
+  );
+}
 
 /** The bucket for a row whose `category` is null or unrecognised. */
 export const EQUIPMENT_OTHER_CATEGORY = "other";
@@ -432,7 +448,7 @@ export function groupEquipmentForPicker(
   entries: readonly ReferenceEntry[],
 ): EquipmentPickerGroup[] {
   const byCategory = new Map<string, ReferenceEntry[]>();
-  const known = new Set(CATEGORY_LABELS.map(([category]) => category));
+  const known = new Set<string>(EQUIPMENT_CATEGORIES);
 
   for (const entry of entries) {
     const raw = entry.category;
@@ -444,15 +460,20 @@ export function groupEquipmentForPicker(
   }
 
   const groups: EquipmentPickerGroup[] = [];
-  for (const [category, label] of CATEGORY_LABELS) {
+  for (const category of EQUIPMENT_CATEGORIES) {
     const items = byCategory.get(category);
-    if (items && items.length > 0) groups.push({ category, label, items });
+    if (items && items.length > 0)
+      groups.push({
+        category,
+        label: t(`reference:equipmentGroup.${category}`),
+        items,
+      });
   }
   const other = byCategory.get(EQUIPMENT_OTHER_CATEGORY);
   if (other && other.length > 0) {
     groups.push({
       category: EQUIPMENT_OTHER_CATEGORY,
-      label: "Other",
+      label: t("reference:equipmentGroup.other"),
       items: other,
     });
   }
@@ -537,23 +558,23 @@ export function describeVariationSaveError(
 ): string {
   switch (error.loadoutCode) {
     case "EQUIPMENT_NOT_AVAILABLE":
-      return "One of your picks doesn't fit the kit you chose. Open its swap sheet and confirm you want it anyway.";
+      return t("account:loadout.save.notAvailable");
     case "EXERCISE_NOT_VISIBLE":
-      return "One of these exercises is no longer available to you. Swap it and try again.";
+      return t("account:loadout.save.notVisible");
     case "EMPTY_EQUIPMENT_CONTEXT":
-      return "This setup has no equipment recorded. Go back and pick your kit again.";
+      return t("account:loadout.save.noEquipment");
     case "UNKNOWN_SAVED_GYM":
-      return "That saved gym no longer exists. Go back and choose your equipment again.";
+      return t("account:loadout.save.noGym");
     case "UNKNOWN_EQUIPMENT_TYPE":
-      return "Some of that equipment is no longer recognised. Go back and pick your kit again.";
+      return t("account:loadout.save.unknownEquipment");
     case "UNKNOWN_SUBSTITUTED_FROM_EXERCISE":
-      return "One of the exercises this setup replaces is no longer available. Re-run the adaptation.";
+      return t("account:loadout.save.unknownSource");
     case "PARENT_IS_A_VARIATION":
-      return "A setup can't be adapted again. Open the original workout and adapt that instead.";
+      return t("account:loadout.save.isVariation");
     case "not_found":
       return isReplace
-        ? "That saved setup no longer exists. Go back and save this as a new one."
-        : "That workout is no longer available to you. Go back and pick another.";
+        ? t("account:loadout.save.setupGone")
+        : t("account:loadout.save.workoutGone");
     case "EQUIPMENT_CONTEXT_REQUIRED":
     case "SAVED_GYM_NAME_TAKEN":
     case undefined:
@@ -573,9 +594,9 @@ export function describeVariationSaveError(
   switch (error.code) {
     case "network":
     case "timeout":
-      return "Couldn't reach the server. Check your connection and try again.";
+      return t("account:loadout.save.network");
     case "unauthorized":
-      return "Your session has expired. Sign in again and retry.";
+      return t("account:loadout.save.session");
     case "not_found":
       // ⚠ A 404 that carried NO `loadoutCode` is not "the setup is gone" — the
       // handlers' own 404 always carries `code: "not_found"`. This is Elysia's
@@ -589,9 +610,9 @@ export function describeVariationSaveError(
       // ships independently of the backend, so a build that is briefly ahead of
       // the deployed API is a real production window, and "Not found" tells the
       // user nothing they can act on. Waiting genuinely is the fix.
-      return "Saving setups isn't available right now. Try again shortly.";
+      return t("account:loadout.save.unavailable");
     case "entitlement_denied":
-      return "Your plan no longer includes Loadout, so this setup can't be saved.";
+      return t("account:loadout.save.noPlan");
     default:
       // The handler's own message, when there is one worth showing — it is the
       // only remaining channel that can name the actual fault. Safe to render:
@@ -601,7 +622,7 @@ export function describeVariationSaveError(
       // "Request failed" is `requestLoadout`'s own placeholder for a body with
       // no message at all, and says nothing.
       return error.message && error.message !== "Request failed"
-        ? `Couldn't save this setup — ${error.message}`
-        : "Couldn't save this setup. Try again in a moment.";
+        ? t("account:loadout.save.failedReason", { reason: error.message })
+        : t("account:loadout.save.failed");
   }
 }

@@ -317,6 +317,7 @@ export function ProfileContainer() {
       activeTrainers: payload?.activeTrainers ?? [],
       pendingTrainerRequests: payload?.pendingTrainerRequests ?? [],
     };
+    // oxlint-disable-next-line react/exhaustive-deps -- re-read in the new language
   }, [profilePage.payload, session?.email, language]);
 
   // Initial loader only when cache is empty AND a refresh is in flight.

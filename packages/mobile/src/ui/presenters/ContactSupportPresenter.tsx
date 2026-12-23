@@ -23,6 +23,8 @@ import { useT } from "@/ui/hooks/useT";
  * footer line.
  */
 
+export const SUPPORT_EMAIL = "admin@evans-software-solutions.com";
+
 export type ContactSupportPresenterProps = {
   email: string;
   subject: string;
@@ -63,7 +65,7 @@ export function ContactSupportPresenter({
       >
         <View style={styles.section}>
           <Text style={styles.sectionDescription}>
-            {t("account:support.intro")}ible.
+            {t("account:support.intro")}
           </Text>
         </View>
 
@@ -119,13 +121,13 @@ export function ContactSupportPresenter({
 
         <View style={styles.section}>
           <Text style={styles.sectionDescription}>
-            {t("account:support.direct")}
+            {t("account:support.direct")}{" "}
             <Text
               style={styles.link}
               onPress={onOpenDirectEmail}
               testID="contact-support-direct-email"
             >
-              admin@evans-software-solutions.com
+              {SUPPORT_EMAIL}
             </Text>
           </Text>
         </View>

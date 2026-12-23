@@ -83,7 +83,7 @@ export function ForgotPasswordPresenter({
                   align="center"
                   testID="success-message"
                 >
-                  {t("account:auth.resetSent")}ress.
+                  {t("account:auth.resetSent")}
                 </Text>
                 <View width="100%" marginTop="$base">
                   <Button

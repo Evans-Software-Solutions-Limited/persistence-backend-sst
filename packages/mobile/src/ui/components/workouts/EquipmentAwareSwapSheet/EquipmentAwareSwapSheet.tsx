@@ -78,6 +78,7 @@ import { BottomSheet, Pill } from "@/ui/components/foundation";
 import { useAdapters } from "@/ui/hooks/useAdapters";
 import { useDebouncedValue } from "@/ui/hooks/useDebouncedValue";
 import { color, radius, space } from "@/ui/theme/tokens";
+import { useT } from "@/ui/hooks/useT";
 
 /**
  * Fetch a broad visibility-scoped pool. Search is immediate over the current
@@ -193,6 +194,7 @@ export function EquipmentAwareSwapSheet({
   unavailableMessage = null,
   testID = "equipment-aware-swap-sheet",
 }: EquipmentAwareSwapSheetProps) {
+  const t = useT();
   const { api } = useAdapters();
 
   const [result, setResult] = useState<SubstitutesResult>(EMPTY_RESULT);
@@ -468,7 +470,7 @@ export function EquipmentAwareSwapSheet({
     <BottomSheet
       visible={visible}
       onClose={onClose}
-      title="Swap exercise"
+      title={t("account:swap.title")}
       eyebrow={exerciseName.toUpperCase()}
       accent="primary"
       height="tall"
@@ -491,13 +493,15 @@ export function EquipmentAwareSwapSheet({
           <View style={styles.contextRow}>
             {hasEquipmentContext ? (
               <Pill tone="primary" size="xs">
-                {(equipmentContextLabel ?? "YOUR KIT").toUpperCase()}
+                {(
+                  equipmentContextLabel ?? t("account:swap.yourKit")
+                ).toUpperCase()}
               </Pill>
             ) : null}
             <Text style={styles.contextText}>
               {hasEquipmentContext
-                ? "Ranked by your available equipment"
-                : "Ranked by how closely it matches"}
+                ? t("account:swap.byEquipment")
+                : t("account:swap.byMatch")}
             </Text>
           </View>
 
@@ -505,7 +509,7 @@ export function EquipmentAwareSwapSheet({
             <Ionicons name="search" size={16} color={color.$text3} />
             <TextInput
               style={styles.searchInput}
-              placeholder="Search these matches…"
+              placeholder={t("account:swap.search")}
               placeholderTextColor={color.$text4}
               value={query}
               onChangeText={setQuery}
@@ -518,10 +522,12 @@ export function EquipmentAwareSwapSheet({
                 onPress={onCreateExercise}
                 testID="swap-sheet-create"
                 accessibilityRole="button"
-                accessibilityLabel="Create exercise"
+                accessibilityLabel={t("account:swap.create")}
                 hitSlop={8}
               >
-                <Text style={styles.createText}>Create</Text>
+                <Text style={styles.createText}>
+                  {t("account:swap.createShort")}
+                </Text>
               </TouchableOpacity>
             ) : null}
           </View>
@@ -541,9 +547,11 @@ export function EquipmentAwareSwapSheet({
             <View style={styles.stateBlock} testID="swap-sheet-loading">
               <LoadingSpinner
                 color={color.$primary}
-                accessibilityLabel="Finding exercise matches"
+                accessibilityLabel={t("account:swap.finding")}
               />
-              <Text style={styles.stateText}>Finding matches…</Text>
+              <Text style={styles.stateText}>
+                {t("account:swap.findingMatches")}
+              </Text>
             </View>
           ) : null}
 
@@ -555,7 +563,7 @@ export function EquipmentAwareSwapSheet({
                 color={color.$error}
               />
               <Text style={styles.stateText}>
-                Couldn&apos;t load matches. Check your connection and try again.
+                {t("account:swap.loadFailed")}
               </Text>
             </View>
           ) : null}
@@ -564,8 +572,8 @@ export function EquipmentAwareSwapSheet({
             <View style={styles.stateBlock} testID="swap-sheet-empty">
               <Text style={styles.stateText}>
                 {query.length > 0
-                  ? "No matches with that name."
-                  : "No alternatives found for this exercise."}
+                  ? t("account:swap.noName")
+                  : t("account:swap.none")}
               </Text>
             </View>
           ) : null}
@@ -574,7 +582,7 @@ export function EquipmentAwareSwapSheet({
             <CandidateGroup
               // First, because the only way to be in this group is to have just
               // created the exercise — the user came back here looking for it.
-              label="CREATED ON THIS DEVICE"
+              label={t("account:swap.onDevice")}
               rows={localOnly}
               incompatible={false}
               existing={existing}
@@ -583,14 +591,14 @@ export function EquipmentAwareSwapSheet({
               // `matchedOn: []` precisely because nothing ranked them, and the
               // group heading was just rewritten to stop claiming more than the
               // server checked — the row line must not put the claim back.
-              unrankedReason="Not synced yet"
+              unrankedReason={t("account:swap.notSynced")}
               testIDPrefix="swap-local"
             />
           ) : null}
 
           {best.length > 0 ? (
             <CandidateGroup
-              label="BEST MATCHES"
+              label={t("account:swap.best")}
               rows={best}
               incompatible={false}
               existing={existing}
@@ -609,7 +617,11 @@ export function EquipmentAwareSwapSheet({
               // "squat" returns nothing — under a heading that had just promised
               // the whole library, that reads as a broken search rather than a
               // scoped one.
-              label={hasEquipmentContext ? "DOESN'T FIT YOUR KIT" : "MATCHES"}
+              label={
+                hasEquipmentContext
+                  ? t("account:swap.doesNotFit")
+                  : t("account:swap.matches")
+              }
               rows={others}
               incompatible={hasEquipmentContext}
               existing={existing}
@@ -620,7 +632,7 @@ export function EquipmentAwareSwapSheet({
 
           {result.meta.truncated || slicedLocally ? (
             <Text style={styles.truncatedNote} testID="swap-sheet-truncated">
-              More matches are available. Search by name to narrow them.
+              {t("account:swap.more")}
             </Text>
           ) : null}
         </ScrollView>
@@ -635,7 +647,7 @@ function CandidateGroup({
   incompatible,
   existing,
   onPress,
-  unrankedReason = "A close match",
+  unrankedReason,
   testIDPrefix,
 }: {
   readonly label: string;
@@ -655,6 +667,7 @@ function CandidateGroup({
   readonly unrankedReason?: string;
   readonly testIDPrefix: string;
 }) {
+  const t = useT();
   return (
     <View style={styles.group}>
       <Text style={styles.groupLabel}>{label}</Text>
@@ -682,7 +695,7 @@ function CandidateGroup({
             accessibilityState={{ disabled: alreadyInPlan }}
             accessibilityLabel={
               incompatible
-                ? `${row.name}. Does not fit your equipment.`
+                ? t("account:swap.rowDoesNotFit", { name: row.name })
                 : row.name
             }
           >
@@ -699,8 +712,8 @@ function CandidateGroup({
               </Text>
               <Text style={styles.rowReason} numberOfLines={2}>
                 {alreadyInPlan
-                  ? "Already in this workout"
-                  : (signals ?? unrankedReason)}
+                  ? t("account:swap.already")
+                  : (signals ?? unrankedReason ?? t("account:swap.close"))}
               </Text>
             </View>
             {alreadyInPlan ? null : (
@@ -736,6 +749,7 @@ function OverrideConfirm({
   readonly onConfirm: () => void;
   readonly onCancel: () => void;
 }) {
+  const t = useT();
   return (
     <View style={styles.confirm} testID="swap-sheet-override-confirm">
       <View style={styles.confirmIcon}>
@@ -744,11 +758,11 @@ function OverrideConfirm({
       <Text style={styles.confirmTitle}>{candidate.name}</Text>
       <Text style={styles.confirmBody}>
         {missingNames.length > 0
-          ? `This needs ${missingNames.join(", ")}, which isn't in the kit you picked.`
-          : "This one doesn't fit the kit you picked."}
+          ? t("account:swap.needs", { equipment: missingNames.join(", ") })
+          : t("account:swap.doesNotFitPicked")}
       </Text>
       <Text style={styles.confirmBodyMuted}>
-        You can still use it — we&apos;ll record that it was your choice.
+        {t("account:swap.canStillUse")}
       </Text>
       <TouchableOpacity
         style={styles.confirmPrimary}
@@ -756,7 +770,9 @@ function OverrideConfirm({
         testID="swap-sheet-override-confirm-accept"
         accessibilityRole="button"
       >
-        <Text style={styles.confirmPrimaryText}>Use it anyway</Text>
+        <Text style={styles.confirmPrimaryText}>
+          {t("account:swap.useAnyway")}
+        </Text>
       </TouchableOpacity>
       <TouchableOpacity
         style={styles.confirmSecondary}
@@ -764,7 +780,9 @@ function OverrideConfirm({
         testID="swap-sheet-override-confirm-cancel"
         accessibilityRole="button"
       >
-        <Text style={styles.confirmSecondaryText}>Pick something else</Text>
+        <Text style={styles.confirmSecondaryText}>
+          {t("account:swap.pickOther")}
+        </Text>
       </TouchableOpacity>
     </View>
   );

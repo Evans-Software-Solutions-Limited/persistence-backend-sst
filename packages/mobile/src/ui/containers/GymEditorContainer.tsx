@@ -28,6 +28,7 @@ import {
 } from "@/ui/presenters/loadout/GymEditorPresenter";
 import { GymsLoader } from "@/ui/presenters/loadout/GymsLoader";
 import { GymsGate } from "./GymsGate";
+import { useT } from "@/ui/hooks/useT";
 
 /**
  * New gym and Edit gym (PER-247, canvas GY3 to GY7), each a pushed page behind
@@ -62,17 +63,19 @@ function GatedPage(p: { title: string; children: ReactNode }) {
 }
 
 export function NewGymContainer() {
+  const t = useT();
   return (
-    <GatedPage title="New gym">
+    <GatedPage title={t("account:gym.new")}>
       <GymEditor gym={null} />
     </GatedPage>
   );
 }
 
 export function EditGymContainer() {
+  const t = useT();
   const { id } = useLocalSearchParams<{ id: string }>();
   return (
-    <GatedPage title="Edit gym">
+    <GatedPage title={t("account:gym.edit")}>
       <EditGym gymId={id} />
     </GatedPage>
   );
@@ -80,6 +83,7 @@ export function EditGymContainer() {
 
 /** Reads the gym fresh, so the form never starts from an older kit. */
 function EditGym({ gymId }: { gymId: string }) {
+  const t = useT();
   const router = useRouter();
   const { gyms, isLoading, error, refresh } = useSavedGyms();
   const gym = gyms.find((g) => g.id === gymId) ?? null;
@@ -87,7 +91,7 @@ function EditGym({ gymId }: { gymId: string }) {
   return (
     <ScreenShell
       template="pushed"
-      title="Edit gym"
+      title={t("account:gym.edit")}
       onBack={() => goBack(router)}
       testID="gym-editor-screen"
     >
@@ -95,11 +99,7 @@ function EditGym({ gymId }: { gymId: string }) {
         <GymsLoader testID="gym-editor-loading" />
       ) : (
         <ErrorState
-          message={
-            error
-              ? "Couldn't load your saved gyms. Check your connection and try again."
-              : "This gym isn't in your list any more."
-          }
+          message={error ? t("account:gym.loadFailed") : t("account:gym.gone")}
           onRetry={error ? () => void refresh() : undefined}
           testID="gym-editor-error"
         />
@@ -112,6 +112,7 @@ type Step = "start" | "found" | "form";
 type Scanned = { draft: EquipmentScanDraft; photoUri: string };
 
 function GymEditor({ gym }: { gym: SavedGym | null }) {
+  const t = useT();
   const router = useRouter();
   const { api } = useAdapters();
   const online = useOnlineStatus();
@@ -196,8 +197,7 @@ function GymEditor({ gym }: { gym: SavedGym | null }) {
     else
       setError("root", {
         type: "server",
-        message:
-          "Couldn't save those changes. Check your connection and try again.",
+        message: t("account:gym.saveFailed"),
       });
   });
 
@@ -211,9 +211,7 @@ function GymEditor({ gym }: { gym: SavedGym | null }) {
     const result = await api.deleteSavedGym(gym.id);
     if (result.ok) return leaveAfterSave(() => goBack(router));
     setDeleting(false);
-    setDeleteError(
-      "Couldn't delete that gym. Check your connection and try again.",
-    );
+    setDeleteError(t("account:gym.deleteFailed"));
   };
 
   // Past the first page, back steps through the pages; a swipe would leave
@@ -228,7 +226,7 @@ function GymEditor({ gym }: { gym: SavedGym | null }) {
   return (
     <ScreenShell
       template="pushed"
-      title={gym ? "Edit gym" : "New gym"}
+      title={gym ? t("account:gym.edit") : t("account:gym.new")}
       onBack={onBack}
       backDisabled={isSubmitting}
       testID="gym-editor-screen"

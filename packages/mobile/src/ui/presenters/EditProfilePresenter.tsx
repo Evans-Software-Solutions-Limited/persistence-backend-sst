@@ -453,7 +453,9 @@ export function EditProfilePresenter({
                         fontSize={11.5}
                         color={on ? "$primaryInk" : "$text3"}
                       >
-                        {u === "cm" ? "CM" : "FT/IN"}
+                        {u === "cm"
+                          ? t("account:profile.unitCm")
+                          : t("account:profile.unitFeet")}
                       </Text>
                     </View>
                   </Pressable>

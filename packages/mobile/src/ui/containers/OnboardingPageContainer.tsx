@@ -210,6 +210,7 @@ export function OnboardingPageContainer({ page }: { page: OnboardingPage }) {
       intentKeys: state.intentKeys,
       currentTier: subscription.data?.tierName ?? "free",
     });
+    // oxlint-disable-next-line react/exhaustive-deps -- re-read in the new language
   }, [state, subscription.data?.tierName, language]);
 
   // A coach has no use for the athlete question pages. One restored onto them

@@ -4,7 +4,8 @@ import { LoadingSpinner } from "@/ui/components/LoadingSpinner";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { color } from "@/ui/theme/tokens";
 import { useT } from "@/ui/hooks/useT";
-import { currentLanguage, formatDate, t } from "@persistence/i18n";
+import { t } from "@persistence/i18n";
+import { displayLocale } from "@/shared/utils/locale";
 
 /**
  * Restore-account gate — pure presenter (Cluster 2b account-deletion
@@ -30,7 +31,7 @@ function formatPurgeAfter(purgeAfter: string | null): string {
   if (Number.isNaN(date.getTime())) return t("account:delete.in30Days");
   // Pinned to UTC — see the matching helper in PrivacySettingsContainer.tsx
   // for the rationale (stable calendar date regardless of device timezone).
-  return formatDate(date, currentLanguage(), {
+  return date.toLocaleDateString(displayLocale("en-GB"), {
     year: "numeric",
     month: "long",
     day: "numeric",

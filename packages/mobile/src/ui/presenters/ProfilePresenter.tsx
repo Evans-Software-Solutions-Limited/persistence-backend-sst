@@ -340,7 +340,7 @@ export function ProfilePresenter({
                     {t("account:page.upgradeBody")}
                   </Text>
                   <Text style={styles.upgradeLink}>
-                    {t("account:page.upgradeNow")}
+                    {t("account:page.upgradeNow")}{" "}
                     <Ionicons
                       name="arrow-forward"
                       size={14}
@@ -420,7 +420,7 @@ export function ProfilePresenter({
                     {t("account:page.areYouTrainer")}
                   </Text>
                   <Text style={styles.trainerPromoDescription}>
-                    {t("account:page.trainerBody")}tform
+                    {t("account:page.trainerBody")}
                   </Text>
                 </View>
               </View>
@@ -595,7 +595,7 @@ export function ProfilePresenter({
                 {t("account:page.noPending")}
               </Text>
               <Text style={styles.emptySubtext}>
-                {t("account:page.noPendingBody")}os;re sent
+                {t("account:page.noPendingBody")}
               </Text>
             </View>
           )}
@@ -707,7 +707,8 @@ export function ProfilePresenter({
         {/* 10. App version */}
         <View style={styles.versionSection}>
           <Text style={styles.versionText} testID="app-version">
-            {t("account:page.version", { version: appVersion })}
+            {t("account:page.version")}
+            {appVersion}
           </Text>
         </View>
       </ScrollView>

@@ -247,7 +247,7 @@ export function SignInPresenter({
               <Pressable onPress={onSignUp} testID="sign-up-link" hitSlop={8}>
                 <Row gap="xs">
                   <Text variant="bodySmall" muted>
-                    {t("account:auth.noAccount")}ount?
+                    {t("account:auth.noAccount")}
                   </Text>
                   <Text variant="bodySmall" color="$primary" fontWeight="600">
                     {t("account:auth.signUp")}

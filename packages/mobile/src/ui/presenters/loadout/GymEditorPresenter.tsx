@@ -4,7 +4,7 @@ import { Text, View } from "@tamagui/core";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import type { EquipmentScanDraft } from "@/domain/models/loadout";
 import type { EquipmentPickerGroup } from "@/domain/services/loadout.service";
-import { itemLabel } from "@/shared/utils";
+import { itemLabel, referenceName } from "@/shared/utils";
 import { LoadingSpinner } from "@/ui/components/LoadingSpinner";
 import {
   FlatRow,
@@ -29,6 +29,7 @@ import {
 } from "@/ui/components/icons";
 import { color } from "@/ui/theme/tokens";
 import { EquipmentChipGrid } from "./EquipmentChipGrid";
+import { useT } from "@/ui/hooks/useT";
 
 /**
  * The gym editor's pages (PER-247, canvas GY3 to GY7): scan or pick, confirm
@@ -78,6 +79,7 @@ export function GymStartStep(p: {
   onScan(): void;
   onPick(): void;
 }) {
+  const t = useT();
   return (
     <ScrollView
       contentContainerStyle={{ padding: 16, paddingTop: 18, gap: 8 }}
@@ -92,15 +94,15 @@ export function GymStartStep(p: {
         color="$text"
         accessibilityRole="header"
       >
-        What kit is there?
+        {t("account:gym.start.title")}
       </Text>
-      <Line>Same two ways as Loadout. You can change it later.</Line>
+      <Line>{t("account:gym.start.body")}</Line>
       <View marginTop={8}>
         {p.scanAvailable ? (
           <FlatRow
             first
             leading={<RowIcon icon={IconCamera} />}
-            title="Scan the gym"
+            title={t("account:gym.start.scan")}
             badge={
               <View
                 borderRadius={4}
@@ -116,11 +118,11 @@ export function GymStartStep(p: {
                   letterSpacing={0.8}
                   color="$primaryInk"
                 >
-                  FASTEST
+                  {t("account:gym.start.fastest")}
                 </Text>
               </View>
             }
-            detail="Take a photo, we read the equipment"
+            detail={t("account:gym.start.scanBody")}
             onPress={p.onScan}
             testID="gym-start-scan"
           />
@@ -128,8 +130,8 @@ export function GymStartStep(p: {
         <FlatRow
           first={!p.scanAvailable}
           leading={<RowIcon icon={IconGrid} />}
-          title="Pick equipment"
-          detail="Tick off what you can see"
+          title={t("account:gym.start.pick")}
+          detail={t("account:gym.start.pickBody")}
           onPress={p.onPick}
           testID="gym-start-pick"
         />
@@ -147,6 +149,7 @@ export function GymScanStep(p: {
   onToggle(equipmentTypeId: string): void;
   onContinue(): void;
 }) {
+  const t = useT();
   const found = p.draft.detected;
   return (
     <View flex={1} testID="gym-scan-result">
@@ -156,7 +159,7 @@ export function GymScanStep(p: {
       >
         <Image
           source={{ uri: p.photoUri }}
-          accessibilityLabel="Your gym photo"
+          accessibilityLabel={t("account:gym.photo")}
           resizeMode="cover"
           style={{
             height: 150,
@@ -167,10 +170,8 @@ export function GymScanStep(p: {
         {found.length > 0 ? (
           <View gap={10}>
             <SectionHeading
-              title={`We found ${found.length} ${
-                found.length === 1 ? "thing" : "things"
-              }`}
-              meta="tap to remove"
+              title={t("account:gym.found", { count: found.length })}
+              meta={t("account:gym.tapToRemove")}
             />
             <View flexDirection="row" flexWrap="wrap" gap={8}>
               {found.map((d) => {
@@ -186,7 +187,11 @@ export function GymScanStep(p: {
                     accessibilityRole="checkbox"
                     accessibilityState={{ checked: on, disabled: always }}
                     accessibilityLabel={
-                      always ? `${d.name}, always available` : d.name
+                      always
+                        ? t("account:scan.always", {
+                            equipment: referenceName("equipment", d.name),
+                          })
+                        : referenceName("equipment", d.name)
                     }
                     hitSlop={4}
                     testID={`gym-scan-chip-${d.equipmentTypeId}`}
@@ -220,7 +225,7 @@ export function GymScanStep(p: {
                         fontSize={13}
                         color={on ? "$primary" : "$text2"}
                       >
-                        {d.name}
+                        {referenceName("equipment", d.name)}
                       </Text>
                     </View>
                   </Pressable>
@@ -229,19 +234,13 @@ export function GymScanStep(p: {
             </View>
           </View>
         ) : (
-          <Line testID="gym-scan-empty">
-            Nothing recognisable in that photo. Try another shot, or pick your
-            equipment by hand.
-          </Line>
+          <Line testID="gym-scan-empty">{t("account:scan.nothing")}</Line>
         )}
-        <Line>
-          Only equipment from our list can be picked. Anything missing, add on
-          the next screen.
-        </Line>
+        <Line>{t("account:gym.onlyOurList")}</Line>
       </ScrollView>
       <Footer>
         <PageButton onPress={p.onContinue} testID="gym-scan-continue">
-          Continue
+          {t("account:onboarding.continue")}
         </PageButton>
       </Footer>
     </View>
@@ -270,15 +269,16 @@ export type GymFormStepProps = {
 };
 
 export function GymFormStep(p: GymFormStepProps) {
+  const t = useT();
   const edit = p.mode === "edit";
   const count = p.selectedIds.size;
   const label = p.saving
-    ? "Saving…"
+    ? t("account:profile.saving")
     : edit
-      ? "Save changes"
+      ? t("account:gym.saveChanges")
       : count > 0
-        ? `Save gym · ${itemLabel(count)}`
-        : "Save gym";
+        ? t("account:gym.saveCount", { items: itemLabel(count) })
+        : t("account:gym.save");
   return (
     <KeyboardAvoider style={{ flex: 1 }}>
       <KeyboardAwareScroll
@@ -294,8 +294,8 @@ export function GymFormStep(p: GymFormStepProps) {
           <FlatRow
             first
             leading={<RowIcon icon={IconCamera} />}
-            title="Scan to add more"
-            detail="A photo adds what it finds to the list below"
+            title={t("account:gym.scanMore")}
+            detail={t("account:gym.scanMoreBody")}
             onPress={p.onScan}
             testID="gym-form-scan"
           />
@@ -310,14 +310,14 @@ export function GymFormStep(p: GymFormStepProps) {
             letterSpacing={1.7}
             color="$text3"
           >
-            NAME
+            {t("account:gym.name")}
           </Text>
           <TextInput
             value={p.name}
             onChangeText={p.onName}
-            placeholder="Name this gym"
+            placeholder={t("account:gym.nameThis")}
             placeholderTextColor={color.$text3}
-            accessibilityLabel="Name this gym"
+            accessibilityLabel={t("account:gym.nameThis")}
             returnKeyType="done"
             testID="gym-form-name"
             style={{
@@ -344,20 +344,21 @@ export function GymFormStep(p: GymFormStepProps) {
             alignItems="center"
             testID="gym-form-equip-loading"
           >
-            <LoadingSpinner accessibilityLabel="Loading the equipment list" />
+            <LoadingSpinner
+              accessibilityLabel={t("account:gym.loadingEquipment")}
+            />
           </View>
         ) : null}
         {p.groups.length === 0 && !p.equipmentLoading ? (
           <View gap={6} alignItems="flex-start">
             <Line testID="gym-form-equip-empty">
-              We couldn&apos;t load the equipment list. Check your connection
-              and try again.
+              {t("account:gym.equipmentFailed")}
             </Line>
             <TextAction
               onPress={p.onRetryEquipment}
               testID="gym-form-equip-retry"
             >
-              Retry
+              {t("retry")}
             </TextAction>
           </View>
         ) : null}
@@ -378,7 +379,7 @@ export function GymFormStep(p: GymFormStepProps) {
               disabled={p.saving}
               testID="gym-form-delete"
             >
-              Delete gym
+              {t("account:gym.delete")}
             </TextAction>
           </View>
         ) : null}
@@ -398,9 +399,7 @@ export function GymFormStep(p: GymFormStepProps) {
         >
           {label}
         </PageButton>
-        {edit ? (
-          <Line center>Setups adapted to this gym will offer a re-adapt.</Line>
-        ) : null}
+        {edit ? <Line center>{t("account:gym.readaptNote")}</Line> : null}
       </Footer>
     </KeyboardAvoider>
   );
@@ -412,19 +411,19 @@ const DELETE_FACTS = [
   {
     icon: IconDumbbell,
     tone: "neutral" as const,
-    text: "Workouts you adapted to this gym stay, with the kit they were made with.",
+    text: "account:gym.facts.stay",
   },
   {
     icon: IconList,
     tone: "neutral" as const,
-    text: "They show their own name instead of the gym’s, and can’t be re-adapted to it.",
+    text: "account:gym.facts.names",
   },
   {
     icon: IconCheck,
     tone: "success" as const,
-    text: "Your original workouts don’t change.",
+    text: "account:gym.facts.original",
   },
-];
+] as const;
 
 /** AC-7.3: the variations outlive the gym, and the sheet says so first. */
 export function GymDeleteSheet(p: {
@@ -435,11 +434,12 @@ export function GymDeleteSheet(p: {
   onDelete(): void;
   onClose(): void;
 }) {
+  const t = useT();
   return (
     <BottomSheet
       visible={p.visible}
       onClose={p.onClose}
-      title={`Delete ${p.gymName}?`}
+      title={t("account:gym.deleteTitle", { name: p.gymName })}
       height="content"
       dismissible={!p.deleting}
       testID="gym-delete-sheet"
@@ -448,7 +448,7 @@ export function GymDeleteSheet(p: {
         <View>
           {DELETE_FACTS.map((fact, i) => (
             <View
-              key={fact.text}
+              key={t(fact.text)}
               flexDirection="row"
               gap={10}
               paddingVertical={10}
@@ -463,7 +463,7 @@ export function GymDeleteSheet(p: {
                 lineHeight={17}
                 color="$text2"
               >
-                {fact.text}
+                {t(fact.text)}
               </Text>
             </View>
           ))}
@@ -480,7 +480,7 @@ export function GymDeleteSheet(p: {
             disabled={p.deleting}
             testID="gym-delete-confirm"
           >
-            Delete gym
+            {t("account:gym.delete")}
           </PageButton>
           <PageButton
             look="outline"
@@ -488,7 +488,7 @@ export function GymDeleteSheet(p: {
             disabled={p.deleting}
             testID="gym-delete-cancel"
           >
-            Cancel
+            {t("cancel")}
           </PageButton>
         </View>
       </View>

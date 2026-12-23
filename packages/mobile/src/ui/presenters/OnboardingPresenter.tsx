@@ -17,8 +17,9 @@ import type {
   OnboardingIntentKey,
   OnboardingPath,
 } from "@/domain/models/onboarding";
-import { useLanguage, useT } from "@/ui/hooks/useT";
-import { formatDate, t } from "@persistence/i18n";
+import { useT } from "@/ui/hooks/useT";
+import { t } from "@persistence/i18n";
+import { displayLocale } from "@/shared/utils/locale";
 
 type IntentOption = {
   intent: OnboardingIntentKey;
@@ -290,7 +291,7 @@ export function OnboardingWelcomePresenter({
           color="$text"
           marginTop={8}
         >
-          {t("account:onboarding.start")}arted
+          {t("account:onboarding.start")}
         </Text>
         <Text
           fontFamily="$body"
@@ -853,9 +854,8 @@ export function OnboardingAccountConfirmationPresenter({
 }) {
   const t = useT();
   const insets = useSafeAreaInsets();
-  const language = useLanguage();
   const expiresAtLabel = expiresAt
-    ? formatDate(new Date(expiresAt), language, {
+    ? new Date(expiresAt).toLocaleDateString(displayLocale("en-GB"), {
         day: "numeric",
         month: "short",
         year: "numeric",

@@ -3,6 +3,7 @@ import { useFocusEffect, useRouter } from "expo-router";
 import { useEquipmentCatalogue } from "@/ui/hooks/useEquipmentCatalogue";
 import { useSavedGyms } from "@/ui/hooks/useSavedGyms";
 import { SavedGymsPresenter } from "@/ui/presenters/loadout/SavedGymsPresenter";
+import { useT } from "@/ui/hooks/useT";
 
 /**
  * <SavedGymsContainer> — the ENTITLED body of the Train hub's `Gyms` segment
@@ -15,6 +16,7 @@ import { SavedGymsPresenter } from "@/ui/presenters/loadout/SavedGymsPresenter";
  * on mount, so an unentitled device must never render this at all.
  */
 export function SavedGymsContainer() {
+  const t = useT();
   const router = useRouter();
   const { gyms, isLoading, error, refresh } = useSavedGyms();
   const { nameById } = useEquipmentCatalogue();
@@ -32,11 +34,7 @@ export function SavedGymsContainer() {
     <SavedGymsPresenter
       gyms={gyms}
       isLoading={isLoading}
-      loadError={
-        error === null
-          ? null
-          : "Couldn't load your saved gyms. Check your connection and try again."
-      }
+      loadError={error === null ? null : t("account:gym.loadFailed")}
       equipmentNameById={nameById}
       onNewGym={() => router.push("/(app)/gyms/new" as never)}
       onOpenGym={(gymId) =>
