@@ -2,15 +2,19 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import * as Haptics from "expo-haptics";
 import { useDashboard } from "@/ui/hooks/useDashboard";
 import { useGetWaterToday } from "@/ui/hooks/useGetWaterToday";
-import { useSetWater } from "@/ui/hooks/useSetWater";
-import { localDayISO, preferredVolumeUnit } from "@/shared/utils";
+import { useAddWater } from "@/ui/hooks/useAddWater";
+import { useToday } from "@/ui/hooks/useToday";
+import { preferredVolumeUnit } from "@/shared/utils";
 import { WaterLogSheetPresenter } from "@/ui/presenters/WaterLogSheetPresenter";
 import { useHomeSheets } from "@/state/home-sheets";
 
+/** How long an empty sheet waits for the first read before taking taps. */
+const FIRST_READ_WAIT_MS = 4000;
+
 /**
  * <WaterLogSheetContainer> — wires the Home quick-log Water sheet to the M9
- * water log (absolute cups, last-write-wins). Seeds from today's cached water,
- * fires a selection haptic per tap, and queues the optimistic mutation.
+ * water log. Shows today's cached water, fires a selection haptic per tap, and
+ * queues the cups added.
  *
  * Implements: specs/06-progress-goals/design.md § Home quick-log
  */
@@ -19,12 +23,12 @@ export function WaterLogSheetContainer() {
   // shared store rather than props — same as the Fuel sheets and the drawer.
   const visible = useHomeSheets((s) => s.sheet === "water");
   const onClose = useHomeSheets((s) => s.close);
-  const date = localDayISO();
+  const date = useToday();
   // Root-mounted (feedback_sheets_mount_at_root), so gate both reads on
   // `visible` — otherwise they fire on every cold launch regardless of
   // whether this sheet was ever opened (launch fan-out reduction).
   const water = useGetWaterToday(date, visible);
-  const setWater = useSetWater();
+  const addWater = useAddWater();
   // Device-QA #5/#7 — reuses the already-cached dashboard payload (Home's own
   // data source) for the display-unit preference rather than adding a new
   // field.
@@ -33,41 +37,47 @@ export function WaterLogSheetContainer() {
     dashboard.payload?.profile.preferredUnits,
   );
 
-  const serverCups = water.data?.cups ?? 0;
+  const cups = water.data?.cups ?? 0;
   const goal = water.data?.goal ?? 8;
-  const [cups, setCups] = useState(serverCups);
 
-  // Seed local cups from the cached value: on open, and as the cache hydrates
-  // (userId/auth resolves async, so serverCups can arrive after first paint) —
-  // but stop the moment the user edits, so a background useGetFuelToday refresh
-  // landing mid-edit can't discard their in-progress taps.
-  const wasVisible = useRef(false);
-  const dirty = useRef(false);
+  // Opening re-reads the phone's copy of the day: this sheet stays mounted, so
+  // what it last read misses anything logged since.
+  const reloadWater = water.reload;
+  const latestReload = useRef(reloadWater);
+  latestReload.current = reloadWater;
   useEffect(() => {
-    if (!visible) {
-      wasVisible.current = false;
-      return;
-    }
-    if (!wasVisible.current) dirty.current = false; // fresh open
-    wasVisible.current = true;
-    if (!dirty.current) setCups(serverCups);
-  }, [visible, serverCups]);
+    if (visible) reloadWater();
+  }, [visible, reloadWater]);
+
+  // With no copy of today, wait for the first read before taking a tap. That
+  // ends if it fails or is slow, so water can still be logged offline: the
+  // cups are added to the server's total when they're sent.
+  const [waited, setWaited] = useState(false);
+  useEffect(() => {
+    setWaited(false);
+    if (!visible) return;
+    const timer = setTimeout(() => setWaited(true), FIRST_READ_WAIT_MS);
+    return () => clearTimeout(timer);
+  }, [visible, date]);
+  const loading = water.data === null && water.error === null && !waited;
 
   const onSetCups = useCallback(
     (next: number) => {
-      const clamped = Math.max(0, next);
-      dirty.current = true;
-      setCups(clamped);
       void Haptics.selectionAsync();
-      void setWater.mutate({ date, cups: clamped });
+      const sent = addWater.mutate({ date, cups: Math.max(0, next) - cups });
+      reloadWater();
+      // The answer may hold water logged on another phone. By then the date
+      // may have moved on, so use the current read.
+      void sent.then(() => latestReload.current());
     },
-    [setWater, date],
+    [addWater, date, cups, reloadWater],
   );
 
   return (
     <WaterLogSheetPresenter
       visible={visible}
       onClose={onClose}
+      loading={loading}
       cups={cups}
       goal={goal}
       onSetCups={onSetCups}

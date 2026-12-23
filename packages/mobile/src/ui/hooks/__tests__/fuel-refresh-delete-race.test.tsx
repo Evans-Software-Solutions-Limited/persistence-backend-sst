@@ -7,6 +7,7 @@
 import { act, renderHook } from "@testing-library/react-native";
 import { InMemoryStorageAdapter } from "@/adapters/storage/__tests__/in-memory-storage.adapter";
 import { deleteEntryCommand } from "@/application/commands/nutrition.command";
+import { addWaterCommand } from "@/application/commands/waterLog.command";
 import type { FuelToday, NutritionEntry } from "@/domain/models/nutrition";
 import { ok } from "@/shared/errors";
 import { useGetFuelToday } from "../useGetFuelToday";
@@ -154,4 +155,65 @@ it("takes the server's day when no day write is pending", async () => {
 
   expect(mockApi.getFuelToday).toHaveBeenCalledTimes(1);
   expect(cachedIds()).toEqual([ID, "srv-2"]);
+});
+
+describe("the day changes while the old one is being read", () => {
+  const NEXT = "2026-12-10";
+  const readAcrossMidnight = async (
+    answer: Awaited<ReturnType<typeof mockApi.getFuelToday>>,
+  ) => {
+    let finish!: () => void;
+    mockApi.getFuelToday.mockImplementationOnce(
+      () =>
+        new Promise((resolve) => {
+          finish = () => resolve(answer);
+        }),
+    );
+    const view = renderHook(
+      ({ date }: { date: string }) => useGetFuelToday(date, false),
+      { initialProps: { date: DAY } },
+    );
+    let read!: Promise<void>;
+    await act(async () => {
+      read = view.result.current.refresh();
+      await Promise.resolve();
+    });
+    view.rerender({ date: NEXT });
+    await act(async () => {
+      finish();
+      await read;
+    });
+    return view.result.current;
+  };
+
+  it("the old day's answer isn't shown or saved as the new day's", async () => {
+    const state = await readAcrossMidnight(ok(day([])));
+    expect(state.data).toBeNull();
+    expect(mockStorage.getCachedFuelToday(USER, NEXT)).toBeNull();
+    expect(cachedIds()).toEqual([ID]);
+  });
+
+  it("nor is its failure reported against the new day", async () => {
+    const state = await readAcrossMidnight({
+      ok: false,
+      error: { kind: "api", code: "network", message: "offline" },
+    });
+    expect(state.error).toBeNull();
+  });
+});
+
+it("water still waiting to send is shown on top of the server's day", async () => {
+  addWaterCommand(
+    { storage: mockStorage, userId: USER, idFactory: () => "x" },
+    DAY,
+    2,
+  );
+  const server = day([entry]);
+  server.consumed.waterCups = 6;
+  mockApi.getFuelToday.mockResolvedValue(ok(server));
+  const { result } = renderHook(() => useGetFuelToday(DAY, false));
+  await act(async () => {
+    await result.current.refresh();
+  });
+  expect(result.current.data?.consumed.waterCups).toBe(8);
 });

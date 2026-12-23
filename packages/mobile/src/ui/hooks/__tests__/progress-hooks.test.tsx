@@ -29,6 +29,10 @@ import {
 // (UTC). The two diverge just after local midnight in a positive-offset zone —
 // e.g. 00:30 BST Monday is still Sunday in UTC — which put the test's UTC "today"
 // in the PREVIOUS Mon→Sun window and failed `weekDates.indexOf(today)` on Mondays.
+import {
+  forgetBootstrapSections,
+  rememberBootstrapSection,
+} from "@/application/bootstrap/freshness";
 import { localDayISO } from "@/shared/utils";
 import { defaultHabitConfig } from "@/domain/models/habit-config";
 import { useReflectStepsHabit } from "@/ui/hooks/useReflectStepsHabit";
@@ -449,6 +453,44 @@ describe("Progress/Home read hooks (cache-first + refresh)", () => {
     expect(gym?.days.filter(Boolean)).toHaveLength(1);
   });
 
+  it("uses the habit setup the launch read brought, without asking again", async () => {
+    const { api, wrapper } = setup();
+    const getConfigs = jest.spyOn(api, "getHabitConfigs");
+    rememberBootstrapSection(USER, "habitConfig", Date.now(), [
+      { ...defaultHabitConfig("sleep"), goalId: "g-sleep", enabled: true },
+    ]);
+    try {
+      const { result } = renderHook(() => useGetHabits(), { wrapper });
+      await waitFor(() =>
+        expect(result.current.habits[0]?.category).toBe("sleep"),
+      );
+      expect(getConfigs).not.toHaveBeenCalled();
+    } finally {
+      forgetBootstrapSections(USER);
+    }
+  });
+
+  it("keeps the habit setup on a phone without one, so logging can tick it", async () => {
+    const water = { ...defaultHabitConfig("water"), goalId: "g-water" };
+    const { api, storage, wrapper } = setup();
+    api.habitConfigs = [{ ...water, enabled: true, pending: null }];
+    const first = renderHook(() => useGetHabits(), { wrapper });
+    await waitFor(() => expect(first.result.current.habits).toHaveLength(1));
+    expect(storage.getHabitConfigs(USER)).toMatchObject([
+      { category: "water", goalId: "g-water", enabled: true },
+    ]);
+    first.unmount();
+
+    // A copy already there may hold unsent edits: the read leaves it alone.
+    storage.cacheHabitConfigs(USER, [
+      { ...water, enabled: true, targetValue: 3 },
+    ]);
+    const again = renderHook(() => useGetHabits(), { wrapper });
+    await act(async () => {});
+    expect(again.result.current.habits).toHaveLength(1);
+    expect(storage.getHabitConfigs(USER)[0]?.targetValue).toBe(3);
+  });
+
   it("never persists a derived-id row to the offline cache", async () => {
     const { api, storage, wrapper } = setup();
     const today = localDayISO();
@@ -559,6 +601,23 @@ describe("Progress/Home read hooks (cache-first + refresh)", () => {
       tolerancePct: null,
       pending: null,
       ...over,
+    });
+
+    it("a completion saved without its local day counts on the day it was made", () => {
+      const [water] = buildHabitGrid(
+        [
+          {
+            id: "old",
+            userId: USER,
+            goalId: "g-water",
+            completedAt: "2026-06-24T12:00:00.000Z",
+            value: 2,
+          },
+        ],
+        week,
+        [cfg({})],
+      );
+      expect(water?.days.indexOf(true)).toBe(2);
     });
 
     it("renders one tile per enabled config with mapped label/tone, even with no completions", () => {
