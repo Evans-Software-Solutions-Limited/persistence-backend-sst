@@ -30,6 +30,9 @@ node_modules
 
 **/coverage/**
 
+# vitest shard reports, merged in CI
+.vitest
+
 # turbo cache
 .turbo
 **/.turbo.vscode/

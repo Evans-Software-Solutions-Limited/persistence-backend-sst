@@ -1,6 +1,17 @@
 {
   "$schema": "https://turbo.build/schema.json",
-  "globalDependencies": ["bun.lockb"],
+  "globalDependencies": [
+    "bun.lock",
+    "tsconfig.json",
+    "tsconfig.base.ts",
+    "package.json",
+    "scripts/package.json",
+    "packages/*/package.json",
+    "microservices/*/package.json",
+    ".github/actions/setup/**",
+    ".github/scripts/**",
+    ".github/workflows/pr-checks.yml"
+  ],
   "tasks": {
     "lint": {
       "outputs": []
@@ -17,8 +28,46 @@
       "dependsOn": ["build"],
       "outputs": []
     },
+    "transit": {
+      "dependsOn": ["^transit"]
+    },
     "test:unit": {
-      "dependsOn": ["build"],
+      "dependsOn": ["transit"],
+      "env": ["CI", "NODE_OPTIONS", "TZ", "UNIT_TEST_RUNTIME"],
+      "outputs": []
+    },
+    "@persistence/core#test:unit": {
+      "dependsOn": ["transit"],
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "$TURBO_ROOT$/infra/**",
+        "$TURBO_ROOT$/supabase/**"
+      ],
+      "env": ["CI", "NODE_OPTIONS", "TZ", "UNIT_TEST_RUNTIME"],
+      "outputs": [".vitest/blob/**"]
+    },
+    "@persistence/mobile#test:unit": {
+      "dependsOn": ["transit"],
+      "env": ["CI", "NODE_OPTIONS", "TZ", "UNIT_TEST_RUNTIME"],
+      "outputs": ["coverage/coverage-final.json"]
+    },
+    "@persistence/seed#test:unit": {
+      "dependsOn": ["transit"],
+      "inputs": ["$TURBO_DEFAULT$", "$TURBO_ROOT$/supabase/**"],
+      "env": ["CI", "NODE_OPTIONS", "TZ", "UNIT_TEST_RUNTIME"],
+      "outputs": []
+    },
+    "@persistence/scripts#test:unit": {
+      "dependsOn": ["transit"],
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "$TURBO_ROOT$/infra/**",
+        "$TURBO_ROOT$/supabase/**",
+        "$TURBO_ROOT$/microservices/core/**",
+        "$TURBO_ROOT$/packages/api-utils/**",
+        "$TURBO_ROOT$/packages/seed/**"
+      ],
+      "env": ["CI", "NODE_OPTIONS", "TZ", "UNIT_TEST_RUNTIME"],
       "outputs": []
     },
     "dev": {
