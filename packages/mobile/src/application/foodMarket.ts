@@ -2,6 +2,7 @@ import { germanFoodsOffered } from "@persistence/i18n";
 import Constants from "expo-constants";
 import { getLocales } from "expo-localization";
 
+import { preferenceGivenUp } from "@/application/commands/profile-preference-queue";
 import { updateProfileCommand } from "@/application/commands/update-profile.command";
 import { getProfilePageQuery } from "@/application/queries/profile-page.query";
 import {
@@ -87,11 +88,11 @@ export function marketChangeGivenUp(
   storage: StoragePort,
   userId: string,
 ): boolean {
-  const newest = unsavedChanges(storage, userId).at(-1);
-  return (
-    newest !== undefined &&
-    waitingMarketChange(storage, userId) === null &&
-    marketIn(newest.payload) === savedMarket(storage, userId)
+  return preferenceGivenUp(
+    storage,
+    userId,
+    "nutritionMarket",
+    savedMarket(storage, userId),
   );
 }
 

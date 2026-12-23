@@ -27,6 +27,27 @@ export function orderedPreferences(payload: string): OrderedPreference[] {
 }
 
 /**
+ * Whether the app has stopped trying to send this value, the newest one chosen.
+ * The account doesn't have it, so choosing it again must send it again.
+ */
+export function preferenceGivenUp(
+  storage: StoragePort,
+  userId: string,
+  name: OrderedPreference,
+  value: unknown,
+): boolean {
+  const unsaved = storage
+    .getQueuedEntriesForEntity("profile", userId)
+    .filter((entry) => orderedPreferences(entry.payload).includes(name));
+  const newest = unsaved.at(-1);
+  return (
+    newest !== undefined &&
+    !unsaved.some(isAutoResolvableSyncEntry) &&
+    parsed(newest.payload)?.[name] === value
+  );
+}
+
+/**
  * Remove older terminal copies of these choices without reviving their
  * mutation. Any unrelated failed profile fields remain available to the manual
  * Retry UI, and so does a malformed entry.

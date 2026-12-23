@@ -122,6 +122,23 @@ it.each([
   expect(view.queryByText("Persistence is now in English")).toBeNull();
 });
 
+it("sends a language again when the app had stopped trying to", () => {
+  const view = renderWithTheme(<LanguageContainer />);
+  fireEvent.press(view.getByTestId("language-de"));
+  // Still on its way, so pressing it again adds nothing.
+  fireEvent.press(view.getByTestId("language-de"));
+  const [refused, ...others] = storage.getPendingMutations();
+  expect(others).toEqual([]);
+  storage.markMutationPermanentlyFailed(refused!.id, "refused");
+  expect(storage.getPendingMutations()).toEqual([]);
+
+  fireEvent.press(view.getByTestId("language-de"));
+  expect(
+    storage.getPendingMutations().map((e) => JSON.parse(e.payload)),
+  ).toEqual([{ language: "de" }]);
+  expect(storage.getFailedExhaustedEntries()).toEqual([]);
+});
+
 it("saves the language in use when the account isn't loaded yet", () => {
   storage = new InMemoryStorageAdapter();
   (useAdapters as jest.Mock).mockReturnValue({ storage });
