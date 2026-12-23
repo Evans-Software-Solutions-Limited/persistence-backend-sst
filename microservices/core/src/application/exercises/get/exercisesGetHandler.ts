@@ -1,6 +1,6 @@
 import Elysia, { t } from "elysia";
 import { ExerciseService } from "../../repositories/exerciseService";
-import { langQuery } from "../shared/langQuery";
+import { exerciseLanguage, langQuery } from "../shared/langQuery";
 import { getAuthUser } from "@persistence/api-utils/auth/supabaseAuth";
 
 /**
@@ -24,7 +24,7 @@ export const exercisesGetHandler = new Elysia()
       const exercise = await ctx.ExerciseRepository.getById(
         id,
         userId,
-        ctx.query.lang,
+        exerciseLanguage(ctx.query.lang),
       );
 
       if (!exercise) {

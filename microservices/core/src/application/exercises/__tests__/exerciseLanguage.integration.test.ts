@@ -86,6 +86,7 @@ const names = async (path: string, user = anna) =>
   (await page(path, user)).rows.map((row) => row.name).sort();
 
 beforeAll(async () => {
+  vi.stubEnv("SHOW_UNRELEASED_LANGUAGES", "1");
   pg = await PGlite.create({ extensions: { pg_trgm } });
   await pg.exec("create role anon; create role authenticated;");
   for (const table of [
@@ -111,7 +112,10 @@ beforeAll(async () => {
       ('${id.squat}', 'de', 'Kniebeuge mit Langhantel', null, 'x', 'reviewed');`);
   holder.db = drizzle(pg, { schema });
 });
-afterAll(() => pg.close());
+afterAll(async () => {
+  vi.unstubAllEnvs();
+  await pg.close();
+});
 
 describe("reading exercises", () => {
   it("gives German with the English name beside it, and English for the rest", async () => {
@@ -131,6 +135,29 @@ describe("reading exercises", () => {
       "Plank",
     ]);
   });
+
+  it.each(["", undefined])(
+    "answers in English while German is hidden (setting: %j)",
+    async (setting) => {
+      const read = (lang: string) =>
+        Promise.all(
+          [
+            `/exercises/${id.bench}?`,
+            "/exercises?",
+            "/exercises/search?q=Bankdrücken&",
+            "/exercises/search?q=bench&",
+          ].map(async (path) => (await get(`${path}lang=${lang}`)).body),
+        );
+      vi.stubEnv("SHOW_UNRELEASED_LANGUAGES", setting);
+      try {
+        const german = await read("de");
+        expect(german).toEqual(await read("en"));
+        expect(JSON.stringify(german)).not.toContain("Bankdrücken");
+      } finally {
+        vi.stubEnv("SHOW_UNRELEASED_LANGUAGES", "1");
+      }
+    },
+  );
 
   it("changes nothing for an app that sends no language", async () => {
     const plain = (await get(`/exercises/${id.bench}`)).body.data;
