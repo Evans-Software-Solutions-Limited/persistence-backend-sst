@@ -8,9 +8,8 @@ import type {
   SetupItem,
 } from "../api/types";
 import {
-  WEEKDAY_ABBR,
-  WEEKDAY_LONG,
-  WEEKDAY_SHORT,
+  WEEKDAYS,
+  weekdayName,
   effectiveRule,
   hoursUntil,
   normaliseReminders,
@@ -290,9 +289,9 @@ function DayTime({
           disabled={disabled}
           onChange={(e) => onChange({ weekday: Number(e.target.value), time })}
         >
-          {WEEKDAY_LONG.map((d, i) => (
-            <option key={d} value={i + 1}>
-              {d}
+          {WEEKDAYS.map((day) => (
+            <option key={day} value={day}>
+              {weekdayName(day, "long")}
             </option>
           ))}
         </select>
@@ -364,17 +363,17 @@ function RuleEditor({
             role="group"
             aria-label="Day"
           >
-            {WEEKDAY_SHORT.map((d, i) => (
+            {WEEKDAYS.map((day) => (
               <button
-                key={d}
+                key={day}
                 type="button"
                 className="day"
-                aria-pressed={rule.weekday === i + 1}
-                aria-label={WEEKDAY_LONG[i]}
+                aria-pressed={rule.weekday === day}
+                aria-label={weekdayName(day, "long")}
                 disabled={disabled}
-                onClick={() => onRule({ ...rule, weekday: i + 1 })}
+                onClick={() => onRule({ ...rule, weekday: day })}
               >
-                {d}
+                {weekdayName(day, "short")}
               </button>
             ))}
           </div>
@@ -512,7 +511,7 @@ export function RepeatingCheckinsEditor({
     : null;
   const starts =
     firstRule?.trigger === "weekly" && firstRule.weekday
-      ? `Starts the first ${WEEKDAY_LONG[firstRule.weekday - 1]} after ${clientFirst} accepts.`
+      ? `Starts the first ${weekdayName(firstRule.weekday, "long")} after ${clientFirst} accepts.`
       : `Starts when ${clientFirst} accepts.`;
   return (
     <>
@@ -580,7 +579,7 @@ export function RepeatingCheckinsEditor({
           const title = formById.get(s.formId)?.title ?? "Check-in";
           const when =
             s.trigger === "weekly" && s.weekday
-              ? `Weekly · ${WEEKDAY_ABBR[s.weekday - 1]} ${s.timeLocal ?? ""}`
+              ? `Weekly · ${weekdayName(s.weekday, "abbr")} ${s.timeLocal ?? ""}`
               : s.trigger === "daily"
                 ? `Daily · ${s.timeLocal ?? ""}`
                 : "Once";

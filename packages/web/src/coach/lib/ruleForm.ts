@@ -1,4 +1,5 @@
 import { FORM_SCHEDULE_LIMITS } from "@persistence/form-limits";
+import { t } from "@persistence/i18n";
 import { Type } from "@sinclair/typebox";
 import { schemaResolver, type ServerFieldMap } from "@/lib/form";
 import type { EffectiveRule } from "./schedule";
@@ -16,11 +17,12 @@ export const MAX_RULE_REMINDERS = FORM_SCHEDULE_LIMITS.maxReminders;
 export const MAX_SELECTED_CLIENTS = FORM_SCHEDULE_LIMITS.maxSelectedClients;
 const TIME = "^([01]\\d|2[0-3]):([0-5]\\d)(:([0-5]\\d))?$";
 
-export const TIME_MESSAGE = "Choose a time to send it.";
-export const DAY_MESSAGE = "Choose a day to send it.";
-export const DUE_MESSAGE = "Choose when it's due.";
-export const REMINDER_MESSAGE = "Check the reminders.";
-export const WHO_MESSAGE = "Add at least one client.";
+// Called when a message is shown, so it is in the language in use then.
+const timeMessage = () => t("webCoach:rule.pickTime");
+const dayMessage = () => t("webCoach:rule.pickDay");
+const dueMessage = () => t("webCoach:rule.pickDue");
+const reminderMessage = () => t("webCoach:rule.checkReminders");
+const whoMessage = () => t("webCoach:rule.pickClients");
 
 export const ruleFields = {
   weekday: Type.Union(
@@ -32,21 +34,21 @@ export const ruleFields = {
       Type.Null(),
     ],
     {
-      errorMessage: DAY_MESSAGE,
+      errorMessage: dayMessage,
     },
   ),
   timeLocal: Type.Union([Type.String({ pattern: TIME }), Type.Null()], {
-    errorMessage: TIME_MESSAGE,
+    errorMessage: timeMessage,
   }),
   dueAfterHours: Type.Union(
     [Type.Integer({ minimum: 1, maximum: MAX_DUE_HOURS }), Type.Null()],
-    { errorMessage: DUE_MESSAGE },
+    { errorMessage: dueMessage },
   ),
   reminders: Type.Array(
     Type.Object({
       afterHours: Type.Integer({ minimum: 1, maximum: MAX_REMINDER_HOURS }),
     }),
-    { maxItems: MAX_RULE_REMINDERS, errorMessage: REMINDER_MESSAGE },
+    { maxItems: MAX_RULE_REMINDERS, errorMessage: reminderMessage },
   ),
 };
 
@@ -62,13 +64,13 @@ export function ruleGaps(
 ): Record<string, string> {
   const out: Record<string, string> = {};
   if (rule.trigger === "weekly" && !rule.weekday) {
-    out[`${prefix}weekday`] = DAY_MESSAGE;
+    out[`${prefix}weekday`] = dayMessage();
   }
   if (
     (rule.trigger === "weekly" || rule.trigger === "daily") &&
     !rule.timeLocal
   ) {
-    out[`${prefix}timeLocal`] = TIME_MESSAGE;
+    out[`${prefix}timeLocal`] = timeMessage();
   }
   return out;
 }
@@ -94,7 +96,7 @@ export const sendSchema = Type.Object({
 export const sendResolver = schemaResolver<SendFormValues>(sendSchema, {
   refine: (v: SendFormValues) => ({
     ...(!v.all && v.rule.trigger !== "on_join" && v.clientIds.length === 0
-      ? { clientIds: WHO_MESSAGE }
+      ? { clientIds: whoMessage() }
       : {}),
     ...ruleGaps(v.rule, "rule."),
   }),
@@ -117,19 +119,19 @@ export const overrideSchema = Type.Object({
 });
 
 /** Where a 422 on a send rule lands. */
-export const RULE_SERVER_FIELDS: ServerFieldMap<EffectiveRule> = {
-  weekday: { field: "weekday", message: DAY_MESSAGE },
-  timeLocal: { field: "timeLocal", message: TIME_MESSAGE },
-  dueAfterHours: { field: "dueAfterHours", message: DUE_MESSAGE },
-  reminders: { field: "reminders", message: REMINDER_MESSAGE },
-  afterHours: { field: "reminders", message: REMINDER_MESSAGE },
-};
+export const ruleServerFields = (): ServerFieldMap<EffectiveRule> => ({
+  weekday: { field: "weekday", message: dayMessage() },
+  timeLocal: { field: "timeLocal", message: timeMessage() },
+  dueAfterHours: { field: "dueAfterHours", message: dueMessage() },
+  reminders: { field: "reminders", message: reminderMessage() },
+  afterHours: { field: "reminders", message: reminderMessage() },
+});
 
-export const SEND_SERVER_FIELDS: ServerFieldMap<SendFormValues> = {
-  clientIds: { field: "clientIds", message: WHO_MESSAGE },
-  weekday: { field: "rule.weekday", message: DAY_MESSAGE },
-  timeLocal: { field: "rule.timeLocal", message: TIME_MESSAGE },
-  dueAfterHours: { field: "rule.dueAfterHours", message: DUE_MESSAGE },
-  reminders: { field: "rule.reminders", message: REMINDER_MESSAGE },
-  afterHours: { field: "rule.reminders", message: REMINDER_MESSAGE },
-};
+export const sendServerFields = (): ServerFieldMap<SendFormValues> => ({
+  clientIds: { field: "clientIds", message: whoMessage() },
+  weekday: { field: "rule.weekday", message: dayMessage() },
+  timeLocal: { field: "rule.timeLocal", message: timeMessage() },
+  dueAfterHours: { field: "rule.dueAfterHours", message: dueMessage() },
+  reminders: { field: "rule.reminders", message: reminderMessage() },
+  afterHours: { field: "rule.reminders", message: reminderMessage() },
+});

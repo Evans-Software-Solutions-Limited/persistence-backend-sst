@@ -127,6 +127,11 @@ export const habitResolver = schemaResolver<HabitFormValues>(habitSchema, {
   },
 });
 
+/** The target to save; only for values `habitResolver` has passed. */
+export function typedTarget(v: HabitFormValues): number {
+  return parse(v.target)!;
+}
+
 export const HABIT_SERVER_FIELDS: ServerFieldMap<HabitFormValues> = {
   targetValue: { field: "target", message: "Check the target." },
 };
