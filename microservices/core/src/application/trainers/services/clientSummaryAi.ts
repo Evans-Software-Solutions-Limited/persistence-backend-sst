@@ -1,3 +1,5 @@
+import type { Language } from "@persistence/i18n";
+import { answerIn } from "../../ai/answerLanguage";
 import {
   AiUnavailableError,
   createWithRetry,
@@ -120,12 +122,21 @@ Never invent numbers, foods, workouts or trends. Refer to the client in the thir
 export async function generateClientSummary(
   evidence: WeeklySummaryEvidence,
   allowed: readonly SummaryArea[],
-  deps: { client?: MinimalBedrockClient } = {},
+  deps: { client?: MinimalBedrockClient; language?: Language } = {},
 ): Promise<WeeklySummary> {
   const client = deps.client ?? getDefaultClient();
 
   const content: ContentBlockParam[] = [
-    { type: "text", text: INSTRUCTIONS },
+    {
+      type: "text",
+      text: answerIn(
+        deps.language,
+        INSTRUCTIONS,
+        "`headline`, each area's `text` and `ask`",
+        // German has no neutral "they", and nobody's pronouns are guessed.
+        "Do not guess the client's gender: avoid gendered nouns and pronouns for them by building sentences around the training, the food or the week.",
+      ),
+    },
     // Compact JSON: no indentation, fewer input tokens.
     { type: "text", text: JSON.stringify(evidence) },
   ];

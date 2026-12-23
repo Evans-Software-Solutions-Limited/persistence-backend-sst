@@ -504,6 +504,46 @@ describe("the regeneration rule", () => {
     expect(sdk.create).toHaveBeenCalledTimes(1);
   });
 
+  describe("the coach reads it in their own language (PER-246)", () => {
+    const setLanguage = (id: string, language: string) =>
+      pg.query("update profiles set language = $2 where id = $1", [
+        id,
+        language,
+      ]);
+    const prompt = (call: number) =>
+      sdk.create.mock.calls[call][0].messages[0].content[0].text as string;
+    afterEach(() => vi.unstubAllEnvs());
+
+    it("a coach who switches to German gets the next summary in German; the client's language doesn't matter", async () => {
+      vi.stubEnv("SHOW_UNRELEASED_LANGUAGES", "1");
+      await setLanguage(ATHLETE_C, "de");
+      await readSummary(COACH_A);
+      expect(prompt(0)).not.toContain("ANSWER LANGUAGE");
+
+      await setLanguage(COACH_A, "de");
+      vi.setSystemTime(at(25));
+      const res = await readSummary(COACH_A);
+      expect(res.json.data.headline).toBe("Summary 2.");
+      expect(prompt(1)).toContain("ANSWER LANGUAGE: German");
+
+      // The evidence and the language both match: kept, no AI call.
+      vi.setSystemTime(at(50));
+      await readSummary(COACH_A);
+      expect(sdk.create).toHaveBeenCalledTimes(2);
+    });
+
+    it("while German is hidden, a saved German choice changes nothing", async () => {
+      vi.stubEnv("SHOW_UNRELEASED_LANGUAGES", "");
+      await readSummary(COACH_A);
+      await setLanguage(COACH_A, "de");
+      vi.setSystemTime(at(25));
+      const res = await readSummary(COACH_A);
+      expect(res.json.data.headline).toBe("Summary 1.");
+      expect(sdk.create).toHaveBeenCalledTimes(1);
+      expect(prompt(0)).not.toContain("ANSWER LANGUAGE");
+    });
+  });
+
   it("new evidence inside 24 hours → the cached summary until it is a day old", async () => {
     await readSummary(COACH_A);
     vi.setSystemTime(at(14)); // Fri 00:00 London: a new day, but 14h old
