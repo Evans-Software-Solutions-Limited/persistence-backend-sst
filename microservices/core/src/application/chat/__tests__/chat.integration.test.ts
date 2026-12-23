@@ -1484,6 +1484,19 @@ describe("the coaching channel type", () => {
 
 // ─── Account purge erases the user from Stream (Inspector Brad, #570) ───────
 
+/**
+ * Skip the second Stream's client waits between polls. Only that wait: faking
+ * every `setTimeout` also catches PGlite's own interval timer, which re-arms
+ * itself until real time passes, so running the fake timers never ends.
+ */
+function skipStreamPollWait() {
+  const realSetTimeout = globalThis.setTimeout;
+  return vi
+    .spyOn(globalThis, "setTimeout")
+    .mockImplementation(((run: () => void, ms?: number) =>
+      realSetTimeout(run, ms === 1000 ? 0 : ms)) as typeof setTimeout);
+}
+
 describe("account purge: erasing a deleted user from Stream chat, only after the purge commits", () => {
   const softDelete = (id: string) =>
     db
@@ -1683,15 +1696,13 @@ describe("account purge: erasing a deleted user from Stream chat, only after the
   it("a delete task still running keeps the row queued; next night Stream no longer has the user, which is done", async () => {
     await softDelete(ATHLETE_A);
     stream.taskStatus = "running";
-    vi.useFakeTimers({ toFake: ["setTimeout"] });
+    const wait = skipStreamPollWait();
     try {
-      const run = night(ATHLETE_A);
-      await vi.runAllTimersAsync();
-      const { drained } = await run;
+      const { drained } = await night(ATHLETE_A);
       // Deferred, not failed: no alarm, and the row stays.
       expect(drained).toMatchObject({ deleted: 0, waiting: 1, failed: 0 });
     } finally {
-      vi.useRealTimers();
+      wait.mockRestore();
     }
     expect((await queued()).map((q) => q.userId)).toEqual([ATHLETE_A]);
     await expect(eraseChatUser(ATHLETE_A)).resolves.toBe("erased");
@@ -1705,13 +1716,13 @@ describe("account purge: erasing a deleted user from Stream chat, only after the
 
   it("eraseChatUser throws StreamDeletePendingError while Stream is still deleting", async () => {
     stream.taskStatus = "running";
-    vi.useFakeTimers({ toFake: ["setTimeout"] });
+    const wait = skipStreamPollWait();
     try {
-      const pending = eraseChatUser(ATHLETE_A).catch((e: unknown) => e);
-      await vi.runAllTimersAsync();
-      expect(await pending).toBeInstanceOf(StreamDeletePendingError);
+      await expect(eraseChatUser(ATHLETE_A)).rejects.toBeInstanceOf(
+        StreamDeletePendingError,
+      );
     } finally {
-      vi.useRealTimers();
+      wait.mockRestore();
     }
   });
 });
