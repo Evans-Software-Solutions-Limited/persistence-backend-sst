@@ -90,6 +90,7 @@ import {
   COACH_SESSION_ENTITY,
   isSettledAnswerRefusal,
 } from "./coachCalendar.command";
+import { isGoneCoachWrite } from "./leaveCoach.command";
 import { isSettledProgramAssignRefusal } from "./programAssign.command";
 
 /** A non-OK HTTP response from a sync POST/PUT/DELETE, carrying the status so
@@ -1725,6 +1726,14 @@ export async function processSyncQueue(
         err instanceof SyncHttpError &&
         isSettledAnswerRefusal(entry, err.status)
       ) {
+        storage.markMutationCompleted(entry.id);
+        succeeded++;
+        continue;
+      }
+
+      // A write about something a coach gave the athlete, after coaching
+      // ended (404): it's gone, so there's nothing left to send.
+      if (err instanceof SyncHttpError && isGoneCoachWrite(entry, err.status)) {
         storage.markMutationCompleted(entry.id);
         succeeded++;
         continue;

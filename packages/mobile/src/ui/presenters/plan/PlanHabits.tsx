@@ -41,9 +41,15 @@ export function habitWeekTarget(h: HabitConfig): number {
 }
 
 const UNIT: Partial<Record<HabitConfig["category"], string>> = {
-  gym: "sessions",
-  sleep: "nights",
+  gym: "session",
+  sleep: "night",
 };
+
+/** "3 of 4 sessions this week", "1 of 1 day this week". */
+function weekLine(h: HabitConfig, hits: number, of: number): string {
+  const unit = UNIT[h.category] ?? "day";
+  return `${hits} of ${of} ${unit}${of === 1 ? "" : "s"} this week`;
+}
 
 export function PlanHabits(p: {
   title: string;
@@ -97,10 +103,7 @@ function HabitBar(p: {
   const meta = HABIT_CATEGORY_META[habit.category];
   const colour = toneTokens(meta.tone).base;
   const of = habitWeekTarget(habit);
-  const footer =
-    hits === null
-      ? null
-      : `${hits} of ${of} ${UNIT[habit.category] ?? "days"} this week`;
+  const footer = hits === null ? null : weekLine(habit, hits, of);
   return (
     <View
       gap={6}

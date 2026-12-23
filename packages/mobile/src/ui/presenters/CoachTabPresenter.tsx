@@ -17,7 +17,7 @@ import {
  *
  * Order: the coach and their latest message → Check-ins → Sessions → the
  * training this coach set (`training`: programme, habits, nutrition target,
- * goal, meal plan, notes) → Resources → "<coach> can see".
+ * goal, meal plan, notes) → Resources → "<coach> can see" → Leave coach.
  *
  * Several coaches (PER-101): one chip per coach on top, only when there are
  * two or more (Brad, 23 Nov). Tapping a chip shows that coach.
@@ -59,6 +59,10 @@ export type CoachTabPresenterProps = {
   onOpenResource?(assignmentId: string): void;
   /** PER-212: "<coach> can see"; absent hides it. */
   sharing?: ReactNode;
+  /** Leave the coach shown (spec 25, AC-4.2); the container asks first. */
+  onLeave(): void;
+  /** Leaving is on its way to the server. */
+  isLeaving: boolean;
 };
 
 export function CoachTabPresenter(p: CoachTabPresenterProps) {
@@ -128,6 +132,30 @@ export function CoachTabPresenter(p: CoachTabPresenterProps) {
       )}
 
       {p.sharing}
+
+      <Pressable
+        onPress={p.onLeave}
+        disabled={p.isLeaving}
+        accessibilityRole="button"
+        accessibilityLabel="Leave coach"
+        accessibilityState={{ disabled: p.isLeaving, busy: p.isLeaving }}
+        style={({ pressed }) => ({
+          minHeight: 44,
+          alignItems: "center",
+          justifyContent: "center",
+          opacity: pressed || p.isLeaving ? 0.5 : 1,
+        })}
+        testID="coach-tab-leave"
+      >
+        <Text
+          fontFamily="$body"
+          fontWeight="600"
+          fontSize={13.5}
+          color="$error"
+        >
+          Leave coach
+        </Text>
+      </Pressable>
     </ScrollView>
   );
 }
