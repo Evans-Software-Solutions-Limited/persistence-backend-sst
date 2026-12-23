@@ -1,0 +1,411 @@
+{
+  "batch": "021",
+  "notes": [
+    {
+      "en": "Side Standing Long Jump",
+      "note": "\"Standweitsprung zur Seite\"; Standweitsprung is the everyday German for a standing long/broad jump."
+    },
+    {
+      "en": "Rocket Jump, Split Jump",
+      "note": "Kept in English, as German fitness sites do. Scissors Jump = \"Scherensprung\", Star Jump = \"Sternsprung\"."
+    },
+    {
+      "en": "Holman Weighted Lunge Jump to Floor Lunge Jump",
+      "note": "\"zum Sprung ohne Gewicht\": the text explains the floor jump as the bodyweight one."
+    },
+    {
+      "en": "Knee Tuck Jump",
+      "note": "\"Hocksprung\": a German tuck jump already means the knees come to the chest."
+    },
+    {
+      "en": "Holman Hands-Elevated Jack to Split Jump",
+      "note": "\"Plank Jack\" in the name, because the text describes a plank jack."
+    },
+    {
+      "en": "Squat Pulse",
+      "note": "\"Pulsierende Kniebeuge\"."
+    },
+    {
+      "en": "Quad Touch",
+      "note": "\"Oberschenkelberührung\"; the thigh is the everyday word for quads."
+    },
+    {
+      "en": "Holman Quad Touch Jump",
+      "note": "English looks wrong: the name says quad touch, the text touches the foot. Translated as it is."
+    },
+    {
+      "en": "Holman Squat Pull-Through Jump",
+      "note": "English looks wrong: the text uses a cable machine, the tags say bodyweight and yoga mat. Translated as it is."
+    },
+    {
+      "en": "Holman Weighted Lunge Jump to Floor Lunge Jump",
+      "note": "English never says to put the dumbbells down before the bodyweight lunge. Translated as it is."
+    },
+    {
+      "en": "Push-Up Sprawl Tuck Jump",
+      "note": "English looks odd: the sprawl goes \"out to the sides\". Translated as it is."
+    }
+  ],
+  "rows": [
+    {
+      "key": "Robertson Kettlebell Jump",
+      "name": "Robertson Sprung mit Kettlebells",
+      "description": "Eine explosive Schnellkraftübung für den Unterkörper. Du hältst Kettlebells seitlich am Körper oder in der Rack-Position und springst kraftvoll ab. Dabei streckst du Hüfte und Knie schnell, um Kraft und Athletik in den Beinen zu entwickeln.",
+      "instructions": "Stell dich schulterbreit hin und halte Kettlebells seitlich am Körper. Beug Hüfte und Knie und senk den Körper leicht ab, der Rücken bleibt gerade. Spring explosiv hoch, streck dabei Hüfte und Knie und lande weich auf den Fußballen. Halte den Rumpf angespannt und lande kontrolliert, um das Gleichgewicht zu halten.",
+      "accessibility_modifications": null,
+      "source_hash": "4b5543d26b742e7569737faaf96d5298ad5338adbf5cd2cb9398019c81f12051",
+      "second_pass": true
+    },
+    {
+      "key": "Side Standing Long Jump",
+      "name": "Standweitsprung zur Seite",
+      "description": "Schwing aus dem Stand die Arme nach hinten und spring explosiv so weit wie möglich zur Seite. Lande weich mit gebeugten Knien und halte das Gleichgewicht. Stell dich neu auf und wiederhole den Sprung in dieselbe oder in wechselnde Richtungen, um seitliche Schnellkraft und Wendigkeit aufzubauen.",
+      "instructions": "Stell dich mit geschlossenen Füßen hin, die Arme sind neben dem Körper. Schwing die Arme nach hinten und spring explosiv so weit wie möglich zur Seite. Lande weich auf beiden Füßen und mit gebeugten Knien, um den Aufprall abzufedern und das Gleichgewicht zu halten. Stell dich sofort neu auf und wiederhole den Sprung in dieselbe oder in die andere Richtung.",
+      "accessibility_modifications": null,
+      "source_hash": "f50fa97eb10412d8e3c84ef5142ca900992276aaf547096a43b08b691d3985bd",
+      "second_pass": true
+    },
+    {
+      "key": "Alternating Lunge Jump",
+      "name": "Ausfallschrittsprung im Wechsel",
+      "description": "Der Ausfallschrittsprung im Wechsel ist eine explosive plyometrische Übung mit dem eigenen Körpergewicht für Quadrizeps, Gesäß und Beinbeuger. Aus dem Ausfallschritt springst du nach oben, wechselst in der Luft die Beine und landest im Ausfallschritt mit dem anderen Bein vorn. Du kannst die Übung auf Zeit oder auf Wiederholungen machen, um Schnellkraft im Unterkörper und Kondition aufzubauen und Fettabbau oder sportliche Leistung zu unterstützen.",
+      "instructions": "Stell dich mit geschlossenen Füßen hin. Mach mit einem Fuß einen großen Schritt nach vorn und senk den Körper in den Ausfallschritt, bis das hintere Knie fast den Boden berührt. Spring hoch, wechsle in der Luft die Beine und lande im Ausfallschritt mit dem anderen Bein vorn. Wiederhole die Übung und wechsle bei jedem Sprung die Beine.",
+      "accessibility_modifications": null,
+      "source_hash": "7a98ba4bcf14d4e74a84b4d281b0c7491984709de2879c0d69dfc57ec5595b8c",
+      "second_pass": true
+    },
+    {
+      "key": "Holman Hands-Elevated Alternating Lunge Jump",
+      "name": "Holman Ausfallschrittsprung mit erhöhten Händen im Wechsel",
+      "description": "Du stehst im Ausfallschritt, die Hände liegen erhöht auf einer stabilen Fläche. Spring explosiv ab, wechsle in der Luft die Beine und lande im Ausfallschritt mit dem anderen Bein vorn. Die Hände bleiben dabei aufgestützt. Wiederhole die Übung und wechsle bei jeder Wiederholung die Beine. Hüfte und Knie bleiben kontrolliert und in einer Linie.",
+      "instructions": "Stell dich in den Ausfallschritt, die Hände liegen erhöht auf einer stabilen Fläche. Senk den Körper in den Ausfallschritt, bis das hintere Knie fast den Boden berührt. Spring explosiv hoch, wechsle in der Luft die Beine und lande im Ausfallschritt mit dem anderen Bein vorn. Während der ganzen Bewegung bleiben die Hände aufgestützt und Hüfte und Knie in einer Linie.",
+      "accessibility_modifications": null,
+      "source_hash": "779cbebcfd5bf7c37dac27da11aa97773cef94bd5cf047ddcdf4f2d533463ad5",
+      "second_pass": true
+    },
+    {
+      "key": "Holman Alternating Lunge Jump",
+      "name": "Holman Ausfallschrittsprung im Wechsel",
+      "description": "Eine plyometrische Übung für den Unterkörper: Du springst explosiv aus dem Ausfallschritt ab und wechselst in der Luft die Beine, sodass bei jeder Landung das andere Bein vorn ist. Das baut Schnellkraft, Kraft und Koordination auf.",
+      "instructions": "Beginn im Ausfallschritt, ein Fuß steht vorn und der andere hinten. Senk den Körper, bis das hintere Knie fast den Boden berührt, und spring dann explosiv hoch. Wechsle in der Luft die Beine und lande im Ausfallschritt mit dem anderen Fuß vorn. Wiederhole die Übung und wechsle bei jedem Sprung die Beine.",
+      "accessibility_modifications": null,
+      "source_hash": "2329c4ef904d4d4783d374366c178927151f8b6ed3b66d78ee79dd5e4c2e8b5c",
+      "second_pass": true
+    },
+    {
+      "key": "Boss Everline Dumbbell Lunge Jump",
+      "name": "Boss Everline Ausfallschrittsprung mit Kurzhanteln",
+      "description": "Du stehst und hältst Kurzhanteln seitlich am Körper. Mach einen Schritt in den Ausfallschritt und spring dann explosiv nach oben. Wechsle in der Luft die Beine und lande im Ausfallschritt mit dem anderen Bein vorn. Halte den Oberkörper aufrecht, spann den Rumpf an und lande weich, um die Gelenke zu schonen.",
+      "instructions": "Stell dich mit geschlossenen Füßen hin und halte Kurzhanteln seitlich am Körper. Mach einen Schritt in den Ausfallschritt, der Oberkörper bleibt aufrecht und der Rumpf angespannt. Spring explosiv nach oben, wechsle in der Luft die Beine und lande weich im Ausfallschritt mit dem anderen Bein vorn. Lande kontrolliert und feder den Aufprall ab, um die Gelenke weniger zu belasten.",
+      "accessibility_modifications": null,
+      "source_hash": "c5153dacabc36b084e5361c6534a14b9ca1f669ad512b9275da15fb2f77680fe",
+      "second_pass": true
+    },
+    {
+      "key": "Holman Hands-Elevated Lunge Jump",
+      "name": "Holman Ausfallschrittsprung mit erhöhten Händen",
+      "description": "Du stehst in Schrittstellung und stützt die Hände leicht auf eine erhöhte Fläche vor dir. Senk dich in den Ausfallschritt, spring dann explosiv ab, wechsle in der Luft die Beine und lande weich wieder im Ausfallschritt. Halte den Oberkörper aufrecht und das vordere Knie über den Zehen. Die aufgestützten Hände helfen beim Gleichgewicht und mindern den Aufprall. Schnellkraft und Koordination im Unterkörper werden trotzdem gefordert.",
+      "instructions": "Stell dich in Schrittstellung hin, die Hände liegen leicht auf einer erhöhten Fläche. Senk dich in den Ausfallschritt, das vordere Knie bleibt über den Zehen und der Oberkörper aufrecht. Spring explosiv ab und wechsle die Beine, die Hände helfen dir beim Gleichgewicht und stützen dich. Lande weich wieder im Ausfallschritt und feder den Aufprall mit den Beinen ab.",
+      "accessibility_modifications": null,
+      "source_hash": "0731bc9c43ffcfc3691f90eab56d33850149371a8b5736c320db74e57b3aee50",
+      "second_pass": true
+    },
+    {
+      "key": "Holman Weighted Lunge Jump to Floor Lunge Jump",
+      "name": "Holman Ausfallschrittsprung mit Gewicht zum Sprung ohne Gewicht",
+      "description": "Eine plyometrische Variante des Ausfallschritts mit Kurzhanteln. Du wechselst zwischen Ausfallschrittsprüngen mit Gewicht und Ausfallschrittsprüngen am Boden mit dem eigenen Körpergewicht, um Kraft, Schnellkraft und Koordination in den Beinen aufzubauen.",
+      "instructions": "Halte Kurzhanteln seitlich am Körper. Mach einen Schritt in den Ausfallschritt, spring hoch und lande weich auf den Fußballen. Geh sofort wieder nach unten in einen Ausfallschritt mit dem eigenen Körpergewicht und spring dann noch einmal hoch. Wechsle bei jeder Wiederholung die Beine. Mach die gewünschte Anzahl an Wiederholungen und achte auf explosive Kraft und kontrollierte Landungen.",
+      "accessibility_modifications": null,
+      "source_hash": "bcaa52eab7f4cd2839c3e48b40eb44664cf59e9990ca86e55713ba33bde2faad",
+      "second_pass": true
+    },
+    {
+      "key": "Holman Lunge Jump",
+      "name": "Holman Ausfallschrittsprung",
+      "description": "Mach aus dem Stand mit einem Fuß einen Schritt nach hinten in den Ausfallschritt und senk dich ab, bis beide Knie etwa 90 Grad gebeugt sind. Spring explosiv gerade nach oben und wechsle in der Luft die Beine, sodass du im Ausfallschritt mit dem anderen Bein vorn landest. Feder die Landung weich ab und wiederhole den Sprung sofort. Halte dabei den Oberkörper aufrecht und das vordere Knie kontrolliert über dem Fuß.",
+      "instructions": "Stell dich mit geschlossenen Füßen hin. Mach mit einem Fuß einen Schritt nach hinten in den Ausfallschritt und senk dich ab, bis beide Knie etwa 90 Grad gebeugt sind. Spring explosiv gerade nach oben, wechsle in der Luft die Beine und lande im Ausfallschritt mit dem anderen Bein vorn. Feder die Landung weich ab, halte den Oberkörper aufrecht und führ die Knie kontrolliert in einer Linie.",
+      "accessibility_modifications": null,
+      "source_hash": "68cda27d87e48bd9dd78cb9f6d5b27ed87ea83d80d7b6526372f689393fad036",
+      "second_pass": true
+    },
+    {
+      "key": "Holman Renegade Lunge Jump",
+      "name": "Holman Renegade-Ausfallschrittsprung",
+      "description": "Eine plyometrische Variante des Ausfallschritts, bei der du explosiv abspringst und in der Luft die Beine wechselst. Sie betont Schnellkraft und Kraft in Quadrizeps und Gesäß und fordert zugleich Gleichgewicht und Koordination.",
+      "instructions": "Beginn im Ausfallschritt, ein Fuß steht vorn und der andere hinten. Senk den Körper in den Ausfallschritt, bis das hintere Knie fast den Boden berührt. Spring explosiv hoch, wechsle in der Luft die Beine und lande weich auf den Fußballen im Ausfallschritt mit dem anderen Bein vorn. Wiederhole die Übung und wechsle bei jedem Sprung die Beine.",
+      "accessibility_modifications": null,
+      "source_hash": "aae4801039de2209746a149c6b5c7855e3dcbf4889a1acf10d3e7e0f4f733360",
+      "second_pass": true
+    },
+    {
+      "key": "Holman Squat Jump to Alternating Side Lunge Jump",
+      "name": "Holman Sprungkniebeuge zum seitlichen Ausfallschrittsprung im Wechsel",
+      "description": "Spring aus der Kniebeuge explosiv nach oben und lande weich wieder in der Kniebeuge. Spring dann sofort mit den Füßen zu einer Seite in den seitlichen Ausfallschritt. Drück dich mit dem gebeugten Bein ab, um zurück in die Mitte zu kommen, und wiederhole die Sprungkniebeuge, bevor du den seitlichen Ausfallschritt zur anderen Seite machst. Halte durchgehend die Brust aufrecht, spann den Rumpf an und achte auf weiche, kontrollierte Landungen.",
+      "instructions": "Beginn in der Kniebeuge, die Füße schulterbreit auseinander. Spring explosiv nach oben und lande weich wieder in der Kniebeuge. Spring sofort mit den Füßen zu einer Seite in den seitlichen Ausfallschritt und drück dich dann mit dem gebeugten Bein ab, um zurück in die Mitte zu kommen. Mach den seitlichen Ausfallschritt im Wechsel zur anderen Seite und halte dabei durchgehend die Brust aufrecht und den Rumpf angespannt.",
+      "accessibility_modifications": null,
+      "source_hash": "902966b663d62f6312c35c7cc3bbbda41c36e3ea45c727fac0b19f97faaea2c8",
+      "second_pass": true
+    },
+    {
+      "key": "Holman Squat Jump to Lunge Jump",
+      "name": "Holman Sprungkniebeuge zum Ausfallschrittsprung",
+      "description": "Spring aus der Kniebeuge explosiv nach oben und lande direkt im Ausfallschritt. Wechsle bei jeder Wiederholung die Beine, um Schnellkraft und Koordination im Unterkörper aufzubauen.",
+      "instructions": "Beginn in der Kniebeuge, die Füße schulterbreit auseinander. Spring explosiv nach oben und streck dabei Hüfte und Knie. Lande direkt im Ausfallschritt und wechsle bei jeder Wiederholung die Beine. Halte den Oberkörper aufrecht und spann den Rumpf an, damit du während der ganzen Bewegung Gleichgewicht und Kontrolle behältst.",
+      "accessibility_modifications": null,
+      "source_hash": "bb80d669883ef1ab019f49e5fc5137daf02a1e778caa687ca1549be31e76bf29",
+      "second_pass": true
+    },
+    {
+      "key": "Holman Plyometric Jump",
+      "name": "Holman Plyometrischer Sprung",
+      "description": "Eine explosive Sprungübung für den Unterkörper mit kraftvollen Absprüngen und Landungen, die Kraft und Schnellkraft im Quadrizeps und in den umliegenden Muskeln aufbaut.",
+      "instructions": "Stell dich schulterbreit hin. Senk den Körper in die Kniebeuge, der Rücken bleibt gerade und die Knie bleiben hinter den Zehen. Spring explosiv hoch, lande weich auf den Fußballen und geh sofort in die nächste Kniebeuge, um die Bewegung zu wiederholen. Halte den Rumpf angespannt und achte auf schnelle, kraftvolle Absprünge und kontrollierte Landungen.",
+      "accessibility_modifications": null,
+      "source_hash": "c05a2d5850349289de49f6130c90f47ceed18db1590cbdc4d366aa1316edb3d6",
+      "second_pass": true
+    },
+    {
+      "key": "Holman Squat Pulse to Plyometric Jump",
+      "name": "Holman Pulsierende Kniebeuge zum plyometrischen Sprung",
+      "description": "Mach in der tiefen Kniebeuge kleine, pulsierende Bewegungen und spring dann explosiv nach oben in einen plyometrischen Sprung. Lande weich wieder in der Kniebeuge und wiederhole die Übung.",
+      "instructions": "Beginn in der Kniebeuge, die Füße schulterbreit auseinander. Senk den Körper ab und mach dann am tiefsten Punkt der Kniebeuge kleine, pulsierende Wiederholungen, bei denen du dich leicht auf und ab bewegst. Spring aus der Kniebeuge explosiv nach oben und streck dabei Hüfte und Knie. Lande zum Wiederholen weich wieder in der Kniebeuge und feder den Aufprall mit den Beinen ab.",
+      "accessibility_modifications": null,
+      "source_hash": "598ddbde3e60276d88da1be8df3a82c477dd82b5d086bae8536ddd6263855145",
+      "second_pass": true
+    },
+    {
+      "key": "Rocket Jump",
+      "name": "Rocket Jump",
+      "description": "Geh aus dem Stand in eine Viertelkniebeuge, spring explosiv gerade nach oben und streck dabei die Arme über den Kopf. Lande weich und beug Knie und Hüfte, um den Aufprall abzufedern. Stell dich dann sofort neu auf und wiederhole den Sprung, sodass fortlaufende, rhythmische Sprünge entstehen.",
+      "instructions": "Stell dich schulterbreit hin. Geh in eine Viertelkniebeuge, spring dann explosiv gerade nach oben und streck die Arme über den Kopf. Lande weich und beug Knie und Hüfte, um den Aufprall abzufedern. Stell dich sofort neu auf und wiederhole den Sprung ohne Pause.",
+      "accessibility_modifications": null,
+      "source_hash": "20f414c5b44369aea5fac7aebb4f55bb06905c5aac0f4307bdd11fdd6af9bcd5",
+      "second_pass": true
+    },
+    {
+      "key": "Scissors Jump",
+      "name": "Scherensprung",
+      "description": "Ein explosiver Ausfallschrittsprung im Wechsel, der Quadrizeps, Gesäß und Beinbeuger trainiert. Aus dem Ausfallschritt springst du senkrecht nach oben, wechselst in der Luft die Beine und landest im Ausfallschritt mit dem anderen Bein vorn. Diese plyometrische Übung wird meist auf Zeit oder auf Wiederholungen ausgeführt, um Schnellkraft im Unterkörper, Kondition und Athletik aufzubauen.",
+      "instructions": "Beginn im Ausfallschritt, ein Fuß steht vorn und der andere hinten. Senk den Körper, bis das hintere Knie fast den Boden berührt. Spring senkrecht nach oben, wechsle in der Luft die Beine und lande im Ausfallschritt mit dem anderen Bein vorn. Wiederhole den Sprung sofort und wechsle dabei springend immer weiter die Beine.",
+      "accessibility_modifications": null,
+      "source_hash": "7152cc13a0a69bd2e4ead093fa0a5d16b7d9a7d44ca571639348136d67724f56",
+      "second_pass": true
+    },
+    {
+      "key": "Split Jump",
+      "name": "Split Jump",
+      "description": "Der Split Jump ist eine explosive plyometrische Variante des Ausfallschritts, bei der du abspringst und in der Luft die Beine wechselst. Er trainiert Quadrizeps, Gesäß und Beinbeuger kräftig und erhöht zugleich die Herzfrequenz, für mehr Athletik und Fettabbau.",
+      "instructions": "Beginn im Ausfallschritt, ein Fuß steht vorn und der andere hinten. Senk den Körper, bis das hintere Knie fast den Boden berührt. Spring explosiv hoch, wechsle in der Luft die Beine und lande weich auf den Fußballen im Ausfallschritt mit dem anderen Bein vorn. Wiederhole die Übung und wechsle bei jedem Sprung die Beine.",
+      "accessibility_modifications": null,
+      "source_hash": "38e3d397ae8aef07bca56e3b9e14a6907fddc879424d334a66965278b07ab0d1",
+      "second_pass": true
+    },
+    {
+      "key": "Holman Hands-Elevated Jack to Split Jump",
+      "name": "Holman Plank Jack mit erhöhten Händen zum Split Jump",
+      "description": "Eine dynamische plyometrische Kombination für den Unterkörper. Du beginnst mit einem Plank Jack mit erhöhten Händen und gehst dann in einen explosiven Split Jump über. Das trainiert Quadrizeps und Gesäß und fordert zugleich Rumpfstabilität und Koordination.",
+      "instructions": "Beginn im Plank mit erhöhten Händen, die Hände stehen auf einer stabilen Fläche. Spring mit den Füßen nach außen in die Grätsche, wie beim Hampelmann, und halte dabei den Oberkörper stabil. Geh schnell in die Schrittstellung über, spring dann explosiv hoch in einen Split Jump und lande weich auf den Fußballen. Geh sofort zurück in den Plank und wiederhole die Bewegung.",
+      "accessibility_modifications": null,
+      "source_hash": "e9f6c1aae472db5a86d3894977b007648888cb7aa1801f0dc76d77489b44a92a",
+      "second_pass": true
+    },
+    {
+      "key": "Holman Renegade Row to Split Jump",
+      "name": "Holman Renegade Row zum Split Jump",
+      "description": "Beginn im hohen Plank, die Hände auf dem Boden, die Füße hüftbreit auseinander und der Rumpf angespannt. Mach eine einarmige Ruderbewegung: Zieh eine Hand in Richtung Rippen, halte dabei die Hüfte stabil und setz die Hand dann wieder auf den Boden. Geh oder spring sofort mit den Füßen nach vorn, richte dich auf und mach einen explosiven Split Jump, bei dem du in der Luft die Beine wechselst und weich landest. Geh zurück in den Plank und wiederhole die Übung. Wechsle bei jeder Wiederholung den rudernden Arm und das vordere Bein.",
+      "instructions": "Beginn im hohen Plank, die Hände auf dem Boden und die Füße hüftbreit auseinander. Mach eine einarmige Ruderbewegung: Zieh eine Hand in Richtung Rippen und setz sie dann wieder auf den Boden. Geh oder spring sofort mit den Füßen nach vorn, richte dich auf und mach einen explosiven Split Jump, bei dem du in der Luft die Beine wechselst. Lande weich und geh zurück in den Plank. Wechsle bei jeder Wiederholung den rudernden Arm und das vordere Bein.",
+      "accessibility_modifications": null,
+      "source_hash": "3ec4fa79d052a12e63a7dc4543413d5779ae49ece65d16c072b8aa81cd759d31",
+      "second_pass": true
+    },
+    {
+      "key": "Holman Squat Jump",
+      "name": "Holman Sprungkniebeuge",
+      "description": "Geh aus dem Stand in die Kniebeuge, schieb dabei die Hüfte nach hinten und beug die Knie. Spring dann explosiv nach oben und hol mit den Armen Schwung. Lande weich mit gebeugten Knien und geh sofort in die nächste Kniebeuge. Halte dabei durchgehend die Brust aufrecht und den Rumpf angespannt.",
+      "instructions": "Stell dich schulterbreit hin. Geh in die Kniebeuge, schieb dabei die Hüfte nach hinten und beug die Knie, die Brust bleibt aufrecht und der Rumpf angespannt. Spring explosiv nach oben, hol mit den Armen Schwung und lande weich mit gebeugten Knien. Geh sofort in die nächste Kniebeuge und achte während der ganzen Bewegung auf saubere Technik und Kontrolle.",
+      "accessibility_modifications": null,
+      "source_hash": "50351a45d05bfae556afd879007e27a5bdf4a029adf2c55201b9a7554d417fe9",
+      "second_pass": true
+    },
+    {
+      "key": "Holman Wide-to-Narrow Squat Jump",
+      "name": "Holman Sprungkniebeuge weit zu eng",
+      "description": "Spring aus der weiten Kniebeuge explosiv hoch und lande in einer engen Kniebeuge. Spring dann sofort zurück in den weiten Stand und wiederhole das in einem rhythmischen, fortlaufenden Ablauf. Das trainiert Quadrizeps und Gesäß und fordert zugleich Schnellkraft und Koordination.",
+      "instructions": "Beginn in der weiten Kniebeuge, die Füße weit auseinander. Spring explosiv hoch und lande in einer engen Kniebeuge, dann spring sofort zurück in den weiten Stand. Wiederhole diesen Ablauf in einem gleichmäßigen Rhythmus und achte auf schnelle Wechsel und eine saubere Kniebeuge. Halte während der ganzen Übung den Rücken gerade und den Rumpf angespannt.",
+      "accessibility_modifications": null,
+      "source_hash": "d9e66fb3e56ff22313733f0b4e747bed76a48925418f71b828a07bab008b9b77",
+      "second_pass": true
+    },
+    {
+      "key": "Holman Weighted Wide-to-Narrow Squat Jump",
+      "name": "Holman Sprungkniebeuge weit zu eng mit Gewicht",
+      "description": "Eine plyometrische Variante der Kniebeuge, bei der du ein Zusatzgewicht hältst und aus einer weiten Kniebeuge in eine enge Kniebeuge springst. Die Übung trainiert Quadrizeps und Gesäß und fordert zugleich Schnellkraft und Koordination.",
+      "instructions": "Stell die Füße weiter als schulterbreit auseinander und halte Gewichte seitlich am Körper. Geh in die Kniebeuge, der Rücken bleibt gerade und die Knie bleiben hinter den Zehen. Spring explosiv hoch, lande mit geschlossenen Füßen in einer engen Kniebeuge und beug sofort die Knie, um den Aufprall abzufedern. Wiederhole die Übung und achte auf schnelle Wechsel und kontrollierte Landungen.",
+      "accessibility_modifications": null,
+      "source_hash": "08e2a491facea289ce45ff2f74859585ee0fc4e181132f37169baa72908c543a",
+      "second_pass": true
+    },
+    {
+      "key": "Holman Weighted Narrow Squat Jump",
+      "name": "Holman Enge Sprungkniebeuge mit Gewicht",
+      "description": "Stell die Füße eng zusammen und halte eine Kurzhantel an der Brust. Geh in eine enge Kniebeuge, schieb dabei die Hüfte nach hinten und beug die Knie, die Brust bleibt oben und der Rumpf angespannt. Spring explosiv gerade nach oben und streck dabei Hüfte und Knie. Lande weich wieder in der engen Kniebeuge und mach die gewünschten Wiederholungen.",
+      "instructions": "Stell die Füße eng zusammen und halte eine Kurzhantel an der Brust. Geh in eine enge Kniebeuge, schieb dabei die Hüfte nach hinten und beug die Knie, die Brust bleibt oben und der Rumpf angespannt. Spring explosiv hoch, streck dabei Hüfte und Knie und lande weich wieder in der Kniebeuge. Mach die gewünschten Wiederholungen und achte auf kontrollierte Bewegungen und saubere Technik.",
+      "accessibility_modifications": null,
+      "source_hash": "39f5670e59f6bafdb6f6cd25f948f7169dc20c7498373915c100a835c4cfafee",
+      "second_pass": true
+    },
+    {
+      "key": "Holman Lunge Jump to Squat Jump",
+      "name": "Holman Ausfallschrittsprung zur Sprungkniebeuge",
+      "description": "Eine plyometrische Übung für den Unterkörper, bei der sich ein Ausfallschrittsprung mit einer Sprungkniebeuge abwechselt, um Explosivkraft und Schnellkraft in den Beinen aufzubauen.",
+      "instructions": "Stell dich mit geschlossenen Füßen hin und mach mit einem Fuß einen großen Schritt nach vorn. Senk den Körper in den Ausfallschritt, spring dann explosiv hoch, wechsle in der Luft die Füße und lande im Ausfallschritt auf der anderen Seite. Geh sofort in die Kniebeuge, spring dann hoch, streck dabei die Beine und lande weich auf den Fußballen. Wiederhole die Übung und mach Ausfallschrittsprünge und Sprungkniebeugen im Wechsel. Achte auf schnelle Übergänge und eine saubere Landetechnik.",
+      "accessibility_modifications": null,
+      "source_hash": "3d0868467fd585a481c492a88a434223e2af90ef9bd4069f4067fd2317fcc713",
+      "second_pass": true
+    },
+    {
+      "key": "TRX Squat Jump",
+      "name": "TRX-Sprungkniebeuge",
+      "description": "Eine Schnellkraftübung für den Unterkörper am TRX-Schlingentrainer. Du machst explosive Sprungkniebeugen und hältst dich dabei zur Unterstützung und Stabilität an den Gurten fest.",
+      "instructions": "Halte die TRX-Gurte mit beiden Händen auf Schulterhöhe. Stell dich schulterbreit hin und geh dann in die Kniebeuge, der Rücken bleibt gerade und die Knie bleiben hinter den Zehen. Spring explosiv aus der Kniebeuge hoch und nutz das TRX zur Unterstützung und Stabilität. Lande weich auf den Fußballen und geh sofort in die nächste Kniebeuge.",
+      "accessibility_modifications": null,
+      "source_hash": "a4e95e5d9988e5d4c273276e5347f7aac16180f698da6180aa99774fc49f3d1b",
+      "second_pass": true
+    },
+    {
+      "key": "Holman Weighted Squat Jump",
+      "name": "Holman Sprungkniebeuge mit Gewicht",
+      "description": "Du stehst und hältst ein Zusatzgewicht. Geh in die Kniebeuge, spring explosiv nach oben und lande weich wieder in der Kniebeuge, um die Bewegung zu wiederholen. Drück dich über die Fersen ab, halte die Brust oben und feder den Aufprall mit Hüfte und Knien ab.",
+      "instructions": "Stell dich schulterbreit hin und halte ein Zusatzgewicht. Geh in die Kniebeuge, halte die Brust oben und drück dich über die Fersen ab. Spring explosiv nach oben, lande dann weich wieder in der Kniebeuge und feder den Aufprall mit Hüfte und Knien ab. Wiederhole die Übung und achte auf kontrollierte Bewegungen und saubere Technik.",
+      "accessibility_modifications": null,
+      "source_hash": "d6832a64002666cdd8e6b0cde6ac48738646bb0fe0b40dbd690ecf242550e7ce",
+      "second_pass": true
+    },
+    {
+      "key": "Star Jump",
+      "name": "Sternsprung",
+      "description": "Du stehst mit geschlossenen Füßen, die Arme sind neben dem Körper. Geh in eine halbe Kniebeuge und spring dann explosiv nach oben. Spreiz dabei die Beine weit und streck die Arme nach außen, sodass dein Körper einen Stern bildet. Lande weich mit leicht gebeugten Knien und geh zurück in die Ausgangsposition, bevor du die Übung wiederholst.",
+      "instructions": "Stell dich mit geschlossenen Füßen hin, die Arme sind neben dem Körper. Geh in eine halbe Kniebeuge und spring dann explosiv nach oben. Spreiz dabei die Beine und streck die Arme, sodass dein Körper einen Stern bildet. Lande weich mit leicht gebeugten Knien, um den Aufprall abzufedern. Geh zurück in die Ausgangsposition, bevor du die Übung wiederholst.",
+      "accessibility_modifications": null,
+      "source_hash": "9c735589193ab024e62d16f9e4b7c8a012ec38479682ad22372d9811ae39c71b",
+      "second_pass": true
+    },
+    {
+      "key": "MetaBurn Star Jump",
+      "name": "MetaBurn Sternsprung",
+      "description": "Ein plyometrischer Ganzkörpersprung: Du springst explosiv aus der Kniebeuge nach oben, streckst Arme und Beine nach außen, sodass dein Körper einen Stern bildet, landest weich und wiederholst den Sprung.",
+      "instructions": "Beginn in der Kniebeuge, die Füße schulterbreit auseinander. Senk den Körper ab, spring dann explosiv nach oben und streck Arme und Beine zu den Seiten, sodass dein Körper einen Stern bildet. Lande weich auf den Fußballen und geh sofort zurück in die Kniebeuge, um die Übung zu wiederholen. Halte während der ganzen Bewegung den Rumpf angespannt und den Rücken gerade.",
+      "accessibility_modifications": null,
+      "source_hash": "fee59ce3a491d61d46c21840d0131869e4060014940a93ec122b2babdaf3957c",
+      "second_pass": true
+    },
+    {
+      "key": "Single-Leg Stride Jump",
+      "name": "Laufsprung einbeinig",
+      "description": "Stell dich aufrecht hin und verlagere das Gewicht auf ein Bein. Schwing das andere Bein nach vorn und spring gleichzeitig explosiv vom Standbein ab. Zieh dabei das Knie hoch und beweg dich vorwärts wie bei einem Laufschritt. Lande weich auf dem anderen Bein, das Knie leicht gebeugt, und geh sofort in den nächsten Sprung über, in einem rhythmischen Ablauf mit wechselnden Beinen. Achte durchgehend auf kontrollierte Landungen und einen aufrechten Oberkörper.",
+      "instructions": "Stell dich aufrecht hin, das Gewicht ist auf einem Bein. Schwing das andere Bein nach vorn, spring vom Standbein ab und zieh dabei das Knie hoch. Lande weich auf dem anderen Bein, das Knie leicht gebeugt. Wiederhole die Übung in einem rhythmischen Ablauf, wechsle dabei die Beine und halte den Oberkörper aufrecht.",
+      "accessibility_modifications": null,
+      "source_hash": "90b3031ba479977c6e0fb820dc1a86907fccc3b8312f8a9f91040bb3b8b712fd",
+      "second_pass": true
+    },
+    {
+      "key": "Holman Squat Pull-Through Jump",
+      "name": "Holman Kniebeuge mit Pull-Through und Sprung",
+      "description": "Eine dynamische Schnellkraftübung für den Unterkörper, die eine Kniebeuge mit einem explosiven Sprung und einer Durchzugbewegung der Arme verbindet, um Kraft, Koordination und Athletik aufzubauen.",
+      "instructions": "Stell dich mit dem Gesicht zum Kabelzug hin, das Kabel ist auf Kniehöhe eingestellt. Mach eine Kniebeuge, spring dann explosiv hoch und zieh dabei das Kabel zwischen den Beinen durch. Halte die Arme gestreckt und hol die Kraft aus der Hüfte. Lande weich auf den Fußballen und wiederhole den Ablauf sofort.",
+      "accessibility_modifications": null,
+      "source_hash": "a053b8f18ae29b7e7ca00e5f1fc427c7d534da89ab202834d601ba21fecf9568",
+      "second_pass": true
+    },
+    {
+      "key": "Holman Burpee to Jump",
+      "name": "Holman Burpee zum Sprung",
+      "description": "Geh aus dem Stand in die Hocke, setz die Hände auf den Boden und spring dann mit den Füßen nach hinten in den hohen Plank. Senk die Brust zum Boden, drück dich wieder hoch, spring mit den Füßen nach vorn in die Hocke und spring explosiv senkrecht nach oben, bevor du den Ablauf wiederholst.",
+      "instructions": "Stell dich schulterbreit hin. Geh in die Hocke, setz die Hände auf den Boden und spring dann mit den Füßen nach hinten in den hohen Plank. Senk die Brust zum Boden, drück dich wieder hoch und spring mit den Füßen nach vorn in die Hocke. Spring sofort explosiv senkrecht nach oben und lande weich, um den Ablauf zu wiederholen.",
+      "accessibility_modifications": null,
+      "source_hash": "2100eb843d5e0a923cf6b5bf505d9b6c5b2f774c020a7eab4579549e6c12eac2",
+      "second_pass": true
+    },
+    {
+      "key": "Holman Butt Tap to Jump",
+      "name": "Holman Gesäßtippen zum Sprung",
+      "description": "Eine dynamische plyometrische Übung für den Unterkörper: Du gehst in die Kniebeuge und tippst mit dem Gesäß leicht auf ein Ziel, zum Beispiel eine Box oder einen gedachten Sitz. Dann springst du explosiv senkrecht nach oben. Achte auf eine kraftvolle Hüftstreckung und weiche Landungen.",
+      "instructions": "Stell dich schulterbreit hin. Geh in die Kniebeuge und tipp mit dem Gesäß leicht auf das Ziel, der Rücken bleibt gerade und die Knie bleiben hinter den Zehen. Spring explosiv senkrecht nach oben, streck dabei die Hüfte und drück dich über die Fersen ab. Lande weich auf den Fußballen und bereite dich sofort auf die nächste Wiederholung vor.",
+      "accessibility_modifications": null,
+      "source_hash": "6bd2da41d420db2a8892bdca4ce8b329e3b9e193104907afba9f5b209be50321",
+      "second_pass": true
+    },
+    {
+      "key": "Holman Quad Touch Jump",
+      "name": "Holman Sprung mit Oberschenkelberührung",
+      "description": "Geh aus dem Stand in die Kniebeuge und berühr mit einer Hand den Fuß derselben Seite. Spring dann explosiv nach oben und wechsle bei jeder Wiederholung die Seite. Lande weich und geh sofort in die nächste Kniebeuge. Achte dabei durchgehend auf Kontrolle und eine saubere Kniestellung.",
+      "instructions": "Stell dich schulterbreit hin. Geh in die Kniebeuge und berühr mit einer Hand den Fuß derselben Seite, die Knie bleiben in einer Linie mit den Zehen. Spring explosiv nach oben, wechsle bei jeder Wiederholung die Seite und lande weich auf den Fußballen. Geh sofort in die nächste Kniebeuge und achte auf Kontrolle und eine saubere Kniestellung.",
+      "accessibility_modifications": null,
+      "source_hash": "4c0f4d91cc5a56d399659be047b82642bf0a9eb6f8555b999307d96f022a0c47",
+      "second_pass": true
+    },
+    {
+      "key": "Holman Quick Feet to Quad Touch Jump",
+      "name": "Holman Schnelle Füße zum Sprung mit Oberschenkelberührung",
+      "description": "Lauf aus einer sportlichen Grundstellung mit schnellen Füßen eine festgelegte Anzahl Schritte auf der Stelle. Geh dann in eine halbe Kniebeuge und berühr mit beiden Händen die Oberschenkel, bevor du explosiv gerade nach oben springst. Lande weich, geh zurück zu den schnellen Füßen und wiederhole den Ablauf für die gewünschte Zeit oder Wiederholungszahl.",
+      "instructions": "Beginn in einer sportlichen Grundstellung, die Füße schulterbreit auseinander. Lauf mit schnellen Füßen eine festgelegte Anzahl Schritte auf der Stelle, die Knie bleiben leicht gebeugt. Geh in eine halbe Kniebeuge, berühr mit beiden Händen die Oberschenkel, spring dann explosiv gerade nach oben und lande weich auf den Fußballen. Wiederhole den Ablauf mit schnellen Füßen und Sprungkniebeuge im Wechsel.",
+      "accessibility_modifications": null,
+      "source_hash": "a3de7290626ec52bf8b8fd23155e961fba146700175b02881f0b8c7b37078916",
+      "second_pass": true
+    },
+    {
+      "key": "Holman Lateral High Knees to Quad Touch Jump",
+      "name": "Holman Kniehebelauf seitlich zum Sprung mit Oberschenkelberührung",
+      "description": "Ein dynamischer Drill in seitlicher Bewegung, der den Kniehebelauf mit einem Sprung und einer Berührung der Oberschenkel verbindet, um Schnellkraft im Unterkörper, Koordination und Kondition aufzubauen. Mach Schritte zur Seite und zieh dabei die Knie hoch. Spring dann explosiv ab, berühr schnell die Oberschenkel, lande weich und wiederhole die Übung.",
+      "instructions": "Mach einen Schritt zur Seite und zieh dabei ein Knie hoch in Richtung Brust. Spring schnell und explosiv ab und greif dann nach unten, um den Oberschenkel desselben Beins zu berühren. Lande weich auf den Fußballen und wiederhole die Übung sofort auf der anderen Seite. Wechsle bei jeder Wiederholung das Bein, um das Gleichgewicht zu halten und Kraft zu erzeugen.",
+      "accessibility_modifications": null,
+      "source_hash": "9dd269549772efe9d9e54dfa0f317953ac44d561123375dd3693c01018d08360",
+      "second_pass": true
+    },
+    {
+      "key": "Burpee Tuck Jump",
+      "name": "Burpee mit Hocksprung",
+      "description": "Der Burpee mit Hocksprung ist eine explosive plyometrische Ganzkörperübung. Er verbindet einen normalen Burpee mit einem kraftvollen Hocksprung am Ende jeder Wiederholung und eignet sich damit ideal für Fettabbau und mehr Athletik.",
+      "instructions": "Beginn im Stand, die Füße schulterbreit auseinander. Geh in die Hocke, setz die Hände auf den Boden und bring die Füße schnell nach hinten in die Plank-Position. Mach aus dem Plank einen Liegestütz, bring die Füße dann schnell zurück in die Hocke und richte dich auf. Spring sofort hoch und zieh dabei die Knie zur Brust. Lande weich auf den Fußballen und wiederhole den Ablauf.",
+      "accessibility_modifications": null,
+      "source_hash": "342c9fbb936bb2d71895947110a8ab86005a6b26ff460e380d05dad78f9b5375",
+      "second_pass": true
+    },
+    {
+      "key": "Knee Tuck Jump",
+      "name": "Hocksprung",
+      "description": "Ein explosiver Sprung senkrecht nach oben, bei dem du dich vom Boden abdrückst und am höchsten Punkt die Knie in Richtung Brust ziehst. Die Übung entwickelt Schnellkraft im Unterkörper und Explosivkraft in der Hüfte.",
+      "instructions": "Stell dich schulterbreit hin. Beug die Knie, senk den Körper leicht ab und spring dann explosiv nach oben. Zieh am höchsten Punkt des Sprungs die Knie in Richtung Brust. Lande weich auf den Fußballen, um den Aufprall abzufedern.",
+      "accessibility_modifications": null,
+      "source_hash": "1c95f1d8e4dcdca698f6afd75c492c2343fa654b19e1c76e4a22f95574189452",
+      "second_pass": true
+    },
+    {
+      "key": "Push-Up Sprawl Tuck Jump",
+      "name": "Liegestütz mit Sprawl und Hocksprung",
+      "description": "Eine explosive Übungsfolge für den ganzen Körper mit dem eigenen Körpergewicht. Sie verbindet einen Liegestütz, einen schnellen Sprawl zum Boden und einen kraftvollen Hocksprung am Ende. Auf Zeit oder auf Wiederholungen ausgeführt, fordert die Übung Kraft, Schnellkraft und Kondition und eignet sich damit ideal für Zirkel, die auf Fettabbau oder Athletik ausgerichtet sind.",
+      "instructions": "Beginn in der Plank-Position, die Hände schulterbreit auseinander. Senk den Körper, bis die Brust fast den Boden berührt, mach dann schnell einen Sprawl zu den Seiten und lande auf den Fußballen. Spring sofort hoch, zieh dabei die Knie zur Brust und lande weich auf den Fußballen. Wiederhole den Ablauf und achte auf Explosivkraft und Tempo.",
+      "accessibility_modifications": null,
+      "source_hash": "ca9e07200fd09b6d1e382e40560e84a62ca62efb19a8fe3c9a8a845a19f2abe8",
+      "second_pass": true
+    },
+    {
+      "key": "Holman Burpee to Tuck Jump",
+      "name": "Holman Burpee zum Hocksprung",
+      "description": "Geh aus dem Stand in die Hocke, setz die Hände auf den Boden und spring dann mit den Füßen nach hinten in den hohen Plank. Mach, wenn du möchtest, einen Liegestütz und spring dann mit den Füßen zurück zu den Händen. Spring explosiv nach oben in einen kraftvollen Hocksprung, zieh dabei die Knie in Richtung Brust und lande weich, bevor du die nächste Wiederholung machst.",
+      "instructions": "Stell dich schulterbreit hin. Geh in die Hocke, setz die Hände auf den Boden und spring dann mit den Füßen nach hinten in den hohen Plank. Mach, wenn du möchtest, einen Liegestütz. Spring dann mit den Füßen nach vorn und explosiv nach oben in einen Hocksprung, die Knie ziehst du dabei in Richtung Brust. Lande weich auf den Fußballen und mach weitere Wiederholungen.",
+      "accessibility_modifications": null,
+      "source_hash": "c27237dd63524fb44e6e5b14b1d02fb04ddc90a61538b1c75032448a29e6f783",
+      "second_pass": true
+    },
+    {
+      "key": "Holman Burpee to Flying Squat Thrust to Tuck Jump",
+      "name": "Holman Burpee zum fliegenden Squat Thrust und Hocksprung",
+      "description": "Geh aus dem Stand in einen Burpee: Setz die Hände auf den Boden und spring mit den Füßen nach hinten in den hohen Plank. Mach einen Squat Thrust, indem du mit den Füßen wieder nach vorn unter die Hüfte springst. Spring dann explosiv nach oben in einen Hocksprung und zieh die Knie in Richtung Brust. Lande weich und geh sofort in die nächste Wiederholung über.",
+      "instructions": "Stell dich schulterbreit hin. Geh in einen Burpee: Setz die Hände auf den Boden und spring mit den Füßen nach hinten in den hohen Plank. Spring schnell mit den Füßen wieder nach vorn unter die Hüfte, spring dann explosiv nach oben in einen Hocksprung und zieh die Knie in Richtung Brust. Lande weich auf den Fußballen und wiederhole den Ablauf sofort.",
+      "accessibility_modifications": null,
+      "source_hash": "03d292b403d92943da19b7617a1b5ef350e057bf9696d76ae505891c19a27b81",
+      "second_pass": true
+    }
+  ]
+}
