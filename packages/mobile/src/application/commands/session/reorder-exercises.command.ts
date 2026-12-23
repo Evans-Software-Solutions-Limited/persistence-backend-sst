@@ -2,6 +2,7 @@ import {
   reorderExercises,
   buildReorderBlocks,
 } from "@/domain/services/workout.service";
+import { t } from "@persistence/i18n";
 import type { WorkoutSession } from "@/domain/models/session";
 import type { StoragePort } from "@/domain/ports/storage.port";
 import { fail, ok, type Result } from "@/shared/errors";
@@ -19,7 +20,7 @@ export function reorderSessionExercisesCommand(
     return fail({
       kind: "session_not_found",
       code: "SESSION_NOT_FOUND",
-      message: "No active session — cannot reorder exercises.",
+      message: t("train:sessionErrors.reorder"),
     });
   }
   const ordered = [...session.exercises].sort(

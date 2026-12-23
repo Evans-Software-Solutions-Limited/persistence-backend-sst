@@ -23,6 +23,7 @@ import {
   safeErrorSummary,
 } from "./chatDevices";
 import { ensureMessagePushTemplatesOnce } from "./chatPushTemplates";
+import { recipientLanguage } from "../notifications/text/recipientLanguage";
 import { rateLimitExceeded } from "../leads/rateLimit";
 import {
   RATE_LIMITED_BODY,
@@ -104,6 +105,7 @@ export const chatRoutes = new Elysia()
         await client.upsertUsers([
           streamUserFor(
             rows[0] ?? { id: userId, fullName: null, avatarUrl: null },
+            await recipientLanguage(userId),
           ),
         ]);
       } catch (err) {

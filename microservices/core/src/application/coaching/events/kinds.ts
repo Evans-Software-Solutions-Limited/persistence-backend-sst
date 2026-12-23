@@ -1,4 +1,5 @@
 import type { SharingArea } from "../../relationships/sharingAreas";
+import { type Language, translator } from "../../notifications/text/serverText";
 
 /**
  * Coach event kinds (PER-117, design C D4). Validated here rather than by a
@@ -107,114 +108,192 @@ interface PushPayload {
   programName?: unknown;
   displayName?: unknown;
   label?: unknown;
+  done?: unknown;
+  target?: unknown;
   rating?: unknown;
   difficulty?: unknown;
   note?: unknown;
   planName?: unknown;
   streak?: unknown;
 }
+const PUSH_FIELDS = [
+  "formTitle",
+  "workoutName",
+  "programName",
+  "displayName",
+  "label",
+  "done",
+  "target",
+  "rating",
+  "difficulty",
+  "note",
+  "planName",
+  "streak",
+] as const satisfies readonly (keyof PushPayload)[];
+
+/** Only what `pushText` reads, to save with the notification (PER-246). */
+export function pushPayload(
+  payload: Record<string, unknown>,
+): Record<string, unknown> {
+  return Object.fromEntries([
+    ...PUSH_FIELDS.filter((f) => payload[f] != null).map((f) => [
+      f,
+      payload[f],
+    ]),
+    ...(Array.isArray(payload.records)
+      ? [["records", payload.records.length]]
+      : []),
+  ]);
+}
 
 const str = (v: unknown): string | null =>
   typeof v === "string" && v.trim() !== "" ? v.trim() : null;
+const num = (v: unknown): number | null => (typeof v === "number" ? v : null);
 
 /**
- * One event's push title and body. `name` is the client's name. `preview`
- * is a message's preview (`messagePreview`), passed straight from the Stream
- * webhook to the push: the text is never stored, so a push sent later (held
- * by quiet hours) has none and keeps the generic line.
+ * One event's push title and body, in the coach's language. `client` is the
+ * client's name, null when their profile has none. `preview` is a message's
+ * preview (`messagePreview`), passed straight from the Stream webhook to the
+ * push: the text is never stored, so a push sent later (held by quiet hours)
+ * has none and keeps the generic line.
  */
 export function pushText(
   kind: string,
-  name: string,
+  client: string | null,
   payload: PushPayload,
   preview?: string | null,
+  language: Language = "en",
 ): { title: string; body: string } {
+  const t = translator(language);
+  const name = client ?? t("notifications:names.yourClient");
   switch (kind) {
     case "message_received":
       return preview
         ? { title: name, body: preview }
-        : { title: `${name} sent you a message`, body: "Tap to reply." };
+        : {
+            title: t("notifications:coachEvent.message", { name }),
+            body: t("notifications:coachEvent.messageBody"),
+          };
     case "form_completed":
-    case "check_in_completed":
+    case "check_in_completed": {
+      const form = str(payload.formTitle);
       return {
-        title: `${name} completed ${str(payload.formTitle) ?? "a form"}`,
-        body: "Tap to review their answers.",
+        title: form
+          ? t("notifications:coachEvent.formCompleted", { name, form })
+          : t("notifications:coachEvent.formCompletedNoTitle", { name }),
+        body: t("notifications:coachEvent.formCompletedBody"),
       };
+    }
     case "workout_completed": {
-      const rating = typeof payload.rating === "number" ? payload.rating : null;
-      const difficulty =
-        typeof payload.difficulty === "number" ? payload.difficulty : null;
+      const rating = num(payload.rating);
+      const difficulty = num(payload.difficulty);
       const note = str(payload.note);
+      const workout = str(payload.workoutName);
       const bits = [
         rating !== null
-          ? `Rated ${rating}/5`
+          ? t("notifications:coachEvent.rated", { rating })
           : difficulty !== null
-            ? `Difficulty ${difficulty}/10`
+            ? t("notifications:coachEvent.difficulty", { difficulty })
             : null,
-        note ? `"${note.slice(0, 120)}"` : null,
+        note
+          ? t("notifications:coachEvent.note", { note: note.slice(0, 120) })
+          : null,
       ].filter(Boolean);
       return {
-        title: `${name} finished ${str(payload.workoutName) ?? "a workout"}`,
+        title: workout
+          ? t("notifications:coachEvent.workoutFinished", { name, workout })
+          : t("notifications:coachEvent.workoutFinishedNoTitle", { name }),
         body: bits.join(" · "),
       };
     }
     case "record_hit": {
-      const n = Array.isArray(payload.records) ? payload.records.length : 1;
+      const count = Array.isArray(payload.records)
+        ? payload.records.length
+        : (num(payload.records) ?? 1);
       return {
-        title: `${name} hit ${n === 1 ? "a new record" : `${n} new records`}`,
+        title:
+          count === 1
+            ? t("notifications:coachEvent.record", { name })
+            : t("notifications:coachEvent.records", { name, count }),
         body: "",
       };
     }
-    case "form_missed":
+    case "form_missed": {
+      const form = str(payload.formTitle);
       return {
-        title: `${name} missed ${str(payload.formTitle) ?? "a form"}`,
+        title: form
+          ? t("notifications:coachEvent.formMissed", { name, form })
+          : t("notifications:coachEvent.formMissedNoTitle", { name }),
         body: "",
       };
+    }
     case "client_accepted":
-      return { title: `${name} accepted your invite`, body: "" };
-    case "invite_expired":
       return {
-        title: `${str(payload.displayName) ?? name}'s invite expired`,
-        body: "You can resend it.",
+        title: t("notifications:coachEvent.inviteAccepted", { name }),
+        body: "",
       };
+    case "invite_expired": {
+      const invited = str(payload.displayName) ?? client;
+      return {
+        title: invited
+          ? t("notifications:coachEvent.inviteExpired", { name: invited })
+          : t("notifications:coachEvent.inviteExpiredNoName"),
+        body: t("notifications:coachEvent.inviteExpiredBody"),
+      };
+    }
     case "programme_ending":
       return {
-        title: `${name}'s programme ends soon`,
+        title: client
+          ? t("notifications:coachEvent.programmeEnding", { name })
+          : t("notifications:coachEvent.programmeEndingNoName"),
         body: str(payload.programName) ?? "",
       };
-    case "training_behind":
+    case "training_behind": {
+      // Both numbers are the last 7 days': `label` is the same in English.
+      const done = num(payload.done);
+      const target = num(payload.target);
       return {
-        title: `${name} is behind on training`,
-        body: str(payload.label) ?? "",
+        title: t("notifications:coachEvent.behind", { name }),
+        body:
+          done !== null && target !== null
+            ? t("notifications:coachEvent.behindBody", { done, target })
+            : (str(payload.label) ?? ""),
       };
+    }
     case "client_left":
-      return { title: `${name} left your coaching`, body: "" };
+      return { title: t("notifications:coachEvent.left", { name }), body: "" };
     case "progress_photos_added":
       return {
-        title: `${name} added progress photos`,
-        body: "Tap to see them.",
+        title: t("notifications:coachEvent.photos", { name }),
+        body: t("notifications:coachEvent.photosBody"),
       };
-    case "meal_plan_not_opened":
+    case "meal_plan_not_opened": {
+      const plan = str(payload.planName);
       return {
-        title: `${name} hasn't opened ${str(payload.planName) ?? "their meal plan"}`,
+        title: plan
+          ? t("notifications:coachEvent.planNotOpened", { name, plan })
+          : t("notifications:coachEvent.planNotOpenedNoTitle", { name }),
         body: "",
       };
+    }
     case "habit_streak_broken": {
-      const streak = typeof payload.streak === "number" ? payload.streak : null;
+      const count = num(payload.streak);
       return {
-        title: `${name}'s habit streak ended`,
-        body: streak
-          ? `It had run for ${streak} week${streak === 1 ? "" : "s"}.`
+        title: client
+          ? t("notifications:coachEvent.streakEnded", { name })
+          : t("notifications:coachEvent.streakEndedNoName"),
+        body: count
+          ? t("notifications:coachEvent.streakEndedBody", { count })
           : "",
       };
     }
     case "seat_limit_reached":
       return {
-        title: "Your client list is full",
-        body: "Someone tried to join. Upgrade to add more clients.",
+        title: t("notifications:coachEvent.listFull"),
+        body: t("notifications:coachEvent.listFullBody"),
       };
     default:
-      return { title: `${name}: a new update`, body: "" };
+      return { title: t("notifications:coachEvent.other", { name }), body: "" };
   }
 }
 

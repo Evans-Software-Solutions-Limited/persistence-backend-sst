@@ -21,6 +21,7 @@ import {
 import { useLeaveAfterSave } from "@/ui/hooks/useLeaveAfterSave";
 import { WorkoutCreatorPresenter } from "@/ui/presenters/WorkoutCreatorPresenter";
 import { toSetTargets } from "@/domain/services/setTargets.service";
+import { useLanguage, useT } from "@/ui/hooks/useT";
 
 /**
  * Creator container — owns form state via `useWorkoutForm`, opens the
@@ -43,6 +44,8 @@ import { toSetTargets } from "@/domain/services/setTargets.service";
  *       specs/04-workout-management/requirements.md STORY-002/003
  */
 export function WorkoutCreatorContainer() {
+  const t = useT();
+  const language = useLanguage();
   const { api, storage } = useAdapters();
   const { session } = useAuth();
   // Signal every mounted workout consumer (Home carousel + Train list hold
@@ -115,7 +118,7 @@ export function WorkoutCreatorContainer() {
 
   const save = useCallback(() => {
     if (!userId) {
-      setSubmitError("Sign in to save workouts");
+      setSubmitError(t("train:workoutErrors.signInToSave"));
       return;
     }
 
@@ -138,7 +141,7 @@ export function WorkoutCreatorContainer() {
               })
             ) {
               setSubmitError(
-                created.error.message ?? "Failed to create workout",
+                created.error.message ?? t("train:workoutErrors.createFailed"),
               );
             }
             return;
@@ -170,8 +173,8 @@ export function WorkoutCreatorContainer() {
             // Workout was created — keep it; surface the assign failure so the
             // coach can retry from the assign sheet rather than losing work.
             Alert.alert(
-              "Workout created, not assigned",
-              "Your workout was saved but couldn't be assigned to this client. You can assign it from their profile.",
+              t("train:workoutErrors.assignFailedTitle"),
+              t("train:workoutErrors.assignFailedBody"),
             );
             leaveAfterSave(() => router.back());
             return;
@@ -194,7 +197,8 @@ export function WorkoutCreatorContainer() {
       );
       if (!result.ok) {
         const firstFieldMessage =
-          Object.values(result.error.fields)[0] ?? "Failed to save workout";
+          Object.values(result.error.fields)[0] ??
+          t("train:workoutErrors.saveFailed");
         setSubmitError(firstFieldMessage);
         return;
       }
@@ -212,6 +216,7 @@ export function WorkoutCreatorContainer() {
     form.state,
     markWorkoutsChanged,
     saveForm.setError,
+    t,
     leaveAfterSave,
   ]);
 
@@ -222,10 +227,10 @@ export function WorkoutCreatorContainer() {
   }, [saveForm, save]);
 
   // The schema's messages for what's on screen now, plus a server refusal.
-  const schemaErrors = useMemo(
-    () => workoutSaveErrors(form.state),
-    [form.state],
-  );
+  const schemaErrors = useMemo(() => {
+    void language; // the messages are read in the language on screen
+    return workoutSaveErrors(form.state);
+  }, [form.state, language]);
   const serverName = messageAt(saveForm.formState.errors, "name");
   const saveErrors =
     serverName && saveForm.formState.errors.name?.type === "server"
@@ -238,18 +243,18 @@ export function WorkoutCreatorContainer() {
       return;
     }
     Alert.alert(
-      "Discard Changes",
-      "Are you sure you want to discard your changes?",
+      t("train:workoutForm.discard.title"),
+      t("train:workoutForm.discard.body"),
       [
-        { text: "Keep Editing", style: "cancel" },
+        { text: t("train:workoutForm.discard.keep"), style: "cancel" },
         {
-          text: "Discard",
+          text: t("train:workoutForm.discard.confirm"),
           style: "destructive",
           onPress: () => router.back(),
         },
       ],
     );
-  }, [form.isDirty]);
+  }, [form.isDirty, t]);
 
   return (
     <WorkoutCreatorPresenter

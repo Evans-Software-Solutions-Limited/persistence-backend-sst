@@ -1,3 +1,4 @@
+import { t } from "@persistence/i18n";
 import type { ProgressPhotoPose } from "@/domain/models/progressPhotos";
 import {
   photoDateLabel,
@@ -29,18 +30,6 @@ export function poseFromLabel(label: string | undefined): ProgressPhotoPose {
   }
 }
 
-/**
- * ⚠ Copy not on the canvas — Brad to confirm. Design F's fallback: with no
- * `expo-file-system` import, unsent photos live in the phone's temporary
- * storage, and the app warns they could be lost.
- */
-export const PENDING_PHOTOS_WARNING =
-  "Photos still uploading are kept in this phone's temporary storage and could be lost if the phone clears it.";
-/** ⚠ Not on the canvas — shown in place of the weight while a set uploads. */
-export const UPLOADING_LABEL = "Uploading";
-/** ⚠ Not on the canvas — a set the upload step stopped on. */
-export const UPLOAD_FAILED_LABEL = "Couldn't upload";
-
 export function photoTiles(set: GallerySet): PhotoTileView[] {
   return set.photos.map((p) => ({
     pose: POSE_LABEL[p.pose],
@@ -60,11 +49,12 @@ export function gallerySetView(
   return {
     id: set.id,
     dateLabel: photoDateLabel(set.takenOn),
+    // ⚠ Not on the canvas: the upload state stands in for the weight.
     detail:
       set.upload === "uploading"
-        ? UPLOADING_LABEL
+        ? t("train:photos.gallery.uploading")
         : set.upload === "failed"
-          ? UPLOAD_FAILED_LABEL
+          ? t("train:photos.gallery.uploadFailed")
           : weightLabel(set.weightKg, unit),
     photos: photoTiles(set),
   };

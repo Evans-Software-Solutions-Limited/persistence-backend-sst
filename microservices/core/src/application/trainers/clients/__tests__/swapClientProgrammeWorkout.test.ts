@@ -130,14 +130,11 @@ describe("swapClientProgrammeWorkoutOnBehalf", () => {
       clientId: "client-1",
       trainerId: "trainer-1",
       type: "workout_assigned",
-      title: "Your coach updated your programme",
+      action: "programmeChanged",
       deepLink: "/workouts/w-new",
       relatedEntityType: "program_assignment",
       relatedEntityId: "pa-1",
     });
-    expect(note.buildMessage("Alex")).toBe(
-      "Alex changed a workout in your programme",
-    );
   });
 
   it("says when Next was already started and kept its version", async () => {

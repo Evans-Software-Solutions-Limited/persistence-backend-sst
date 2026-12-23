@@ -1,3 +1,4 @@
+import { t } from "@persistence/i18n";
 import {
   EXERCISE_CATEGORIES,
   EXERCISE_DIFFICULTIES,
@@ -38,7 +39,33 @@ export function tokenizeSearch(term: string): string[] {
 }
 
 /**
- * Score an exercise against a search term for relevance ranking.
+ * Whether every word of a search is somewhere in the name: the one match for
+ * the pickers, which keep their own order. In another language the English
+ * name counts too (PER-246).
+ */
+export function matchesExerciseName(
+  exercise: Pick<Exercise, "name" | "nameEn">,
+  tokens: readonly string[],
+): boolean {
+  return [exercise.name, exercise.nameEn].some((name) => {
+    const lower = name?.toLowerCase();
+    return lower !== undefined && tokens.every((t) => lower.includes(t));
+  });
+}
+
+/**
+ * How well an exercise matches a search. In another language it is found by its
+ * English name too (PER-246), and ranks by whichever name matches better.
+ */
+export function scoreExercise(exercise: Exercise, term: string): number {
+  const score = scoreByName(exercise.name, exercise.description, term);
+  return exercise.nameEn
+    ? Math.max(score, scoreByName(exercise.nameEn, null, term))
+    : score;
+}
+
+/**
+ * Score a name and description against a search term for relevance ranking.
  *
  * Tokenises the term into lowercased alphanumeric tokens and AND-matches
  * every token against the exercise's name (and description as a tier-1
@@ -52,10 +79,14 @@ export function tokenizeSearch(term: string): string[] {
  *   1 — every token appears in name+description combined (description fallback)
  *   0 — at least one token doesn't match anywhere
  */
-export function scoreExercise(exercise: Exercise, term: string): number {
+function scoreByName(
+  name: string,
+  description: string | null,
+  term: string,
+): number {
   const termLower = term.toLowerCase().trim();
   if (termLower.length === 0) return 0;
-  const nameLower = exercise.name.toLowerCase();
+  const nameLower = name.toLowerCase();
   if (nameLower === termLower) return 4;
 
   const tokens = tokenizeSearch(term);
@@ -78,7 +109,7 @@ export function scoreExercise(exercise: Exercise, term: string): number {
 
   // Tier 1: every token appears in name + description combined. Final
   // fallback before "no match".
-  const desc = exercise.description?.toLowerCase() ?? "";
+  const desc = description?.toLowerCase() ?? "";
   const combined = `${nameLower} ${desc}`;
   const allInCombined = tokens.every((t) => combined.includes(t));
   if (allInCombined) return 1;
@@ -200,27 +231,26 @@ export function validateExerciseInput(
   // Name: required, min 2 chars
   const name = input.name.trim();
   if (name.length === 0) {
-    fields.name = "Name is required";
+    fields.name = t("train:exercise.validation.nameRequired");
   } else if (name.length < 2) {
-    fields.name = "Name must be at least 2 characters";
+    fields.name = t("train:exercise.validation.nameShort");
   }
 
   // Category: must be valid enum
   if (!isValidCategory(input.category)) {
-    fields.category = "Invalid category";
+    fields.category = t("train:exercise.validation.category");
   }
 
   // Difficulty: must be valid enum
   if (!isValidDifficulty(input.difficulty)) {
-    fields.difficulty = "Invalid difficulty level";
+    fields.difficulty = t("train:exercise.validation.difficulty");
   }
 
   // Cardio is activity-based and does not require a fabricated muscle group.
   if (input.category !== "cardio" && input.primaryMuscleGroups.length === 0) {
-    fields.primaryMuscleGroups =
-      "At least one primary muscle group is required";
+    fields.primaryMuscleGroups = t("train:exercise.validation.primaryRequired");
   } else if (!input.primaryMuscleGroups.every(isValidMuscleGroup)) {
-    fields.primaryMuscleGroups = "Invalid muscle group";
+    fields.primaryMuscleGroups = t("train:exercise.validation.muscle");
   }
 
   // Secondary muscles: all must be valid (optional)
@@ -229,24 +259,24 @@ export function validateExerciseInput(
     input.secondaryMuscleGroups.length > 0 &&
     !input.secondaryMuscleGroups.every(isValidMuscleGroup)
   ) {
-    fields.secondaryMuscleGroups = "Invalid muscle group";
+    fields.secondaryMuscleGroups = t("train:exercise.validation.muscle");
   }
 
   // Equipment: at least one required, all must be valid
   if (input.equipment.length === 0) {
-    fields.equipment = "At least one equipment type is required";
+    fields.equipment = t("train:exercise.validation.equipmentRequired");
   } else if (!input.equipment.every(isValidEquipment)) {
-    fields.equipment = "Invalid equipment type";
+    fields.equipment = t("train:exercise.validation.equipment");
   }
 
   // Instructions: max 10000 chars
   if (input.instructions && input.instructions.length > 10000) {
-    fields.instructions = "Instructions must be under 10,000 characters";
+    fields.instructions = t("train:exercise.validation.instructions");
   }
 
   // Description: max 5000 chars
   if (input.description && input.description.length > 5000) {
-    fields.description = "Description must be under 5,000 characters";
+    fields.description = t("train:exercise.validation.description");
   }
 
   if (Object.keys(fields).length > 0) {

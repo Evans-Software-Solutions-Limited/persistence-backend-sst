@@ -9,6 +9,9 @@ import {
 import { getDb } from "@persistence/db/client";
 import type { DbOrTx } from "../../repositories/personalRecordsRepository";
 import { NotificationDispatcher } from "../../notifications/push/notificationDispatcher";
+import { notice } from "../../notifications/text/notificationText";
+import { recipientLanguage } from "../../notifications/text/recipientLanguage";
+import type { CreateNotificationInput } from "../../repositories/notificationRepository";
 import { hhmm } from "../forms/scheduleRepository";
 import { isQuietAt, safeTimeZone } from "../scheduler/zonedTime";
 import { EMAIL_PENDING, deliverCoachEmails } from "./coachEmail";
@@ -21,6 +24,7 @@ import {
   COACH_PUSH_DEEP_LINK,
   DEFAULT_CHANNELS,
   isCoachEventKind,
+  pushPayload,
   pushText,
   type Channel,
   type CoachEventKind,
@@ -264,34 +268,65 @@ async function writeCoachEvent(
   return row && (row.pushState === "pending" || email) ? row.id : null;
 }
 
-/** The names pushes use: the client's name, else the coach's label. */
+/** The clients' names; one with no name on their profile is left out. */
 async function clientNames(clientIds: string[]): Promise<Map<string, string>> {
   if (clientIds.length === 0) return new Map();
   const rows = await getDb()
     .select({ id: profiles.id, fullName: profiles.fullName })
     .from(profiles)
     .where(inArray(profiles.id, clientIds));
-  return new Map(rows.map((r) => [r.id, r.fullName?.trim() || "Your client"]));
+  return new Map(
+    rows.flatMap((r) =>
+      r.fullName?.trim() ? [[r.id, r.fullName.trim()] as const] : [],
+    ),
+  );
 }
 
-function nameOf(names: Map<string, string>, clientId: string | null): string {
-  return (clientId && names.get(clientId)) || "Your client";
+function nameOf(
+  names: Map<string, string>,
+  clientId: string | null,
+): string | null {
+  return (clientId && names.get(clientId)) || null;
+}
+
+const eventNotice = (
+  e: Pick<CoachEvent, "kind" | "payload">,
+  client: string | null,
+) =>
+  notice("coachEvent", {
+    kind: e.kind,
+    client,
+    payload: pushPayload(e.payload),
+  });
+
+async function previewText(
+  e: Pick<CoachEvent, "kind" | "payload" | "trainerId">,
+  client: string | null,
+  preview: string,
+) {
+  const language = await recipientLanguage(e.trainerId);
+  const { title, body } = pushText(
+    e.kind,
+    client,
+    e.payload,
+    preview,
+    language,
+  );
+  return { title, message: body };
 }
 
 /** Send one coach push into the coach's own inbox. Never throws. */
 async function pushToCoach(
   dispatcher: NotificationDispatcher,
   trainerId: string,
-  title: string,
-  body: string,
+  text: Pick<CreateNotificationInput, "title" | "message" | "template">,
   data: Record<string, unknown>,
   relatedEventId: string,
 ): Promise<boolean> {
   try {
     await dispatcher.createAndDispatch(trainerId, {
       type: "coach_event",
-      title,
-      message: body,
+      ...text,
       data: { ...data, deepLink: COACH_PUSH_DEEP_LINK },
       relatedEntityType: "coach_event",
       relatedEntityId: relatedEventId,
@@ -351,17 +386,16 @@ async function pushPending(
     ]);
     let sent = 0;
     for (const e of claimed) {
-      const text = pushText(
-        e.kind,
-        nameOf(names, e.clientId),
-        e.payload,
-        previews.get(e.id),
-      );
+      const client = nameOf(names, e.clientId);
+      const preview = previews.get(e.id);
+      // A preview is the client's own words, so it has no template.
+      const text = preview
+        ? await previewText(e, client, preview)
+        : eventNotice(e, client);
       const ok = await pushToCoach(
         dispatcher,
         e.trainerId,
-        text.title,
-        text.body,
+        text,
         { eventIds: [e.id], kind: e.kind, clientId: e.clientId },
         e.id,
       );
@@ -385,17 +419,16 @@ export async function pushHeldGroup(
   dispatcher: NotificationDispatcher,
 ): Promise<boolean> {
   const names = await clientNames(clientId ? [clientId] : []);
-  const name = nameOf(names, clientId);
+  const client = nameOf(names, clientId);
   const first = events[0]!;
   const text =
     events.length === 1
-      ? pushText(first.kind, name, first.payload)
-      : { title: `${name}: ${events.length} updates`, body: "" };
+      ? eventNotice(first, client)
+      : notice("coachUpdates", { client, count: events.length });
   return pushToCoach(
     dispatcher,
     trainerId,
-    text.title,
-    text.body,
+    text,
     {
       eventIds: events.map((e) => e.id),
       kind: events.length === 1 ? first.kind : "grouped",

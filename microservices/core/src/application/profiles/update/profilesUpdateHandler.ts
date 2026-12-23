@@ -1,5 +1,6 @@
 import Elysia, { t } from "elysia";
 import { SUPPORTED_LANGUAGES } from "@persistence/i18n";
+import { safeUpdateChatLanguage } from "../../chat/chatChannels";
 import { ProfileService } from "../../repositories/profileService";
 import { SUPPORTED_LOCALES } from "../../nutrition/mealprint/preferences/vocabulary";
 import {
@@ -97,6 +98,7 @@ export const profilesUpdateHandler = new Elysia()
         ctx.set.status = 404;
         return { error: "Profile not found" };
       }
+      if (body.language !== undefined) await safeUpdateChatLanguage(userId);
 
       return { data: profile };
     },

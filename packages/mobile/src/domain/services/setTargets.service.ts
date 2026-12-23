@@ -9,6 +9,7 @@
  * exactly as they did.
  */
 
+import { t } from "@persistence/i18n";
 import { SET_TARGET_LIMITS } from "@persistence/form-limits";
 import type {
   SetTarget,
@@ -16,7 +17,7 @@ import type {
   WorkoutExerciseInput,
 } from "@/domain/models/workout";
 import type { RecentSetEntry } from "@/domain/ports/storage.port";
-import { weightInUnit, type WeightUnit } from "@/shared/utils";
+import { plainNumber, weightInUnit, type WeightUnit } from "@/shared/utils";
 
 /** Sets and reps the API accepts (`@persistence/form-limits`). */
 export const MAX_SETS = SET_TARGET_LIMITS.maxSets;
@@ -106,7 +107,7 @@ export function clampReps(reps: number): number {
 
 /** "3 sets" / "1 set". */
 export function setCountLabel(count: number): string {
-  return `${count} ${count === 1 ? "set" : "sets"}`;
+  return t("train:count.sets", { count });
 }
 
 /** "8–12" or "10" — a range as a reps value. */
@@ -126,14 +127,15 @@ export function prescriptionSummary(p: {
   targetRepsMax: number;
 }): string {
   if (p.setRanges && p.setRanges.length > 0) {
-    return `${setCountLabel(p.setRanges.length)} · ${p.setRanges
-      .map((r) => rangeLabel(r.min, r.max))
-      .join(", ")}`;
+    return t("train:session.targets.summary", {
+      sets: setCountLabel(p.setRanges.length),
+      reps: p.setRanges.map((r) => rangeLabel(r.min, r.max)).join(", "),
+    });
   }
-  return `${setCountLabel(p.targetSets)} · ${rangeLabel(
-    p.targetRepsMin,
-    p.targetRepsMax,
-  )} reps`;
+  return t("train:session.targets.summaryReps", {
+    sets: setCountLabel(p.targetSets),
+    reps: rangeLabel(p.targetRepsMin, p.targetRepsMax),
+  });
 }
 
 /**
@@ -209,7 +211,7 @@ export function latestSessionSets(
 /** Weight shown in the user's unit, without trailing zeros: "92.5 kg". */
 function weightText(kg: number, unit: WeightUnit): string {
   const value = weightInUnit(kg, unit);
-  return `${Number(value.toFixed(1))} ${unit}`;
+  return `${plainNumber(Number(value.toFixed(1)))} ${unit}`;
 }
 
 /**
@@ -230,12 +232,17 @@ export function lastTimeHint(
   const reps = sets.map((s) => s.reps);
   const weights = sets.map((s) => s.weightKg);
   if (weights.every((w) => w <= 0)) {
-    return `Last time ${reps.join(", ")} reps`;
+    return t("train:session.targets.lastReps", { reps: reps.join(", ") });
   }
   if (weights.every((w) => w === weights[0])) {
-    return `Last time ${weightText(weights[0]!, unit)} × ${reps.join(", ")}`;
+    return t("train:session.targets.lastWeight", {
+      weight: weightText(weights[0]!, unit),
+      reps: reps.join(", "),
+    });
   }
-  return `Last time ${sets
-    .map((s) => `${weightText(s.weightKg, unit)} × ${s.reps}`)
-    .join(", ")}`;
+  return t("train:session.targets.lastSets", {
+    sets: sets
+      .map((s) => `${weightText(s.weightKg, unit)} × ${s.reps}`)
+      .join(", "),
+  });
 }

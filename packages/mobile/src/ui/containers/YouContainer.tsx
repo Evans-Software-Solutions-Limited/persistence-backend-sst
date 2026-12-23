@@ -14,8 +14,14 @@ import { useClientRelationships } from "@/ui/hooks/useClientRelationships";
 import { useMyCoaches } from "@/ui/hooks/useMyCoaches";
 import { useTrainingLog } from "@/ui/hooks/useTrainingLog";
 import { useDrawer } from "@/state/drawer";
-import { initialsOf, KG_PER_LB, weightInUnit } from "@/shared/utils";
-import type { WeightUnit } from "@/shared/utils";
+import {
+  initialsOf,
+  KG_PER_LB,
+  weightInUnit,
+  type WeightUnit,
+  displayLocale,
+  fixedNumber,
+} from "@/shared/utils";
 import {
   bodyMapShading,
   lastSevenDays,
@@ -54,6 +60,8 @@ import { tileChange } from "@/domain/services/historyChart";
 import { useProgressPhotos } from "@/ui/hooks/useProgressPhotos";
 import { photoDateLabel } from "@/domain/services/progressPhotos.service";
 import { photoTiles } from "./progressPhotos/progressPhotoViews";
+import { currentLanguage, t } from "@persistence/i18n";
+import { useLanguage } from "@/ui/hooks/useT";
 
 // Re-exported so existing callers/tests keep working (the mapping lives in
 // its own module, shared with <AchievementsContainer>).
@@ -67,31 +75,16 @@ const BADGE_ICONS: YouBadge["icon"][] = [
   "crown",
 ];
 
-const MONTHS = [
-  "Jan",
-  "Feb",
-  "Mar",
-  "Apr",
-  "May",
-  "Jun",
-  "Jul",
-  "Aug",
-  "Sep",
-  "Oct",
-  "Nov",
-  "Dec",
-];
-
 function roleLabel(role: string | null): string {
   switch (role) {
     case "physiotherapist":
-      return "Physiotherapist";
+      return t("train:you.role.physio");
     case "personal_trainer":
-      return "Personal Trainer";
+      return t("train:you.role.trainer");
     case "admin":
-      return "Coach";
+      return t("train:you.role.coach");
     default:
-      return "Trainer";
+      return t("train:you.role.other");
   }
 }
 
@@ -99,7 +92,14 @@ function roleLabel(role: string | null): string {
 export function coachSubtitle(role: string | null, since: string | null) {
   const d = since ? new Date(since) : null;
   if (!d || Number.isNaN(d.getTime())) return roleLabel(role);
-  return `${roleLabel(role)} · since ${MONTHS[d.getUTCMonth()]} ${d.getUTCFullYear()}`;
+  return t("train:you.roleSince", {
+    role: roleLabel(role),
+    date: d.toLocaleDateString(displayLocale("en-US"), {
+      month: "short",
+      year: "numeric",
+      timeZone: "UTC",
+    }),
+  });
 }
 
 export type DatedReading = { date: string; value: number };
@@ -142,7 +142,7 @@ export function bodyTile(
   // compare, the last few readings still show the shape.
   const window = before ? [before, ...recent] : recent;
   return {
-    value: last.value.toFixed(1),
+    value: fixedNumber(last.value, 1),
     unit: p.unit,
     detail: whenLabel(lastReading.date, p.now),
     change: tileChange(series, p.now, {
@@ -188,6 +188,7 @@ export function YouContainer({
     profile.payload?.profile.gender === "female" ? "female" : "male";
   const openDrawer = useDrawer((s) => s.openDrawer);
   const router = useRouter();
+  const language = useLanguage();
 
   const scrollRef = useRef<ScrollViewInstance>(null);
   useScrollToTopOnTabPress(scrollRef);
@@ -247,6 +248,7 @@ export function YouContainer({
   const records = log.records;
 
   const week = useMemo(() => {
+    void language; // Its text follows the language.
     const w = window7;
     const sessions = sessionsBetween(log.sessions, w.from, w.to);
     // The server's week, only when it counts every workout the phone holds
@@ -261,13 +263,28 @@ export function YouContainer({
     const split = trainNextAndRest(rows);
     const trainNext = trainNextLine(split.trainNext);
     const rest = restLine(split.rest);
+    // German nouns keep their capitals.
+    const inSentence = (text: string) =>
+      currentLanguage() === "en" ? text.toLowerCase() : text;
     return {
       totals: server?.totals ?? trainingTotals(sessions),
       lifts: server?.topLifts ?? topLifts(sessions, records, w.from),
       muscles: {
         shading: bodyMapShading(
           rows,
-          `Last 7 days.${trainNext ? ` Train next: ${trainNext.text.toLowerCase()}.` : ""}${rest ? ` Rest: ${rest.text.toLowerCase()} have had their week` : ""}`,
+          [
+            t("train:you.mapLabel"),
+            trainNext
+              ? t("train:you.mapTrainNext", {
+                  muscles: inSentence(trainNext.text),
+                })
+              : null,
+            rest
+              ? t("train:you.mapRest", { muscles: inSentence(rest.text) })
+              : null,
+          ]
+            .filter(Boolean)
+            .join(" "),
         ),
         gender,
         trainNext,
@@ -282,9 +299,11 @@ export function YouContainer({
     window7,
     weekPartial,
     remoteWeek,
+    language,
   ]);
 
   const coaches = useMemo<YouCoach[]>(() => {
+    void language;
     // PER-126: GET /users/me/coaching (cached). Until it has been read once
     // (first launch after the update, offline), fall back to the active
     // relationships. The role still comes from the relationship row.
@@ -307,18 +326,19 @@ export function YouContainer({
       name: c.name,
       subtitle: coachSubtitle(roleOf.get(c.relationshipId) ?? null, c.since),
     }));
-  }, [myCoaches.data, myCoaches.coaches, relationships.data]);
+  }, [myCoaches.data, myCoaches.coaches, relationships.data, language]);
   const badges = useMemo<YouBadge[]>(
     () =>
-      buildMilestoneTiers(achievements.data ?? []).map((t, i) => ({
-        label: t.label,
-        earned: t.earned,
+      buildMilestoneTiers(achievements.data ?? []).map((tier, i) => ({
+        label: tier.label,
+        earned: tier.earned,
         icon: BADGE_ICONS[i] ?? "flame",
       })),
     [achievements.data],
   );
 
   const tiles = useMemo(() => {
+    void language;
     const at = new Date();
     const pts = body.data ?? [];
     const healthWeight = health.latestBodyWeight
@@ -364,18 +384,26 @@ export function YouContainer({
       steps: {
         today:
           health.stepsToday != null
-            ? health.stepsToday.toLocaleString("en-GB")
+            ? health.stepsToday.toLocaleString(displayLocale("en-GB"))
             : null,
         detail:
           avg != null
-            ? `Avg ${avg.toLocaleString("en-GB")} · last 7 days`
+            ? t("train:you.stepsDetail", {
+                average: avg.toLocaleString(displayLocale("en-GB")),
+              })
             : null,
         average: avg,
         days: Array.from({ length: 7 }, (_, i) => {
           const v = days[days.length - 7 + i];
           return v == null || v <= 0 ? null : v;
         }),
-        accessibilityLabel: `Steps last 7 days: ${days.length ? days.map((d) => d.toLocaleString("en-GB")).join(", ") : "none"}`,
+        accessibilityLabel: t("train:you.stepsLabel", {
+          days: days.length
+            ? days
+                .map((d) => d.toLocaleString(displayLocale("en-GB")))
+                .join(", ")
+            : t("train:you.none"),
+        }),
       },
     };
   }, [
@@ -385,6 +413,7 @@ export function YouContainer({
     health.stepsHistory,
     health.stepsToday,
     weightUnit,
+    language,
   ]);
 
   const push = useCallback(
@@ -403,17 +432,16 @@ export function YouContainer({
   // PER-137 (APP-F1): the latest set of progress photos.
   const photos = useProgressPhotos();
   const latestPhotos = photos.sets[0] ?? null;
-  const gallery = useMemo(
-    () =>
-      latestPhotos
-        ? {
-            setId: latestPhotos.id,
-            dateLabel: photoDateLabel(latestPhotos.takenOn),
-            photos: photoTiles(latestPhotos),
-          }
-        : { setId: null, dateLabel: null, photos: [] },
-    [latestPhotos],
-  );
+  const gallery = useMemo(() => {
+    void language;
+    return latestPhotos
+      ? {
+          setId: latestPhotos.id,
+          dateLabel: photoDateLabel(latestPhotos.takenOn),
+          photos: photoTiles(latestPhotos),
+        }
+      : { setId: null, dateLabel: null, photos: [] };
+  }, [latestPhotos, language]);
   const refreshPhotos = photos.refresh;
   const reloadPhotos = photos.reloadAll;
   const onRefresh = useCallback(() => {
