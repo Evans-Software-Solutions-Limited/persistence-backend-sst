@@ -1,1 +1,804 @@
-{}
+{
+  "slot": {
+    "breakfast": "Breakfast",
+    "lunch": "Lunch",
+    "dinner": "Dinner",
+    "snack": "Snack"
+  },
+  "macro": {
+    "calories": "Calories",
+    "protein": "Protein",
+    "carbs": "Carbs",
+    "fat": "Fat",
+    "proteinLower": "protein",
+    "carbsLower": "carbs",
+    "fatLower": "fat",
+    "proteinLetter": "P",
+    "carbsLetter": "C",
+    "fatLetter": "F"
+  },
+  "unit": {
+    "kcal": "{{number}} kcal",
+    "grams": "{{number}}g",
+    "gramsSpaced": "{{number}} g"
+  },
+  "count": {
+    "servings_one": "{{number}} serving",
+    "servings_other": "{{number}} servings",
+    "portions_one": "{{number}} portion",
+    "portions_other": "{{number}} portions",
+    "meals_one": "{{count}} meal",
+    "meals_other": "{{count}} meals",
+    "items_one": "{{count}} item",
+    "items_other": "{{count}} items"
+  },
+  "safety": {
+    "dietAllergensDislikes": "Diet, allergens and dislikes"
+  },
+  "diary": {
+    "serving": {
+      "one": "1 serving ({{amount}} {{unit}})",
+      "per100": "per 100 {{unit}}"
+    },
+    "entry": {
+      "loggedFood": "Logged food",
+      "recipe": "Recipe",
+      "meal": "Meal",
+      "quickEntry": "Quick entry"
+    },
+    "tabs": {
+      "log": "Log",
+      "plan": "Plan",
+      "meals": "Meals"
+    },
+    "screen": {
+      "sections": "Fuel sections",
+      "pickDay": "Pick a day",
+      "newMealOrRecipe": "New meal or recipe",
+      "chooseDate": "Choose Fuel date",
+      "loadFailed": "Couldn't load your day. Pull to retry."
+    },
+    "week": {
+      "list": "Days this week",
+      "logged": "logged",
+      "over": "over target",
+      "today": "today",
+      "future": "not yet",
+      "empty": "nothing logged"
+    },
+    "summary": {
+      "carbs": "Carbs",
+      "eaten": "Eaten",
+      "target": "Target",
+      "left": "Left",
+      "over": "Over",
+      "ringNoTarget": "{{eaten}} kcal eaten. No target set.",
+      "ringLeft": "{{eaten}} of {{target}} kcal eaten. {{left}} left.",
+      "ringOver": "{{eaten}} of {{target}} kcal eaten. {{over}} over.",
+      "strip": "Calories eaten, target and left",
+      "setTarget": "Set a target",
+      "targetKcal": "Target {{number}} kcal"
+    },
+    "quick": {
+      "scan": "Scan",
+      "snap": "Snap",
+      "search": "Search",
+      "quickLog": "Quick log",
+      "suggest": "Suggest",
+      "locked": "{{label}} (locked)",
+      "snapOffline": "Snap needs a connection",
+      "suggestLocked": "Suggest a meal with Mealprint (Premium+)",
+      "suggestOpen": "Suggest a meal with Mealprint"
+    },
+    "meal": {
+      "addTo": "Add to {{meal}}",
+      "options": "{{meal}} options: copy, save as meal, clear",
+      "deleteEntry": "Delete entry",
+      "addOrEdit": "Add or edit meals",
+      "rowLabel": "{{name}}, {{sub}}, {{kcal}} kcal"
+    },
+    "hero": {
+      "goalHit": "GOAL HIT",
+      "remaining": "REMAINING",
+      "remainingLabel": "{{number}} kilocalories remaining",
+      "consumedTarget": "Consumed · Target",
+      "editTargets": "Edit targets",
+      "edit": "EDIT",
+      "log": "Log"
+    },
+    "unit": {
+      "kcal": "kcal",
+      "g": "g"
+    }
+  },
+  "targets": {
+    "activity": {
+      "sedentary": {
+        "label": "Sedentary",
+        "sub": "Desk job"
+      },
+      "light": {
+        "label": "Light",
+        "sub": "1–3 / wk"
+      },
+      "moderate": {
+        "label": "Moderate",
+        "sub": "3–5 / wk"
+      },
+      "very": {
+        "label": "Very",
+        "sub": "6+ / wk"
+      },
+      "athlete": {
+        "label": "Athlete",
+        "sub": "Daily +"
+      }
+    },
+    "goal": {
+      "aggressiveCut": {
+        "name": "Aggressive cut",
+        "sub": "~1 kg/wk loss"
+      },
+      "cut": {
+        "name": "Cut",
+        "sub": "~0.5 kg/wk loss"
+      },
+      "maintain": {
+        "name": "Maintain",
+        "sub": "Hold weight"
+      },
+      "leanBulk": {
+        "name": "Lean bulk",
+        "sub": "~0.25 kg/wk gain"
+      },
+      "aggressiveBulk": {
+        "name": "Aggressive bulk",
+        "sub": "~0.5 kg/wk gain"
+      }
+    },
+    "preset": {
+      "recommended": "Recommended",
+      "highProtein": "High protein",
+      "balanced": "Balanced",
+      "lowCarb": "Low carb",
+      "custom": "Custom"
+    },
+    "title": "Set targets",
+    "save": "Save targets",
+    "saving": "Saving…",
+    "saveFailed": "Couldn't save your targets. Please try again.",
+    "preview": {
+      "daily": "DAILY TARGET",
+      "manual": "MANUAL",
+      "enterTarget": "Enter a calorie target",
+      "ownTarget": "Your own target",
+      "completeProfile": "Complete your profile"
+    },
+    "profile": {
+      "heading": "FROM PROFILE",
+      "updateLabel": "Update your profile",
+      "updateInSettings": "Update in settings",
+      "required": "Required for calculation: tap the missing details to add them, or choose manual calories.",
+      "tapTile": "Tap a tile to update your details."
+    },
+    "activityHead": {
+      "title": "Activity",
+      "sub": "How much you move on an average week",
+      "adjust": "{{sub}} · TDEE will adjust accordingly"
+    },
+    "slider": {
+      "heading": "GOAL",
+      "label": "Goal: cut to bulk",
+      "cut": "CUT",
+      "maintain": "MAINTAIN",
+      "bulk": "BULK"
+    },
+    "macros": {
+      "title": "Macros",
+      "sub": "Tap a preset or customise",
+      "percentage": "{{macro}} percentage"
+    },
+    "water": {
+      "title": "Water goal",
+      "cupsPerDay": "Cups per day",
+      "litresPerDay": "Litres per day",
+      "cups_one": "{{count}} cups",
+      "cups_other": "{{count}} cups",
+      "litres": "{{number}} L",
+      "decrease": "Decrease water goal",
+      "increase": "Increase water goal"
+    },
+    "mode": {
+      "calculator": "Calculator",
+      "calculatorSub": "From your profile",
+      "manual": "Set my own",
+      "manualSub": "Type a kcal target"
+    },
+    "manual": {
+      "title": "Daily calories",
+      "sub": "Your macros still follow the split below",
+      "input": "Daily calorie target",
+      "range": "Enter between {{min}} and {{max}} kcal."
+    },
+    "preferences": {
+      "title": "Food preferences",
+      "sub": "Used by Mealprint",
+      "edit": "Edit your food preferences",
+      "notSet": "Not set up yet"
+    }
+  },
+  "profile": {
+    "strip": {
+      "age": "AGE",
+      "sex": "SEX",
+      "height": "HEIGHT",
+      "weight": "WEIGHT"
+    },
+    "name": {
+      "age": "age",
+      "sex": "sex",
+      "height": "height",
+      "weight": "weight"
+    },
+    "tile": {
+      "addRequired": "Add {{field}}, required for calculation",
+      "edit": "Edit {{field}}",
+      "requiredShort": "Required",
+      "editShort": "Edit"
+    },
+    "sexShort": {
+      "male": "M",
+      "female": "F",
+      "other": "Other"
+    },
+    "sex": {
+      "male": "Male",
+      "female": "Female",
+      "other": "Other"
+    },
+    "title": {
+      "dob": "Date of birth",
+      "sex": "Sex for calculation",
+      "heightFeet": "Height (feet)",
+      "heightMetres": "Height (metres)",
+      "heightInches": "Height (inches)",
+      "heightCm": "Height (cm)",
+      "weight": "Weight ({{unit}})"
+    },
+    "editor": {
+      "eyebrow": "PROFILE DETAILS",
+      "save": "Save details",
+      "inches": "inches",
+      "inchesPlaceholder": "Inches",
+      "remainingCm": "Height (remaining centimetres)",
+      "savesWeight": "Saves today's weigh-in to your progress and updates this calculation.",
+      "savesProfile": "Saves to your profile and updates this calculation."
+    },
+    "error": {
+      "unitSwitch": "Enter a valid height before switching units.",
+      "loading": "Your profile is still loading. Please try again.",
+      "dob": "Enter a date of birth before today (YYYY-MM-DD).",
+      "sex": "Choose a sex for the calculation, or use manual calories.",
+      "height": "Enter a valid height. Use centimetres below 100 or inches below 12 in split fields.",
+      "positive": "Enter a valid positive number.",
+      "saveFailed": "Couldn't save your details. Please try again."
+    },
+    "unit": {
+      "m": "m",
+      "ft": "ft",
+      "in": "in",
+      "cm": "cm"
+    }
+  },
+  "water": {
+    "sheet": {
+      "title": "Log water",
+      "eyebrow": "HYDRATION",
+      "hintCups": "Tap a cup or use +/- (1 cup each) to set how much water you've had today.",
+      "hintLitres": "Tap a cup or use +/- (0.25 L each) to set how much water you've had today."
+    },
+    "tracker": {
+      "title": "Water",
+      "ofCups_one": "/ {{number}} cups",
+      "ofCups_other": "/ {{number}} cups",
+      "ofLitres": "/ {{number}} L",
+      "removeCup": "Remove 1 cup of water",
+      "removeLitres": "Remove 0.25 litres of water",
+      "addCup": "Add 1 cup of water",
+      "addLitres": "Add 0.25 litres of water",
+      "setCups_one": "Set water to {{count}} cups",
+      "setCups_other": "Set water to {{count}} cups",
+      "setLitres": "Set water to {{number}} litres"
+    }
+  },
+  "food": {
+    "serving": "Serving size",
+    "amount": "Amount",
+    "typeAnyAmount": "type any amount",
+    "amountLabel": "Amount, in {{serving}}",
+    "meal": "Meal",
+    "carbsShort": "Carbs",
+    "macroShare": "{{label}} · {{share}}%",
+    "percent": "{{number}}%",
+    "ringLabel": "{{kcal}} kcal: carbs {{carbs}} percent, fat {{fat}} percent, protein {{protein}} percent",
+    "energy": "Energy",
+    "carbohydrate": "Carbohydrate",
+    "factsPer100": "Nutrition facts · per 100 {{unit}}",
+    "factsFor": "Nutrition facts · for {{amount}}",
+    "forAmount": "For {{amount}}",
+    "per100": "Per 100 {{unit}}",
+    "numbersWrong": "Numbers wrong? Quick log from the label",
+    "removeFrom": "Remove from {{meal}}",
+    "logIt": "Log it",
+    "save": "Save",
+    "notFoundTitle": "Food not found",
+    "notFoundBody": "This food was changed or removed somewhere else. Pull to refresh your log.",
+    "source": {
+      "yourFoods": "your foods",
+      "database": "the food database",
+      "scanned": "Scanned · {{source}}",
+      "from": "From {{source}}",
+      "fromDatabase": "From the food database",
+      "addedByYou": "Added by you",
+      "recipe": "Your recipe",
+      "meal": "Saved meal",
+      "estimate": "AI estimate",
+      "quick": "Quick log"
+    },
+    "kcalCaps": "KCAL",
+    "gramSymbol": "g"
+  },
+  "foodErrors": {
+    "amount": "Enter an amount.",
+    "mealName": "Name the meal.",
+    "calories": "Enter the calories."
+  },
+  "foodStepper": {
+    "decrease": "Decrease portion",
+    "increase": "Increase portion"
+  },
+  "quickLog": {
+    "title": "Quick log",
+    "name": "Name",
+    "optional": "Optional",
+    "amount": "Amount",
+    "fieldLabel": "{{label}} in {{unit}}",
+    "fromPhoto": "Fill from a photo of the nutrition label",
+    "logKcal": "Log {{kcal}} kcal to {{meal}}",
+    "logTo": "Log to {{meal}}",
+    "wait": "This can take a few seconds",
+    "mismatch": "Your macros add up to {{macros}} kcal. We'll log the {{typed}} you typed.",
+    "label": {
+      "hint": "Or tap the camera to read a label",
+      "reading": "Reading the label…",
+      "read": "Read from your photo · check the numbers",
+      "failed": "Couldn't read this label. Type the numbers in.",
+      "none": "Couldn't find a label in this photo. Type the numbers in.",
+      "limit": "Daily AI limit reached. It resets tomorrow; type the numbers in.",
+      "cameraDenied": "Camera access is off. Allow it in Settings, or type the numbers in.",
+      "photoUnreadable": "Couldn't read this photo. Try another one."
+    }
+  },
+  "quickAdd": {
+    "locked": "{{label}} (locked)",
+    "row": {
+      "scan": "Scan",
+      "snap": "Snap",
+      "search": "Search",
+      "recipes": "Recipes",
+      "snapOffline": "Snap needs a connection — try Quick Add instead"
+    },
+    "addingTo": "Adding to {{meal}}. Change meal",
+    "searchFood": "Search for a food",
+    "tab": {
+      "all": "All",
+      "meals": "My Meals",
+      "recipes": "Recipes"
+    },
+    "tile": {
+      "scan": "Barcode scan",
+      "photo": "Add photo",
+      "quickLog": "Quick log",
+      "photoOffline": "Add photo — Snap needs a connection",
+      "ai": "AI"
+    },
+    "pastDay": "Adding to {{day}}, not today's log",
+    "describeCta": "Or describe it…",
+    "describeCtaOffline": "Or describe it… — needs a connection",
+    "history": "History",
+    "empty": {
+      "all": "Foods you log show up here.",
+      "meals": "No saved meals yet.",
+      "recipes": "No recipes yet."
+    },
+    "removeRow": "Remove {{name}}",
+    "addRow": "Add {{name}}",
+    "resultServing": "{{serving}} · {{number}} kcal",
+    "resultMacros": "P {{protein}}g · C {{carbs}}g · F {{fat}}g",
+    "pill": {
+      "protein": "P {{number}}g",
+      "carbs": "C {{number}}g",
+      "fat": "F {{number}}g"
+    },
+    "select": "Select {{name}}",
+    "backToSearch": "Back to search",
+    "offCredit": "Data: Open Food Facts",
+    "serving_one": "serving",
+    "serving_other": "servings",
+    "add": "Add",
+    "typeMore": "Type at least 2 characters to search.",
+    "searching": "Searching…",
+    "noResults": "No foods found. Try a different search.",
+    "describeTitle": "Describe your meal",
+    "describePlaceholder": "e.g. Two eggs, a slice of toast, and a black coffee",
+    "estimating": "Estimating…",
+    "estimate": "Estimate with AI",
+    "describeNote": "Portions are estimated from your description. Check them before you log.",
+    "describeLimit": "Daily AI limit reached — it resets tomorrow. Log with Quick Add instead.",
+    "describeFailed": "Couldn't estimate that — try rephrasing or use Quick Add instead.",
+    "rowSub": "{{portion}} · {{number}} kcal",
+    "rowMeal": "My meal · {{number}} kcal",
+    "rowRecipe": "Recipe · {{number}} kcal",
+    "pick": "Pick what to add",
+    "addPicked": "Add {{count}} · {{number}} kcal"
+  },
+  "scan": {
+    "title": "Scan barcode",
+    "eyebrow": "QUICK LOG",
+    "eyebrowDay": "QUICK LOG · {{day}}",
+    "permission": "Persistence needs camera access to scan food barcodes.",
+    "enableCamera": "Enable camera",
+    "lookingUp": "Looking up…",
+    "scanning": "Scanning…",
+    "hint": "Centre the barcode in the frame. Hold still.",
+    "notFound": "We couldn't find that barcode in the database. You can add this food manually.",
+    "again": "Scan again",
+    "offline": "Food not in cache — connect to the internet to fetch it from the database.",
+    "unavailable": "The barcode service is unavailable right now. Please try again later.",
+    "logKcal": "Log {{kcal}} kcal to {{meal}}"
+  },
+  "mealsDefaults": {
+    "quickLog": "Quick log"
+  },
+  "mealsService": {
+    "macros": "{{carbs}}g C · {{fat}}g F · {{protein}}g P",
+    "aiEstimate": "AI estimate",
+    "savedMeal": "Saved meal",
+    "savedMealPortions": "Saved meal · {{portions}}",
+    "recipePortions": "Recipe · {{portions}}",
+    "copyYesterday": "Copy yesterday's {{name}}",
+    "firstDayNote": "Scan, snap or search to log your first food. Tomorrow you can copy from today.",
+    "ingredient": "Ingredient"
+  },
+  "mealsDay": {
+    "today": "Today",
+    "yesterday": "Yesterday"
+  },
+  "mealsAdd": {
+    "title": "Add to {{name}}",
+    "tabRecent": "Recent",
+    "tabSaved": "Saved meals",
+    "tabRecipes": "Recipes",
+    "emptyRecent": "Nothing logged on earlier days yet.",
+    "emptySaved": "No saved meals yet.",
+    "emptyRecipes": "No recipes yet.",
+    "addAll": "Add all",
+    "addAllFrom": "Add all from {{heading}}",
+    "recipeOnePortion": "Recipe · 1 portion",
+    "pick": "Pick what to add",
+    "addItems_one": "Add {{count}} item · {{kcal}} kcal",
+    "addItems_other": "Add {{count}} items · {{kcal}} kcal",
+    "row": "{{name}}, {{kcal}} kcal"
+  },
+  "mealsLog": {
+    "day": "Day",
+    "meal": "Meal",
+    "portion": "Portion",
+    "button": "Log {{kcal}} kcal",
+    "title": "Log {{name}}",
+    "note": "{{kcal}} kcal.",
+    "leavesToday": "{{kcal}} kcal · leaves {{left}} today.",
+    "leavesYesterday": "{{kcal}} kcal · leaves {{left}} on Yesterday.",
+    "leavesDay": "{{kcal}} kcal · leaves {{left}} on {{day}}.",
+    "overToday": "{{kcal}} kcal · {{over}} over today.",
+    "overYesterday": "{{kcal}} kcal · {{over}} over on Yesterday.",
+    "overDay": "{{kcal}} kcal · {{over}} over on {{day}}."
+  },
+  "mealsEdit": {
+    "title": "Edit meal",
+    "foodUnavailable": "Food no longer available",
+    "kindFood": "Food",
+    "kindRecipe": "Recipe · per portion",
+    "total": "{{kcal}} kcal · {{protein}}P {{carbs}}C {{fat}}F",
+    "totalLine": "Total · {{total}}",
+    "recipeDetail": "Your recipe · {{kcal}} kcal a portion",
+    "foodDetail": "Per {{size}} {{unit}} · {{kcal}} kcal",
+    "save": "Save",
+    "saving": "Saving…",
+    "name": "Name",
+    "namePlaceholder": "e.g. Lunch prep — Mon batch",
+    "nameLabel": "Meal name",
+    "foods": "Foods",
+    "empty": "Add a food or one of your recipes.",
+    "servingsOf": "Servings of {{name}}",
+    "remove": "Remove {{name}}",
+    "add": "Add",
+    "search": "Search foods and your recipes",
+    "searching": "Searching…",
+    "addNamed": "Add {{name}}"
+  },
+  "meals": {
+    "tab": {
+      "foods_one": "{{count}} food",
+      "foods_other": "{{count}} foods",
+      "imported": "Imported · {{portions}}",
+      "importedFrom": "Imported · {{host}} · {{portions}}",
+      "myRecipe": "My recipe · {{portions}}",
+      "chipSaved": "Saved meals",
+      "chipRecipes": "Recipes",
+      "chipFoods": "Foods",
+      "eyebrowSaved": "Saved meals · used most",
+      "eyebrowRecipes": "Recipes",
+      "eyebrowFoods": "Foods · recent",
+      "emptySaved": "No saved meals yet.",
+      "emptyRecipes": "No recipes yet.",
+      "emptyFoods": "No foods logged in the last two weeks.",
+      "noMatch": "Nothing matches “{{query}}”.",
+      "search": "Search meals, recipes and foods",
+      "library": "Library",
+      "log": "Log {{name}}",
+      "carbs": "{{number}}g C",
+      "fat": "{{number}}g F",
+      "protein": "{{number}}g P"
+    },
+    "detail": {
+      "title": "Meal",
+      "saved": "Saved meal",
+      "eyebrow_one": "Saved meal · {{count}} food",
+      "eyebrow_other": "Saved meal · {{count}} foods",
+      "loadFailed": "Couldn't load this meal. Pull to retry.",
+      "notFound": "Meal not found",
+      "removed": "It may have been removed.",
+      "edit": "Edit meal",
+      "ingredients": "Ingredients",
+      "addToPlan": "Add to plan",
+      "logMeal": "Log meal"
+    }
+  },
+  "mealsPicker": {
+    "meal": "Meal",
+    "value": "Meal, {{name}}",
+    "closeList": "Close the meal list"
+  },
+  "mealsSave": {
+    "title": "Save a meal",
+    "save": "Save",
+    "name": "Name",
+    "namePlaceholder": "e.g. Lunch prep — Mon batch",
+    "nameLabel": "Meal name",
+    "items": "Items · build from",
+    "emptyTitle": "Nothing logged yet",
+    "emptyBody": "Log some food today or yesterday, then come back to save it as a meal.",
+    "pick": "Pick the logged items to save as a template:",
+    "row": "{{day}} · {{slot}} — {{name}} · {{kcal}} kcal"
+  },
+  "mealsGate": {
+    "title": "Can’t edit this right now",
+    "body": "Its contents haven’t loaded. Open it again when you’re online."
+  },
+  "mealsOptions": {
+    "copy": "Copy from earlier days",
+    "copySub": "Recent meals, saved meals, recipes",
+    "save": "Save as a meal",
+    "saveSub": "Log it again in one tap",
+    "edit": "Edit your meals",
+    "editSub": "Rename, add or reorder meals",
+    "clear": "Clear {{name}}"
+  },
+  "mealsYours": {
+    "title": "Your meals",
+    "subtitle": "Days on a plan use the plan's meals. These are your meals for every other day.",
+    "rename": "Rename",
+    "renameNamed": "Rename {{name}}",
+    "removeNamed": "Remove {{name}}",
+    "newName": "Meal name",
+    "addMeal": "Add a meal",
+    "default": "Default",
+    "addedByYou": "Added by you",
+    "removeTitle": "Remove {{name}}?",
+    "removeBody": "Food you've already logged to it stays in your history.",
+    "remove": "Remove"
+  },
+  "ai": {
+    "failsafe": {
+      "title": "You've reached today's workout adaptation limit",
+      "body": "Workout adaptations reset automatically at the next daily reset — nothing you need to do.",
+      "untouched": "Your workouts, logs and history are untouched",
+      "manual": "You can still build and log everything manually",
+      "gotIt": "Got it",
+      "build": "Build a workout myself"
+    },
+    "amount": {
+      "back": "Back to the foods found",
+      "amountOf": "Amount of {{name}}, in {{unit}}",
+      "inUnit": "In {{unit}}",
+      "timesEstimate": "{{multiple}} the estimate",
+      "servingUnit": "serving"
+    },
+    "confirm": {
+      "likely": "Likely · {{percent}}%",
+      "checkThis": "Check this · {{percent}}%",
+      "portionOf": "Portion of {{name}}, {{unit}}",
+      "amountButton": "Amount of {{name}}: {{amount}} {{unit}}. Change",
+      "logName": "Log {{name}}",
+      "log_one": "Log {{count}} food · {{kcal}} kcal",
+      "log_other": "Log {{count}} foods · {{kcal}} kcal",
+      "logged": "Logged ✓",
+      "logging": "Logging…",
+      "source": "AI estimate",
+      "changeFood": "{{name}}. Change food",
+      "changedFrom": "Changed from “{{name}}”",
+      "fromSearch": "Added from search",
+      "fixedKcal": " · calories as estimated",
+      "addMissingLabel": "Add missing food",
+      "addMissing": "Add missing"
+    }
+  },
+  "snap": {
+    "takePhoto": "Take photo",
+    "chooseLibrary": "Choose from photo library",
+    "chooserTitle": "AI photo recognition",
+    "cameraUnavailable": "Couldn't open the camera — try the photo library.",
+    "photoUnreadable": "Couldn't read this photo — try another one.",
+    "offline": "Snap needs a connection — try Quick Add instead.",
+    "limit": "Daily AI limit reached — it resets tomorrow. Log with Quick Add instead.",
+    "readFailed": "Couldn't read this photo — try Quick Add instead.",
+    "recognizing": "Recognizing…",
+    "photoLabel": "Your meal photo",
+    "permission": "Persistence needs camera access to snap a photo of your meal.",
+    "enableCamera": "Enable camera",
+    "library": "Choose from library instead",
+    "eyebrow": "Snap · AI · Premium+",
+    "found_one": "We found {{count}} food",
+    "found_other": "We found {{count}} foods",
+    "useFood": "Use {{name}}",
+    "addFood": "Add {{name}}",
+    "typeMore": "Type at least 2 characters to search.",
+    "searching": "Searching…",
+    "noFoods": "No foods found. Try a different search.",
+    "searchFoods": "Search foods…",
+    "rename": "Rename to “{{name}}”",
+    "backToEstimate": "Back to the AI estimate",
+    "keepEstimate": "Keep as AI estimate",
+    "titleSearch": "Add a missing food",
+    "titleFix": "Fix this food",
+    "titleAmount": "Change the amount",
+    "titleRecognizing": "Finding the foods…",
+    "titleDefault": "Snap your meal",
+    "note": "Portions are estimated from the photo. Check them before you log.",
+    "chooseAnother": "Choose another photo"
+  },
+  "recipeSnap": {
+    "title": "Snap a recipe",
+    "offline": "Snap needs a connection — try again once you’re back online, or enter the recipe manually.",
+    "permission": "Persistence needs camera access to snap a photo of your recipe.",
+    "reading": "Reading recipe…",
+    "recognising": "Recognising ingredients & steps",
+    "failed": "Couldn't read this photo — try again.",
+    "noRecipe": "Couldn't read a recipe in that photo — try a clearer shot or enter it manually.",
+    "limit": "Daily AI limit reached — it resets tomorrow. Enter the recipe manually instead."
+  },
+  "recipe": {
+    "menu": {
+      "eyebrow": "NEW",
+      "title": "Add to your library",
+      "saveMeal": "Save a meal",
+      "saveMealSub": "Quick-log a combination you've used",
+      "create": "Create a recipe",
+      "createSub": "Ingredients, instructions, macros",
+      "orImport": "OR IMPORT",
+      "snap": "Snap a recipe photo",
+      "snapSub": "Cookbook page, screenshot, handwritten…",
+      "ai": "AI",
+      "importUrl": "Import from URL",
+      "importUrlSub": "BBC Good Food, Serious Eats, AllRecipes…"
+    },
+    "form": {
+      "edit": "Edit recipe",
+      "new": "New recipe",
+      "saving": "Saving…",
+      "save": "Save",
+      "ingredientName": "Ingredient name",
+      "removeIngredient": "Remove ingredient",
+      "linked": "LINKED",
+      "searchFoods": "Search foods…",
+      "searching": "Searching…",
+      "noMatches": "No matches.",
+      "creating": "Creating…",
+      "createWithAi": "Create \"{{name}}\" with AI",
+      "findFoodLabel": "Find food",
+      "findFood": "Find food",
+      "aiExtracted": "AI-extracted from the page. Check ingredients, quantities and instructions against the source before saving. Nutrition is not inferred.",
+      "pageExtracted": "Extracted from the page text. Check ingredients, quantities and instructions before saving.",
+      "name": "NAME",
+      "namePlaceholder": "e.g. Sunday roast chicken",
+      "serves": "SERVES",
+      "ingredients": "INGREDIENTS",
+      "add": "Add",
+      "instructions": "INSTRUCTIONS",
+      "stepPlaceholder": "Step 1. …",
+      "macroTitle": "LIVE MACRO TOTAL · PER SERVING",
+      "pillKcal": "{{number}} KCAL",
+      "pillProtein": "P {{number}}G",
+      "pillCarbs": "C {{number}}G",
+      "pillFat": "F {{number}}G",
+      "wholeEstimate": "Whole-recipe estimate",
+      "noMacros": "No macros yet — link a food to each ingredient (and set a quantity), or estimate the whole recipe with AI.",
+      "estimating": "Estimating…",
+      "estimate": "Estimate whole recipe with AI",
+      "aiLimit": "Daily AI limit reached — it resets tomorrow. Link a food manually instead.",
+      "aiFailed": "Couldn't create that ingredient — try again or link a food manually.",
+      "unitPlaceholder": "g"
+    },
+    "detail": {
+      "title": "Recipe",
+      "loadFailed": "Couldn't load this recipe. Pull to retry.",
+      "notFound": "Recipe not found",
+      "removed": "It may have been removed.",
+      "eyebrow": "Recipe · {{details}}",
+      "kcalPerServing": "kcal per serving",
+      "ingredients": "Ingredients",
+      "noIngredients": "No ingredients listed.",
+      "instructions": "Instructions"
+    },
+    "myRecipe": "My recipe",
+    "library": {
+      "meals": "Meals",
+      "recipes": "Recipes",
+      "title": "Library",
+      "back": "Back to Fuel",
+      "loadFailed": "Couldn't load your library. Pull to retry.",
+      "nothingMatches": "Nothing matches",
+      "noMeals": "No saved meals yet",
+      "noRecipes": "No recipes yet",
+      "differentSearch": "Try a different search.",
+      "noMealsHint": "Save a meal combination you've logged to reuse it later.",
+      "noRecipesHint": "Recipes you save will show up here.",
+      "searchMeals": "Search meals",
+      "searchRecipes": "Search recipes",
+      "perServing": "per serving",
+      "kcal": "{{number}} KCAL",
+      "protein": "P {{number}}g",
+      "carbs": "C {{number}}g",
+      "fat": "F {{number}}g"
+    }
+  },
+  "recipeImport": {
+    "urlPlaceholder": "https://www.bbcgoodfood.com/recipes/…",
+    "title": "Import recipe",
+    "urlLabel": "RECIPE URL",
+    "pasting": "Pasting…",
+    "pasteUrl": "Paste URL",
+    "intro": "Try any public recipe page. Some sites block imports or don’t provide a readable recipe. You can paste the ingredients and method instead.",
+    "editable": "We’ll extract ingredients and instructions. You can edit everything before saving.",
+    "extract": "Extract recipe",
+    "pasteAbove": "Paste a URL above",
+    "pasteInstead": "Paste recipe text instead",
+    "pasteHint": "Copy the ingredients and method from your recipe. Review portions and nutrition on the next screen before saving.",
+    "recipeName": "Recipe name",
+    "ingredientsField": "Ingredients — one per line",
+    "method": "Method (optional)",
+    "review": "Review recipe",
+    "backToUrl": "Back to URL",
+    "extracting": "Extracting recipe…",
+    "reading": "Reading ingredients & instructions",
+    "noRecipe": "We couldn’t read a recipe from that page. Paste its ingredients and method, or add it manually.",
+    "pasteText": "Paste recipe text",
+    "tryAnother": "Try another URL",
+    "manual": "Create manually",
+    "accessFailed": "We couldn’t access that recipe. Try again, or paste the recipe text to continue.",
+    "clipboardEmpty": "Your clipboard is empty. Copy a recipe URL first.",
+    "badUrl": "Copy a recipe URL starting with https:// or http://.",
+    "clipboardFailed": "Couldn’t read your clipboard. Try pasting into the URL field."
+  }
+}

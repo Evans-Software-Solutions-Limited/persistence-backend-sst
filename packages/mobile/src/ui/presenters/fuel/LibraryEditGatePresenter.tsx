@@ -2,6 +2,7 @@ import { ScreenShell } from "@/ui/components/ScreenShell";
 import { View } from "@tamagui/core";
 import { EmptyState, PLogoDrawLoader } from "@/ui/components";
 import { IconInfo } from "@/ui/components/icons";
+import { useT } from "@/ui/hooks/useT";
 
 /**
  * What the Edit recipe / Edit meal page shows until the form can open: a
@@ -21,6 +22,7 @@ export function LibraryEditGatePresenter({
   onBack: () => void;
   testID?: string;
 }) {
+  const t = useT();
   return (
     <ScreenShell
       template="pushed"
@@ -36,8 +38,8 @@ export function LibraryEditGatePresenter({
       ) : (
         <EmptyState
           icon={<IconInfo size={24} color="#8A8A98" />}
-          title="Can’t edit this right now"
-          description="Its contents haven’t loaded. Open it again when you’re online."
+          title={t("fuel:mealsGate.title")}
+          description={t("fuel:mealsGate.body")}
           testID={`${testID}-unavailable`}
         />
       )}
