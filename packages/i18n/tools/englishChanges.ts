@@ -20,10 +20,13 @@ export interface EnglishChange {
  *    file itself?
  * 2. Did every message the change adds come from one of them?
  *
- * `agreed` lists wording that changed on purpose.
+ * `sources` are files that gave copy to the catalogue and may keep other text
+ * of their own. `agreed` lists wording that changed on purpose.
  */
 export function englishChanges(input: {
   converted: ConvertedFile[];
+  /** Files whose copy the catalogue may take, without being converted. */
+  sources?: { path: string; before: string }[];
   catalogueBefore: Record<string, string>;
   catalogueAfter: Record<string, string>;
   agreed: ReadonlySet<string>;
@@ -33,6 +36,8 @@ export function englishChanges(input: {
     Object.values(input.catalogueAfter).flatMap(comparable),
   );
   const had = new Set<string>();
+  for (const { before, path } of input.sources ?? [])
+    sourceCopy(before, path).strings.forEach((text) => had.add(text));
   for (const file of input.converted) {
     const before = sourceCopy(file.before, file.path);
     const after = sourceCopy(file.after, file.path);

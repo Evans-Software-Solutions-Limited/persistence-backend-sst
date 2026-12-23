@@ -20,6 +20,7 @@ import {
 } from "@persistence/db";
 import { getDb } from "@persistence/db/client";
 import { deliverCoachEvents, recordCoachEvent } from "../../events/coachEvents";
+import { notice } from "../../../notifications/text/notificationText";
 import type { SchedulerJob } from "../coachScheduler";
 
 /**
@@ -170,8 +171,10 @@ async function announceNew(
   for (const r of rows) {
     await dispatcher.createAndDispatch(r.clientId, {
       type: "form_request",
-      title: `${r.coachName?.trim() || "Your coach"} sent you ${r.title}`,
-      message: "Open the app to fill it in.",
+      ...notice("formRequest", {
+        coach: r.coachName?.trim() || null,
+        form: r.title,
+      }),
       data: {
         requestId: r.id,
         formId: r.formId,
@@ -299,8 +302,10 @@ async function sendReminders(
     if (claimed.length === 0) continue;
     await dispatcher.createAndDispatch(r.clientId, {
       type: "form_reminder",
-      title: `Reminder: ${r.title}`,
-      message: `${r.coachName?.trim() || "Your coach"} is waiting for your answers.`,
+      ...notice("formReminder", {
+        coach: r.coachName?.trim() || null,
+        form: r.title,
+      }),
       data: {
         requestId: r.id,
         formId: r.formId,

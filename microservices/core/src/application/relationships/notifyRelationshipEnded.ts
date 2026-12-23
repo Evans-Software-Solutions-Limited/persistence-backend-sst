@@ -2,6 +2,7 @@ import { eq } from "drizzle-orm";
 import { profiles } from "@persistence/db";
 import { getDb } from "@persistence/db/client";
 import { NotificationDispatcher } from "../notifications/push/notificationDispatcher";
+import { notice } from "../notifications/text/notificationText";
 import { coachPushWanted } from "../coaching/events/coachEvents";
 
 export interface NotifyRelationshipEndedArgs {
@@ -52,20 +53,15 @@ export async function notifyRelationshipEnded({
       .where(eq(profiles.id, otherPartyId))
       .limit(1);
 
-    const fallback = initiatedBy === "trainer" ? "Your coach" : "A client";
-    const name = rows[0]?.fullName ?? fallback;
-
-    const title =
-      initiatedBy === "trainer" ? "Coaching ended" : "A client left";
-    const message =
+    const name = rows[0]?.fullName ?? null;
+    const words =
       initiatedBy === "trainer"
-        ? `${name} has ended your coaching relationship. Any workouts and programmes they assigned have been removed — your habits and goals stay with you.`
-        : `${name} has left your coaching.`;
+        ? notice("coachEndedCoaching", { coach: name })
+        : notice("clientLeft", { client: name });
 
     await new NotificationDispatcher().createAndDispatch(recipientId, {
       type: "coaching_relationship_ended",
-      title,
-      message,
+      ...words,
       relatedEntityType: "pt_client_relationship",
       relatedEntityId: relationshipId,
     });

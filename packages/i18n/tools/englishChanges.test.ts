@@ -71,3 +71,19 @@ it("accepts copy still written in the file", () => {
     }),
   ).toEqual([]);
 });
+
+it("accepts copy that came from a source file, and doesn't check what it kept", () => {
+  const catalogueAfter = {
+    "common:ok": "OK",
+    "notifications:left": "{{name}} left your coaching",
+  };
+  const sources = [
+    {
+      path: "left.ts",
+      before:
+        'const a = `${name} left your coaching`; const b = { title: "Never moved" };',
+    },
+  ];
+  expect(change({ converted: [], sources, catalogueAfter })).toEqual([]);
+  expect(change({ converted: [], catalogueAfter })).toHaveLength(1);
+});

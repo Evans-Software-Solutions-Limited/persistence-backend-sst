@@ -132,6 +132,8 @@ export const DIFFICULTY_LABELS: Record<ExerciseDifficulty, string> = {
 export type Exercise = {
   id: string;
   name: string;
+  /** The English name, when `name` is in another language (PER-246). */
+  nameEn?: string;
   description: string | null;
   instructions: string | null;
   category: ExerciseCategory;

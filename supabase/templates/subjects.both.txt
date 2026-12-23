@@ -1,0 +1,6 @@
+confirmation: {{ if eq (printf "%v" .Data.language) "de" }}Bestätige deine E-Mail-Adresse{{ else }}Confirm your email address{{ end }}
+invite: {{ if eq (printf "%v" .Data.language) "de" }}Deine Einladung zu Persistence{{ else }}Your Persistence invitation{{ end }}
+magic_link: {{ if eq (printf "%v" .Data.language) "de" }}Dein Anmeldelink für Persistence{{ else }}Your Persistence sign-in link{{ end }}
+recovery: {{ if eq (printf "%v" .Data.language) "de" }}Setze dein Persistence-Passwort zurück{{ else }}Reset your Persistence password{{ end }}
+email_change: {{ if eq (printf "%v" .Data.language) "de" }}Bestätige deine neue E-Mail-Adresse{{ else }}Confirm your email change{{ end }}
+reauthentication: {{ if eq (printf "%v" .Data.language) "de" }}Dein Bestätigungscode für Persistence{{ else }}Your Persistence verification code{{ end }}

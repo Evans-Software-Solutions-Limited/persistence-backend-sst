@@ -1,4 +1,5 @@
 import { NotificationDispatcher } from "../notifications/push/notificationDispatcher";
+import { notice } from "../notifications/text/notificationText";
 
 /**
  * Best-effort, never-throws notice to an app account that LOST its subscription
@@ -34,9 +35,7 @@ export async function notifySubscriptionTransferred(
   try {
     await new NotificationDispatcher().createAndDispatch(userId, {
       type: "subscription_transferred",
-      title: "Your subscription moved",
-      message:
-        "Your subscription is now active on a different Persistence account. If that wasn't you, tap Restore Purchases on this account to bring it back.",
+      ...notice("subscriptionMoved", {}),
       data: {},
     });
   } catch (err) {

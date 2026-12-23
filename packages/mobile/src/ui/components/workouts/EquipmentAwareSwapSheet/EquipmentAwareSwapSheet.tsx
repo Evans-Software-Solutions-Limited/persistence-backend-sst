@@ -72,7 +72,10 @@ import type {
   SubstitutesResult,
 } from "@/domain/models/loadout";
 import { describeMatchSignals } from "@/domain/services/loadout.service";
-import { tokenizeSearch } from "@/domain/services/exercise.service";
+import {
+  matchesExerciseName,
+  tokenizeSearch,
+} from "@/domain/services/exercise.service";
 import type { LoadoutApiError } from "@/domain/ports/api.port";
 import { BottomSheet, Pill } from "@/ui/components/foundation";
 import { useAdapters } from "@/ui/hooks/useAdapters";
@@ -380,10 +383,7 @@ export function EquipmentAwareSwapSheet({
     (rows: readonly SubstituteCandidate[]) => {
       const tokens = tokenizeSearch(query);
       if (tokens.length === 0) return rows;
-      return rows.filter((row) => {
-        const name = row.name.toLowerCase();
-        return tokens.every((token) => name.includes(token));
-      });
+      return rows.filter((row) => matchesExerciseName(row, tokens));
     },
     [query],
   );

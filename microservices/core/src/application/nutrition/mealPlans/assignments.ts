@@ -29,6 +29,7 @@ import {
 } from "../../relationships/auditTrainerAction";
 import type { CoachScope } from "../../relationships/resolveCoachScope";
 import { stripNul } from "../../shared/stripNul";
+import { notice } from "../../notifications/text/notificationText";
 
 /**
  * Design D (PER-118): a coach's plan sent to a client. The coach keeps owning
@@ -74,15 +75,12 @@ export async function createAssignedNotification(
     note: string | null;
   },
 ): Promise<AppNotification> {
-  const name = await coachName(tx, args.trainerId);
+  const coach = await coachName(tx, args.trainerId);
   return new NotificationRepository().create(
     args.clientId,
     {
       type: "meal_plan_assigned",
-      title: name
-        ? `${name} sent you a meal plan`
-        : "Your coach sent you a meal plan",
-      message: args.note ?? args.plan.name,
+      ...notice("mealPlanAssigned", { coach }, args.note ?? args.plan.name),
       data: {
         deepLink: MEAL_PLAN_DEEP_LINK,
         planId: args.plan.id,

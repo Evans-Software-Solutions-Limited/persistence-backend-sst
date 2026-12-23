@@ -108,8 +108,7 @@ export const trainersProgramsAssignHandler = new Elysia()
         // "programme_assigned" type would need its own enum migration for
         // no behavioural gain (this IS a workout-assignment notification).
         type: "workout_assigned",
-        title: "New programme from your coach",
-        buildMessage: (coachName) => `${coachName} assigned you a programme`,
+        action: "programmeAssigned",
         // No athlete-facing programme detail route exists yet (`/programs`
         // and `/programs/:id` are coach-only, per app/(app)/programs/*) — the
         // programme + its "Today's training" occurrences surface on Home, so

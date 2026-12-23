@@ -4,6 +4,7 @@ import {
   resendApiKey,
   sentryDsn,
 } from "./secrets";
+import { languageEnvironment } from "./languageFlag";
 
 /**
  * Client invite delivery (POST /trainers/me/client-profiles/:id/invite).
@@ -36,6 +37,7 @@ export const clientInviteWorker = clientInviteQueue.subscribe(
     // write + push. Explicit: SST defaults a function to 20 s.
     timeout: "60 seconds",
     environment: {
+      ...languageEnvironment($app.stage),
       DATABASE_URL: databaseUrl.value,
       // The invite email. Empty = not configured: logged, not retried.
       RESEND_API_KEY: resendApiKey.value,

@@ -1,4 +1,4 @@
-import { setCurrentLanguage } from "@persistence/i18n";
+import { setCurrentLanguage, t } from "@persistence/i18n";
 import { classifyPurchasesError } from "@/adapters/purchases/revenuecat.adapter";
 import { relativeTime } from "@/application/notifications/grouping";
 import { notificationTypeLabel } from "@/domain/models/notification";
@@ -189,6 +189,8 @@ describe("Loadout text in German", () => {
     expect(error({})).toBe(
       "Diese Variante konnte nicht gespeichert werden. Versuche es gleich noch einmal.",
     );
+    // The placeholder for a failure without a message says nothing.
+    expect(error({ message: t("common:api.failed") })).toBe(error({}));
     expect(error({ message: "Zu viele Übungen" })).toBe(
       "Diese Variante konnte nicht gespeichert werden: Zu viele Übungen",
     );

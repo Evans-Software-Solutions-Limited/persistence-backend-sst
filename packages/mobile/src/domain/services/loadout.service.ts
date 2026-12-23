@@ -619,9 +619,9 @@ export function describeVariationSaveError(
       // every string that reaches here is either a Loadout handler's own static
       // literal or `coreErrorHandler`'s fixed `codeToLabel`; the raw driver
       // `detail` and the dev-only stack are never read by `requestLoadout`.
-      // "Request failed" is `requestLoadout`'s own placeholder for a body with
+      // `common:api.failed` is `requestLoadout`'s own placeholder for a body with
       // no message at all, and says nothing.
-      return error.message && error.message !== "Request failed"
+      return error.message && error.message !== t("common:api.failed")
         ? t("account:loadout.save.failedReason", { reason: error.message })
         : t("account:loadout.save.failed");
   }
