@@ -22,3 +22,15 @@ export async function settle() {
     });
   }
 }
+
+/**
+ * Finish a delay the component set itself, such as a search box that waits for
+ * typing to stop, and whatever that starts. The test must be on fake timers
+ * since before the delay began, so it can't end early on a slow run.
+ */
+export async function settleDelay(ms: number) {
+  await act(async () => {
+    jest.advanceTimersByTime(ms);
+  });
+  await settle();
+}

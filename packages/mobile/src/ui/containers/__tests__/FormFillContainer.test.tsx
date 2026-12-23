@@ -18,7 +18,7 @@ import type {
 import { fail, ok } from "@/shared/errors";
 import type { Adapters } from "@/shared/types";
 import { AdapterProvider } from "@/ui/hooks/useAdapters";
-import { renderWithTheme } from "../../../../__tests__/test-utils";
+import { renderWithTheme, settleDelay } from "../../../../__tests__/test-utils";
 import {
   CHECK_ANSWERS,
   FormFillContainer,
@@ -188,8 +188,13 @@ beforeEach(() => {
   (globalThis as Record<string, unknown>).fetch = fetchMock;
 });
 
+/** How long an edited draft waits before it is saved again. */
+const SAVE_DELAY_MS = 400;
+afterEach(() => jest.useRealTimers());
+
 describe("FormFillContainer (C4f)", () => {
   it("one page: every question shows, and they can be answered in any order", async () => {
+    jest.useFakeTimers();
     const utils = setup({});
     await act(async () => {});
     expect(utils.getByText("Weekly check-in · 0 of 2 answered")).toBeTruthy();
@@ -223,9 +228,11 @@ describe("FormFillContainer (C4f)", () => {
     expect(JSON.parse(call![1].body)).toEqual({
       answers: { energy: 4, weight: 82 },
     });
+    await settleDelay(SAVE_DELAY_MS);
   });
 
   it("Send with required answers missing: an error on each, scrolled to the first, nothing sent", async () => {
+    jest.useFakeTimers();
     const scrollTo = jest.spyOn(ScrollView.prototype, "scrollTo");
     try {
       const utils = setup({
@@ -272,7 +279,8 @@ describe("FormFillContainer (C4f)", () => {
         });
       }
       fireEvent.changeText(utils.getByTestId("form-fill-answer-0-text"), "PR");
-      await act(async () => {});
+      // The first change saves the draft straight away.
+      await settleDelay(0);
 
       fireEvent.press(utils.getByTestId("form-fill-send"));
       await act(async () => {});
@@ -299,6 +307,7 @@ describe("FormFillContainer (C4f)", () => {
       await act(async () => {});
       expect(mockRouter.back).toHaveBeenCalled();
       expect(utils.local()?.submittedAt).not.toBeNull();
+      await settleDelay(SAVE_DELAY_MS);
     } finally {
       scrollTo.mockRestore();
     }
@@ -419,6 +428,7 @@ describe("FormFillContainer (C4f)", () => {
   });
 
   it("photos: a failed send keeps the answers and says so; retake works", async () => {
+    jest.useFakeTimers();
     mockPick.mockResolvedValue("file://front.jpg");
     const utils = setup({ requests: [PHOTO_REQUEST] });
     utils.api.submitFormResponseResults.push(
@@ -437,6 +447,7 @@ describe("FormFillContainer (C4f)", () => {
     await act(async () => {});
     expect(utils.api.createFormAnswerUploadCalls).toHaveLength(1);
     expect(mockRouter.back).toHaveBeenCalled();
+    await settleDelay(SAVE_DELAY_MS);
   });
 
   it("photos: an unreadable photo asks for it again", async () => {
@@ -471,6 +482,7 @@ describe("FormFillContainer (C4f)", () => {
   });
 
   it("photos: 422 puts the server's errors on the question", async () => {
+    jest.useFakeTimers();
     mockPick.mockResolvedValue("file://front.jpg");
     const utils = setup({ requests: [PHOTO_REQUEST] });
     utils.api.submitFormResponseResults.push(
@@ -491,9 +503,11 @@ describe("FormFillContainer (C4f)", () => {
     expect(utils.getByTestId("form-fill-error-0").props.children).toBe(
       "Check this answer.",
     );
+    await settleDelay(SAVE_DELAY_MS);
   });
 
   it("422 on a form with several questions marks the right one and scrolls to it", async () => {
+    jest.useFakeTimers();
     mockPick.mockResolvedValue("file://front.jpg");
     const scrollTo = jest.spyOn(ScrollView.prototype, "scrollTo");
     try {
@@ -546,6 +560,7 @@ describe("FormFillContainer (C4f)", () => {
       );
       expect(utils.queryByTestId("form-fill-error-2")).toBeNull();
       expect(scrollTo).toHaveBeenLastCalledWith({ y: 284, animated: true });
+      await settleDelay(SAVE_DELAY_MS);
     } finally {
       scrollTo.mockRestore();
     }
@@ -991,6 +1006,7 @@ describe("FormFillContainer: Filled for you and progress photos (PER-154)", () =
   });
 
   it("progress photos: a cancelled pose changes nothing, a failed send saves nothing to Photos, and retaking the front uploads it again", async () => {
+    jest.useFakeTimers();
     const utils = setup({ requests: [PROGRESS_REQUEST] });
     utils.api.submitFormResponseResults.push(
       fail({ kind: "api", code: "network", message: "x" }),
@@ -1016,6 +1032,7 @@ describe("FormFillContainer: Filled for you and progress photos (PER-154)", () =
     await act(async () => {});
     expect(utils.api.createFormAnswerUploadCalls).toHaveLength(1);
     expect(utils.storage.getPendingProgressPhotoSets(USER)).toHaveLength(1);
+    await settleDelay(SAVE_DELAY_MS);
   });
 
   it("progress photos: retaking the front after an upload uploads the new one", async () => {

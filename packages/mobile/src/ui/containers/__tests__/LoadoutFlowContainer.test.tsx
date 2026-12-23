@@ -21,7 +21,11 @@ import {
   buildRowTags,
   classifyAdaptingError,
 } from "@/ui/containers/LoadoutFlowContainer";
-import { renderWithTheme, settle } from "../../../../__tests__/test-utils";
+import {
+  renderWithTheme,
+  settle,
+  settleDelay,
+} from "../../../../__tests__/test-utils";
 
 /**
  * Same convention as every other heavy container suite here (ProfileContainer,
@@ -189,6 +193,10 @@ function seedEquipment(storage: InMemoryStorageAdapter) {
 function openFlow(workoutName = "Upper Body") {
   act(() => useLoadoutFlow.getState().open("w-1", workoutName));
 }
+
+/** How long the swap sheet's search box waits for typing to stop. */
+const SEARCH_DELAY_MS = 250;
+afterEach(() => jest.useRealTimers());
 
 describe("LoadoutFlowContainer", () => {
   beforeEach(() => {
@@ -675,6 +683,7 @@ describe("LoadoutFlowContainer", () => {
     });
 
     it("routes the mismatch row's 'Swap it' and the unresolved row's 'Choose one' to the picker", async () => {
+      jest.useFakeTimers();
       const api = new InMemoryApiAdapter();
       const storage = new InMemoryStorageAdapter();
       api.substitutes = { best: [], others: [], meta: { truncated: false } };
@@ -707,6 +716,7 @@ describe("LoadoutFlowContainer", () => {
         exerciseId: null,
         exerciseName: "This exercise",
       });
+      await settleDelay(SEARCH_DELAY_MS);
     });
 
     it("clears the attention banner when a mismatch is accepted as accessory volume", async () => {
@@ -1383,6 +1393,7 @@ describe("LoadoutFlowContainer", () => {
     }
 
     it("opens the swap sheet with the SAVED GYM's kit as the containment context", async () => {
+      jest.useFakeTimers();
       const api = new InMemoryApiAdapter();
       const storage = new InMemoryStorageAdapter();
       api.substitutes = {
@@ -1412,6 +1423,7 @@ describe("LoadoutFlowContainer", () => {
       expect(spy).toHaveBeenCalledWith(
         expect.objectContaining({ equipment: ["eq-dumbbell"] }),
       );
+      await settleDelay(SEARCH_DELAY_MS);
     });
 
     it("shows the picked exercise, relabels the row, and sends it with the pick's provenance", async () => {
@@ -1590,6 +1602,7 @@ describe("LoadoutFlowContainer", () => {
     });
 
     it("ranks the swap sheet against the PREVIEW's kit, not the client's gym row", async () => {
+      jest.useFakeTimers();
       const api = new InMemoryApiAdapter();
       const storage = new InMemoryStorageAdapter();
       seedEquipment(storage);
@@ -1625,9 +1638,11 @@ describe("LoadoutFlowContainer", () => {
           expect.objectContaining({ equipment: ["eq-dumbbell"] }),
         ),
       );
+      await settleDelay(SEARCH_DELAY_MS);
     });
 
     it("does not duplicate an exercise already in the plan", async () => {
+      jest.useFakeTimers();
       const api = new InMemoryApiAdapter();
       const storage = new InMemoryStorageAdapter();
       seedEquipment(storage);
@@ -1664,6 +1679,7 @@ describe("LoadoutFlowContainer", () => {
       // the same exercise twice, with two different reason blocks.
       const row1 = await findByTestId("swap-best-ex-1");
       expect(row1.props.accessibilityState.disabled).toBe(true);
+      await settleDelay(SEARCH_DELAY_MS);
     });
 
     it("closes from the success screen", async () => {
