@@ -554,6 +554,49 @@ describe("a translated conversation (W1)", () => {
     expect(screen.queryByText("Couldn’t translate yet")).toBeNull();
   });
 
+  it("switched on while the browser is offline: no false line, and the thread is read again once it is back", async () => {
+    const english = german({
+      id: "m3",
+      text: "See you Friday.",
+      senderLanguage: "en",
+      translation: undefined,
+    });
+    const now = [german(), english];
+    const { api, t } = await open(
+      now.map((m) => ({
+        ...m,
+        translation: undefined,
+        senderLanguage: undefined,
+      })),
+      { key: null },
+    );
+    await act(async () => void window.dispatchEvent(new Event("offline")));
+    api.chatToken.mockResolvedValue({
+      apiKey: "k",
+      userId: ME,
+      token: "next",
+      expiresAt: "2099-01-01T00:00:00.000Z",
+      translationKey: KEY,
+    });
+    t.server.set("coach-rel-1", now);
+    let answer!: () => void;
+    const reached = new Promise<void>((r) => (answer = r));
+    const read = t.watch.bind(t);
+    const watch = vi.spyOn(t, "watch").mockImplementation(async (...a) => {
+      await reached;
+      return read(...a);
+    });
+    await act(async () => void window.dispatchEvent(new Event("online")));
+    await waitFor(() => expect(watch).toHaveBeenCalled());
+    expect(bubble("m1").textContent).toContain(GERMAN);
+    expect(screen.queryByText("Couldn’t translate yet")).toBeNull();
+
+    await act(async () => answer());
+    await waitFor(() => expect(bubble("m1").textContent).toContain(ENGLISH));
+    expect(bubble("m3").textContent).toContain("See you Friday.");
+    expect(screen.queryByText("Couldn’t translate yet")).toBeNull();
+  });
+
   it("off: the conversation is identical to one without translation", async () => {
     const off = await open([german(), msg("m2", ME, 2)], { key: null });
     const shown = document.querySelector(".chat-thread")!.outerHTML;
