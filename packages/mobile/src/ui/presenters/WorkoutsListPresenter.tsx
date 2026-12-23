@@ -28,6 +28,7 @@ import {
 } from "@/ui/components/icons";
 import { PLogoDrawLoader } from "@/ui/components/PLogoDrawLoader";
 import { WorkoutLimitIndicator } from "@/ui/components/workouts/WorkoutLimitIndicator";
+import { useT } from "@/ui/hooks/useT";
 
 /**
  * Pure presenter for Train › Library › Workouts (PER-247, canvas T4), under
@@ -93,6 +94,7 @@ export function WorkoutsListPresenter({
   onRefresh,
   scrollRef,
 }: WorkoutsListPresenterProps) {
+  const t = useT();
   // Blocking error ONLY when the cache is empty + refresh failed. A cached
   // user offline must always see their list (matches V2 behaviour).
   const cachedHasAnyWorkout =
@@ -100,7 +102,7 @@ export function WorkoutsListPresenter({
   if (error && !cachedHasAnyWorkout && !isInitialLoading) {
     return (
       <ErrorState
-        title="Failed to load workouts"
+        title={t("train:workout.list.failed")}
         message={error.message}
         onRetry={onRetry}
       />
@@ -112,7 +114,7 @@ export function WorkoutsListPresenter({
       <View flex={1} alignItems="center" justifyContent="center">
         <PLogoDrawLoader />
         <Text fontFamily="$body" color="$text2" marginTop={16}>
-          Loading workouts...
+          {t("train:workout.list.loading")}
         </Text>
       </View>
     );
@@ -141,19 +143,19 @@ export function WorkoutsListPresenter({
         <View>
           <FlatRow
             first
-            title="Empty workout"
-            detail="Start now and add exercises as you go"
+            title={t("train:workout.list.empty")}
+            detail={t("train:workout.list.emptyDetail")}
             leading={<RowIcon icon={IconPlus} />}
             trailing={
               <PlayButton
-                label="Start an empty workout"
+                label={t("train:workout.list.startEmpty")}
                 onPress={onStartEmpty}
               />
             }
             testID="empty-workout-row"
           />
           <FlatRow
-            title="Log past workout"
+            title={t("train:workout.list.logPast")}
             leading={<RowIcon icon={IconClock} tone="neutral" />}
             onPress={onLogPast}
             testID="log-past-workout-cta"
@@ -171,7 +173,7 @@ export function WorkoutsListPresenter({
         {assigned.length > 0 && (
           <View gap={6} testID="workouts-assigned">
             <SectionHeading
-              title="Assigned"
+              title={t("train:workout.list.assigned")}
               meta={
                 assignedFrom
                   ? `${assignedFrom} · ${assigned.length}`
@@ -182,7 +184,9 @@ export function WorkoutsListPresenter({
               {...rows}
               items={assigned}
               short={SHORT_LIST.assigned}
-              showAll={`Show all ${assigned.length} assigned`}
+              showAll={t("train:workout.list.showAllAssigned", {
+                number: assigned.length,
+              })}
               icon={IconDumbbell}
               tone="trainer"
               testID="workouts-assigned-all"
@@ -192,29 +196,31 @@ export function WorkoutsListPresenter({
 
         <View gap={6} testID="workouts-mine">
           <SectionHeading
-            title="My workouts"
+            title={t("train:workout.list.mine")}
             meta={mine.length}
             link={{
-              label: "+ Create",
+              label: t("train:workout.list.create"),
               onPress: onCreate,
               // At the free-tier cap nobody can create another; the limit card
               // above carries the way to upgrade.
               disabled: isAtLimit,
-              accessibilityLabel: "Create workout",
+              accessibilityLabel: t("train:workout.list.createLabel"),
               testID: "create-workout-cta",
             }}
           />
           {mine.length === 0 ? (
             <EmptyState
-              title="No workouts yet"
-              description="Create your first workout template to get started."
+              title={t("train:workout.list.noneTitle")}
+              description={t("train:workout.list.noneBody")}
             />
           ) : (
             <WorkoutRows
               {...rows}
               items={mine}
               short={SHORT_LIST.mine}
-              showAll={`Show all ${mine.length} workouts`}
+              showAll={t("train:workout.list.showAllWorkouts", {
+                number: mine.length,
+              })}
               icon={IconDumbbell}
               testID="workouts-mine-all"
             />
@@ -223,12 +229,17 @@ export function WorkoutsListPresenter({
 
         {templates.length > 0 && (
           <View gap={6} testID="workouts-templates">
-            <SectionHeading title="Templates" meta={templates.length} />
+            <SectionHeading
+              title={t("train:workout.list.templates")}
+              meta={templates.length}
+            />
             <WorkoutRows
               {...rows}
               items={templates}
               short={SHORT_LIST.templates}
-              showAll={`Show all ${templates.length} templates`}
+              showAll={t("train:workout.list.showAllTemplates", {
+                number: templates.length,
+              })}
               icon={IconBook}
               testID="workouts-templates-all"
             />
@@ -253,6 +264,7 @@ function WorkoutRows(p: {
   onLongPress: (workout: Workout) => void;
   testID: string;
 }) {
+  const t = useT();
   const [all, setAll] = useState(false);
   const shown = all ? p.items : p.items.slice(0, p.short);
   return (
@@ -266,7 +278,7 @@ function WorkoutRows(p: {
           leading={<RowIcon icon={p.icon} tone={p.tone ?? "neutral"} />}
           trailing={
             <PlayButton
-              label={`Start ${workout.name}`}
+              label={t("train:workout.start", { name: workout.name })}
               tone={p.tone}
               onPress={() => p.onStart(workout.id)}
             />

@@ -1,3 +1,4 @@
+import type { Language } from "@persistence/i18n";
 import type { UploadFile } from "@/domain/models/uploadFile";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { randomUUID } from "expo-crypto";
@@ -149,6 +150,7 @@ export type AthleteFormActions = {
     photos: readonly { field: string; uri: string }[],
     toApiAnswers: (
       values: Record<string, AnswerValue>,
+      language: Language,
     ) => Record<string, unknown>,
     filled?: Record<string, string>,
   ) => Promise<{ outcome: SendNowOutcome; draft: Record<string, AnswerValue> }>;

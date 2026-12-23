@@ -1,3 +1,4 @@
+import { t } from "@persistence/i18n";
 import { Text, View } from "@tamagui/core";
 import { useCallback } from "react";
 import { RefreshControl, ScrollView } from "react-native";
@@ -15,6 +16,7 @@ import { SearchBar } from "@/ui/components/composite/SearchBar";
 import { ExerciseCard } from "@/ui/components/exercises/ExerciseCard";
 import { IconPlus } from "@/ui/components/icons";
 import { NEUTRAL_HEX, toneHex } from "@/ui/components/foundation/tones";
+import { useT } from "@/ui/hooks/useT";
 
 /**
  * Pure presenter for the Train > Exercises segment — the headerless body
@@ -57,16 +59,19 @@ function describeSyncAge(
   lastSyncedAt: string | null,
   now: () => number,
 ): string {
-  if (lastSyncedAt === null) return "Not synced yet";
+  if (lastSyncedAt === null) return t("train:exercise.list.notSynced");
   const diffMs = now() - Date.parse(lastSyncedAt);
-  if (Number.isNaN(diffMs) || diffMs < 0) return "Not synced yet";
+  if (Number.isNaN(diffMs) || diffMs < 0)
+    return t("train:exercise.list.notSynced");
   const minutes = Math.floor(diffMs / 60_000);
-  if (minutes < 1) return "Updated just now";
-  if (minutes < 60) return `Updated ${minutes}m ago`;
+  if (minutes < 1) return t("train:exercise.list.updatedNow");
+  if (minutes < 60)
+    return t("train:exercise.list.updatedMinutes", { number: minutes });
   const hours = Math.floor(minutes / 60);
-  if (hours < 24) return `Updated ${hours}h ago`;
+  if (hours < 24)
+    return t("train:exercise.list.updatedHours", { number: hours });
   const days = Math.floor(hours / 24);
-  return `Updated ${days}d ago`;
+  return t("train:exercise.list.updatedDays", { count: days });
 }
 
 function keyExtractor(exercise: Exercise): string {
@@ -95,6 +100,7 @@ export function ExerciseListPresenter({
   onLongPressExercise,
   now = Date.now,
 }: ExerciseListPresenterProps) {
+  const translate = useT();
   const insets = useSafeAreaInsets();
 
   const renderItem = useCallback(
@@ -125,7 +131,7 @@ export function ExerciseListPresenter({
     if (loadError !== null) {
       return (
         <ErrorState
-          title="Couldn't load"
+          title={translate("train:exercise.list.loadError")}
           message={loadError}
           onRetry={onRefresh}
           testID="exercise-list-error"
@@ -135,18 +141,24 @@ export function ExerciseListPresenter({
     if (hasAnyFilter) {
       return (
         <EmptyState
-          title="Nothing matches"
-          description="Try a broader search or clear your filters."
-          action={{ label: "Clear filters", onPress: onClearFilters }}
+          title={translate("train:exercise.list.nothing")}
+          description={translate("train:exercise.list.nothingBody")}
+          action={{
+            label: translate("train:exercise.list.clearFilters"),
+            onPress: onClearFilters,
+          }}
           testID="exercise-list-empty-filtered"
         />
       );
     }
     return (
       <EmptyState
-        title="Your library is empty"
-        description="Pull down to refresh, or create an exercise."
-        action={{ label: "Create exercise", onPress: onCreateExercise }}
+        title={translate("train:exercise.list.empty")}
+        description={translate("train:exercise.list.emptyBody")}
+        action={{
+          label: translate("train:exercise.list.create"),
+          onPress: onCreateExercise,
+        }}
         testID="exercise-list-empty"
       />
     );
@@ -157,6 +169,7 @@ export function ExerciseListPresenter({
     onRefresh,
     onClearFilters,
     onCreateExercise,
+    translate,
   ]);
 
   return (
@@ -170,12 +183,12 @@ export function ExerciseListPresenter({
           onPress={onCreateExercise}
           testID="create-exercise-cta"
         >
-          Create exercise
+          {translate("train:exercise.list.create")}
         </PageButton>
         <SearchBar
           tall
           testID="exercise-search"
-          placeholder="Search exercises"
+          placeholder={translate("train:exercise.list.search")}
           value={searchInput}
           onChangeText={onSearchChange}
         />
@@ -217,7 +230,7 @@ export function ExerciseListPresenter({
             </Text>
           </View>
           <Text fontFamily="$body" fontSize={12} color="$text3">
-            Pull to refresh
+            {translate("train:exercise.list.pull")}
           </Text>
         </View>
       )}

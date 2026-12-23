@@ -1,6 +1,7 @@
 import { useCallback, useMemo, useRef, useState } from "react";
 import { Alert } from "react-native";
 import { useRouter } from "expo-router";
+import { useT } from "@/ui/hooks/useT";
 import {
   declinePhotoSharingCommand,
   grantPhotoSharingCommand,
@@ -26,16 +27,6 @@ import { useProgressPhotos } from "@/ui/hooks/useProgressPhotos";
 import { AddProgressPhotosPresenter } from "@/ui/presenters/progressPhotos/AddProgressPhotosPresenter";
 import { POSE_LABEL, weightLabel } from "./progressPhotoViews";
 
-/** The prompt's title: the ticket's name for it. */
-export const PHOTO_SHARING_TITLE = "Share progress photos with your coaches";
-/**
- * Mirrors `PHOTO_SHARING_COPY` (backend, approved by Brad on 26 Nov 2026).
- * The app shows the wording the backend serves; this is only used if a
- * cached status has none.
- */
-export const PHOTO_SHARING_COPY_FALLBACK =
-  "Share your progress photos with your coaches. Only your current coaches can see them, and they lose access when coaching ends.";
-
 /**
  * Y3b Add photos — `/(app)/progress-photos-add` (PER-137). Each slot takes
  * one pose with the phone's camera or library; the date defaults to today,
@@ -45,6 +36,7 @@ export const PHOTO_SHARING_COPY_FALLBACK =
  * coach who can't see their photos yet get the one-time sharing prompt.
  */
 export function AddProgressPhotosContainer() {
+  const t = useT();
   const router = useRouter();
   const { storage } = useAdapters();
   const { session } = useAuth();
@@ -91,16 +83,13 @@ export function AddProgressPhotosContainer() {
           "[AddProgressPhotos] capture failed:",
           err instanceof Error ? err.message : err,
         );
-        Alert.alert(
-          "Something went wrong",
-          "We couldn't use that photo. Please try again.",
-        );
+        Alert.alert(t("somethingWentWrong"), t("train:photos.add.useFailed"));
       } finally {
         busyRef.current = false;
         setBusy(null);
       }
     },
-    [captureDated],
+    [captureDated, t],
   );
 
   const onChangeDate = useCallback(
@@ -121,23 +110,26 @@ export function AddProgressPhotosContainer() {
       const trainerIds = coachesToAskAboutSharing(cache);
       if (trainerIds.length === 0) return;
       Alert.alert(
-        PHOTO_SHARING_TITLE,
-        cache?.photoSharing?.copy || PHOTO_SHARING_COPY_FALLBACK,
+        t("train:photos.add.sharingTitle"),
+        // The app shows the wording the backend serves (`PHOTO_SHARING_COPY`,
+        // approved by Brad on 26 Nov 2026); ours is only used if a cached
+        // status has none.
+        cache?.photoSharing?.copy || t("train:photos.add.sharingCopy"),
         [
           {
-            text: "Not now",
+            text: t("train:photos.add.notNow"),
             style: "cancel",
             onPress: () => declinePhotoSharingCommand(storage, uid, trainerIds),
           },
           {
-            text: "Share",
+            text: t("train:photos.add.share"),
             onPress: () => grantPhotoSharingCommand(storage, uid, trainerIds),
           },
         ],
         { cancelable: false },
       );
     },
-    [storage],
+    [storage, t],
   );
 
   const onSave = useCallback(() => {
@@ -151,16 +143,23 @@ export function AddProgressPhotosContainer() {
     } catch (err) {
       setSaving(false);
       console.warn("[AddProgressPhotos] save failed:", err);
-      Alert.alert(
-        "Something went wrong",
-        "We couldn't save your photos. Please try again.",
-      );
+      Alert.alert(t("somethingWentWrong"), t("train:photos.add.saveFailed"));
       return;
     }
     // The upload worker sees the new set and uploads it once online.
     router.back();
     askToShare(userId);
-  }, [canSave, saving, userId, storage, takenOn, photos, router, askToShare]);
+  }, [
+    canSave,
+    saving,
+    userId,
+    storage,
+    takenOn,
+    photos,
+    router,
+    askToShare,
+    t,
+  ]);
 
   return (
     <AddProgressPhotosPresenter
@@ -172,7 +171,7 @@ export function AddProgressPhotosContainer() {
       }))}
       dateLabel={
         takenOn === today
-          ? `Today, ${photoDateLabel(today)}`
+          ? t("train:photos.add.today", { date: photoDateLabel(today) })
           : photoDateLabel(takenOn, true)
       }
       takenOn={takenOn}
@@ -182,8 +181,10 @@ export function AddProgressPhotosContainer() {
       canSave={canSave}
       ctaLabel={
         taken === PROGRESS_PHOTO_POSES.length
-          ? "Save photos"
-          : `Add ${PROGRESS_PHOTO_POSES.length - taken} more to save`
+          ? t("train:photos.add.save")
+          : t("train:photos.add.more", {
+              number: PROGRESS_PHOTO_POSES.length - taken,
+            })
       }
       isSaving={saving}
       onBack={() => router.back()}

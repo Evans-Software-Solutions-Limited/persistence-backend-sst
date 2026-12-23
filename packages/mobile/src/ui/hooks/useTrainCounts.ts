@@ -4,6 +4,7 @@ import type { MyCoach } from "@/domain/models/myCoaching";
 import { useAthleteForms } from "./useAthleteForms";
 import { useChatThreads } from "./useChat";
 import { useOnePhoneWaitingCount } from "./useOnePhoneWaiting";
+import { useT } from "@/ui/hooks/useT";
 
 /** A count, and what a screen reader says for it ("2 unread, 1 form to fill in"). */
 export type TrainCount = { count: number; label: string };
@@ -33,6 +34,7 @@ export function useTrainCounts(
   coaches: readonly MyCoach[],
   opts?: { fetchForms?: boolean },
 ): TrainCounts {
+  const t = useT();
   const { threads } = useChatThreads();
   const waiting = useOnePhoneWaitingCount();
   const cached = useAthleteForms({
@@ -48,10 +50,11 @@ export function useTrainCounts(
     : coaches.reduce((n, c) => n + (c.due?.forms ?? 0), 0);
 
   const planLabel = joined([
-    unread > 0 && `${unread} unread`,
-    forms > 0 && `${forms} form${forms === 1 ? "" : "s"} to fill in`,
+    unread > 0 && t("unread", { number: unread }),
+    forms > 0 && t("train:trainHub.counts.forms", { count: forms }),
   ]);
-  const togetherLabel = waiting > 0 ? `${waiting} waiting` : "";
+  const togetherLabel =
+    waiting > 0 ? t("train:trainHub.counts.waiting", { number: waiting }) : "";
   return {
     plan: { count: unread + forms, label: planLabel },
     together: { count: waiting, label: togetherLabel },
@@ -59,7 +62,8 @@ export function useTrainCounts(
       count: unread + forms + waiting,
       label: joined([
         planLabel,
-        waiting > 0 && `${waiting} workout${waiting === 1 ? "" : "s"} waiting`,
+        waiting > 0 &&
+          t("train:trainHub.counts.workoutsWaiting", { count: waiting }),
       ]),
     },
   };

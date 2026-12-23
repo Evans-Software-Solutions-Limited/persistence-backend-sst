@@ -1,3 +1,4 @@
+import { t as translate } from "@persistence/i18n";
 import { ScrollView } from "react-native";
 import type {
   CreatedByFilter,
@@ -5,6 +6,7 @@ import type {
 } from "@/domain/models/exercise";
 import { FilterChip } from "@/ui/components/exercises/FilterChip";
 import { IconSliders } from "@/ui/components/icons";
+import { useT } from "@/ui/hooks/useT";
 
 /**
  * Train > Exercises filter rail.
@@ -32,13 +34,48 @@ export type QuickFilterId = "all" | CreatedByFilter | ExerciseDifficulty;
 type QuickFilter = { id: QuickFilterId; label: string };
 
 export const QUICK_FILTERS: readonly QuickFilter[] = [
-  { id: "all", label: "All" },
-  { id: "mine", label: "My exercises" },
-  { id: "system", label: "System" },
-  { id: "beginner", label: "Beginner" },
-  { id: "intermediate", label: "Intermediate" },
-  { id: "advanced", label: "Advanced" },
-  { id: "expert", label: "Expert" },
+  {
+    id: "all",
+    get label() {
+      return translate("train:exercise.filters.all");
+    },
+  },
+  {
+    id: "mine",
+    get label() {
+      return translate("train:exercise.filters.mine");
+    },
+  },
+  {
+    id: "system",
+    get label() {
+      return translate("train:exercise.filters.system");
+    },
+  },
+  {
+    id: "beginner",
+    get label() {
+      return translate("reference:difficulty.beginner");
+    },
+  },
+  {
+    id: "intermediate",
+    get label() {
+      return translate("reference:difficulty.intermediate");
+    },
+  },
+  {
+    id: "advanced",
+    get label() {
+      return translate("reference:difficulty.advanced");
+    },
+  },
+  {
+    id: "expert",
+    get label() {
+      return translate("reference:difficulty.expert");
+    },
+  },
 ] as const;
 
 export type ExerciseFilterBarProps = {
@@ -61,6 +98,7 @@ export function ExerciseFilterBar({
   onOpenFilterModal,
   testID,
 }: ExerciseFilterBarProps) {
+  const t = useT();
   return (
     <ScrollView
       horizontal
@@ -79,7 +117,7 @@ export function ExerciseFilterBar({
         icon={<IconSliders size={15} strokeWidth={2} />}
         active={hasAdvancedFilters}
         onPress={onOpenFilterModal}
-        accessibilityLabel="Open advanced filters"
+        accessibilityLabel={t("train:exercise.filters.open")}
         testID="filter-modal-trigger"
       />
 
@@ -88,7 +126,9 @@ export function ExerciseFilterBar({
           key={filter.id}
           active={selectedQuickFilters.includes(filter.id)}
           onPress={() => onToggleQuickFilter(filter.id)}
-          accessibilityLabel={`${filter.label} filter`}
+          accessibilityLabel={t("train:exercise.filters.chip", {
+            label: filter.label,
+          })}
           testID={`quick-filter-${filter.id}`}
         >
           {filter.label}

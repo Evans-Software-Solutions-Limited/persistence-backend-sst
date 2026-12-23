@@ -2,7 +2,15 @@ import { Text, View } from "@tamagui/core";
 import { Card, Stat, Bar } from "@/ui/components/foundation";
 import { toneHex } from "@/ui/components/foundation/tones";
 import type { VolumeStats } from "@/domain/models/progress";
-import { kgToLb, volumeInUnit, type WeightUnit } from "@/shared/utils";
+import {
+  displayLocale,
+  fixedNumber,
+  kgToLb,
+  referenceName,
+  volumeInUnit,
+  type WeightUnit,
+} from "@/shared/utils";
+import { useT } from "@/ui/hooks/useT";
 
 /**
  * <VolumeStatsPresenter> — You/Progress training stats (06-progress-goals,
@@ -24,16 +32,19 @@ export function VolumeStatsPresenter({
   weightUnit = "kg",
   testID = "volume-stats",
 }: VolumeStatsProps) {
+  const t = useT();
   // The "VOLUME lifted" headline is ALWAYS tonnes for metric (byte-identical
   // to the pre-existing `totalTonnes.toFixed(1)` "t" tile); imperial shows the
   // total converted to pounds.
   const totalParts =
     weightUnit === "lb"
       ? {
-          value: Math.round(kgToLb(stats.totalKg)).toLocaleString("en-US"),
+          value: Math.round(kgToLb(stats.totalKg)).toLocaleString(
+            displayLocale("en-US"),
+          ),
           unit: "lb",
         }
-      : { value: stats.totalTonnes.toFixed(1), unit: "t" };
+      : { value: fixedNumber(stats.totalTonnes, 1), unit: "t" };
   return (
     <Card pad={16} radius={16} testID={testID}>
       <View
@@ -46,8 +57,8 @@ export function VolumeStatsPresenter({
           <Stat
             value={stats.workouts}
             size="md"
-            label="WORKOUTS"
-            sub="this month"
+            label={t("train:you.volume.workouts")}
+            sub={t("train:you.volume.thisMonth")}
           />
         </View>
         <View flex={1}>
@@ -55,8 +66,8 @@ export function VolumeStatsPresenter({
             value={totalParts.value}
             unit={totalParts.unit}
             size="md"
-            label="VOLUME"
-            sub="lifted"
+            label={t("train:you.volume.volume")}
+            sub={t("train:you.volume.lifted")}
           />
         </View>
         <View flex={1}>
@@ -64,8 +75,12 @@ export function VolumeStatsPresenter({
             value={stats.adherencePct ?? "--"}
             unit={stats.adherencePct != null ? "%" : undefined}
             size="md"
-            label="ADHERENCE"
-            sub={stats.adherencePct != null ? "of Gym habit" : "no Gym habit"}
+            label={t("train:you.volume.adherence")}
+            sub={
+              stats.adherencePct != null
+                ? t("train:you.volume.ofGym")
+                : t("train:you.volume.noGym")
+            }
             tone="primary"
           />
         </View>
@@ -83,7 +98,7 @@ export function VolumeStatsPresenter({
             letterSpacing={1.5}
             color="$text3"
           >
-            VOLUME BY MUSCLE
+            {t("train:you.volume.byMuscle")}
           </Text>
           <Text fontFamily="$mono" fontSize={11} color="$text3">
             {weightUnit}
@@ -98,7 +113,7 @@ export function VolumeStatsPresenter({
             paddingVertical={6}
           >
             <Text width={70} fontSize={12.5} color="$text2">
-              {cap(m.muscle)}
+              {referenceName("muscleGroup", m.muscle, cap(m.muscle))}
             </Text>
             <View flex={1}>
               <Bar pct={m.pct} color={toneHex("primary").base} height={5} />
@@ -110,7 +125,9 @@ export function VolumeStatsPresenter({
               width={56}
               textAlign="right"
             >
-              {volumeInUnit(m.kg, weightUnit).toLocaleString("en-US")}
+              {volumeInUnit(m.kg, weightUnit).toLocaleString(
+                displayLocale("en-US"),
+              )}
             </Text>
           </View>
         ))}

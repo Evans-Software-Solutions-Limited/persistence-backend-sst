@@ -3,6 +3,7 @@ import { Ionicons } from "@expo/vector-icons";
 import React from "react";
 import { Text, TouchableOpacity, View } from "react-native";
 import { styles } from "./styles";
+import { useT } from "@/ui/hooks/useT";
 
 interface WorkoutLimitIndicatorProps {
   userWorkoutLimit: number | undefined;
@@ -15,19 +16,26 @@ export function WorkoutLimitIndicator({
   isLoadingUserRole,
   onUpgrade,
 }: WorkoutLimitIndicatorProps) {
+  const t = useT();
   return (
     <View style={styles.container}>
       <View style={styles.limitCard}>
         <Ionicons name="lock-closed" size={24} color={color.$text} />
         <View style={styles.limitContent}>
-          <Text style={styles.limitTitle}>Workout Limit Reached</Text>
+          <Text style={styles.limitTitle}>
+            {t("train:workoutLimit.card.title")}
+          </Text>
           <Text style={styles.limitMessage}>
             {isLoadingUserRole
-              ? "Loading workout limit..."
-              : `You've used all ${userWorkoutLimit} free workout templates. Upgrade to create more!`}
+              ? t("train:workoutLimit.card.loading")
+              : t("train:workoutLimit.card.body", {
+                  number: String(userWorkoutLimit),
+                })}
           </Text>
           <TouchableOpacity style={styles.upgradeButton} onPress={onUpgrade}>
-            <Text style={styles.upgradeButtonText}>Upgrade Now</Text>
+            <Text style={styles.upgradeButtonText}>
+              {t("train:workoutLimit.card.upgradeNow")}
+            </Text>
           </TouchableOpacity>
         </View>
       </View>

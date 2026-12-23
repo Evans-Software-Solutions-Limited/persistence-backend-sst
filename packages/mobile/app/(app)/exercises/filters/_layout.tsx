@@ -18,6 +18,7 @@ import { StackHeader } from "../../../../src/ui/navigation/StackHeader";
 import { useTrainSegment } from "../../../../src/ui/hooks/useTrainSegment";
 import { color } from "../../../../src/ui/theme";
 import { screenBackgroundLayout } from "../../../../src/ui/components/ScreenBackground";
+import { useT } from "../../../../src/ui/hooks/useT";
 
 // PER-167: the shared canvas glow behind each filter page.
 const SCREEN_LAYOUT = screenBackgroundLayout();
@@ -45,6 +46,7 @@ export default function FiltersLayout() {
 }
 
 function FiltersLayoutInner() {
+  const t = useT();
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const { storage } = useAdapters();
@@ -143,15 +145,19 @@ function FiltersLayoutInner() {
                 leading={
                   <HeaderBackButton
                     kind={isIndex ? "close" : "back"}
-                    label={isIndex ? "Close filters" : "Back filters"}
+                    label={t(
+                      isIndex
+                        ? "train:exercise.filters.close"
+                        : "train:exercise.filters.back",
+                    )}
                     onPress={onClose}
                     testID={isIndex ? "filters-close" : "filters-back"}
                   />
                 }
                 action={
                   <HeaderTextButton
-                    label="Clear"
-                    accessibilityLabel="Clear all filters"
+                    label={t("train:exercise.filters.clear")}
+                    accessibilityLabel={t("train:exercise.filters.clearAll")}
                     onPress={pending.clearAll}
                     disabled={!anySelected}
                     testID="filters-clear"
@@ -163,11 +169,26 @@ function FiltersLayoutInner() {
         }}
         screenLayout={SCREEN_LAYOUT}
       >
-        <Stack.Screen name="index" options={{ title: "Filters" }} />
-        <Stack.Screen name="muscles" options={{ title: "Muscle groups" }} />
-        <Stack.Screen name="equipment" options={{ title: "Equipment" }} />
-        <Stack.Screen name="difficulty" options={{ title: "Difficulty" }} />
-        <Stack.Screen name="created-by" options={{ title: "Created by" }} />
+        <Stack.Screen
+          name="index"
+          options={{ title: t("train:screens.filters") }}
+        />
+        <Stack.Screen
+          name="muscles"
+          options={{ title: t("train:screens.muscleGroups") }}
+        />
+        <Stack.Screen
+          name="equipment"
+          options={{ title: t("train:screens.equipment") }}
+        />
+        <Stack.Screen
+          name="difficulty"
+          options={{ title: t("train:screens.difficulty") }}
+        />
+        <Stack.Screen
+          name="created-by"
+          options={{ title: t("train:screens.createdBy") }}
+        />
       </Stack>
 
       {/* Sticky apply bar — lives outside the Stack so it persists across
@@ -183,14 +204,9 @@ function FiltersLayoutInner() {
         testID="filters-apply-bar"
       >
         <PageButton onPress={onApply} testID="filters-apply-button">
-          {buildApplyLabel(matchCount)}
+          {t("train:exercise.filters.show", { count: matchCount })}
         </PageButton>
       </View>
     </View>
   );
-}
-
-function buildApplyLabel(count: number): string {
-  if (count === 1) return "Show 1 exercise";
-  return `Show ${count} exercises`;
 }

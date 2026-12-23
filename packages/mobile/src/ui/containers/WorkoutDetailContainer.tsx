@@ -22,6 +22,7 @@ import { useWorkoutHistory } from "@/ui/hooks/useWorkoutHistory";
 import { WorkoutDetailPresenter } from "@/ui/presenters/WorkoutDetailPresenter";
 import { hasGymEquipmentChanged } from "@/domain/services/loadout.service";
 import { AdaptiveSuiteRouteGuard } from "@/ui/components/subscription/AdaptiveSuiteRouteGuard";
+import { useT } from "@/ui/hooks/useT";
 
 /**
  * Workout-detail screen container. Routed at `/(app)/workouts/[id]` so the
@@ -44,6 +45,7 @@ import { AdaptiveSuiteRouteGuard } from "@/ui/components/subscription/AdaptiveSu
  *       specs/21-adaptive-workout-ai/design.md § 10 · tasks.md T-2.2, T-2.8
  */
 export function WorkoutDetailContainer() {
+  const t = useT();
   const params = useLocalSearchParams<{ id?: string }>();
   const workoutId = params.id ?? null;
   const { storage, togetherLobby } = useAdapters();
@@ -281,8 +283,8 @@ export function WorkoutDetailContainer() {
             <TogetherStartRow
               detail={
                 TOGETHER_NEARBY_ENABLED
-                  ? "Nearby or Online"
-                  : "Online · up to 4 people"
+                  ? t("train:workout.detail.togetherNearby")
+                  : t("train:workout.detail.togetherOnline")
               }
               onStart={() => {
                 if (workout) onStartWorkout(workout.id, "friends");

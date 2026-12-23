@@ -4,6 +4,8 @@ import { color } from "@/ui/theme/tokens";
 import { IconTarget, IconEdit, IconTrash } from "@/ui/components/icons";
 import { CoachAttribution } from "./CoachAttribution";
 import type { Goal } from "@/domain/models/goal";
+import { useT } from "@/ui/hooks/useT";
+import { plainNumber, referenceName } from "@/shared/utils";
 
 /**
  * <GoalCard> — one athlete goal tile for the Train overview's Goals section
@@ -29,12 +31,18 @@ export type GoalCardProps = {
 };
 
 export function GoalCard({ goal, onEdit, onDelete, testID }: GoalCardProps) {
+  const t = useT();
+  const name = goal.goalTypeName
+    ? referenceName("goal", goal.goalTypeName)
+    : t("train:goals.goal");
   const showControls = !goal.isCoachAssigned;
   const targetParts = [
     goal.targetValue != null
-      ? `${goal.targetValue}${goal.unit ? ` ${goal.unit}` : ""}`
+      ? `${plainNumber(goal.targetValue)}${goal.unit ? ` ${goal.unit}` : ""}`
       : null,
-    goal.targetDate ? `Target ${goal.targetDate}` : null,
+    goal.targetDate
+      ? t("train:goals.card.target", { date: goal.targetDate })
+      : null,
   ].filter(Boolean);
   const meta = targetParts.join(" · ");
 
@@ -43,7 +51,7 @@ export function GoalCard({ goal, onEdit, onDelete, testID }: GoalCardProps) {
       pad={14}
       radius={14}
       testID={testID ?? `goal-card-${goal.id}`}
-      accessibilityLabel={`Goal: ${goal.goalTypeName ?? "Goal"}`}
+      accessibilityLabel={t("train:goals.card.label", { name })}
     >
       <View flexDirection="row" alignItems="center" gap={12}>
         <IconTarget size={20} color={color.$primary} />
@@ -55,7 +63,7 @@ export function GoalCard({ goal, onEdit, onDelete, testID }: GoalCardProps) {
             color="$text"
             numberOfLines={1}
           >
-            {goal.goalTypeName ?? "Goal"}
+            {name}
           </Text>
           {meta ? (
             <Text fontFamily="$body" fontSize={12} color="$text3" marginTop={2}>
@@ -66,7 +74,7 @@ export function GoalCard({ goal, onEdit, onDelete, testID }: GoalCardProps) {
             <View marginTop={6}>
               <CoachAttribution
                 name={goal.assignedByName}
-                label="Set by Coach"
+                label={t("train:goals.card.byCoach")}
                 testID={`goal-card-${goal.id}-coach`}
               />
             </View>
@@ -79,7 +87,7 @@ export function GoalCard({ goal, onEdit, onDelete, testID }: GoalCardProps) {
                 icon={<IconEdit size={16} />}
                 tone="ghost"
                 onPress={() => onEdit(goal)}
-                accessibilityLabel="Edit goal"
+                accessibilityLabel={t("train:goals.card.edit")}
                 testID={`goal-card-${goal.id}-edit`}
               />
             ) : null}
@@ -88,7 +96,7 @@ export function GoalCard({ goal, onEdit, onDelete, testID }: GoalCardProps) {
                 icon={<IconTrash size={16} />}
                 tone="ghost"
                 onPress={() => onDelete(goal)}
-                accessibilityLabel="Delete goal"
+                accessibilityLabel={t("train:goals.card.delete")}
                 testID={`goal-card-${goal.id}-delete`}
               />
             ) : null}

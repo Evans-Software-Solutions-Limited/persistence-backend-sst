@@ -10,6 +10,7 @@ import { SectionHeading } from "@/ui/components/composite";
 import { ErrorState, PLogoDrawLoader } from "@/ui/components";
 import { ScreenShell } from "@/ui/components/ScreenShell";
 import type { ApiError } from "@/shared/errors";
+import { useT } from "@/ui/hooks/useT";
 import type { SessionAnswer } from "@/domain/models/coachCalendar";
 import type { HomePayload } from "@/domain/models/progress";
 import type { PersonalRecord } from "@/domain/models/record";
@@ -87,6 +88,7 @@ export type HomePresenterProps = {
 };
 
 export function HomePresenter(props: HomePresenterProps) {
+  const t = useT();
   const {
     user,
     greeting,
@@ -155,9 +157,9 @@ export function HomePresenter(props: HomePresenterProps) {
     return shell(
       <View flex={1} testID="home-error-state">
         <ErrorState
-          message="Couldn't load your home."
+          message={t("train:home.page.error")}
           onRetry={onRefresh}
-          secondaryLabel="Sign out"
+          secondaryLabel={t("train:home.page.signOut")}
           onSecondary={onSignOut}
           testID="home-error"
         />
@@ -186,7 +188,7 @@ export function HomePresenter(props: HomePresenterProps) {
             color="$text3"
             testID="home-date"
           >
-            {`${dateLabel} · today`}
+            {t("train:home.page.dateToday", { date: dateLabel })}
           </Text>
           {home && (
             <Animated.View style={style(0)} testID="home-hero">
@@ -212,8 +214,11 @@ export function HomePresenter(props: HomePresenterProps) {
 
         <Animated.View style={[style(2), { gap: 12 }]} testID="home-workouts">
           <SectionHeading
-            title="Workouts"
-            link={{ label: "View all", onPress: onOpenWorkoutsList }}
+            title={t("train:home.page.workouts")}
+            link={{
+              label: t("train:home.page.viewAll"),
+              onPress: onOpenWorkoutsList,
+            }}
           />
           <WorkoutCarouselPresenter
             workouts={workouts}
@@ -224,10 +229,10 @@ export function HomePresenter(props: HomePresenterProps) {
 
         <Animated.View style={[style(3), { gap: 12 }]} testID="home-habits">
           <SectionHeading
-            title="This week"
+            title={t("train:home.page.thisWeek")}
             link={{
-              label: "Manage",
-              accessibilityLabel: "Manage habits",
+              label: t("train:home.page.manage"),
+              accessibilityLabel: t("train:home.page.manageHabits"),
               onPress: onManageHabits,
               testID: "home-habits-manage",
             }}
@@ -244,7 +249,7 @@ export function HomePresenter(props: HomePresenterProps) {
           <RecentPRsSection
             prs={recentPRs}
             weightUnit={weightUnit}
-            linkLabel="All"
+            linkLabel={t("train:home.page.all")}
             onOpenAll={() => onOpenTab("you")}
             testID="home-prs"
           />

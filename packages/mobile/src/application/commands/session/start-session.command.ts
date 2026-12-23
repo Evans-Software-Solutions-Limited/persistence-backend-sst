@@ -13,6 +13,7 @@
  *       specs/milestones/M3-active-session/EXECUTION_PLAN.md § 2 Commit 3
  */
 
+import { t } from "@persistence/i18n";
 import {
   createEmptySession,
   createSessionFromWorkout,
@@ -60,7 +61,7 @@ export function startSessionCommand(
     return fail({
       kind: "active_session_exists",
       code: "ACTIVE_SESSION_EXISTS",
-      message: "An active session is already in progress for this user.",
+      message: t("train:sessionErrors.alreadyActive"),
       existing,
     });
   }

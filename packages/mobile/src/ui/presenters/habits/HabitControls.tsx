@@ -5,6 +5,7 @@ import { Pressable } from "react-native";
 import { type HabitTone } from "@/ui/components/composite";
 import { toneHex, toneTokens } from "@/ui/components/foundation/tones";
 import { IconMinus, IconPlus } from "@/ui/components/icons";
+import { useT } from "@/ui/hooks/useT";
 
 /**
  * Habit-setup inline control primitives (18-habit-setup, Phase 18.7 — T-18.7.7),
@@ -30,7 +31,7 @@ export function Switch({
   testID?: string;
   accessibilityLabel?: string;
 }) {
-  const t = toneTokens(tone);
+  const colors = toneTokens(tone);
   return (
     <Pressable
       testID={testID}
@@ -47,8 +48,8 @@ export function Switch({
         height={28}
         borderRadius={999}
         borderWidth={1}
-        backgroundColor={on ? t.base : "$surface3"}
-        borderColor={on ? t.base : "$border2"}
+        backgroundColor={on ? colors.base : "$surface3"}
+        borderColor={on ? colors.base : "$border2"}
         position="relative"
         style={{ flexShrink: 0 }}
       >
@@ -88,16 +89,17 @@ export function Stepper({
   atMax: boolean;
   testID?: string;
 }) {
-  const t = toneTokens(tone);
+  const t = useT();
+  const colors = toneTokens(tone);
   const btn = (disabled: boolean, accent: boolean) => ({
     width: 32,
     height: 32,
     borderRadius: 9,
     alignItems: "center" as const,
     justifyContent: "center" as const,
-    backgroundColor: disabled ? "$surface2" : accent ? t.dim : "$surface3",
+    backgroundColor: disabled ? "$surface2" : accent ? colors.dim : "$surface3",
     borderWidth: 1,
-    borderColor: disabled ? "$border" : accent ? t.dim : "$border2",
+    borderColor: disabled ? "$border" : accent ? colors.dim : "$border2",
   });
   const iconColor = (disabled: boolean, accent: boolean) =>
     disabled ? "#5A5A66" : accent ? toneHex(tone).base : "#F4F4F8";
@@ -107,7 +109,7 @@ export function Stepper({
       <Pressable
         testID={testID ? `${testID}-dec` : undefined}
         accessibilityRole="button"
-        accessibilityLabel="Decrease"
+        accessibilityLabel={t("train:habits.control.decrease")}
         accessibilityState={{ disabled: atMin }}
         disabled={atMin}
         onPress={onDec}
@@ -132,7 +134,7 @@ export function Stepper({
           fontFamily="$mono"
           fontWeight="500"
           fontSize={19}
-          color={t.base}
+          color={colors.base}
           testID={testID ? `${testID}-value` : undefined}
         >
           {format(value)}
@@ -144,7 +146,7 @@ export function Stepper({
       <Pressable
         testID={testID ? `${testID}-inc` : undefined}
         accessibilityRole="button"
-        accessibilityLabel="Increase"
+        accessibilityLabel={t("train:habits.control.increase")}
         accessibilityState={{ disabled: atMax }}
         disabled={atMax}
         onPress={onInc}
@@ -176,7 +178,8 @@ export function WeekFreq({
   disabled?: boolean;
   testID?: string;
 }) {
-  const t = toneTokens(tone);
+  const t = useT();
+  const colors = toneTokens(tone);
   return (
     <View flexDirection="row" alignItems="center" gap={9} testID={testID}>
       <View flexDirection="row" gap={4}>
@@ -187,7 +190,7 @@ export function WeekFreq({
               key={n}
               testID={testID ? `${testID}-pip-${n}` : undefined}
               accessibilityRole="button"
-              accessibilityLabel={`${n} days`}
+              accessibilityLabel={t("train:habits.control.days", { count: n })}
               disabled={disabled}
               onPress={() => onChange(n)}
               hitSlop={{ top: 10, bottom: 10, left: 4, right: 4 }}
@@ -197,8 +200,8 @@ export function WeekFreq({
                 height={24}
                 borderRadius={4}
                 borderWidth={1}
-                backgroundColor={active ? t.base : "$surface3"}
-                borderColor={active ? t.base : "$border2"}
+                backgroundColor={active ? colors.base : "$surface3"}
+                borderColor={active ? colors.base : "$border2"}
               />
             </Pressable>
           );
