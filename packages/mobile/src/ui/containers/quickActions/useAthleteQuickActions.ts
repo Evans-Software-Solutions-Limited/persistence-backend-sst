@@ -3,6 +3,7 @@ import { router } from "expo-router";
 import { TOGETHER_NEARBY_ENABLED } from "@/domain/models/togetherNearby";
 import { defaultMealSlot } from "@/domain/services/nutrition.service";
 import { defaultUserMealIdForSlot } from "@/domain/services/userMeals.service";
+import { workoutLibrary } from "@/domain/services/workoutLibrary.service";
 import { localDayISO } from "@/shared/utils/date";
 import { useFuelSheets } from "@/state/fuel-sheets";
 import { useHomeSheets } from "@/state/home-sheets";
@@ -14,6 +15,7 @@ import {
   IconScales,
   IconUsers,
 } from "@/ui/components/icons";
+import { useAuth } from "@/ui/hooks/useAuth";
 import { useLoadoutGate } from "@/ui/hooks/useLoadoutGate";
 import { useLanguage } from "@/ui/hooks/useT";
 import { useStartEmptyWorkout } from "@/ui/hooks/useStartEmptyWorkout";
@@ -21,7 +23,7 @@ import { useTrainSegment } from "@/ui/hooks/useTrainSegment";
 import { useUserMeals } from "@/ui/hooks/useUserMeals";
 import { useWorkouts } from "@/ui/hooks/useWorkouts";
 import { openTogether } from "@/ui/navigation/openTogether";
-import type { QuickActionRow } from "@/ui/presenters/quickActions/QuickActionsPanelPresenter";
+import type { QuickActionRow } from "@/ui/presenters/quickActions/QuickActionsRow";
 
 /** The server sends at most this many workouts a list, so a full one is a floor. */
 const LIST_LIMIT = 20;
@@ -32,8 +34,9 @@ export function savedWorkoutsLine(count: number | null): string {
   return t("train:quickActions.savedCount", { count });
 }
 
-/** The number on Library's "MY WORKOUTS · N SAVED", from the same lists. */
+/** How many workouts Library shows, assigned and their own, each once. */
 function useSavedWorkoutCount(): number | null {
+  const userId = useAuth().session?.userId ?? null;
   const { mine, assigned } = useWorkouts({ autoRefresh: false });
   const saved = [...mine.workouts, ...assigned.workouts];
   const hasLoadout = saved.some((w) => w.variationKind === "loadout");
@@ -45,19 +48,33 @@ function useSavedWorkoutCount(): number | null {
   ) {
     return null;
   }
-  return saved.filter((w) => gate.allowed || w.variationKind !== "loadout")
-    .length;
+  const shown = workoutLibrary({
+    mine: mine.workouts,
+    assigned: assigned.workouts,
+    coaches: [],
+    plans: [],
+    userId,
+  });
+  return [...shown.assigned, ...shown.mine].filter(
+    ({ workout }) => gate.allowed || workout.variationKind !== "loadout",
+  ).length;
 }
 
-function openLibraryWorkouts() {
+export function openLibraryWorkouts() {
   const train = useTrainSegment.getState();
   train.setPendingSegment("Workouts");
   train.setSegment("Workouts");
   router.navigate("/(app)/(tabs)/train" as never);
 }
 
-/** The athlete's list (canvas FA7, FA8). `running`: the start actions wait. */
-export function useAthleteQuickActions(running: boolean): QuickActionRow[] {
+/**
+ * The athlete's list (canvas FA7, FA8). `running`: the start actions wait.
+ * `openWorkouts` shows the saved workouts in the panel, in place of this list.
+ */
+export function useAthleteQuickActions(
+  running: boolean,
+  openWorkouts: () => void,
+): QuickActionRow[] {
   // The rows below are read in the language on screen.
   useLanguage();
   const startEmptyWorkout = useStartEmptyWorkout();
@@ -92,7 +109,8 @@ export function useAthleteQuickActions(running: boolean): QuickActionRow[] {
       title: t("train:quickActions.savedWorkout"),
       subtitle: savedWorkoutsLine(saved),
       disabled: running,
-      onPress: openLibraryWorkouts,
+      staysOpen: true,
+      onPress: openWorkouts,
     },
     {
       id: "train-together",

@@ -1,21 +1,31 @@
 import { Text, View } from "@tamagui/core";
-import { Pressable, ScrollView } from "react-native";
-import type { TabBarIcon, TabBarMode } from "@/ui/components/foundation/TabBar";
-import { IconChevronR, IconSwap } from "@/ui/components/icons";
+import { useEffect, useRef, type ReactNode } from "react";
+import {
+  AccessibilityInfo,
+  Pressable,
+  ScrollView,
+  type HostInstance,
+} from "react-native";
+import Animated, {
+  useAnimatedStyle,
+  useSharedValue,
+  withTiming,
+} from "react-native-reanimated";
+import {
+  SIDE_MENU_EASE,
+  SIDE_MENU_MS,
+} from "@/ui/components/foundation/SideMenu";
+import type { TabBarMode } from "@/ui/components/foundation/TabBar";
+import { IconSwap } from "@/ui/components/icons";
 import { color } from "@/ui/theme";
+import { useReducedMotionGate } from "@/ui/hooks/useReducedMotionGate";
 import { useT } from "@/ui/hooks/useT";
 import { fitWord } from "@/shared/utils/fitWord";
-
-export type QuickActionRow = {
-  id: string;
-  icon: TabBarIcon;
-  title: string;
-  subtitle?: string;
-  isNew?: boolean;
-  /** Can't be used right now (a start action while a workout runs). */
-  disabled?: boolean;
-  onPress: () => void;
-};
+import { QuickActionsRow, TONE, type QuickActionRow } from "./QuickActionsRow";
+import {
+  QuickWorkoutsPresenter,
+  type QuickWorkouts,
+} from "./QuickWorkoutsPresenter";
 
 export type QuickActionsRunning = {
   eyebrow: string;
@@ -27,115 +37,6 @@ export type QuickActionsRunning = {
   note?: string;
   onOpen: () => void;
 };
-
-const TONE = {
-  athlete: {
-    accent: color.$primary,
-    ink: color.$primaryInk,
-    tile: "rgba(34,211,238,0.10)",
-  },
-  coach: {
-    accent: color.$accentTrainer,
-    ink: "#1E1236",
-    tile: "rgba(167,139,250,0.14)",
-  },
-} as const;
-
-function Row({
-  row,
-  mode,
-  first,
-}: {
-  row: QuickActionRow;
-  mode: TabBarMode;
-  first: boolean;
-}) {
-  const t = useT();
-  const tone = TONE[mode];
-  const Icon = row.icon;
-  const body = (
-    <View
-      flexDirection="row"
-      alignItems="center"
-      gap={12}
-      minHeight={52}
-      paddingVertical={10}
-      borderTopWidth={first ? 0 : 1}
-      borderTopColor="$border"
-      opacity={row.disabled ? 0.4 : 1}
-    >
-      <View
-        width={36}
-        height={36}
-        borderRadius={10}
-        alignItems="center"
-        justifyContent="center"
-        backgroundColor={tone.tile}
-      >
-        <Icon size={20} color={tone.accent} strokeWidth={1.75} />
-      </View>
-      <View flex={1} gap={2}>
-        <View flexDirection="row" alignItems="center" gap={6}>
-          <Text
-            flexShrink={1}
-            fontFamily="$body"
-            fontWeight="600"
-            fontSize={14}
-            lineHeight={18}
-            color="$text"
-          >
-            {row.title}
-          </Text>
-          {row.isNew ? (
-            <View
-              backgroundColor="$primary"
-              borderRadius={4}
-              paddingVertical={3}
-              paddingHorizontal={5}
-            >
-              <Text
-                fontFamily="$mono"
-                fontWeight="700"
-                fontSize={9}
-                lineHeight={9}
-                letterSpacing={0.8}
-                color="$primaryInk"
-                allowFontScaling={false}
-              >
-                {t("train:quickActions.new")}
-              </Text>
-            </View>
-          ) : null}
-        </View>
-        {row.subtitle ? (
-          <Text fontFamily="$body" fontSize={12} lineHeight={17} color="$text3">
-            {row.subtitle}
-          </Text>
-        ) : null}
-      </View>
-      <IconChevronR size={16} color={color.$text3} />
-    </View>
-  );
-  const label = [
-    row.title,
-    row.isNew ? t("train:quickActions.newSpoken") : null,
-    row.subtitle,
-  ]
-    .filter(Boolean)
-    .join(", ");
-  return (
-    <Pressable
-      testID={`quick-action-${row.id}`}
-      onPress={row.onPress}
-      disabled={row.disabled}
-      accessibilityRole="button"
-      accessibilityLabel={label}
-      accessibilityState={{ disabled: row.disabled === true }}
-    >
-      {body}
-    </Pressable>
-  );
-}
 
 function RunningBlock({
   running,
@@ -231,31 +132,16 @@ function RunningBlock({
   );
 }
 
-/**
- * <QuickActionsPanelPresenter>: the one-list panel P opens (PER-242, canvas
- * FA7/FA8 for athletes, FC6/FC7 for coaches). With a workout running, a
- * centred block to reopen it sits above the same list.
- */
-export function QuickActionsPanelPresenter({
+function PanelSurface({
   mode,
-  running,
-  rows,
   maxHeight,
-  modeSwitch,
+  children,
 }: {
   mode: TabBarMode;
-  running: QuickActionsRunning | null;
-  rows: readonly QuickActionRow[];
-  /** The room between the status bar and P; the list scrolls past it. */
   maxHeight: number;
-  /** Coaches only, in either mode: the header's switch to the other one. */
-  modeSwitch?: { to: TabBarMode; onPress: () => void };
+  children: ReactNode;
 }) {
   const t = useT();
-  const switchLabel =
-    modeSwitch?.to === "coach"
-      ? t("train:quickActions.coachMode")
-      : t("train:quickActions.athleteMode");
   return (
     <View
       testID="quick-actions-panel"
@@ -276,6 +162,45 @@ export function QuickActionsPanelPresenter({
         shadowOffset: { width: 0, height: -12 },
       }}
     >
+      {children}
+    </View>
+  );
+}
+
+/** How far to the side a page starts when it takes the other's place. */
+const PAGE_SLIDE = 24;
+
+/**
+ * One page of the panel. The first is just there, as the panel itself moves;
+ * one that takes another's place fades and slides in, at the panel's pace.
+ */
+function PanelPage({
+  from,
+  children,
+}: {
+  /** The side it comes from, or 0 to be there at once. */
+  from: -1 | 0 | 1;
+  children: ReactNode;
+}) {
+  const { reduced } = useReducedMotionGate();
+  const moves = from !== 0 && !reduced;
+  const shown = useSharedValue(moves ? 0 : 1);
+  useEffect(() => {
+    if (!moves) return;
+    shown.value = withTiming(1, {
+      duration: SIDE_MENU_MS,
+      easing: SIDE_MENU_EASE,
+    });
+    // Once, as it appears.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  const style = useAnimatedStyle(() => ({
+    opacity: shown.value,
+    transform: [{ translateX: (1 - shown.value) * PAGE_SLIDE * from }],
+  }));
+  return (
+    // Shrinks to the panel's height limit, so that its content scrolls.
+    <Animated.View style={[{ flexShrink: 1 }, style]}>
       <ScrollView
         bounces={false}
         contentContainerStyle={{
@@ -285,6 +210,76 @@ export function QuickActionsPanelPresenter({
           gap: 4,
         }}
       >
+        {children}
+      </ScrollView>
+    </Animated.View>
+  );
+}
+
+/**
+ * <QuickActionsPanelPresenter>: the one-list panel P opens (PER-242, canvas
+ * FA7/FA8 for athletes, FC6/FC7 for coaches). With a workout running, a
+ * centred block to reopen it sits above the same list. `workouts` takes the
+ * list's place, in the same panel, and its back arrow returns to it.
+ */
+export function QuickActionsPanelPresenter({
+  mode,
+  running,
+  rows,
+  maxHeight,
+  modeSwitch,
+  workouts,
+}: {
+  mode: TabBarMode;
+  running: QuickActionsRunning | null;
+  rows: readonly QuickActionRow[];
+  /** The room between the status bar and P; the list scrolls past it. */
+  maxHeight: number;
+  /** Coaches only, in either mode: the header's switch to the other one. */
+  modeSwitch?: { to: TabBarMode; onPress: () => void };
+  /** The saved workouts, shown instead of `rows`. */
+  workouts?: QuickWorkouts;
+}) {
+  const t = useT();
+  const { reduced } = useReducedMotionGate();
+  const page = workouts ? "workouts" : "actions";
+  const firstPage = useRef(page);
+  const changed = useRef(false);
+  if (page !== firstPage.current) changed.current = true;
+
+  // A screen reader follows the change: to the workouts' title, and back to
+  // the row that opened them. Not before the page can be seen, as iOS skips
+  // what is still transparent.
+  const title = useRef<HostInstance>(null);
+  const opener = useRef<HostInstance>(null);
+  useEffect(() => {
+    if (!changed.current) return;
+    const move = setTimeout(
+      () => {
+        const target = page === "workouts" ? title.current : opener.current;
+        if (target) AccessibilityInfo.sendAccessibilityEvent(target, "focus");
+      },
+      reduced ? 0 : SIDE_MENU_MS,
+    );
+    return () => clearTimeout(move);
+  }, [page, reduced]);
+
+  const switchLabel =
+    modeSwitch?.to === "coach"
+      ? t("train:quickActions.coachMode")
+      : t("train:quickActions.athleteMode");
+  if (workouts) {
+    return (
+      <PanelSurface mode={mode} maxHeight={maxHeight}>
+        <PanelPage key="workouts" from={1}>
+          <QuickWorkoutsPresenter {...workouts} mode={mode} titleRef={title} />
+        </PanelPage>
+      </PanelSurface>
+    );
+  }
+  return (
+    <PanelSurface mode={mode} maxHeight={maxHeight}>
+      <PanelPage key="actions" from={changed.current ? -1 : 0}>
         <View
           flexDirection="row"
           alignItems="center"
@@ -339,9 +334,15 @@ export function QuickActionsPanelPresenter({
         </View>
         {running ? <RunningBlock running={running} mode={mode} /> : null}
         {rows.map((row, i) => (
-          <Row key={row.id} row={row} mode={mode} first={i === 0 && !running} />
+          <QuickActionsRow
+            key={row.id}
+            ref={row.staysOpen ? opener : undefined}
+            row={row}
+            mode={mode}
+            first={i === 0 && !running}
+          />
         ))}
-      </ScrollView>
-    </View>
+      </PanelPage>
+    </PanelSurface>
   );
 }

@@ -30,7 +30,7 @@ import { useReducedMotionGate } from "@/ui/hooks/useReducedMotionGate";
 import { useRunningWorkout } from "@/ui/hooks/useRunningWorkout";
 import { tabBarBottomGap, tabBarHeight } from "@/ui/navigation/tabBarGeometry";
 import { P_OVERHANG, PButton } from "@/ui/presenters/quickActions/PButton";
-import { QuickActionsPanel } from "./QuickActionsPanel";
+import { QuickActionsPanel, type QuickActionsPage } from "./QuickActionsPanel";
 
 /** Between the panel and the top of P, and the panel and the status bar. */
 const PANEL_GAP = 12;
@@ -76,7 +76,19 @@ export function QuickActionsBar({
   const { height: screenHeight } = useSafeAreaFrame();
   const running = useRunningWorkout();
   const [open, setOpen] = useState(false);
-  const close = useCallback(() => setOpen(false), []);
+  // It always opens at the actions.
+  const [page, setPage] = useState<QuickActionsPage>("actions");
+  const close = useCallback(() => {
+    setOpen(false);
+    setPage("actions");
+  }, []);
+  // A workout started meanwhile (Together, say): nothing else can start.
+  const onWorkouts = page === "workouts" && running === null;
+  /** Android back and the screen reader's escape: one step at a time. */
+  const back = useCallback(() => {
+    if (onWorkouts) setPage("actions");
+    else close();
+  }, [onWorkouts, close]);
 
   const { reduced } = useReducedMotionGate();
   const duration = reduced ? 0 : QUICK_ACTIONS_MS;
@@ -119,11 +131,11 @@ export function QuickActionsBar({
   useEffect(() => {
     if (!open) return;
     const sub = BackHandler.addEventListener("hardwareBackPress", () => {
-      close();
+      back();
       return true;
     });
     return () => sub.remove();
-  }, [open, close]);
+  }, [open, back]);
 
   const latestOnChange = useRef(onChange);
   latestOnChange.current = onChange;
@@ -146,7 +158,7 @@ export function QuickActionsBar({
       testID={testID}
       pointerEvents="box-none"
       accessibilityViewIsModal={open}
-      onAccessibilityEscape={open ? close : undefined}
+      onAccessibilityEscape={open ? back : undefined}
       style={[
         {
           marginTop: -lift,
@@ -205,6 +217,8 @@ export function QuickActionsBar({
               running={running}
               activeTab={active}
               maxHeight={screenHeight - insets.top - PANEL_GAP - panelBottom}
+              page={onWorkouts ? "workouts" : "actions"}
+              onPage={setPage}
               onClose={close}
             />
           </Animated.View>
@@ -232,7 +246,7 @@ export function QuickActionsBar({
           open={open}
           elapsed={running?.elapsed ?? null}
           shown={shown}
-          onPress={() => setOpen((v) => !v)}
+          onPress={open ? close : () => setOpen(true)}
         />
       </View>
     </View>

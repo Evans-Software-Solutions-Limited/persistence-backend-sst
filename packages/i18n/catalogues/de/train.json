@@ -398,8 +398,6 @@
       "move": "AKTIV",
       "train": "SPORT",
       "fuel": "ESSEN",
-      "ofGoals": "DER ZIELE",
-      "label": "{{percent}} % der Ziele",
       "steps": "Schr."
     }
   },
@@ -718,6 +716,7 @@
     "emptyWorkout": "Leeres Workout",
     "emptyWorkoutBody": "Übungen unterwegs hinzufügen",
     "savedWorkout": "Aus einem gespeicherten Workout",
+    "seeAllInLibrary": "Alle in der Bibliothek ansehen",
     "together": "Gemeinsam trainieren",
     "togetherNearby": "In der Nähe oder online, bis zu 4 Personen",
     "togetherOnline": "Online, bis zu 4 Personen",

@@ -75,15 +75,6 @@ describe("MultiRing", () => {
     expect(getByTestId("mr").props.accessibilityRole).toBe("progressbar");
   });
 
-  it("renders a centre overlay", () => {
-    const { getByText } = renderWithTheme(
-      <MultiRing rings={RINGS} testID="mr">
-        <Text>TODAY</Text>
-      </MultiRing>,
-    );
-    expect(getByText("TODAY")).toBeTruthy();
-  });
-
   it("skips rings whose computed radius collapses to <= 0", () => {
     // Many rings at a large stroke on a small size — inner rings drop out.
     const many = Array.from({ length: 8 }, (_, i) => ({

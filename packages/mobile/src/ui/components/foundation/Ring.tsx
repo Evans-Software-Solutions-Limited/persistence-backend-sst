@@ -201,8 +201,6 @@ export type MultiRingProps = {
   rings: MultiRingSpec[];
   /** Glow on every ring. Default true. */
   glow?: boolean;
-  /** Centre overlay. */
-  children?: ReactNode;
   testID?: string;
   accessibilityLabel?: string;
 };
@@ -216,7 +214,6 @@ export function MultiRing({
   stroke = 11,
   rings,
   glow = true,
-  children,
   testID,
   accessibilityLabel,
 }: MultiRingProps) {
@@ -263,21 +260,6 @@ export function MultiRing({
         {/* keep `center` referenced for parity with the prototype geometry */}
         <Circle cx={center} cy={center} r={0} stroke="transparent" />
       </Svg>
-      {children !== undefined ? (
-        <View
-          style={{
-            position: "absolute",
-            top: 0,
-            left: 0,
-            right: 0,
-            bottom: 0,
-            alignItems: "center",
-            justifyContent: "center",
-          }}
-        >
-          {children}
-        </View>
-      ) : null}
     </View>
   );
 }

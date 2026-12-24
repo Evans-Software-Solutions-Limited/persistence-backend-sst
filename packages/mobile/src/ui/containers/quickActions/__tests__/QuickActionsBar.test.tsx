@@ -233,7 +233,7 @@ describe("athlete actions (FA7)", () => {
     expect(v.queryByTestId("quick-actions-panel")).toBeNull();
   });
 
-  it("opens Library's workouts, with the number Library shows", async () => {
+  it("shows the number of workouts Library shows", async () => {
     const harness = makeHarness(
       makeSub({ tierName: "premium", isTrainerTier: false }),
     );
@@ -247,18 +247,13 @@ describe("athlete actions (FA7)", () => {
     harness.storage.cacheWorkoutsList(
       USER,
       "assigned",
-      [makeWorkout("3"), makeWorkout("4")],
+      // One assigned to themselves is on both lists, and counts once.
+      [makeWorkout("3"), makeWorkout("4"), makeWorkout("1")],
       null,
     );
     const v = await setup("athlete", { harness });
     await openPanel(v);
     await waitFor(() => expect(v.getByText("Your 3 workouts")).toBeTruthy());
-    await pressAction(v, "saved-workout");
-    expect(useTrainSegment.getState()).toMatchObject({
-      segment: "Workouts",
-      pendingSegment: "Workouts",
-    });
-    expect(mockRouter.navigate).toHaveBeenCalledWith("/(app)/(tabs)/train");
   });
 
   it("gives no number it can't stand behind", async () => {
