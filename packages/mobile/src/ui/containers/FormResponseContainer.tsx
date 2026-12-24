@@ -46,7 +46,7 @@ export function FormResponseContainer() {
     r.version.questions.some(takesTyping),
   );
   const consents = useTranslationConsents({ enabled: canType });
-  const consent = consentWith(consents.data, clientId);
+  const consent = consentWith(consents.data, "coach", clientId);
   const list = useMemo(
     () => (responses.data ?? []).map((r) => agreedOnly(r, consent)),
     [responses.data, consent],

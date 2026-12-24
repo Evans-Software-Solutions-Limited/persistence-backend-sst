@@ -42,6 +42,10 @@ export function useTranslationAgreement(
   const [isSubmitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const submitting = useRef(false);
+  /** Swiped away while their yes was on its way. */
+  const closed = useRef(false);
+  /** A yes failed, but the server may have saved it. */
+  const mayBeOn = useRef(false);
 
   const decline = useCallback(
     (relationshipId: string, choice: "not_now" | "turn_off") => {
@@ -57,11 +61,28 @@ export function useTranslationAgreement(
     [auth, source, storage, userId],
   );
 
+  // Someone who already said no has nothing to add, unless a yes got through.
+  const noAfterClosing = () => {
+    if (asked && (asked.state === "ask" || mayBeOn.current)) {
+      decline(asked.relationshipId, "not_now");
+    }
+  };
+
   const onConfirm = async () => {
     if (!asked || !userId || submitting.current) return;
     submitting.current = true;
+    closed.current = false;
     setSubmitting(true);
     setError(null);
+    const failed = (status: number | undefined) => {
+      if (!status || status >= 500) mayBeOn.current = true;
+      if (closed.current) noAfterClosing();
+      setError(
+        status === 409
+          ? t("errors:consent_wording_changed")
+          : t("account:translationConsent.sheet.failed"),
+      );
+    };
     try {
       const saved = await agreeToTranslationCommand(
         { api, auth, storage, userId },
@@ -69,15 +90,9 @@ export function useTranslationAgreement(
         source,
       );
       if (saved.ok) setVisible(false);
-      else {
-        setError(
-          saved.error.status === 409
-            ? t("errors:consent_wording_changed")
-            : t("account:translationConsent.sheet.failed"),
-        );
-      }
+      else failed(saved.error.status);
     } catch {
-      setError(t("account:translationConsent.sheet.failed"));
+      failed(undefined);
     } finally {
       submitting.current = false;
       setSubmitting(false);
@@ -86,9 +101,10 @@ export function useTranslationAgreement(
 
   const onClose = () => {
     setVisible(false);
-    // Their yes is on its way; and someone who already said no isn't asked.
-    if (submitting.current || !visible || asked?.state !== "ask") return;
-    decline(asked.relationshipId, "not_now");
+    if (!visible) return;
+    // Their yes is on its way: closing is only a no if it doesn't arrive.
+    if (submitting.current) closed.current = true;
+    else noAfterClosing();
   };
 
   return {
@@ -100,6 +116,7 @@ export function useTranslationAgreement(
       onClose,
     },
     open: (consent) => {
+      mayBeOn.current = false;
       setAsked(consent);
       setError(null);
       setVisible(true);

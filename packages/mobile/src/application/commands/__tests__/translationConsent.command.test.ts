@@ -68,8 +68,8 @@ it("queues a no even before the list has ever been read", () => {
   expect(storage.getCachedTranslationConsents(U)).toBeNull();
 });
 
-it.each([404, 409])("a no the server answers %i is let go", async (status) => {
-  const { deps, storage, sync } = setup(status);
+it("a no after coaching has ended is let go", async () => {
+  const { deps, storage, sync } = setup(404);
   declineTranslationCommand(deps, "rel-1", "turn_off", "language");
   await sync();
   expect(storage.getUncompletedMutations()).toEqual([]);

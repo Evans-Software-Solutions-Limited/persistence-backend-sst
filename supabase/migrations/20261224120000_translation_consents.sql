@@ -27,7 +27,7 @@ CREATE TABLE IF NOT EXISTS translation_consents (
   relationship_id uuid NOT NULL
     REFERENCES pt_client_relationships(id) ON DELETE CASCADE,
   action text NOT NULL,
-  -- The wording the client was shown.
+  -- For a grant, the wording the client agreed to. Otherwise the current one.
   consent_version text NOT NULL,
   source text NOT NULL,
   created_at timestamptz NOT NULL DEFAULT now(),

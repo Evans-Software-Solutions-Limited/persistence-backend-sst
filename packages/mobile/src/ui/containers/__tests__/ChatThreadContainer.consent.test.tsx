@@ -15,6 +15,7 @@ import { ok } from "@/shared/errors";
 import { useUserMode } from "@/state/user-mode";
 import { ChatThreadContainer } from "@/ui/containers/ChatThreadContainer";
 import { useChatStatus } from "@/ui/hooks/useChatSession";
+import { TranslationConsentSheet } from "@/ui/presenters/translation/TranslationConsentSheet";
 import { channel, chatHarness, ME, message } from "./chatTestKit";
 import { agreedOn, consentOf } from "./translationConsentKit";
 
@@ -152,6 +153,8 @@ describe("the client (H1–H5, H10)", () => {
     await press(confirm());
     // On its way: still as written, and closing isn't a no.
     expect(v.queryByText(ENGLISH)).toBeNull();
+    await press(v.getByTestId("translation-consent-dismiss"));
+    expect(v.getByTestId("translation-consent-sheet")).toBeTruthy();
     await act(async () => answer());
     expect(h.api.translationChoices).toEqual([
       { relationshipId: "rel-1", choice: "agree", source: "chat" },
@@ -221,6 +224,68 @@ describe("the client (H1–H5, H10)", () => {
     expect(v.queryByText(ENGLISH)).toBeNull();
   });
 
+  it.each([
+    ["ask", { code: "network" }, ["not_now"]],
+    ["off", { code: "network" }, ["not_now"]],
+    ["off", { code: "server", status: 500 }, ["not_now"]],
+    // Refused outright: they had already said no, and still have.
+    ["off", { code: "server", status: 409 }, []],
+  ] as const)(
+    "from %s, Not now after a yes that failed (%j) says %j",
+    async (state, error, said) => {
+      const { h, v } = await open([consentOf({ state })]);
+      h.api.translationChoiceErrors = [
+        { kind: "api", message: "failed", ...error },
+      ];
+      await press(
+        v.getByTestId(
+          state === "ask"
+            ? "translation-prompt-turn-on"
+            : "translation-off-turn-on",
+        ),
+      );
+      await press(v.getByTestId("translation-consent-checkbox"));
+      await press(v.getByTestId("translation-consent-confirm"));
+      await press(v.getByTestId("translation-consent-dismiss"));
+      expect(queuedNo(h)).toEqual(said);
+      expect(v.getByText("Translation is off")).toBeTruthy();
+    },
+  );
+
+  it("swiped away while a yes is on its way: a no only if it fails", async () => {
+    for (const works of [true, false]) {
+      const { h, v } = await open([consentOf()]);
+      let answer!: () => void;
+      const reached = new Promise<void>((r) => (answer = r));
+      const save = h.api.saveTranslationConsent.bind(h.api);
+      h.api.saveTranslationConsent = async (...a) => {
+        await reached;
+        if (!works) throw new Error("lost");
+        return save(...a);
+      };
+      await press(v.getByTestId("translation-prompt-turn-on"));
+      await press(v.getByTestId("translation-consent-checkbox"));
+      await press(v.getByTestId("translation-consent-confirm"));
+      await act(async () =>
+        v.UNSAFE_getByType(TranslationConsentSheet).props.onClose(),
+      );
+      expect(queuedNo(h)).toEqual([]);
+      await act(async () => answer());
+      expect(queuedNo(h)).toEqual(works ? [] : ["not_now"]);
+      expect(v.queryByTestId("translation-prompt")).toBeNull();
+      v.unmount();
+    }
+  });
+
+  it("someone who also coaches their coach is asked about their own side", async () => {
+    const { v } = await open([
+      agreedOn({ relationshipId: "rel-2", role: "coach" }),
+      consentOf(),
+    ]);
+    expect(v.getByTestId("translation-prompt")).toBeTruthy();
+    expect(v.queryByText(ENGLISH)).toBeNull();
+  });
+
   it("isn't asked once coaching has ended", async () => {
     const { v } = await open([consentOf()], { state: "frozen" });
     expect(v.queryByTestId("translation-prompt")).toBeNull();
@@ -241,7 +306,9 @@ describe("the client (H1–H5, H10)", () => {
     expect(v.getByText(GERMAN)).toBeTruthy();
     expect(v.queryByText(ENGLISH)).toBeNull();
     // Agreed with another coach: that isn't this one.
-    h.api.translationConsents = [agreedOn({ other: { id: "coach-2" } })];
+    h.api.translationConsents = [
+      agreedOn({ relationshipId: "rel-2", other: { id: "coach-2" } }),
+    ];
     await act(async () => {
       mockFocus!();
       mockFocus!();

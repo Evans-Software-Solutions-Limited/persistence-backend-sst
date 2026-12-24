@@ -65,6 +65,8 @@ interface Agreement extends Pair {
   /** The newest row, or null when there is none. */
   consentId: number | null;
   state: ConsentState;
+  /** What the newest row says, whatever wording it was about. */
+  last: TranslationConsentAction | null;
   /** When they agreed; null unless `state` is `on`. */
   since: Date | null;
 }
@@ -100,6 +102,7 @@ async function agreementsFor(
       trainerId,
       clientId,
       state,
+      last: latest?.action ?? null,
       since: state === "on" ? latest!.createdAt : null,
     };
   });
@@ -273,7 +276,9 @@ export type ChoiceOutcome =
 
 /**
  * Save what a client chose, for one coach. Only they can. Repeating a choice
- * adds nothing, and "not now" never turns off what they already agreed to.
+ * adds nothing. "Not now" and "turn off" are both a no, and a no always counts:
+ * whatever wording the app showed, and also after a yes whose answer never
+ * reached the phone.
  */
 export async function saveChoice(
   tx: DbOrTx,
@@ -307,17 +312,18 @@ export async function saveChoice(
     .for("update");
   if (!relationship) return "not_found";
   if (relationship.clientId !== userId) return "client_only";
-  // Turning it off always works, whatever the app was showing.
-  if (choice !== "turn_off" && version !== TRANSLATION_CONSENT_VERSION) {
+  if (choice === "agree" && version !== TRANSLATION_CONSENT_VERSION) {
     return "wording_changed";
   }
-  const [{ state }] = (await agreementsFor(tx, [relationship])) as [Agreement];
+  const [{ state, last }] = (await agreementsFor(tx, [relationship])) as [
+    Agreement,
+  ];
   const action =
     choice === "agree"
       ? state !== "on" && "grant"
-      : choice === "not_now"
-        ? state === "ask" && "decline"
-        : state === "on" && "withdraw";
+      : last === "grant"
+        ? "withdraw"
+        : state === "ask" && "decline";
   if (action) {
     await tx.insert(translationConsents).values({
       trainerId: relationship.trainerId,

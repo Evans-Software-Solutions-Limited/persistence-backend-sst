@@ -2,7 +2,9 @@ import type { Language } from "@persistence/i18n";
 import { useRouter } from "expo-router";
 import { useCallback, useState } from "react";
 
+import { getApiBaseUrl } from "@/adapters/api";
 import { preferenceGivenUp } from "@/application/commands/profile-preference-queue";
+import { processSyncQueue } from "@/application/commands/sync.command";
 import { updateProfileCommand } from "@/application/commands/update-profile.command";
 import { languagesOffered, showLanguage } from "@/application/language";
 import { useAdapters } from "@/ui/hooks/useAdapters";
@@ -24,19 +26,32 @@ import { t } from "@persistence/i18n";
 /** The Language setting (PER-246, canvas L1–L4). Works offline. */
 export function LanguageContainer() {
   const router = useRouter();
-  const { storage } = useAdapters();
+  const { auth, storage } = useAdapters();
   const { session } = useAuth();
   const language = useLanguage();
   const online = useOnlineStatus();
   const [switched, setSwitched] = useState(false);
   const [toast, showToast] = useTogetherToast();
 
+  // PER-246 (H7, H8). Nothing here while translation is switched off.
+  const consents = useTranslationConsents();
+  const refreshConsents = consents.refresh;
+  useRefreshOnFocus(
+    useCallback(() => {
+      void refreshConsents({ silent: true });
+    }, [refreshConsents]),
+  );
+
   const onChoose = (next: Language) => {
     const userId = session?.userId;
     const save = () => {
       // Nothing is saved while there is only one language to choose.
-      if (userId && languagesOffered().length > 1)
-        updateProfileCommand({ storage, userId }, { language: next });
+      if (!userId || languagesOffered().length < 2) return;
+      updateProfileCommand({ storage, userId }, { language: next });
+      // Which coaches use another language depends on this one.
+      void processSyncQueue(storage, auth, getApiBaseUrl())
+        .then(() => refreshConsents({ silent: true }))
+        .catch(() => {});
     };
     if (next === language) {
       // Still a choice when the account isn't known to hold it: its own
@@ -56,14 +71,6 @@ export function LanguageContainer() {
     showToast(t("account:language.switched"));
   };
 
-  // PER-246 (H7, H8). Nothing here while translation is switched off.
-  const consents = useTranslationConsents();
-  const refreshConsents = consents.refresh;
-  useRefreshOnFocus(
-    useCallback(() => {
-      void refreshConsents({ silent: true });
-    }, [refreshConsents]),
-  );
   const agreement = useTranslationAgreement("language");
   const [turningOff, setTurningOff] = useState<TranslationConsent | null>(null);
   const [askingOff, setAskingOff] = useState(false);

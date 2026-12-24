@@ -109,7 +109,7 @@ export function CoachNotificationsContainer({
     unread: g.unread,
     canOpen: whoTarget(g.who) !== null,
     rows: g.events.map((e) => {
-      const consent = consentWith(consents, e.client?.id);
+      const consent = consentWith(consents, "coach", e.client?.id);
       const view = describeEvent(agreedOnly(e, consent), at);
       return {
         id: e.id,

@@ -48,12 +48,16 @@ export function useCoachLanguage(profile: CoachProfile | undefined): {
           if (!wanted()) return;
           await api.updateProfile({ language });
           account.current = language;
+          // Which clients use another language depends on this one.
+          void queryClient.invalidateQueries({
+            queryKey: coachKeys.translationConsents,
+          });
         })
         .finally(() => saving.current--);
       saves.current = done.catch(() => {});
       return done;
     },
-    [api],
+    [api, queryClient],
   );
   const cache = useCallback(
     (language: Language) =>

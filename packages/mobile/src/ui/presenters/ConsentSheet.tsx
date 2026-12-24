@@ -143,6 +143,7 @@ export function ConsentSheet(p: ConsentSheetProps) {
           {p.dismissLabel ? (
             <QuietButton
               onPress={p.onClose}
+              disabled={p.isSubmitting}
               testID={`${testIDPrefix}-consent-dismiss`}
             >
               {p.dismissLabel}
@@ -158,10 +159,17 @@ export function ConsentSheet(p: ConsentSheetProps) {
 export function QuietButton(p: {
   children: string;
   onPress: () => void;
+  disabled?: boolean;
   testID: string;
 }) {
   return (
-    <Pressable onPress={p.onPress} accessibilityRole="button" testID={p.testID}>
+    <Pressable
+      onPress={p.onPress}
+      disabled={p.disabled}
+      accessibilityRole="button"
+      accessibilityState={{ disabled: !!p.disabled }}
+      testID={p.testID}
+    >
       <View height={44} alignItems="center" justifyContent="center">
         <Text
           fontFamily="$body"

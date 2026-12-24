@@ -18,13 +18,26 @@ export type TranslationConsents = readonly TranslationConsent[] | null;
 /**
  * Where translation with this person stands. Null when nothing should show:
  * it is switched off, both use one language, or we couldn't find out.
+ *
+ * `role` is the reader's: two people can coach each other, and each agreement
+ * is its own.
  */
 export function consentWith(
   consents: TranslationConsents,
+  role: TranslationConsent["role"],
   otherId: string | null | undefined,
 ): TranslationConsent | null {
-  return consents?.find((c) => c.other.id === otherId) ?? null;
+  return (
+    consents?.find((c) => c.role === role && c.other.id === otherId) ?? null
+  );
 }
+
+/** The same, for one coaching relationship. */
+export const consentIn = (
+  consents: TranslationConsents,
+  relationshipId: string | undefined,
+): TranslationConsent | null =>
+  consents?.find((c) => c.relationshipId === relationshipId) ?? null;
 
 /** Their first name, or `fallback` whole when they have no name yet. */
 export const calledBy = (consent: TranslationConsent, fallback: string) =>

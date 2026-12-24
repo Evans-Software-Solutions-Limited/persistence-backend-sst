@@ -152,7 +152,11 @@ export function TrainOverviewContainer({
   const hasTranslatedNote = briefs.some((b) => b.translations !== undefined);
   const consents = useTranslationConsents({ enabled: hasTranslatedNote });
   const refreshConsents = consents.refresh;
-  const consent = consentWith(consents.data, activeRelationship?.trainerId);
+  const consent = consentWith(
+    consents.data,
+    "client",
+    activeRelationship?.trainerId,
+  );
   const notes = briefs.map((b) => agreedOnly(b, consent));
 
   // Kept-alive tab — refresh the active programme / today's training on

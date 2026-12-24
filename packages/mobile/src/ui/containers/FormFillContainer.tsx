@@ -376,7 +376,7 @@ function FormFill(p: {
   // haven't been asked. Sending never waits for the answer.
   const canType = questions.some(takesTyping);
   const consents = useTranslationConsents({ enabled: canType });
-  const consent = consentWith(consents.data, request.coach.id);
+  const consent = consentWith(consents.data, "client", request.coach.id);
   const agreement = useTranslationAgreement("form");
   const translationOffer =
     shouldAsk(consent) && hasTypedAnswer(questions, (i) => values[fieldOf(i)])

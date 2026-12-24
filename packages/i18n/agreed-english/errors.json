@@ -200,5 +200,7 @@
   "You've reached today's limit for translations. Try again tomorrow.": "The server's own message, unchanged (PER-246).",
   "We couldn't translate that message.": "The server's own message, unchanged (PER-246).",
   "We couldn't send that report.": "The server's own message, unchanged (PER-246).",
-  "Translation isn't available right now.": "The server's own message, unchanged (PER-246)."
+  "Translation isn't available right now.": "The server's own message, unchanged (PER-246).",
+  "Only the client can turn on translation.": "PER-246: new. The server's own message for translation consent.",
+  "The wording has changed. Update the app and try again.": "PER-246: new. The server's own message for translation consent."
 }

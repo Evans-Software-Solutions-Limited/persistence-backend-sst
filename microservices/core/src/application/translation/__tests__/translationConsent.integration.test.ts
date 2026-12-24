@@ -552,11 +552,19 @@ describe("agreeing", () => {
     expect(await stateFor("coraEmma")).toBe("on");
   });
 
-  it("is only added once, and not now doesn't undo it", async () => {
+  it("is only added once", async () => {
     await choose("coraEmma", "agree");
     await choose("coraEmma", "agree");
-    await choose("coraEmma", "not_now");
     expect(await actions()).toEqual(["grant"]);
+  });
+
+  it("is undone by Not now, when the phone never heard it was saved", async () => {
+    await choose("coraEmma", "agree");
+    for (let i = 0; i < 2; i++) await choose("coraEmma", "not_now");
+    expect(await actions()).toEqual(["grant", "withdraw"]);
+    expect(await stateFor("coraEmma")).toBe("off");
+    await translateAll("coraEmma");
+    expect(asked).toEqual([]);
   });
 
   it("is refused for other wording than ours now", async () => {
@@ -653,17 +661,30 @@ describe("who is asked", () => {
     vi.stubEnv("TRANSLATION_ENABLED", "");
     expect(await consents(emma)).toEqual([]);
     expect(await consents(cora)).toEqual([]);
-    for (const choice of ["agree", "not_now"] as const)
-      expect(await choose("ottoEmma", choice)).toMatchObject({
-        status: 503,
-        body: { code: "translation_not_available" },
-      });
-    expect(await choose("coraEmma", "turn_off")).toEqual({
-      status: 200,
-      body: { data: [] },
+    expect(await choose("ottoEmma", "agree")).toMatchObject({
+      status: 503,
+      body: { code: "translation_not_available" },
     });
-    expect(await actions()).toEqual(["grant", "withdraw"]);
+    // A no still counts, also one that was waiting on the phone.
+    for (const [who, no] of [
+      ["ottoEmma", "not_now"],
+      ["coraEmma", "turn_off"],
+    ] as const)
+      expect(await choose(who, no)).toEqual({
+        status: 200,
+        body: { data: [] },
+      });
+    expect(await actions()).toEqual(["grant", "decline", "withdraw"]);
   });
+
+  it.each(["not_now", "turn_off"] as const)(
+    "nobody again after %s from an app with older wording",
+    async (no) => {
+      const res = await choose("coraEmma", no, { version: "older" });
+      expect(res.status).toBe(200);
+      expect(await stateFor("coraEmma")).toBe("off");
+    },
+  );
 
   it("nobody while German isn't released on the stage", async () => {
     vi.stubEnv("SHOW_UNRELEASED_LANGUAGES", "");
@@ -685,6 +706,16 @@ describe("turning it off", () => {
       await agree(db, PAIRS[who]);
       await translateAll(who);
     }
+  });
+
+  it("deletes them too when they agreed to older wording", async () => {
+    await pg.exec(
+      "alter table translation_consents disable trigger user; update translation_consents set consent_version = 'older'; alter table translation_consents enable trigger user;",
+    );
+    await choose("coraEmma", "turn_off", { version: "older" });
+    expect(await stored("coraEmma")).toEqual([]);
+    expect(await stored("ottoEmma")).toEqual(FOUR);
+    expect(await stateFor("coraEmma")).toBe("off");
   });
 
   it("deletes what was translated for that coach, and nothing else", async () => {

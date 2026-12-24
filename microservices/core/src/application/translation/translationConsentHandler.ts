@@ -32,7 +32,8 @@ import { translationOn } from "./translationSwitch";
  * Only the client in the relationship can choose. Errors: 403 `client_only`,
  * 404 `not_found` (also for a relationship of other people), 409
  * `consent_wording_changed`, 429 `rate_limited`, 503
- * `translation_not_available`. Turning it off works while it is switched off.
+ * `translation_not_available`. 409 and 503 only for
+ * `agree`: a no is always taken.
  */
 export const CHOICES_PER_MINUTE = 20;
 /** Messages translated after agreeing: as many as the apps keep of a chat. */
@@ -102,7 +103,7 @@ export const translationConsentRoutes = new Elysia()
           message: "Too many attempts. Try again later.",
         };
       }
-      if (choice !== "turn_off" && !translationOn()) {
+      if (choice === "agree" && !translationOn()) {
         ctx.set.status = 503;
         return {
           code: "translation_not_available",
@@ -128,9 +129,11 @@ export const translationConsentRoutes = new Elysia()
             code: "consent_wording_changed",
             message: "The wording has changed. Update the app and try again.",
           };
+        case "saved":
+          break;
       }
       if (choice === "agree") await translateEarlierMessages(relationshipId);
-      if (choice === "turn_off") await removeSoon(relationshipId);
+      else await removeSoon(relationshipId);
       return {
         data: translationOn() ? await consentsOf(getDb(), userId) : [],
       };

@@ -271,8 +271,10 @@ export function PlanSheetsContainer() {
           planName={coach.plan.name}
           note={coach.note}
           noteTranslation={
-            agreedOnly(coach, consentWith(consents.data, coach.coach.id))
-              .translations?.note
+            agreedOnly(
+              coach,
+              consentWith(consents.data, "client", coach.coach.id),
+            ).translations?.note
           }
           comparison={compareWithTarget(coach.plan.totals, target)}
           planned={coach.plan.totals}

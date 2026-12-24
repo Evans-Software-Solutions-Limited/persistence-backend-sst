@@ -39,10 +39,12 @@ const browser = (...languages: string[]) =>
 function open({
   updateProfile = vi.fn().mockResolvedValue(COACH),
   management = vi.fn().mockResolvedValue(null),
+  translationConsents = vi.fn().mockResolvedValue([]),
   ...profile
 }: {
   updateProfile?: ReturnType<typeof vi.fn>;
   management?: ReturnType<typeof vi.fn>;
+  translationConsents?: ReturnType<typeof vi.fn>;
   language?: CoachProfile["language"];
 } = {}) {
   const { queryClient } = renderCoach(
@@ -55,6 +57,7 @@ function open({
       route: "/coach/clients",
       path: "/coach/clients",
       api: fakeApi({
+        translationConsents,
         profile: vi.fn().mockResolvedValue({ ...COACH, ...profile }),
       }),
     },
@@ -202,6 +205,18 @@ describe("the account menu (canvas W2)", () => {
     );
     fireEvent.click(screen.getByRole("menuitemradio", { name: /Deutsch/ }));
     expect(updateProfile).toHaveBeenCalledTimes(1);
+  });
+
+  it("asks again which clients use another language (PER-246)", async () => {
+    const translationConsents = vi.fn().mockResolvedValue([]);
+    open({ translationConsents });
+    await waitFor(() => expect(translationConsents).toHaveBeenCalled());
+    const before = translationConsents.mock.calls.length;
+    await openMenu();
+    fireEvent.click(screen.getByRole("menuitemradio", { name: /Deutsch/ }));
+    await waitFor(() =>
+      expect(translationConsents.mock.calls.length).toBeGreaterThan(before),
+    );
   });
 
   it("goes back, and says so, when it can't be saved", async () => {

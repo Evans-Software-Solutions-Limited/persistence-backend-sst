@@ -33,9 +33,9 @@ export const COACH_SCHEDULER_JOBS: readonly SchedulerJob[] = [
   // PER-120 (design E): chat channel provisioning and freeze retries. Writes
   // no coach events, so it runs after coachPushesJob.
   chatChannelsJob,
+  // PER-246: chat translations a client no longer agrees to, off Stream.
+  chatTranslationRemovalsJob,
   // PER-123 (design I): athlete session reminders. Writes no coach events, so
   // it runs after coachPushesJob.
   sessionRemindersJob,
-  // PER-246: last, as nothing waits for it.
-  chatTranslationRemovalsJob,
 ];

@@ -64,6 +64,10 @@ async function open() {
   return view;
 }
 
+/** Also waits for the choice to be sent. */
+const press = (el: Parameters<typeof fireEvent.press>[0]) =>
+  act(async () => void fireEvent.press(el));
+
 const checked = (el: { props: Record<string, any> }) =>
   el.props.accessibilityState.checked;
 
@@ -81,7 +85,7 @@ it("lists both languages with the one in use picked", async () => {
 
 it("switches the page at once, says so, and saves it to the account", async () => {
   const view = await open();
-  fireEvent.press(view.getByTestId("language-de"));
+  await press(view.getByTestId("language-de"));
 
   expect(currentLanguage()).toBe("de");
   expect(view.getByText("Sprache")).toBeTruthy();
@@ -107,7 +111,7 @@ it("switches offline too, and says what follows later", async () => {
   (useOnlineStatus as jest.Mock).mockReturnValue(false);
   const view = await open();
   expect(view.queryByTestId("language-offline")).toBeNull();
-  fireEvent.press(view.getByTestId("language-de"));
+  await press(view.getByTestId("language-de"));
   expect(view.getByTestId("language-offline")).toBeTruthy();
   expect(view.getByText(/Übungsnamen folgen/)).toBeTruthy();
   expect(storage.getQueuedEntriesForEntity("profile", USER)).toHaveLength(1);
@@ -115,7 +119,7 @@ it("switches offline too, and says what follows later", async () => {
 
 it("does nothing when the language in use is pressed", async () => {
   const view = await open();
-  fireEvent.press(view.getByTestId("language-en"));
+  await press(view.getByTestId("language-en"));
   expect(storage.getQueuedEntriesForEntity("profile", USER)).toHaveLength(0);
   expect(view.queryByText("Persistence is now in English")).toBeNull();
 });
@@ -132,7 +136,7 @@ it.each([
       profile: { ...PROFILE_PAGE_FIXTURE.profile, language: held },
     });
     const view = await open();
-    fireEvent.press(view.getByTestId("language-en"));
+    await press(view.getByTestId("language-en"));
     const entries = storage.getQueuedEntriesForEntity("profile", USER);
     expect(entries.map((e) => JSON.parse(e.payload))).toEqual([
       { language: "en" },
@@ -148,15 +152,15 @@ it.each([
 
 it("sends a language again when the app had stopped trying to", async () => {
   const view = await open();
-  fireEvent.press(view.getByTestId("language-de"));
+  await press(view.getByTestId("language-de"));
   // Still on its way, so pressing it again adds nothing.
-  fireEvent.press(view.getByTestId("language-de"));
+  await press(view.getByTestId("language-de"));
   const [refused, ...others] = storage.getPendingMutations();
   expect(others).toEqual([]);
   storage.markMutationPermanentlyFailed(refused!.id, "refused");
   expect(storage.getPendingMutations()).toEqual([]);
 
-  fireEvent.press(view.getByTestId("language-de"));
+  await press(view.getByTestId("language-de"));
   expect(
     storage.getPendingMutations().map((e) => JSON.parse(e.payload)),
   ).toEqual([{ language: "de" }]);
@@ -167,7 +171,7 @@ it("saves the language in use when the account isn't loaded yet", async () => {
   storage = new InMemoryStorageAdapter();
   (useAdapters as jest.Mock).mockReturnValue({ storage, api, auth });
   const view = await open();
-  fireEvent.press(view.getByTestId("language-en"));
+  await press(view.getByTestId("language-en"));
   expect(storage.getQueuedEntriesForEntity("profile", USER)).toHaveLength(1);
 });
 
@@ -177,12 +181,12 @@ it("saves nothing signed out, or while German is hidden", async () => {
   const enqueue = jest.spyOn(storage, "enqueueMutation");
   mockExtra.appVariant = "production";
   const hidden = renderWithTheme(<LanguageContainer />);
-  fireEvent.press(hidden.getByTestId("language-en"));
+  await press(hidden.getByTestId("language-en"));
   hidden.unmount();
   mockExtra.appVariant = "staging";
   (useAuth as jest.Mock).mockReturnValue({ session: null });
   const signedOut = renderWithTheme(<LanguageContainer />);
-  fireEvent.press(signedOut.getByTestId("language-en"));
+  await press(signedOut.getByTestId("language-en"));
   expect(enqueue).not.toHaveBeenCalled();
 });
 
@@ -275,6 +279,15 @@ describe("With your coach (PER-246, H7 and H8)", () => {
     expect(view.getByText("With Jordan")).toBeTruthy();
     expect(checked(view.getByTestId("language-translate-rel-1"))).toBe(true);
     expect(checked(view.getByTestId("language-translate-rel-2"))).toBe(false);
+  });
+
+  it("follows a change of language here, without leaving the page", async () => {
+    const view = await open();
+    expect(view.queryByText("Mit deinem Coach")).toBeNull();
+    api.translationConsents = [consentOf({ other: { language: "en" } })];
+    await press(view.getByTestId("language-de"));
+    expect(view.getByText("Mit deinem Coach")).toBeTruthy();
+    act(() => setCurrentLanguage("en"));
   });
 
   it("asks again on coming back to the page", async () => {

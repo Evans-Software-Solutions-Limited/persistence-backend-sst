@@ -99,11 +99,8 @@ export async function agreeToTranslationCommand(
   if (waiting().length > 0) {
     await processSyncQueue(storage, auth, getApiBaseUrl());
     if (waiting().length > 0) {
-      return fail({
-        kind: "api",
-        code: "network",
-        message: "An earlier answer hasn't been sent yet",
-      });
+      // For developers: the sheet has its own words for this.
+      return fail({ kind: "api", code: "network", message: "" });
     }
   }
   const saved = await api.saveTranslationConsent(
@@ -119,13 +116,8 @@ export async function agreeToTranslationCommand(
   return ok(undefined);
 }
 
-/**
- * A queued no that the server has nothing to do with: coaching has ended (404),
- * or it now asks in other words (409). Resolved, never retried.
- */
+/** A queued no after coaching has ended: resolved, never retried. */
 export const isGoneTranslationChoice = (
   entry: SyncQueueEntry,
   status: number,
-): boolean =>
-  entry.entityType === TRANSLATION_CHOICE_ENTITY &&
-  (status === 404 || status === 409);
+): boolean => entry.entityType === TRANSLATION_CHOICE_ENTITY && status === 404;

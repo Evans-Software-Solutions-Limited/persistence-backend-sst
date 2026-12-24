@@ -36,7 +36,7 @@ import {
 import { useRefreshOnFocus } from "./useRefreshOnFocus";
 import { useTranslationConsents } from "./useTranslationConsents";
 import type { TranslationConsent } from "@/domain/models/translationConsent";
-import { consentWith } from "@/domain/services/translationConsent.service";
+import { consentIn } from "@/domain/services/translationConsent.service";
 
 const NO_THREADS: ChatThread[] = [];
 const NO_OUTBOX: ChatOutboxItem[] = [];
@@ -223,7 +223,7 @@ export function useChatThread(routeId: string): ChatThreadState {
   const consent =
     status === "ready" && !translates
       ? null
-      : consentWith(consents, thread?.otherParty.id);
+      : consentIn(consents, thread?.relationshipId);
   const refreshConsent = useCallback(() => {
     if (translates) void askConsents({ silent: true });
   }, [translates, askConsents]);
