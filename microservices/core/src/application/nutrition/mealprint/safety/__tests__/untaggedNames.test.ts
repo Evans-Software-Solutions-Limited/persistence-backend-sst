@@ -511,6 +511,11 @@ describe("words that need the one beside them", () => {
     ["Bolognese sauce with smoked garlic", []],
     ["Bolognese sauce with onion & garlic", []],
     ["Bolognese cooking sauce", []],
+    ["Dolmio bolognese sauce", []],
+    ["Bolognese pasta sauce", ["gluten_free"]],
+    ["Bolognese pasta sauce with rice", ["gluten_free", ...MEAT]],
+    ["Bolognese pasta", ["gluten_free", ...MEAT]],
+    ["Bolognese pasta bake", ["gluten_free", ...MEAT]],
     ["M&S bolognese sauce", []],
     ["Tomato & basil bolognese sauce", []],
     ["Marine collagen", FISH],
@@ -529,6 +534,60 @@ describe("words that need the one beside them", () => {
     offerGerman(false);
     expect(brokenDiets(name)).toEqual([...diets].sort());
   });
+});
+
+describe("a sauce to cook with, or a meal", () => {
+  const DISHES: [string, DietaryPattern[]][] = [
+    ["Shawarma", MEAT],
+    ["Barbacoa", MEAT],
+    ["Birria", MEAT],
+    ["Souvlaki", MEAT],
+    ["Chilli con carne", MEAT],
+    ["Rogan josh", MEAT],
+    ["Korma", DAIRY],
+    ["Tikka masala", DAIRY],
+  ];
+  const MEALS = [
+    "$",
+    "$ soup",
+    "$ curry",
+    "$ curry with rice",
+    "$ sauce with rice",
+    "$ sauce, rice",
+    "Rice with $ sauce",
+    "Jacket potato & $ sauce",
+  ];
+  const JARS = [
+    "$ sauce",
+    "$ paste",
+    "$ kit",
+    "$ curry paste",
+    "$ curry sauce",
+  ];
+
+  it.each(
+    DISHES.flatMap(([dish, diets]) =>
+      MEALS.map((meal) => [meal.replace("$", dish), diets] as const),
+    ),
+  )("%s breaks %j", (name, diets) => {
+    offerGerman(false);
+    expect(brokenDiets(name)).toEqual([...diets].sort());
+  });
+
+  it.each(
+    DISHES.flatMap(([dish]) => JARS.map((jar) => jar.replace("$", dish))),
+  )("%s breaks nothing", (name) => {
+    offerGerman(false);
+    expect(brokenDiets(name)).toEqual([]);
+  });
+
+  it.each(["Mushroom shawarma style pieces", "Souvlaki pita"])(
+    "%s has no meat",
+    (name) => {
+      offerGerman(false);
+      expect(judge(name, "vegetarian").allowed).toBe(true);
+    },
+  );
 });
 
 describe("tagged foods and allergies are unchanged", () => {
