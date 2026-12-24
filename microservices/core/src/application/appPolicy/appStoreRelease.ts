@@ -45,7 +45,7 @@ export async function appStoreRelease(): Promise<AppStoreRelease | null> {
     });
     if (response.ok) release = parseLookup(await response.json());
   } catch {
-    // Slow, down or not JSON: APP_MIN_IOS_VERSION answers alone.
+    // Slow, down or not JSON: the built-in minimum answers.
   }
   if (!release) console.warn("[app-policy] No usable App Store answer");
   kept = { release, until: Date.now() + (release ? KEEP_MS : RETRY_MS) };

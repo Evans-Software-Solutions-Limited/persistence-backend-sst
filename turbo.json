@@ -67,6 +67,7 @@
     "@persistence/scripts#test:unit": {
       "dependsOn": ["transit"],
       "inputs": [
+        "$TURBO_ROOT$/.github/workflows/deploy-staging.yml",
         "$TURBO_ROOT$/.github/workflows/production-deploy.yml",
         "$TURBO_DEFAULT$",
         "$TURBO_ROOT$/infra/**",

@@ -153,15 +153,43 @@ Two paths, both gated on a GitHub release:
 The app asks `/app-policy` for the oldest version it may run, on each fresh open and
 each return, and asks for an update when it is older.
 
-- **iPhone (production):** automatic. The API reads the live version from Apple's
-  public lookup and requires it once it has been out for more than 24 hours.
-  `APP_MIN_IOS_VERSION` still applies when it is higher, and decides alone when
-  Apple can't answer. To turn the automatic part off, set the GitHub variable
-  `APP_MIN_IOS_FROM_APP_STORE` to `false` and run the production deploy. Do that
-  before a phased release too, or it would be required of everyone after a day.
-- **Android:** by hand. Once the release is available to everyone on Google Play
-  (100% rollout), set `APP_MIN_ANDROID_VERSION` to it and run the production deploy.
-- **Staging and dev:** the two variables only.
+The minimum is set in one place: the `app_minimum_versions` table in Supabase, one row
+for `ios` and one for `android`. Staging and production each have their own. A change
+applies within about a minute, with no deploy.
+
+**A version in the row** is the minimum on that stage, whether higher or lower than what
+the server would pick.
+
+**A blank row** means the server decides:
+
+- **Production iPhone:** the version live on the App Store, once it has been out for more
+  than 24 hours.
+- **Everything else** (Android, and iPhone on staging and dev): 1.1.3.
+
+> A version in the production `ios` row switches the automatic App Store check off until
+> the row is cleared. Later releases won't be required by themselves while it is there.
+
+To change it, in the [Supabase dashboard](https://supabase.com/dashboard):
+
+1. Open the staging or production project, then **Table Editor** > `app_minimum_versions`.
+2. **Set:** double-click `minimum_version` in the `ios` or `android` row, type the version
+   as three numbers (`1.4.1`) and save. Anything else is refused.
+3. **Clear:** open the same cell, choose **Set to NULL** and save. Leaving the cell empty
+   works too.
+4. **Check:** after a minute, open `/app-policy` on that stage's API address in a browser.
+   `androidMinimumVersion` is what Android gets. `iosMinimumVersion` is what an iPhone
+   whose iOS isn't known gets, so it never shows more than 1.3.0 there; to see the real
+   one, close the app fully on an iPhone with iOS 16.4 or later and open it again.
+
+When to set it by hand:
+
+- **Android release:** once it is available to everyone on Google Play (100% rollout).
+- **Phased iPhone release:** before it starts, set the `ios` row to the current minimum.
+  Otherwise the new version is required of everyone after a day.
+- **A bad forced update:** set the row to a lower version, such as the previous release.
+
+Only require a version people can already install. If the table can't be read, the server
+uses its last answer, blank rows included, or 1.1.3 for both when it has never read it.
 
 An iPhone is never asked for a version its iOS can't install. If a release raises the
 minimum iOS, first update the versions in

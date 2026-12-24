@@ -272,8 +272,6 @@ jobs:
           # PER-246: translating chat messages (paid Claude API calls). Unset is off.
           # Production has no such line, and infra/translationFlag.ts keeps it off.
           TRANSLATION_ENABLED: ${{ vars.TRANSLATION_ENABLED }}
-          APP_MIN_IOS_VERSION: ${{ vars.APP_MIN_IOS_VERSION || '1.1.3' }}
-          APP_MIN_ANDROID_VERSION: ${{ vars.APP_MIN_ANDROID_VERSION || '1.1.3' }}
           TOGETHER_DISCOVERY_ENABLED: ${{ vars.TOGETHER_DISCOVERY_ENABLED }}
           VITE_META_PIXEL_ID: ${{ secrets.VITE_META_PIXEL_ID }}
           VITE_TURNSTILE_SITE_KEY: ${{ secrets.VITE_TURNSTILE_SITE_KEY }}

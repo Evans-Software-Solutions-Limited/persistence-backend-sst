@@ -4311,6 +4311,8 @@ export * from "./togetherSentSchema";
 export * from "./exerciseTranslationsSchema";
 export * from "./contentTranslationsSchema";
 export * from "./translationConsentsSchema";
+// PER-164: the oldest app version each platform may still run.
+export * from "./appMinimumVersionsSchema";
 // PER-121 (design F): progress photos and private media.
 export * from "./progressPhotosSchema";
 // PER-122 (design I): coach resources library and assignments.

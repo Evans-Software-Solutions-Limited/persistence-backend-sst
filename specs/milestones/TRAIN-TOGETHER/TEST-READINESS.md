@@ -108,9 +108,11 @@ owner-distributed build and show a recheck action, without sending users to the
 production listing. No dismiss path or data deletion is introduced.
 
 Public `GET /app-policy` returns independent iOS/Android minimum versions.
-`APP_MIN_IOS_VERSION` and `APP_MIN_ANDROID_VERSION` (deployment environment/repo
-variables) default to 1.1.3. Raise each only once its compatible update is available
-in that distribution. A malformed policy returns 503.
+They are set in Supabase's `app_minimum_versions` table and default to 1.1.3, or to
+the App Store version on production iPhones (PER-164, see "Making a new version
+required" in `docs/mobile-release-pipeline.md`). Raise each only once its compatible
+update is available in that distribution. The table's format check refuses a
+malformed version, and a failed read never blocks anyone.
 
 The gate asks on every fresh open and every return to the app (PER-164, Brad,
 24 Dec 2026). It sends the phone's OS version (`X-App-Platform`, `X-OS-Version`),
