@@ -92,7 +92,7 @@ describe("WorkoutCard", () => {
         onStart={noop}
       />,
     );
-    expect(getByText("Assigned by: PT")).toBeTruthy();
+    expect(getByText("Assigned by: Coach")).toBeTruthy();
   });
 
   it("renders the Physio assigned tag for physiotherapist", () => {

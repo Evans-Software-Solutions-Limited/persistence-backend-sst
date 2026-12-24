@@ -75,31 +75,26 @@ const BADGE_ICONS: YouBadge["icon"][] = [
   "crown",
 ];
 
-function roleLabel(role: string | null): string {
-  switch (role) {
-    case "physiotherapist":
-      return t("train:you.role.physio");
-    case "personal_trainer":
-      return t("train:you.role.trainer");
-    case "admin":
-      return t("train:you.role.coach");
-    default:
-      return t("train:you.role.other");
-  }
-}
-
-/** "Personal Trainer · since Mar 2026", or the role alone without a date. */
-export function coachSubtitle(role: string | null, since: string | null) {
+/**
+ * "Since Mar 2026" under a coach's name. The heading already says "coach", so
+ * only a physiotherapist's role is shown: "Physiotherapist · since Mar 2026".
+ */
+export function coachSubtitle(
+  role: string | null,
+  since: string | null,
+): string | undefined {
+  const physio =
+    role === "physiotherapist" ? t("train:you.role.physio") : undefined;
   const d = since ? new Date(since) : null;
-  if (!d || Number.isNaN(d.getTime())) return roleLabel(role);
-  return t("train:you.roleSince", {
-    role: roleLabel(role),
-    date: d.toLocaleDateString(displayLocale("en-US"), {
-      month: "short",
-      year: "numeric",
-      timeZone: "UTC",
-    }),
+  if (!d || Number.isNaN(d.getTime())) return physio;
+  const date = d.toLocaleDateString(displayLocale("en-US"), {
+    month: "short",
+    year: "numeric",
+    timeZone: "UTC",
   });
+  return physio
+    ? t("train:you.roleSince", { role: physio, date })
+    : t("train:you.since", { date });
 }
 
 export type DatedReading = { date: string; value: number };

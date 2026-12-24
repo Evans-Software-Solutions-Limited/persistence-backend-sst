@@ -66,7 +66,7 @@ const DENY: Record<TrainerActionDenyReason, { code: string; message: string }> =
   {
     wrong_role: {
       code: "not_a_trainer",
-      message: "Coach actions require a trainer or physiotherapist role",
+      message: "Coach actions require a coach or physiotherapist account",
     },
     trainer_deleted: {
       code: "account_deleted",

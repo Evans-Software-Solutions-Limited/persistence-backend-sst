@@ -162,5 +162,7 @@
   "You have {} {}": "PER-246: the pieces of a sentence that is stored whole now. What people read is the same.",
   "Free includes {} — remove {} {} or upgrade to keep them all.": "PER-246: the pieces of a sentence that is stored whole now. What people read is the same.",
   "Only {} sees your answers. {}": "PER-246: the pieces of a sentence that is stored whole now. What people read is the same.",
-  "{}. {}, {}, {}, record": "PER-246: the pieces of a sentence that is stored whole now. What people read is the same."
+  "{}. {}, {}, {}, record": "PER-246: the pieces of a sentence that is stored whole now. What people read is the same.",
+  "Assigned by: Coach": "PER-242: one word for coaches, “coach” instead of “trainer”.",
+  "Since {}": "PER-242: a coach's line under the COACHES heading no longer repeats the role."
 }

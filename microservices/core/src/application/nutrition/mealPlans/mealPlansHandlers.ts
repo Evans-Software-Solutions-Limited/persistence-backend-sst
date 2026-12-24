@@ -137,7 +137,7 @@ const MEALPRINT_NUTRITION_UNAVAILABLE = {
 } as const;
 const NOT_A_TRAINER = {
   error: "not_a_trainer",
-  message: "Coach actions require a trainer role",
+  message: "Coach actions require a coach account",
 } as const;
 
 type Ctx = { set: { status?: number | string } };
