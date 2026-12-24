@@ -29,8 +29,8 @@ import {
   sharingPeople,
 } from "@/ui/presenters/togetherSharing";
 import {
-  ENDED_COPY,
-  LEAVE_FAILED_COPY,
+  endedCopy,
+  leaveFailedCopy,
   TogetherLeaveSheet,
   hostEndedCopy,
   leftCopy,
@@ -83,6 +83,8 @@ import {
 } from "@/ui/presenters/TogetherLobbyPresenter";
 import { isDiagnosticsAllowed } from "@/diagnostics/allowed";
 import { shareTogetherLog } from "@/diagnostics/together/togetherLog";
+import { useT } from "@/ui/hooks/useT";
+import { t } from "@persistence/i18n";
 
 /** Staging and development only: the lobby can share the Together log. */
 const shareDiagnostics = isDiagnosticsAllowed()
@@ -93,14 +95,13 @@ const shareDiagnostics = isDiagnosticsAllowed()
 const RADIO_OFF =
   /permission|wifi|lan_unavailable|nearby_unavailable|discovery|advertising|listener/i;
 /** A one-tap Online start that could not begin; the solo workout carries on. */
-export const ONLINE_START_FAILED_COPY =
-  "Could not start Train together. Your workout is safe. Try again.";
+export const onlineStartFailedCopy = () => t("together:lobby.startFailed");
 /** "keeps your 4 logged sets" on the solo strip; "your sets stay yours" before any set. */
 export function startRowDetail(workout: WorkoutSession | null | undefined) {
   const logged = loggedSets(workout);
   return logged
-    ? `keeps your ${logged} logged ${logged === 1 ? "set" : "sets"}`
-    : "your sets stay yours";
+    ? t("together:lobbyRow.keeps", { count: logged })
+    : t("together:lobbyRow.yours");
 }
 /** The strip's status line: who is here and whether it is in sync. */
 export function liveStatus(
@@ -115,8 +116,11 @@ export function liveStatus(
     return { status: togetherWorkoutCopy(sharing), tone: "muted" };
   // "Waiting for people" only while a seat is free to wait for.
   return members > 1 || seats >= 4
-    ? { status: `In sync · ${members} training`, tone: "live" }
-    : { status: `Waiting for people · ${seats} of 4`, tone: "muted" };
+    ? { status: t("together:status.inSync", { number: members }), tone: "live" }
+    : {
+        status: t("together:status.waiting", { number: seats }),
+        tone: "muted",
+      };
 }
 
 /**
@@ -188,6 +192,7 @@ export function TogetherLobbyContainer({
   /** `partnerView` is set while a partner's avatar is selected on the strip. */
   children?: (row: ReactNode, partnerView?: ReactNode) => ReactNode;
 }) {
+  const t = useT();
   // Nearby off: every host request is an Online one, and Open nearby (a
   // Nearby-only audience) becomes Training partners.
   const initialHostConnection = TOGETHER_NEARBY_ENABLED
@@ -402,8 +407,8 @@ export function TogetherLobbyContainer({
       if (current !== generation.current) return;
       const copy =
         error instanceof Error && error.message === "workout-unsupported"
-          ? "This workout can’t be shared yet. Use a strength workout with weights and reps, without supersets, substitutions or RPE. You can keep logging personally."
-          : "Could not complete this action. Your personal workout is safe.";
+          ? t("together:error.unsupported")
+          : t("together:lobby.actionFailed");
       setNotice(copy);
       // The host sheet has no line for a failed action, so it is said once.
       if (hostSheet.current) showToast(copy);
@@ -523,8 +528,8 @@ export function TogetherLobbyContainer({
         setStartFailed(true);
         setNotice(
           error instanceof Error && error.message === "workout-unsupported"
-            ? "This workout can’t be shared yet. Use a strength workout with weights and reps, without supersets, substitutions or RPE. You can keep logging personally."
-            : "Could not finish preparing Together. Your workout stays on this device. Open settings to retry sharing or review your result.",
+            ? t("together:error.unsupported")
+            : t("together:lobby.prepareFailed"),
         );
       }
     } finally {
@@ -557,9 +562,7 @@ export function TogetherLobbyContainer({
       }
     } catch {
       if (scope === hostGeneration.current)
-        setNotice(
-          "Could not finish sharing your workout. Retry when connected, or review your own result. Your workout stays on this device.",
-        );
+        setNotice(t("together:lobby.shareFailed"));
     } finally {
       if (scope === hostGeneration.current) setStartingWorkout(false);
     }
@@ -608,12 +611,12 @@ export function TogetherLobbyContainer({
   const confirmRemoval = (id: string) => {
     const dialogGeneration = generation.current;
     Alert.alert(
-      "Remove athlete?",
-      "They keep their own workout. They will no longer receive session updates.",
+      t("together:removePerson.title"),
+      t("together:removePerson.bodyNearby"),
       [
-        { text: "Keep training", style: "cancel" },
+        { text: t("together:removePerson.keep"), style: "cancel" },
         {
-          text: "Remove",
+          text: t("together:remove"),
           style: "destructive",
           onPress: () => {
             if (dialogGeneration === generation.current)
@@ -639,7 +642,10 @@ export function TogetherLobbyContainer({
       announced.current.seen.add(key);
       if (!first && closure.mode === "save_own" && closure.userId !== accountId)
         showToast(
-          hostEndedCopy(sharedSnapshot.profiles[closure.userId] ?? "The host"),
+          hostEndedCopy(
+            sharedSnapshot.profiles[closure.userId] ??
+              t("together:leave.hostStart"),
+          ),
         );
     }
   });
@@ -662,7 +668,9 @@ export function TogetherLobbyContainer({
   const rosterPeople = sharingPeople(
     snapshot.members,
     accountId,
-    (id, seat) => sharedSnapshot?.profiles[id] ?? `Athlete ${seat + 1}`,
+    (id, seat) =>
+      sharedSnapshot?.profiles[id] ??
+      t("together:athlete.number", { number: seat + 1 }),
   );
   const people = rosterPeople.filter((person) =>
     members.some((m) => m.userId === person.userId),
@@ -689,11 +697,12 @@ export function TogetherLobbyContainer({
       : null,
   );
   const hostMember = snapshot.members.find((m) => m.host);
-  const hostName =
-    (hostMember && sharedSnapshot?.profiles[hostMember.userId]) ?? "the host";
+  const hostName = hostMember && sharedSnapshot?.profiles[hostMember.userId];
   const partnerName = (id: string) =>
     sharedSnapshot?.profiles[id] ??
-    `Athlete ${snapshot.members.findIndex((m) => m.userId === id) + 1}`;
+    t("together:athlete.number", {
+      number: snapshot.members.findIndex((m) => m.userId === id) + 1,
+    });
   /** Leave (guest) or End (host): close our side, stop the lobby, carry on solo. */
   const leave = () => {
     const host = snapshot.role === "host";
@@ -708,9 +717,9 @@ export function TogetherLobbyContainer({
       if (id && lobby.getSnapshot().sessionId === id) await lobby.cancel();
       if (scope !== generation.current) return;
       setViewing(null);
-      showToast(host ? ENDED_COPY : leftCopy(name, logged));
+      showToast(host ? endedCopy() : leftCopy(name, logged));
     })().catch(() => {
-      if (scope === generation.current) showToast(LEAVE_FAILED_COPY);
+      if (scope === generation.current) showToast(leaveFailedCopy());
     });
   };
   const scan = () => {
@@ -721,9 +730,7 @@ export function TogetherLobbyContainer({
         : await requestPermission();
       if (current !== generation.current) return;
       if (!result.granted) {
-        setNotice(
-          "Camera permission is unavailable. Paste the invitation instead.",
-        );
+        setNotice(t("together:scanner.deniedLobby"));
         return;
       }
       scanned.current = false;
@@ -815,7 +822,7 @@ export function TogetherLobbyContainer({
       setHostOnline("friends");
       setRemote(true);
     })().catch(() => {
-      if (scope === generation.current) showToast(ONLINE_START_FAILED_COPY);
+      if (scope === generation.current) showToast(onlineStartFailedCopy());
     });
   };
   const live = liveStatus(
@@ -828,7 +835,9 @@ export function TogetherLobbyContainer({
       ? snapshot.pending.map((request) => (
           <TogetherJoinRequestBar
             key={request.peerId}
-            name={sharedSnapshot?.profiles[request.userId] ?? "Someone"}
+            name={
+              sharedSnapshot?.profiles[request.userId] ?? t("together:someone")
+            }
             onAdmit={() => invoke(() => lobby.approve(request.peerId))}
             onDeny={() => invoke(() => lobby.decline(request.peerId))}
           />
@@ -855,7 +864,11 @@ export function TogetherLobbyContainer({
           : undefined
       }
       onSettings={() => setSharingOpen(true)}
-      endLabel={snapshot.role === "host" ? "End" : "Leave"}
+      endLabel={
+        snapshot.role === "host"
+          ? t("together:end")
+          : t("together:leave.action")
+      }
       onEnd={() => setLeaveOpen(true)}
     />
   ) : snapshot.phase === "idle" && !workoutStatus ? (
@@ -883,10 +896,12 @@ export function TogetherLobbyContainer({
     >
       <Text flex={1} fontFamily="$body" fontSize={12} color="$text2">
         {workoutStatus
-          ? `My workout · ${togetherWorkoutCopy(workoutStatus.sharing)}`
+          ? t("together:lobbyRow.mine", {
+              status: togetherWorkoutCopy(workoutStatus.sharing),
+            })
           : snapshot.phase === "idle"
-            ? "Train together · your sets stay yours"
-            : "Together · lobby"}
+            ? t("together:lobbyRow.idle")
+            : t("together:lobbyRow.lobby")}
       </Text>
       <Btn
         size="sm"
@@ -896,7 +911,7 @@ export function TogetherLobbyContainer({
           setVisible(true);
         }}
       >
-        Open
+        {t("together:open")}
       </Btn>
     </View>
   );
@@ -1059,18 +1074,18 @@ export function TogetherLobbyContainer({
           sheetMode
             ? togetherOnlineSheetTitle(sheetMode, workoutName)
             : snapshot.phase === "selected"
-              ? "Join this workout"
+              ? t("together:consent.title")
               : screen === "join"
-                ? "Join a session"
-                : "Train together"
+                ? t("together:join.title")
+                : t("together:title")
         }
-        eyebrow="TRAIN TOGETHER"
+        eyebrow={t("together:titleCaps")}
         height={sheetMode && sheetMode !== "host" ? "content" : "tall"}
         contentPadding={sheetMode ? { top: 4, bottom: 28 } : undefined}
       >
         {sheetMode && sheetMode !== "starting" && shareDiagnostics && (
           <Btn full variant="ghost" onPress={shareDiagnostics}>
-            Share Together log
+            {t("together:lobby.shareLog")}
           </Btn>
         )}
         {sheetMode ? (
@@ -1085,7 +1100,10 @@ export function TogetherLobbyContainer({
               )
               .map((m) => ({
                 id: m.userId,
-                name: m.userId === accountId ? "You" : partnerName(m.userId),
+                name:
+                  m.userId === accountId
+                    ? t("together:you")
+                    : partnerName(m.userId),
                 ...(m.userId === accountId
                   ? { avatarName: own.name, avatarUrl }
                   : {}),
@@ -1116,7 +1134,7 @@ export function TogetherLobbyContainer({
             onCopy={() => {
               if (!snapshot.invitationCode) return;
               void Clipboard.setStringAsync(snapshot.invitationCode)
-                .then(() => showToast("Code copied"))
+                .then(() => showToast(t("together:invite.copied")))
                 .catch(() => {});
             }}
             // The Nearby QR is there for as long as the session is.
@@ -1149,7 +1167,7 @@ export function TogetherLobbyContainer({
                 disabled={startingWorkout}
                 onPress={() => void retryHostedPlan()}
               >
-                Retry sharing my workout
+                {t("together:lobby.retryShare")}
               </Btn>
             )}
             {snapshot.role === "guest" &&
@@ -1160,10 +1178,7 @@ export function TogetherLobbyContainer({
                   <Text color="$text" fontFamily="$display">
                     {sharedSnapshot.plan.name}
                   </Text>
-                  <Text color="$text2">
-                    Keep your own workout, or copy this plan before sharing.
-                    Your logged sets are never replaced.
-                  </Text>
+                  <Text color="$text2">{t("together:lobby.adoptAbout")}</Text>
                   <Btn
                     full
                     variant="outline"
@@ -1173,7 +1188,7 @@ export function TogetherLobbyContainer({
                       )
                     }
                   >
-                    Add their plan to mine
+                    {t("together:lobby.adoptAdd")}
                   </Btn>
                   {!getWorkout?.()?.exercises.some(
                     (e) => e.sets.length > 0,
@@ -1187,7 +1202,7 @@ export function TogetherLobbyContainer({
                         )
                       }
                     >
-                      Use this plan
+                      {t("together:lobby.adoptUse")}
                     </Btn>
                   )}
                 </View>
@@ -1200,13 +1215,13 @@ export function TogetherLobbyContainer({
                 router.push("/(app)/together/partners" as never);
               }}
             >
-              Training partners
+              {t("together:partners.title")}
             </Btn>
             <TogetherLobbyPresenter
               accountId={accountId}
               athleteNames={{
                 ...sharedSnapshot?.profiles,
-                [accountId]: displayName ?? "You",
+                [accountId]: displayName ?? t("together:you"),
               }}
               own={own}
               snapshot={snapshot}

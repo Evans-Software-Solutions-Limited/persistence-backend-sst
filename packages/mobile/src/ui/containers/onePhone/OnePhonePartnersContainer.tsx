@@ -31,11 +31,10 @@ import {
 } from "@/ui/presenters/onePhone/PickPartnersPresenter";
 import { TogetherScannerPresenter } from "@/ui/presenters/TogetherScannerPresenter";
 import { OwnQrRequestSheet } from "./OwnQrRequestSheet";
+import { useT } from "@/ui/hooks/useT";
+import { t } from "@persistence/i18n";
 
-const LOAD_FAILED =
-  "Could not refresh training partners. Connect to the internet and try again.";
-const START_FAILED =
-  "Could not start sharing. Your workout has been kept. Return to it or try again.";
+const startFailed = () => t("together:error.start");
 
 /** Canvas A2–A7: pick up to three partners, then start. Also reached from "Partners" while logging. */
 export function OnePhonePartnersContainer() {
@@ -44,6 +43,7 @@ export function OnePhonePartnersContainer() {
 }
 
 function PickPartners({ userId }: { userId: string }) {
+  const t = useT();
   const { storage } = useAdapters();
   const { workoutId } = useLocalSearchParams<{ workoutId?: string }>();
   const gate = useTogetherGate();
@@ -78,7 +78,7 @@ function PickPartners({ userId }: { userId: string }) {
   const accepted = (person: OnePhonePerson) => {
     const { first } = personNames(person.displayName);
     setToastKind("accepted");
-    showToast(`${first} accepted. You’re training partners.`);
+    showToast(t("together:partners.toast.accepted", { name: first }));
     const contact = useOnePhoneSessionStore
       .getState()
       .contacts.find((c) => c.userId === person.userId);
@@ -96,7 +96,11 @@ function PickPartners({ userId }: { userId: string }) {
     refresh: list.refresh,
     onInvited: (person) => {
       setToastKind("sent");
-      showToast(`Invitation sent to ${personNames(person.displayName).full}`);
+      showToast(
+        t("together:partners.toast.sent", {
+          name: personNames(person.displayName).full,
+        }),
+      );
     },
     onAccepted: accepted,
   });
@@ -135,7 +139,7 @@ function PickPartners({ userId }: { userId: string }) {
     if (starting.current || !chosen.length) return;
     const store = useOnePhoneSessionStore.getState();
     // Changing who is here needs no new access; starting does.
-    if (!live && !gate.allowed) return setNotice(START_FAILED);
+    if (!live && !gate.allowed) return setNotice(startFailed());
     starting.current = true;
     setBusy(true);
     try {
@@ -146,9 +150,9 @@ function PickPartners({ userId }: { userId: string }) {
         leaveAfterSave(() => router.back());
         return;
       }
-      if (!list.stored) return setNotice(START_FAILED);
+      if (!list.stored) return setNotice(startFailed());
       const session = openWorkout();
-      if (!session) return setNotice(START_FAILED);
+      if (!session) return setNotice(startFailed());
       await store.begin(userId, startOnePhone(session, chosen, randomUUID));
       leaveAfterSave(toWorkout);
     } finally {
@@ -188,14 +192,16 @@ function PickPartners({ userId }: { userId: string }) {
         onStart={() => void start()}
         onAlone={() => {
           if (openWorkout()) toWorkout();
-          else setNotice(START_FAILED);
+          else setNotice(startFailed());
         }}
         onBack={() => router.back()}
         busy={busy}
         running={!!live}
         notice={
           notice ||
-          (list.online && list.state === "failed" ? LOAD_FAILED : undefined)
+          (list.online && list.state === "failed"
+            ? t("together:partners.error.refresh")
+            : undefined)
         }
         toast={toast ? { kind: toastKind, message: toast } : null}
       />

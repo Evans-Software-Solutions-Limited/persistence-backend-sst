@@ -5,6 +5,7 @@ import { Text, View } from "@tamagui/core";
 import { IconX } from "@/ui/components/icons";
 import type { NewMessageTarget } from "@/domain/services/chat.service";
 import { ChatAvatar } from "./ChatInboxPresenter";
+import { useT } from "@/ui/hooks/useT";
 
 /**
  * PER-192: the C6c "New message" (+) sheet. One row per client the coach
@@ -18,6 +19,7 @@ export type ChatNewMessagePresenterProps = {
 };
 
 export function ChatNewMessagePresenter(p: ChatNewMessagePresenterProps) {
+  const t = useT();
   const insets = useSafeAreaInsets();
   return (
     <Modal
@@ -50,12 +52,12 @@ export function ChatNewMessagePresenter(p: ChatNewMessagePresenterProps) {
               color="$text"
               accessibilityRole="header"
             >
-              New message
+              {t("together:chat.new.title")}
             </Text>
             <Pressable
               onPress={p.onClose}
               accessibilityRole="button"
-              accessibilityLabel="Close"
+              accessibilityLabel={t("close")}
               hitSlop={8}
               testID="chat-new-message-close"
             >
@@ -72,17 +74,18 @@ export function ChatNewMessagePresenter(p: ChatNewMessagePresenterProps) {
                 color="$text3"
                 testID="chat-new-message-empty"
               >
-                No clients to message yet. Each client you coach gets a thread
-                here.
+                {t("together:chat.new.empty")}
               </Text>
             ) : (
-              p.targets.map((t) => (
+              p.targets.map((target) => (
                 <Pressable
-                  key={t.channelId}
-                  onPress={() => p.onPick(t.channelId)}
+                  key={target.channelId}
+                  onPress={() => p.onPick(target.channelId)}
                   accessibilityRole="button"
-                  accessibilityLabel={`Message ${t.name}`}
-                  testID={`chat-new-message-${t.channelId}`}
+                  accessibilityLabel={t("together:chat.new.to", {
+                    name: target.name,
+                  })}
+                  testID={`chat-new-message-${target.channelId}`}
                 >
                   <View
                     flexDirection="row"
@@ -93,9 +96,9 @@ export function ChatNewMessagePresenter(p: ChatNewMessagePresenterProps) {
                     borderBottomColor="$border"
                   >
                     <ChatAvatar
-                      initials={t.initials}
+                      initials={target.initials}
                       size={40}
-                      toneId={t.otherPartyId}
+                      toneId={target.otherPartyId}
                     />
                     <Text
                       flex={1}
@@ -105,7 +108,7 @@ export function ChatNewMessagePresenter(p: ChatNewMessagePresenterProps) {
                       fontSize={14}
                       color="$text"
                     >
-                      {t.name}
+                      {target.name}
                     </Text>
                   </View>
                 </Pressable>

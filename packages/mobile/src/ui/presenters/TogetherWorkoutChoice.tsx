@@ -1,5 +1,6 @@
 import { Pressable } from "react-native";
 import { Text, View } from "@tamagui/core";
+import { useT } from "@/ui/hooks/useT";
 
 export function TogetherWorkoutChoice(p: {
   name: string;
@@ -8,10 +9,11 @@ export function TogetherWorkoutChoice(p: {
   exerciseNames: readonly string[];
   onPress(): void;
 }) {
+  const t = useT();
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={`Choose ${p.name}`}
+      accessibilityLabel={t("together:pick.choose", { name: p.name })}
       onPress={p.onPress}
     >
       <View
@@ -37,8 +39,14 @@ export function TogetherWorkoutChoice(p: {
             fontSize={12}
             textAlign="left"
           >
-            {p.exerciseCount} exercises
-            {p.minutes && p.minutes > 0 ? ` · ${p.minutes} min` : ""}
+            {p.minutes && p.minutes > 0
+              ? t("together:pick.exercisesMinutes", {
+                  count: p.exerciseCount,
+                  minutes: p.minutes,
+                })
+              : t("together:partners.planExercises", {
+                  count: p.exerciseCount,
+                })}
           </Text>
           {!!p.exerciseNames.length && (
             <Text

@@ -2,6 +2,7 @@ import { Text, View } from "@tamagui/core";
 import { BottomSheet } from "@/ui/components/foundation";
 import { TogetherBtn } from "./TogetherBtn";
 import { TogetherEyebrow } from "./TogetherEyebrow";
+import { useT } from "@/ui/hooks/useT";
 
 /**
  * Canvas row 3b phone 1: the host's Finish workout is two choices and
@@ -19,6 +20,7 @@ export function TogetherFinishChoicePresenter({
   onFinishAll: () => void;
   onFinishOwn: () => void;
 }) {
+  const t = useT();
   return (
     <BottomSheet
       visible={visible}
@@ -29,7 +31,7 @@ export function TogetherFinishChoicePresenter({
     >
       <View gap={14}>
         <View gap={6}>
-          <TogetherEyebrow>Train together</TogetherEyebrow>
+          <TogetherEyebrow>{t("together:title")}</TogetherEyebrow>
           <Text
             fontFamily="$display"
             fontWeight="700"
@@ -39,22 +41,22 @@ export function TogetherFinishChoicePresenter({
             color="$text"
             accessibilityRole="header"
           >
-            Finish workout?
+            {t("together:finish.title")}
           </Text>
           <Text fontFamily="$body" fontSize={14} lineHeight={21} color="$text2">
-            Everyone rates and saves their own result.
+            {t("together:finish.about")}
           </Text>
         </View>
         <View gap={10}>
           <TogetherBtn onPress={onFinishAll} testID="together-finish-all">
-            Finish for all
+            {t("together:finish.all")}
           </TogetherBtn>
           <TogetherBtn
             variant="ghost"
             onPress={onFinishOwn}
             testID="together-finish-own"
           >
-            Finish just for me
+            {t("together:finish.me")}
           </TogetherBtn>
         </View>
       </View>

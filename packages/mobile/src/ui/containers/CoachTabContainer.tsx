@@ -198,6 +198,7 @@ export function CoachTabContainer({ planCoach }: { planCoach: PlanCoach }) {
   // PER-136: the thread with the selected coach (one per coach).
   const { thread, openThread } = planCoach;
   const latest = useMemo(() => {
+    void language; // The preview and its time follow the language.
     if (!thread) return null;
     const last = latestFromCoach(thread, chat.outbox, chat.userId ?? "");
     return last
@@ -207,7 +208,7 @@ export function CoachTabContainer({ planCoach }: { planCoach: PlanCoach }) {
           quoted: last.userId !== chat.userId && last.text.trim() !== "",
         }
       : null;
-  }, [thread, chat.outbox, chat.userId]);
+  }, [thread, chat.outbox, chat.userId, language]);
   const showMessages = selected?.messages === true;
   // PER-212: what the athlete lets the selected coach see.
   const selectedCoach = selected

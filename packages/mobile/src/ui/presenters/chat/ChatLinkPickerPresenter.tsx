@@ -4,7 +4,7 @@ import { Text, View } from "@tamagui/core";
 
 import { IconX } from "@/ui/components/icons";
 import type { ChatLink, ChatLinkKind } from "@/domain/models/chat";
-import { linkKindLabel } from "@/domain/services/chat.service";
+import { useT } from "@/ui/hooks/useT";
 
 /**
  * PER-136: pick a workout, meal plan or form to link in a message (the
@@ -26,6 +26,7 @@ export type ChatLinkPickerPresenterProps = {
 };
 
 export function ChatLinkPickerPresenter(p: ChatLinkPickerPresenterProps) {
+  const t = useT();
   const insets = useSafeAreaInsets();
   return (
     <Modal
@@ -58,12 +59,12 @@ export function ChatLinkPickerPresenter(p: ChatLinkPickerPresenterProps) {
               color="$text"
               accessibilityRole="header"
             >
-              {p.title ?? "Add a link"}
+              {p.title ?? t("together:chat.picker.title")}
             </Text>
             <Pressable
               onPress={p.onClose}
               accessibilityRole="button"
-              accessibilityLabel="Close"
+              accessibilityLabel={t("close")}
               hitSlop={8}
               testID="chat-link-picker-close"
             >
@@ -91,7 +92,7 @@ export function ChatLinkPickerPresenter(p: ChatLinkPickerPresenterProps) {
                     color="$text3"
                     testID={`chat-link-picker-empty-${s.kind}`}
                   >
-                    {`No ${linkKindLabel(s.kind).toLowerCase()}s yet.`}
+                    {t(`together:chat.picker.none.${s.kind}`)}
                   </Text>
                 ) : (
                   s.items.map((item) => (

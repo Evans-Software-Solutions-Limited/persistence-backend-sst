@@ -13,9 +13,9 @@ import {
   cloudSharedView,
 } from "../TogetherCloudContainer";
 import {
-  SESSION_ENDED_COPY,
-  START_FAILED_COPY,
-  STILL_IN_SESSION_COPY,
+  sessionEndedCopy,
+  startFailedCopy,
+  stillInSessionCopy,
   TogetherOnlineSheetPresenter,
 } from "../../presenters/TogetherOnlineSheetPresenter";
 import { TogetherPartnerPresenter } from "../../presenters/TogetherPartnerPresenter";
@@ -740,7 +740,7 @@ it("a session that can't be created says one plain line; Try again starts it, ne
   const r = renderWithTheme(
     <TogetherCloudContainer {...h.props} initialHost="friends" />,
   );
-  await waitFor(() => expect(r.getByText(START_FAILED_COPY)).toBeTruthy());
+  await waitFor(() => expect(r.getByText(startFailedCopy())).toBeTruthy());
   expect(ui(r).mode).toBe("start-failed");
   expectNoClutter(r);
   expect(r.queryByText(/Could not complete/)).toBeNull();
@@ -751,7 +751,7 @@ it("a session that can't be created says one plain line; Try again starts it, ne
     "friends",
     expect.any(String),
   );
-  expect(r.queryByText(START_FAILED_COPY)).toBeNull();
+  expect(r.queryByText(startFailedCopy())).toBeNull();
 });
 it("a failed Online start is reported to Sentry with its code and no personal data (PER-248)", async () => {
   const h = setup();
@@ -759,7 +759,7 @@ it("a failed Online start is reported to Sentry with its code and no personal da
   const r = renderWithTheme(
     <TogetherCloudContainer {...h.props} initialHost="friends" />,
   );
-  await waitFor(() => expect(r.getByText(START_FAILED_COPY)).toBeTruthy());
+  await waitFor(() => expect(r.getByText(startFailedCopy())).toBeTruthy());
   expect(mockReport).toHaveBeenCalledTimes(1);
   expect(mockReport).toHaveBeenCalledWith({
     mode: "online",
@@ -795,9 +795,9 @@ it("still being in another session says so in place of Check your connection, wi
   const r = renderWithTheme(
     <TogetherCloudContainer {...h.props} initialHost="friends" />,
   );
-  await waitFor(() => expect(r.getByText(STILL_IN_SESSION_COPY)).toBeTruthy());
+  await waitFor(() => expect(r.getByText(stillInSessionCopy())).toBeTruthy());
   expect(ui(r).mode).toBe("start-failed");
-  expect(r.queryByText(START_FAILED_COPY)).toBeNull();
+  expect(r.queryByText(startFailedCopy())).toBeNull();
   expect(r.queryByText("Try again")).toBeNull();
   expect(r.getByText("Cancel · keep my workout")).toBeTruthy();
   expect(mockReport).toHaveBeenCalledWith({
@@ -824,8 +824,8 @@ it.each([
     const r = renderWithTheme(<TogetherCloudContainer {...h.props} />);
     fireEvent.press(r.getByText("Open"));
     expect(ui(r).mode).toBe("start-failed");
-    expect(r.getByText(SESSION_ENDED_COPY)).toBeTruthy();
-    expect(r.queryByText(START_FAILED_COPY)).toBeNull();
+    expect(r.getByText(sessionEndedCopy())).toBeTruthy();
+    expect(r.queryByText(startFailedCopy())).toBeNull();
     expect(r.queryByText("Try again")).toBeNull();
     expect(r.getByText("Cancel · keep my workout")).toBeTruthy();
     expect(h.cloud.hostWorkout).not.toHaveBeenCalled();
@@ -843,8 +843,8 @@ it("a refused join keeps the generic line (PER-248)", () => {
   );
   const r = renderWithTheme(<TogetherCloudContainer {...h.props} />);
   fireEvent.press(r.getByText("Open"));
-  expect(r.getByText(START_FAILED_COPY)).toBeTruthy();
-  expect(r.queryByText(SESSION_ENDED_COPY)).toBeNull();
+  expect(r.getByText(startFailedCopy())).toBeTruthy();
+  expect(r.queryByText(sessionEndedCopy())).toBeNull();
   expect(r.queryByText("Try again")).toBeNull();
 });
 it("after a restart, a refusal the controller kept still shows its own line (PER-248)", () => {
@@ -854,7 +854,7 @@ it("after a restart, a refusal the controller kept still shows its own line (PER
   );
   const r = renderWithTheme(<TogetherCloudContainer {...h.props} />);
   fireEvent.press(r.getByText("Open"));
-  expect(r.getByText(STILL_IN_SESSION_COPY)).toBeTruthy();
+  expect(r.getByText(stillInSessionCopy())).toBeTruthy();
 });
 it("Try again retries a workout an earlier attempt already handed over, rather than hosting it twice", async () => {
   const h = setup();
@@ -862,7 +862,7 @@ it("Try again retries a workout an earlier attempt already handed over, rather t
   const r = renderWithTheme(
     <TogetherCloudContainer {...h.props} initialHost="friends" />,
   );
-  await waitFor(() => expect(r.getByText(START_FAILED_COPY)).toBeTruthy());
+  await waitFor(() => expect(r.getByText(startFailedCopy())).toBeTruthy());
   jest.mocked(h.cloud.hasLiveAttempt).mockReturnValue(true);
   jest.mocked(h.cloud.retry).mockImplementationOnce(async () => {
     h.publish({ phase: "active", snapshot: structuredClone(server) });
@@ -1128,7 +1128,7 @@ it("cancels pending admission at the server and offers only explicit safe person
   });
   fireEvent.press(r.getByText("Open"));
   // Refused for good: no Try again, and Cancel hands the workout back.
-  expect(r.getByText(START_FAILED_COPY)).toBeTruthy();
+  expect(r.getByText(startFailedCopy())).toBeTruthy();
   expect(r.queryByText("Try again")).toBeNull();
   fireEvent.press(r.getByText("Cancel · keep my workout"));
   await waitFor(() => expect(restore).toHaveBeenCalledWith(h.draft));
@@ -1251,7 +1251,7 @@ it("does not host a disappeared workout, and Try again runs once while it is bus
       initialHost="friends"
     />,
   );
-  await waitFor(() => expect(g.getByText(START_FAILED_COPY)).toBeTruthy());
+  await waitFor(() => expect(g.getByText(startFailedCopy())).toBeTruthy());
   expect(gone.cloud.hostWorkout).not.toHaveBeenCalled();
   g.unmount();
   const h = setup();
@@ -1267,7 +1267,7 @@ it("does not host a disappeared workout, and Try again runs once while it is bus
   const r = renderWithTheme(
     <TogetherCloudContainer {...h.props} initialHost="friends" />,
   );
-  await waitFor(() => expect(r.getByText(START_FAILED_COPY)).toBeTruthy());
+  await waitFor(() => expect(r.getByText(startFailedCopy())).toBeTruthy());
   const controls = ui(r);
   act(() => {
     controls.onRetry();
@@ -1551,8 +1551,8 @@ describe("Start after a dead Online attempt (PER-248, PERSISTENCE-MOBILE-K)", ()
       );
       fireEvent.press(r.getByText("Open"));
       // Told plainly that the session ended; nothing offers to start one.
-      expect(r.getByText(SESSION_ENDED_COPY)).toBeTruthy();
-      expect(r.queryByText(START_FAILED_COPY)).toBeNull();
+      expect(r.getByText(sessionEndedCopy())).toBeTruthy();
+      expect(r.queryByText(startFailedCopy())).toBeNull();
       expect(r.queryByText("Try again")).toBeNull();
       expect(ui(r).canRetry).toBe(false);
       // Even a stray retry never hosts or shares this workout.
@@ -1849,7 +1849,7 @@ it("says nothing while partners can't see the session yet, and retries quietly i
     await act(async () => {});
     expect(ui(r).mode).toBe("host");
     expect(r.queryByText(/not confirmed|visibility/)).toBeNull();
-    expect(r.queryByText(START_FAILED_COPY)).toBeNull();
+    expect(r.queryByText(startFailedCopy())).toBeNull();
     await act(async () => {
       jest.advanceTimersByTime(PARTNERS_RETRIES[1]);
     });
@@ -1929,7 +1929,7 @@ it("partners still see the session when the Starting sheet was swiped away", asy
   );
   // The QR is only fetched for an open sheet.
   expect(h.cloud.invite).not.toHaveBeenCalled();
-  expect(r.queryByText(START_FAILED_COPY)).toBeNull();
+  expect(r.queryByText(startFailedCopy())).toBeNull();
 });
 it("gives up quietly after the last retry, and stops once sharing has ended", async () => {
   jest.useFakeTimers();
@@ -1981,7 +1981,7 @@ it("does not publish a training-partner session before hosting is confirmed", as
   const r = renderWithTheme(
     <TogetherCloudContainer {...h.props} initialHost="friends" />,
   );
-  await waitFor(() => expect(r.getByText(START_FAILED_COPY)).toBeTruthy());
+  await waitFor(() => expect(r.getByText(startFailedCopy())).toBeTruthy());
   expect(h.cloud.visibility).not.toHaveBeenCalled();
 });
 

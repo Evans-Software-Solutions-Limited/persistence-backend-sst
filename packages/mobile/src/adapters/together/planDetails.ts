@@ -3,6 +3,7 @@ import type {
   TogetherPlanRow,
 } from "../../domain/ports/togetherLobby.port";
 import type { WorkoutSession } from "../../domain/models/session";
+import { t } from "@persistence/i18n";
 
 /**
  * Session code and plan preview helpers (PER-60, canvas rows 1/1b/1c).
@@ -88,15 +89,14 @@ export function hostDetailsFrom(session: {
 /** "4 × 6" when reps are planned, "4 sets" when not. */
 export function planRowLabel(row: TogetherPlanRow): string {
   return row.reps === null
-    ? `${row.sets} ${row.sets === 1 ? "set" : "sets"}`
+    ? t("together:count.sets", { count: row.sets })
     : `${row.sets} × ${row.reps}`;
 }
 /** "started 18 minutes ago", "started just now", "started 2 hours ago". */
 export function startedAgo(startedAt: number, now = Date.now()): string {
   const minutes = Math.max(0, Math.round((now - startedAt) / 60000));
-  if (minutes < 1) return "started just now";
-  if (minutes < 60)
-    return `started ${minutes} ${minutes === 1 ? "minute" : "minutes"} ago`;
+  if (minutes < 1) return t("together:ago.now");
+  if (minutes < 60) return t("together:ago.minutes", { count: minutes });
   const hours = Math.round(minutes / 60);
-  return `started ${hours} ${hours === 1 ? "hour" : "hours"} ago`;
+  return t("together:ago.hours", { count: hours });
 }

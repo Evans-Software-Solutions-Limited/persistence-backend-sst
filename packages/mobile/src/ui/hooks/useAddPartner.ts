@@ -14,16 +14,25 @@ import { usePartnerRequests } from "@/state/partner-requests";
 import { useAdapters } from "./useAdapters";
 import { useAppForeground } from "./useAppForeground";
 import { useCloseAfterSave } from "./useCloseAfterSave";
+import { t } from "@persistence/i18n";
 
 /** How often an invitation sent from here is checked for its answer. */
 export const INVITED_POLL_MS = 4_000;
 
 /** The shipped lines from Training partners, so both places say the same. */
 export const ADD_PARTNER_ERRORS = {
-  code: "Could not confirm that change. Connect and retry the same action to check safely.",
-  notCode: "That is not a partner code.",
-  gone: "This code is unavailable or expired. Ask your partner for a new code.",
-  camera: "Camera is unavailable.",
+  get code() {
+    return t("together:partners.error.unconfirmed");
+  },
+  get notCode() {
+    return t("together:partners.error.notCode");
+  },
+  get gone() {
+    return t("together:partners.error.gone");
+  },
+  get camera() {
+    return t("together:partners.error.camera");
+  },
 } as const;
 
 /** One retry key per account and action, kept until the action lands. */

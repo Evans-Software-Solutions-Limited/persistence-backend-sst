@@ -4,6 +4,7 @@ import { Text, View } from "@tamagui/core";
 import { Image } from "expo-image";
 import { IconUser } from "@/ui/components/icons";
 import { color } from "@/ui/theme/tokens";
+import { useT } from "@/ui/hooks/useT";
 
 /** Me is primary; partners take the info, success and gold rings in seat order (PER-60). `neutral` is the canvas `.av` (list rows). */
 export type TogetherAvatarTone =
@@ -61,6 +62,7 @@ export function TogetherAthleteAvatar(p: {
   /** Their photo, when there is one; initials otherwise, or if it can’t load. */
   avatarUrl?: string | null;
 }) {
+  const t = useT();
   const size = p.size ?? 26;
   const tone = p.tone ?? "primary";
   const neutral = tone === "neutral";
@@ -127,7 +129,10 @@ export function TogetherAthleteAvatar(p: {
     <Pressable
       onPress={p.onPress}
       accessibilityRole={p.accessibilityRole ?? "button"}
-      accessibilityLabel={p.accessibilityLabel ?? `View ${p.name}’s workout`}
+      accessibilityLabel={
+        p.accessibilityLabel ??
+        t("together:onePhone.row.view", { name: p.name })
+      }
       accessibilityState={{ selected: !!p.selected }}
       hitSlop={Math.max(0, (44 - size) / 2)}
     >

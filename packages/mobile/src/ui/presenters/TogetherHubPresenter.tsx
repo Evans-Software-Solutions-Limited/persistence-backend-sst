@@ -17,6 +17,8 @@ import {
   IconUsers,
 } from "@/ui/components/icons";
 import { TogetherAthleteAvatar } from "./TogetherAthleteAvatar";
+import { useT } from "@/ui/hooks/useT";
+import { t } from "@persistence/i18n";
 
 export interface TogetherHubPartner {
   userId: string;
@@ -30,8 +32,15 @@ export interface TogetherHubPartner {
 
 function partnerLine(partner: TogetherHubPartner, live: boolean): string {
   if (live && partner.live)
-    return `Training now · ${partner.live.workoutName ? `${partner.live.workoutName} · ` : ""}${partner.live.occupancy} of 4 · Online`;
-  return partner.since ? `Partners since ${partner.since}` : "Training partner";
+    return partner.live.workoutName
+      ? t("together:hub.live", {
+          workout: partner.live.workoutName,
+          number: partner.live.occupancy,
+        })
+      : t("together:hub.liveUnnamed", { number: partner.live.occupancy });
+  return partner.since
+    ? t("together:hub.since", { month: partner.since })
+    : t("together:partner");
 }
 
 /** Train › Together, flat (canvas G1): start or join, partners, settings. */
@@ -59,6 +68,7 @@ export function TogetherHubPresenter(p: {
   /** Nearby is offered (TOGETHER_NEARBY_ENABLED); otherwise the copy is Online only. */
   nearby?: boolean;
 }) {
+  const t = useT();
   const theme = useTheme();
   const insets = useSafeAreaInsets();
   return (
@@ -94,10 +104,10 @@ export function TogetherHubPresenter(p: {
           {p.activeWorkout ? (
             <View gap={10}>
               <Text color="$text2" fontFamily="$body" fontSize={13}>
-                Your Together workout is already active.
+                {t("together:hub.active")}
               </Text>
               <PageButton onPress={() => p.onResume?.()}>
-                Back to my workout
+                {t("together:back.myWorkout")}
               </PageButton>
             </View>
           ) : (
@@ -105,27 +115,27 @@ export function TogetherHubPresenter(p: {
               <FlatRow
                 first
                 leading={<RowIcon icon={IconDumbbell} />}
-                title="Start a session"
-                detail="Pick a workout, then how you train together"
+                title={t("together:hub.start")}
+                detail={t("together:hub.startDetail")}
                 onPress={p.onStart}
-                accessibilityLabel="Start a session"
+                accessibilityLabel={t("together:hub.start")}
               />
               <FlatRow
                 leading={<RowIcon icon={IconUsers} />}
-                title="Join a session"
+                title={t("together:join.title")}
                 detail={
                   p.nearby
-                    ? "Scan a QR, enter a code, or find one nearby"
-                    : "Enter a code or scan a QR"
+                    ? t("together:hub.joinNearby")
+                    : t("together:hub.joinDetail")
                 }
                 onPress={p.onJoin}
-                accessibilityLabel="Join a session"
+                accessibilityLabel={t("together:join.title")}
               />
             </View>
           )}
           <View>
             <SectionHeading
-              title="Training partners"
+              title={t("together:partners.title")}
               meta={p.partners.length}
             />
             {!!p.partnersError && <Warning>{p.partnersError}</Warning>}
@@ -147,16 +157,22 @@ export function TogetherHubPresenter(p: {
                   title={partner.name}
                   detail={partnerLine(partner, !!live)}
                   onPress={() => p.onPartner(partner.userId)}
-                  accessibilityLabel={`View ${partner.name}`}
+                  accessibilityLabel={t("together:partners.view", {
+                    name: partner.name,
+                  })}
                   trailing={
                     live ? (
                       <TextAction
                         tone={full ? "muted" : "primary"}
                         disabled={full}
-                        accessibilityLabel={`Join ${partner.name}`}
+                        accessibilityLabel={t("together:hub.joinName", {
+                          name: partner.name,
+                        })}
                         onPress={() => p.onJoinOnline(partner.live!.sessionId)}
                       >
-                        {full ? "Full" : "Join"}
+                        {full
+                          ? t("together:join.full")
+                          : t("together:join.action")}
                       </TextAction>
                     ) : undefined
                   }
@@ -166,9 +182,9 @@ export function TogetherHubPresenter(p: {
             <FlatRow
               first={p.partners.length === 0}
               leading={<RowIcon icon={IconPlus} />}
-              title="Add a partner"
+              title={t("together:partners.add")}
               titleTone="primary"
-              detail="Show your QR or scan theirs"
+              detail={t("together:partners.addDetailYours")}
               onPress={p.onAddPartner}
               trailing={null}
             />
@@ -176,8 +192,8 @@ export function TogetherHubPresenter(p: {
           <FlatRow
             first
             leading={<RowIcon icon={IconSettings} tone="neutral" />}
-            title="Together settings"
-            detail="Who can find you, sharing"
+            title={t("together:settings.title")}
+            detail={t("together:settings.detail")}
             onPress={p.onSettings}
           />
           {p.footnote}
@@ -206,6 +222,7 @@ function AccessGate(p: {
   onUpgrade(): void;
   onRetry(): void;
 }) {
+  const t = useT();
   if (p.state === "pending")
     return (
       <View
@@ -216,27 +233,31 @@ function AccessGate(p: {
       >
         <LoadingSpinner
           size="lg"
-          accessibilityLabel="Checking your Together access"
+          accessibilityLabel={t("together:access.checking")}
         />
       </View>
     );
   return (
     <View gap={12} testID="together-access-gate">
-      <SectionHeading title="Train together" />
+      <SectionHeading title={t("together:title")} />
       <Text color="$text2" fontFamily="$body" fontSize={13} lineHeight={19}>
         {p.state === "locked"
-          ? "Every athlete needs a qualifying paid subscription."
-          : "We couldn’t verify your Together access. Your personal workout remains available."}
+          ? t("together:access.paid")
+          : t("together:access.unverified")}
       </Text>
       {p.state === "locked" ? (
         <>
-          <PageButton onPress={p.onUpgrade}>View subscriptions</PageButton>
+          <PageButton onPress={p.onUpgrade}>
+            {t("together:access.plans")}
+          </PageButton>
           <PageButton look="outline" onPress={p.onRetry}>
-            Check access again
+            {t("together:access.again")}
           </PageButton>
         </>
       ) : (
-        <PageButton onPress={p.onRetry}>Retry access check</PageButton>
+        <PageButton onPress={p.onRetry}>
+          {t("together:access.retry")}
+        </PageButton>
       )}
     </View>
   );

@@ -7,14 +7,14 @@ import {
 import { messageAt } from "@/shared/form";
 import {
   effortOf,
-  REPS_RULE,
+  repsRule,
   reviewAccepts,
   reviewedExecution,
   reviewResolver,
   reviewValues,
   reviewVolumeKg,
-  WEIGHT_MAX,
-  WEIGHT_RULE,
+  weightMax,
+  weightRule,
 } from "../onePhoneReviewForms";
 
 const { workout } = waitingDetail();
@@ -85,11 +85,11 @@ it("refuses reps and weights the server would refuse, on their own cell", async 
     return messageAt(errors, `exercises.0.sets.0.${field}`);
   };
   for (const bad of ["", "8.5", "10001", "-1", "x"])
-    expect(await check("reps", bad)).toBe(REPS_RULE);
+    expect(await check("reps", bad)).toBe(repsRule());
   for (const good of ["0", "10000"])
     expect(await check("reps", good)).toBeUndefined();
-  expect(await check("weight", "7o")).toBe(WEIGHT_RULE);
-  expect(await check("weight", "10000")).toBe(WEIGHT_MAX);
+  expect(await check("weight", "7o")).toBe(weightRule());
+  expect(await check("weight", "10000")).toBe(weightMax());
   expect(await check("weight", "10000", "lb")).toBeUndefined();
   for (const good of ["", "72,5", "9999.99", ".5"])
     expect(await check("weight", good)).toBeUndefined();

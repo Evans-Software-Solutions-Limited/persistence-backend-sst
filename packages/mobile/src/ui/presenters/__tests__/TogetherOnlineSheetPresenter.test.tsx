@@ -3,7 +3,7 @@ import { Text } from "react-native";
 import { fireEvent } from "@testing-library/react-native";
 import { renderWithTheme } from "../../../../__tests__/test-utils";
 import {
-  START_FAILED_COPY,
+  startFailedCopy,
   TogetherOnlineSheetPresenter,
   togetherOnlineSheetTitle,
 } from "../TogetherOnlineSheetPresenter";
@@ -149,8 +149,8 @@ describe("TogetherOnlineSheetPresenter", () => {
   it("a session that could not be created says so once, with Try again", () => {
     const p = props({ mode: "start-failed" });
     const r = renderWithTheme(<TogetherOnlineSheetPresenter {...p} />);
-    expect(r.getByText(START_FAILED_COPY)).toBeTruthy();
-    expect(START_FAILED_COPY).toBe(
+    expect(r.getByText(startFailedCopy())).toBeTruthy();
+    expect(startFailedCopy()).toBe(
       "Couldn’t start a shared session. Check your connection.",
     );
     fireEvent.press(r.getByText("Try again"));

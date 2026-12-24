@@ -4,11 +4,13 @@ import { TogetherBtn } from "../TogetherBtn";
 import { TogetherEyebrow } from "../TogetherEyebrow";
 import { GhostBtn, Notice, ResultScreen } from "./onePhoneKit";
 import { personNames } from "./onePhoneCopy";
+import { useT } from "@/ui/hooks/useT";
+import { t } from "@persistence/i18n";
 
 const icon = { size: 24, strokeWidth: 1.75 };
 const back = (onDone: () => void) => (
   <TogetherBtn variant="quiet" onPress={onDone}>
-    Back to Together
+    {t("together:back.together")}
   </TogetherBtn>
 );
 interface Result {
@@ -25,24 +27,27 @@ export function PreviousNumbersOffer(p: {
   onShow(): void;
   onNotNow(): void;
 }) {
+  const t = useT();
   const { first } = personNames(p.senderName);
   return (
     <ResultScreen
       success
       icon={<IconCheck {...icon} color={color.$success} />}
-      eyebrow={<TogetherEyebrow>Saved to your history</TogetherEyebrow>}
-      title={`Show ${first} your previous numbers next time?`}
-      lead={`When ${first} logs for you on one phone, your last sets show beside each exercise. Only ${first} sees them, only on workouts you do together.`}
-      note="Off unless you turn it on. Change it any time in Together settings."
+      eyebrow={
+        <TogetherEyebrow>{t("together:review.savedTo")}</TogetherEyebrow>
+      }
+      title={t("together:onePhone.offer.title", { name: first })}
+      lead={t("together:onePhone.offer.lead", { name: first })}
+      note={t("together:onePhone.offer.note")}
       testID="sent-workout-offer"
       footer={
         <>
           <Notice>{p.notice}</Notice>
           <TogetherBtn onPress={p.onShow} disabled={p.busy}>
-            Show my previous numbers
+            {t("together:onePhone.numbers.showMine")}
           </TogetherBtn>
           <GhostBtn onPress={p.onNotNow} disabled={p.busy}>
-            Not now
+            {t("together:notNow")}
           </GhostBtn>
         </>
       }
@@ -52,11 +57,14 @@ export function PreviousNumbersOffer(p: {
 
 /** Saved, with nothing to offer. The canvas's own words on its result layout. */
 export function SavedResult(p: Omit<Result, "senderName">) {
+  const t = useT();
   return (
     <ResultScreen
       success
       icon={<IconCheck {...icon} color={color.$success} />}
-      eyebrow={<TogetherEyebrow>Saved to your history</TogetherEyebrow>}
+      eyebrow={
+        <TogetherEyebrow>{t("together:review.savedTo")}</TogetherEyebrow>
+      }
       title={p.workoutName}
       onBack={p.onDone}
       testID="sent-workout-saved"
@@ -67,11 +75,15 @@ export function SavedResult(p: Omit<Result, "senderName">) {
 
 /** Canvas P12. */
 export function NotSavedResult(p: Result) {
+  const t = useT();
   return (
     <ResultScreen
       icon={<IconX {...icon} color={color.$text3} />}
-      title="Not saved"
-      lead={`${p.workoutName} won’t be added to your history. ${personNames(p.senderName).first} sees it as not saved.`}
+      title={t("together:onePhone.sent.notSaved")}
+      lead={t("together:review.declined", {
+        workout: p.workoutName,
+        name: personNames(p.senderName).first,
+      })}
       onBack={p.onDone}
       testID="sent-workout-not-saved"
       footer={back(p.onDone)}
@@ -81,19 +93,17 @@ export function NotSavedResult(p: Result) {
 
 /** Canvas P13; with no workout to name (withdrawn, or not theirs) only its title. */
 export function RemovedResult(p: Partial<Result> & { onDone(): void }) {
+  const t = useT();
   const { first } = personNames(p.senderName);
   return (
     <ResultScreen
       icon={<IconClock {...icon} color={color.$text3} />}
-      title="This workout was removed"
+      title={t("together:review.removed")}
       lead={
         p.workoutName &&
-        `${first}’s ${p.workoutName} waited 2 days and wasn’t saved. ${first}’s own workout isn’t affected.`
+        t("together:review.expired", { name: first, workout: p.workoutName })
       }
-      note={
-        p.workoutName &&
-        "If you want it, log it yourself from Library › Workouts."
-      }
+      note={p.workoutName && t("together:review.logYourself")}
       onBack={p.onDone}
       testID="sent-workout-removed"
       footer={back(p.onDone)}

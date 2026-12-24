@@ -9,6 +9,7 @@ import type {
 import type { SocialPerson } from "@/domain/ports/togetherSocial.port";
 import { useAdapters } from "./useAdapters";
 import { useAuth } from "./useAuth";
+import { t } from "@persistence/i18n";
 
 interface Sharing {
   settings: OnePhoneSettings;
@@ -90,7 +91,7 @@ export function useOnePhoneSharing() {
       setHeld({ userId, value: before });
       setRefused({
         personId,
-        text: "Could not change that. Check your connection and try again.",
+        text: t("together:error.change"),
       });
     }
   };

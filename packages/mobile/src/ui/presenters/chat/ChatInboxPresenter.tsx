@@ -11,6 +11,7 @@ import {
   type InboxFilter,
   type InboxRow,
 } from "@/domain/services/chat.service";
+import { useT } from "@/ui/hooks/useT";
 
 /**
  * <ChatInboxPresenter> — the coach Messages page (canvas C6c, PER-136,
@@ -113,13 +114,14 @@ export function ChatAvatar(p: {
 }
 
 function Row(p: { row: InboxRow; first: boolean; onPress(): void }) {
+  const t = useT();
   const { row } = p;
   const bold = row.unread > 0;
   return (
     <Pressable
       onPress={p.onPress}
       accessibilityRole="button"
-      accessibilityLabel={`${row.name}${bold ? `, ${row.unread} unread` : ""}${row.frozen ? ", coaching ended" : ""}. ${row.preview}`}
+      accessibilityLabel={`${row.name}${bold ? t("together:chat.inbox.unreadSuffix", { number: row.unread }) : ""}${row.frozen ? t("together:chat.inbox.endedSuffix") : ""}. ${row.preview}`}
       testID={`chat-inbox-row-${row.channelId}`}
       style={({ pressed }) => ({ opacity: pressed ? 0.75 : 1 })}
     >
@@ -150,7 +152,9 @@ function Row(p: { row: InboxRow; first: boolean; onPress(): void }) {
             lineHeight={17}
             color={bold ? "$text" : "$text3"}
           >
-            {row.frozen ? `Coaching ended · ${row.preview}` : row.preview}
+            {row.frozen
+              ? t("together:chat.inbox.ended", { preview: row.preview })
+              : row.preview}
           </Text>
           {row.waiting ? (
             <Text
@@ -159,7 +163,7 @@ function Row(p: { row: InboxRow; first: boolean; onPress(): void }) {
               lineHeight={15}
               color="$warning"
             >
-              Waiting to send
+              {t("together:chat.waiting")}
             </Text>
           ) : null}
         </View>
@@ -194,15 +198,16 @@ function Row(p: { row: InboxRow; first: boolean; onPress(): void }) {
 }
 
 export function ChatInboxPresenter(p: ChatInboxPresenterProps) {
+  const t = useT();
   return (
     <ScreenShell
       template="pushed"
-      title="Messages"
+      title={t("messages")}
       onBack={p.onBack}
       action={
         <HeaderIconButton
           icon={IconPlus}
-          label="New message"
+          label={t("together:chat.new.title")}
           onPress={p.onNewMessage}
           testID="chat-inbox-new"
         />
@@ -232,22 +237,22 @@ export function ChatInboxPresenter(p: ChatInboxPresenterProps) {
           <TextInput
             value={p.query}
             onChangeText={p.onQuery}
-            placeholder="Search messages"
+            placeholder={t("together:chat.inbox.search")}
             placeholderTextColor="#8A8A98"
-            accessibilityLabel="Search messages"
+            accessibilityLabel={t("together:chat.inbox.search")}
             style={{ flex: 1, color: "#F4F4F8", fontSize: 14 }}
             testID="chat-inbox-search"
           />
         </View>
         <View flexDirection="row" gap={8} marginTop={10} marginBottom={6}>
           <Chip
-            label="All"
+            label={t("together:chat.inbox.all")}
             on={p.filter === "all"}
             onPress={() => p.onFilter("all")}
             testID="chat-inbox-all"
           />
           <Chip
-            label="Unread"
+            label={t("together:chat.inbox.unread")}
             count={p.unreadCount}
             on={p.filter === "unread"}
             onPress={() => p.onFilter("unread")}
@@ -291,10 +296,10 @@ export function ChatInboxPresenter(p: ChatInboxPresenterProps) {
             testID="chat-inbox-empty"
           >
             {p.isEmpty
-              ? "No conversations yet. Each client you coach gets a thread here."
+              ? t("together:chat.inbox.emptyCoach")
               : p.filter === "unread"
-                ? "You're all caught up."
-                : "No messages match your search."}
+                ? t("together:chat.inbox.caughtUp")
+                : t("together:chat.inbox.noMatch")}
           </Text>
         ) : null}
       </KeyboardAwareScroll>

@@ -3,6 +3,7 @@ import { IconChevronR } from "@/ui/components/icons";
 import { color } from "@/ui/theme/tokens";
 import { TogetherSwitch } from "../TogetherSwitch";
 import { FlatRow, Notice } from "./onePhoneKit";
+import { useT } from "@/ui/hooks/useT";
 
 function Count({ value }: { value: number }) {
   return (
@@ -28,6 +29,7 @@ export function OnePhoneSettingsSection(p: {
   onPreviousNumbers(): void;
   onMuted(): void;
 }) {
+  const t = useT();
   const on = p.partnersCanLogForMe;
   return (
     <View testID="one-phone-settings">
@@ -42,7 +44,7 @@ export function OnePhoneSettingsSection(p: {
           color="$text"
           accessibilityRole="header"
         >
-          On one phone
+          {t("together:onePhone.settings.title")}
         </Text>
         <View
           borderWidth={1}
@@ -59,17 +61,17 @@ export function OnePhoneSettingsSection(p: {
             letterSpacing={0.5}
             color="$primary"
           >
-            NEW
+            {t("together:onePhone.settings.new")}
           </Text>
         </View>
       </View>
       <FlatRow
         first
-        title="Partners can log for me"
+        title={t("together:onePhone.settings.allow")}
         subtitle={
           on === false
-            ? "Off. Partners can’t pick you when they train on one phone."
-            : "Workouts a training partner logs for you on their phone come to you to save."
+            ? t("together:onePhone.settings.allowOff")
+            : t("together:onePhone.settings.allowOn")
         }
         trailing={
           on === null ? (
@@ -78,7 +80,7 @@ export function OnePhoneSettingsSection(p: {
             </Text>
           ) : (
             <TogetherSwitch
-              accessibilityLabel="Partners can log for me"
+              accessibilityLabel={t("together:onePhone.settings.allow")}
               value={on}
               disabled={p.busy}
               onValueChange={p.onPartnersCanLog}
@@ -89,14 +91,17 @@ export function OnePhoneSettingsSection(p: {
       {on === true && (
         <>
           <FlatRow
-            title="Previous numbers"
-            subtitle={`${p.numbersShared} of ${p.partnersCount} ${p.partnersCount === 1 ? "partner" : "partners"} can see them`}
+            title={t("together:onePhone.numbers.title")}
+            subtitle={t("together:onePhone.settings.canSee", {
+              count: p.partnersCount,
+              number: p.numbersShared,
+            })}
             trailing={<Count value={p.numbersShared} />}
             onPress={p.onPreviousNumbers}
           />
           <FlatRow
-            title="Muted"
-            subtitle="Their workouts don’t reach you"
+            title={t("together:onePhone.muted.title")}
+            subtitle={t("together:onePhone.settings.mutedDetail")}
             trailing={<Count value={p.mutedCount} />}
             onPress={p.onMuted}
           />

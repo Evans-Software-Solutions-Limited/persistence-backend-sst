@@ -9,6 +9,7 @@ import {
 } from "../TogetherAthleteAvatar";
 import { TogetherEyebrow } from "../TogetherEyebrow";
 import { Footer, GhostBtn, SolidBtn } from "./onePhoneKit";
+import { useT } from "@/ui/hooks/useT";
 
 /** Canvas A10: pass the phone, one step per partner. */
 export function HandOverPresenter(p: {
@@ -22,6 +23,7 @@ export function HandOverPresenter(p: {
   onReady(): void;
   onSkip(): void;
 }) {
+  const t = useT();
   return (
     <ScreenShell
       template="pushed"
@@ -42,7 +44,12 @@ export function HandOverPresenter(p: {
           size={96}
         />
         <View marginTop={8}>
-          <TogetherEyebrow>{`Partner ${p.index} of ${p.total}`}</TogetherEyebrow>
+          <TogetherEyebrow>
+            {t("together:onePhone.rate.step", {
+              number: p.index,
+              total: p.total,
+            })}
+          </TogetherEyebrow>
         </View>
         <Text
           fontFamily="$display"
@@ -54,7 +61,7 @@ export function HandOverPresenter(p: {
           textAlign="center"
           accessibilityRole="header"
         >
-          {`Pass the phone to ${p.first}`}
+          {t("together:onePhone.rate.pass", { name: p.first })}
         </Text>
         <Text
           fontFamily="$body"
@@ -63,7 +70,7 @@ export function HandOverPresenter(p: {
           color="$text2"
           textAlign="center"
         >
-          {`${p.first} rates their own effort. Their sets go to ${p.first} to check and save, so nothing lands in their history until they say so.`}
+          {t("together:onePhone.rate.about", { name: p.first })}
         </Text>
       </View>
       <Footer>
@@ -73,14 +80,14 @@ export function HandOverPresenter(p: {
           disabled={p.busy}
           testID="one-phone-hand-over-ready"
         >
-          {`I’m ${p.first}, rate my workout`}
+          {t("together:onePhone.rate.ready", { name: p.first })}
         </SolidBtn>
         <GhostBtn
           onPress={p.onSkip}
           disabled={p.busy}
           testID="one-phone-hand-over-skip"
         >
-          {`Skip ${p.first}’s rating`}
+          {t("together:onePhone.rate.skip", { name: p.first })}
         </GhostBtn>
       </Footer>
     </ScreenShell>
@@ -94,6 +101,7 @@ export function RatingBadge(p: {
   avatarUrl: string | null;
   tone: TogetherAvatarTone;
 }) {
+  const t = useT();
   return (
     <View
       flexDirection="row"
@@ -118,7 +126,7 @@ export function RatingBadge(p: {
         size={22}
       />
       <Text fontFamily="$body" fontSize={12} lineHeight={16} color="$text2">
-        {`${p.first} can change this before saving`}
+        {t("together:onePhone.rate.canChange", { name: p.first })}
       </Text>
     </View>
   );

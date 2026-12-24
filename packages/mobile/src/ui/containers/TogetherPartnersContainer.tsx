@@ -33,6 +33,7 @@ import type {
   TemplateOffer,
 } from "@/domain/ports/togetherSocial.port";
 import type { CloudResult } from "@/domain/ports/togetherCloud.port";
+import { useT } from "@/ui/hooks/useT";
 
 /** Delay before the single automatic retry of a transient cold-start load failure. */
 export const TRANSIENT_RETRY_MS = 4_000;
@@ -42,6 +43,9 @@ const linkTo = (code: string) =>
   Linking.createURL(PARTNER_LINK_PATH, { queryParams: { code } });
 
 /** A keyed account boundary removes rendered personal data immediately on account changes. */
+/** Kept in place of its text, so it can be told apart in any language. */
+const REQUEST_SENT = "request-sent";
+
 export function TogetherPartnersContainer() {
   const { api } = useAdapters();
   const { session } = useAuth();
@@ -74,6 +78,7 @@ function PartnersAccount({
   api: TogetherSocialApi | undefined;
   current(): boolean;
 }) {
+  const t = useT();
   const [permission, requestPermission] = useCameraPermissions();
   // `?code=1` opens the Add tab with your QR; a partner's link carries their
   // code, and opens it with them found.
@@ -188,8 +193,7 @@ function PartnersAccount({
       setFriends(partners);
       setRequests(pending);
       setNotice((value) =>
-        value === "Training partner invitation sent." &&
-        !pending.some((request) => request.outgoing)
+        value === REQUEST_SENT && !pending.some((request) => request.outgoing)
           ? ""
           : value,
       );
@@ -215,10 +219,7 @@ function PartnersAccount({
           retryTimer.current = undefined;
           if (live() && focused.current) void reloadRef.current();
         }, TRANSIENT_RETRY_MS);
-      } else
-        setError(
-          "Could not refresh training partners. Connect to the internet and try again.",
-        );
+      } else setError(t("together:partners.error.refresh"));
     } finally {
       if (live()) {
         lock.current = false;
@@ -299,9 +300,7 @@ function PartnersAccount({
         // An answer replayed after it expired is not a code to show: "Try
         // again" asks for a new one.
         if (!isPartnerCodeLive(issued)) {
-          setError(
-            "Could not confirm that change. Connect and retry the same action to check safely.",
-          );
+          setError(t("together:partners.error.unconfirmed"));
           return;
         }
         codeAsked.current = false;
@@ -372,10 +371,7 @@ function PartnersAccount({
       lock.current = false;
       await load();
     } catch {
-      if (live())
-        setError(
-          "Could not confirm that change. Connect and retry the same action to check safely.",
-        );
+      if (live()) setError(t("together:partners.error.unconfirmed"));
     } finally {
       if (live()) {
         lock.current = false;
@@ -397,18 +393,13 @@ function PartnersAccount({
       if (live() && version === searchVersion.current) {
         setResults(result.data.filter((p) => p.userId !== userId));
         setNotice(
-          result.data.length ? "" : "No findable people match this name.",
+          result.data.length ? "" : t("together:partners.error.noMatch"),
         );
-        if (result.nextCursor)
-          setNotice(
-            "Showing the first matches. Refine the name to find your partner.",
-          );
+        if (result.nextCursor) setNotice(t("together:partners.firstMatches"));
       }
     } catch {
       if (live() && version === searchVersion.current)
-        setError(
-          "Search is unavailable. Connect to the internet and try again.",
-        );
+        setError(t("together:partners.error.search"));
     } finally {
       if (live()) {
         lock.current = false;
@@ -420,7 +411,7 @@ function PartnersAccount({
     if (!api || !userId || !live() || lock.current) return;
     const normalized = partnerCodeFrom(value);
     if (!normalized) {
-      setError("That is not a partner code.");
+      setError(t("together:partners.error.notCode"));
       return;
     }
     const version = ++searchVersion.current;
@@ -434,9 +425,7 @@ function PartnersAccount({
         setResults([{ ...person, personCode: normalized }]);
     } catch {
       if (live() && version === searchVersion.current)
-        setError(
-          "This code is unavailable or expired. Ask your partner for a new code.",
-        );
+        setError(t("together:partners.error.gone"));
     } finally {
       if (live()) {
         lock.current = false;
@@ -459,16 +448,13 @@ function PartnersAccount({
       }
       if (!live() || generation !== scanGeneration.current) return;
       if (!result.granted) {
-        setError(
-          "Camera permission is unavailable. Paste the partner code instead.",
-        );
+        setError(t("together:partners.error.cameraDenied"));
         return;
       }
       scanned.current = false;
       setScanning(true);
     } catch {
-      if (live())
-        setError("Camera is unavailable. Paste the partner code instead.");
+      if (live()) setError(t("together:partners.error.cameraPaste"));
     }
   }
   const available = !!api && !!userId;
@@ -491,13 +477,13 @@ function PartnersAccount({
       onCopyLink={() => {
         if (ownCode && isPartnerCodeLive(ownCode) && live())
           void Clipboard.setStringAsync(linkTo(ownCode.code)).catch(() => {
-            if (live()) setError("Could not copy the link.");
+            if (live()) setError(t("together:partners.error.copy"));
           });
       }}
       onShareLink={() => {
         if (ownCode && isPartnerCodeLive(ownCode) && live())
           void Share.share({ message: linkTo(ownCode.code) }).catch(() => {
-            if (live()) setError("Could not share the link. Copy it instead.");
+            if (live()) setError(t("together:partners.error.share"));
           });
       }}
       finding={finding}
@@ -554,12 +540,14 @@ function PartnersAccount({
       available={available}
       error={
         !userId
-          ? "Sign in to manage training partners."
+          ? t("together:partners.error.signIn")
           : !api
-            ? "Training partners are unavailable in this app version."
+            ? t("together:partners.error.version")
             : error
       }
-      notice={notice}
+      notice={
+        notice === REQUEST_SENT ? t("together:partners.done.sent") : notice
+      }
       friends={friends}
       requests={requests}
       results={results}
@@ -623,7 +611,7 @@ function PartnersAccount({
               id,
               results.find((p) => p.userId === id)?.personCode,
             ),
-          "Training partner invitation sent.",
+          REQUEST_SENT,
         )
       }
       onDecide={(id, decision) =>
@@ -631,22 +619,22 @@ function PartnersAccount({
           `decide:${id}:${decision}`,
           (key) => api!.decide(key, id, decision),
           decision === "accept"
-            ? "Training partner accepted."
-            : "Invitation declined.",
+            ? t("together:partners.done.accepted")
+            : t("together:partners.done.declined"),
         )
       }
       onRemove={(id) =>
         void mutate(
           `remove:${id}`,
           (key) => api!.remove(key, id),
-          "Training partner removed.",
+          t("together:partners.done.removed"),
         )
       }
       onBlock={(id) =>
         void mutate(
           `block:${id}`,
           (key) => api!.block(key, id, true),
-          "Account blocked.",
+          t("together:partners.done.blocked"),
         )
       }
       onReport={(id, reason) =>
@@ -658,7 +646,7 @@ function PartnersAccount({
               context: "together",
               reason,
             }),
-          "Report sent privately to the Persistence team.",
+          t("together:partners.done.reported"),
         )
       }
       onOffer={setSelectedOffer}
@@ -670,7 +658,7 @@ function PartnersAccount({
           void mutate(
             `copy:${id}`,
             (key) => api!.copy(key, id),
-            "Independent workout copy saved.",
+            t("together:partners.done.copied"),
           );
       }}
     />

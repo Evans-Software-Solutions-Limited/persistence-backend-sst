@@ -17,14 +17,22 @@ import {
   type ChatParty,
   type ChatThread,
 } from "@/domain/models/chat";
+import { t, translator } from "@persistence/i18n";
+import { displayLocale } from "@/shared/utils/locale";
 
 /** The attachment type our link cards travel as in Stream. */
 export const LINK_ATTACHMENT_TYPE = "persistence_link";
 
 const LINK_LABEL: Record<ChatLinkKind, string> = {
-  meal_plan: "Meal plan",
-  workout: "Workout",
-  form: "Form",
+  get meal_plan() {
+    return t("together:chat.kind.plan");
+  },
+  get workout() {
+    return t("together:chat.kind.workout");
+  },
+  get form() {
+    return t("together:chat.kind.form");
+  },
 };
 
 export function linkKindLabel(kind: ChatLinkKind): string {
@@ -50,14 +58,18 @@ export function messagePrompt(
   role: "coach" | "athlete",
 ): string {
   const name = party?.name?.trim();
-  if (name) return `Message ${firstNameOf(name)}`;
-  return role === "coach" ? "Message your client" : "Message your coach";
+  if (name) return t("together:chat.new.to", { name: firstNameOf(name) });
+  return role === "coach"
+    ? t("together:chat.new.toClient")
+    : t("together:chat.new.toCoach");
 }
 
 /** Coach: the "Priya’s week" button; "Client’s week" with no name. */
 export function clientWeekLabel(party: ChatParty | null | undefined): string {
   const name = party?.name?.trim();
-  return name ? `${firstNameOf(name)}’s week` : "Client’s week";
+  return name
+    ? t("together:chat.week", { name: firstNameOf(name) })
+    : t("together:chat.weekUnnamed");
 }
 
 export function initialsOf(name: string): string {
@@ -276,12 +288,24 @@ export function classifySendError(err: {
   return "retry";
 }
 
-/** Copy for a refused send, shown under the message. */
+const REFUSALS = ["ended", "retry"] as const;
+const refusalInEnglish = (why: (typeof REFUSALS)[number]) =>
+  translator("en")(`together:chat.refused.${why}`);
+
+/**
+ * Why a send was refused, saved with the message. It stays saved in English;
+ * `refusedText` puts it in the reader's language under the message.
+ */
 export function refusedCopy(message: string | null | undefined): string {
-  if (message && /frozen/i.test(message)) {
-    return "Not sent. This conversation has ended.";
-  }
-  return "Not sent. Tap to retry.";
+  return refusalInEnglish(
+    message && /frozen/i.test(message) ? "ended" : "retry",
+  );
+}
+
+/** A saved refusal, in the language on screen. */
+export function refusedText(saved: string): string {
+  const why = REFUSALS.find((r) => refusalInEnglish(r) === saved);
+  return why ? t(`together:chat.refused.${why}`) : saved;
 }
 
 // ─── Threads and the inbox ──────────────────────────────────────────────────
@@ -367,7 +391,7 @@ export function previewOf(
   myId: string,
   opts: { photoCaption?: boolean } = {},
 ): string {
-  if (!message) return "No messages yet";
+  if (!message) return t("together:chat.preview.none");
   const own = message.userId === myId;
   const text = message.text.trim();
   let body = text;
@@ -378,32 +402,16 @@ export function previewOf(
       link && link.type === "link"
         ? `${linkKindLabel(link.link.kind)} · ${link.link.title}`
         : image
-          ? "Photo"
-          : "Message";
+          ? t("together:chat.photo")
+          : t("together:chat.preview.message");
   } else if (
     opts.photoCaption &&
     message.attachments.some((a) => a.type === "image")
   ) {
-    body = `Photo · ${text}`;
+    body = t("together:chat.preview.photo", { caption: text });
   }
-  return own ? `You: ${body}` : body;
+  return own ? t("together:chat.preview.own", { message: body }) : body;
 }
-
-const DAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
-const MONTHS = [
-  "Jan",
-  "Feb",
-  "Mar",
-  "Apr",
-  "May",
-  "Jun",
-  "Jul",
-  "Aug",
-  "Sep",
-  "Oct",
-  "Nov",
-  "Dec",
-];
 
 const pad = (n: number) => String(n).padStart(2, "0");
 
@@ -416,9 +424,14 @@ export function listTime(iso: string | null, now: Date): string {
     new Date(x.getFullYear(), x.getMonth(), x.getDate()).getTime();
   const days = Math.round((startOf(now) - startOf(d)) / 86_400_000);
   if (days <= 0) return `${pad(d.getHours())}:${pad(d.getMinutes())}`;
-  if (days === 1) return "Yest.";
-  if (days < 7) return DAYS[d.getDay()]!;
-  return `${d.getDate()} ${MONTHS[d.getMonth()]}`;
+  if (days === 1) return t("together:chat.yesterday");
+  if (days < 7)
+    return d.toLocaleDateString(displayLocale("en-US"), { weekday: "short" });
+  const locale = displayLocale();
+  // English keeps "28 Oct" and "3 Sep"; en-GB would write "3 Sept".
+  return locale
+    ? d.toLocaleDateString(locale, { day: "numeric", month: "short" })
+    : `${d.getDate()} ${d.toLocaleDateString("en-US", { month: "short" })}`;
 }
 
 /** "11:52" under a bubble. */
@@ -529,13 +542,13 @@ export function composerAccess(thread: ChatThread | null): ComposerAccess {
   if (!thread) {
     return {
       canSend: false,
-      notice: "This conversation isn't available.",
+      notice: t("together:chat.unavailable"),
     };
   }
   if (thread.state === "frozen") {
     return {
       canSend: false,
-      notice: "Coaching has ended. This conversation is read only.",
+      notice: t("together:chat.coachingEnded"),
     };
   }
   return { canSend: true, notice: null };
@@ -574,7 +587,10 @@ export function sharedItems(
  * before sending; the row adds "Send a workout" (the workout picker). The
  * same two as coach web (PER-207).
  */
-export const QUICK_TEXT_REPLIES = ["Moved it for you", "See you then"] as const;
+export const quickTextReplies = () => [
+  t("together:chat.quick.moved"),
+  t("together:chat.quick.seeYou"),
+];
 
 /**
  * The message box after a quick reply: the reply alone when the box is
