@@ -202,6 +202,19 @@ export type Notification = {
   createdAt: string;
 };
 
+/**
+ * What the user removed from their list (PER-242), kept on the phone so a
+ * removed row can't come back from a page the server built too early. Each is
+ * the `createdAt` the user could see: a coach message row that has been bumped
+ * since then holds something new, and shows again.
+ */
+export type NotificationRemovals = {
+  /** From "Clear all": everything up to this moment. */
+  upTo: string | null;
+  /** One at a time: id → the `createdAt` that was removed. */
+  ids: ReadonlyMap<string, string>;
+};
+
 /** True when the notification has not been read yet. */
 export function isUnread(notification: Notification): boolean {
   return notification.readAt === null;

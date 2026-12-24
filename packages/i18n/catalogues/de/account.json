@@ -419,6 +419,10 @@
   "notices": {
     "unreadRow": "Ungelesen. {{title}}",
     "markAllRead": "Alle gelesen",
+    "remove": "Entfernen",
+    "removeRow": "Mitteilung entfernen",
+    "clearAll": "Alle entfernen",
+    "clearAllConfirm": "Alle Mitteilungen entfernen?",
     "unread": "{{number}} UNGELESEN",
     "empty": "Noch keine Mitteilungen",
     "refreshFailed": "Aktualisieren hat nicht geklappt. Du siehst den letzten Stand.",
