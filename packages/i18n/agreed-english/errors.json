@@ -194,5 +194,11 @@
   "You've reached today's AI limit. It resets tomorrow.": "PER-246: new. The server sends only a code here, or a message for developers. English readers don't see it yet.",
   "AI features aren't available right now. Try again later.": "PER-246: new. The server sends only a code here, or a message for developers. English readers don't see it yet.",
   "The job failed repeatedly and was given up on.": "The server's own message, unchanged (PER-246).",
-  "The job stopped reporting progress and was ended. Nothing was saved; try again.": "The server's own message, unchanged (PER-246)."
+  "The job stopped reporting progress and was ended. Nothing was saved; try again.": "The server's own message, unchanged (PER-246).",
+  "We couldn't find that message.": "The server's own message, unchanged (PER-246).",
+  "That message has just been edited.": "The server's own message, unchanged (PER-246).",
+  "You've reached today's limit for translations. Try again tomorrow.": "The server's own message, unchanged (PER-246).",
+  "We couldn't translate that message.": "The server's own message, unchanged (PER-246).",
+  "We couldn't send that report.": "The server's own message, unchanged (PER-246).",
+  "Translation isn't available right now.": "The server's own message, unchanged (PER-246)."
 }

@@ -1,0 +1,183 @@
+/** PER-136: a fake Stream and the Messages page around it, for chat tests. */
+import { vi } from "vitest";
+import type { ChatChannel } from "../api/types";
+import { ChatProvider, ChatTransportContext } from "../chat/ChatProvider";
+import { ClientMessagesTab, MessagesPage } from "../chat/MessagesPage";
+import type { ChatMessage, ThreadSummary } from "../chat/chatModel";
+import {
+  translationCheck,
+  type TranslationCheck,
+} from "../chat/chatTranslation";
+import type { ChatLiveEvent, ChatTransport } from "../chat/streamTransport";
+import { ClientPage } from "../clients/ClientPage";
+import { fakeCalendarApi, withCalendar } from "./calendarFixtures";
+import { CLIENT_ID, ROSTER, fakeApi, renderCoach } from "./helpers";
+
+export const ME = "coach-1";
+
+export const channel = (over: Partial<ChatChannel> = {}): ChatChannel => ({
+  relationshipId: "rel-1",
+  channelId: "coach-rel-1",
+  otherParty: { id: CLIENT_ID, name: "Sam Patel", avatarUrl: null },
+  state: "active",
+  ...over,
+});
+
+export const msg = (
+  id: string,
+  userId: string,
+  minute: number,
+  over: Partial<ChatMessage> = {},
+): ChatMessage => ({
+  id,
+  userId,
+  text: `text ${id}`,
+  createdAt: new Date(Date.UTC(2026, 10, 29, 9, minute)).toISOString(),
+  attachments: [],
+  ...over,
+});
+
+export class FakeTransport implements ChatTransport {
+  connected: string | null = null;
+  connectError: unknown = null;
+  summaries: ThreadSummary[] = [];
+  server = new Map<string, ChatMessage[]>();
+  sendErrors: unknown[] = [];
+  sends: {
+    channelId: string;
+    id: string;
+    text: string;
+    attachments: Record<string, string>[];
+  }[] = [];
+  uploads: string[] = [];
+  reads: string[] = [];
+  tokenFn: (() => Promise<string>) | null = null;
+  listeners = new Set<(e: ChatLiveEvent) => void>();
+  check: TranslationCheck | null = null;
+  translates() {
+    return this.check !== null;
+  }
+  async setTranslationKey(key: string | null) {
+    this.check = key ? await translationCheck(key) : null;
+  }
+  async checkTranslation(m: { id: string; text: string }, raw: unknown) {
+    return (await this.check?.(m, raw)) ?? null;
+  }
+  async connect(
+    _k: string,
+    userId: string,
+    token: () => Promise<string>,
+    translationKey?: string | null,
+  ) {
+    if (this.connectError) throw this.connectError;
+    // The real check, so a test needs a real signature.
+    this.check = translationKey ? await translationCheck(translationKey) : null;
+    this.tokenFn = token;
+    await token();
+    this.connected = userId;
+  }
+  isConnectedAs(u: string) {
+    return this.connected === u;
+  }
+  async disconnect() {
+    this.connected = null;
+  }
+  async queryThreads() {
+    return this.summaries;
+  }
+  async watch(channelId: string) {
+    const messages = this.server.get(channelId) ?? [];
+    return {
+      messages,
+      summary: {
+        channelId,
+        lastMessage: messages.at(-1) ?? null,
+        unread: 0,
+        otherLastReadAt: new Date(Date.UTC(2026, 10, 29, 9, 2)).toISOString(),
+      },
+    };
+  }
+  async send(
+    channelId: string,
+    input: { id: string; text: string; attachments: Record<string, string>[] },
+  ) {
+    this.sends.push({ channelId, ...input });
+    const err = this.sendErrors.shift();
+    if (err) throw err;
+    return msg(input.id, ME, 30, { text: input.text });
+  }
+  async uploadImage(_c: string, file: File) {
+    this.uploads.push(file.name);
+    return `https://cdn/${file.name}`;
+  }
+  async markRead(channelId: string) {
+    this.reads.push(channelId);
+  }
+  subscribe(l: (e: ChatLiveEvent) => void) {
+    this.listeners.add(l);
+    return () => {
+      this.listeners.delete(l);
+    };
+  }
+  emit(e: ChatLiveEvent) {
+    for (const l of this.listeners) l(e);
+  }
+}
+
+export function setup(
+  opts: {
+    channels?: ChatChannel[];
+    route?: string;
+    path?: string;
+    ui?: "page" | "tab" | "client";
+  } = {},
+) {
+  const t = new FakeTransport();
+  t.server.set("coach-rel-1", [
+    msg("m1", CLIENT_ID, 1, { text: "Can we swap Thursday?" }),
+    msg("m2", ME, 2, { text: "Of course." }),
+  ]);
+  t.summaries = [
+    {
+      channelId: "coach-rel-1",
+      lastMessage: msg("m1", CLIENT_ID, 1, { text: "Can we swap Thursday?" }),
+      unread: 2,
+      otherLastReadAt: null,
+    },
+  ];
+  const api = fakeApi({
+    chatChannels: vi.fn().mockResolvedValue(opts.channels ?? [channel()]),
+  });
+  const ui =
+    opts.ui === "tab" ? (
+      <ClientMessagesTab client={ROSTER.data[0]!} />
+    ) : opts.ui === "client" ? (
+      <ClientPage />
+    ) : (
+      <MessagesPage />
+    );
+  // PER-224: the week panel reads the calendar; a quiet fake by default.
+  const calendar = fakeCalendarApi({
+    range: vi.fn().mockResolvedValue({
+      from: "",
+      to: "",
+      asOf: "",
+      sessions: [],
+      formsDue: [],
+    }),
+  });
+  const view = renderCoach(
+    withCalendar(
+      <ChatTransportContext.Provider value={() => t}>
+        <ChatProvider>{ui}</ChatProvider>
+      </ChatTransportContext.Provider>,
+      calendar,
+    ),
+    {
+      route: opts.route ?? "/coach/messages/coach-rel-1",
+      path: opts.path ?? "/coach/messages/:channelId?",
+      api,
+    },
+  );
+  return { t, api, view };
+}

@@ -897,3 +897,27 @@ describe("coach subscription refusals", () => {
     expect(listener).toHaveBeenCalledTimes(1);
   });
 });
+
+describe("chat translation (PER-246)", () => {
+  it("asks again for one message and unwraps the answer", async () => {
+    saveSession({
+      accessToken: "a",
+      refreshToken: null,
+      expiresAt: future(),
+      email: null,
+    });
+    const answer = { status: "not_needed", translation: null };
+    const sent = vi.fn(async (_url: string, _init?: RequestInit) =>
+      res(200, { data: answer }),
+    );
+    vi.stubGlobal("fetch", sent);
+    expect(await coachApi.retryChatTranslation("coach-1", "a/b")).toEqual(
+      answer,
+    );
+    const [url, init] = sent.mock.calls[0]!;
+    expect(url).toBe(
+      "https://api.test/chat/channels/coach-1/messages/a%2Fb/translation",
+    );
+    expect(init?.method).toBe("POST");
+  });
+});

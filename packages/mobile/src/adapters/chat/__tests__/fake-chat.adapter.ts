@@ -10,6 +10,7 @@ import {
   type ThreadSummary,
 } from "@/domain/services/chat.service";
 import { fail, ok, type Result } from "@/shared/errors";
+import { translationCheck } from "../translationCheck";
 
 export const OFFLINE: ChatError = {
   kind: "chat",
@@ -59,11 +60,30 @@ export class FakeChatTransport implements ChatTransportPort {
   disconnects = 0;
   private listeners = new Set<(e: ChatEvent) => void>();
 
+  /** The key `connect` was given; the fake checks with it for real. */
+  translationKey: string | null = null;
+
+  translates(): boolean {
+    return this.connectedAs !== null && this.translationKey !== null;
+  }
+
+  setTranslationKey(key: string | null): void {
+    this.translationKey = key;
+  }
+
+  checkTranslation(message: { id: string; text: string }, raw: unknown) {
+    return this.translationKey
+      ? translationCheck(this.translationKey)(message, raw)
+      : null;
+  }
+
   async connect(input: {
     apiKey: string;
     userId: string;
     token: () => Promise<string>;
+    translationKey?: string | null;
   }): Promise<Result<void, ChatError>> {
+    this.translationKey = input.translationKey ?? null;
     this.connectCalls.push({ apiKey: input.apiKey, userId: input.userId });
     this.tokenProvider = input.token;
     const next = this.connectResults.shift();

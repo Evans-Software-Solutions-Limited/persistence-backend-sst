@@ -3,8 +3,10 @@ import {
   CHAT_CHANNEL_TYPE,
   fromStreamMessage,
   type ChatMessage,
+  type ChatTranslation,
   type ThreadSummary,
 } from "./chatModel";
+import { translationCheck, type TranslationCheck } from "./chatTranslation";
 
 /** A failed Stream call: `status` null when it never reached Stream. */
 export interface ChatFailure {
@@ -14,6 +16,8 @@ export interface ChatFailure {
 
 export type ChatLiveEvent =
   | { type: "message"; channelId: string; message: ChatMessage }
+  /** PER-246: a message already sent has changed. Only while translation is on. */
+  | { type: "updated"; channelId: string; message: ChatMessage }
   | { type: "read"; channelId: string; userId: string; at: string };
 
 /**
@@ -27,8 +31,22 @@ export interface ChatTransport {
     apiKey: string,
     userId: string,
     token: () => Promise<string>,
+    /** Proves translations are ours (PER-246). None: translation is off. */
+    translationKey?: string | null,
   ): Promise<void>;
   isConnectedAs(userId: string): boolean;
+  /** PER-246: connected, translation is on, and this browser can check it. */
+  translates(): boolean;
+  /**
+   * The key that came with a newer token, or null once translation has been
+   * switched off. Does nothing while disconnected.
+   */
+  setTranslationKey(key: string | null): Promise<void>;
+  /** A translation the server just returned, if it is ours for this message. */
+  checkTranslation(
+    message: { id: string; text: string },
+    raw: unknown,
+  ): Promise<ChatTranslation | null>;
   disconnect(): Promise<void>;
   queryThreads(userId: string): Promise<ThreadSummary[]>;
   watch(
@@ -125,6 +143,21 @@ export function summaryOf(channel: Channel, userId: string): ThreadSummary {
   };
 }
 
+/** The message with what translation adds: who reads German, and ours only. */
+async function withTranslation(
+  message: ChatMessage,
+  raw: { user?: unknown; translation?: unknown },
+  check: TranslationCheck,
+): Promise<ChatMessage> {
+  const user = raw.user as { reads_german?: unknown } | null | undefined;
+  const translation = await check(message, raw.translation);
+  return {
+    ...message,
+    senderLanguage: user?.reads_german === true ? "de" : "en",
+    ...(translation ? { translation } : {}),
+  };
+}
+
 export function mapEvent(event: Event): ChatLiveEvent | null {
   const channelId =
     event.channel_id ?? (event.cid ? event.cid.split(":")[1] : undefined);
@@ -152,11 +185,32 @@ export function mapEvent(event: Event): ChatLiveEvent | null {
   return null;
 }
 
+/**
+ * `mapEvent` while translation is on. `message.updated` is how a translation
+ * arrives; with translation off it is ignored, as it always was.
+ */
+async function mapTranslatedEvent(
+  event: Event,
+  check: TranslationCheck,
+): Promise<ChatLiveEvent | null> {
+  const updated = event.type === "message.updated";
+  const mapped = mapEvent(updated ? { ...event, type: "message.new" } : event);
+  if (mapped?.type !== "message") return mapped;
+  return {
+    ...mapped,
+    type: updated ? "updated" : "message",
+    message: await withTranslation(mapped.message, event.message ?? {}, check),
+  };
+}
+
 /** The real transport: `stream-chat` in the browser. */
 export class StreamTransport implements ChatTransport {
   private client: StreamChat | null = null;
   private userId: string | null = null;
   private off: (() => void) | null = null;
+  /** PER-246: null while translation is off. */
+  private check: TranslationCheck | null = null;
+  private translationKey: string | null = null;
   private readonly listeners = new Set<(e: ChatLiveEvent) => void>();
 
   private readonly create: (apiKey: string) => StreamChat;
@@ -174,12 +228,15 @@ export class StreamTransport implements ChatTransport {
     apiKey: string,
     userId: string,
     token: () => Promise<string>,
+    translationKey?: string | null,
   ): Promise<void> {
     if (this.client && this.userId === userId) return Promise.resolve();
     if (this.connecting?.userId === userId) return this.connecting.promise;
-    const promise = this.open(apiKey, userId, token).finally(() => {
-      if (this.connecting?.promise === promise) this.connecting = null;
-    });
+    const promise = this.open(apiKey, userId, token, translationKey).finally(
+      () => {
+        if (this.connecting?.promise === promise) this.connecting = null;
+      },
+    );
     this.connecting = { userId, promise };
     return promise;
   }
@@ -188,13 +245,35 @@ export class StreamTransport implements ChatTransport {
     apiKey: string,
     userId: string,
     token: () => Promise<string>,
+    translationKey?: string | null,
   ) {
     await this.disconnect();
     const generation = this.generation;
+    const check = translationKey
+      ? await translationCheck(translationKey)
+      : null;
+    if (generation !== this.generation) {
+      throw new ChatTransportError(null, "Chat was disconnected");
+    }
+    this.check = check;
+    this.translationKey = translationKey ?? null;
     const client = this.create(apiKey);
-    const sub = client.on((e) => {
-      const mapped = mapEvent(e);
+    const tell = (mapped: ChatLiveEvent | null) => {
       if (mapped) for (const l of [...this.listeners]) l(mapped);
+    };
+    // Checking a signature takes a moment, so events wait their turn: an older
+    // version of a message must never land on top of a newer one.
+    let turn = Promise.resolve();
+    const sub = client.on((e) => {
+      const check = this.check;
+      if (!check) {
+        tell(mapEvent(e));
+        return;
+      }
+      turn = turn.then(async () => {
+        const mapped = await mapTranslatedEvent(e, check);
+        if (generation === this.generation) tell(mapped);
+      });
     });
     const off = () => sub.unsubscribe();
     this.off = off;
@@ -219,6 +298,23 @@ export class StreamTransport implements ChatTransport {
     return this.client !== null && this.userId === userId;
   }
 
+  translates() {
+    return this.client !== null && this.check !== null;
+  }
+
+  async setTranslationKey(key: string | null) {
+    if (!this.client || key === this.translationKey) return;
+    const generation = this.generation;
+    const check = key ? await translationCheck(key) : null;
+    if (generation !== this.generation) return;
+    this.translationKey = key;
+    this.check = check;
+  }
+
+  async checkTranslation(message: { id: string; text: string }, raw: unknown) {
+    return (await this.check?.(message, raw)) ?? null;
+  }
+
   async disconnect() {
     this.generation += 1;
     // A later connect must start afresh, not get this cancelled one.
@@ -228,6 +324,8 @@ export class StreamTransport implements ChatTransport {
     this.off = null;
     this.client = null;
     this.userId = null;
+    this.check = null;
+    this.translationKey = null;
     await client?.disconnectUser().catch(() => undefined);
   }
 
@@ -260,10 +358,17 @@ export class StreamTransport implements ChatTransport {
     return this.run(async () => {
       const channel = this.channel(channelId);
       const res = await channel.watch({ messages: { limit: 100 } });
+      const check = this.check;
+      const messages = await Promise.all(
+        (res.messages ?? []).map(async (raw) => {
+          const message = fromStreamMessage(raw);
+          return message && check
+            ? withTranslation(message, raw, check)
+            : message;
+        }),
+      );
       return {
-        messages: (res.messages ?? [])
-          .map(fromStreamMessage)
-          .filter((m): m is ChatMessage => m !== null),
+        messages: messages.filter((m): m is ChatMessage => m !== null),
         summary: summaryOf(channel, userId),
       };
     });

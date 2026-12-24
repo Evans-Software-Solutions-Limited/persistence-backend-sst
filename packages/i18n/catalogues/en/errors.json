@@ -114,6 +114,12 @@
   "chat_not_available": "You have no coaching conversations.",
   "chat_not_configured": "Messages aren't available yet.",
   "chat_unavailable": "Messages are unavailable right now. Try again shortly.",
+  "message_not_found": "We couldn't find that message.",
+  "message_changed": "That message has just been edited.",
+  "translation_limit_reached": "You've reached today's limit for translations. Try again tomorrow.",
+  "translation_failed": "We couldn't translate that message.",
+  "report_failed": "We couldn't send that report.",
+  "translation_not_available": "Translation isn't available right now.",
   "PROGRAM_EMPTY": "Add workouts to the programme before assigning it",
   "PROGRAM_HAS_LIVE_ASSIGNMENTS": "Unassign all clients before deleting this programme",
   "already_assigned": {
