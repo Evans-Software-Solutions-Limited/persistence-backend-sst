@@ -50,7 +50,7 @@ export function LanguageContainer() {
       updateProfileCommand({ storage, userId }, { language: next });
       // Which coaches use another language depends on this one.
       void processSyncQueue(storage, auth, getApiBaseUrl())
-        .then(() => refreshConsents({ silent: true }))
+        .then(() => refreshConsents({ silent: true, waitForInFlight: true }))
         .catch(() => {});
     };
     if (next === language) {

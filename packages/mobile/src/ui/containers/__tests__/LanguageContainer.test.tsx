@@ -8,6 +8,7 @@ import { act, fireEvent } from "@testing-library/react-native";
 import { PROFILE_PAGE_FIXTURE } from "@/adapters/api/__tests__/fixtures/profile-page.fixture";
 import { InMemoryApiAdapter } from "@/adapters/api/__tests__/in-memory-api.adapter";
 import { InMemoryStorageAdapter } from "@/adapters/storage/__tests__/in-memory-storage.adapter";
+import { ok } from "@/shared/errors";
 import { useAdapters } from "@/ui/hooks/useAdapters";
 import { useAuth } from "@/ui/hooks/useAuth";
 import { useOnlineStatus } from "@/ui/hooks/useOnlineStatus";
@@ -286,6 +287,24 @@ describe("With your coach (PER-246, H7 and H8)", () => {
     expect(view.queryByText("Mit deinem Coach")).toBeNull();
     api.translationConsents = [consentOf({ other: { language: "en" } })];
     await press(view.getByTestId("language-de"));
+    expect(view.getByText("Mit deinem Coach")).toBeTruthy();
+    act(() => setCurrentLanguage("en"));
+  });
+
+  it("follows one made while the list is still being read", async () => {
+    let answer!: () => void;
+    const reached = new Promise<void>((r) => (answer = r));
+    const read = api.getTranslationConsents.bind(api);
+    // The first answer was worked out with the old language.
+    api.getTranslationConsents = async () => {
+      api.getTranslationConsents = read;
+      await reached;
+      return ok([]);
+    };
+    api.translationConsents = [consentOf({ other: { language: "en" } })];
+    const view = await open();
+    await press(view.getByTestId("language-de"));
+    await act(async () => answer());
     expect(view.getByText("Mit deinem Coach")).toBeTruthy();
     act(() => setCurrentLanguage("en"));
   });
