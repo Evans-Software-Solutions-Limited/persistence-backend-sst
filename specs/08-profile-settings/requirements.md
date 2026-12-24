@@ -61,7 +61,7 @@ Authoritative references:
 
 - 3.1 [ ] Card only renders when `useUserMode().isTrainerEligible === true`. Layout per `extra.jsx:44–69`.
 - 3.2 [ ] Background gradients shift by current mode: athlete → `$surface2` + `$border`; coach → `linear-gradient(135deg, $accentTrainerDim 0%, $surface2 100%)` + `$accentTrainerDim` border.
-- 3.3 [ ] Athlete-mode card text: title "Trainer Mode" + sub "Switch to manage your clients" + CTA `<Btn variant="filled" tone="trainer" size="sm">Switch</Btn>`.
+- 3.3 [ ] Athlete-mode card text: title "Coach mode" + sub "Switch to manage your clients" + CTA `<Btn variant="filled" tone="trainer" size="sm">Switch</Btn>`.
 - 3.4 [ ] Coach-mode card text: title "Coaching {N} clients" + sub "Athletes feel like normal users" + CTA `<Btn variant="soft" tone="trainer" size="sm" icon={<IconSwap/>}>Athlete</Btn>`.
 - 3.5 [ ] Tap on CTA: closes drawer (`closeDrawer()`), then calls `useUserMode().switchTo()`. Tab bar accent + spec swaps per `14-navigation` STORY-003.
 - 3.6 [ ] Client count source: `useTrainerClients()` (M8) — until M8 lands, defaults to "your clients" without a count.

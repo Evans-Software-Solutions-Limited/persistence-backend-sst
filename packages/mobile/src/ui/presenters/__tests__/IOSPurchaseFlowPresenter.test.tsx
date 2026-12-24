@@ -579,6 +579,56 @@ describe("IOSPurchaseFlowPresenter", () => {
     expect(screen.queryByText("CANCELLED")).toBeNull();
   });
 
+  it.each([
+    [
+      true,
+      false,
+      "2027-03-14T00:00:00.000Z",
+      "FREE TRIAL · renews 14 Mar 2027",
+    ],
+    [true, true, "2027-03-14T00:00:00.000Z", "FREE TRIAL · ends 14 Mar 2027"],
+    [true, false, null, "FREE TRIAL"],
+    [false, false, "2027-03-14T00:00:00.000Z", "renews 14 Mar 2027"],
+    [false, false, null, ""],
+  ])(
+    "trial %s, cancelled %s, date %s: says %s under the plan",
+    (inTrial, isCancelledButActive, subscriptionEndsAt, line) => {
+      render(
+        <IOSPurchaseFlowPresenter
+          {...defaultProps()}
+          screen="manage"
+          currentTier="premium"
+          currentBillingCycle="monthly"
+          inTrial={inTrial}
+          isCancelledButActive={isCancelledButActive}
+          subscriptionEndsAt={subscriptionEndsAt}
+        />,
+      );
+      const billing = screen.getByTestId("subscription-manage-billing");
+      const text = (n: typeof billing): string =>
+        n.children.map((c) => (typeof c === "string" ? c : text(c))).join("");
+      expect(text(billing)).toBe(`Monthly${line}`);
+    },
+  );
+
+  it("says the free trial in German", () => {
+    setCurrentLanguage("de");
+    try {
+      render(
+        <IOSPurchaseFlowPresenter
+          {...defaultProps()}
+          screen="manage"
+          currentTier="premium"
+          inTrial
+          subscriptionEndsAt={null}
+        />,
+      );
+      expect(screen.getByText("TESTPHASE")).toBeTruthy();
+    } finally {
+      act(() => setCurrentLanguage("en"));
+    }
+  });
+
   it("stacks long plan details above billing metadata within the card", () => {
     render(
       <IOSPurchaseFlowPresenter

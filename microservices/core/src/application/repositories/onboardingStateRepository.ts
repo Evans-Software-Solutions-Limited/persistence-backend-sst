@@ -2,9 +2,12 @@ import { eq, sql } from "drizzle-orm";
 import { onboardingStates } from "@persistence/db";
 import { getDb } from "@persistence/db/client";
 
+/** In the order the journey walks them. */
 export const ONBOARDING_PAGES = [
+  "language",
   "welcome",
   "profile",
+  "health",
   "role",
   "habits",
   "nutrition",

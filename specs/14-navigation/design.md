@@ -623,9 +623,7 @@ When `switchTo('coach' | 'athlete')` fires:
 2. The drawer closes via its standard 250ms slide-down.
 3. `<TabBar>`'s accent shifts from `$primary` to `$accentTrainer` (or vice versa) via Reanimated 3 `withTiming` (200ms cubic-bezier `0.2, 0.7, 0.2, 1`) on the active-tab pill colour + label colour interpolations.
 4. `<TabsLayout>` re-renders with the new tab spec; the new tabs cross-fade in over 200ms (foundation `<TabBar>` primitive handles the inner animation; the route swap is instant per Expo Router).
-5. User lands on whichever tab was active (mapped: `index → index`, `train → clients`, `fuel → programs`, `you → you`) — the "translate me to the equivalent tab in the new mode" mapping is owned by this spec.
-
-If the active tab doesn't have a mapping (e.g. user was on `train` and switches to coach, `train` doesn't exist), default to `index` (Home).
+5. The user lands on the first tab, `index` (Home, or Today for a coach), in both directions and from every caller: the menu, quick actions, Clients and the coach's You. `useModeSwitch` goes there with `dismissTo` in the same tick as the mode change, so a page open over the tabs closes too. _Revised 2026-12-24 (PER-242): this replaced the matching-tab mapping (`train → clients` and so on)._
 
 ---
 

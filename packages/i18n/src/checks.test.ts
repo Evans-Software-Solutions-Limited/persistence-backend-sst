@@ -36,8 +36,6 @@ const SAYS_TRAINER = new Set([
   "reference:equipment.elliptical",
   "reference:equipment.trx_suspension_trainer",
   "marketing:home.coach.kicker",
-  // The coach mode card is being reworded with the profile menu.
-  "account:mode.trainer",
 ]);
 
 it.each(["en", ...OTHER_LANGUAGES] as const)(

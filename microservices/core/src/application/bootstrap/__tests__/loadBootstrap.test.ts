@@ -227,6 +227,19 @@ describe("loadBootstrap", () => {
     errors.mockRestore();
   });
 
+  it("names an onboarding page every app version has (PER-242)", async () => {
+    const d = deps({
+      OnboardingStateRepository: {
+        get: vi.fn(async () => ({ currentPage: "health" })),
+      },
+    });
+    const out = await loadBootstrap(d, request(["onboarding"]));
+    expect(out.sections.onboarding).toEqual({
+      ok: true,
+      value: { currentPage: "role" },
+    });
+  });
+
   it("reports a non-Error throw as failed", async () => {
     const d = deps({
       OnboardingStateRepository: {
