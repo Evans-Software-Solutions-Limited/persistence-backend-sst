@@ -612,6 +612,37 @@ describe("a workout in progress (PER-164)", () => {
     expect(mounts).toBe(0);
   });
 
+  it("asks on the first real open of an app the system started in the background", async () => {
+    const state = AppState.currentState;
+    AppState.currentState = "background";
+    jest.mocked(fetchPolicy).mockRejectedValueOnce(new Error("offline"));
+    const r = await launch();
+    AppState.currentState = state;
+    // Running, with a stored workout, but nobody has seen it.
+    expect(mounts).toBe(1);
+    jest.mocked(fetchPolicy).mockResolvedValue(raised);
+    await act(async () => foreground("active"));
+    expect(r.getByTestId("app-update-required")).toBeTruthy();
+    expect(alerts()).toHaveLength(1);
+  });
+
+  it("keeps the workout of someone who left while a check was finishing", async () => {
+    const r = await launch();
+    let answer!: (p: typeof policy) => void;
+    jest
+      .mocked(fetchPolicy)
+      .mockReturnValueOnce(new Promise((resolve) => (answer = resolve)))
+      .mockResolvedValue(raised);
+    await comeBack();
+    await act(async () => foreground("background"));
+    await act(async () => answer(policy));
+    await act(async () => foreground("active"));
+    expect(fetchPolicy).toHaveBeenCalledTimes(3);
+    expect(r.getByText("Private workout")).toBeTruthy();
+    expect(mounts).toBe(1);
+    expect(Alert.alert).not.toHaveBeenCalled();
+  });
+
   it("asks when the workout can't be read", async () => {
     const r = await launch();
     open = "unreadable";

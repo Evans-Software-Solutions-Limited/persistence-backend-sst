@@ -108,6 +108,7 @@ export function AppUpdateGate({ children }: { children: ReactNode }) {
       if (away) return;
       // iOS can't replace an open alert, so one left open stays, and is never
       // joined by a second. Android replaces it.
+      // (iOS shows it from a window of its own, so a closing modal can't take it.)
       if (shown && Platform.OS === "ios") return;
       const mine = (shown = {});
       const closed = () => {
@@ -185,7 +186,9 @@ export function AppUpdateGate({ children }: { children: ReactNode }) {
       );
       if (required && letIn && (openAtStart || workoutInProgress())) return;
       blocked = required;
-      letIn = !required;
+      // Starting unseen in the background isn't being let in, but leaving while
+      // a check finishes doesn't undo it.
+      letIn = !required && (letIn || !away);
       setScreen(required ? "blocked" : "app");
       if (required) askToUpdate();
     };
