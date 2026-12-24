@@ -42,7 +42,10 @@ export const contentTranslations = pgTable(
     /** sha256 of the original, in hex. */
     sourceHash: text("source_hash").notNull(),
     sourceLanguage: text("source_language"),
-    /** Only `translated` has text. The rest say why there is none. */
+    /**
+     * Only `translated` has text. The rest say why there is none. `unusable`
+     * failed once and is tried again; failing twice makes it `not_needed`.
+     */
     status: text("status")
       .$type<"translated" | "not_needed" | "too_long" | "unusable">()
       .notNull(),

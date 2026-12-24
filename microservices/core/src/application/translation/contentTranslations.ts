@@ -65,7 +65,11 @@ interface WrittenText extends ContentRef {
   texts: (string | null | undefined)[];
 }
 
-/** A failed text is tried again after this long, if someone still reads it. */
+/**
+ * A failed text is tried once more after this long, if someone still reads it.
+ * If that fails too it is stored as `not_needed`, so no text costs more than
+ * two calls (`translateContent.ts`).
+ */
 export const RETRY_UNUSABLE_AFTER_MS = 24 * 60 * 60 * 1000;
 /** Parent rows queued by one read. A later read queues the rest. */
 export const MAX_QUEUED_PER_READ = 50;
@@ -245,10 +249,12 @@ async function lookUp(
         ),
       );
     const known = new Set<string>();
+    const failedOnce = new Set<string>();
     const found = new Map<string, ShownTranslation>();
     for (const row of rows) {
       const key = Translations.key(row.entityId, row.sourceHash);
       if (settled(row)) known.add(key);
+      if (row.status === "unusable") failedOnce.add(key);
       if (row.text !== null) {
         found.set(key, {
           id: row.id,
@@ -278,7 +284,13 @@ async function lookUp(
         })
         .catch(() => console.warn("[content-translation] not queued"));
     }
-    return new Translations(found, missing.size > 0);
+    // One waiting for its second try is still to come: the app must come back.
+    const waiting = theirs.some(({ id, texts }) =>
+      texts.some(
+        (t) => t && failedOnce.has(Translations.key(id, sourceHash(t))),
+      ),
+    );
+    return new Translations(found, missing.size > 0 || waiting);
   } catch (err) {
     // The originals must still be shown. No message: a query error can quote.
     console.error(

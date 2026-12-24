@@ -153,6 +153,10 @@ export async function translateContent(
         ),
       );
     const have = new Set(stored.filter(settled).map((r) => r.sourceHash));
+    // What is left has failed before, a day or more ago: this is its last try.
+    const failedBefore = new Set(
+      stored.filter((r) => !settled(r)).map((r) => r.sourceHash),
+    );
     const todo = [
       ...new Set(
         originals.texts.filter(
@@ -172,7 +176,10 @@ export async function translateContent(
       const made = new Map<string, Row>();
       results.forEach((r, i) => {
         if (r.status === "fulfilled" && r.value) {
-          made.set(sourceHash(batch[i]!), r.value);
+          const hash = sourceHash(batch[i]!);
+          const gaveUp =
+            r.value.status === "unusable" && failedBefore.has(hash);
+          made.set(hash, gaveUp ? { status: "not_needed" } : r.value);
         }
       });
       // What worked is kept, so a retry only pays for the rest.
