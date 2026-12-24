@@ -61,6 +61,14 @@ it.each(["en", ...OTHER_LANGUAGES] as const)(
   },
 );
 
+it.each(["en", ...OTHER_LANGUAGES] as const)(
+  "names every notification switch differently: %s",
+  (language) => {
+    const names = Object.values(catalogues[language].account.notices.type);
+    expect(names).toEqual([...new Set(names)]);
+  },
+);
+
 describe("catalogueProblems", () => {
   it("passes a complete translation, whatever the placeholder order", () => {
     expect(

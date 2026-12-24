@@ -439,7 +439,7 @@
       "workoutAssigned": "Workout assigned",
       "friendRequest": "Friend requests",
       "ptRequest": "Coach requests",
-      "ptAccepted": "Coach request accepted",
+      "ptAccepted": "Client accepted your request",
       "physioRequest": "Physio requests",
       "physioAccepted": "Physio request accepted",
       "workoutReminder": "Workout reminders",
@@ -897,7 +897,7 @@
       "aiAccess": "AI photo & text food logging",
       "gymBuddy": "Gym Buddy access",
       "library": "Unlimited exercise library",
-      "clients": "Coach client management"
+      "clients": "Client management for coaches"
     },
     "period": {
       "day_one": "{{count}} day",

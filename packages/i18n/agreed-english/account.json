@@ -170,7 +170,7 @@
   "Remove": "PER-242: new with removing notifications.",
   "Coach & Physio": "PER-242: one word for coaches, “coach” instead of “trainer”.",
   "Coach requests": "PER-242: one word for coaches, “coach” instead of “trainer”.",
-  "Coach request accepted": "PER-242: one word for coaches, “coach” instead of “trainer”.",
+  "Client accepted your request": "PER-242: only coaches get this one, when a client accepts. “Coach request accepted” would read the same as “Coach accepted your request”.",
   "Coach feedback": "PER-242: one word for coaches, “coach” instead of “trainer”.",
   "Unlock client slots and manage your clients' progress with our coaching platform": "PER-242: one word for coaches, “coach” instead of “trainer”.",
   "Become a Coach": "PER-242: one word for coaches, “coach” instead of “trainer”.",
@@ -186,5 +186,5 @@
   "Yes! You can connect with a coach through the app. They can assign workouts and track your progress.": "PER-242: one word for coaches, “coach” instead of “trainer”.",
   "I'm a Coach": "PER-242: one word for coaches, “coach” instead of “trainer”.",
   "No coach subscription tiers available. Please check backend configuration.": "PER-242: one word for coaches, “coach” instead of “trainer”.",
-  "Coach client management": "PER-242: one word for coaches, “coach” instead of “trainer”."
+  "Client management for coaches": "PER-242: one word for coaches, “coach” instead of “trainer”."
 }

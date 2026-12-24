@@ -89,7 +89,7 @@ describe("FeatureGatePrompt", () => {
     render(
       <FeatureGatePrompt
         feature="trainer_clients"
-        featureDisplayName="Coach client management"
+        featureDisplayName="Client management for coaches"
         currentTier="premium"
         upgradeTo={null}
         upgradePriceMonthly={null}
@@ -141,7 +141,7 @@ describe("FeatureGatePrompt", () => {
     render(
       <FeatureGatePrompt
         feature="trainer_clients"
-        featureDisplayName="Coach client management"
+        featureDisplayName="Client management for coaches"
         currentTier="individual_trainer"
         upgradeTo={null}
         upgradePriceMonthly={null}
