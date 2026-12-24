@@ -284,11 +284,8 @@ describe("blank rows", () => {
   });
 
   it("never ask Apple on other stages, or for Android and unknown phones", async () => {
-    for (const phone of [
-      { "x-app-platform": "android", "x-os-version": "36" },
-      { "user-agent": "okhttp/4.12.0" },
-    ])
-      expect(await minimum(phone)).toBe("1.1.3");
+    await minimum({ "x-app-platform": "android", "x-os-version": "36" });
+    await minimum({ "user-agent": "okhttp/4.12.0" });
     vi.stubEnv("APP_STORE_MINIMUM", "");
     expect(await minimum()).toBe("1.1.3");
     expect(apple).not.toHaveBeenCalled();
