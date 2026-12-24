@@ -4,6 +4,7 @@ import { InMemoryStorageAdapter } from "@/adapters/storage/__tests__/in-memory-s
 import { SQLiteStorageAdapter } from "@/adapters/storage/sqlite.adapter";
 import { processSyncQueue } from "@/application/commands/sync.command";
 import type { Notification } from "@/domain/models/notification";
+import { ok } from "@/shared/errors";
 import type { StoragePort } from "@/domain/ports/storage.port";
 import {
   clearNotificationsCommand,
@@ -104,19 +105,12 @@ describe.each([
     });
   });
 
-  it("drops what the server's newest page no longer has", async () => {
+  it("lets go of the rows it is told to", async () => {
     const storage = await make();
-    const all = [row("d", 4), row("c", 3), row("b", 2), row("a", 1)];
-    storage.cacheNotifications(all);
-    storage.dropNotificationsMissingFrom([], false);
-    expect(ids(storage.getCachedNotifications())).toHaveLength(4);
-    // There are older pages, so nothing is known about "a".
-    storage.dropNotificationsMissingFrom([row("d", 4), row("b", 2)], false);
-    expect(ids(storage.getCachedNotifications())).toEqual(["d", "b", "a"]);
-    storage.dropNotificationsMissingFrom([row("b", 2)], true);
+    storage.cacheNotifications([row("c", 3), row("b", 2), row("a", 1)]);
+    storage.dropCachedNotifications(["c", "a", "unknown"]);
+    storage.dropCachedNotifications([]);
     expect(ids(storage.getCachedNotifications())).toEqual(["b"]);
-    storage.dropNotificationsMissingFrom([], true);
-    expect(storage.getCachedNotifications()).toEqual([]);
   });
 });
 
@@ -202,6 +196,26 @@ describe("reading from the server", () => {
     expect(ids(storage.getCachedNotifications())).toEqual(["b", "a"]);
     await refreshNotifications(api, storage);
     expect(ids(storage.getCachedNotifications())).toEqual(["a"]);
+  });
+
+  it("keeps cached rows older than the page, and ones that arrived meanwhile", async () => {
+    const api = new InMemoryApiAdapter();
+    const storage = new InMemoryStorageAdapter();
+    storage.cacheNotifications([row("c", 3), row("b", 2), row("a", 1)]);
+    api.getNotifications = async () => {
+      storage.cacheNotifications([row("new", 9)]);
+      return ok({
+        notifications: [row("b", 2)],
+        nextCursor: "older",
+        unreadCount: 1,
+      });
+    };
+    await refreshNotifications(api, storage);
+    expect(ids(storage.getCachedNotifications())).toEqual(["new", "b", "a"]);
+    api.getNotifications = async () =>
+      ok({ notifications: [], nextCursor: "older", unreadCount: 0 });
+    await refreshNotifications(api, storage);
+    expect(ids(storage.getCachedNotifications())).toEqual(["new", "b", "a"]);
   });
 
   it("leaves it out of the badge", async () => {

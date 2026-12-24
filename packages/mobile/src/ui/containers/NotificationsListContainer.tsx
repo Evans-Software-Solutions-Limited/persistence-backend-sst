@@ -107,7 +107,10 @@ export function NotificationsListContainer() {
             );
             if (fresh.length === 0) return prev;
             const freshIds = new Set(fresh.map((n) => n.id));
-            return [...fresh, ...prev.filter((n) => !freshIds.has(n.id))];
+            // Sorted: after a removal, page one also brings in an older row.
+            return [...fresh, ...prev.filter((n) => !freshIds.has(n.id))].sort(
+              (a, b) => b.createdAt.localeCompare(a.createdAt),
+            );
           });
         }
         // Count from the (pending-read-applied) page so a page-2+ mark-read
@@ -206,7 +209,13 @@ export function NotificationsListContainer() {
       }
       const settled = settlePage(result.value, storage);
       nextCursorRef.current = settled.nextCursor;
-      setItems((prev) => [...prev, ...settled.notifications]);
+      setItems((prev) => {
+        const shown = new Set(prev.map((n) => n.id));
+        return [
+          ...prev,
+          ...settled.notifications.filter((n) => !shown.has(n.id)),
+        ];
+      });
       isPageEmpty = settled.notifications.length === 0;
     }
   }, [api, storage]);

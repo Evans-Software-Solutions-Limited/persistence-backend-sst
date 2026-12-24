@@ -976,13 +976,8 @@ export class InMemoryStorageAdapter implements StoragePort {
     }
   }
 
-  dropNotificationsMissingFrom(page: Notification[], isWhole: boolean): void {
-    const oldest = page.at(-1)?.createdAt;
-    if (!isWhole && oldest === undefined) return;
-    const kept = new Set(page.map((n) => n.id));
-    for (const [id, n] of [...this.notificationsCache])
-      if (!kept.has(id) && (isWhole || n.createdAt > oldest!))
-        this.notificationsCache.delete(id);
+  dropCachedNotifications(ids: string[]): void {
+    for (const id of ids) this.notificationsCache.delete(id);
   }
 
   getCachedUnreadCount(): number {

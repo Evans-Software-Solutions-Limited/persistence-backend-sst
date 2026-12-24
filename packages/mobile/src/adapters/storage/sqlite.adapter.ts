@@ -2977,13 +2977,11 @@ ${indentSyncQueueDdl(12)}
     });
   }
 
-  dropNotificationsMissingFrom(page: Notification[], isWhole: boolean): void {
-    const oldest = page.at(-1)?.createdAt;
-    if (!isWhole && oldest === undefined) return;
+  dropCachedNotifications(ids: string[]): void {
     this.getDb().runSync(
       `DELETE FROM cached_notifications
-       WHERE created_at > ? AND id NOT IN (SELECT value FROM json_each(?))`,
-      [isWhole ? "" : oldest!, JSON.stringify(page.map((n) => n.id))],
+       WHERE id IN (SELECT value FROM json_each(?))`,
+      [JSON.stringify(ids)],
     );
   }
 

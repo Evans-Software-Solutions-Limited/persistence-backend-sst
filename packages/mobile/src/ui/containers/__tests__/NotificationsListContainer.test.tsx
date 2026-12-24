@@ -742,6 +742,36 @@ describe("NotificationsListContainer", () => {
       );
     });
 
+    it("keeps the order, each row once, when removing moves the server's pages up", async () => {
+      const api = new InMemoryApiAdapter();
+      const storage = new InMemoryStorageAdapter();
+      let server = rows(40, 1);
+      // Two pages of 20, by `createdAt` like the real ones.
+      api.getNotifications = async (params) => {
+        const older = params?.cursor
+          ? server.filter((n) => n.createdAt < params.cursor!)
+          : server;
+        const page = older.slice(0, 20);
+        return ok({
+          notifications: page,
+          nextCursor: older.length > 20 ? page.at(-1)!.createdAt : null,
+          unreadCount: 0,
+        });
+      };
+      const ui = renderContainer(api, storage);
+      const shown = () =>
+        MockPresenter.mock.lastCall![0].groups.flatMap((g) =>
+          g.notifications.map((n) => n.id),
+        );
+      await waitFor(() => expect(shown()).toHaveLength(20));
+      fireEvent.press(ui.getByTestId("remove"));
+      server = server.slice(1);
+      act(() => ui.notifications.emitReceived());
+      await waitFor(() => expect(shown()).toHaveLength(20));
+      fireEvent.press(ui.getByTestId("load-more"));
+      await waitFor(() => expect(shown()).toEqual(server.map((n) => n.id)));
+    });
+
     it("removes a coach message row at its newest message", async () => {
       const { api, storage, ui, count$ } = await setup(12);
       api.notifications = [

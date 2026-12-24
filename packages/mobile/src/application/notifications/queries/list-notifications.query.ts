@@ -55,16 +55,26 @@ export async function refreshNotifications(
   storage: StoragePort,
   params?: GetNotificationsParams,
 ): Promise<Result<NotificationsPage, ApiError>> {
+  const cachedBefore = storage.getCachedNotifications();
   const result = await api.getNotifications(params);
   if (!result.ok) return result;
   storage.cacheNotifications(
     withoutRemoved(result.value.notifications, storage),
   );
-  // Only the newest full page can tell what is gone from the server.
+  // Removed on another device: cached rows this page should have held. Only the
+  // newest full page can tell, and only about rows from before it was asked
+  // for, or it would drop one that arrived in the meantime.
   if (!params?.cursor && !params?.unreadOnly) {
-    storage.dropNotificationsMissingFrom(
-      result.value.notifications,
-      result.value.nextCursor === null,
+    const { notifications: page, nextCursor } = result.value;
+    const onPage = new Set(page.map((n) => n.id));
+    const oldest = nextCursor === null ? "" : page.at(-1)?.createdAt;
+    storage.dropCachedNotifications(
+      cachedBefore
+        .filter(
+          (n) =>
+            oldest !== undefined && n.createdAt > oldest && !onPage.has(n.id),
+        )
+        .map((n) => n.id),
     );
   }
   return ok(result.value);
