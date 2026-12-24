@@ -1,3 +1,4 @@
+import { setCurrentLanguage } from "@persistence/i18n";
 import { act, renderHook, waitFor } from "@testing-library/react-native";
 import type { ReactNode } from "react";
 import { InMemoryApiAdapter } from "@/adapters/api/__tests__/in-memory-api.adapter";
@@ -104,6 +105,32 @@ describe("useWorkout", () => {
     });
     expect(getSpy).toHaveBeenCalledWith("w-1");
     expect(result.current.workout?.name).toBe("Fresh");
+  });
+
+  it("an open workout is fetched again, once, after a change of language (PER-246)", async () => {
+    const api = new InMemoryApiAdapter();
+    const spy = jest
+      .spyOn(api, "getWorkout")
+      .mockResolvedValue(ok(buildWorkout({ name: "Oberkörper" })));
+    const storage = new InMemoryStorageAdapter();
+    storage.cacheWorkoutDetail("user-1", buildWorkout({ name: "Upper Body" }));
+    const { result } = renderHook(() => useWorkout("w-1"), {
+      wrapper: wrap(makeAdapters(api, storage)),
+    });
+    await waitFor(() =>
+      expect(result.current.workout?.name).toBe("Upper Body"),
+    );
+    expect(spy).not.toHaveBeenCalled();
+    try {
+      await act(async () => setCurrentLanguage("de"));
+      await waitFor(() =>
+        expect(result.current.workout?.name).toBe("Oberkörper"),
+      );
+      await act(() => new Promise<void>((r) => setTimeout(r, 30)));
+      expect(spy).toHaveBeenCalledTimes(1);
+    } finally {
+      await act(async () => setCurrentLanguage("en"));
+    }
   });
 
   it("auto-fetches when no cached row exists", async () => {

@@ -1,3 +1,4 @@
+import { setCurrentLanguage } from "@persistence/i18n";
 import { renderHook, act, waitFor } from "@testing-library/react-native";
 import type { ReactNode } from "react";
 import { InMemoryApiAdapter } from "@/adapters/api/__tests__/in-memory-api.adapter";
@@ -1172,5 +1173,71 @@ describe("useCachedResource — closing (enabled→false) mid-fetch — close is
     expect(fetcher).toHaveBeenCalledTimes(1);
     expect(result.current.data).toBe(42);
     expect(result.current.isRefreshing).toBe(false);
+  });
+});
+
+describe("exercise names and the language (PER-246)", () => {
+  afterEach(() => act(() => setCurrentLanguage("en")));
+
+  function open(
+    exerciseNames: CachedResourceConfig<string>["exerciseNames"],
+    enabled = true,
+  ) {
+    let saved = "Back Squat";
+    const fetcher = jest.fn(async () => ok("Kniebeuge"));
+    const config: CachedResourceConfig<string> = {
+      read: () => ({ value: saved, isStale: false }),
+      fetcher,
+      write: (_storage, _userId, value) => {
+        saved = value;
+      },
+      ...(exerciseNames ? { exerciseNames } : {}),
+    };
+    const hook = renderHook(
+      (p: { enabled: boolean }) =>
+        useCachedResource({ ...config, enabled: p.enabled }),
+      {
+        initialProps: { enabled },
+        wrapper: wrap(
+          makeAdapters(new InMemoryApiAdapter(), new InMemoryStorageAdapter()),
+        ),
+      },
+    );
+    return { ...hook, fetcher, save: (v: string) => (saved = v) };
+  }
+
+  it("reads saved names again without a request", async () => {
+    const { result, fetcher, save } = open("saved");
+    await waitFor(() => expect(result.current.data).toBe("Back Squat"));
+    save("Kniebeuge");
+    act(() => setCurrentLanguage("de"));
+    await waitFor(() => expect(result.current.data).toBe("Kniebeuge"));
+    expect(fetcher).not.toHaveBeenCalled();
+  });
+
+  it("asks the server once for names only it can translate", async () => {
+    const { result, fetcher } = open("server");
+    await waitFor(() => expect(result.current.data).toBe("Back Squat"));
+    act(() => setCurrentLanguage("de"));
+    await waitFor(() => expect(result.current.data).toBe("Kniebeuge"));
+    await settle();
+    expect(fetcher).toHaveBeenCalledTimes(1);
+  });
+
+  it("waits until a closed sheet opens", async () => {
+    const { result, fetcher, rerender } = open("server", false);
+    act(() => setCurrentLanguage("de"));
+    await settle();
+    expect(fetcher).not.toHaveBeenCalled();
+    rerender({ enabled: true });
+    await waitFor(() => expect(result.current.data).toBe("Kniebeuge"));
+    expect(fetcher).toHaveBeenCalledTimes(1);
+  });
+
+  it("does nothing for a resource without names", async () => {
+    const { fetcher } = open(undefined);
+    act(() => setCurrentLanguage("de"));
+    await settle();
+    expect(fetcher).not.toHaveBeenCalled();
   });
 });
