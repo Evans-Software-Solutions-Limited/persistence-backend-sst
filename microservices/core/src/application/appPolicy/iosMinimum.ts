@@ -22,15 +22,16 @@ export async function iosMinimum(
   configured: string,
   ios: string | null,
 ): Promise<string> {
-  const installable =
-    atLeast(LAST_FOR_IOS_15, configured) ||
+  const installs = (version: string) =>
+    atLeast(LAST_FOR_IOS_15, version) ||
     (ios !== null && atLeast(ios, NEXT_NEEDS_IOS));
-  const minimum = installable ? configured : LAST_FOR_IOS_15;
+  const minimum = installs(configured) ? configured : LAST_FOR_IOS_15;
   if (ios === null || process.env.APP_MIN_IOS_FROM_APP_STORE !== "1")
     return minimum;
   const live = await appStoreRelease();
   return live &&
     Date.now() - live.releasedAt > SETTLE_MS &&
+    installs(live.version) &&
     atLeast(ios, live.minimumOs) &&
     atLeast(live.version, minimum)
     ? live.version

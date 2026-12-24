@@ -111,6 +111,10 @@ describe("iPhones and the App Store (PER-164)", () => {
     forgetAppStoreRelease();
     expect(await minimum(iPhone("17.7"))).toBe("1.1.3");
     expect(await minimum(iPhone("18.0"))).toBe("2.0.0");
+    // Nor on Apple's word alone.
+    live({ version: "1.4.0", minimumOsVersion: "15.1" });
+    forgetAppStoreRelease();
+    expect(await minimum(iPhone("15.8.5"))).toBe("1.1.3");
   });
 
   it("applies the same check to APP_MIN_IOS_VERSION above 1.3.0", async () => {
