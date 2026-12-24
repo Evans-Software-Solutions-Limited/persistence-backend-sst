@@ -265,6 +265,8 @@ export class FakeStream {
           });
         }
         stored.extra = { ...stored.extra, ...(body.set as object) };
+        for (const field of (body.unset as string[] | undefined) ?? [])
+          delete stored.extra[field];
       }
       return reply(200, {
         message: {

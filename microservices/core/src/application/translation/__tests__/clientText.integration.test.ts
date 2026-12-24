@@ -811,6 +811,59 @@ describe("when the client withdraws, or anything goes", () => {
     });
   });
 
+  it.each<[string, () => PromiseLike<unknown>]>([
+    [
+      "the client asks to delete their account",
+      () => new AccountRepository().softDelete(emma),
+    ],
+    [
+      "the coach asks to delete theirs",
+      () => new AccountRepository().softDelete(cora),
+    ],
+    [
+      "coaching ends",
+      () =>
+        db
+          .update(schema.ptClientRelationships)
+          .set({ status: "terminated" })
+          .where(eq(schema.ptClientRelationships.id, rel.emma)),
+    ],
+  ])("sends Claude none of the remaining answers once %s", async (_, leave) => {
+    // 20 answers go eight at a time; they leave during the first eight.
+    const long = Array.from({ length: 20 }, (_q, i) => `q${i}`);
+    await db
+      .update(schema.coachFormVersions)
+      .set({
+        questions: long.map((q) => ({
+          id: q,
+          type: "long_text",
+          prompt: q,
+          required: true,
+        })),
+      } as never)
+      .where(eq(schema.coachFormVersions.id, version[cora]));
+    await db
+      .update(schema.coachFormResponses)
+      .set({
+        answers: Object.fromEntries(long.map((q) => [q, `Knie ${q}`])),
+      } as never)
+      .where(eq(schema.coachFormResponses.id, response.emma));
+    const job = { ...waiting(), items: [waiting().items[0]!] };
+    const real = claude;
+    asked = [];
+    let left: Promise<unknown> | undefined;
+    claude = (text) => {
+      left ??= Promise.resolve(leave());
+      return real(text);
+    };
+    await work(job);
+    await left;
+    expect(asked).toHaveLength(8);
+    expect((await rows()).filter((r) => r.entityId === response.emma)).toEqual(
+      [],
+    );
+  });
+
   it("goes when the client's account is purged", async () => {
     await db.delete(schema.profiles).where(eq(schema.profiles.id, emma));
     expect(await kindsFor("emma")).toEqual([]);

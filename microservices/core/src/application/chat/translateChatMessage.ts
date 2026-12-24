@@ -167,6 +167,11 @@ export async function translateChatMessage(
     return { status: "not_found" };
   }
   chat ??= await openChat(message.channelId);
+  if (!chat && message.translation) {
+    // A message is only queued while it has no translation of ours, so this one
+    // was saved as the chat closed and an earlier try couldn't clear it.
+    await stream.clearMessageTranslation(messageId, message.senderId);
+  }
   const reader = chat && (await readerOf(chat, message.senderId));
   if (!reader) return { status: "not_found" };
   const { language } = reader;
@@ -213,9 +218,14 @@ export async function translateChatMessage(
       console.warn("[chat-translation] Stream refused the save", { messageId });
       return { status: "unusable" };
     }
-    return saved === "saved"
-      ? { status: "saved", translation }
-      : { status: "not_found" };
+    if (saved === "gone") return { status: "not_found" };
+    // Stream can't be locked, so the chat may have closed during the write. If
+    // clearing fails this throws, and the queue's next try clears it (above).
+    if (!(await openChat(message.channelId))) {
+      await stream.clearMessageTranslation(messageId, message.senderId);
+      return { status: "not_found" };
+    }
+    return { status: "saved", translation };
   };
 
   if (message.text.length > MAX_TRANSLATABLE_CHARS) {

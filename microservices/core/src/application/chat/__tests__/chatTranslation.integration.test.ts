@@ -439,6 +439,76 @@ describe("messages that aren't translated", () => {
       expect(asked).toEqual(["Hello"]);
       expect(saves()).toEqual([]);
     });
+
+    describe("when they ask while Stream is saving it", () => {
+      beforeEach(() => {
+        setStreamClientForTests(
+          new StreamChatClient(
+            { apiKey: TEST_STREAM_KEY, apiSecret: TEST_STREAM_SECRET },
+            async (input, init) => {
+              const res = await stream.fetch(input, init);
+              if (
+                init.method === "PUT" &&
+                (init.body as string).includes('"set"')
+              )
+                await leaving(new Date());
+              return res;
+            },
+          ),
+        );
+      });
+      const other = { color: "red" };
+
+      it("takes it off again, and nothing else", async () => {
+        const m = write({ id: "m1", text: "Hello", extra: { ...other } });
+        expect(await work("m1")).toEqual({ status: "not_found" });
+        expect(m.text).toBe("Hello");
+        expect(m.extra).toEqual(other);
+        expect(saves().map((c) => c.body)).toEqual([
+          expect.objectContaining({ set: expect.anything() }),
+          {
+            unset: ["translation"],
+            user_id: coach,
+            skip_push: true,
+            skip_enrich_url: true,
+          },
+        ]);
+      });
+
+      it("does the same for Try again", async () => {
+        const m = write({ id: "m1", text: "Hello" });
+        expect((await tryAgain("m1", greta)).status).toBe(404);
+        expect(saved(m)).toBeUndefined();
+      });
+
+      it("takes it off at the next try if Stream fails", async () => {
+        const m = write({ id: "m1", text: "Hello", extra: { ...other } });
+        const clear = vi
+          .spyOn(StreamChatClient.prototype, "clearMessageTranslation")
+          .mockRejectedValueOnce(new Error("down"));
+        await expect(work("m1")).rejects.toThrow("will be retried");
+        expect(saved(m)).toBeDefined();
+        expect(await work("m1")).toEqual({ status: "not_found" });
+        expect(m.extra).toEqual(other);
+        expect(clear).toHaveBeenCalledTimes(2);
+        expect(asked).toEqual(["Hello"]);
+      });
+
+      it("copes with the message going first", async () => {
+        write({ id: "m1", text: "Hello" });
+        const client = new StreamChatClient(
+          { apiKey: TEST_STREAM_KEY, apiSecret: TEST_STREAM_SECRET },
+          stream.fetch,
+        );
+        await expect(
+          client.clearMessageTranslation("gone", coach),
+        ).resolves.toBeUndefined();
+        stream.failOn(/PUT/);
+        await expect(
+          client.clearMessageTranslation("m1", coach),
+        ).rejects.toThrow();
+      });
+    });
   });
 });
 

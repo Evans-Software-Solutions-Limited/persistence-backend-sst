@@ -79,18 +79,21 @@ async function translateOne(
 /**
  * Saves what is still true: a text edited or deleted meanwhile is dropped, and
  * so is everything if the reader or the author asked to delete their account.
+ * "gone" when nothing here may be translated any more: the caller must not send
+ * the rest of it.
  */
 async function save(
   { entity, id }: ContentRef,
   people: [readerId: string, authorId: string],
   language: Language,
   made: Map<string, Row>,
-): Promise<number> {
+): Promise<number | "gone"> {
   if (made.size === 0) return 0;
   return getDb().transaction(async (tx) => {
-    if (!(await accountsLive(tx, people, { hold: true }))) return 0;
+    if (!(await accountsLive(tx, people, { hold: true }))) return "gone";
     const now = await loadOriginals(tx, entity, id, { hold: true });
-    const current = new Set((now?.texts ?? []).map((t) => t && sourceHash(t)));
+    if (!now) return "gone";
+    const current = new Set(now.texts.map((t) => t && sourceHash(t)));
     const values = [...made]
       .filter(([hash]) => current.has(hash))
       .map(([hash, row]) => ({
@@ -189,7 +192,9 @@ export async function translateContent(
         }
       });
       // What worked is kept, so a retry only pays for the rest.
-      saved += await save(ref, [job.readerId, authorId], language, made);
+      const kept = await save(ref, [job.readerId, authorId], language, made);
+      if (kept === "gone") break;
+      saved += kept;
       const failed = results.find((r) => r.status === "rejected");
       if (failed) {
         const { reason } = failed as PromiseRejectedResult;
