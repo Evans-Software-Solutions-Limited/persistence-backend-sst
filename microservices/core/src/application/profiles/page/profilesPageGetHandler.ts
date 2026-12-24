@@ -29,7 +29,7 @@ export const profilesPageGetHandler = new Elysia()
     const data = await ctx.ProfileRepository.getProfilePageData(userId);
     if (data === null) {
       ctx.set.status = 404;
-      return { error: "Profile not found" };
+      return { code: "profile_not_found", error: "Profile not found" };
     }
 
     return { data };

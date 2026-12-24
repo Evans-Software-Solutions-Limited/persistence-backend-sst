@@ -85,7 +85,7 @@ export const preferencesSetHandler = new Elysia()
 
     if (merged === null) {
       ctx.set.status = 404;
-      return { error: "Profile not found" };
+      return { code: "profile_not_found", error: "Profile not found" };
     }
 
     // Echo the actual post-merge state, reconciled against defaults —

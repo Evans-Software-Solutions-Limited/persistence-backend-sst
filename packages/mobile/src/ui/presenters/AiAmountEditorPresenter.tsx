@@ -8,6 +8,7 @@ import { color } from "@/ui/theme/tokens";
 import type { FoodMacros } from "@/domain/services/foodView.service";
 import { MacroRing } from "./fuel/FoodViewPresenter";
 import { parseTypedNumber } from "@/shared/utils/typed-number";
+import { useT } from "@/ui/hooks/useT";
 
 /**
  * <AiAmountEditorPresenter> — Brad, 15 Dec: what a Snap review row's
@@ -103,6 +104,7 @@ export function AiAmountEditorPresenter({
   onCancel,
   testID = "ai-amount",
 }: AiAmountEditorProps) {
+  const t = useT();
   const unitLabel = units.find((u) => u.key === unitKey)?.label ?? "";
   return (
     <View gap={16} testID={testID}>
@@ -112,7 +114,7 @@ export function AiAmountEditorPresenter({
           tone="neutral"
           onPress={onCancel}
           testID={`${testID}-back`}
-          accessibilityLabel="Back to the foods found"
+          accessibilityLabel={t("fuel:ai.amount.back")}
         />
         <Text
           flex={1}
@@ -143,9 +145,9 @@ export function AiAmountEditorPresenter({
         >
           <TextInput
             value={text}
-            onChangeText={(t) => {
+            onChangeText={(typed) => {
               // A second decimal mark is a typo: ignore the keystroke.
-              const clean = t.replace(/[^0-9.,]/g, "");
+              const clean = typed.replace(/[^0-9.,]/g, "");
               if (/\d/.test(clean) && parseTypedNumber(clean) === null) return;
               onChangeText(clean);
             }}
@@ -156,7 +158,10 @@ export function AiAmountEditorPresenter({
             // The keyboard's done key only closes the keyboard; leaving the
             // editor is the Done button's job (Brad, 15 Dec).
             returnKeyType="done"
-            accessibilityLabel={`Amount of ${name}, in ${unitLabel}`}
+            accessibilityLabel={t("fuel:ai.amount.amountOf", {
+              name,
+              unit: unitLabel,
+            })}
             testID={`${testID}-input`}
             style={{
               flex: 1,
@@ -187,7 +192,9 @@ export function AiAmountEditorPresenter({
                 label={u.label}
                 on={u.key === unitKey}
                 onPress={() => onSelectUnit(u.key)}
-                accessibilityLabel={`In ${u.label}`}
+                accessibilityLabel={t("fuel:ai.amount.inUnit", {
+                  unit: u.label,
+                })}
                 testID={`${testID}-unit-${u.key}`}
               />
             ))}
@@ -202,7 +209,9 @@ export function AiAmountEditorPresenter({
             label={c.label}
             on={c.on}
             onPress={() => onPickChoice(c.value)}
-            accessibilityLabel={`${c.label} the estimate`}
+            accessibilityLabel={t("fuel:ai.amount.timesEstimate", {
+              multiple: c.label,
+            })}
             testID={`${testID}-choice-${c.value}`}
           />
         ))}
@@ -219,7 +228,7 @@ export function AiAmountEditorPresenter({
         disabled={!canDone}
         testID={`${testID}-done`}
       >
-        Done
+        {t("done")}
       </Btn>
     </View>
   );

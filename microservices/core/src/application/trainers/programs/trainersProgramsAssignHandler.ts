@@ -49,7 +49,7 @@ export const trainersProgramsAssignHandler = new Elysia()
 
       if (!(await ctx.TrainerRepository.isTrainer(userId))) {
         ctx.set.status = 403;
-        return { message: "Forbidden" };
+        return { code: "forbidden", message: "Forbidden" };
       }
       if (!(await hasActiveRelationship(userId, ctx.body.clientId))) {
         ctx.set.status = 403;

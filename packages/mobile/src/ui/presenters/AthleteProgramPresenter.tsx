@@ -8,6 +8,7 @@ import { ErrorState, PLogoDrawLoader } from "@/ui/components";
 import { IconChevronR, IconClock, IconDumbbell } from "@/ui/components/icons";
 import type { AthleteProgramDetail } from "@/domain/models/program";
 import type { ApiError } from "@/shared/errors";
+import { useT } from "@/ui/hooks/useT";
 
 /**
  * <AthleteProgramPresenter> — read-only athlete view of an assigned programme
@@ -40,11 +41,12 @@ export function AthleteProgramPresenter({
   onBack,
   onOpenWorkout,
 }: AthleteProgramPresenterProps) {
+  const t = useT();
   if (isLoading && program === null) {
     return (
       <ScreenShell
         template="pushed"
-        title="Programme"
+        title={t("coachTools:programme.title")}
         onBack={onBack}
         backTestID="athlete-program-back"
         testID="athlete-program-loader"
@@ -59,13 +61,13 @@ export function AthleteProgramPresenter({
     return (
       <ScreenShell
         template="pushed"
-        title="Programme"
+        title={t("coachTools:programme.title")}
         onBack={onBack}
         backTestID="athlete-program-back"
         testID="athlete-program-error"
       >
         <ErrorState
-          message="Couldn't load this programme."
+          message={t("coachTools:programme.couldntLoadOne")}
           onRetry={onRefresh}
         />
       </ScreenShell>
@@ -75,7 +77,7 @@ export function AthleteProgramPresenter({
   return (
     <ScreenShell
       template="pushed"
-      title="Programme"
+      title={t("coachTools:programme.title")}
       onBack={onBack}
       backTestID="athlete-program-back"
       testID="athlete-program"
@@ -121,7 +123,7 @@ export function AthleteProgramPresenter({
               marginBottom={10}
               paddingHorizontal={2}
             >
-              Workouts in this plan
+              {t("coachTools:programme.workoutsInPlan")}
             </Text>
 
             {program && program.workouts.length > 0 ? (
@@ -131,7 +133,9 @@ export function AthleteProgramPresenter({
                     key={w.id}
                     onPress={() => onOpenWorkout(w.workoutId)}
                     accessibilityRole="button"
-                    accessibilityLabel={`Open ${w.name}`}
+                    accessibilityLabel={t("coachTools:programme.open", {
+                      name: w.name,
+                    })}
                     testID={`athlete-program-workout-${w.workoutId}`}
                     style={({ pressed }) => ({ opacity: pressed ? 0.7 : 1 })}
                   >
@@ -168,7 +172,9 @@ export function AthleteProgramPresenter({
                               fontSize={11.5}
                               color="$text3"
                             >
-                              {`${w.estimatedDurationMinutes} min`}
+                              {t("coachTools:common.minutes", {
+                                number: w.estimatedDurationMinutes,
+                              })}
                             </Text>
                           </View>
                         ) : null}
@@ -186,7 +192,7 @@ export function AthleteProgramPresenter({
                   color="$text3"
                   testID="athlete-program-empty"
                 >
-                  This programme has no workouts yet.
+                  {t("coachTools:programme.empty")}
                 </Text>
               </Card>
             )}

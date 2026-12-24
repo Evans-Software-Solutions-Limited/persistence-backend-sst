@@ -6,6 +6,8 @@ import { Image } from "expo-image";
 import { Utensils } from "lucide-react-native";
 import { IconPlus, IconSearch } from "@/ui/components/icons";
 import { MACRO_HEX } from "./FuelLogSummaryPresenter";
+import { displayLocale } from "@/shared/utils";
+import { useT } from "@/ui/hooks/useT";
 
 /**
  * <MealsTabPresenter> — canvas N11 / N12 "Meals" (PER-133): what sits under
@@ -48,37 +50,38 @@ export type MealsTabPresenterProps = {
   testID?: string;
 };
 
-const CHIPS: { key: MealsLibrary; label: string }[] = [
-  { key: "saved", label: "Saved meals" },
-  { key: "recipes", label: "Recipes" },
-  { key: "foods", label: "Foods" },
-];
+const CHIPS = [
+  { key: "saved", labelKey: "fuel:meals.tab.chipSaved" },
+  { key: "recipes", labelKey: "fuel:meals.tab.chipRecipes" },
+  { key: "foods", labelKey: "fuel:meals.tab.chipFoods" },
+] as const;
 
-const EYEBROW: Record<MealsLibrary, string> = {
-  saved: "Saved meals · used most",
-  recipes: "Recipes",
-  foods: "Foods · recent",
-};
+const EYEBROW = {
+  saved: "fuel:meals.tab.eyebrowSaved",
+  recipes: "fuel:meals.tab.eyebrowRecipes",
+  foods: "fuel:meals.tab.eyebrowFoods",
+} as const;
 
-const EMPTY: Record<MealsLibrary, string> = {
-  saved: "No saved meals yet.",
-  recipes: "No recipes yet.",
-  foods: "No foods logged in the last two weeks.",
-};
+const EMPTY = {
+  saved: "fuel:meals.tab.emptySaved",
+  recipes: "fuel:meals.tab.emptyRecipes",
+  foods: "fuel:meals.tab.emptyFoods",
+} as const;
 
 const CYAN = "$primary";
 const CYAN_HEX = toneHex("primary").base;
-const fmt = (n: number) => Math.round(n).toLocaleString("en-GB");
+const fmt = (n: number) => Math.round(n).toLocaleString(displayLocale("en-GB"));
 
 function MacroChip({
   grams,
-  unit,
+  macro,
   hex,
 }: {
   grams: number;
-  unit: string;
+  macro: "carbs" | "fat" | "protein";
   hex: string;
 }) {
+  const t = useT();
   return (
     <View
       height={22}
@@ -88,7 +91,7 @@ function MacroChip({
       backgroundColor={`${hex}1F`}
     >
       <Text fontFamily="$mono" fontSize={11} fontWeight="600" color={hex}>
-        {`${fmt(grams)}g ${unit}`}
+        {t(`fuel:meals.tab.${macro}`, { number: fmt(grams) })}
       </Text>
     </View>
   );
@@ -134,6 +137,7 @@ function Row({
   onLog: (key: string) => void;
   logging: boolean;
 }) {
+  const t = useT();
   const hasMacros =
     row.carbsG !== null && row.fatG !== null && row.proteinG !== null;
   return (
@@ -179,13 +183,17 @@ function Row({
             <View flexDirection="row" gap={6}>
               <MacroChip
                 grams={row.carbsG ?? 0}
-                unit="C"
+                macro="carbs"
                 hex={MACRO_HEX.carbs}
               />
-              <MacroChip grams={row.fatG ?? 0} unit="F" hex={MACRO_HEX.fat} />
+              <MacroChip
+                grams={row.fatG ?? 0}
+                macro="fat"
+                hex={MACRO_HEX.fat}
+              />
               <MacroChip
                 grams={row.proteinG ?? 0}
-                unit="P"
+                macro="protein"
                 hex={MACRO_HEX.protein}
               />
             </View>
@@ -201,7 +209,7 @@ function Row({
           disabled={logging}
           hitSlop={6}
           accessibilityRole="button"
-          accessibilityLabel={`Log ${row.name}`}
+          accessibilityLabel={t("fuel:meals.tab.log", { name: row.name })}
           accessibilityState={{ disabled: logging }}
           testID={`meals-log-${row.key}`}
         >
@@ -235,6 +243,7 @@ export function MealsTabPresenter({
   loggingKey,
   testID = "meals-tab",
 }: MealsTabPresenterProps) {
+  const t = useT();
   return (
     <View testID={testID}>
       <View
@@ -253,11 +262,11 @@ export function MealsTabPresenter({
         <TextInput
           value={query}
           onChangeText={onQuery}
-          placeholder="Search meals, recipes and foods"
+          placeholder={t("fuel:meals.tab.search")}
           placeholderTextColor="#8A8A98"
           returnKeyType="search"
           autoCorrect={false}
-          accessibilityLabel="Search meals, recipes and foods"
+          accessibilityLabel={t("fuel:meals.tab.search")}
           testID={`${testID}-search`}
           style={{
             flex: 1,
@@ -274,7 +283,7 @@ export function MealsTabPresenter({
         gap={8}
         marginTop={12}
         accessibilityRole="tablist"
-        aria-label="Library"
+        aria-label={t("fuel:meals.tab.library")}
       >
         {CHIPS.map((c) => {
           const on = c.key === library;
@@ -301,7 +310,7 @@ export function MealsTabPresenter({
                   fontWeight="600"
                   color={on ? CYAN : "$text2"}
                 >
-                  {c.label}
+                  {t(c.labelKey)}
                 </Text>
               </View>
             </Pressable>
@@ -319,7 +328,7 @@ export function MealsTabPresenter({
         color="$text3"
         testID={`${testID}-eyebrow`}
       >
-        {EYEBROW[library]}
+        {t(EYEBROW[library])}
       </Text>
 
       {rows.length === 0 ? (
@@ -330,7 +339,9 @@ export function MealsTabPresenter({
           paddingVertical={16}
           testID={`${testID}-empty`}
         >
-          {query.trim() ? `Nothing matches “${query.trim()}”.` : EMPTY[library]}
+          {query.trim()
+            ? t("fuel:meals.tab.noMatch", { query: query.trim() })
+            : t(EMPTY[library])}
         </Text>
       ) : (
         rows.map((r) => (

@@ -1,3 +1,4 @@
+import { t } from "@persistence/i18n";
 import type { ProgramDetail } from "@/domain/models/program";
 import type {
   CreateWorkoutInput,
@@ -99,17 +100,17 @@ export function nextSession(
   return null;
 }
 
-const plural = (n: number, one: string, many: string) =>
-  `${n} ${n === 1 ? one : many}`;
-
 /** "Lean bulk · week 6 · 7 exercises" (K3b); no count until it's read. */
 export function heroLine(
   next: Pick<NextSession, "programmeName" | "week">,
   exerciseCount: number | null,
 ): string {
-  const parts = [next.programmeName, `week ${next.week}`];
+  const parts = [
+    next.programmeName,
+    t("coach:words.week", { week: next.week }),
+  ];
   if (exerciseCount !== null)
-    parts.push(plural(exerciseCount, "exercise", "exercises"));
+    parts.push(t("coach:words.exercises", { count: exerciseCount }));
   return parts.join(" · ");
 }
 
@@ -120,7 +121,10 @@ export function quickEditLine(
 ): string {
   const line = heroLine(next, workout.exercises.length);
   return workout.estimatedDurationMinutes > 0
-    ? `${line} · ~${workout.estimatedDurationMinutes} min`
+    ? t("coach:quickEdit.lineMinutes", {
+        line,
+        number: workout.estimatedDurationMinutes,
+      })
     : line;
 }
 
@@ -169,20 +173,26 @@ export function setsLine(
   >,
 ): string {
   const reps = setReps(we);
-  const sets = plural(reps.length, "set", "sets");
+  const sets = t("coach:words.sets", { count: reps.length });
   let what: string;
   if (we.targetDurationSeconds && !(we.setTargets && we.setTargets.length)) {
-    what = `${we.targetDurationSeconds}s`;
+    what = t("coach:quickEdit.seconds", { number: we.targetDurationSeconds });
   } else if (
     !(we.setTargets && we.setTargets.length) &&
     we.targetRepsMin !== we.targetRepsMax
   ) {
-    what = `${we.targetRepsMin}–${we.targetRepsMax} reps`;
+    what = t("coach:quickEdit.reps", {
+      reps: `${we.targetRepsMin}–${we.targetRepsMax}`,
+    });
   } else {
     // Per-set ranges read "8–10, 10–12, 12 reps".
-    what = `${(setTargetLabels(we) ?? reps.map(String)).join(", ")} reps`;
+    what = t("coach:quickEdit.reps", {
+      reps: (setTargetLabels(we) ?? reps.map(String)).join(", "),
+    });
   }
-  const rest = we.restSeconds ? ` · ${restLabel(we.restSeconds)} rest` : "";
+  const rest = we.restSeconds
+    ? ` · ${t("coach:quickEdit.restOf", { time: restLabel(we.restSeconds) })}`
+    : "";
   return `${sets} · ${what}${rest}`;
 }
 
@@ -337,34 +347,40 @@ export function applyOptions(
   const who = firstName(clientName);
   const position =
     next.of !== null
-      ? `Workout ${next.number} of ${next.of}`
-      : `Workout ${next.number}`;
+      ? t("coach:quickEdit.workoutOf", { number: next.number, total: next.of })
+      : t("coach:quickEdit.workoutNumber", { number: next.number });
   const weeks =
     next.weeksOf === null
-      ? `From week ${next.week}`
+      ? t("coach:quickEdit.fromWeek", { week: next.week })
       : next.weeksOf > next.week
-        ? `Weeks ${next.week}–${next.weeksOf}`
-        : `Week ${next.week}`;
+        ? t("coach:quickEdit.weeks", { from: next.week, to: next.weeksOf })
+        : t("coach:quickEdit.week", { week: next.week });
   const libraryReady = next.onProgrammeWorkout;
   return [
     {
       scope: "session",
-      title: "This session only",
+      title: t("coach:quickEdit.sessionOnly"),
       detail: position,
       enabled: true,
     },
     {
       scope: "rest",
-      title: who ? `Rest of ${who}’s programme` : "Rest of their programme",
-      detail: `${weeks} · ${who ?? "This client"} only`,
+      title: who
+        ? t("coach:quickEdit.restOfNamed", { name: who })
+        : t("coach:quickEdit.restOfTheir"),
+      detail: who
+        ? t("coach:quickEdit.onlyNamed", { weeks, name: who })
+        : t("coach:quickEdit.onlyClient", { weeks }),
       enabled: true,
     },
     {
       scope: "library",
-      title: "The programme in your Library",
+      title: t("coach:quickEdit.inLibrary"),
       detail: libraryReady
-        ? `${plural(next.activeClients, "client uses", "clients use")} it · they get it from their next workout`
-        : `${who ?? "This client"} has their own version of this workout`,
+        ? t("coach:quickEdit.clientsUse", { count: next.activeClients })
+        : who
+          ? t("coach:quickEdit.ownVersionNamed", { name: who })
+          : t("coach:quickEdit.ownVersion"),
       enabled: libraryReady,
     },
   ];
@@ -384,20 +400,22 @@ export function restNotice(
   kept: { nextKept: boolean; keptDifferent: number },
 ): string | null {
   const who = firstName(clientName);
-  const programme = who ? `${who}’s programme` : "their programme";
-  const n = kept.keptDifferent;
-  const later =
-    n === 1
-      ? "1 later session uses a different version"
-      : `${n} later sessions use a different version`;
-  if (kept.nextKept && n > 0)
-    return `Saved for the rest of ${programme}. ${who ?? "They"} ${who ? "has" : "have"} already started this session, so it keeps its current version, and ${later}, so ${n === 1 ? "it wasn't" : "they weren't"} changed.`;
-  if (kept.nextKept)
+  const count = kept.keptDifferent;
+  if (kept.nextKept && count > 0) {
     return who
-      ? `Saved for the rest of ${programme}. ${who} has already started this session, so it keeps its current version.`
-      : `Saved for the rest of ${programme}. They've already started this session, so it keeps its current version.`;
-  if (n > 0)
-    return `Saved. ${n === 1 ? "1 later session" : `${n} later sessions`} in ${programme} ${n === 1 ? "uses" : "use"} a different version, so ${n === 1 ? "it wasn't" : "they weren't"} changed.`;
+      ? t("coach:quickEdit.kept.startedLaterNamed", { name: who, count })
+      : t("coach:quickEdit.kept.startedLater", { count });
+  }
+  if (kept.nextKept) {
+    return who
+      ? t("coach:quickEdit.kept.startedNamed", { name: who })
+      : t("coach:quickEdit.kept.started");
+  }
+  if (count > 0) {
+    return who
+      ? t("coach:quickEdit.kept.laterNamed", { name: who, count })
+      : t("coach:quickEdit.kept.later", { count });
+  }
   return null;
 }
 
@@ -419,21 +437,21 @@ export function quickEditErrorCode(error: {
 export function quickEditErrorCopy(code: string | undefined): string {
   switch (code) {
     case "not_swappable":
-      return "This workout has already started, so it can't be changed.";
+      return t("coach:quickEdit.error.started");
     case "nothing_to_swap":
-      return "Nothing was changed: no later sessions in the programme use this version of the workout.";
+      return t("coach:quickEdit.error.nothing");
     case "not_found":
-      return "This workout or programme is no longer assigned.";
+      return t("coach:quickEdit.error.gone");
     case "not_your_client":
-      return "You can only change workouts for your active clients.";
+      return t("coach:quickEdit.error.notClient");
     case "invalid_workout":
-      return "You can only change your own workouts.";
+      return t("coach:quickEdit.error.notYours");
     case "forbidden":
-      return "You can only change your own workouts in the Library.";
+      return t("coach:quickEdit.error.notYourLibrary");
     case "network":
     case "timeout":
-      return "You're offline. Connect to save the change.";
+      return t("coach:quickEdit.error.offline");
     default:
-      return "Couldn't save the change. Please try again.";
+      return t("coach:quickEdit.error.failed");
   }
 }

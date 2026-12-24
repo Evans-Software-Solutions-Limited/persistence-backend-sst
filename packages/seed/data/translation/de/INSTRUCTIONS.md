@@ -1,5 +1,25 @@
 # Translating the exercise library into German
 
+**All 2,281 exercises are translated, but the German is still being reviewed.**
+To correct one, edit its text directly in `packages/seed/data/exercises.de.json`,
+and follow "How to write the German" below. If you change a name, change it for
+the whole group in `shared-names.json`.
+
+Then run `bun run src/translate/cli.ts check-library` from `packages/seed`. It
+lists every problem in one go: keys, names, numbers, glossary terms, spellings and
+rows the seed can't use. The
+seed tests run the same check, and **it must pass before the file is merged**. It
+can't judge meaning, so read the rest yourself.
+
+If the check is wrong about good German, add a line to `exceptions.jsonl` with the
+exercise, its German and the reason. A line stops counting when that German
+changes, so give a new reason if it is still needed.
+
+Don't run `kit todo` or `kit merge` for corrections. The batch results have been
+deleted, so they would see every exercise as untranslated.
+
+The rest of this page is how the first translation was done.
+
 You are translating the text of 2,281 exercises for PER-246, file by file. A
 small tool hands out the work, checks it and merges it. This page is the whole
 job, from start to finish.
@@ -108,16 +128,14 @@ can choose the same German name, and only then does it show.
 5. **Stop and wait for Brad.** Give Brad the link to `results/pilot.md`, then:
    - the terms from the notes that need a decision
    - how many exceptions were used, and why
-   - **the question about shared names:** 19 pairs of exercises are the same
-     exercise written two ways in English, such as "Cable Pull Through" and
-     "Cable Pull-Through". Can each pair share one German name?
+   - any exercises you think are the same one, but aren't in `shared-names.json`
 
 Don't start the other batches until Brad says so in this session. Correct the
 pilot first if Brad asks for changes. If a change belongs in the glossary, wait
 until the glossary has been updated on your branch's base, and merge it in.
 
-Record the names Brad agrees can be shared in `shared-names.json`, with the exact
-English names:
+`shared-names.json` already has the 119 groups Brad has agreed. If Brad agrees to
+another, add it with the exact English names:
 
 ```json
 [["Cable Pull Through", "Cable Pull-Through"]]
@@ -134,6 +152,7 @@ English names:
    `data/exercises.de.json`, or lists what is wrong and writes nothing.
 4. If the merge lists one German name for two different exercises, give them
    names that tell them apart. If they really are the same exercise, ask Brad.
+   If it lists a `shared-name`, the names in an agreed group still differ.
 5. Commit, push and mark the pull request ready.
 
 ## 5. Commit and open the pull request
@@ -168,6 +187,8 @@ shows only files from the list under "Limits".
 - Don't add advice, warnings or claims that aren't in the English. If the
   English looks wrong, translate it as it is and add a note.
 - Use ß and German quotation marks („…“).
+- Write "Ellbogen", never "Ellenbogen", in compounds too. The full list of such
+  spellings is `spellings` in the glossary.
 
 **Names**
 
@@ -185,9 +206,13 @@ shows only files from the list under "Limits".
 - Names of people and series stay as they are and in the same place: Holman,
   MetaBurn, HM, 30 Arms, Tyler Holt. The full list is `keptNames` in the
   glossary.
-- Two different exercises never share a German name. If two English names differ
-  only in capitals, spaces or hyphens, they are the same exercise: give both the
-  same German name. They wait for Brad's answer. Don't invent a difference.
+- Every exercise in a group in `shared-names.json` has the same German name. Two
+  exercises that aren't in a group together never share one. If you think two are
+  the same exercise, ask Brad. Don't invent a difference.
+- A reverse grip on a curl is "Obergriff", because a curl is normally underhand.
+  On everything else it is "Untergriff".
+- A straight-arm pulldown is "Latziehen mit gestreckten Armen". "Überzug" is only
+  for pull-overs.
 - Aim for under 60 characters.
 
 **Numbers**
@@ -214,7 +239,8 @@ field it is about:
 ```
 
 This works for `side`, `equipment`, `term`, `kept-name`, `english`, `formal` and
-`length`. Numbers, blank fields, keys and clashing names have no exceptions.
+`length`. Numbers, blank fields, keys, spellings, clashing names and names a group
+must share have no exceptions.
 A reason covers one check in one field, and only the German it was written for.
 When that field's German changes, or the English does, the reason is dropped. Give
 a new one with the new text if it is still needed. In the second pass, a row that

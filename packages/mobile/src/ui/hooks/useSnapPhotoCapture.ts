@@ -1,3 +1,4 @@
+import { t } from "@persistence/i18n";
 import { useCallback, useRef } from "react";
 import { ActionSheetIOS, Alert, Platform } from "react-native";
 import * as ImageManipulator from "expo-image-manipulator";
@@ -33,14 +34,10 @@ import { pickImage, type ImageSource } from "./imagePicker";
 export const SNAP_MAX_DIMENSION = 1080;
 export const SNAP_JPEG_QUALITY = 0.7;
 
-/** Error copy shared by the Snap sheet and the Recipe Snap screen. */
-export const SNAP_CAMERA_UNAVAILABLE =
-  "Couldn't open the camera — try the photo library.";
-export const SNAP_PHOTO_UNREADABLE =
-  "Couldn't read this photo — try another one.";
-
-export const SNAP_TAKE_PHOTO = "Take photo";
-export const SNAP_CHOOSE_LIBRARY = "Choose from photo library";
+/** Error copy shared by the Snap, Quick log and Recipe Snap screens: keys, so
+ * a message held in state follows the language. */
+export const SNAP_CAMERA_UNAVAILABLE_KEY = "fuel:snap.cameraUnavailable";
+export const SNAP_PHOTO_UNREADABLE_KEY = "fuel:snap.photoUnreadable";
 
 export type SnapCaptureResult =
   | { status: "photo"; photo: SnapPhoto }
@@ -60,7 +57,11 @@ export function chooseSnapSource(): Promise<ImageSource | null> {
     if (Platform.OS === "ios") {
       ActionSheetIOS.showActionSheetWithOptions(
         {
-          options: [SNAP_TAKE_PHOTO, SNAP_CHOOSE_LIBRARY, "Cancel"],
+          options: [
+            t("fuel:snap.takePhoto"),
+            t("fuel:snap.chooseLibrary"),
+            t("cancel"),
+          ],
           cancelButtonIndex: 2,
         },
         (index) => {
@@ -70,12 +71,15 @@ export function chooseSnapSource(): Promise<ImageSource | null> {
       return;
     }
     Alert.alert(
-      "AI photo recognition",
+      t("fuel:snap.chooserTitle"),
       undefined,
       [
-        { text: SNAP_TAKE_PHOTO, onPress: () => resolve("camera") },
-        { text: SNAP_CHOOSE_LIBRARY, onPress: () => resolve("library") },
-        { text: "Cancel", style: "cancel", onPress: () => resolve(null) },
+        { text: t("fuel:snap.takePhoto"), onPress: () => resolve("camera") },
+        {
+          text: t("fuel:snap.chooseLibrary"),
+          onPress: () => resolve("library"),
+        },
+        { text: t("cancel"), style: "cancel", onPress: () => resolve(null) },
       ],
       { cancelable: true, onDismiss: () => resolve(null) },
     );

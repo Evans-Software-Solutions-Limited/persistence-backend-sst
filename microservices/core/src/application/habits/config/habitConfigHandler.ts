@@ -45,14 +45,17 @@ export const habitConfigHandler = new Elysia()
       const { category } = ctx.params;
       if (!isHabitCategory(category)) {
         ctx.set.status = 404;
-        return { error: "Unknown habit category" };
+        return { code: "unknown_habit", error: "Unknown habit category" };
       }
       // Client can't retune a habit their coach owns (cross-cuts § 2.2).
       if (
         await ctx.HabitConfigRepository.isHabitCoachLocked(userId, category)
       ) {
         ctx.set.status = 403;
-        return { error: "This habit is managed by your coach" };
+        return {
+          code: "habit_managed_by_coach",
+          error: "This habit is managed by your coach",
+        };
       }
       // Calories: substitute the canonical Fuel-Targets value for the client's
       // (ignored) target so it can never drift from the nutrition target.
@@ -73,7 +76,7 @@ export const habitConfigHandler = new Elysia()
       );
       if (!validated.ok) {
         ctx.set.status = 422;
-        return { error: validated.error };
+        return { code: "habit_target_invalid", error: validated.error };
       }
       const view = await ctx.HabitConfigRepository.upsert(
         userId,
@@ -82,7 +85,7 @@ export const habitConfigHandler = new Elysia()
       );
       if (!view) {
         ctx.set.status = 404;
-        return { error: "Unknown habit category" };
+        return { code: "unknown_habit", error: "Unknown habit category" };
       }
       return { data: view };
     },
@@ -102,13 +105,16 @@ export const habitConfigHandler = new Elysia()
       const { category } = ctx.params;
       if (!isHabitCategory(category)) {
         ctx.set.status = 404;
-        return { error: "Unknown habit category" };
+        return { code: "unknown_habit", error: "Unknown habit category" };
       }
       if (
         await ctx.HabitConfigRepository.isHabitCoachLocked(userId, category)
       ) {
         ctx.set.status = 403;
-        return { error: "This habit is managed by your coach" };
+        return {
+          code: "habit_managed_by_coach",
+          error: "This habit is managed by your coach",
+        };
       }
       const disabledGoalId = await ctx.HabitConfigRepository.disable(
         userId,
@@ -116,7 +122,7 @@ export const habitConfigHandler = new Elysia()
       );
       if (!disabledGoalId) {
         ctx.set.status = 404;
-        return { error: "Habit not enabled" };
+        return { code: "habit_not_enabled", error: "Habit not enabled" };
       }
       return { data: { category, disabled: true } };
     },

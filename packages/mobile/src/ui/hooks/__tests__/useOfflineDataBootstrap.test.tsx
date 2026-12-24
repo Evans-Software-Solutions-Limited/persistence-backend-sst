@@ -559,6 +559,80 @@ describe("changing the language (PER-246)", () => {
     expect(asked).toEqual(["en", "de"]);
   });
 
+  it("asks for Home, the workouts and the records again in one request", async () => {
+    const { api, name } = open();
+    const spy = jest.spyOn(api, "getBootstrap");
+    await waitFor(() => expect(name()).toBe("Squat en"));
+    await settle();
+    expect(spy).not.toHaveBeenCalled();
+    act(() => setCurrentLanguage("de"));
+    await waitFor(() => expect(spy).toHaveBeenCalledTimes(1));
+    expect(spy.mock.calls[0]![0].include).toEqual([
+      "home",
+      "workouts",
+      "recentPRs",
+    ]);
+    await settle();
+    expect(spy).toHaveBeenCalledTimes(1);
+  });
+
+  it("asks again on reconnect when part of the reply was missing", async () => {
+    const { api, name, netInfo } = open();
+    await waitFor(() => expect(name()).toBe("Squat en"));
+    await settle();
+    const real = api.getBootstrap.bind(api);
+    const spy = jest
+      .spyOn(api, "getBootstrap")
+      .mockImplementationOnce(async (params) => {
+        const reply = await real(params);
+        if (reply.ok)
+          reply.value.sections.workouts = { ok: false, error: "timeout" };
+        return reply;
+      });
+    act(() => setCurrentLanguage("de"));
+    await waitFor(() => expect(spy).toHaveBeenCalledTimes(1));
+    await settle();
+    act(() => netInfo.setConnected(false));
+    act(() => netInfo.setConnected(true));
+    await waitFor(() => expect(spy).toHaveBeenCalledTimes(2));
+  });
+
+  it("tells open screens when the app started in German with English names", async () => {
+    act(() => setCurrentLanguage("de"));
+    const { revision } = useExerciseLibrary.getState();
+    const { name } = open();
+    await waitFor(() => expect(name()).toBe("Squat de"));
+    await waitFor(() =>
+      expect(useExerciseLibrary.getState().revision).toBe(revision + 1),
+    );
+  });
+
+  it("waits for a connection to ask for them, and asks again after a failure", async () => {
+    const { api, name, netInfo } = open();
+    await waitFor(() => expect(name()).toBe("Squat en"));
+    await settle();
+    const spy = jest
+      .spyOn(api, "getBootstrap")
+      .mockResolvedValueOnce(
+        fail({ kind: "api", code: "server", message: "down" }),
+      );
+    act(() => netInfo.setConnected(false));
+    act(() => setCurrentLanguage("de"));
+    await settle();
+    expect(spy).not.toHaveBeenCalled();
+    act(() => netInfo.setConnected(true));
+    await waitFor(() => expect(spy).toHaveBeenCalledTimes(1));
+    await settle();
+    act(() => netInfo.setConnected(false));
+    act(() => netInfo.setConnected(true));
+    await waitFor(() => expect(spy).toHaveBeenCalledTimes(2));
+    await settle();
+    act(() => netInfo.setConnected(false));
+    act(() => netInfo.setConnected(true));
+    await settle();
+    expect(spy).toHaveBeenCalledTimes(2);
+  });
+
   it("ends in the last language chosen", async () => {
     const { asked, name } = open();
     await waitFor(() => expect(name()).toBe("Squat en"));

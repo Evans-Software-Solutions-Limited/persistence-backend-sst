@@ -87,6 +87,12 @@ export type SessionExercise = {
    * even if the underlying exercise is renamed or deleted mid-session.
    */
   exerciseName: string;
+  /**
+   * The English name when `exerciseName` is shown in another language
+   * (PER-246), for anything sent to other people. Never saved: storage works
+   * it out on each read.
+   */
+  exerciseNameEn?: string;
   /** Snapshot used to select the right logging fields without another lookup. */
   category?: ExerciseCategory;
   sortOrder: number;

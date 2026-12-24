@@ -240,6 +240,3 @@ export type CoachFormConflict = { key: string; at: string };
 export const formConflictKey = (formId: string) => `form:${formId}`;
 export const scheduleConflictKey = (scheduleId: string) =>
   `schedule:${scheduleId}`;
-
-/** Exact copy for a 409 `revision_conflict` (PER-129 BRIEF). */
-export const EDITED_ELSEWHERE = "Edited on another device";

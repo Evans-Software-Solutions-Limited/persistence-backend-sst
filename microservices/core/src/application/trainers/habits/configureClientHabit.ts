@@ -61,7 +61,7 @@ export async function configureClientHabitOnBehalf({
     return {
       ok: false,
       status: 404,
-      body: { error: "Unknown habit category" },
+      body: { code: "unknown_habit", error: "Unknown habit category" },
     };
   }
 
@@ -108,7 +108,11 @@ export async function configureClientHabitOnBehalf({
     calorieOverride,
   );
   if (!validated.ok) {
-    return { ok: false, status: 422, body: { error: validated.error } };
+    return {
+      ok: false,
+      status: 422,
+      body: { code: "habit_target_invalid", error: validated.error },
+    };
   }
 
   const view = await getDb().transaction(async (tx) => {
@@ -135,7 +139,7 @@ export async function configureClientHabitOnBehalf({
     return {
       ok: false,
       status: 404,
-      body: { error: "Unknown habit category" },
+      body: { code: "unknown_habit", error: "Unknown habit category" },
     };
   }
 

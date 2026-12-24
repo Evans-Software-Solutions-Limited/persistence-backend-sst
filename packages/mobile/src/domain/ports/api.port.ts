@@ -48,6 +48,7 @@ import type {
   PlanSwapInput,
   PlanSwapResult,
   SetMealprintPreferencesInput,
+  SupportedLocale,
   RecentMealprint,
   RecentMealprintKind,
 } from "@/domain/models/mealprint";
@@ -2776,6 +2777,8 @@ export type ApiProfile = {
   showTemplateWorkouts?: boolean;
   /** PER-246: the language of the app, notifications and emails. */
   language?: "en" | "de" | null;
+  /** PER-246: the food market for search and Mealprint; null = never set. */
+  nutritionMarket?: SupportedLocale | null;
   createdAt: string;
   updatedAt: string;
   /**

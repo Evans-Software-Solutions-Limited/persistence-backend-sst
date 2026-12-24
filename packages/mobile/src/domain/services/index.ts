@@ -62,6 +62,7 @@ export {
   heroRingPct,
   macroPct,
   entryDisplayLabel,
+  entryShownLabel,
   portionToServings,
   isPer100Unit,
   per100Macros,

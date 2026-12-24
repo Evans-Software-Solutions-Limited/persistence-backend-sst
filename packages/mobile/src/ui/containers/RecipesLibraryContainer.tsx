@@ -6,12 +6,15 @@ import { useAuth } from "@/ui/hooks/useAuth";
 import { useGetMeals } from "@/ui/hooks/useGetMeals";
 import { useGetRecipes } from "@/ui/hooks/useGetRecipes";
 import { perServingDivisor } from "@/domain/services";
+import { displayDefaultName } from "@/domain/services/userMeals.service";
 import {
   RecipesLibraryPresenter,
   type LibraryTab,
   type MealRowVM,
   type RecipeRowVM,
 } from "@/ui/presenters/RecipesLibraryPresenter";
+import { plainNumber } from "@/shared/utils/locale";
+import { useT } from "@/ui/hooks/useT";
 
 /**
  * <RecipesLibraryContainer> — Fuel → Recipes library (recipes.jsx
@@ -47,6 +50,7 @@ function mealItemsSummary(
 }
 
 export function RecipesLibraryContainer() {
+  const t = useT();
   const { storage } = useAdapters();
   const { session } = useAuth();
   const userId = session?.userId ?? null;
@@ -71,10 +75,11 @@ export function RecipesLibraryContainer() {
   const mealRows: MealRowVM[] = useMemo(() => {
     const q = query.trim().toLowerCase();
     return (meals.data ?? [])
-      .filter((m) => q.length === 0 || m.name.toLowerCase().includes(q))
-      .map((m) => ({
+      .map((m) => ({ m, name: displayDefaultName(m.name) }))
+      .filter(({ name }) => q.length === 0 || name.toLowerCase().includes(q))
+      .map(({ m, name }) => ({
         id: m.id,
-        name: m.name,
+        name,
         kcal: m.totalKcal,
         itemsSummary: mealItemsSummary(m, resolveItemName),
       }));
@@ -85,12 +90,15 @@ export function RecipesLibraryContainer() {
     return (recipes.data ?? [])
       .filter((r) => q.length === 0 || r.name.toLowerCase().includes(q))
       .map((r) => {
-        const servingsLabel = `${r.servings} serving${r.servings === 1 ? "" : "s"}`;
+        const servingsLabel = t("fuel:count.servings", {
+          count: r.servings,
+          number: plainNumber(r.servings),
+        });
         const sourceLabel =
           r.sourceUrl !== null
             ? r.sourceUrl.replace(/^https?:\/\/(www\.)?/, "").split("/")[0]
             : r.source === "manual"
-              ? "My recipe"
+              ? t("fuel:recipe.myRecipe")
               : r.source;
         // Recipe cards show PER-SERVING macros (whole-recipe `total_*` ÷
         // servings, guarded) — a saved MEAL preset stays whole (one serving),
@@ -108,7 +116,7 @@ export function RecipesLibraryContainer() {
           secondaryLine: `${servingsLabel} · ${sourceLabel}`,
         };
       });
-  }, [recipes.data, query]);
+  }, [recipes.data, query, t]);
 
   // `useGetMeals`/`useGetRecipes` type their data as `T[]` (never `null`) and
   // always mark the read stale to force a background refresh, so "do we

@@ -1,3 +1,4 @@
+import { t } from "@persistence/i18n";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Alert } from "react-native";
 import { router } from "expo-router";
@@ -15,6 +16,7 @@ import type {
   ProgramAssignmentEntry,
   ProgramDetail,
 } from "@/domain/models/program";
+import { useLanguage } from "@/ui/hooks/useT";
 
 /**
  * Coach programme create/edit container (specs/19-programs STORY-001).
@@ -34,15 +36,17 @@ import type {
 function mapSaveError(error: ProgramApiError | ApiError): string {
   const code = (error as ProgramApiError).programCode;
   if (code === "invalid_workouts") {
-    return "Every workout must be your own or a public one.";
+    return t("coachTools:programmeEditor.error.workouts");
   }
   if (code === "not_found") {
-    return "This programme no longer exists.";
+    return t("coachTools:assign.error.gone");
   }
-  return "Couldn't save the programme. Please try again.";
+  return t("coachTools:programmeEditor.error.save");
 }
 
 export function ProgramEditorContainer({ programId }: { programId?: string }) {
+  // The save error reads its text when shown, so it follows the language.
+  useLanguage();
   const { api } = useAdapters();
   const mode: "create" | "edit" = programId ? "edit" : "create";
   const userMode = useUserMode((s) => s.mode);
@@ -74,7 +78,9 @@ export function ProgramEditorContainer({ programId }: { programId?: string }) {
   >([]);
 
   const [saving, setSaving] = useState(false);
-  const [saveError, setSaveError] = useState<string | null>(null);
+  const [saveError, setSaveError] = useState<ProgramApiError | ApiError | null>(
+    null,
+  );
   const [deleting, setDeleting] = useState(false);
 
   const seededRef = useRef(false);
@@ -177,7 +183,7 @@ export function ProgramEditorContainer({ programId }: { programId?: string }) {
         const { id } = result.value;
         leaveAfterSave(() => router.replace(`/(app)/programs/${id}`));
       } else {
-        setSaveError(mapSaveError(result.error));
+        setSaveError(result.error);
       }
       return;
     }
@@ -187,7 +193,7 @@ export function ProgramEditorContainer({ programId }: { programId?: string }) {
     if (result.ok) {
       applyDetail(result.value);
     } else {
-      setSaveError(mapSaveError(result.error));
+      setSaveError(result.error);
     }
   }, [
     api,
@@ -216,12 +222,15 @@ export function ProgramEditorContainer({ programId }: { programId?: string }) {
     }
     if (result.error.programCode === "PROGRAM_HAS_LIVE_ASSIGNMENTS") {
       Alert.alert(
-        "Can't delete yet",
-        "Unassign all clients before deleting this programme.",
+        t("coachTools:programmeEditor.cantDelete"),
+        t("coachTools:programmeEditor.unassignFirst"),
       );
       return;
     }
-    Alert.alert("Error", "Couldn't delete the programme. Please try again.");
+    Alert.alert(
+      t("coachTools:common.error"),
+      t("coachTools:programmeEditor.error.delete"),
+    );
   }, [api, programId, deleting, leaveAfterSave]);
 
   const onAssignClient = useCallback(() => {
@@ -253,7 +262,7 @@ export function ProgramEditorContainer({ programId }: { programId?: string }) {
       onAssignClient={onAssignClient}
       onSave={onSave}
       saving={saving}
-      saveError={saveError}
+      saveError={saveError && mapSaveError(saveError)}
       canSave={canSave}
       onDelete={mode === "edit" ? onDelete : undefined}
       deleting={deleting}

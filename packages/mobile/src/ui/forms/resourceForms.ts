@@ -1,3 +1,4 @@
+import { t } from "@persistence/i18n";
 import { Type } from "@sinclair/typebox";
 import { schemaResolver, trimmed, type ServerFieldMap } from "@/shared/form";
 import {
@@ -12,8 +13,9 @@ import {
  * `errors[].at` (`title`, `url`) land on these fields.
  */
 
-export const TITLE_MESSAGE = `Add a name of up to ${RESOURCE_TITLE_MAX} characters.`;
-export const URL_MESSAGE = "Enter a full link starting with https://";
+const titleMessage = () =>
+  t("coachTools:resources.nameMessage", { max: RESOURCE_TITLE_MAX });
+const urlMessage = () => t("coachTools:resources.urlMessage");
 
 export interface LinkResourceValues {
   title: string;
@@ -24,12 +26,12 @@ export const linkResourceSchema = Type.Object({
   title: Type.String({
     minLength: 1,
     maxLength: RESOURCE_TITLE_MAX,
-    errorMessage: TITLE_MESSAGE,
+    errorMessage: titleMessage,
   }),
   url: Type.String({
     pattern: String.raw`^[Hh][Tt][Tt][Pp][Ss]://[^\s/?#]+\S*$`,
     maxLength: RESOURCE_URL_MAX,
-    errorMessage: URL_MESSAGE,
+    errorMessage: urlMessage,
   }),
 });
 
@@ -39,8 +41,18 @@ export const linkResourceResolver = schemaResolver<LinkResourceValues>(
 );
 
 export const LINK_RESOURCE_SERVER_FIELDS: ServerFieldMap<LinkResourceValues> = {
-  title: { field: "title", message: TITLE_MESSAGE },
-  url: { field: "url", message: URL_MESSAGE },
+  title: {
+    field: "title",
+    get message() {
+      return titleMessage();
+    },
+  },
+  url: {
+    field: "url",
+    get message() {
+      return urlMessage();
+    },
+  },
 };
 
 export interface ResourceNameValues {
@@ -51,7 +63,7 @@ export const resourceNameSchema = Type.Object({
   title: Type.String({
     minLength: 1,
     maxLength: RESOURCE_TITLE_MAX,
-    errorMessage: TITLE_MESSAGE,
+    errorMessage: titleMessage,
   }),
 });
 
@@ -61,5 +73,10 @@ export const resourceNameResolver = schemaResolver<ResourceNameValues>(
 );
 
 export const RESOURCE_NAME_SERVER_FIELDS: ServerFieldMap<ResourceNameValues> = {
-  title: { field: "title", message: TITLE_MESSAGE },
+  title: {
+    field: "title",
+    get message() {
+      return titleMessage();
+    },
+  },
 };

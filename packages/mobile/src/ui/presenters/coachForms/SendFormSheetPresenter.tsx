@@ -10,7 +10,7 @@ import {
   type FormTrigger,
   type RuleFields,
 } from "@/domain/models/coachForms";
-import { TRIGGER_LABELS, plural } from "@/domain/services/coachForms.service";
+import { TRIGGER_LABELS } from "@/domain/services/coachForms.service";
 import {
   EditedElsewhere,
   FieldButton,
@@ -19,6 +19,7 @@ import {
   SegRow,
 } from "./kit";
 import { RuleFieldsPresenter } from "./RuleFieldsPresenter";
+import { useT } from "@/ui/hooks/useT";
 
 /**
  * C10h — Send a form: Who (select clients / all clients), When (join · once ·
@@ -59,14 +60,14 @@ const AVATAR_TINTS = [
 ];
 
 function MiniAvatar(p: { initials: string; index: number; size?: number }) {
-  const t = AVATAR_TINTS[p.index % AVATAR_TINTS.length]!;
+  const tint = AVATAR_TINTS[p.index % AVATAR_TINTS.length]!;
   const size = p.size ?? 28;
   return (
     <View
       width={size}
       height={size}
       borderRadius={9999}
-      backgroundColor={t.bg}
+      backgroundColor={tint.bg}
       alignItems="center"
       justifyContent="center"
       accessibilityElementsHidden
@@ -76,7 +77,7 @@ function MiniAvatar(p: { initials: string; index: number; size?: number }) {
         fontFamily="$body"
         fontWeight="700"
         fontSize={size > 30 ? 12 : 9}
-        color={t.fg}
+        color={tint.fg}
       >
         {p.initials}
       </Text>
@@ -85,18 +86,19 @@ function MiniAvatar(p: { initials: string; index: number; size?: number }) {
 }
 
 export function SendFormSheetPresenter(p: SendFormSheetPresenterProps) {
+  const t = useT();
   const [picking, setPicking] = useState(false);
   const [choosingWhen, setChoosingWhen] = useState(false);
   const chosen = p.clients.filter((c) => p.selectedIds.includes(c.id));
   const button = p.editing
-    ? "Save"
-    : `Send to ${plural(p.sendCount, "client")}`;
+    ? t("coachTools:common.save")
+    : t("coachTools:send.button", { count: p.sendCount });
 
   return (
     <BottomSheet
       visible={p.visible}
       onClose={p.onClose}
-      title={`Send ${p.formTitle}`}
+      title={t("coachTools:send.title", { form: p.formTitle })}
       accent="trainer"
       height="tall"
       testID="send-form-sheet"
@@ -124,16 +126,16 @@ export function SendFormSheetPresenter(p: SendFormSheetPresenterProps) {
       ) : null}
       {p.offline ? <OfflineNote testID="send-form-offline" /> : null}
 
-      <FieldLabel>Who</FieldLabel>
+      <FieldLabel>{t("coachTools:send.who")}</FieldLabel>
       <SegRow
-        label="Who"
+        label={t("coachTools:send.who")}
         options={[
           {
             value: "selected",
-            label: "Select clients",
+            label: t("coachTools:send.selectClients"),
             disabled: p.trigger === "on_join",
           },
-          { value: "all_clients", label: "All clients" },
+          { value: "all_clients", label: t("coachTools:send.allClients") },
         ]}
         value={p.audience}
         onChange={p.onAudience}
@@ -147,14 +149,16 @@ export function SendFormSheetPresenter(p: SendFormSheetPresenterProps) {
           marginTop={6}
           testID="send-form-join-hint"
         >
-          Forms for when they join go to every new client.
+          {t("coachTools:send.joinHint")}
         </Text>
       ) : null}
       {p.audience === "selected" ? (
         <View marginTop={8}>
           <FieldButton
             onPress={() => setPicking((v) => !v)}
-            accessibilityLabel={`Choose clients: ${chosen.length} chosen`}
+            accessibilityLabel={t("coachTools:send.chosen", {
+              number: chosen.length,
+            })}
             trailing={<IconChevronD size={16} color="#8A8A98" />}
             testID="send-form-choose"
           >
@@ -174,8 +178,8 @@ export function SendFormSheetPresenter(p: SendFormSheetPresenterProps) {
               color="$text"
             >
               {chosen.length > 0
-                ? plural(chosen.length, "client")
-                : "Choose clients"}
+                ? t("coachTools:count.clients", { count: chosen.length })
+                : t("coachTools:send.choose")}
             </Text>
           </FieldButton>
           {picking ? (
@@ -187,7 +191,7 @@ export function SendFormSheetPresenter(p: SendFormSheetPresenterProps) {
                   color="$text3"
                   paddingVertical={10}
                 >
-                  No active clients yet.
+                  {t("coachTools:send.noClients")}
                 </Text>
               ) : (
                 p.clients.map((c, i) => {
@@ -243,10 +247,12 @@ export function SendFormSheetPresenter(p: SendFormSheetPresenterProps) {
         </View>
       ) : null}
 
-      <FieldLabel>When</FieldLabel>
+      <FieldLabel>{t("coachTools:send.when")}</FieldLabel>
       <FieldButton
         onPress={() => setChoosingWhen((v) => !v)}
-        accessibilityLabel={`When: ${TRIGGER_LABELS[p.trigger]}`}
+        accessibilityLabel={t("coachTools:send.whenValue", {
+          trigger: TRIGGER_LABELS[p.trigger],
+        })}
         trailing={<IconChevronD size={16} color="#8A8A98" />}
         testID="send-form-when"
       >
@@ -254,18 +260,18 @@ export function SendFormSheetPresenter(p: SendFormSheetPresenterProps) {
       </FieldButton>
       {choosingWhen ? (
         <View marginTop={6} testID="send-form-when-options">
-          {FORM_TRIGGERS.map((t) => {
-            const on = t === p.trigger;
+          {FORM_TRIGGERS.map((trigger) => {
+            const on = trigger === p.trigger;
             return (
               <Pressable
-                key={t}
+                key={trigger}
                 onPress={() => {
-                  p.onTrigger(t);
+                  p.onTrigger(trigger);
                   setChoosingWhen(false);
                 }}
                 accessibilityRole="radio"
                 accessibilityState={{ selected: on }}
-                testID={`send-form-when-${t}`}
+                testID={`send-form-when-${trigger}`}
               >
                 <View
                   flexDirection="row"
@@ -281,7 +287,7 @@ export function SendFormSheetPresenter(p: SendFormSheetPresenterProps) {
                     fontSize={14.5}
                     color={on ? "$accentTrainerBright" : "$text"}
                   >
-                    {TRIGGER_LABELS[t]}
+                    {TRIGGER_LABELS[trigger]}
                   </Text>
                   {on ? <IconCheck size={16} color="#A78BFA" /> : null}
                 </View>

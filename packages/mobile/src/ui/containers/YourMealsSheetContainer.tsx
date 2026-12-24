@@ -5,11 +5,13 @@ import { USER_MEALS_MAX } from "@/domain/models/userMeals";
 import {
   addUserMeal,
   canRemoveUserMeal,
+  displayDefaultName,
   removeUserMeal,
   renameUserMeal,
   reorderUserMeals,
 } from "@/domain/services/userMeals.service";
 import { useFuelSheets } from "@/state/fuel-sheets";
+import { useT } from "@/ui/hooks/useT";
 import { useUserMeals } from "@/ui/hooks/useUserMeals";
 import { YourMealsSheetPresenter } from "@/ui/presenters/fuel/YourMealsSheetPresenter";
 
@@ -23,6 +25,7 @@ import { YourMealsSheetPresenter } from "@/ui/presenters/fuel/YourMealsSheetPres
  * stays (the server archives the meal; its entries show under their slot).
  */
 export function YourMealsSheetContainer() {
+  const t = useT();
   const sheet = useFuelSheets((s) => s.sheet);
   const close = useFuelSheets((s) => s.close);
   const notifyMutated = useFuelSheets((s) => s.notifyMutated);
@@ -45,19 +48,21 @@ export function YourMealsSheetContainer() {
       const meal = meals.find((m) => m.id === id);
       if (!meal || !canRemoveUserMeal(meals, id)) return;
       Alert.alert(
-        `Remove ${meal.name}?`,
-        "Food you've already logged to it stays in your history.",
+        t("fuel:mealsYours.removeTitle", {
+          name: displayDefaultName(meal.name),
+        }),
+        t("fuel:mealsYours.removeBody"),
         [
-          { text: "Cancel", style: "cancel" },
+          { text: t("cancel"), style: "cancel" },
           {
-            text: "Remove",
+            text: t("fuel:mealsYours.remove"),
             style: "destructive",
             onPress: () => commit(removeUserMeal(meals, id)),
           },
         ],
       );
     },
-    [meals, commit],
+    [meals, commit, t],
   );
 
   return (
@@ -66,8 +71,10 @@ export function YourMealsSheetContainer() {
       onClose={onClose}
       meals={meals.map((m) => ({
         id: m.id,
-        name: m.name,
-        sub: m.defaultKey ? "Default" : "Added by you",
+        name: displayDefaultName(m.name),
+        sub: m.defaultKey
+          ? t("fuel:mealsYours.default")
+          : t("fuel:mealsYours.addedByYou"),
         removable: canRemoveUserMeal(meals, m.id),
       }))}
       editable={!isPlaceholder}

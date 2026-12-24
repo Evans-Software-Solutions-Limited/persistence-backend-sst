@@ -147,7 +147,7 @@ type SuccessResponse = {
   is_trial: boolean; // = payment_status === "trialing"
 };
 
-type ErrorResponse = { error: string };
+type ErrorResponse = { code?: string; error: string };
 
 function toIso(date: Date | null | undefined): string | null {
   if (!date) return null;
@@ -600,6 +600,7 @@ async function handleReinstate(args: {
     );
     ctx.set.status = 500;
     return {
+      code: "subscription_change_failed",
       error: `Failed to reinstate subscription. Please try again or contact support.`,
     };
   }
@@ -646,6 +647,7 @@ async function handleReinstate(args: {
     );
     ctx.set.status = 500;
     return {
+      code: "subscription_record_failed",
       error: `Reinstatement partially successful but database update failed. Please contact support with subscription ID: ${resumed.id}`,
     };
   }
@@ -817,7 +819,10 @@ async function handleSubscriptionChange(args: {
       `[subscriptions:create:change] stripe.subscriptions.create failed for user=${userId}: ${message}`,
     );
     ctx.set.status = 500;
-    return { error: `Failed to create Stripe subscription: ${message}` };
+    return {
+      code: "subscription_create_failed",
+      error: `Failed to create Stripe subscription: ${message}`,
+    };
   }
 
   const requiresActionIntent = readRequiresActionIntent(subscription);
@@ -906,7 +911,10 @@ async function handleSubscriptionChange(args: {
       );
     });
     ctx.set.status = 500;
-    return { error: `Failed to update subscription record: ${message}` };
+    return {
+      code: "subscription_record_failed",
+      error: `Failed to update subscription record: ${message}`,
+    };
   }
 
   if (updated === null) {
@@ -926,6 +934,7 @@ async function handleSubscriptionChange(args: {
     });
     ctx.set.status = 500;
     return {
+      code: "subscription_record_failed",
       error: `Subscription change failed — existing record could not be located. Please contact support with subscription ID: ${subscription.id}`,
     };
   }
@@ -1069,7 +1078,10 @@ async function handleChangeOfTierNoPayment(args: {
       `[subscriptions:create:change-no-pm] stripe.subscriptions.retrieve failed for ${existingStripeSubId}: ${message}`,
     );
     ctx.set.status = 500;
-    return { error: `Failed to load existing subscription: ${message}` };
+    return {
+      code: "subscription_change_failed",
+      error: `Failed to load existing subscription: ${message}`,
+    };
   }
 
   const subscriptionItemId = existingStripeSub.items?.data?.[0]?.id;
@@ -1082,6 +1094,7 @@ async function handleChangeOfTierNoPayment(args: {
     );
     ctx.set.status = 500;
     return {
+      code: "subscription_change_failed",
       error: "Existing subscription has no items on Stripe; cannot change tier",
     };
   }
@@ -1131,7 +1144,10 @@ async function handleChangeOfTierNoPayment(args: {
       `[subscriptions:create:change-no-pm] stripe.subscriptions.update failed for ${existingStripeSubId}: ${message}`,
     );
     ctx.set.status = 500;
-    return { error: `Failed to change subscription tier: ${message}` };
+    return {
+      code: "subscription_change_failed",
+      error: `Failed to change subscription tier: ${message}`,
+    };
   }
 
   const requiresActionIntent = readRequiresActionIntent(updatedSub);
@@ -1212,7 +1228,10 @@ async function handleChangeOfTierNoPayment(args: {
       `[subscriptions:create:change-no-pm] DB update failed for stripe_sub=${existingStripeSubId}: ${message} — Stripe-side change applied but local row not updated; manual backfill required`,
     );
     ctx.set.status = 500;
-    return { error: `Failed to update subscription record: ${message}` };
+    return {
+      code: "subscription_record_failed",
+      error: `Failed to update subscription record: ${message}`,
+    };
   }
 
   if (updated === null) {
@@ -1221,6 +1240,7 @@ async function handleChangeOfTierNoPayment(args: {
     );
     ctx.set.status = 500;
     return {
+      code: "subscription_record_failed",
       error: `Subscription change applied on Stripe but local record could not be updated. Please contact support with subscription ID: ${existingStripeSubId}`,
     };
   }
@@ -1291,7 +1311,7 @@ export const subscriptionsCreateHandler = new Elysia()
       const profile = await profileRepo.getById(userId);
       if (profile === null) {
         ctx.set.status = 404;
-        return { error: "User profile not found" };
+        return { code: "profile_not_found", error: "User profile not found" };
       }
 
       const subRepo = new SubscriptionRepository();
@@ -1306,6 +1326,7 @@ export const subscriptionsCreateHandler = new Elysia()
       ) {
         ctx.set.status = 409;
         return {
+          code: "subscription_prepaid_active",
           error:
             "This account has a prepaid business membership. Contact support before purchasing another subscription.",
         };
@@ -1365,6 +1386,7 @@ export const subscriptionsCreateHandler = new Elysia()
           );
           ctx.set.status = 409;
           return {
+            code: "subscription_change_pending",
             error:
               "A previous subscription change is still being processed. Please wait a few minutes and try again.",
           };
@@ -1481,7 +1503,10 @@ export const subscriptionsCreateHandler = new Elysia()
             `[subscriptions:create] attach payment method failed for user=${userId} on reinstate: ${message}`,
           );
           ctx.set.status = 400;
-          return { error: `Failed to attach payment method: ${message}` };
+          return {
+            code: "subscription_payment_method_failed",
+            error: `Failed to attach payment method: ${message}`,
+          };
         }
         return handleReinstate({
           stripe,
@@ -1528,7 +1553,10 @@ export const subscriptionsCreateHandler = new Elysia()
             `[subscriptions:create] attach payment method failed for user=${userId} on subscription change: ${message}`,
           );
           ctx.set.status = 400;
-          return { error: `Failed to attach payment method: ${message}` };
+          return {
+            code: "subscription_payment_method_failed",
+            error: `Failed to attach payment method: ${message}`,
+          };
         }
 
         const trialForChange = resolveTrial(
@@ -1613,7 +1641,10 @@ export const subscriptionsCreateHandler = new Elysia()
           `[subscriptions:create] attach payment method failed for user=${userId}: ${message}`,
         );
         ctx.set.status = 400;
-        return { error: `Failed to attach payment method: ${message}` };
+        return {
+          code: "subscription_payment_method_failed",
+          error: `Failed to attach payment method: ${message}`,
+        };
       }
 
       const createParams: Stripe.SubscriptionCreateParams = {
@@ -1648,7 +1679,10 @@ export const subscriptionsCreateHandler = new Elysia()
           `[subscriptions:create] stripe.subscriptions.create failed for user=${userId}: ${message}`,
         );
         ctx.set.status = 500;
-        return { error: `Failed to create Stripe subscription: ${message}` };
+        return {
+          code: "subscription_create_failed",
+          error: `Failed to create Stripe subscription: ${message}`,
+        };
       }
 
       const paymentStatus = derivePaymentStatus(subscription);
@@ -1719,6 +1753,7 @@ export const subscriptionsCreateHandler = new Elysia()
             );
             ctx.set.status = 500;
             return {
+              code: "subscription_create_failed",
               error: `Failed to create subscription record: ${message}`,
             };
           }
@@ -1748,6 +1783,7 @@ export const subscriptionsCreateHandler = new Elysia()
           // from inspector review).
           ctx.set.status = 409;
           return {
+            code: "subscription_setup_in_progress",
             error:
               "A subscription is already being set up for your account. Please refresh and try again.",
           };
@@ -1771,7 +1807,10 @@ export const subscriptionsCreateHandler = new Elysia()
             );
           });
         ctx.set.status = 500;
-        return { error: `Failed to create subscription record: ${message}` };
+        return {
+          code: "subscription_create_failed",
+          error: `Failed to create subscription record: ${message}`,
+        };
       }
 
       // Flip trial flags immediately on a trial-using path — even on the

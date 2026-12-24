@@ -16,6 +16,7 @@ import {
   IconX,
 } from "@/ui/components/icons";
 import type { DoneRow, FormCard } from "@/domain/services/athleteForms.service";
+import { useT } from "@/ui/hooks/useT";
 
 /**
  * "Check-ins" in Train › Plan (PER-247, canvas T1): the forms to fill in, then
@@ -42,6 +43,7 @@ function doneIcon(row: DoneRow) {
 }
 
 function WaitingPill() {
+  const t = useT();
   return (
     <View
       height={22}
@@ -52,21 +54,26 @@ function WaitingPill() {
       justifyContent="center"
     >
       <Text fontFamily="$body" fontWeight="600" fontSize={11} color="$text2">
-        Waiting
+        {t("coachTools:checkIns.waiting")}
       </Text>
     </View>
   );
 }
 
 export function CoachFormsSection(p: CoachFormsSectionProps) {
+  const t = useT();
   const rows = p.toFill.length + p.done.length;
   if (rows === 0 && !p.offlineNote) return null;
   return (
     <View gap={6} testID="coach-forms">
       {rows > 0 ? (
         <SectionHeading
-          title="Check-ins"
-          meta={p.toFill.length > 0 ? `${p.toFill.length} to fill in` : null}
+          title={t("coachTools:checkIns.section")}
+          meta={
+            p.toFill.length > 0
+              ? t("coachTools:checkIns.toFill", { number: p.toFill.length })
+              : null
+          }
         />
       ) : null}
       {p.offlineNote ? (
@@ -109,10 +116,12 @@ export function CoachFormsSection(p: CoachFormsSectionProps) {
               trailing={
                 <PillButton
                   onPress={() => p.onOpen(card.requestId)}
-                  accessibilityLabel={`Fill in ${card.title}`}
+                  accessibilityLabel={t("coachTools:checkIns.fillTitle", {
+                    title: card.title,
+                  })}
                   testID={`coach-form-fill-${card.requestId}`}
                 >
-                  Fill in
+                  {t("coachTools:checkIns.fill")}
                 </PillButton>
               }
               testID={`coach-form-card-${card.requestId}`}

@@ -36,7 +36,13 @@ describe("the translation switch", () => {
     expect(setters).toEqual(["api.ts", "translation.ts"]);
   });
 
-  it("gives the worker no way to use Bedrock", () => {
+  it("is set on both workers", () => {
+    const file = read("infra", "translation.ts");
+    expect(file.match(/\.subscribe\(/g)).toHaveLength(2);
+    expect(file.match(/translationEnvironment\(\$app\.stage/g)).toHaveLength(2);
+  });
+
+  it("gives the workers no way to use Bedrock", () => {
     const worker = read("infra", "translation.ts");
     expect(worker).not.toMatch(/bedrock:|AI_PROVIDER|permissions/);
     expect(worker).toContain("ANTHROPIC_API_KEY: anthropicApiKey.value");

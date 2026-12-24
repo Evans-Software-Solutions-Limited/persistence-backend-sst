@@ -9,6 +9,8 @@ import {
 import { Text, View } from "@tamagui/core";
 import { IconCheck, IconChevronD } from "@/ui/components/icons";
 import { color } from "@/ui/theme/tokens";
+import { useT } from "@/ui/hooks/useT";
+import { displayDefaultName } from "@/domain/services/userMeals.service";
 
 /**
  * <MealPickerPresenter> — the "Meal" field shared by the Snap, Scan and
@@ -88,7 +90,10 @@ export function MealPickerPresenter({
   const [anchor, setAnchor] = useState<Anchor | null>(null);
   const triggerRef = useRef<ViewInstance>(null);
   const window = useWindowDimensions();
-  const label = meals.find((m) => m.key === value)?.label ?? "";
+  const t = useT();
+  const label = displayDefaultName(
+    meals.find((m) => m.key === value)?.label ?? "",
+  );
 
   // The list opens as a dropdown floating over the sheet (a transparent
   // modal anchored to the value), not inline: inline it pushed every field
@@ -115,14 +120,14 @@ export function MealPickerPresenter({
         paddingVertical={10}
       >
         <Text fontFamily="$body" fontWeight="500" fontSize={15} color="$text">
-          Meal
+          {t("fuel:mealsPicker.meal")}
         </Text>
         <Pressable
           ref={triggerRef}
           onPress={toggle}
           testID={testID}
           accessibilityRole="button"
-          accessibilityLabel={`Meal, ${label}`}
+          accessibilityLabel={t("fuel:mealsPicker.value", { name: label })}
           accessibilityState={{ expanded: open }}
         >
           <View
@@ -162,7 +167,7 @@ export function MealPickerPresenter({
         <Pressable
           style={{ flex: 1 }}
           onPress={() => setOpen(false)}
-          accessibilityLabel="Close the meal list"
+          accessibilityLabel={t("fuel:mealsPicker.closeList")}
           testID={`${testID}-backdrop`}
         >
           <View
@@ -218,6 +223,8 @@ export function MealOptions({
   onPick: (key: string) => void;
   testID: string;
 }) {
+  // Re-renders the names when the language changes.
+  useT();
   return (
     <View testID={`${testID}-options`}>
       {meals.map((m) => (
@@ -242,7 +249,7 @@ export function MealOptions({
               color="$text"
               numberOfLines={1}
             >
-              {m.label}
+              {displayDefaultName(m.label)}
             </Text>
             {m.key === value ? (
               <IconCheck size={16} color={color.$text} />

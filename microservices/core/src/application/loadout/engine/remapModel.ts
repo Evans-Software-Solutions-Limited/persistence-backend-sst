@@ -35,6 +35,8 @@
  * package is a refactor across the nutrition surface and is not this phase's job.
  */
 
+import type { Language } from "@persistence/i18n";
+import { answerIn } from "../../ai/answerLanguage";
 import { resolveModelId } from "../../ai/provider/aiProvider";
 import {
   createSingleAttempt,
@@ -284,6 +286,7 @@ export function buildRemapPrompt(input: {
   candidates: readonly AdaptationCandidate[];
   equipmentTypeIds: readonly string[];
   lookups: RemapNameLookups;
+  language?: Language;
 }): string {
   const { lookups } = input;
 
@@ -305,7 +308,7 @@ export function buildRemapPrompt(input: {
     .filter((row) => row.needsSwap)
     .map((row) => row.rowKey);
 
-  return [
+  const prompt = [
     "You are adapting a strength-training workout to the equipment a user has available today.",
     "",
     `WORKOUT: ${input.workoutName}`,
@@ -338,6 +341,13 @@ export function buildRemapPrompt(input: {
     "",
     "Sets, reps, rest and superset grouping are fixed by the server — do not return them.",
   ].join("\n");
+  return answerIn(
+    input.language,
+    prompt,
+    "`reason`",
+    // The screen shows the library's own translated names beside the reason.
+    'Do not name the exercises in `reason`: say "this exercise" or "the original" in that language.',
+  );
 }
 
 const TOOL_SCHEMA = {
@@ -431,6 +441,7 @@ export async function selectSubstitutes(
     candidates: readonly AdaptationCandidate[];
     equipmentTypeIds: readonly string[];
     lookups: RemapNameLookups;
+    language?: Language;
   },
   deps: {
     client?: MinimalBedrockClient;

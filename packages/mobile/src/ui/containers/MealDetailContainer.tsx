@@ -1,7 +1,8 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { router } from "expo-router";
 import { useAdapters } from "@/ui/hooks/useAdapters";
 import { useAuth } from "@/ui/hooks/useAuth";
+import { useT } from "@/ui/hooks/useT";
 import { isLocalMealId, useGetMeal } from "@/ui/hooks/useGetMeal";
 import { useLeaveAfterSave } from "@/ui/hooks/useLeaveAfterSave";
 import {
@@ -55,17 +56,18 @@ export function MealDetailContainer({ id }: { id: string }) {
     (mealQuery.isRefreshing || (mealQuery.isStale && mealQuery.error === null));
   const error = notFound ? null : mealQuery.error;
 
-  const ingredients = useMemo(() => {
-    if (!meal) return [];
-    return mealIngredientRows(meal, {
-      food: (foodId) => storage.getCachedFoodById(foodId),
-      recipe: (recipeId) => {
-        if (!userId) return null;
-        const r = storage.getCachedRecipe(userId, recipeId);
-        return r ? toMealItemRecipe(r) : null;
-      },
-    });
-  }, [meal, storage, userId]);
+  // Not memoised: the rows hold translated text, so they follow the language.
+  useT();
+  const ingredients = meal
+    ? mealIngredientRows(meal, {
+        food: (foodId) => storage.getCachedFoodById(foodId),
+        recipe: (recipeId) => {
+          if (!userId) return null;
+          const r = storage.getCachedRecipe(userId, recipeId);
+          return r ? toMealItemRecipe(r) : null;
+        },
+      })
+    : [];
 
   const onBack = useCallback(() => router.back(), []);
   const onRetry = useCallback(() => {

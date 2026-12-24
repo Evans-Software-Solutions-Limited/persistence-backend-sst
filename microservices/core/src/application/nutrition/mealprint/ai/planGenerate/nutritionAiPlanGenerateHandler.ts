@@ -1,3 +1,4 @@
+import { answerLanguageFor } from "../../../../ai/answerLanguage";
 import { AiUsageMeter } from "../../../../ai/provider/aiUsageMeter";
 import { AI_BUDGET_EXHAUSTED_BODY, hasAiBudget } from "../../../../ai/aiBudget";
 import { notWantedMealsSchema } from "../mealContext";
@@ -179,9 +180,10 @@ export const nutritionAiPlanGenerateHandler = new Elysia()
           return AI_BUDGET_EXHAUSTED_BODY;
         }
 
-        const [target, preferences] = await Promise.all([
+        const [target, preferences, answerLanguage] = await Promise.all([
           ctx.NutritionTargetRepository.get(userId),
           ctx.NutritionPreferenceRepository.get(userId),
+          answerLanguageFor(userId),
         ]);
         // PER-119: `meals` (the person's own meals) replaces `mealsPerDay` —
         // one generated meal per entry, in order, labelled with its name.
@@ -317,6 +319,7 @@ export const nutritionAiPlanGenerateHandler = new Elysia()
               savedEffortLevel: preferences.effortLevel,
               effortLevel,
               locale,
+              ...answerLanguage,
               ...(namedMeals
                 ? {
                     namedMeals,

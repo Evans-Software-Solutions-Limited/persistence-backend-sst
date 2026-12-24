@@ -2,6 +2,7 @@ import { Text, View } from "@tamagui/core";
 import { BottomSheet, Btn } from "@/ui/components/foundation";
 import { LoadingSpinner } from "@/ui/components/LoadingSpinner";
 import type { VolumeUnit } from "@/shared/utils";
+import { useT } from "@/ui/hooks/useT";
 import { WaterTrackerPresenter } from "./WaterTrackerPresenter";
 
 /**
@@ -37,12 +38,13 @@ export function WaterLogSheetPresenter({
   volumeUnit = "l",
   testID = "water-log-sheet",
 }: WaterLogSheetProps) {
+  const t = useT();
   return (
     <BottomSheet
       visible={visible}
       onClose={onClose}
-      title="Log water"
-      eyebrow="HYDRATION"
+      title={t("fuel:water.sheet.title")}
+      eyebrow={t("fuel:water.sheet.eyebrow")}
       accent="primary"
       height="peek"
       testID={testID}
@@ -50,8 +52,8 @@ export function WaterLogSheetPresenter({
       <View gap={16}>
         <Text fontFamily="$body" fontSize={13} color="$text3">
           {volumeUnit === "cups"
-            ? "Tap a cup or use +/- (1 cup each) to set how much water you've had today."
-            : "Tap a cup or use +/- (0.25 L each) to set how much water you've had today."}
+            ? t("fuel:water.sheet.hintCups")
+            : t("fuel:water.sheet.hintLitres")}
         </Text>
         {loading ? (
           // As tall as the tracker, so Done doesn't move.
@@ -75,7 +77,7 @@ export function WaterLogSheetPresenter({
           onPress={onClose}
           testID="water-log-done"
         >
-          Done
+          {t("done")}
         </Btn>
       </View>
     </BottomSheet>

@@ -221,3 +221,22 @@ it("reads a wait whose time has run out as expired", () => {
   expect(shownStatus(partner, Date.parse(at(19, 19)))).toBe("expired");
   expect(shownStatus({ status: "saved", expiresAt: null }, 0)).toBe("saved");
 });
+
+it("keeps a partner's copy in English when another language is on screen (PER-246)", () => {
+  const session = ownSession();
+  const german = {
+    ...session,
+    exercises: session.exercises.map((e) => ({
+      ...e,
+      exerciseName: `DE ${e.exerciseName}`,
+      exerciseNameEn: e.exerciseName,
+    })),
+  };
+  const live = startOnePhone(german, [jo], uuid);
+  expect(live.exercises.map((e) => e.name)).toEqual([
+    "Back Squat",
+    "Romanian Deadlift",
+  ]);
+  // Changing the language mid-workout changes nothing in it.
+  expect(followWorkout(live, session, uuid)).toBe(live);
+});

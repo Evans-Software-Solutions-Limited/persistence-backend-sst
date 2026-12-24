@@ -1,3 +1,4 @@
+import { t } from "@persistence/i18n";
 import { Type } from "@sinclair/typebox";
 import { schemaAccepts, schemaResolver } from "@/shared/form";
 import { parseAmount } from "@/domain/services/foodView.service";
@@ -16,7 +17,7 @@ export const foodAmountSchema = Type.Object({
   amount: Type.Number({
     exclusiveMinimum: 0,
     maximum: 10_000,
-    errorMessage: "Enter an amount.",
+    errorMessage: () => t("fuel:foodErrors.amount"),
   }),
 });
 

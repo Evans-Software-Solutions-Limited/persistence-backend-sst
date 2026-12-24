@@ -1,7 +1,9 @@
 import { Pressable } from "react-native";
 import { Text, View } from "@tamagui/core";
+import { t as translate } from "@persistence/i18n";
 import { NEUTRAL_HEX } from "@/ui/components/foundation/tones";
 import type { WeekDayState } from "@/domain/services/userMeals.service";
+import { useT } from "@/ui/hooks/useT";
 
 /**
  * <FuelLogHeaderPresenter> — top of the Fuel Log's page (canvas N1, PER-132):
@@ -31,9 +33,27 @@ export const FUEL_SECTIONS: readonly {
   label: string;
   testID: string;
 }[] = [
-  { id: "log", label: "Log", testID: "fuel-section-log" },
-  { id: "plan", label: "Plan", testID: "fuel-section-plan" },
-  { id: "meals", label: "Meals", testID: "fuel-section-meals" },
+  {
+    id: "log",
+    get label() {
+      return translate("fuel:diary.tabs.log");
+    },
+    testID: "fuel-section-log",
+  },
+  {
+    id: "plan",
+    get label() {
+      return translate("fuel:diary.tabs.plan");
+    },
+    testID: "fuel-section-plan",
+  },
+  {
+    id: "meals",
+    get label() {
+      return translate("fuel:diary.tabs.meals");
+    },
+    testID: "fuel-section-meals",
+  },
 ];
 
 export type FuelLogHeaderProps = {
@@ -43,13 +63,13 @@ export type FuelLogHeaderProps = {
   testID?: string;
 };
 
-const STATE_WORDS: Record<WeekDayState, string> = {
-  logged: "logged",
-  over: "over target",
-  today: "today",
-  future: "not yet",
-  empty: "nothing logged",
-};
+const STATE_WORDS = {
+  logged: "fuel:diary.week.logged",
+  over: "fuel:diary.week.over",
+  today: "fuel:diary.week.today",
+  future: "fuel:diary.week.future",
+  empty: "fuel:diary.week.empty",
+} as const satisfies Record<WeekDayState, string>;
 
 function dotStyle(state: WeekDayState): {
   borderColor: string;
@@ -95,6 +115,7 @@ export function FuelLogHeaderPresenter({
   onSelectDay,
   testID = "fuel-log-header",
 }: FuelLogHeaderProps) {
+  const t = useT();
   return (
     <View testID={testID} paddingTop={14}>
       <Text
@@ -110,7 +131,7 @@ export function FuelLogHeaderPresenter({
         flexDirection="row"
         marginTop={10}
         accessibilityRole="tablist"
-        accessibilityLabel="Days this week"
+        accessibilityLabel={t("fuel:diary.week.list")}
         testID="fuel-week"
       >
         {week.map((d) => {
@@ -124,7 +145,7 @@ export function FuelLogHeaderPresenter({
               disabled={disabled}
               accessibilityRole="tab"
               accessibilityState={{ selected: d.selected, disabled }}
-              accessibilityLabel={`${d.dayName} ${d.dayNum}, ${STATE_WORDS[d.state]}`}
+              accessibilityLabel={`${d.dayName} ${d.dayNum}, ${t(STATE_WORDS[d.state])}`}
               testID={`fuel-week-${d.iso}`}
             >
               <View
