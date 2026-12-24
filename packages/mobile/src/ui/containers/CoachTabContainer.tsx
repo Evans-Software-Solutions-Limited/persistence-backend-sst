@@ -7,7 +7,10 @@ import {
   offlineLine,
   shouldShowJoinIntro,
 } from "@/domain/services/athleteForms.service";
-import { useAthleteForms } from "@/ui/hooks/useAthleteForms";
+import {
+  useAthleteFormActions,
+  useAthleteForms,
+} from "@/ui/hooks/useAthleteForms";
 import { useAthleteFormHistory } from "@/ui/hooks/useAthleteFormHistory";
 import { useOnlineStatus } from "@/ui/hooks/useOnlineStatus";
 import { useLanguage } from "@/ui/hooks/useT";
@@ -87,6 +90,7 @@ export function CoachTabContainer({ planCoach }: { planCoach: PlanCoach }) {
   const router = useRouter();
   const { my, chat, coaches, selected, sessions: mySessions } = planCoach;
   const forms = useAthleteForms();
+  const formActions = useAthleteFormActions();
   // PER-154: completed (with the coach's reply), missed and paused forms.
   const history = useAthleteFormHistory();
   const online = useOnlineStatus();
@@ -301,6 +305,7 @@ export function CoachTabContainer({ planCoach }: { planCoach: PlanCoach }) {
                 params: { id: requestId },
               } as never)
             }
+            onDismiss={formActions.dismiss}
             onOpenPastList={() =>
               router.push({
                 pathname: "/(app)/forms/past",

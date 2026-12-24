@@ -374,6 +374,7 @@ describe("coach programme screens in German", () => {
           },
         ]}
         hasPast={false}
+        onDismiss={() => {}}
         onOpenPastList={() => {}}
         offlineNote={null}
         onOpen={noop}

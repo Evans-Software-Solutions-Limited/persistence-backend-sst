@@ -1,4 +1,4 @@
-import { fireEvent } from "@testing-library/react-native";
+import { fireEvent, within } from "@testing-library/react-native";
 import { renderWithTheme } from "../../../../../__tests__/test-utils";
 import type { DoneRow } from "@/domain/services/athleteForms.service";
 import { CoachFormsSection } from "../CoachFormsSection";
@@ -37,6 +37,7 @@ describe("CoachFormsSection (C10p / C10r)", () => {
         ]}
         done={[]}
         hasPast={false}
+        onDismiss={() => {}}
         onOpenPastList={() => {}}
         offlineNote={null}
         onOpen={onOpen}
@@ -79,6 +80,7 @@ describe("CoachFormsSection (C10p / C10r)", () => {
           }),
         ]}
         hasPast={false}
+        onDismiss={() => {}}
         onOpenPastList={() => {}}
         offlineNote="You’re offline."
         onOpen={() => {}}
@@ -120,6 +122,7 @@ describe("CoachFormsSection (C10p / C10r)", () => {
           }),
         ]}
         hasPast={false}
+        onDismiss={() => {}}
         onOpenPastList={() => {}}
         offlineNote={null}
         onOpen={() => {}}
@@ -142,6 +145,7 @@ describe("CoachFormsSection (C10p / C10r)", () => {
           toFill={[]}
           done={[]}
           hasPast={false}
+          onDismiss={() => {}}
           onOpenPastList={() => {}}
           offlineNote={offlineNote}
           onOpen={() => {}}
@@ -164,6 +168,7 @@ describe("CoachFormsSection (C10p / C10r)", () => {
         offlineNote={null}
         onOpen={() => {}}
         onOpenPast={() => {}}
+        onDismiss={() => {}}
         onOpenPastList={onOpenPastList}
       />
     );
@@ -172,5 +177,75 @@ describe("CoachFormsSection (C10p / C10r)", () => {
     expect(onOpenPastList).toHaveBeenCalledTimes(1);
     utils.rerender(section(false));
     expect(utils.queryByTestId("coach-forms")).toBeNull();
+  });
+
+  it("overdue and missed rows can be dismissed, others can't; Fill in still works (PER-247)", () => {
+    const onDismiss = jest.fn();
+    const onOpen = jest.fn();
+    const form = (requestId: string) => ({
+      requestId,
+      title: "Weekly check-in",
+      coachId: "ellie",
+      trigger: "weekly" as const,
+      sentAt: "2026-11-23T09:00:00Z",
+    });
+    const card = {
+      title: "Weekly check-in",
+      detail: "12 questions",
+      started: false,
+    };
+    const utils = renderWithTheme(
+      <CoachFormsSection
+        toFill={[
+          {
+            ...card,
+            requestId: "due",
+            due: { text: "Due tomorrow 12:00", tone: "due" },
+          },
+          {
+            ...card,
+            requestId: "late",
+            due: { text: "Late", tone: "late" },
+            dismiss: form("late"),
+          },
+        ]}
+        done={[
+          done({ requestId: "missed", missed: true, dismiss: form("missed") }),
+          done({ requestId: "sent" }),
+        ]}
+        hasPast={false}
+        offlineNote={null}
+        onOpen={onOpen}
+        onOpenPast={() => {}}
+        onOpenPastList={() => {}}
+        onDismiss={onDismiss}
+      />,
+    );
+    for (const id of ["due", "sent"]) {
+      expect(utils.queryByTestId(`coach-form-dismiss-${id}`)).toBeNull();
+    }
+
+    // For a screen reader: the row's text has Dismiss, Fill in is its own stop.
+    const text = utils.getByLabelText("Weekly check-in. Late · 12 questions");
+    expect(text.props.accessible).toBe(true);
+    expect(text.props.accessibilityActions).toEqual([
+      { name: "remove", label: "Dismiss Weekly check-in" },
+    ]);
+    expect(within(text).queryByTestId("coach-form-fill-late")).toBeNull();
+    fireEvent(text, "accessibilityAction", {
+      nativeEvent: { actionName: "remove" },
+    });
+    expect(onDismiss).toHaveBeenLastCalledWith(form("late"));
+
+    fireEvent.press(utils.getByTestId("coach-form-fill-late"));
+    expect(onOpen).toHaveBeenCalledWith("late");
+    expect(onDismiss).toHaveBeenCalledTimes(1);
+
+    fireEvent(
+      utils.getByLabelText(/^Weekly check-in · last Sunday/),
+      "accessibilityAction",
+      { nativeEvent: { actionName: "remove" } },
+    );
+    expect(onDismiss).toHaveBeenLastCalledWith(form("missed"));
   });
 });

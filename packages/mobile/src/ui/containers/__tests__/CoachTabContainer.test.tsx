@@ -493,6 +493,38 @@ describe("CoachTabContainer — forms (PER-130, C10p/q/r)", () => {
     }
   });
 
+  it("offline: dismissing an overdue form takes it away and queues it (PER-247)", async () => {
+    const hour = 3_600_000;
+    const utils = setup({
+      server: [ELLIE],
+      requests: [
+        formRequest("late", {
+          status: "missed",
+          dueAt: new Date(Date.now() - hour).toISOString(),
+          closesAt: new Date(Date.now() + 24 * hour).toISOString(),
+        }),
+        formRequest("b"),
+      ],
+    });
+    await act(async () => {});
+    expect(utils.getByText("2 to fill in")).toBeTruthy();
+    await act(async () => utils.netInfo.setConnected(false));
+    await act(async () => {
+      fireEvent(
+        utils.getByLabelText(/^Form late\. Late/),
+        "accessibilityAction",
+        {
+          nativeEvent: { actionName: "remove" },
+        },
+      );
+    });
+    expect(utils.queryByText("Form late")).toBeNull();
+    expect(utils.getByText("1 to fill in")).toBeTruthy();
+    expect(
+      utils.storage.getUncompletedMutations().map((e) => e.endpoint),
+    ).toEqual(["/users/me/form-requests/late/dismiss"]);
+  });
+
   it("online with nothing waiting: no offline note", async () => {
     const utils = setup({ server: [ELLIE], requests: [formRequest("a")] });
     await act(async () => {});
