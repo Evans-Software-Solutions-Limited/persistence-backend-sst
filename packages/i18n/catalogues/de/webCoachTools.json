@@ -989,7 +989,9 @@
       },
       "showOriginal": "Original anzeigen",
       "showTranslation": "Übersetzung anzeigen",
-      "failed": "Noch nicht übersetzt"
+      "failed": "Noch nicht übersetzt",
+      "off": "Nicht übersetzt",
+      "notOn": "Übersetzung nicht eingeschaltet"
     }
   },
   "join": {

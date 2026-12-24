@@ -54,6 +54,7 @@ import type {
   ChatChannel,
   ChatToken,
   ChatTranslationAnswer,
+  TranslationConsent,
   WorkoutSummary,
   BodyTrendPoint,
   ResourceShares,
@@ -773,6 +774,11 @@ export const coachApi = {
   // coaches and athletes call these, and the API authorizes them itself.
   chatToken: async () =>
     (await coachFetch<Data<ChatToken>>("/chat/token", json("POST"))).data,
+
+  /** PER-246: which clients have agreed to translation. */
+  translationConsents: async () =>
+    (await coachFetch<Data<TranslationConsent[]>>("/translation-consents"))
+      .data,
 
   /** PER-246: ask again for a message's translation. */
   retryChatTranslation: async (channelId: string, messageId: string) =>

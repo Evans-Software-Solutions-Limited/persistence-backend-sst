@@ -1,6 +1,6 @@
 /** PER-136: a fake Stream and the Messages page around it, for chat tests. */
 import { vi } from "vitest";
-import type { ChatChannel } from "../api/types";
+import type { ChatChannel, TranslationConsent } from "../api/types";
 import { ChatProvider, ChatTransportContext } from "../chat/ChatProvider";
 import { ClientMessagesTab, MessagesPage } from "../chat/MessagesPage";
 import type { ChatMessage, ThreadSummary } from "../chat/chatModel";
@@ -21,6 +21,16 @@ export const channel = (over: Partial<ChatChannel> = {}): ChatChannel => ({
   otherParty: { id: CLIENT_ID, name: "Sam Patel", avatarUrl: null },
   state: "active",
   ...over,
+});
+
+/** PER-246: whether the client has agreed to translation. */
+export const consentFrom = (state: "on" | "off"): TranslationConsent => ({
+  relationshipId: "rel-1",
+  role: "coach",
+  other: { id: CLIENT_ID, name: "Sam Patel", language: "de" },
+  differs: true,
+  state,
+  since: null,
 });
 
 export const msg = (
@@ -130,6 +140,8 @@ export function setup(
     route?: string;
     path?: string;
     ui?: "page" | "tab" | "client";
+    /** Null: translation is switched off, or the languages match. */
+    consent?: "on" | "off" | null;
   } = {},
 ) {
   const t = new FakeTransport();
@@ -146,6 +158,9 @@ export function setup(
     },
   ];
   const api = fakeApi({
+    translationConsents: vi
+      .fn()
+      .mockResolvedValue(opts.consent ? [consentFrom(opts.consent)] : []),
     chatChannels: vi.fn().mockResolvedValue(opts.channels ?? [channel()]),
   });
   const ui =

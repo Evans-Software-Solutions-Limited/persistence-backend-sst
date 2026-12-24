@@ -14,6 +14,7 @@ import type { EventView, FeedTone, FeedTypeId } from "./lib";
 
 export interface NoteRow extends EventView {
   id: string;
+  clientId: string | null;
   unread: boolean;
 }
 
@@ -69,9 +70,16 @@ function EventRow({ row, name }: { row: NoteRow; name?: string }) {
   const {
     texts: [detail],
     line,
-  } = useTranslatedText([
-    { original: row.detail, translation: row.detailTranslation },
-  ]);
+  } = useTranslatedText(
+    [
+      {
+        original: row.detail,
+        translation: row.detailTranslation,
+        typed: row.typed,
+      },
+    ],
+    row.clientId,
+  );
   return (
     <li className={`nt-erow${row.unread ? " unread" : ""}`}>
       <RowIcon icon={row.icon} />

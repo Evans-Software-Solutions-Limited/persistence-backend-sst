@@ -28,6 +28,7 @@ import { useTranslatedText } from "../ui/useTranslatedText";
  * History, and the selected check-in compared with any earlier one.
  */
 export interface CheckinsTabProps {
+  clientId: string;
   clientFirst: string;
   entries: ClientFormEntry[];
   history: FormResponse[];
@@ -188,15 +189,24 @@ export function CheckinsTab(p: CheckinsTabProps) {
 
 /** One question. While an answer is translated, one line stands for the row. */
 function AnswerRow({
-  row: { q, now, before, trend, nowTranslation, beforeTranslation },
+  row: { q, now, before, trend, ...of },
+  clientId,
 }: {
+  clientId: string;
   row: ReturnType<typeof compareRows>[number];
 }) {
   const t = useT();
-  const { texts, line } = useTranslatedText([
-    { original: now, translation: nowTranslation },
-    { original: before, translation: beforeTranslation },
-  ]);
+  const { texts, line } = useTranslatedText(
+    [
+      { original: now, translation: of.nowTranslation, typed: of.nowTyped },
+      {
+        original: before,
+        translation: of.beforeTranslation,
+        typed: of.beforeTyped,
+      },
+    ],
+    clientId,
+  );
   return (
     <div className="cmp">
       <span>{q.prompt}</span>
@@ -293,7 +303,11 @@ function Comparison(p: CheckinsTabProps) {
       </div>
       {rows.map((row) => (
         // By response too: "Show original" is for the answers on screen.
-        <AnswerRow key={`${r.id}-${p.compareWith?.id}-${row.q.id}`} row={row} />
+        <AnswerRow
+          key={`${r.id}-${p.compareWith?.id}-${row.q.id}`}
+          row={row}
+          clientId={p.clientId}
+        />
       ))}
       {r.replyText && (
         <div className="sec-block" style={{ marginTop: 12 }}>

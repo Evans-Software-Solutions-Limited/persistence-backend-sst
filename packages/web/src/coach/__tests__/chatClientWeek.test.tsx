@@ -315,6 +315,7 @@ describe("ClientWeekPanel", () => {
     render(
       <div className="persistence-coach">
         <ClientWeekPanel
+          clientId={client().id}
           name="Priya Shah"
           rows={weekRows(
             client({

@@ -40,7 +40,7 @@ describe("people screens in German", () => {
   });
 
   it("names the week panel beside an open chat", () => {
-    render(<ClientWeekPanel name="Priya Nair" rows={[]} />);
+    render(<ClientWeekPanel clientId="c1" name="Priya Nair" rows={[]} />);
     expect(
       screen.getByRole("region", { name: "Priya this week" }),
     ).toBeTruthy();

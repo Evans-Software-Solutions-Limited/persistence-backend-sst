@@ -48,6 +48,7 @@ export const coachKeys = {
   savedMeals: ["coach", "saved-meals"] as const,
   foodSearch: (query: string) => ["coach", "food-search", query] as const,
   chatChannels: ["coach", "chat-channels"] as const,
+  translationConsents: ["coach", "translation-consents"] as const,
   workouts: ["coach", "workouts"] as const,
   // PER-127: the C8a expanded row's Weight and Next session lines.
   clientBodyTrend: (clientId: string) =>

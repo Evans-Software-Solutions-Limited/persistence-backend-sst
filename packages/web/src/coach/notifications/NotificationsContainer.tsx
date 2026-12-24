@@ -71,6 +71,7 @@ export function NotificationsContainer({
   const rowOf = (e: CoachEvent) => ({
     ...describeEvent(e, at),
     id: e.id,
+    clientId: e.client?.id ?? null,
     unread: !e.readAt,
   });
   const allGroups: NoteGroup[] = groupByClient(shown).map((g) => ({

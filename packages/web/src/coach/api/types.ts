@@ -352,6 +352,21 @@ export interface FormResponse {
   translations?: { answers?: Record<string, TextTranslation> };
 }
 
+/**
+ * `GET /translation-consents` (PER-246): whether a client has agreed to have
+ * what they and this coach write to each other translated.
+ */
+export interface TranslationConsent {
+  relationshipId: string;
+  role: "client" | "coach";
+  other: { id: string; name: string | null; language: string };
+  /** The two use different languages. */
+  differs: boolean;
+  /** A coach only ever sees `on` or `off`. */
+  state: "ask" | "on" | "off";
+  since: string | null;
+}
+
 /** A translation the server sends beside what a client wrote (PER-246). */
 export interface TextTranslation {
   id: string;

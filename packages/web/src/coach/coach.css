@@ -1598,6 +1598,11 @@ input.pick {
   font: 500 11.5px/16px var(--font);
   color: var(--muted);
 }
+.persistence-coach .chat-not-on {
+  margin: 0;
+  padding-bottom: 8px;
+  text-align: center;
+}
 /* The same line under a client's answer or note: no hairline of its own. */
 .persistence-coach .chat-translation.under {
   grid-column: 1 / -1;

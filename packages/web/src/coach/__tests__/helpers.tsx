@@ -22,6 +22,7 @@ import type {
   MealPlan,
   Roster,
 } from "../api/types";
+import { TranslationConsentsProvider } from "../translation/TranslationConsents";
 import { CoachApiContext } from "../hooks/coachQueries";
 import { SectionsApiContext, type SectionsApi } from "../clients/sections/api";
 import { PhotosApiContext, type PhotosApi } from "../photos/api";
@@ -446,6 +447,8 @@ export function fakeApi(over: Partial<FakeApi> = {}): FakeApi {
       token: "stream-token",
       expiresAt: "2099-01-01T00:00:00.000Z",
     }),
+    // PER-246: translation is switched off unless a test turns it on.
+    translationConsents: vi.fn().mockResolvedValue([]),
     retryChatTranslation: vi.fn().mockRejectedValue(new Error("off")),
     chatChannels: vi.fn().mockResolvedValue([]),
     workouts: vi.fn().mockResolvedValue([{ id: "w-upper", name: "Upper B" }]),
@@ -591,12 +594,14 @@ export function renderCoach(
                     value={aiSummary as unknown as AiSummaryApi}
                   >
                     <MemoryRouter initialEntries={[route]}>
-                      <div className="persistence-coach">
-                        <Routes>
-                          <Route path={path} element={ui} />
-                          <Route path="*" element={<p>elsewhere</p>} />
-                        </Routes>
-                      </div>
+                      <TranslationConsentsProvider>
+                        <div className="persistence-coach">
+                          <Routes>
+                            <Route path={path} element={ui} />
+                            <Route path="*" element={<p>elsewhere</p>} />
+                          </Routes>
+                        </div>
+                      </TranslationConsentsProvider>
                       <LocationSpy />
                     </MemoryRouter>
                   </AiSummaryApiContext.Provider>
