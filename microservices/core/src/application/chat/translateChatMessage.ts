@@ -185,14 +185,12 @@ export async function translateChatMessage(
   if (existing) {
     const claimed = await claim();
     if (!claimed) return { status: "not_found" };
-    // The client may have turned it off and on again: a removal can have taken
-    // it off since we read the message. If so, it is translated again.
-    const now =
-      claimed === "listed" ? message : await stream.getMessage(messageId);
-    if (!now || !isWritten(now)) return { status: "not_found" };
-    if (now.text !== message.text) return { status: "changed" };
-    const kept = currentTranslation(now, language, stream.translationKeys);
-    if (kept) return { status: "already", translation: kept };
+    if (claimed === "listed")
+      return { status: "already", translation: existing };
+    // The client turned it off and on again, and a removal may have cleared it
+    // or be about to, even after its call timed out here. Reading it again
+    // couldn't tell, so it is translated again. A clear that lands later still
+    // is left to "Try again".
   }
 
   const save = async (

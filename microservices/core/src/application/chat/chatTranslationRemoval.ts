@@ -29,7 +29,8 @@ type Message = Pick<StreamMessage, "id" | "senderId">;
  * that ends afterwards always finds the row.
  *
  * `unsure` when the row was missing or marked: a removal may have cleared the
- * message since the caller read it. From here on none will.
+ * message since the caller read it, or its call may still be on the way. From
+ * here on none will start.
  */
 export async function recordTranslation(
   chat: Chat,

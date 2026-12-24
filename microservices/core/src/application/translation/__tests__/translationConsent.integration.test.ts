@@ -871,7 +871,7 @@ describe("turning it off", () => {
       expect([mine, theirs].map(translated)).toEqual([true, true]);
     });
 
-    it("agreeing again before they were removed keeps them, at no cost", async () => {
+    it("agreeing again before they were removed translates them once more, and only once", async () => {
       await choose("coraEmma", "turn_off");
       holder.sent = [];
       asked = [];
@@ -880,7 +880,10 @@ describe("turning it off", () => {
       await later(5);
       await sweep();
       expect([mine, theirs].map(translated)).toEqual([true, true]);
-      expect(asked).toEqual([]);
+      expect(asked).toHaveLength(2);
+      // From now on they are known to be there.
+      await chatWork({ messageId: "m1" });
+      expect(asked).toHaveLength(2);
     });
 
     describe("off and on again while a removal runs", () => {
@@ -909,7 +912,6 @@ describe("turning it off", () => {
           .mockImplementationOnce(agreeFirst);
         expect(await sweep()).toEqual({ removed: 0, failed: 0 });
         expect([mine, theirs].map(translated)).toEqual([true, true]);
-        expect(asked).toEqual([]);
         await inStep();
       });
 
@@ -949,28 +951,62 @@ describe("turning it off", () => {
         },
       );
 
+      it("a clear that timed out here and lands later doesn't lose it", async () => {
+        stream.failOn(/PUT/, 2);
+        expect(await sweep()).toEqual({ removed: 0, failed: 2 });
+        await choose("coraEmma", "agree");
+        // Stream gets to it only now, after the worker has read the message.
+        onAsk = () => {
+          if (asked.length > 1) return;
+          for (const m of [mine, theirs]) delete m.extra!.translation;
+        };
+        await drain();
+        expect([mine, theirs].map(translated)).toEqual([true, true]);
+        await inStep();
+      });
+
+      it("off again while it is translated once more: nothing is saved", async () => {
+        await choose("coraEmma", "agree");
+        holder.sent = [];
+        const calls = stream.calls.length;
+        onAsk = () => choose("coraEmma", "turn_off");
+        expect(await chatWork({ messageId: "m1" })).toEqual({
+          status: "not_found",
+        });
+        expect(stream.calls.slice(calls).map((c) => c.method)).toEqual([
+          "GET",
+          "GET",
+        ]);
+        await drain();
+        expect([mine, theirs].map(translated)).toEqual([false, false]);
+      });
+
       it.each([
         ["deleted", { deleted_at: "2026-12-24T10:00:00Z" }, "not_found"],
         ["edited", {}, "changed"],
-      ])("a message %s meanwhile isn't sent", async (_, extra, status) => {
-        await choose("coraEmma", "agree");
-        holder.sent = [];
-        let reads = 0;
-        setStreamClientForTests(
-          new StreamChatClient(
-            { apiKey: TEST_STREAM_KEY, apiSecret: TEST_STREAM_SECRET },
-            async (url, init) => {
-              if (init.method === "GET" && ++reads === 2) {
-                mine.extra = { ...mine.extra, ...extra };
-                if (status === "changed") mine.text = "Knie ist besser";
-              }
-              return stream.fetch(url, init);
-            },
-          ),
-        );
-        expect(await chatWork({ messageId: "m1" })).toEqual({ status });
-        expect(asked).toEqual([]);
-      });
+      ])(
+        "a message %s meanwhile: nothing is saved",
+        async (_, extra, status) => {
+          await choose("coraEmma", "agree");
+          holder.sent = [];
+          let reads = 0;
+          setStreamClientForTests(
+            new StreamChatClient(
+              { apiKey: TEST_STREAM_KEY, apiSecret: TEST_STREAM_SECRET },
+              async (url, init) => {
+                if (init.method === "GET" && ++reads === 2) {
+                  mine.extra = { ...mine.extra, ...extra };
+                  if (status === "changed") mine.text = "Knie ist besser";
+                }
+                return stream.fetch(url, init);
+              },
+            ),
+          );
+          expect(await chatWork({ messageId: "m1" })).toEqual({ status });
+          expect(asked).toHaveLength(1);
+          expect(stream.calls.at(-1)!.method).toBe("GET");
+        },
+      );
     });
 
     it("while Claude is working: nothing is saved", async () => {
