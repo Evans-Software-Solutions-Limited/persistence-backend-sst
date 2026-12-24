@@ -111,19 +111,6 @@ jest.mock("@/ui/hooks/useSavedFoodMarket", () => ({
   useSavedFoodMarket: () => "de-DE",
 }));
 
-let mockAchievementsData: unknown[] | null = null;
-const mockRefreshAchievements = jest.fn();
-const mockUseGetAchievements = jest.fn();
-jest.mock("@/ui/hooks/useGetAchievements", () => ({
-  useGetAchievements: (...args: unknown[]) => {
-    mockUseGetAchievements(...args);
-    return {
-      data: mockAchievementsData,
-      refresh: mockRefreshAchievements,
-    };
-  },
-}));
-
 // eslint-disable-next-line import/first
 import { useDrawer } from "@/state/drawer";
 // eslint-disable-next-line import/first
@@ -151,11 +138,9 @@ beforeEach(() => {
   mockDeleteAccount.mockClear();
   mockRefresh.mockClear();
   mockRefetchSubscription.mockClear();
-  mockRefreshAchievements.mockClear();
   mockProfileRefresh.mockClear();
   mockUseProfilePage.mockClear();
   mockUseMySubscription.mockClear();
-  mockUseGetAchievements.mockClear();
   mockProfileError = null;
   mockProfileRefreshing = false;
   mockProfileAutoRetrying = false;
@@ -169,22 +154,20 @@ beforeEach(() => {
     permissionStatus: { steps: "granted", bodyWeight: "not_determined" },
     refresh: mockRefresh,
   };
-  mockAchievementsData = null;
 });
 
 describe("ProfileDrawerContainer", () => {
   // Launch fan-out reduction: the drawer is root-mounted always
-  // (feedback_sheets_mount_at_root), so its profile/subscription/achievements
+  // (feedback_sheets_mount_at_root), so its profile/subscription
   // reads must wait for `open` rather than firing on every cold launch. The
   // underlying hooks' own `enabled` behaviour is unit-tested in
   // useCachedResource.test.tsx / useProfilePage's own suite / useMySubscription's
   // own suite — this asserts the container forwards the right value.
-  it("gates useProfilePage/useMySubscription/useGetAchievements on useDrawer().open", () => {
+  it("gates useProfilePage/useMySubscription on useDrawer().open", () => {
     useDrawer.setState({ open: false });
     renderWithTheme(<ProfileDrawerContainer />);
     expect(mockUseProfilePage).toHaveBeenLastCalledWith(false);
     expect(mockUseMySubscription).toHaveBeenLastCalledWith(false);
-    expect(mockUseGetAchievements).toHaveBeenLastCalledWith(false);
 
     act(() => {
       useDrawer.setState({ open: true });
@@ -192,7 +175,6 @@ describe("ProfileDrawerContainer", () => {
     renderWithTheme(<ProfileDrawerContainer />);
     expect(mockUseProfilePage).toHaveBeenLastCalledWith(true);
     expect(mockUseMySubscription).toHaveBeenLastCalledWith(true);
-    expect(mockUseGetAchievements).toHaveBeenLastCalledWith(true);
   });
 
   it("drives the presenter's visible prop from useDrawer().open", () => {
@@ -218,16 +200,12 @@ describe("ProfileDrawerContainer", () => {
     expect(typeof (lastProps?.profile as { age: unknown }).age).toBe("number");
   });
 
-  it("maps the live subscription (tier/inTrial/expiresAt/description)", () => {
+  it("maps the live subscription (tier and trial)", () => {
     renderWithTheme(<ProfileDrawerContainer />);
-    expect(lastProps?.subscription).toMatchObject({
+    expect(lastProps?.subscription).toEqual({
       tier: "premium",
       inTrial: false,
-      planDescription: "Unlimited workouts · AI coach · Macros",
     });
-    expect(
-      (lastProps?.subscription as { expiresAt: Date }).expiresAt,
-    ).toBeInstanceOf(Date);
   });
 
   it("derives healthConnected from granted permissions", () => {
@@ -242,14 +220,9 @@ describe("ProfileDrawerContainer", () => {
     expect(lastProps?.isTrainerEligible).toBe(true);
   });
 
-  it("derives achievementsCount from useGetAchievements; stubs clientCount (10 not shipped)", () => {
+  it("leaves out the client count, which isn't shipped", () => {
     renderWithTheme(<ProfileDrawerContainer />);
-    expect(lastProps?.achievementsCount).toBeUndefined();
     expect(lastProps?.clientCount).toBeUndefined();
-
-    mockAchievementsData = [{ id: "a1" }, { id: "a2" }, { id: "a3" }];
-    renderWithTheme(<ProfileDrawerContainer />);
-    expect(lastProps?.achievementsCount).toBe(3);
   });
 
   it("each row handler closes the drawer then pushes its route", () => {
@@ -258,7 +231,6 @@ describe("ProfileDrawerContainer", () => {
 
     const cases: [string, string][] = [
       ["onOpenProfile", "/(app)/profile/edit"],
-      ["onOpenAchievements", "/(app)/achievements"],
       ["onOpenHealth", "/(app)/profile/health"],
       ["onOpenSubscription", "/(auth)/subscription-selection"],
       ["onOpenNotifications", "/(app)/profile/notifications"],
@@ -384,7 +356,7 @@ describe("ProfileDrawerContainer", () => {
     };
   });
 
-  it("derives inTrial=true from a future trialEndsAt + no expiry", () => {
+  it("derives inTrial=true from a future trialEndsAt", () => {
     mockSubscription = {
       tierName: "premium",
       trialEndsAt: new Date(Date.now() + 86_400_000).toISOString(),
@@ -393,14 +365,7 @@ describe("ProfileDrawerContainer", () => {
       tierDisplayName: "Premium",
     };
     renderWithTheme(<ProfileDrawerContainer />);
-    expect(lastProps?.subscription).toMatchObject({
-      inTrial: true,
-      // tierDescription null → falls back to tierDisplayName.
-      planDescription: "Premium",
-    });
-    expect(
-      (lastProps?.subscription as { expiresAt?: Date }).expiresAt,
-    ).toBeUndefined();
+    expect(lastProps?.subscription).toMatchObject({ inTrial: true });
     mockSubscription = {
       tierName: "premium",
       trialEndsAt: null,
@@ -445,12 +410,6 @@ describe("ProfileDrawerContainer", () => {
     expect(mockRefresh).toHaveBeenCalledTimes(1);
   });
 
-  it("refreshes achievements when the drawer opens (self-heal a slow/failed cold start)", () => {
-    useDrawer.setState({ open: true });
-    renderWithTheme(<ProfileDrawerContainer />);
-    expect(mockRefreshAchievements).toHaveBeenCalledTimes(1);
-  });
-
   // Both reads are gated on `open` now (launch fan-out reduction), and
   // TanStack re-validates a stale query on the `enabled` false→true
   // transition by itself. An explicit `refetch()` on top of that fired a
@@ -469,7 +428,6 @@ describe("ProfileDrawerContainer", () => {
     useDrawer.setState({ open: false });
     renderWithTheme(<ProfileDrawerContainer />);
     expect(mockRefetchSubscription).not.toHaveBeenCalled();
-    expect(mockRefreshAchievements).not.toHaveBeenCalled();
   });
 
   // App Store Guideline 5.1.1(v). Without these the drawer half of the

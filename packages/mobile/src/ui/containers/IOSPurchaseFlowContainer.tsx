@@ -19,6 +19,7 @@ import {
 import {
   getSubscriptionDisplayInfo,
   isCancelledButActive as isCancelledButActiveCheck,
+  isInTrial,
   isFoundingAccess as isFoundingAccessCheck,
   TRAINER_TIER_NAMES,
 } from "@/domain/services/subscriptionService";
@@ -604,6 +605,7 @@ export function IOSPurchaseFlowContainer({
       monthlyOnlyTiers={MONTHLY_ONLY_TIERS}
       subscriptionEndsAt={subscriptionData?.expiresAt ?? null}
       isCancelledButActive={isCancelledButActive}
+      inTrial={isInTrial(subscriptionData)}
       isFoundingAccess={isFoundingAccess}
       currentTierDisplayName={displayInfo.currentTierDisplayName}
       isProcessing={isProcessing}

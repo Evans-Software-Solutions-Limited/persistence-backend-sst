@@ -2000,7 +2000,7 @@ describe("fallbacks", () => {
     const preview = await http("GET", `/invites/${code}/preview`, ATHLETE_H);
     expect(preview.json.data.coach.name).toBe("Your coach");
     const res = await accept(ATHLETE_H, code);
-    expect(res.json.data.trainerName).toBe("Your trainer");
+    expect(res.json.data.trainerName).toBe("Your coach");
     const [welcome] = await db.select().from(schema.notifications);
     expect(welcome!.title).toBe("Welcome from your coach");
     // The coach is told using the name they typed for the profile.

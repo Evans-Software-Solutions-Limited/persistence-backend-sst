@@ -591,7 +591,7 @@ Locked decision #2 (88%) is now satisfiable: `01-design-system § Revised 2026-0
 
 ### E. Mode-switch — call the shipped `useModeSwitch` hook
 
-The original `onSwitchMode` handler inlines `closeDrawer()` then `await switchTo(next)`. `14-navigation` shipped `useModeSwitch()` (`src/ui/hooks/useModeSwitch.ts`, tested) which owns the **atomic** close → switch → tab-remap sequence (AC 3.7 — no flash of the wrong tabs, and the equivalent-tab remap the inline version omits). The container must call `useModeSwitch().switchMode(next, activeRoute)` rather than re-implementing the sequence. The `ModeSwitchCardPresenter` stays pure (receives `onSwitch`); the container wires `onSwitch` to `switchMode`.
+The original `onSwitchMode` handler inlines `closeDrawer()` then `await switchTo(next)`. `14-navigation` shipped `useModeSwitch()` (`src/ui/hooks/useModeSwitch.ts`, tested) which owns the **atomic** close → switch → navigate sequence (AC 3.7 — no flash of the wrong tabs; since 2026-12-24 it always lands on the first tab). The container must call `useModeSwitch().switchMode(next)` rather than re-implementing the sequence. The `ModeSwitchCardPresenter` stays pure (receives `onSwitch`); the container wires `onSwitch` to `switchMode`.
 
 ### F. `<DrawerRow>` import path
 
@@ -824,3 +824,16 @@ _Revised 2026-06-28 — in-app account deletion (STORY-011)._
 ## Revised 2026-12-24: no tiles in the menu (PER-242)
 
 Brad's call after the 1.4.0 phone test. The menu keeps its order, copy, sections and tap targets, but nothing sits in a box any more: `<DrawerRow>`, the subscription row and the mode-switch row lie straight on the panel, with `<DrawerSection>` drawing a hairline between rows. This replaces the filled, bordered tiles above and the mode card's background and border (STORY-003 AC 3.2), which no longer change with the mode. Sign out keeps its outline. From a text size of 1.4 the mode row's button sits under its title.
+
+## Revised 2026-12-24, round 2: one list (PER-242)
+
+Brad's second round after the 1.4.0 phone test. This replaces the sections of STORY-004, 005, 006 and 007.
+
+- One `<DrawerSection>` with no heading. Every row is a `<DrawerRow>`, in this order: Edit Profile, health, Manage subscription, Notifications, Language, food market, Privacy, Delete account, Sign out.
+- Health is "Connect to health data" until it is connected, then "Health data" with the connected line and dot.
+- Manage subscription shows only the plan's name, as the subscription page writes it. The end date and trial belong on that page.
+- No Achievements row, and the menu no longer fetches the count. You still links to the page.
+- Delete account and Sign out use the `error` tone. Delete account also shows while the profile loads and when it fails (Guideline 5.1.1(v)).
+- `<DrawerRow tone>` colours the icon and its square: `primary` in athlete mode, `trainer` in coach mode.
+- Less purple: the switch to coach is blue. In coach mode only the row icons and the switch button are purple; the badge and pills are neutral.
+- A row's title shrinks before it breaks a word, and its line underneath wraps.

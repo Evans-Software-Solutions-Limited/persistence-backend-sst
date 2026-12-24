@@ -74,7 +74,7 @@ const trainerOnly = () =>
       ctx.set.status = 403;
       return {
         code: "not_a_trainer",
-        message: "Coach actions require a trainer role",
+        message: "Coach actions require a coach account",
       };
     }
   });
