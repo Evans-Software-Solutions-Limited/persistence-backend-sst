@@ -8,6 +8,7 @@ import { IconEye } from "@/ui/components/icons";
 import { TogetherSwitch } from "../TogetherSwitch";
 import { numbersSince } from "./OnePhonePeoplePages";
 import { personNames, shortDate } from "./onePhoneCopy";
+import { useT } from "@/ui/hooks/useT";
 
 /** The one-phone rows of the partner sheet; left out while they can't be read. */
 export interface PartnerOnePhone {
@@ -25,6 +26,7 @@ export function PartnerOnePhoneRows(p: {
   onePhone: PartnerOnePhone;
   disabled: boolean;
 }) {
+  const t = useT();
   const { first } = personNames(p.name);
   const one = p.onePhone;
   const off = one.busy || p.disabled;
@@ -33,11 +35,17 @@ export function PartnerOnePhoneRows(p: {
       <FlatRow
         first
         leading={<RowIcon icon={BellOff} tone="neutral" />}
-        title={one.muted ? "Unmute" : `Mute workouts from ${first}`}
+        title={
+          one.muted
+            ? t("together:onePhone.partner.unmute")
+            : t("together:onePhone.partner.mute", { name: first })
+        }
         detail={
           one.muted
-            ? `Muted ${shortDate(one.muted.mutedSince)}`
-            : `${first} can’t log for you on one phone. Not told.`
+            ? t("together:onePhone.muted.since", {
+                date: shortDate(one.muted.mutedSince),
+              })
+            : t("together:onePhone.partner.muteDetail", { name: first })
         }
         disabled={off}
         onPress={() => one.onMute(!one.muted)}
@@ -46,11 +54,11 @@ export function PartnerOnePhoneRows(p: {
       {one.numbers && (
         <FlatRow
           leading={<RowIcon icon={IconEye} tone="neutral" />}
-          title="Show my previous numbers"
+          title={t("together:onePhone.numbers.showMine")}
           detail={numbersSince(one.numbers)}
           trailing={
             <TogetherSwitch
-              accessibilityLabel="Show my previous numbers"
+              accessibilityLabel={t("together:onePhone.numbers.showMine")}
               value={one.numbers.allowed}
               disabled={off}
               onValueChange={one.onNumbers}

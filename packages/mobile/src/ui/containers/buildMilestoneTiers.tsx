@@ -9,6 +9,7 @@ import {
 } from "@/ui/components/icons";
 import type { Achievement } from "@/domain/models/achievement";
 import type { MilestoneTier } from "@/ui/presenters/MilestonesRowPresenter";
+import { t } from "@persistence/i18n";
 
 /**
  * Shared workout-streak → milestone-tier mapping (06-progress-goals,
@@ -23,11 +24,46 @@ const WORKOUT_TIERS: {
   tone: Tone;
   Icon: typeof IconFlame;
 }[] = [
-  { threshold: 1, label: "1w", tone: "ember", Icon: IconFlame },
-  { threshold: 2, label: "2w", tone: "primary", Icon: IconBolt },
-  { threshold: 4, label: "4w", tone: "gold", Icon: IconDumbbell },
-  { threshold: 8, label: "2mo", tone: "trainer", Icon: IconMedal },
-  { threshold: 12, label: "3mo", tone: "gold", Icon: IconCrown },
+  {
+    threshold: 1,
+    get label() {
+      return t("account:page.tier.week1");
+    },
+    tone: "ember",
+    Icon: IconFlame,
+  },
+  {
+    threshold: 2,
+    get label() {
+      return t("account:page.tier.week2");
+    },
+    tone: "primary",
+    Icon: IconBolt,
+  },
+  {
+    threshold: 4,
+    get label() {
+      return t("account:page.tier.week4");
+    },
+    tone: "gold",
+    Icon: IconDumbbell,
+  },
+  {
+    threshold: 8,
+    get label() {
+      return t("account:page.tier.month2");
+    },
+    tone: "trainer",
+    Icon: IconMedal,
+  },
+  {
+    threshold: 12,
+    get label() {
+      return t("account:page.tier.month3");
+    },
+    tone: "gold",
+    Icon: IconCrown,
+  },
 ];
 
 /** Map unlocked workout-streak achievements to the 5 milestone tier cells. */

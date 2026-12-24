@@ -1,9 +1,11 @@
+import { t } from "@persistence/i18n";
 import type { ClientDetailThisWeek } from "@/domain/models/clientDetail";
 import type { FormResponse } from "@/domain/models/coachForms";
 import type { BodyTrendPoint } from "@/domain/models/progress";
 import type { SharingAreas } from "@/domain/models/sharingAreas";
 import type { RosterDelivery } from "@/domain/models/trainerClient";
 import { kgToLb, type WeightUnit } from "@/shared/utils/units";
+import { displayLocale, plainNumber } from "@/shared/utils/locale";
 
 /**
  * PER-189: the coach's iPhone client header as the canvas draws it.
@@ -54,7 +56,7 @@ export type ClientHeaderInput = {
 };
 
 function num(n: number): string {
-  return (Math.round(n * 10) / 10).toLocaleString("en-GB", {
+  return (Math.round(n * 10) / 10).toLocaleString(displayLocale("en-GB"), {
     maximumFractionDigits: 1,
   });
 }
@@ -64,13 +66,13 @@ export function activeAgo(iso: string, now: Date): string | null {
   const at = new Date(iso).getTime();
   if (Number.isNaN(at)) return null;
   const mins = Math.floor((now.getTime() - at) / 60_000);
-  if (mins < 1) return "active just now";
-  if (mins < 60) return `active ${mins}m ago`;
+  if (mins < 1) return t("coach:clientHeader.now");
+  if (mins < 60) return t("coach:clientHeader.minutes", { number: mins });
   const hours = Math.floor(mins / 60);
-  if (hours < 24) return `active ${hours}h ago`;
+  if (hours < 24) return t("coach:clientHeader.hours", { number: hours });
   const days = Math.floor(hours / 24);
-  if (days < 7) return `active ${days}d ago`;
-  return `active ${Math.floor(days / 7)}w ago`;
+  if (days < 7) return t("coach:clientHeader.days", { number: days });
+  return t("coach:clientHeader.weeks", { number: Math.floor(days / 7) });
 }
 
 /** The latest weigh-in's kg, by day; null with none. */
@@ -98,7 +100,7 @@ export function clientHeaderView(p: ClientHeaderInput): ClientHeaderView {
 
   const meta = [
     p.ageYears != null ? String(p.ageYears) : null,
-    p.heightCm != null ? `${p.heightCm} cm` : null,
+    p.heightCm != null ? `${plainNumber(p.heightCm)} cm` : null,
     weight,
     active,
   ]
@@ -108,8 +110,11 @@ export function clientHeaderView(p: ClientHeaderInput): ClientHeaderView {
   const prog = p.programme;
   const week = prog
     ? prog.totalWeeks != null
-      ? `wk ${prog.week}/${prog.totalWeeks}`
-      : `wk ${prog.week}`
+      ? t("coach:clientHeader.weekOf", {
+          week: prog.week,
+          total: prog.totalWeeks,
+        })
+      : t("coach:clientHeader.week", { week: prog.week })
     : null;
   const compact = [prog?.name ?? null, week, weight]
     .filter((s): s is string => s !== null)
@@ -125,21 +130,30 @@ export function clientHeaderView(p: ClientHeaderInput): ClientHeaderView {
   ) {
     pills.push({
       key: "training",
-      text: `${tw.workoutsCompleted} of ${tw.workoutsPlanned}`,
+      text: t("coach:clientHeader.done", {
+        done: tw.workoutsCompleted,
+        total: tw.workoutsPlanned,
+      }),
       tone: tw.workoutsCompleted >= tw.workoutsPlanned ? "success" : "neutral",
     });
   }
   if (prog && prog.totalWeeks != null) {
     pills.push({
       key: "week",
-      text: `WK ${prog.week}/${prog.totalWeeks}`,
+      text: t("coach:clientHeader.weekPill", {
+        week: prog.week,
+        total: prog.totalWeeks,
+      }),
       tone: "trainer",
     });
   }
   if (p.delivery) {
     pills.push({
       key: "delivery",
-      text: p.delivery === "in_person" ? "In person" : "Online",
+      text:
+        p.delivery === "in_person"
+          ? t("coach:kinds.inPerson")
+          : t("coach:clientHeader.online"),
       tone: "info",
     });
   }

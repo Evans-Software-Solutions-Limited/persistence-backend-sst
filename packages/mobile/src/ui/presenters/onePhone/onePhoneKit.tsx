@@ -6,6 +6,7 @@ import { ScreenShell } from "@/ui/components/ScreenShell";
 import { tint } from "@/ui/theme/tint";
 import { color } from "@/ui/theme/tokens";
 import { isSoon, timeLeft } from "./onePhoneCopy";
+import { useT } from "@/ui/hooks/useT";
 
 /** The canvas "One phone · PER-252" pieces shared by its screens (PER-254). */
 
@@ -273,11 +274,12 @@ export function ResultScreen(p: {
   onBack?(): void;
   testID?: string;
 }) {
+  const t = useT();
   return (
     <ScreenShell
       template="pushed"
       onBack={p.onBack}
-      backLabel="Back to Together"
+      backLabel={t("together:back.together")}
       testID={p.testID}
     >
       <View flex={1} justifyContent="center" gap={14} paddingHorizontal={28}>

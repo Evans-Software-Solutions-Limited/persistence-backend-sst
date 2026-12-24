@@ -35,6 +35,7 @@
  * the app. Keep all three in step.
  */
 
+import { t, translator } from "@persistence/i18n";
 import type { MealSlot } from "./nutrition";
 
 // ─── Day plans (STORY-004/005, spec-26 Phase 2) ─────────────────────────────
@@ -133,8 +134,6 @@ export type NotWantedMeal = {
 };
 
 export const MAX_NOT_WANTED_MEALS = 20;
-export const MEAL_SEARCH_FULL_MESSAGE =
-  "This search has reached its replacement limit. Close it and start a new search.";
 
 /** Keep every rejection; stop at the request limit instead of forgetting older meals. */
 export function addNotWantedMeals(
@@ -399,12 +398,12 @@ export function recomputePlanMealTotals(
 ): PlanGeneratedMeal {
   const totals = meal.items.reduce(
     (acc, item) => {
-      const t = planItemTotal(item);
+      const total = planItemTotal(item);
       return {
-        kcal: acc.kcal + t.kcal,
-        proteinG: acc.proteinG + t.proteinG,
-        carbsG: acc.carbsG + t.carbsG,
-        fatG: acc.fatG + t.fatG,
+        kcal: acc.kcal + total.kcal,
+        proteinG: acc.proteinG + total.proteinG,
+        carbsG: acc.carbsG + total.carbsG,
+        fatG: acc.fatG + total.fatG,
       };
     },
     { kcal: 0, proteinG: 0, carbsG: 0, fatG: 0 },
@@ -737,16 +736,24 @@ export function isEffortLevel(value: string): value is EffortLevel {
 
 // ─── Display labels ─────────────────────────────────────────────────────────
 
-export const DIETARY_PATTERN_LABELS: Readonly<Record<DietaryPattern, string>> =
-  {
-    vegetarian: "Vegetarian",
-    vegan: "Vegan",
-    pescatarian: "Pescatarian",
-    halal: "Halal",
-    kosher: "Kosher",
-    dairy_free: "Dairy-free",
-    gluten_free: "Gluten-free",
-  };
+/** A label map whose values are read in the language on screen (PER-246). */
+function textRecord<K extends string>(
+  keys: readonly K[],
+  read: (key: K) => string,
+): Readonly<Record<K, string>> {
+  const record = {} as Record<K, string>;
+  for (const key of keys) {
+    Object.defineProperty(record, key, {
+      enumerable: true,
+      get: () => read(key),
+    });
+  }
+  return record;
+}
+
+export const DIETARY_PATTERN_LABELS = textRecord(DIETARY_PATTERNS, (key) =>
+  t(`fuel:diet.${key}`),
+);
 
 /**
  * ⚠ These are the REGULATED allergen names, not friendlier synonyms.
@@ -757,34 +764,17 @@ export const DIETARY_PATTERN_LABELS: Readonly<Record<DietaryPattern, string>> =
  * user who avoids both picks both chips, and the labels have to make that
  * obvious rather than looking like a duplicate.
  */
-export const ALLERGEN_LABELS: Readonly<Record<AllergenKey, string>> = {
-  celery: "Celery",
-  gluten: "Gluten",
-  crustaceans: "Crustaceans",
-  eggs: "Eggs",
-  fish: "Fish",
-  lupin: "Lupin",
-  milk: "Milk",
-  molluscs: "Molluscs",
-  mustard: "Mustard",
-  nuts: "Tree nuts",
-  peanuts: "Peanuts",
-  sesame: "Sesame",
-  soybeans: "Soya",
-  sulphites: "Sulphites",
-};
+export const ALLERGEN_LABELS = textRecord(AVOID_ALLERGENS, (key) =>
+  t(`fuel:allergen.${key}`),
+);
 
-export const EFFORT_LEVEL_LABELS: Readonly<Record<EffortLevel, string>> = {
-  quick: "Quick & simple",
-  balanced: "Balanced",
-  high_maintenance: "High-maintenance",
-};
+export const EFFORT_LEVEL_LABELS = textRecord(EFFORT_LEVELS, (key) =>
+  t(`fuel:mealprint.effort.${key}`),
+);
 
-export const EFFORT_LEVEL_BLURBS: Readonly<Record<EffortLevel, string>> = {
-  quick: "Minimal cooking, few ingredients",
-  balanced: "A normal amount of cooking",
-  high_maintenance: "Batch-prep and proper cooking",
-};
+export const EFFORT_LEVEL_BLURBS = textRecord(EFFORT_LEVELS, (key) =>
+  t(`fuel:mealprint.effortBlurb.${key}`),
+);
 
 // ─── Preferences (AC 1.1–1.5) ───────────────────────────────────────────────
 
@@ -867,13 +857,21 @@ export const MAX_STEER_LENGTH = 200;
  * literature the spec cites (§ Market context: ~78 % of free nutrition apps
  * failed basic allergen flagging) is why it is worded as a limitation rather
  * than a reassurance.
+ *
+ * This is the English. Screens show `fuel:safety.labelCheck`, which follows the
+ * language (PER-246).
  */
-export const LABEL_CHECK_COPY =
-  "Mealprint filters known ingredients, but always check labels — it can't verify allergens or cross-contamination.";
+export const LABEL_CHECK_COPY: string = translator("en")(
+  "fuel:safety.labelCheck",
+);
 
-/** AC 1.5 / locked decision 10 — shown in the preferences wizard footer. */
-export const MEDICAL_SCOPE_COPY =
-  "Mealprint is a fitness and lifestyle feature, not medical advice. If you have a medical condition or a clinically managed diet, speak to a healthcare professional.";
+/**
+ * AC 1.5 / locked decision 10 — shown in the preferences wizard footer. The
+ * English; screens show `fuel:safety.medicalScope`.
+ */
+export const MEDICAL_SCOPE_COPY: string = translator("en")(
+  "fuel:safety.medicalScope",
+);
 
 /**
  * The name of what a `partialEnforcementOnly` pattern actually enforces —
@@ -890,16 +888,10 @@ export function partialEnforcementCopy(
 ): string | null {
   const halal = patterns.includes("halal");
   const kosher = patterns.includes("kosher");
-  if (!halal && !kosher) return null;
-
-  // Union of the enforced axes, in a fixed order so the sentence is stable.
-  const enforced: string[] = ["pork"];
-  if (halal) enforced.push("alcohol");
-  if (kosher) enforced.push("shellfish");
-
-  const which =
-    halal && kosher ? "Halal and kosher" : halal ? "Halal" : "Kosher";
-  return `${which} certification isn't in our food data, so Mealprint can only exclude ${formatList(enforced)} by ingredient. Check for certification yourself.`;
+  if (halal && kosher) return t("fuel:safety.partialBoth");
+  if (halal) return t("fuel:safety.partialHalal");
+  if (kosher) return t("fuel:safety.partialKosher");
+  return null;
 }
 
 /**
@@ -939,20 +931,20 @@ export function summarisePreferences(
   }
   const allergenCount = (preferences.avoidAllergens ?? []).length;
   if (allergenCount > 0) {
-    parts.push(
-      `${allergenCount} allergen${allergenCount === 1 ? "" : "s"} avoided`,
-    );
+    parts.push(t("fuel:safety.allergensAvoided", { count: allergenCount }));
   }
   const dislikeCount = (preferences.avoidFoods ?? []).length;
   if (dislikeCount > 0) {
-    parts.push(`${dislikeCount} disliked`);
+    parts.push(t("fuel:mealprint.disliked", { count: dislikeCount }));
   }
   if (Number.isFinite(preferences.mealsPerDay)) {
-    parts.push(`${preferences.mealsPerDay} meals a day`);
+    parts.push(
+      t("fuel:mealprint.mealsADay", { count: preferences.mealsPerDay }),
+    );
   }
   // Dropped rather than rendered as "undefined" — see the docstring.
   if (isEffortLevel(preferences.effortLevel)) {
-    parts.push(EFFORT_LEVEL_LABELS[preferences.effortLevel].toLowerCase());
+    parts.push(t(`fuel:mealprint.effortSummary.${preferences.effortLevel}`));
   }
   // Everything was unreadable → nothing worth summarising.
   return parts.length > 0 ? parts.join(" · ") : null;
@@ -968,25 +960,28 @@ export function summarisePreferences(
  * of halal/kosher is active. Saying less is the only honest option, and saying
  * nothing is not (locked decision 10).
  */
-export const GENERIC_PARTIAL_ENFORCEMENT_COPY =
-  "One of your dietary requirements can't be fully checked from our food data — Mealprint excludes what it can identify by ingredient, but there's no certification information. Check for yourself.";
+export const GENERIC_PARTIAL_ENFORCEMENT_COPY: string = translator("en")(
+  "fuel:safety.partialGeneric",
+);
 
 /** "a", "a and b", "a, b and c" — en-GB serial comma omitted. */
 function formatList(items: readonly string[]): string {
   if (items.length === 0) return "";
   if (items.length === 1) return items[0]!;
-  return `${items.slice(0, -1).join(", ")} and ${items[items.length - 1]!}`;
+  return t("fuel:mealprint.list.and", {
+    head: items.slice(0, -1).join(", "),
+    last: items[items.length - 1]!,
+  });
 }
 
 // ─── Suggestions (STORY-003) ────────────────────────────────────────────────
 
 export type SuggestShape = "snack" | "meal" | "either";
 
-export const SUGGEST_SHAPE_LABELS: Readonly<Record<SuggestShape, string>> = {
-  snack: "Snack",
-  meal: "Meal",
-  either: "Either",
-};
+export const SUGGEST_SHAPE_LABELS = textRecord<SuggestShape>(
+  ["snack", "meal", "either"],
+  (key) => t(`fuel:mealprint.shape.${key}`),
+);
 
 /**
  * The occasion layer (amendment 2026-08, § A.1). `shape` is meaningful only
@@ -996,13 +991,10 @@ export const SUGGEST_SHAPE_LABELS: Readonly<Record<SuggestShape, string>> = {
  */
 export type SuggestOccasion = "on_plan" | "cheat_meal" | "eating_out";
 
-export const SUGGEST_OCCASION_LABELS: Readonly<
-  Record<SuggestOccasion, string>
-> = {
-  on_plan: "On plan",
-  cheat_meal: "Cheat meal",
-  eating_out: "Eating out",
-};
+export const SUGGEST_OCCASION_LABELS = textRecord<SuggestOccasion>(
+  ["on_plan", "cheat_meal", "eating_out"],
+  (key) => t(`fuel:mealprint.occasion.${key}`),
+);
 
 /**
  * `POST /nutrition/ai/meal-suggest` body. `date` is the DEVICE's local day, not

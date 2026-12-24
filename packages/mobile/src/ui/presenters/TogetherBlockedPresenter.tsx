@@ -5,6 +5,7 @@ import { ScreenShell } from "@/ui/components/ScreenShell";
 import { LoadingSpinner } from "@/ui/components/LoadingSpinner";
 import { FlatRow, TextAction } from "@/ui/components/composite";
 import { TogetherAthleteAvatar } from "./TogetherAthleteAvatar";
+import { useT } from "@/ui/hooks/useT";
 
 export interface TogetherBlockedPerson {
   userId: string;
@@ -19,11 +20,12 @@ export function TogetherBlockedPresenter(p: {
   onUnblock(userId: string): void;
   onBack(): void;
 }) {
+  const t = useT();
   const insets = useSafeAreaInsets();
   return (
     <ScreenShell
       template="pushed"
-      title="Blocked"
+      title={t("together:blocked.title")}
       onBack={p.onBack}
       testID="together-blocked"
     >
@@ -38,7 +40,7 @@ export function TogetherBlockedPresenter(p: {
         }}
       >
         <Text fontFamily="$body" fontSize={12} lineHeight={17} color="$text3">
-          Blocked people can’t find you, invite you or join your sessions.
+          {t("together:blocked.about")}
         </Text>
         {!!p.notice && (
           <Text
@@ -55,12 +57,12 @@ export function TogetherBlockedPresenter(p: {
           <View flex={1} alignItems="center" justifyContent="center">
             <LoadingSpinner
               size="lg"
-              accessibilityLabel="Loading blocked people"
+              accessibilityLabel={t("together:blocked.loading")}
             />
           </View>
         ) : p.people.length === 0 ? (
           <Text fontFamily="$body" fontSize={13} lineHeight={19} color="$text2">
-            Nobody is blocked.
+            {t("together:blocked.none")}
           </Text>
         ) : (
           <View>
@@ -79,10 +81,12 @@ export function TogetherBlockedPresenter(p: {
                 trailing={
                   <TextAction
                     disabled={p.busy}
-                    accessibilityLabel={`Unblock ${person.name}`}
+                    accessibilityLabel={t("together:blocked.unblockName", {
+                      name: person.name,
+                    })}
                     onPress={() => p.onUnblock(person.userId)}
                   >
-                    Unblock
+                    {t("together:blocked.unblock")}
                   </TextAction>
                 }
               />

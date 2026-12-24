@@ -15,6 +15,7 @@ import {
 } from "@/ui/components";
 import { useBrandTitleStyle } from "@/ui/hooks/useBrandTitleStyle";
 import { useStaggeredEntry } from "@/ui/hooks/useStaggeredEntry";
+import { useT } from "@/ui/hooks/useT";
 
 type SignInPresenterProps = {
   email: string;
@@ -43,6 +44,7 @@ export function SignInPresenter({
   oauthLoading,
   error,
 }: SignInPresenterProps) {
+  const t = useT();
   const insets = useSafeAreaInsets();
   const isAnyLoading = isLoading || oauthLoading !== null;
 
@@ -92,7 +94,7 @@ export function SignInPresenter({
                 numberOfLines={1}
                 testID="brand-title"
               >
-                PERSISTENCE
+                {t("account:auth.brand")}
               </TamaguiText>
               <Text
                 variant="bodySmall"
@@ -101,7 +103,7 @@ export function SignInPresenter({
                 marginTop="$sm"
                 letterSpacing={1.5}
               >
-                TRACK. PUSH. REPEAT.
+                {t("account:auth.tagline")}
               </Text>
             </View>
           </Animated.View>
@@ -110,7 +112,7 @@ export function SignInPresenter({
           <Animated.View style={oauthStyle}>
             <Column gap="base">
               <OAuthButton
-                label="Continue with Google"
+                label={t("account:auth.google")}
                 onPress={() => onOAuth("google")}
                 isLoading={oauthLoading === "google"}
                 isDisabled={isAnyLoading}
@@ -146,7 +148,7 @@ export function SignInPresenter({
                 letterSpacing={3}
                 fontWeight="500"
               >
-                or
+                {t("account:auth.or")}
               </TamaguiText>
               <View
                 flex={1}
@@ -185,8 +187,8 @@ export function SignInPresenter({
           <Animated.View style={formStyle}>
             <Column gap="base">
               <Input
-                label="Email"
-                placeholder="your@email.com"
+                label={t("account:auth.email")}
+                placeholder={t("account:auth.emailExample")}
                 value={email}
                 onChangeText={onEmailChange}
                 autoCapitalize="none"
@@ -195,8 +197,8 @@ export function SignInPresenter({
                 testID="email"
               />
               <Input
-                label="Password"
-                placeholder="Enter your password"
+                label={t("account:auth.password")}
+                placeholder={t("account:auth.enterPassword")}
                 value={password}
                 onChangeText={onPasswordChange}
                 secureTextEntry
@@ -216,7 +218,7 @@ export function SignInPresenter({
                 hitSlop={8}
               >
                 <Text variant="caption" color="$primary" fontWeight="500">
-                  Forgot password?
+                  {t("account:auth.forgot")}
                 </Text>
               </Pressable>
             </View>
@@ -225,7 +227,11 @@ export function SignInPresenter({
           {/* Sign in */}
           <Animated.View style={ctaStyle}>
             <Button
-              label={isLoading ? "Signing in..." : "Sign In"}
+              label={
+                isLoading
+                  ? t("account:auth.signingIn")
+                  : t("account:auth.signIn")
+              }
               onPress={onSubmit}
               isLoading={isLoading}
               isDisabled={isAnyLoading}
@@ -241,10 +247,10 @@ export function SignInPresenter({
               <Pressable onPress={onSignUp} testID="sign-up-link" hitSlop={8}>
                 <Row gap="xs">
                   <Text variant="bodySmall" muted>
-                    Don&apos;t have an account?
+                    {t("account:auth.noAccount")}
                   </Text>
                   <Text variant="bodySmall" color="$primary" fontWeight="600">
-                    Sign Up
+                    {t("account:auth.signUp")}
                   </Text>
                 </Row>
               </Pressable>

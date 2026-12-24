@@ -1,3 +1,4 @@
+import { t } from "@persistence/i18n";
 import { useCallback, useMemo, useRef, useState } from "react";
 import * as Crypto from "expo-crypto";
 import { getApiBaseUrl } from "@/adapters/api";
@@ -241,13 +242,27 @@ export function inviteRefusalOf(error: CoachClientApiError): InviteRefusal {
 }
 
 export const INVITE_REFUSAL_COPY: Record<InviteRefusal, string> = {
-  offline: "You're offline. Sending an invite needs a connection.",
-  declaration_required: "Confirm the declaration to send invites.",
-  no_seats: "No client seats left. Remove a client or change your plan.",
-  not_editable: "This client has already accepted or the invite was cancelled.",
-  not_found: "We couldn't find this client.",
-  syncing: "Still saving your changes. Try again in a moment.",
-  failed: "Something went wrong. Try again.",
+  get offline() {
+    return t("coach:refusal.offline");
+  },
+  get declaration_required() {
+    return t("coach:refusal.declaration");
+  },
+  get no_seats() {
+    return t("coach:refusal.seats");
+  },
+  get not_editable() {
+    return t("coach:refusal.notEditable");
+  },
+  get not_found() {
+    return t("coach:refusal.notFound");
+  },
+  get syncing() {
+    return t("coach:refusal.syncing");
+  },
+  get failed() {
+    return t("coach:refusal.failed");
+  },
 };
 
 async function textHash(): Promise<string | null> {

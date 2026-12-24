@@ -1,3 +1,4 @@
+import { t } from "@persistence/i18n";
 import { Type } from "@sinclair/typebox";
 import { schemaResolver, trimmed } from "@/shared/form";
 import type { SharingAreas } from "@/domain/models/sharingAreas";
@@ -16,7 +17,7 @@ export const inviteCodeSchema = Type.Object({
   code: Type.String({
     minLength: 1,
     maxLength: 6,
-    errorMessage: "Enter the code your coach shared.",
+    errorMessage: () => t("coach:forms.code"),
   }),
 });
 
@@ -47,7 +48,7 @@ export interface InviteConsentValues {
 
 export const inviteConsentSchema = Type.Object({
   agreed: Type.Literal(true, {
-    errorMessage: "Please confirm you agree to share your data.",
+    errorMessage: () => t("coach:forms.consent"),
   }),
   areas: sharingAreasSchema,
 });

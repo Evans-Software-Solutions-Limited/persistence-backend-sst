@@ -2,6 +2,7 @@ import { Type } from "@sinclair/typebox";
 import { schemaResolver } from "@/shared/form";
 import { CHAT_LINK_KINDS, CHAT_TEXT_MAX } from "@/domain/models/chat";
 import type { ChatDraft } from "@/domain/models/chat";
+import { t } from "@persistence/i18n";
 
 /**
  * The message composer (C6d / C3.6b, PER-136) as a react-hook-form with a
@@ -21,14 +22,12 @@ export const chatComposerSchema = Type.Object({
   text: Type.String({
     maxLength: CHAT_TEXT_MAX,
     errorMessage: {
-      StringMaxLength: "Keep the message under 2,000 characters.",
+      StringMaxLength: () => t("together:chat.error.long"),
     },
   }),
   link: Type.Union([linkSchema, Type.Null()]),
   imageUri: Type.Union([Type.String({ minLength: 1 }), Type.Null()]),
 });
-
-export const EMPTY_MESSAGE = "Write a message, or add a photo or link.";
 
 export const chatComposerResolver = schemaResolver<ChatComposerValues>(
   chatComposerSchema,
@@ -37,7 +36,7 @@ export const chatComposerResolver = schemaResolver<ChatComposerValues>(
     refine: (prepared) => {
       const v = prepared as ChatComposerValues;
       return v.text.length === 0 && v.link === null && v.imageUri === null
-        ? { text: EMPTY_MESSAGE }
+        ? { text: t("together:chat.error.empty") }
         : {};
     },
   },

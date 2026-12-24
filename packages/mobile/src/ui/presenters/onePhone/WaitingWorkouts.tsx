@@ -7,6 +7,7 @@ import {
 } from "../TogetherAthleteAvatar";
 import { FlatRow, Small, TimeChip } from "./onePhoneKit";
 import { dayAndTime, personNames, timeLeft } from "./onePhoneCopy";
+import { useT } from "@/ui/hooks/useT";
 
 /** Rings in list order (canvas P5). */
 const TONES: readonly TogetherAvatarTone[] = ["primary", "success", "gold"];
@@ -26,6 +27,7 @@ interface Props {
 
 /** Canvas P4 and P5: the top of the Together page. */
 export function HubWaitingWorkouts(p: Props) {
+  const t = useT();
   return (
     <View testID="one-phone-waiting">
       <Text
@@ -38,7 +40,7 @@ export function HubWaitingWorkouts(p: Props) {
         color="$primary"
         accessibilityRole="header"
       >
-        {`Waiting for you · ${p.waiting.length}`}
+        {t("together:waiting.count", { number: p.waiting.length })}
       </Text>
       {p.waiting.map((item, i) => (
         <FlatRow
@@ -57,17 +59,14 @@ export function HubWaitingWorkouts(p: Props) {
 }
 /** Canvas P3: where those workouts would show. */
 export function HubNoneWaiting() {
-  return (
-    <Small>
-      Workouts a partner logs for you on their phone show at the top of this
-      page.
-    </Small>
-  );
+  const t = useT();
+  return <Small>{t("together:waiting.none")}</Small>;
 }
 
 const HOME_ROWS = 2;
 /** Canvas `.pill.soft`: drawn 32pt high, touched at 44pt. */
 function ReviewPill(p: { label: string; onPress(): void }) {
+  const t = useT();
   return (
     <Pressable
       onPress={p.onPress}
@@ -89,7 +88,7 @@ function ReviewPill(p: { label: string; onPress(): void }) {
           fontSize={13}
           color="$primary"
         >
-          Review
+          {t("together:waiting.review")}
         </Text>
       </View>
     </Pressable>
@@ -98,6 +97,7 @@ function ReviewPill(p: { label: string; onPress(): void }) {
 
 /** Canvas HW1 and HW2: under Home's rings, two at most. */
 export function HomeWaitingWorkouts(p: Props & { onTogether(): void }) {
+  const t = useT();
   return (
     <View gap={6} testID="home-one-phone-waiting">
       <View flexDirection="row" alignItems="baseline" gap={6}>
@@ -110,10 +110,10 @@ export function HomeWaitingWorkouts(p: Props & { onTogether(): void }) {
           color="$text"
           accessibilityRole="header"
         >
-          Waiting for you
+          {t("together:waiting.title")}
         </Text>
         <Text flex={1} fontFamily="$mono" fontSize={12} color="$text3">
-          {`${p.waiting.length} to save`}
+          {t("together:waiting.toSave", { number: p.waiting.length })}
         </Text>
         <Text
           fontFamily="$body"
@@ -122,7 +122,7 @@ export function HomeWaitingWorkouts(p: Props & { onTogether(): void }) {
           accessibilityRole="button"
           onPress={p.onTogether}
         >
-          Together ›
+          {t("together:waiting.together")}
         </Text>
       </View>
       <View>
@@ -132,10 +132,15 @@ export function HomeWaitingWorkouts(p: Props & { onTogether(): void }) {
             first={i === 0}
             leading={face(item, i)}
             title={item.workoutName}
-            subtitle={`${personNames(item.sender.displayName).first} logged it with you · ${timeLeft(item.expiresAt, p.now)}`}
+            subtitle={t("together:waiting.loggedBy", {
+              name: personNames(item.sender.displayName).first,
+              time: timeLeft(item.expiresAt, p.now),
+            })}
             trailing={
               <ReviewPill
-                label={`Review ${item.workoutName}`}
+                label={t("together:waiting.reviewName", {
+                  workout: item.workoutName,
+                })}
                 onPress={() => p.onOpen(item.id)}
               />
             }

@@ -17,6 +17,8 @@ import {
   IconSearch,
 } from "@/ui/components/icons";
 import { Chip, Eyebrow, SheetTitle } from "./PlanChrome";
+import { displayDefaultName } from "@/domain/services/userMeals.service";
+import { useT } from "@/ui/hooks/useT";
 
 /**
  * <PlanAddFoodPresenter> — canvas N30 "Add to a meal" in plan mode
@@ -69,12 +71,12 @@ export type PlanAddFoodProps = {
   testID?: string;
 };
 
-const TABS: { key: PlanAddTab; label: string }[] = [
-  { key: "all", label: "All" },
-  { key: "meals", label: "My Meals" },
-  { key: "foods", label: "My Foods" },
-  { key: "recipes", label: "Recipes" },
-];
+const TABS = [
+  { key: "all", labelKey: "fuel:planAdd.tabAll" },
+  { key: "meals", labelKey: "fuel:planAdd.tabMeals" },
+  { key: "foods", labelKey: "fuel:planAdd.tabFoods" },
+  { key: "recipes", labelKey: "fuel:planAdd.tabRecipes" },
+] as const;
 
 function Tile({
   label,
@@ -147,6 +149,7 @@ export function PlanAddFoodPresenter({
   onAdd,
   testID = "plan-add",
 }: PlanAddFoodProps) {
+  const t = useT();
   const insets = useSafeAreaInsets();
   return (
     <ScreenShell
@@ -155,7 +158,9 @@ export function PlanAddFoodPresenter({
         <Pressable
           onPress={onOpenMealPicker}
           accessibilityRole="button"
-          accessibilityLabel={`${mealName}. Change meal`}
+          accessibilityLabel={t("fuel:planAdd.changeMeal", {
+            meal: displayDefaultName(mealName),
+          })}
           testID={`${testID}-title`}
         >
           <View flexDirection="row" alignItems="center" gap={4} minHeight={44}>
@@ -170,7 +175,7 @@ export function PlanAddFoodPresenter({
               flexShrink={1}
               maxFontSizeMultiplier={HEADER_MAX_FONT_SCALE}
             >
-              {mealName}
+              {displayDefaultName(mealName)}
             </Text>
             <IconChevronD size={16} color="#8A8A98" />
           </View>
@@ -203,10 +208,10 @@ export function PlanAddFoodPresenter({
           <TextInput
             value={query}
             onChangeText={onQuery}
-            placeholder="Search for a food"
+            placeholder={t("fuel:planAdd.search")}
             placeholderTextColor="#5C5C68"
             returnKeyType="search"
-            accessibilityLabel="Search for a food"
+            accessibilityLabel={t("fuel:planAdd.search")}
             testID={`${testID}-search`}
             style={{ flex: 1, color: "#F4F4F8", fontSize: 15, height: 46 }}
           />
@@ -220,15 +225,15 @@ export function PlanAddFoodPresenter({
           borderColor="rgba(255,255,255,0.08)"
           accessibilityRole="tablist"
         >
-          {TABS.map((t) => {
-            const on = t.key === tab;
+          {TABS.map((entry) => {
+            const on = entry.key === tab;
             return (
               <Pressable
-                key={t.key}
-                onPress={() => onTab(t.key)}
+                key={entry.key}
+                onPress={() => onTab(entry.key)}
                 accessibilityRole="tab"
                 accessibilityState={{ selected: on }}
-                testID={`${testID}-tab-${t.key}`}
+                testID={`${testID}-tab-${entry.key}`}
               >
                 <View
                   paddingVertical={10}
@@ -242,7 +247,7 @@ export function PlanAddFoodPresenter({
                     fontWeight="600"
                     color={on ? "$text" : "$text3"}
                   >
-                    {t.label}
+                    {t(entry.labelKey)}
                   </Text>
                 </View>
               </Pressable>
@@ -252,19 +257,19 @@ export function PlanAddFoodPresenter({
 
         <View flexDirection="row" gap={8} marginTop={14}>
           <Tile
-            label="Barcode scan"
+            label={t("fuel:planAdd.barcode")}
             icon={<IconBarcode size={20} color="#22D3EE" />}
             disabled
             testID={`${testID}-scan`}
           />
           <Tile
-            label="Add photo"
+            label={t("fuel:planAdd.photo")}
             icon={<IconCamera size={20} color="#22D3EE" />}
             disabled
             testID={`${testID}-photo`}
           />
           <Tile
-            label="Quick log"
+            label={t("fuel:planAdd.quickLog")}
             icon={<IconPlus size={20} color="#22D3EE" />}
             onPress={onQuickLog}
             testID={`${testID}-quick`}
@@ -290,7 +295,7 @@ export function PlanAddFoodPresenter({
             color="$primary"
             testID={`${testID}-note`}
           >
-            {`Adding to your ${planName} plan, not today's log`}
+            {t("fuel:planAdd.note", { name: planName })}
           </Text>
         </View>
 
@@ -320,7 +325,9 @@ export function PlanAddFoodPresenter({
                 style={{ flex: 1 }}
                 onPress={() => onRow(r.key)}
                 accessibilityRole="button"
-                accessibilityLabel={`${r.name}: pick an amount`}
+                accessibilityLabel={t("fuel:planAdd.pickAmount", {
+                  name: r.name,
+                })}
                 testID={`${testID}-row-${r.key}`}
               >
                 <View gap={2}>
@@ -341,7 +348,11 @@ export function PlanAddFoodPresenter({
               <Pressable
                 onPress={() => onToggle(r.key)}
                 accessibilityRole="button"
-                accessibilityLabel={`${r.picked ? "Remove" : "Add"} ${r.name}`}
+                accessibilityLabel={
+                  r.picked
+                    ? t("fuel:planAdd.unpick", { name: r.name })
+                    : t("fuel:planAdd.pick", { name: r.name })
+                }
                 accessibilityState={{ selected: r.picked }}
                 hitSlop={6}
                 testID={`${testID}-toggle-${r.key}`}
@@ -393,12 +404,12 @@ export function PlanAddFoodPresenter({
         height="content"
         testID={`${testID}-meals`}
       >
-        <SheetTitle>Meal</SheetTitle>
+        <SheetTitle>{t("fuel:planAdd.meal")}</SheetTitle>
         <View flexDirection="row" flexWrap="wrap" gap={8} marginTop={14}>
           {meals.map((m) => (
             <Chip
               key={m.id}
-              label={m.name}
+              label={displayDefaultName(m.name)}
               height={36}
               selected={m.name === mealName}
               onPress={() => onSelectMeal(m.id)}

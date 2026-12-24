@@ -2,12 +2,14 @@ import { Pressable } from "react-native";
 import { Text, View } from "@tamagui/core";
 import { BottomSheet, Btn } from "@/ui/components/foundation";
 import { IconCheck, IconPlus, IconSparkles } from "@/ui/components/icons";
-import type {
-  MacroVsTarget,
-  TargetComparison,
+import {
+  type MacroVsTarget,
+  type TargetComparison,
 } from "@/domain/services/nutritionPlans.service";
+import { displayDefaultName } from "@/domain/services/userMeals.service";
 import { PlanTargetSummaryPresenter } from "./plans/PlanTargetSummaryPresenter";
 import { COACH_VIOLET, PLAN_CYAN } from "./PlanTabPresenter";
+import { useT } from "@/ui/hooks/useT";
 
 /**
  * The Plan tab's two sheets (PER-133), root-mounted like the other Fuel
@@ -110,6 +112,7 @@ export function PlanSwitchSheetPresenter({
   onMealprint,
   testID = "plan-switch-sheet",
 }: PlanSwitchSheetProps) {
+  const t = useT();
   return (
     <BottomSheet
       visible={visible}
@@ -128,7 +131,7 @@ export function PlanSwitchSheetPresenter({
           color="$text"
           accessibilityRole="header"
         >
-          Your plans
+          {t("fuel:planSheets.yourPlans")}
         </Text>
         {groups.map((g) => (
           <View key={g.key} gap={4} testID={`${testID}-group-${g.key}`}>
@@ -202,7 +205,7 @@ export function PlanSwitchSheetPresenter({
               icon={<IconPlus size={16} color="#F4F4F8" />}
               onPress={onNewPlan}
               testID={`${testID}-new`}
-              label="New plan"
+              label={t("fuel:planSheets.newPlan")}
             />
           </View>
           <View flex={1}>
@@ -210,7 +213,7 @@ export function PlanSwitchSheetPresenter({
               icon={<IconSparkles size={16} color="#F5C518" />}
               onPress={onMealprint}
               testID={`${testID}-mealprint`}
-              label="Mealprint"
+              label={t("fuel:planUnit.mealprint")}
             />
           </View>
         </View>
@@ -236,6 +239,7 @@ export type CoachPlanSheetProps = {
 };
 
 export function CoachPlanSheetPresenter(p: CoachPlanSheetProps) {
+  const t = useT();
   const testID = p.testID ?? "coach-plan-sheet";
   return (
     <BottomSheet
@@ -246,7 +250,7 @@ export function CoachPlanSheetPresenter(p: CoachPlanSheetProps) {
       testID={testID}
       footer={
         <Btn full onPress={p.onView} testID={`${testID}-view`}>
-          View plan
+          {t("fuel:planSheets.viewPlan")}
         </Btn>
       }
     >
@@ -271,7 +275,7 @@ export function CoachPlanSheetPresenter(p: CoachPlanSheetProps) {
           </View>
           <View flex={1}>
             <Eyebrow
-              text={`From your coach · ${p.coachName}`}
+              text={t("fuel:planSheets.fromCoach", { name: p.coachName })}
               color={COACH_VIOLET}
             />
             <Text
@@ -301,7 +305,7 @@ export function CoachPlanSheetPresenter(p: CoachPlanSheetProps) {
               lineHeight={20}
               color="$text2"
             >
-              “{p.note}”
+              {t("fuel:planSheets.quote", { note: p.note })}
             </Text>
           </View>
         ) : null}
@@ -331,7 +335,7 @@ export function CoachPlanSheetPresenter(p: CoachPlanSheetProps) {
                   textTransform="uppercase"
                   color="$text3"
                 >
-                  {m.slot}
+                  {displayDefaultName(m.slot)}
                 </Text>
                 <Text fontFamily="$body" fontSize={14} color="$text">
                   {m.name}
@@ -344,8 +348,7 @@ export function CoachPlanSheetPresenter(p: CoachPlanSheetProps) {
           ))}
         </View>
         <Text fontFamily="$body" fontSize={12.5} lineHeight={18} color="$text3">
-          It’s in your plans now, under your coach. Nothing is logged until you
-          log it.
+          {t("fuel:planSheets.inYourPlans")}
         </Text>
       </View>
     </BottomSheet>

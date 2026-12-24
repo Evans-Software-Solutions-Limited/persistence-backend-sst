@@ -24,8 +24,12 @@ import {
 } from "@/domain/services/coachClientSections.service";
 import type { WeightUnit } from "@/shared/utils/units";
 import { CoachPhotoTile } from "@/ui/presenters/coachPhotos/kit";
-import type { PhotoSetRowView } from "@/ui/presenters/coachPhotos/ClientPhotosTabPresenter";
+import {
+  POSE_NAME,
+  type PhotoSetRowView,
+} from "@/ui/presenters/coachPhotos/ClientPhotosTabPresenter";
 import { OverviewRow } from "@/ui/presenters/coach/ClientOverviewRowsPresenter";
+import { useT } from "@/ui/hooks/useT";
 
 /**
  * PER-159: the iPhone sections that fill PER-151's Overview (C3b–c) and
@@ -48,6 +52,12 @@ export type SectionState<T> =
   | { kind: "notShared" }
   | { kind: "error"; offline: boolean }
   | { kind: "ready"; data: T; offline: boolean; asOf: string | null };
+
+const PHOTO_LABEL = {
+  Front: "coach:photos.label.front",
+  Side: "coach:photos.label.side",
+  Back: "coach:photos.label.back",
+} as const;
 
 type Link = { label: string; onPress: () => void };
 
@@ -126,18 +136,23 @@ function StateLine<T>(p: {
   off?: string;
   onRetry?: () => void;
 }) {
+  const t = useT();
   const s = p.state;
   if (s.kind === "ready") {
     if (!s.offline) return null;
     const at = s.asOf ? clockTime(s.asOf) : "";
     return (
       <Line testID={`section-${p.id}-offline`}>
-        {at ? `Offline · as of ${at}` : "Offline · showing the last saved copy"}
+        {at
+          ? t("coach:clientPage.offlineAsOf", { time: at })
+          : t("coach:week.lastSaved")}
       </Line>
     );
   }
   if (s.kind === "loading")
-    return <Line testID={`section-${p.id}-loading`}>Loading…</Line>;
+    return (
+      <Line testID={`section-${p.id}-loading`}>{t("loadingEllipsis")}</Line>
+    );
   if (s.kind === "off")
     return <Line testID={`section-${p.id}-off`}>{p.off}</Line>;
   if (s.kind === "notShared")
@@ -149,15 +164,15 @@ function StateLine<T>(p: {
   if (s.kind === "refused")
     return (
       <Line testID={`section-${p.id}-refused`}>
-        {`You no longer have access to ${p.clientFirst}'s ${p.what}.`}
+        {t("coach:week.denied", { name: p.clientFirst, what: p.what })}
       </Line>
     );
   return (
     <View gap={6}>
       <Line testID={`section-${p.id}-error`}>
         {s.offline
-          ? `You're offline. ${p.clientFirst}'s ${p.what} will show when you're back online.`
-          : `We couldn't load ${p.clientFirst}'s ${p.what}.`}
+          ? t("coach:week.offline", { name: p.clientFirst, what: p.what })
+          : t("coach:week.failed", { name: p.clientFirst, what: p.what })}
       </Line>
       {p.onRetry ? (
         <Pressable
@@ -173,7 +188,7 @@ function StateLine<T>(p: {
             fontSize={13}
             color="$accentTrainer"
           >
-            Try again
+            {t("tryAgain")}
           </Text>
         </Pressable>
       ) : null}
@@ -210,6 +225,7 @@ function WeekStrip(p: {
   week: CoachClientTrainingWeek;
   weightUnit: WeightUnit;
 }) {
+  const t = useT();
   return (
     <View gap={4} testID="week-strip">
       {p.week.days.map((d) => (
@@ -225,7 +241,7 @@ function WeekStrip(p: {
           >
             {d.sessions.length > 0
               ? d.sessions.map((s) => s.name).join(", ")
-              : "– Rest"}
+              : t("coach:week.rest")}
           </Text>
           {d.record ? (
             <Text
@@ -255,6 +271,7 @@ function StatStrip(p: {
   withPrs: boolean;
   sixWeek?: SixWeekTraining | null;
 }) {
+  const t = useT();
   const sessions = sessionsCell(p.week);
   return (
     <View
@@ -265,20 +282,30 @@ function StatStrip(p: {
       borderColor="$border"
       testID="week-stats"
     >
-      <Stat value={sessions.value} of={sessions.of} label="Sessions" />
-      <Stat value={volumeText(p.week.totals.volumeKg)} label="Volume" />
-      <Stat value={hoursText(p.week.totals.durationSeconds)} label="Time" />
+      <Stat
+        value={sessions.value}
+        of={sessions.of}
+        label={t("coach:today.sessions")}
+      />
+      <Stat
+        value={volumeText(p.week.totals.volumeKg)}
+        label={t("coach:week.volume")}
+      />
+      <Stat
+        value={hoursText(p.week.totals.durationSeconds)}
+        label={t("coach:week.time")}
+      />
       {p.withPrs ? (
         <Stat
           value={String(p.week.prs)}
-          label={p.week.prs === 1 ? "PR" : "PRs"}
+          label={t("coach:week.prs", { count: p.week.prs })}
         />
       ) : null}
       {p.sixWeek ? (
         <Stat
           value={String(p.sixWeek.done)}
           of={p.sixWeek.target != null ? String(p.sixWeek.target) : null}
-          label="6-wk"
+          label={t("coach:week.sixWeeks")}
           testID="week-stats-6wk"
         />
       ) : null}
@@ -299,14 +326,15 @@ export function OverviewTrainingSection(
     onOpenTraining?: () => void;
   },
 ) {
+  const t = useT();
   const s = p.state;
   return (
     <SectionShell
       id="last-7-days"
-      title="Last 7 days · training"
+      title={t("coach:week.trainingTitle")}
       link={
         p.onOpenTraining
-          ? { label: "Training", onPress: p.onOpenTraining }
+          ? { label: t("coach:words.training"), onPress: p.onOpenTraining }
           : undefined
       }
     >
@@ -320,7 +348,7 @@ export function OverviewTrainingSection(
       {s.kind === "ready" ? (
         s.data.totals.workouts === 0 ? (
           <Line testID="section-last-7-days-empty">
-            No workouts from {p.clientFirst} in the last 7 days.
+            {t("coach:week.noWorkouts", { name: p.clientFirst })}
           </Line>
         ) : (
           <>
@@ -349,27 +377,36 @@ export function OverviewCheckInSection(
     onReview: () => void;
   },
 ) {
+  const t = useT();
   const s = p.state;
   const latest = s.kind === "ready" ? s.data : null;
   return (
     <OverviewRow
       id="check-in"
-      title={latest ? `${latest.title} · ${latest.day}` : "Latest check-in"}
+      title={
+        latest
+          ? `${latest.title} · ${latest.day}`
+          : t("coach:week.latestCheckIn")
+      }
       badge={
         latest?.isNew ? (
           <Pill tone="trainer" size="xs" testID="section-check-in-new">
-            New
+            {t("coach:checkIns.new")}
           </Pill>
         ) : null
       }
-      link={latest ? undefined : { label: "Check-ins", onPress: p.onReview }}
+      link={
+        latest
+          ? undefined
+          : { label: t("coach:events.checkIns"), onPress: p.onReview }
+      }
     >
       <StateLine
         id="check-in"
         state={s}
-        what="check-ins"
+        what={t("coach:week.what.checkIns")}
         clientFirst={p.clientFirst}
-        off={`Check-ins are switched off for ${p.clientFirst}.`}
+        off={t("coach:week.checkInsOff", { name: p.clientFirst })}
         onRetry={p.onRetry}
       />
       {s.kind === "ready" ? (
@@ -387,7 +424,9 @@ export function OverviewCheckInSection(
             <Pressable
               onPress={p.onReview}
               accessibilityRole="button"
-              accessibilityLabel={`Review ${latest.title}`}
+              accessibilityLabel={t("coach:week.reviewNamed", {
+                title: latest.title,
+              })}
               testID="section-check-in-link"
               style={({ pressed }) => ({ opacity: pressed ? 0.7 : 1 })}
             >
@@ -405,14 +444,14 @@ export function OverviewCheckInSection(
                   fontSize={14}
                   color="$accentTrainerInk"
                 >
-                  Review
+                  {t("coach:week.review")}
                 </Text>
               </View>
             </Pressable>
           </View>
         ) : (
           <Line testID="section-check-in-empty">
-            No check-ins from {p.clientFirst} yet.
+            {t("coach:week.noCheckIns", { name: p.clientFirst })}
           </Line>
         )
       ) : null}
@@ -434,28 +473,33 @@ export function OverviewPhotosSection(
     onCompare: () => void;
   },
 ) {
+  const t = useT();
   const s = p.state;
   const latest = s.kind === "ready" ? s.data : null;
   return (
     <OverviewRow
       id="photos"
-      title={latest ? `Photos · ${latest.dateLabel}` : "Progress photos"}
-      link={{ label: "Compare", onPress: p.onCompare }}
+      title={
+        latest
+          ? t("coach:week.photosOf", { day: latest.dateLabel })
+          : t("coach:share.photos")
+      }
+      link={{ label: t("coach:photos.compare"), onPress: p.onCompare }}
     >
       {p.refusal ? (
         <Line testID={`section-photos-${p.refusal}`}>
           {p.refusal === "not_shared"
-            ? `${p.clientFirst} hasn't shared progress photos with you.`
-            : `Coaching with ${p.clientFirst} has ended.`}
+            ? t("coach:week.photosNotShared", { name: p.clientFirst })
+            : t("coach:week.ended", { name: p.clientFirst })}
         </Line>
       ) : (
         <>
           <StateLine
             id="photos"
             state={s}
-            what="photos"
+            what={t("coach:week.what.photos")}
             clientFirst={p.clientFirst}
-            off={`Progress photos are switched off for ${p.clientFirst}.`}
+            off={t("coach:week.photosOff", { name: p.clientFirst })}
             onRetry={p.onRetry}
           />
           {s.kind === "ready" ? (
@@ -465,7 +509,7 @@ export function OverviewPhotosSection(
                   <View key={pose} alignItems="center" gap={4}>
                     <CoachPhotoTile
                       photo={photo}
-                      label={`${pose} photo, ${latest.dateLabel}`}
+                      label={t(PHOTO_LABEL[pose], { date: latest.dateLabel })}
                       width={56}
                       height={72}
                       radius={12}
@@ -478,14 +522,14 @@ export function OverviewPhotosSection(
                       fontSize={10.5}
                       color="$text3"
                     >
-                      {pose}
+                      {t(POSE_NAME[pose])}
                     </Text>
                   </View>
                 ))}
               </View>
             ) : (
               <Line testID="section-photos-empty">
-                No progress photos from {p.clientFirst} yet.
+                {t("coach:week.noPhotos", { name: p.clientFirst })}
               </Line>
             )
           ) : null}
@@ -504,9 +548,10 @@ export function TrainingWeekSection(
     sixWeek?: SixWeekTraining | null;
   },
 ) {
+  const t = useT();
   const s = p.state;
   return (
-    <SectionShell id="training-last-7-days" title="Last 7 days">
+    <SectionShell id="training-last-7-days" title={t("coach:you.last7")}>
       <StateLine
         id="training-last-7-days"
         state={s}
@@ -518,7 +563,7 @@ export function TrainingWeekSection(
         <>
           {s.data.totals.workouts === 0 ? (
             <Line testID="section-training-last-7-days-empty">
-              No workouts from {p.clientFirst} in the last 7 days.
+              {t("coach:week.noWorkouts", { name: p.clientFirst })}
             </Line>
           ) : (
             <>
@@ -538,17 +583,17 @@ export function TrainingWeekSection(
                     </Text>
                     <Text fontFamily="$body" fontSize={12} color="$text3">
                       {minutesText(w.durationSeconds)} ·{" "}
-                      {volumeText(w.volumeKg)} · {w.sets}{" "}
-                      {w.sets === 1 ? "set" : "sets"}
+                      {volumeText(w.volumeKg)} ·{" "}
+                      {t("coach:words.sets", { count: w.sets })}
                     </Text>
                   </View>
                   {w.record ? (
                     <Pill tone="gold" size="xs">
-                      Record
+                      {t("coach:events.record")}
                     </Pill>
                   ) : (
                     <Pill tone="success" size="xs">
-                      Done
+                      {t("coach:adherence.done")}
                     </Pill>
                   )}
                 </View>
@@ -569,20 +614,21 @@ export function RecordsSection(
     weightUnit?: WeightUnit;
   },
 ) {
+  const t = useT();
   const s = p.state;
   return (
-    <SectionShell id="training-records" title="Records">
+    <SectionShell id="training-records" title={t("coach:you.records")}>
       <StateLine
         id="training-records"
         state={s}
-        what="records"
+        what={t("coach:week.what.records")}
         clientFirst={p.clientFirst}
         onRetry={p.onRetry}
       />
       {s.kind === "ready" ? (
         s.data.length === 0 ? (
           <Line testID="section-training-records-empty">
-            No records from {p.clientFirst} yet.
+            {t("coach:week.noRecords", { name: p.clientFirst })}
           </Line>
         ) : (
           s.data.map((r, i) => (
@@ -628,20 +674,21 @@ export function CoachChangesSection(
     programmeStart?: string | null;
   },
 ) {
+  const t = useT();
   const s = p.state;
   return (
-    <SectionShell id="training-coach-changes" title="Coach changes">
+    <SectionShell id="training-coach-changes" title={t("coach:week.changes")}>
       <StateLine
         id="training-coach-changes"
         state={s}
-        what="coach changes"
+        what={t("coach:week.what.changes")}
         clientFirst={p.clientFirst}
         onRetry={p.onRetry}
       />
       {s.kind === "ready" ? (
         s.data.changes.length === 0 ? (
           <Line testID="section-training-coach-changes-empty">
-            {`You haven't changed ${p.clientFirst}'s training yet.`}
+            {t("coach:week.noChanges", { name: p.clientFirst })}
           </Line>
         ) : (
           s.data.changes.map((c, i) => {
@@ -656,7 +703,9 @@ export function CoachChangesSection(
               >
                 <Text flex={1} fontFamily="$body" fontSize={14} color="$text">
                   {week != null ? (
-                    <Text color="$text3">{`Wk ${week} · `}</Text>
+                    <Text color="$text3">
+                      {t("coach:week.weekNumber", { week })}
+                    </Text>
                   ) : null}
                   {changeText(c)}
                 </Text>

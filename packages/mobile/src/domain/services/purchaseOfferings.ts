@@ -6,6 +6,7 @@ import type {
   PayUpFrontIntroOffer,
   PurchaseProduct,
 } from "@/domain/ports/purchases.port";
+import { t } from "@persistence/i18n";
 
 /**
  * Pure mapping between RevenueCat store products and our domain tiers (M12,
@@ -256,25 +257,27 @@ export interface RawIntroPrice extends IntroOffer {
 
 /**
  * Format an intro-offer period into copy, e.g. `(MONTH, 6)` → `"6 months"`.
- * Empty string for a non-finite/non-positive count or an unrecognised unit —
+ * It is worked out when read, because offers are kept while the language can
+ * change. Null for a non-finite/non-positive count or an unrecognised unit —
  * callers treat that as "no offer to advertise" rather than render odd copy.
  */
-function formatIntroOfferPeriod(
+function introOfferPeriod(
   periodUnit: string,
-  periodNumberOfUnits: number,
-): string {
-  if (!Number.isFinite(periodNumberOfUnits) || periodNumberOfUnits <= 0) {
-    return "";
+  count: number,
+): (() => string) | null {
+  if (!Number.isFinite(count) || count <= 0) return null;
+  switch (periodUnit) {
+    case "DAY":
+      return () => t("account:plan.period.day", { count });
+    case "WEEK":
+      return () => t("account:plan.period.week", { count });
+    case "MONTH":
+      return () => t("account:plan.period.month", { count });
+    case "YEAR":
+      return () => t("account:plan.period.year", { count });
+    default:
+      return null;
   }
-  const unitWord: Record<string, string> = {
-    DAY: "day",
-    WEEK: "week",
-    MONTH: "month",
-    YEAR: "year",
-  };
-  const word = unitWord[periodUnit];
-  if (word === undefined) return "";
-  return `${periodNumberOfUnits} ${word}${periodNumberOfUnits === 1 ? "" : "s"}`;
 }
 
 /**
@@ -297,12 +300,17 @@ export function payUpFrontIntroOfferFromIntroPrice(
   if (!introPrice || introPrice.price <= 0 || introPrice.cycles !== 1) {
     return null;
   }
-  const periodLabel = formatIntroOfferPeriod(
+  const period = introOfferPeriod(
     introPrice.periodUnit,
     introPrice.periodNumberOfUnits,
   );
-  if (periodLabel === "") return null;
-  return { priceString: introPrice.priceString, periodLabel };
+  if (period === null) return null;
+  return {
+    priceString: introPrice.priceString,
+    get periodLabel() {
+      return period();
+    },
+  };
 }
 
 type GooglePlaySubscriptionOption = {
@@ -371,12 +379,17 @@ export function payUpFrontIntroOfferFromGooglePlayOption(
   const phase = option?.introPhase;
   if (!phase || phase.offerPaymentMode !== "SINGLE_PAYMENT") return null;
   if (phase.price.amountMicros <= 0) return null;
-  const periodLabel = formatIntroOfferPeriod(
+  const period = introOfferPeriod(
     phase.billingPeriod.unit,
     phase.billingPeriod.value,
   );
-  if (periodLabel === "") return null;
-  return { priceString: phase.price.formatted, periodLabel };
+  if (period === null) return null;
+  return {
+    priceString: phase.price.formatted,
+    get periodLabel() {
+      return period();
+    },
+  };
 }
 
 /**

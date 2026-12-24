@@ -12,6 +12,7 @@ import {
   termsOfUseUrlForPlatform,
 } from "@/domain/models/legal";
 import { color } from "@/ui/theme/tokens";
+import { useT } from "@/ui/hooks/useT";
 
 /**
  * Legal disclosure block rendered at the foot of every subscription purchase
@@ -54,36 +55,20 @@ export type SubscriptionLegalFooterProps = {
 /**
  * The renewal mechanics are identical across rails and are what Apple 3.1.2
  * and Google Play's subscription policy both require; only the account being
- * charged and the place you manage it differ.
+ * charged and the place you manage it differ. Each one is a whole text, so a
+ * translation never joins fragments.
  */
-const RENEWAL_TERMS =
-  "Subscriptions renew automatically for the same period and price unless " +
-  "auto-renew is turned off at least 24 hours before the end of the current " +
-  "period.";
-
-function disclosureFor(rail: "store" | "card"): string {
-  if (rail === "card") {
-    return (
-      `Payment is charged to your payment method at confirmation of purchase. ` +
-      `${RENEWAL_TERMS} Manage or cancel your subscription from this screen at ` +
-      `any time.`
-    );
-  }
-  const account = Platform.OS === "android" ? "Google Play" : "Apple";
-  const settings =
-    Platform.OS === "android"
-      ? "Google Play subscription settings"
-      : "Apple Account settings";
-  return (
-    `Payment is charged to your ${account} account at confirmation of ` +
-    `purchase. ${RENEWAL_TERMS} Manage or cancel your subscription in your ` +
-    `${settings}.`
-  );
+function disclosureFor(rail: "store" | "card") {
+  if (rail === "card") return "account:plan.legal.card";
+  return Platform.OS === "android"
+    ? "account:plan.legal.google"
+    : "account:plan.legal.apple";
 }
 
 export function SubscriptionLegalFooter({
   rail = "store",
 }: SubscriptionLegalFooterProps = {}) {
+  const t = useT();
   const open = (url: string) => {
     Linking.openURL(url).catch(() => {});
   };
@@ -91,7 +76,7 @@ export function SubscriptionLegalFooter({
   return (
     <View style={styles.container} testID="subscription-legal-footer">
       <Text style={styles.disclosure} testID="subscription-legal-disclosure">
-        {disclosureFor(rail)}
+        {t(disclosureFor(rail))}
       </Text>
 
       <View style={styles.linkRow}>
@@ -99,9 +84,9 @@ export function SubscriptionLegalFooter({
           onPress={() => open(termsOfUseUrlForPlatform(Platform.OS))}
           testID="subscription-terms-link"
           accessibilityRole="link"
-          accessibilityLabel="Terms of Use, opens in browser"
+          accessibilityLabel={t("account:plan.legal.termsLabel")}
         >
-          <Text style={styles.link}>Terms of Use (EULA)</Text>
+          <Text style={styles.link}>{t("account:plan.legal.terms")}</Text>
         </TouchableOpacity>
 
         <Text style={styles.separator}>·</Text>
@@ -110,9 +95,9 @@ export function SubscriptionLegalFooter({
           onPress={() => open(PRIVACY_POLICY_URL)}
           testID="subscription-privacy-link"
           accessibilityRole="link"
-          accessibilityLabel="Privacy Policy, opens in browser"
+          accessibilityLabel={t("account:plan.legal.privacyLabel")}
         >
-          <Text style={styles.link}>Privacy Policy</Text>
+          <Text style={styles.link}>{t("account:plan.legal.privacy")}</Text>
         </TouchableOpacity>
       </View>
     </View>

@@ -1,6 +1,7 @@
 import { Ionicons } from "@expo/vector-icons";
 import { StyleSheet, Text, TouchableOpacity, View } from "react-native";
 import { color, radius, space } from "@/ui/theme/tokens";
+import { useT } from "@/ui/hooks/useT";
 
 /**
  * <GymsLockedPanel> — what the Train hub's `Gyms` segment shows to a user who
@@ -23,21 +24,18 @@ export type GymsLockedPanelProps = {
 };
 
 export function GymsLockedPanel({ onUpgrade }: GymsLockedPanelProps) {
+  const t = useT();
   return (
     <View style={styles.root} testID="gyms-locked">
       <View style={styles.icon}>
         <Ionicons name="location-outline" size={22} color={color.$primary} />
       </View>
 
-      <Text style={styles.title}>Save the gyms you train at</Text>
-      <Text style={styles.blurb}>
-        Set up the kit at your gym, the hotel, your garage — then Loadout
-        re-maps any workout to whichever one you&apos;re standing in, keeping
-        the same targets.
-      </Text>
+      <Text style={styles.title}>{t("account:gym.locked")}</Text>
+      <Text style={styles.blurb}>{t("account:gym.lockedBody")}</Text>
 
       <View style={styles.pill}>
-        <Text style={styles.pillText}>PREMIUM+</Text>
+        <Text style={styles.pillText}>{t("account:loadout.premium")}</Text>
       </View>
 
       <TouchableOpacity
@@ -46,7 +44,7 @@ export function GymsLockedPanel({ onUpgrade }: GymsLockedPanelProps) {
         testID="gyms-locked-upgrade"
         accessibilityRole="button"
       >
-        <Text style={styles.ctaText}>See Premium+</Text>
+        <Text style={styles.ctaText}>{t("account:loadout.seePremium")}</Text>
       </TouchableOpacity>
     </View>
   );

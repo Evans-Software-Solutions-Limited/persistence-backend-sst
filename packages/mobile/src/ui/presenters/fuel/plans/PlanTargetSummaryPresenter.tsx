@@ -6,6 +6,9 @@ import type {
 } from "@/domain/services/nutritionPlans.service";
 import { color } from "@/ui/theme/tokens";
 import { MACRO_HEX, ringSegments } from "../FuelLogSummaryPresenter";
+import { t } from "@persistence/i18n";
+import { displayLocale } from "@/shared/utils/locale";
+import { useT } from "@/ui/hooks/useT";
 
 /**
  * <PlanTargetSummaryPresenter> — the builder's compact ring (canvas N29/N32
@@ -27,11 +30,16 @@ export type PlanTargetSummaryProps = {
   testID?: string;
 };
 
-const fmt = (n: number) => Math.round(n).toLocaleString("en-GB");
+const fmt = (n: number) => Math.round(n).toLocaleString(displayLocale("en-GB"));
 const SIZE = 96;
 const R = 40;
 const C = 2 * Math.PI * R;
 const TRACK = color.$surface3;
+const MACRO_KEYS = {
+  protein: "fuel:macro.protein",
+  carbs: "fuel:planSummary.carbs",
+  fat: "fuel:macro.fat",
+} as const;
 
 const STATE_COLOUR = {
   on_target: "$text",
@@ -44,17 +52,20 @@ export function ringCentre(c: TargetComparison): {
   value: string;
   label: string;
 } {
-  const t = c.targetKcal ?? 0;
+  const target = c.targetKcal ?? 0;
   const left = c.toPlanKcal ?? 0;
   switch (c.state) {
     case "on_target":
-      return { value: fmt(c.plannedKcal), label: `of ${fmt(t)}` };
+      return {
+        value: fmt(c.plannedKcal),
+        label: t("fuel:planSummary.of", { number: fmt(target) }),
+      };
     case "to_plan":
-      return { value: fmt(left), label: "To plan" };
+      return { value: fmt(left), label: t("fuel:planSummary.toPlan") };
     case "over":
-      return { value: `+${fmt(-left)}`, label: "Over" };
+      return { value: `+${fmt(-left)}`, label: t("fuel:planSummary.over") };
     default:
-      return { value: fmt(c.plannedKcal), label: "kcal" };
+      return { value: fmt(c.plannedKcal), label: t("fuel:planUnit.kcal") };
   }
 }
 
@@ -64,27 +75,51 @@ export function PlanTargetSummaryPresenter({
   macros,
   testID = "plan-summary",
 }: PlanTargetSummaryProps) {
-  const t = c.targetKcal;
+  const t = useT();
+  const target = c.targetKcal;
   const fill =
-    t === null ? (c.plannedKcal > 0 ? 1 : 0) : Math.min(1, c.plannedKcal / t);
+    target === null
+      ? c.plannedKcal > 0
+        ? 1
+        : 0
+      : Math.min(1, c.plannedKcal / target);
   const segments =
     c.plannedKcal > 0
       ? ringSegments(planned.carbsG, planned.fatG, planned.proteinG, fill)
       : [];
   const centre = ringCentre(c);
   const ringLabel =
-    t === null
-      ? `${fmt(c.plannedKcal)} kcal planned`
-      : `${fmt(c.plannedKcal)} of ${fmt(t)} kcal planned`;
+    target === null
+      ? t("fuel:planSummary.ringPlanned", { number: fmt(c.plannedKcal) })
+      : t("fuel:planSummary.ringPlannedOf", {
+          planned: fmt(c.plannedKcal),
+          number: fmt(target),
+        });
   const left = c.toPlanKcal ?? 0;
   const third =
     c.state === "on_target"
-      ? { value: "On target", label: "Within 100", colour: "$success" }
+      ? {
+          value: t("fuel:planSummary.onTarget"),
+          label: t("fuel:planSummary.within"),
+          colour: "$success",
+        }
       : c.state === "over"
-        ? { value: `+${fmt(-left)}`, label: "Over", colour: "$error" }
+        ? {
+            value: `+${fmt(-left)}`,
+            label: t("fuel:planSummary.over"),
+            colour: "$error",
+          }
         : c.state === "to_plan"
-          ? { value: fmt(left), label: "To plan", colour: "$warning" }
-          : { value: "—", label: "To plan", colour: "$text3" };
+          ? {
+              value: fmt(left),
+              label: t("fuel:planSummary.toPlan"),
+              colour: "$warning",
+            }
+          : {
+              value: "—",
+              label: t("fuel:planSummary.toPlan"),
+              colour: "$text3",
+            };
 
   return (
     <View testID={testID}>
@@ -182,12 +217,16 @@ export function PlanTargetSummaryPresenter({
                   textTransform="uppercase"
                   color={hex}
                 >
-                  {m.label}
+                  {t(MACRO_KEYS[m.key])}
                 </Text>
                 <Text fontFamily="$mono" fontSize={17} fontWeight="700">
                   <Text color="$text">{fmt(m.plannedG)}</Text>
                   <Text fontSize={11} fontWeight="500" color="$text3">
-                    {m.targetG === null ? "g" : ` / ${fmt(m.targetG)}g`}
+                    {m.targetG === null
+                      ? t("fuel:planUnit.g")
+                      : t("fuel:planSummary.ofGrams", {
+                          number: fmt(m.targetG),
+                        })}
                   </Text>
                 </Text>
                 <View
@@ -219,12 +258,16 @@ export function PlanTargetSummaryPresenter({
         testID={`${testID}-strip`}
       >
         <StripCell
-          value={t === null ? "—" : fmt(t)}
-          label="Target"
+          value={target === null ? "—" : fmt(target)}
+          label={t("fuel:planSummary.target")}
           colour="$text2"
           first
         />
-        <StripCell value={fmt(c.plannedKcal)} label="Planned" colour="$text" />
+        <StripCell
+          value={fmt(c.plannedKcal)}
+          label={t("fuel:planSummary.planned")}
+          colour="$text"
+        />
         <StripCell
           value={third.value}
           label={third.label}

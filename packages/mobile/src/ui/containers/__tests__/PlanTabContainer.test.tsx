@@ -1,4 +1,5 @@
 import { act, render } from "@testing-library/react-native";
+import { setCurrentLanguage } from "@persistence/i18n";
 import type {
   NutritionPlan,
   NutritionPlansCache,
@@ -287,6 +288,31 @@ describe("helpers", () => {
     expect(planMealTitle({ ...meal, name: " " })).toBe("Bagel and Egg");
     expect(planMealTitle({ ...meal, name: "breakfast" })).toBe("Bagel and Egg");
     expect(planMealTitle({ ...meal, name: "", items: [] })).toBe("Breakfast");
+  });
+
+  it("titles a plan meal in German, but never translates a recipe's name", () => {
+    const meal = coach().plan.meals[0]!;
+    const base = meal.items[0]!;
+    const quick = {
+      ...base,
+      foodId: null,
+      recipeId: null,
+      mealId: null,
+      name: "Quick log",
+    };
+    const recipe = { ...quick, recipeId: "r1", name: "Breakfast" };
+    setCurrentLanguage("de");
+    try {
+      expect(planMealTitle({ ...meal, name: "Lunch" })).toBe("Mittagessen");
+      expect(planMealTitle({ ...meal, name: "", items: [recipe] })).toBe(
+        "Breakfast",
+      );
+      expect(planMealTitle({ ...meal, name: "", items: [recipe, quick] })).toBe(
+        "Breakfast und Schnelleintrag",
+      );
+    } finally {
+      setCurrentLanguage("en");
+    }
   });
 
   it("lists a plan meal's items with portion and macros", () => {

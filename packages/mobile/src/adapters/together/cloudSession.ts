@@ -28,6 +28,7 @@ import { requestHash } from "./security/identity";
 import { uuid } from "./security/schema";
 import type { Result } from "../../shared/errors/result";
 import type { TogetherOfflineApiError } from "../../domain/ports/togetherOfflineApi.port";
+import { omission } from "@/domain/services/togetherOmissions";
 type Mutation =
   | "remove"
   | "create"
@@ -1698,9 +1699,7 @@ export class TogetherCloudController implements TogetherCloudPort {
           stored.desired && stored.desiredPlanHash === requestHash(s.plan)
             ? stored.desired
             : p.execution!;
-        omissions.push(
-          "Only the last supported own sets shown here will be saved. Unsupported exercise, RPE, cardio or plan changes remain in your full personal draft on this device.",
-        );
+        omissions.push(omission("unsupported"));
       }
     }
     if (stored.personal) {
@@ -1711,13 +1710,13 @@ export class TogetherCloudController implements TogetherCloudPort {
         p.activityEnvironment ||
         p.exercises.some((e) => e.notes)
       )
-        omissions.push("Notes and location remain on this device.");
+        omissions.push(omission("notesLocation"));
       if (
         p.exercises.some((e) =>
           e.sets.some((set) => set.weightKg === null || set.reps === null),
         )
       )
-        omissions.push("Incomplete sets remain on this device.");
+        omissions.push(omission("incomplete"));
     }
     return {
       plan: copy(s.plan),

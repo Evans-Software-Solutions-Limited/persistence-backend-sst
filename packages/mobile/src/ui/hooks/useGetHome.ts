@@ -34,5 +34,6 @@ export function useGetHome(): CachedResourceState<HomePayload> {
       noteHomeReadSent(userId, readSentAt(value));
     },
     tables: HOME_TABLES,
+    exerciseNames: "saved",
   });
 }

@@ -13,6 +13,7 @@ import { useUserMode } from "@/state/user-mode";
 import { useAdapters } from "./useAdapters";
 import { useAuth } from "./useAuth";
 import { useCacheRevision } from "./useCacheRevision";
+import { useExerciseNames } from "./useExerciseNames";
 import { useWorkoutLibrary } from "./useWorkoutLibrary";
 
 /**
@@ -77,14 +78,16 @@ export function useWorkouts(options: UseWorkoutsOptions = {}): WorkoutsState {
   // see each other's `cacheVersion`. See useWorkoutLibrary for why both exist.
   const storageRevision = useCacheRevision(WORKOUT_TABLES);
   const libraryRevision = useWorkoutLibrary((s) => s.revision);
+  const names = useExerciseNames();
 
   const initial = useMemo<WorkoutsQueryResult>(() => {
     void cacheVersion;
     void storageRevision;
     void libraryRevision;
+    void names;
     if (!userId) return EMPTY_QUERY_RESULT;
     return getWorkoutsQuery(storage, userId);
-  }, [storage, userId, cacheVersion, storageRevision, libraryRevision]);
+  }, [storage, userId, cacheVersion, storageRevision, libraryRevision, names]);
 
   const [snapshot, setSnapshot] = useState<WorkoutsQueryResult>(initial);
   const [isRefreshing, setIsRefreshing] = useState(false);

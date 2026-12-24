@@ -4,6 +4,7 @@ import { notSharedLine } from "@/domain/models/coachSharing";
 import type { HabitsTabView } from "@/domain/services/coachClientHabits.service";
 import { IconPlus } from "@/ui/components/icons";
 import { color } from "@/ui/theme/tokens";
+import { useT } from "@/ui/hooks/useT";
 
 /**
  * PER-189: the coach's iPhone client Habits tab (C3.5d), inside the client
@@ -101,6 +102,7 @@ function HabitRow(p: { row: HabitsTabView["rows"][number] }) {
 }
 
 function Strip(p: { view: HabitsTabView }) {
+  const t = useT();
   const cell = (
     value: number,
     unit: string,
@@ -159,7 +161,7 @@ function Strip(p: { view: HabitsTabView }) {
       {cell(
         p.view.thisWeek.done,
         `/${p.view.thisWeek.of}`,
-        "This week",
+        t("coach:adherence.thisWeek"),
         false,
         true,
         "habits-this-week",
@@ -167,7 +169,7 @@ function Strip(p: { view: HabitsTabView }) {
       {cell(
         p.view.bestStreak,
         "d",
-        "Best streak",
+        t("coach:habits.bestStreak"),
         true,
         false,
         "habits-best-streak",
@@ -177,6 +179,7 @@ function Strip(p: { view: HabitsTabView }) {
 }
 
 function Actions(p: { onEdit: () => void; onAdd: () => void }) {
+  const t = useT();
   return (
     <View flexDirection="row" gap={8} marginTop={12} testID="habits-actions">
       <Pressable
@@ -194,7 +197,7 @@ function Actions(p: { onEdit: () => void; onAdd: () => void }) {
           justifyContent="center"
         >
           <Text fontFamily="$body" fontWeight="600" fontSize={14} color="$text">
-            Edit habits
+            {t("coach:habits.edit")}
           </Text>
         </View>
       </Pressable>
@@ -220,7 +223,7 @@ function Actions(p: { onEdit: () => void; onAdd: () => void }) {
             fontSize={14}
             color="$accentTrainerInk"
           >
-            Add habit
+            {t("coach:habits.add")}
           </Text>
         </View>
       </Pressable>
@@ -229,6 +232,7 @@ function Actions(p: { onEdit: () => void; onAdd: () => void }) {
 }
 
 export function ClientHabitsTabPresenter(p: ClientHabitsTabProps) {
+  const t = useT();
   const s = p.state;
   // The habit setup screen stays reachable whatever the read says: Not
   // shared, a refusal or a failed read only hide the client's days, and the
@@ -237,7 +241,7 @@ export function ClientHabitsTabPresenter(p: ClientHabitsTabProps) {
   return (
     <View paddingHorizontal={20} paddingTop={8} testID="client-habits-tab">
       {s.kind === "loading" ? (
-        <Line text="Loading habits…" testID="habits-loading" />
+        <Line text={t("coach:habits.loading")} testID="habits-loading" />
       ) : s.kind === "notShared" ? (
         <>
           <Line
@@ -249,7 +253,7 @@ export function ClientHabitsTabPresenter(p: ClientHabitsTabProps) {
       ) : s.kind === "refused" ? (
         <>
           <Line
-            text={`You can't see ${p.clientFirst}'s habits right now.`}
+            text={t("coach:habits.denied", { name: p.clientFirst })}
             testID="habits-refused"
           />
           {actions}
@@ -264,7 +268,7 @@ export function ClientHabitsTabPresenter(p: ClientHabitsTabProps) {
             testID="habits-error"
           >
             <Text flex={1} fontFamily="$body" fontSize={13} color="$text3">
-              {"Couldn't load habits."}
+              {t("coach:habits.failed")}
             </Text>
             <Pressable
               onPress={s.onRetry}
@@ -278,7 +282,7 @@ export function ClientHabitsTabPresenter(p: ClientHabitsTabProps) {
                 fontSize={12.5}
                 color="$accentTrainer"
               >
-                Retry
+                {t("retry")}
               </Text>
             </Pressable>
           </View>
@@ -287,7 +291,7 @@ export function ClientHabitsTabPresenter(p: ClientHabitsTabProps) {
       ) : s.view.rows.length === 0 ? (
         <>
           <Line
-            text={`No habits set for ${p.clientFirst} yet.`}
+            text={t("coach:habits.none", { name: p.clientFirst })}
             testID="habits-empty"
           />
           {actions}

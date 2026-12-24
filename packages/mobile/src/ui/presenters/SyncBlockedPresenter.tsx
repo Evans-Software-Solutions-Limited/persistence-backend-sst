@@ -7,10 +7,17 @@ import {
   View,
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
-import type { EntitlementFeature } from "@/domain/models/entitlement";
 import type { SubscriptionTierName } from "@/domain/models/subscription";
 import type { SyncQueueEntry } from "@/domain/ports/storage.port";
 import { color } from "@/ui/theme/tokens";
+import {
+  featureName,
+  planName,
+  pricePerMonth,
+  syncEntryParts,
+} from "@/ui/components/subscription/planText";
+import { useT } from "@/ui/hooks/useT";
+import { t } from "@persistence/i18n";
 
 /**
  * Sync-blocked review screen — pure presenter.
@@ -35,25 +42,6 @@ import { color } from "@/ui/theme/tokens";
  * lands, or they discard everything).
  */
 
-const FEATURE_DISPLAY_NAMES: Record<EntitlementFeature, string> = {
-  create_workout: "More custom workouts than your plan allows",
-  ai_workout: "AI Workouts",
-  ai_access: "AI photo & text food logging",
-  gym_buddy: "Gym Buddy access",
-  unlimited_exercise_library: "Unlimited exercise library",
-  trainer_clients: "Trainer client management",
-};
-
-const TIER_DISPLAY_NAMES: Record<SubscriptionTierName, string> = {
-  free: "Free",
-  premium: "Premium",
-  premium_plus: "Premium+",
-  individual_trainer: "Start Up Coach",
-  start_up_coach_plus: "Start Up Coach +",
-  coach: "Coach",
-  coach_pro: "Coach Pro",
-};
-
 export interface SyncBlockedGroup {
   /**
    * Stable key for React lists — `upgradeTo ?? "no-upgrade"`. Groups
@@ -75,14 +63,12 @@ export interface SyncBlockedPresenterProps {
 
 function describeEntry(entry: SyncQueueEntry): string {
   const verdict = entry.entitlementVerdict;
-  const featureLabel = verdict
-    ? FEATURE_DISPLAY_NAMES[verdict.feature]
-    : entry.entityType;
-  // Brief: "Workout #1 from 2026-05-23". We use entityType +
-  // createdAt because entityId can be a local UUID that's
-  // meaningless to the user.
-  const createdDate = entry.createdAt.slice(0, 10);
-  return `${entry.entityType} from ${createdDate} — ${featureLabel}`;
+  return t("account:sync.entryBlocked", {
+    ...syncEntryParts(entry),
+    feature: verdict
+      ? featureName(verdict.feature)
+      : syncEntryParts(entry).item,
+  });
 }
 
 export function SyncBlockedPresenter({
@@ -91,6 +77,7 @@ export function SyncBlockedPresenter({
   onDiscardGroup,
   onContactSupport,
 }: SyncBlockedPresenterProps) {
+  const t = useT();
   if (groups.length === 0) {
     return (
       <View style={styles.emptyContainer} testID="sync-blocked-empty">
@@ -99,10 +86,8 @@ export function SyncBlockedPresenter({
           size={48}
           color={color.$success}
         />
-        <Text style={styles.emptyTitle}>All clear</Text>
-        <Text style={styles.emptyBody}>
-          No items are currently blocked by your plan.
-        </Text>
+        <Text style={styles.emptyTitle}>{t("account:sync.clear")}</Text>
+        <Text style={styles.emptyBody}>{t("account:sync.blocked.none")}</Text>
       </View>
     );
   }
@@ -114,16 +99,13 @@ export function SyncBlockedPresenter({
     >
       {groups.map((group) => {
         const hasUpgrade = group.upgradeTo !== null;
-        const tierLabel = group.upgradeTo
-          ? TIER_DISPLAY_NAMES[group.upgradeTo]
-          : null;
-        const countLabel =
-          group.entries.length === 1
-            ? "1 item"
-            : `${group.entries.length} items`;
+        const tierLabel = group.upgradeTo ? planName(group.upgradeTo) : null;
+        const countLabel = t("account:sync.items", {
+          count: group.entries.length,
+        });
         const priceLabel =
           group.upgradePriceMonthly !== null
-            ? `£${group.upgradePriceMonthly}/month`
+            ? pricePerMonth(group.upgradePriceMonthly)
             : null;
 
         return (
@@ -135,8 +117,8 @@ export function SyncBlockedPresenter({
             <View style={styles.cardHeader}>
               <Text style={styles.cardTitle}>
                 {tierLabel
-                  ? `Requires ${tierLabel}`
-                  : "Already at the top tier"}
+                  ? t("account:sync.blocked.requires", { plan: tierLabel })
+                  : t("account:sync.blocked.topTier")}
               </Text>
               <Text style={styles.cardCount}>{countLabel}</Text>
             </View>
@@ -171,7 +153,9 @@ export function SyncBlockedPresenter({
                   testID={`sync-blocked-upgrade-${group.key}`}
                 >
                   <Text style={styles.primaryButtonText}>
-                    Upgrade to {tierLabel} and retry
+                    {t("account:sync.blocked.upgradeRetry", {
+                      plan: tierLabel,
+                    })}
                   </Text>
                 </TouchableOpacity>
               ) : (
@@ -181,7 +165,9 @@ export function SyncBlockedPresenter({
                   activeOpacity={0.7}
                   testID={`sync-blocked-contact-${group.key}`}
                 >
-                  <Text style={styles.primaryButtonText}>Contact support</Text>
+                  <Text style={styles.primaryButtonText}>
+                    {t("account:sync.blocked.support")}
+                  </Text>
                 </TouchableOpacity>
               )}
 
@@ -192,7 +178,7 @@ export function SyncBlockedPresenter({
                 testID={`sync-blocked-discard-${group.key}`}
               >
                 <Text style={styles.secondaryButtonText}>
-                  Discard these items
+                  {t("account:sync.blocked.discard")}
                 </Text>
               </TouchableOpacity>
             </View>

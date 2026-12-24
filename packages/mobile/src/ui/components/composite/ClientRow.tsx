@@ -6,6 +6,7 @@ import { Bar } from "../foundation/Bar";
 import { Pill } from "../foundation/Pill";
 import { IconChevronR, iconDefaults } from "../icons";
 import { Skeleton } from "../Skeleton";
+import { useT } from "@/ui/hooks/useT";
 
 /**
  * <ClientRow> — trainer client list row: avatar + name + status badge + meta +
@@ -46,23 +47,24 @@ function adherenceColor(adh: number): string {
 }
 
 function StatusBadge({ status }: { status: ClientStatus }) {
+  const t = useT();
   switch (status) {
     case "attention":
       return (
         <Pill tone="ember" size="xs">
-          2 missed
+          {t("coach:row.missed")}
         </Pill>
       );
     case "pr":
       return (
         <Pill tone="gold" size="xs">
-          NEW PR
+          {t("coach:row.newPr")}
         </Pill>
       );
     case "missed":
       return (
         <Pill tone="error" size="xs">
-          4 days idle
+          {t("coach:row.idle")}
         </Pill>
       );
     case "active":
@@ -86,6 +88,7 @@ export function ClientRow({
   loading = false,
   testID,
 }: ClientRowProps) {
+  const t = useT();
   const body = (
     <View
       flexDirection="row"
@@ -145,7 +148,10 @@ export function ClientRow({
                 color="$text3"
                 numberOfLines={1}
               >
-                {[tags, lastSeen ? `${lastSeen} ago` : null]
+                {[
+                  tags,
+                  lastSeen ? t("coach:row.lastSeen", { ago: lastSeen }) : null,
+                ]
                   .filter(Boolean)
                   .join(" · ")}
               </Text>
@@ -163,7 +169,10 @@ export function ClientRow({
                     pct={adherence / 100}
                     color={adherenceColor(adherence)}
                     height={3}
-                    accessibilityLabel={`${name} adherence ${adherence}%`}
+                    accessibilityLabel={t("coach:row.adherence", {
+                      name,
+                      number: adherence,
+                    })}
                   />
                 </View>
                 <Text
@@ -190,7 +199,7 @@ export function ClientRow({
     return (
       <View
         testID={testID}
-        accessibilityLabel={loading ? "Loading client" : name}
+        accessibilityLabel={loading ? t("coach:row.loading") : name}
       >
         {body}
       </View>

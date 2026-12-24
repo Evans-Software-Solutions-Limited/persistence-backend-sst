@@ -27,7 +27,10 @@ import {
   clockTime,
   linkKindLabel,
   type TimelineItem,
+  refusedText,
 } from "@/domain/services/chat.service";
+import { useT } from "@/ui/hooks/useT";
+import { t } from "@persistence/i18n";
 
 /**
  * <ChatThreadPresenter> — one conversation (canvas C6d, C3.6b; PER-136).
@@ -135,10 +138,13 @@ function LinkCard(p: { link: ChatLink; own: boolean; onPress(): void }) {
 
 function statusLine(item: TimelineItem): string {
   const time = clockTime(item.message.createdAt);
-  if (item.status === "sending") return "Sending…";
-  if (item.status === "pending") return "Waiting to send";
-  if (item.status === "failed") return item.outbox?.error ?? "Not sent";
-  return item.read ? `${time} · read` : time;
+  if (item.status === "sending") return t("together:chat.sending");
+  if (item.status === "pending") return t("together:chat.waiting");
+  if (item.status === "failed")
+    return item.outbox?.error
+      ? refusedText(item.outbox.error)
+      : t("together:chat.notSent");
+  return item.read ? t("together:chat.read", { time }) : time;
 }
 
 function Bubble(p: {
@@ -149,6 +155,7 @@ function Bubble(p: {
   onDiscard(): void;
   onOpenLink(link: ChatLink): void;
 }) {
+  const t = useT();
   const { message } = p.item;
   if (message.system) {
     return (
@@ -199,7 +206,7 @@ function Bubble(p: {
               source={{ uri: a.url }}
               style={{ width: 200, height: 200, borderRadius: 12 }}
               contentFit="cover"
-              accessibilityLabel="Photo"
+              accessibilityLabel={t("together:chat.photo")}
               testID={`chat-image-${message.id}`}
             />
           ) : (
@@ -250,7 +257,7 @@ function Bubble(p: {
               fontSize={12}
               color="$accentTrainer"
             >
-              Retry
+              {t("retry")}
             </Text>
           </Pressable>
           <Pressable
@@ -264,7 +271,7 @@ function Bubble(p: {
               fontSize={12}
               color="$error"
             >
-              Delete
+              {t("delete")}
             </Text>
           </Pressable>
         </View>
@@ -274,6 +281,7 @@ function Bubble(p: {
 }
 
 function Attachment(p: { label: string; onRemove(): void; testID: string }) {
+  const t = useT();
   return (
     <View
       flexDirection="row"
@@ -294,7 +302,7 @@ function Attachment(p: { label: string; onRemove(): void; testID: string }) {
       <Pressable
         onPress={p.onRemove}
         accessibilityRole="button"
-        accessibilityLabel={`Remove ${p.label}`}
+        accessibilityLabel={t("together:chat.remove", { name: p.label })}
         hitSlop={8}
         testID={`${p.testID}-remove`}
       >
@@ -305,6 +313,7 @@ function Attachment(p: { label: string; onRemove(): void; testID: string }) {
 }
 
 export function ChatThreadPresenter(p: ChatThreadPresenterProps) {
+  const t = useT();
   const insets = useSafeAreaInsets();
   const scroll = useRef<ScrollViewInstance>(null);
   const input = useRef<TextInputInstance>(null);
@@ -329,9 +338,9 @@ export function ChatThreadPresenter(p: ChatThreadPresenterProps) {
     >
       <ScreenShell
         template="pushed"
-        title="Messages"
+        title={t("messages")}
         onBack={p.onBack}
-        backLabel={`Back to ${p.backLabel}`}
+        backLabel={t("together:chat.backTo", { page: p.backLabel })}
         backTestID="chat-thread-back"
         action={
           p.action ? (
@@ -391,8 +400,8 @@ export function ChatThreadPresenter(p: ChatThreadPresenterProps) {
               testID="chat-thread-empty"
             >
               {p.isLoading
-                ? "Loading messages…"
-                : "No messages yet. Say hello."}
+                ? t("together:chat.loading")
+                : t("together:chat.empty")}
             </Text>
           ) : null}
           {p.items.map((item) => (
@@ -481,7 +490,7 @@ export function ChatThreadPresenter(p: ChatThreadPresenterProps) {
                 <View flexDirection="row" gap={8} flexWrap="wrap">
                   {c.imageUri ? (
                     <Attachment
-                      label="Photo"
+                      label={t("together:chat.photo")}
                       onRemove={c.onRemoveImage}
                       testID="chat-draft-photo"
                     />
@@ -509,7 +518,7 @@ export function ChatThreadPresenter(p: ChatThreadPresenterProps) {
                 <Pressable
                   onPress={c.onAttach}
                   accessibilityRole="button"
-                  accessibilityLabel="Attach"
+                  accessibilityLabel={t("together:chat.attach")}
                   testID="chat-attach"
                 >
                   <View
@@ -556,7 +565,7 @@ export function ChatThreadPresenter(p: ChatThreadPresenterProps) {
                   onPress={c.onSend}
                   disabled={!canSend}
                   accessibilityRole="button"
-                  accessibilityLabel="Send"
+                  accessibilityLabel={t("together:chat.send")}
                   accessibilityState={{ disabled: !canSend }}
                   testID="chat-send"
                 >

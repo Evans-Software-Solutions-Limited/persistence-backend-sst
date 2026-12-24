@@ -28,6 +28,7 @@ import type { CalorieAdherence } from "@/domain/models/adherence";
 import type { ClientDetailNote } from "@/domain/models/clientDetail";
 import { ListRow } from "@/ui/presenters/coachForms/kit";
 import { color } from "@/ui/theme/tokens";
+import { useT } from "@/ui/hooks/useT";
 
 /**
  * PER-190: the coach's iPhone client Overview pieces the canvas draws
@@ -91,6 +92,7 @@ export function PlanLine(p: {
   /** With no programme, the pill assigns one. */
   onAssignProgramme: () => void;
 }) {
+  const t = useT();
   const v = p.view;
   return (
     <View
@@ -137,15 +139,17 @@ export function PlanLine(p: {
           label={plansLabel(v.count)}
           height={34}
           onPress={p.onOpenPlans}
-          accessibilityLabel={`${plansLabel(v.count)}, open Training`}
+          accessibilityLabel={t("coach:overview.openPlans", {
+            plans: plansLabel(v.count),
+          })}
           testID="client-plan-line-plans"
         />
       ) : (
         <ActPill
-          label="Assign plan"
+          label={t("coach:overview.assignPlan")}
           height={34}
           onPress={p.onAssignProgramme}
-          accessibilityLabel="Assign a programme"
+          accessibilityLabel={t("coach:overview.assignProgramme")}
           testID="client-plan-line-assign"
         />
       )}
@@ -167,28 +171,29 @@ export function QuickActionsRow(p: {
   onAssignGoal: () => void;
   onSendBrief: () => void;
 }) {
+  const t = useT();
   const actions: QuickAction[] = [
     {
       key: "assign",
-      label: "Assign",
+      label: t("coach:overview.assign"),
       icon: <IconDumbbell size={16} color={CYAN} />,
       onPress: p.onAssignWorkout,
     },
     {
       key: "macros",
-      label: "Macros",
+      label: t("coach:overview.macros"),
       icon: <IconApple size={16} color={color.$gold} />,
       onPress: p.onEditTargets,
     },
     {
       key: "goals",
-      label: "Goals",
+      label: t("coach:overview.goals"),
       icon: <IconFlag size={16} color={VIOLET} />,
       onPress: p.onAssignGoal,
     },
     {
       key: "brief",
-      label: "Brief",
+      label: t("coach:overview.brief"),
       icon: <IconMessage size={16} color={color.$ember} />,
       onPress: p.onSendBrief,
     },
@@ -315,6 +320,7 @@ export function NutritionRow(p: {
   clientFirst: string;
   onOpenNutrition: () => void;
 }) {
+  const t = useT();
   const c = p.calories;
   const bars = c?.perDay?.length ? nutritionBars(c.perDay) : [];
   const step = CHART.width / Math.max(bars.length, 1);
@@ -322,14 +328,17 @@ export function NutritionRow(p: {
   return (
     <OverviewRow
       id="nutrition"
-      title={c ? nutritionHeading(c) : "Nutrition"}
-      link={{ label: "Plans", onPress: p.onOpenNutrition }}
+      title={c ? nutritionHeading(c) : t("coach:overview.nutrition")}
+      link={{
+        label: t("coach:overview.plansLink"),
+        onPress: p.onOpenNutrition,
+      }}
     >
       {bars.length === 0 ? (
         <Muted testID="section-nutrition-empty">
           {c
-            ? `No calories from ${p.clientFirst} in the last 7 days.`
-            : `Calories aren't tracked for ${p.clientFirst}.`}
+            ? t("coach:overview.noCalories", { name: p.clientFirst })
+            : t("coach:overview.notTracked", { name: p.clientFirst })}
         </Muted>
       ) : (
         <View
@@ -400,18 +409,21 @@ export function WeightRow(p: {
   /** Log a weigh-in on the client's behalf (the Log weight screen). */
   onLog?: () => void;
 }) {
+  const t = useT();
   const s = p.view.spark;
   return (
     <OverviewRow
       id="weight"
       title={p.view.heading}
-      link={{ label: "Body", onPress: p.onOpenBody }}
+      link={{ label: t("coach:overview.body"), onPress: p.onOpenBody }}
       badge={
         p.onLog ? (
           <Pressable
             onPress={p.onLog}
             accessibilityRole="button"
-            accessibilityLabel={`Log a weigh-in for ${p.clientFirst}`}
+            accessibilityLabel={t("coach:overview.logWeight", {
+              name: p.clientFirst,
+            })}
             hitSlop={12}
             testID="section-weight-log"
           >
@@ -421,7 +433,7 @@ export function WeightRow(p: {
               fontSize={12.5}
               color="$accentTrainer"
             >
-              Log
+              {t("coach:overview.log")}
             </Text>
           </Pressable>
         ) : undefined
@@ -485,9 +497,9 @@ export function WeightRow(p: {
         </View>
       ) : (
         <Muted testID="section-weight-empty">
-          {p.view.heading === "Weight"
-            ? `No weigh-ins from ${p.clientFirst} in the last 30 days.`
-            : `One weigh-in so far. The line shows from ${p.clientFirst}'s second.`}
+          {p.view.heading === t("coach:body.weight")
+            ? t("coach:overview.noWeight", { name: p.clientFirst })
+            : t("coach:overview.oneWeight", { name: p.clientFirst })}
         </Muted>
       )}
     </OverviewRow>
@@ -501,6 +513,7 @@ export function SoFarSection(p: {
   onOpenForm: () => void;
   onOpenWorkout: () => void;
 }) {
+  const t = useT();
   return (
     <View
       borderTopWidth={1}
@@ -515,16 +528,16 @@ export function SoFarSection(p: {
         color="$text"
         accessibilityRole="header"
       >
-        So far
+        {t("coach:overview.soFar")}
       </Text>
       {p.items === null ? (
         <View marginTop={8}>
-          <Muted testID="section-so-far-loading">Loading…</Muted>
+          <Muted testID="section-so-far-loading">{t("loadingEllipsis")}</Muted>
         </View>
       ) : p.items.length === 0 ? (
         <View marginTop={8}>
           <Muted testID="section-so-far-empty">
-            {`Nothing from ${p.clientFirst} yet.`}
+            {t("coach:overview.nothing", { name: p.clientFirst })}
           </Muted>
         </View>
       ) : (
@@ -554,11 +567,16 @@ function NoteItem(p: {
   onEdit: (note: ClientDetailNote) => void;
 }) {
   const n = p.note;
+  const t = useT();
   return (
     <Pressable
       onPress={() => p.onEdit(n)}
       accessibilityRole="button"
-      accessibilityLabel={`Edit note${n.title ? `, ${n.title}` : ""}`}
+      accessibilityLabel={
+        n.title
+          ? t("coach:overview.editNoteNamed", { title: n.title })
+          : t("coach:overview.editNote")
+      }
       testID={`section-notes-${n.id}`}
     >
       {n.title ? (
@@ -596,14 +614,19 @@ export function NotesRow(p: {
   onAdd: () => void;
   onEdit: (note: ClientDetailNote) => void;
 }) {
+  const t = useT();
   const [all, setAll] = useState(false);
   const more = p.notes.length - 1;
   const shown = all ? p.notes : p.notes.slice(0, 1);
   return (
     <OverviewRow
       id="notes"
-      title={p.notes.length ? `Notes · ${p.notes.length}` : "Notes"}
-      link={{ label: "Add", onPress: p.onAdd }}
+      title={
+        p.notes.length
+          ? t("coach:overview.notesCount", { number: p.notes.length })
+          : t("coach:calendar.notes")
+      }
+      link={{ label: t("coach:overview.add"), onPress: p.onAdd }}
     >
       {p.notes.length ? (
         <View gap={10}>
@@ -625,15 +648,15 @@ export function NotesRow(p: {
                 color="$accentTrainer"
               >
                 {all
-                  ? "Show latest only"
-                  : `${more} older ${more === 1 ? "note" : "notes"}`}
+                  ? t("coach:overview.latestOnly")
+                  : t("coach:overview.olderNotes", { count: more })}
               </Text>
             </Pressable>
           ) : null}
         </View>
       ) : (
         <Muted testID="section-notes-empty">
-          No notes yet. Only you can see them.
+          {t("coach:overview.noNotes")}
         </Muted>
       )}
     </OverviewRow>

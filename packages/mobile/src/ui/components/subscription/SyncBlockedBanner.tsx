@@ -2,6 +2,7 @@ import React from "react";
 import { StyleSheet, Text, TouchableOpacity, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { color } from "@/ui/theme/tokens";
+import { useT } from "@/ui/hooks/useT";
 
 /**
  * Single-line banner shown at the top of the Home tab when one or
@@ -40,12 +41,15 @@ export function SyncBlockedBanner({
   upgradeTargetLabel,
   onReview,
 }: SyncBlockedBannerProps) {
+  const t = useT();
   if (total <= 0) return null;
 
-  const itemsLabel = total === 1 ? "1 item" : `${total} items`;
-  const cta = upgradeTargetLabel
-    ? `Upgrade to ${upgradeTargetLabel}`
-    : "Upgrade your plan";
+  const line = upgradeTargetLabel
+    ? t("account:sync.blocked.bannerPlan", {
+        count: total,
+        plan: upgradeTargetLabel,
+      })
+    : t("account:sync.blocked.banner", { count: total });
 
   return (
     <View style={styles.banner} testID="sync-blocked-banner">
@@ -57,7 +61,7 @@ export function SyncBlockedBanner({
       />
       <View style={styles.textWrap}>
         <Text style={styles.line} numberOfLines={1}>
-          {itemsLabel} couldn&apos;t sync — {cta}
+          {line}
         </Text>
       </View>
       <TouchableOpacity
@@ -66,7 +70,7 @@ export function SyncBlockedBanner({
         activeOpacity={0.7}
         testID="sync-blocked-banner-review"
       >
-        <Text style={styles.reviewText}>Review</Text>
+        <Text style={styles.reviewText}>{t("account:sync.review")}</Text>
       </TouchableOpacity>
     </View>
   );

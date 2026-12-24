@@ -1,3 +1,4 @@
+import { t } from "@persistence/i18n";
 import { useCallback, useMemo, useRef, useState, type RefObject } from "react";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { chatThreadRoute } from "@/application/notifications/chatPushRoute";
@@ -10,21 +11,8 @@ import { useMyCoachSessions } from "@/ui/hooks/useCoachCalendar";
 import { useMyCoaches, type MyCoachesState } from "@/ui/hooks/useMyCoaches";
 import type { CoachTabCoach } from "@/ui/presenters/CoachTabPresenter";
 import { coachInitials } from "@/ui/presenters/coaching/coachingKit";
-
-const MONTHS = [
-  "January",
-  "February",
-  "March",
-  "April",
-  "May",
-  "June",
-  "July",
-  "August",
-  "September",
-  "October",
-  "November",
-  "December",
-];
+import { monthLong } from "@/domain/services/coachCalendar.service";
+import { useLanguage } from "@/ui/hooks/useT";
 
 /**
  * C2e "Coaching you since August"; C11k "Your coach from today" on the day
@@ -32,12 +20,12 @@ const MONTHS = [
  */
 export function coachingSince(since: string | null, now: Date): string {
   const d = since ? new Date(since) : null;
-  if (!d || Number.isNaN(d.getTime())) return "Your coach";
-  if (d.toDateString() === now.toDateString()) return "Your coach from today";
-  const month = MONTHS[d.getMonth()]!;
+  if (!d || Number.isNaN(d.getTime())) return t("coach:planTab.yourCoach");
+  if (d.toDateString() === now.toDateString()) return t("coach:since.today");
+  const month = monthLong(d);
   return d.getFullYear() === now.getFullYear()
-    ? `Coaching you since ${month}`
-    : `Coaching you since ${month} ${d.getFullYear()}`;
+    ? t("coach:since.month", { month })
+    : t("coach:since.monthYear", { month, year: d.getFullYear() });
 }
 
 export function toCoachTabCoach(c: MyCoach, now: Date): CoachTabCoach {
@@ -45,7 +33,7 @@ export function toCoachTabCoach(c: MyCoach, now: Date): CoachTabCoach {
     id: c.relationshipId,
     trainerId: c.trainerId,
     // A coach with no name yet reads "Your coach", never a blank header.
-    name: c.name.trim() || "Your coach",
+    name: c.name.trim() || t("coach:planTab.yourCoach"),
     firstName: firstName(c.name).trim(),
     initials: coachInitials(c.name) || "?",
     subtitle: coachingSince(c.since, now),
@@ -95,6 +83,7 @@ export function usePlanCoach(): PlanCoach {
     params.coachId === undefined && params.sessionId === undefined
       ? undefined
       : `${params.coachId ?? ""}|${params.nav ?? ""}|${params.sessionId ?? ""}`;
+  const language = useLanguage();
   const my = useMyCoaches();
   const chat = useChatThreads();
   // A chip tap wins until the next link to a coach.
@@ -106,8 +95,10 @@ export function usePlanCoach(): PlanCoach {
 
   const coaches = useMemo(() => {
     const now = new Date();
+    // The lines are in the language on screen.
+    void language;
     return my.coaches.map((c) => toCoachTabCoach(c, now));
-  }, [my.coaches]);
+  }, [my.coaches, language]);
 
   // A session that's gone (or not loaded) leaves the page as it is.
   const sessions = useMyCoachSessions({ enabled: coaches.length > 0 });
@@ -130,7 +121,8 @@ export function usePlanCoach(): PlanCoach {
   );
 
   const thread = selected
-    ? (chat.threads.find((t) => t.otherParty.id === selected.trainerId) ?? null)
+    ? (chat.threads.find((th) => th.otherParty.id === selected.trainerId) ??
+      null)
     : null;
   const openThread =
     thread && selected?.messages

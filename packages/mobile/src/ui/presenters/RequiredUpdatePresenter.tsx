@@ -1,6 +1,7 @@
 import { Text, View } from "@tamagui/core";
 import { Btn } from "@/ui/components/foundation/Btn";
 import { Card } from "@/ui/components/foundation/Card";
+import { useT } from "@/ui/hooks/useT";
 export function RequiredUpdatePresenter(p: {
   minimum: string;
   storeAvailable: boolean;
@@ -9,6 +10,7 @@ export function RequiredUpdatePresenter(p: {
   onUpdate(): void;
   onRetry(): void;
 }) {
+  const t = useT();
   return (
     <View
       flex={1}
@@ -24,22 +26,17 @@ export function RequiredUpdatePresenter(p: {
         color="$text"
         accessibilityRole="header"
       >
-        Update Persistence
+        {t("account:update.title")}
       </Text>
       <Card pad={20} style={{ gap: 12 }}>
         <Text fontFamily="$body" color="$text">
-          Install the latest app to continue. Version {p.minimum} or later is
-          required.
+          {t("account:update.body", { version: p.minimum })}
         </Text>
         <Text fontFamily="$body" color="$text2">
-          Your saved workouts stay on this device. Updating the app does not
-          require uninstalling it.
+          {t("account:update.saved")}
         </Text>
         {!p.storeAvailable && (
-          <Text color="$text2">
-            Install the latest build from your testing distribution, then reopen
-            the app.
-          </Text>
+          <Text color="$text2">{t("account:update.testing")}</Text>
         )}
       </Card>
       {p.error && (
@@ -49,11 +46,11 @@ export function RequiredUpdatePresenter(p: {
       )}
       {p.storeAvailable && (
         <Btn full disabled={p.busy} onPress={p.onUpdate}>
-          Update app
+          {t("account:update.action")}
         </Btn>
       )}
       <Btn full variant="outline" disabled={p.busy} onPress={p.onRetry}>
-        Check again
+        {t("account:update.checkAgain")}
       </Btn>
     </View>
   );

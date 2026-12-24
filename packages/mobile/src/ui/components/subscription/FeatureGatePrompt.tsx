@@ -4,6 +4,8 @@ import { Ionicons } from "@expo/vector-icons";
 import type { EntitlementFeature } from "@/domain/models/entitlement";
 import type { SubscriptionTierName } from "@/domain/models/subscription";
 import { color } from "@/ui/theme/tokens";
+import { planName, pricePerMonth } from "./planText";
+import { useLanguage, useT } from "@/ui/hooks/useT";
 
 /**
  * Paywall card rendered by the feature-gate flow.
@@ -43,27 +45,6 @@ export interface FeatureGatePromptProps {
   onDismiss?: () => void;
 }
 
-const TIER_DISPLAY_NAMES: Record<SubscriptionTierName, string> = {
-  free: "Free",
-  premium: "Premium",
-  premium_plus: "Premium+",
-  individual_trainer: "Start Up Coach",
-  start_up_coach_plus: "Start Up Coach +",
-  coach: "Coach",
-  coach_pro: "Coach Pro",
-};
-
-function formatTier(tier: SubscriptionTierName): string {
-  return TIER_DISPLAY_NAMES[tier];
-}
-
-function formatPrice(priceMonthly: number | null): string | null {
-  if (priceMonthly === null) return null;
-  // Match the legacy SubscriptionCard format — pound prefix, no decimal
-  // padding ("£14.99/month" not "£14.99000/month").
-  return `£${priceMonthly}/month`;
-}
-
 export function FeatureGatePrompt({
   feature,
   featureDisplayName,
@@ -73,8 +54,11 @@ export function FeatureGatePrompt({
   onUpgrade,
   onDismiss,
 }: FeatureGatePromptProps) {
-  const upgradeLabel = upgradeTo ? formatTier(upgradeTo) : null;
-  const priceLabel = formatPrice(upgradePriceMonthly);
+  const t = useT();
+  const language = useLanguage();
+  const upgradeLabel = upgradeTo ? planName(upgradeTo) : null;
+  const priceLabel =
+    upgradePriceMonthly === null ? null : pricePerMonth(upgradePriceMonthly);
   const hasUpgradePath = upgradeTo !== null;
 
   return (
@@ -84,13 +68,13 @@ export function FeatureGatePrompt({
       </View>
 
       <Text style={styles.title}>{featureDisplayName}</Text>
-      <Text style={styles.subtitle}>
-        This feature isn&apos;t included in your current plan.
-      </Text>
+      <Text style={styles.subtitle}>{t("account:plan.gate.notIncluded")}</Text>
 
       <View style={styles.currentTierRow}>
-        <Text style={styles.currentTierLabel}>Currently on</Text>
-        <Text style={styles.currentTierValue}>{formatTier(currentTier)}</Text>
+        <Text style={styles.currentTierLabel}>
+          {t("account:plan.gate.currentlyOn")}
+        </Text>
+        <Text style={styles.currentTierValue}>{planName(currentTier)}</Text>
       </View>
 
       {hasUpgradePath ? (
@@ -105,14 +89,20 @@ export function FeatureGatePrompt({
             )}
           </View>
           <Text style={styles.upgradePreviewBlurb}>
-            Unlock {featureDisplayName.toLowerCase()} and more.
+            {t("account:plan.gate.unlock", {
+              // German nouns keep their capital letter.
+              feature:
+                language === "en"
+                  ? featureDisplayName.toLowerCase()
+                  : featureDisplayName,
+            })}
           </Text>
         </View>
       ) : (
         <View style={styles.supportRow} testID="feature-gate-contact-support">
           <Ionicons name="help-circle-outline" size={20} color={color.$text2} />
           <Text style={styles.supportText}>
-            You&apos;re already on our top tier. Contact support for help.
+            {t("account:plan.gate.topTier")}
           </Text>
         </View>
       )}
@@ -126,7 +116,7 @@ export function FeatureGatePrompt({
             testID="feature-gate-upgrade"
           >
             <Text style={styles.primaryButtonText}>
-              Upgrade to {upgradeLabel}
+              {t("account:plan.upgradeTo", { plan: upgradeLabel })}
             </Text>
           </TouchableOpacity>
         )}
@@ -138,7 +128,9 @@ export function FeatureGatePrompt({
             activeOpacity={0.7}
             testID="feature-gate-dismiss"
           >
-            <Text style={styles.secondaryButtonText}>Not now</Text>
+            <Text style={styles.secondaryButtonText}>
+              {t("account:plan.gate.notNow")}
+            </Text>
           </TouchableOpacity>
         )}
       </View>

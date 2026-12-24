@@ -1,6 +1,8 @@
 import { useCallback, useMemo } from "react";
 import { useRouter, type Href } from "expo-router";
 import type { SubscriptionTierName } from "@/domain/models/subscription";
+import { planName } from "@/ui/components/subscription/planText";
+import { useLanguage } from "@/ui/hooks/useT";
 import { SyncBlockedBanner } from "@/ui/components/subscription/SyncBlockedBanner";
 import { useBlockedSyncEntries } from "@/ui/hooks/useBlockedSyncEntries";
 
@@ -16,16 +18,6 @@ import { useBlockedSyncEntries } from "@/ui/hooks/useBlockedSyncEntries";
  * Returns null when there are zero blocked entries — no layout flicker
  * on the Home tab, no banner-shaped gap when the queue is clean.
  */
-
-const TIER_DISPLAY_NAMES: Record<SubscriptionTierName, string> = {
-  free: "Free",
-  premium: "Premium",
-  premium_plus: "Premium+",
-  individual_trainer: "Start Up Coach",
-  start_up_coach_plus: "Start Up Coach +",
-  coach: "Coach",
-  coach_pro: "Coach Pro",
-};
 
 // Track classification for multi-track detection. A user-track upgrade
 // (free → premium) never satisfies a trainer-track requirement and
@@ -44,6 +36,7 @@ function trackOf(tier: SubscriptionTierName): "trainer" | "user" {
 }
 
 export function SyncBlockedBannerMount() {
+  useLanguage();
   const router = useRouter();
   const blocked = useBlockedSyncEntries();
 
@@ -56,7 +49,7 @@ export function SyncBlockedBannerMount() {
   // case was promised in the comment but never implemented; we picked
   // the mode and advertised one track's tier even when the other
   // track's entries couldn't be satisfied by it. Now detected explicitly.
-  const upgradeTargetLabel = useMemo<string | null>(() => {
+  const upgradeTarget = useMemo<SubscriptionTierName | null>(() => {
     if (blocked.entries.length === 0) return null;
     const counts = new Map<SubscriptionTierName, number>();
     for (const entry of blocked.entries) {
@@ -86,7 +79,7 @@ export function SyncBlockedBannerMount() {
         bestTarget = target;
       }
     }
-    return bestTarget ? TIER_DISPLAY_NAMES[bestTarget] : null;
+    return bestTarget;
   }, [blocked.entries]);
 
   // Server-side backstop for the free-tier over-limit RECORD lock
@@ -112,7 +105,7 @@ export function SyncBlockedBannerMount() {
   return (
     <SyncBlockedBanner
       total={blocked.total}
-      upgradeTargetLabel={upgradeTargetLabel}
+      upgradeTargetLabel={upgradeTarget && planName(upgradeTarget)}
       onReview={onReview}
     />
   );

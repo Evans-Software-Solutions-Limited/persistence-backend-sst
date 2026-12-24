@@ -24,6 +24,7 @@ import {
   poseKey,
   showingOffline,
 } from "./coachPhotoViews";
+import { useT } from "@/ui/hooks/useT";
 
 /**
  * C3.4c photo compare (PER-138), `/clients/[id]/photos-compare`. Opens on
@@ -33,6 +34,7 @@ import {
  * links are fresh; the server's refusal replaces anything shown.
  */
 export function ClientPhotoCompareContainer() {
+  const t = useT();
   const router = useRouter();
   const params = useLocalSearchParams<{
     id: string;
@@ -80,7 +82,7 @@ export function ClientPhotoCompareContainer() {
   return (
     <PhotoComparePresenter
       state={state}
-      clientName={params.name || "Client"}
+      clientName={params.name || t("coach:calendar.client")}
       clientFirst={firstNameOf(params.name)}
       pose={POSE_LABEL[pose]}
       mode={mode}

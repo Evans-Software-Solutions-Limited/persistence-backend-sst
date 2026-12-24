@@ -40,6 +40,7 @@ import type {
   TodaysTrainingItem,
 } from "@/domain/models/progress";
 import { usePlanSheets } from "@/state/plan-sheets";
+import { backToEnglish } from "../../../../__tests__/coachLeftInEnglish";
 
 const mockParams: { coachId?: string; nav?: string; sessionId?: string } = {};
 const mockFocus: { cb: (() => void | (() => void)) | null } = { cb: null };
@@ -1988,5 +1989,26 @@ describe("CoachTabContainer — Leave coach (spec 25, AC-4.2)", () => {
     await act(async () => {});
     fireEvent.press(utils.getByTestId("coach-tab-leave"));
     expect(alertSpy.mock.calls[0]![0]).toBe("Leave this coach?");
+  });
+});
+
+describe("Ending coaching in German (PER-246)", () => {
+  afterEach(backToEnglish);
+
+  it("the header, the plan note and the question before leaving", async () => {
+    const alert = jest.spyOn(Alert, "alert").mockImplementation(() => {});
+    const utils = setup({ server: [quiet(ELLIE)] });
+    await act(async () => {});
+    act(() => setCurrentLanguage("de"));
+    expect(utils.getByText("Coaching mit Ellie")).toBeTruthy();
+    expect(utils.getByText("Coacht dich seit August")).toBeTruthy();
+    expect(
+      utils.getByText("Noch kein Programm oder Ernährungsplan von Ellie."),
+    ).toBeTruthy();
+    fireEvent.press(utils.getByTestId("coach-tab-leave"));
+    const [title, body] = alert.mock.calls.at(-1)!;
+    expect(`${title} ${body}`).toContain("Ellie");
+    expect(`${title} ${body}`).not.toMatch(/coaching with|Leave|they/i);
+    alert.mockRestore();
   });
 });

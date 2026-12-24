@@ -8,7 +8,10 @@ import { toneHex } from "@/ui/components/foundation/tones";
 import { IconCheck, IconMinus, IconPlus } from "@/ui/components/icons";
 import { KG_PER_LB } from "@/shared/utils";
 import { parseTypedNumber } from "@/shared/utils/typed-number";
+import { fixedNumber } from "@/shared/utils/locale";
+import { useRewriteNumbers } from "@/ui/hooks/useRewriteNumbers";
 import { useNumberText } from "@/ui/hooks/useNumberText";
+import { useT } from "@/ui/hooks/useT";
 
 /**
  * <LogClientWeightPresenter> — coach logs a weight (+ optional body fat) for
@@ -52,7 +55,8 @@ export function LogClientWeightPresenter({
   onBack,
   defaultUnit = "kg",
 }: LogClientWeightProps) {
-  const fmt = (v: number) => v.toFixed(1);
+  const t = useT();
+  const fmt = (v: number) => fixedNumber(v, 1);
   const toDisplay = (kgValue: number, u: Unit) =>
     u === "kg" ? kgValue : kgValue / KG_PER_LB;
 
@@ -67,6 +71,8 @@ export function LogClientWeightPresenter({
   const [weightText, setWeightText] = useState<string>(() =>
     fmt(toDisplay(80, defaultUnit)),
   );
+  // An open field is written again when the language changes.
+  useRewriteNumbers(setWeightText);
   const [bodyFat, setBodyFat] = useState<number | null>(null);
 
   const display = toDisplay(kg, unit);
@@ -97,7 +103,11 @@ export function LogClientWeightPresenter({
   });
 
   return (
-    <ScreenShell template="pushed" title="Log weight" onBack={onBack}>
+    <ScreenShell
+      template="pushed"
+      title={t("coach:logWeight.title")}
+      onBack={onBack}
+    >
       {/* Scrolls the focused field (and Log) above the keyboard: the weight
           pads have no return key, so the button must be reachable with the
           keyboard up. */}
@@ -105,7 +115,7 @@ export function LogClientWeightPresenter({
         <View padding={20} gap={16}>
           {clientName ? (
             <Text fontSize={13} color="$text3">
-              Logging for {clientName}
+              {t("coach:logWeight.for")} {clientName}
             </Text>
           ) : null}
 
@@ -118,7 +128,7 @@ export function LogClientWeightPresenter({
               textAlign="center"
               marginBottom={12}
             >
-              BODY WEIGHT
+              {t("coach:logWeight.bodyWeight")}
             </Text>
             <View
               flexDirection="row"
@@ -134,7 +144,7 @@ export function LogClientWeightPresenter({
                 alignItems="center"
                 justifyContent="center"
                 onPress={() => adjust(-1)}
-                accessibilityLabel="Decrease weight"
+                accessibilityLabel={t("coach:logWeight.less")}
               >
                 <IconMinus size={18} color={trainerHex} />
               </View>
@@ -149,7 +159,7 @@ export function LogClientWeightPresenter({
                   value={weightText}
                   onChangeText={onType}
                   inputMode="decimal"
-                  accessibilityLabel="Weight value"
+                  accessibilityLabel={t("coach:logWeight.value")}
                   testID="log-client-weight-input"
                   style={{
                     width: 132,
@@ -174,7 +184,7 @@ export function LogClientWeightPresenter({
                 alignItems="center"
                 justifyContent="center"
                 onPress={() => adjust(1)}
-                accessibilityLabel="Increase weight"
+                accessibilityLabel={t("coach:logWeight.more")}
               >
                 <IconPlus size={18} color={trainerHex} />
               </View>
@@ -201,7 +211,7 @@ export function LogClientWeightPresenter({
                     alignItems="center"
                     backgroundColor={on ? "$accentTrainer" : "transparent"}
                     onPress={() => onChangeUnit(u)}
-                    accessibilityLabel={`Use ${u}`}
+                    accessibilityLabel={t("coach:logWeight.use", { unit: u })}
                   >
                     <Text
                       fontWeight="700"
@@ -230,7 +240,7 @@ export function LogClientWeightPresenter({
                 letterSpacing={1.5}
                 color="$text3"
               >
-                BODY FAT
+                {t("coach:logWeight.bodyFat")}
               </Text>
               <View flexDirection="row" alignItems="baseline" gap={4}>
                 <TextInput
@@ -239,7 +249,7 @@ export function LogClientWeightPresenter({
                   inputMode="decimal"
                   placeholder="—"
                   placeholderTextColor="#8A8A98"
-                  accessibilityLabel="Body fat percentage"
+                  accessibilityLabel={t("coach:logWeight.bodyFatLabel")}
                   testID="log-client-bodyfat-input"
                   style={{
                     minWidth: 56,
@@ -277,7 +287,9 @@ export function LogClientWeightPresenter({
             }
             testID="log-client-weight-save"
           >
-            {success ? "Logged ✓" : `Log ${fmt(display)} ${unit}`}
+            {success
+              ? t("coach:logWeight.done")
+              : t("coach:logWeight.log", { weight: fmt(display), unit })}
           </Btn>
         </View>
       </KeyboardAwareScroll>

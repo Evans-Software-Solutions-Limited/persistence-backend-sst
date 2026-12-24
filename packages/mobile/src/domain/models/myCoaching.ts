@@ -1,3 +1,4 @@
+import { t } from "@persistence/i18n";
 import type { SharingAreas } from "./sharingAreas";
 /**
  * The athlete's side of coaching relationships (PER-126, APP-A3; backend
@@ -79,34 +80,34 @@ export type InvitePreview = {
 export function readyLine(ready: AcceptPreview | null): string {
   if (!ready) return "";
   const parts: string[] = [];
-  const plural = (n: number, one: string, many: string) =>
-    n === 1 ? `1 ${one}` : `${n} ${many}`;
   for (const s of ready.sections) {
     switch (s.section) {
       case "programme":
         if (ready.programmes.length === 1) {
-          parts.push(`${ready.programmes[0]!.name} programme`);
+          parts.push(
+            t("coach:ready.programme", { name: ready.programmes[0]!.name }),
+          );
         } else {
-          parts.push(plural(s.count, "programme", "programmes"));
+          parts.push(t("coach:setup.programmes", { count: s.count }));
         }
         break;
       case "starter_form":
-        parts.push(plural(s.count, "form", "forms"));
+        parts.push(t("coach:setup.forms", { count: s.count }));
         break;
       case "repeating_form":
-        parts.push(plural(s.count, "check-in", "check-ins"));
+        parts.push(t("coach:setup.checkIns", { count: s.count }));
         break;
       case "nutrition_target":
-        parts.push("calorie target");
+        parts.push(t("coach:ready.calorieTarget"));
         break;
       case "meal_plan":
-        parts.push(plural(s.count, "meal plan", "meal plans"));
+        parts.push(t("coach:ready.mealPlans", { count: s.count }));
         break;
       case "resource":
-        parts.push(plural(s.count, "resource", "resources"));
+        parts.push(t("coach:setup.resources", { count: s.count }));
         break;
       case "welcome_message":
-        parts.push("welcome message");
+        parts.push(t("coach:ready.welcome"));
         break;
     }
   }
@@ -125,10 +126,10 @@ export function firstName(name: string): string {
  * so the copy never reads "Message " or "Message Your".
  */
 export function coachMention(coachFirstName: string): string {
-  return coachFirstName.trim() || "your coach";
+  return coachFirstName.trim() || t("coach:planTab.yourCoachInline");
 }
 
 /** The coach named on their own (a title or chip): "Ellie" or "Your coach". */
 export function coachLabel(coachFirstName: string): string {
-  return coachFirstName.trim() || "Your coach";
+  return coachFirstName.trim() || t("coach:planTab.yourCoach");
 }

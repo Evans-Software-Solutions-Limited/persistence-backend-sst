@@ -11,6 +11,7 @@ import type { ApiError } from "@/shared/errors";
 import {
   buildVariationExercises,
   deriveVariationName,
+  equipmentName,
   describeLoadoutRow,
   describeVariationSaveError,
   groupEquipmentForPicker,
@@ -18,6 +19,8 @@ import {
 import { useLoadoutFlow, type LoadoutContext } from "@/state/loadout-flow";
 import { EquipmentAwareSwapSheet } from "@/ui/components/workouts/EquipmentAwareSwapSheet";
 import { useAdapters } from "@/ui/hooks/useAdapters";
+import { useAuth } from "@/ui/hooks/useAuth";
+import { savedWorkoutText } from "@/domain/services/builtInWorkouts";
 import { useLoadoutGate } from "@/ui/hooks/useLoadoutGate";
 import { useOnlineStatus } from "@/ui/hooks/useOnlineStatus";
 import { useReferenceLists } from "@/ui/hooks/useReferenceLists";
@@ -36,6 +39,8 @@ import {
   type LoadoutRowView,
 } from "@/ui/presenters/loadout/LoadoutReviewStep";
 import { LoadoutSavedStep } from "@/ui/presenters/loadout/LoadoutSavedStep";
+import { useT } from "@/ui/hooks/useT";
+import { t } from "@persistence/i18n";
 
 /**
  * <LoadoutFlowContainer> — the whole athlete flow (T-2.3 … T-2.8b, T-3.4).
@@ -127,7 +132,7 @@ export function buildRowTags(
 
 /** What to call the equipment context on screen. */
 function contextLabel(context: LoadoutContext | null): string {
-  if (context === null) return "your kit";
+  if (context === null) return t("account:loadout.yourKit");
   return context.kind === "gym" ? context.gymName : context.label;
 }
 
@@ -154,7 +159,9 @@ function contextEquipmentIds(
 }
 
 export function LoadoutFlowContainer() {
-  const { api } = useAdapters();
+  const t = useT();
+  const { api, storage } = useAdapters();
+  const userId = useAuth().session?.userId ?? null;
   const online = useOnlineStatus();
   const gate = useLoadoutGate();
 
@@ -246,16 +253,19 @@ export function LoadoutFlowContainer() {
 
   const equipmentGroups = useMemo(
     () => groupEquipmentForPicker(equipmentEntries),
-    [equipmentEntries],
+    // The group names follow the language, as do the names below.
+    // oxlint-disable-next-line react/exhaustive-deps -- re-read in the new language
+    [equipmentEntries, t],
   );
 
   const equipmentNameById = useMemo(() => {
     const map = new Map<string, string>();
     for (const entry of equipmentEntries) {
-      map.set(entry.id, entry.displayName ?? entry.name);
+      map.set(entry.id, equipmentName(entry));
     }
     return map;
-  }, [equipmentEntries]);
+    // oxlint-disable-next-line react/exhaustive-deps -- re-read in the new language
+  }, [equipmentEntries, t]);
 
   // ── The preview request ───────────────────────────────────────────────────
   //
@@ -463,7 +473,7 @@ export function LoadoutFlowContainer() {
         displayName:
           (pick ? pickedNames.get(row.sortOrder) : undefined) ??
           row.exercise?.name ??
-          "This exercise",
+          t("account:loadout.thisExercise"),
         displayExerciseId: pick?.exerciseId ?? row.exerciseId,
         isManualPick: pick !== undefined,
         isDropped,
@@ -482,6 +492,7 @@ export function LoadoutFlowContainer() {
     droppedRows,
     acceptedRows,
     pickedNames,
+    t,
   ]);
 
   const attentionCount = rowViews.filter((view) => view.needsAttention).length;
@@ -516,9 +527,12 @@ export function LoadoutFlowContainer() {
   }, [reset]);
 
   const onManualAdapt = useCallback(() => {
-    const label = gymName.trim().length > 0 ? gymName.trim() : "Custom gym";
+    const label =
+      gymName.trim().length > 0
+        ? gymName.trim()
+        : t("account:loadout.customGym");
     selectEquipmentIds([...selectedEquipment], label, saveAsGym);
-  }, [gymName, selectedEquipment, saveAsGym, selectEquipmentIds]);
+  }, [gymName, selectedEquipment, saveAsGym, selectEquipmentIds, t]);
 
   const onRetryAdapt = useCallback(() => {
     setAdaptError(null);
@@ -536,10 +550,10 @@ export function LoadoutFlowContainer() {
         // `adaptWorkout` sets `substitutedFromExerciseId` to the source on every
         // unresolved row precisely so the original is still reachable here.
         exerciseId: row.exerciseId ?? row.substitutedFromExerciseId,
-        exerciseName: row.exercise?.name ?? "This exercise",
+        exerciseName: row.exercise?.name ?? t("account:loadout.thisExercise"),
       });
     },
-    [openSwap],
+    [openSwap, t],
   );
 
   const onSwapSelect = useCallback(
@@ -622,6 +636,12 @@ export function LoadoutFlowContainer() {
         }
       }
 
+      // PER-246: the setup is a copy that is kept, so a built-in workout's
+      // name and notes go into it in English.
+      const parentOwner =
+        userId && workoutId
+          ? storage.getCachedWorkoutDetail(userId, workoutId)?.workout.createdBy
+          : null;
       const kept: LoadoutPreview = {
         ...preview,
         rows: preview.rows.filter((row) => {
@@ -638,18 +658,26 @@ export function LoadoutFlowContainer() {
           );
         }),
       };
-      const exercises = buildVariationExercises(kept, manualPicks);
+      const exercises = buildVariationExercises(kept, manualPicks).map(
+        (row) => ({
+          ...row,
+          ...(row.notes
+            ? { notes: savedWorkoutText(row.notes, parentOwner) }
+            : {}),
+        }),
+      );
 
       if (exercises.length === 0) {
         setIsSaving(false);
-        setSaveError(
-          "There's nothing left to save — every exercise has been left out.",
-        );
+        setSaveError(t("account:loadout.nothingLeft"));
         return;
       }
 
       const variationInput = {
-        name: deriveVariationName(preview.parentName, contextLabel(context)),
+        name: deriveVariationName(
+          savedWorkoutText(preview.parentName, parentOwner),
+          contextLabel(context),
+        ),
         sourceGymId,
         // Freeze the exact kit the SERVER resolved for the preview. This is
         // required for saved-gym contexts too: the gym may later change or be
@@ -710,6 +738,7 @@ export function LoadoutFlowContainer() {
       markSaved,
       reset,
       leaveAfterSave,
+      t,
     ],
   );
 

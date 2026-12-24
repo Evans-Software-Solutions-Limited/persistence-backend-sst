@@ -1,3 +1,4 @@
+import { t } from "@persistence/i18n";
 import { ScreenShell } from "@/ui/components/ScreenShell";
 import { useEffect, useMemo, useState } from "react";
 import { Alert } from "react-native";
@@ -26,6 +27,7 @@ import { InvitedClientPresenter } from "@/ui/presenters/coachClients/InvitedClie
 import { DeclarationSheetContainer } from "./DeclarationSheetContainer";
 import { coachClientRoutes } from "./routes";
 import { useSetupLibrary } from "./useSetupLibrary";
+import { useT } from "@/ui/hooks/useT";
 
 /** The line under Resend / Copy link: the code's state. */
 export function inviteLine(
@@ -33,16 +35,16 @@ export function inviteLine(
   status: string,
   now: number = Date.now(),
 ): string {
-  if (status === "cancelled") return "Invite cancelled.";
+  if (status === "cancelled") return t("coach:invite.cancelledLine");
   const state = inviteState(invite, now);
   if (state === "active" && invite) {
-    return `Code ${(invite as { code?: string }).code ?? ""} · ${expiresLine(
-      daysLeft(invite.expiresAt, now),
-    )}`;
+    return t("coach:invite.codeLine", {
+      code: (invite as { code?: string }).code ?? "",
+      expires: expiresLine(daysLeft(invite.expiresAt, now)),
+    });
   }
-  if (state === "expired")
-    return "The code has expired. Resend to send a new one.";
-  return "No code sent yet.";
+  if (state === "expired") return t("coach:invite.expiredLine");
+  return t("coach:invite.noCode");
 }
 
 /**
@@ -52,6 +54,7 @@ export function inviteLine(
  * their client page.
  */
 export function InvitedClientContainer() {
+  const t = useT();
   const router = useRouter();
   const params = useLocalSearchParams<{ profileId: string }>();
   const rawId = params.profileId ?? "";
@@ -69,18 +72,18 @@ export function InvitedClientContainer() {
     return () => clearTimeout(t);
   }, [copied]);
 
-  const rows = useMemo(
-    () => (detail ? readyRows(detail, library) : []),
-    [detail, library],
-  );
+  const rows = useMemo(() => {
+    void t; // The text is in the language on screen.
+    return detail ? readyRows(detail, library) : [];
+  }, [detail, library, t]);
 
   if (!detail) {
     return (
       <ScreenShell
         template="pushed"
-        title="Client"
+        title={t("coach:calendar.client")}
         onBack={() => router.back()}
-        backLabel="Back to Clients"
+        backLabel={t("coach:clients.back")}
         testID="invited-missing"
       >
         <Text
@@ -90,7 +93,9 @@ export function InvitedClientContainer() {
           fontSize={14}
           color="$text3"
         >
-          {profile.isRefreshing ? "Loading…" : "We couldn't find this client."}
+          {profile.isRefreshing
+            ? t("loadingEllipsis")
+            : t("coach:refusal.notFound")}
         </Text>
       </ScreenShell>
     );
@@ -106,12 +111,12 @@ export function InvitedClientContainer() {
 
   const confirmCancel = () =>
     Alert.alert(
-      `Cancel ${firstName(detail.displayName)}'s invite?`,
-      "Their code stops working. You can send a new invite later.",
+      t("coach:invite.cancelTitle", { name: firstName(detail.displayName) }),
+      t("coach:invite.cancelBody"),
       [
-        { text: "Keep invite", style: "cancel" },
+        { text: t("coach:invite.keep"), style: "cancel" },
         {
-          text: "Cancel invite",
+          text: t("coach:invite.cancel"),
           style: "destructive",
           onPress: () => void invite.cancel(id),
         },
