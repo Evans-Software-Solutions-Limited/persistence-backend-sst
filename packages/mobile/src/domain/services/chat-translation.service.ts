@@ -66,7 +66,7 @@ export function signedTranslationPayload(
 const LINK = /\b(?:https?:\/\/|www\.)[^\s<>"')\]]+/gi;
 
 /** Whether there is anything to translate (core's `hasWords`). */
-function hasWords(text: string): boolean {
+export function hasWords(text: string): boolean {
   return /\p{L}/u.test(text.replace(LINK, " ").replace(/[@#]\S+/g, " "));
 }
 
@@ -75,7 +75,9 @@ export type TranslationLine =
   /** `from` is null when the language isn't one we have a name for. */
   | { kind: "translated"; text: string; from: Language | null }
   /** The original shows, with "Try again". */
-  | { kind: "failed" };
+  | { kind: "failed" }
+  /** The client hasn't turned translation on. Nothing to press. */
+  | { kind: "off" };
 
 export type TranslationReader = {
   myId: string;
@@ -86,30 +88,54 @@ export type TranslationReader = {
    * again can work.
    */
   canAsk: boolean;
+  /**
+   * PER-246 H1–H11: the client has agreed to translation. Without it, every
+   * message shows as it was written.
+   */
+  agreed: boolean;
+  /**
+   * When they agreed, if we know. Messages already in the chat then wait for
+   * their translations from that moment, not from when they were sent.
+   */
+  agreedAt: number | null;
+  /** The coach's side, not agreed: say so under the client's messages (H9). */
+  saysNotTranslated: boolean;
   now: number;
 };
 
-/** The other person's message, waiting for a translation it should have. */
-function needsTranslation(m: ChatMessage, r: TranslationReader): boolean {
+/** The other person wrote it in another language. */
+function inAnotherLanguage(m: ChatMessage, r: TranslationReader): boolean {
   return (
-    r.canAsk &&
     m.userId !== r.myId &&
     !m.system &&
-    m.translation?.language !== r.language &&
     m.senderLanguage !== undefined &&
     m.senderLanguage !== r.language &&
     hasWords(m.text)
   );
 }
 
-const waitLeft = (m: ChatMessage, now: number) =>
-  new Date(m.createdAt).getTime() + TRANSLATION_GRACE_MS - now;
+/** The other person's message, waiting for a translation it should have. */
+const needsTranslation = (m: ChatMessage, r: TranslationReader): boolean =>
+  r.canAsk &&
+  r.agreed &&
+  m.translation?.language !== r.language &&
+  inAnotherLanguage(m, r);
+
+const waitLeft = (m: ChatMessage, r: TranslationReader) =>
+  Math.max(new Date(m.createdAt).getTime(), r.agreedAt ?? 0) +
+  TRANSLATION_GRACE_MS -
+  r.now;
 
 export function translationLine(
   m: ChatMessage,
   r: TranslationReader,
 ): TranslationLine | null {
   if (m.userId === r.myId || m.system) return null;
+  if (!r.agreed) {
+    return r.saysNotTranslated && inAnotherLanguage(m, r)
+      ? { kind: "off" }
+      : null;
+  }
   const t = m.translation;
   if (t?.language === r.language) {
     if (t.status !== "translated" || !t.text) return null;
@@ -119,7 +145,7 @@ export function translationLine(
         : null;
     return { kind: "translated", text: t.text, from };
   }
-  return needsTranslation(m, r) && waitLeft(m, r.now) <= 0
+  return needsTranslation(m, r) && waitLeft(m, r) <= 0
     ? { kind: "failed" }
     : null;
 }
@@ -131,7 +157,7 @@ export function nextLineIn(
 ): number | null {
   const waits = messages
     .filter((m) => needsTranslation(m, r))
-    .map((m) => waitLeft(m, r.now))
+    .map((m) => waitLeft(m, r))
     .filter((ms) => ms > 0);
   return waits.length > 0 ? Math.min(...waits) : null;
 }

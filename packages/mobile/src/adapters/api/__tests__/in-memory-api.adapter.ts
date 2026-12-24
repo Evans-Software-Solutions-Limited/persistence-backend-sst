@@ -308,6 +308,11 @@ import type {
 } from "@/domain/models/coachClientSections";
 import type { CoachWeeklySummary } from "@/domain/models/coachWeeklySummary";
 import type { CoachPractice } from "@/domain/models/coachPractice";
+import type {
+  TranslationConsent,
+  TranslationConsentChoice,
+  TranslationConsentSource,
+} from "@/domain/models/translationConsent";
 import type { CoachClientNotesTimeline } from "@/domain/models/coachClientNotes";
 import type { CoachClientHabits } from "@/domain/models/coachClientHabits";
 
@@ -4851,6 +4856,46 @@ export class InMemoryApiAdapter implements ApiPort {
   ): Promise<Result<void, ApiError>> {
     this.translationReports.push([...ids]);
     return this.translationReportResults.shift() ?? ok(undefined);
+  }
+
+  /** What `getTranslationConsents` answers. Empty: switched off. */
+  public translationConsents: TranslationConsent[] = [];
+  /** Failures for `getTranslationConsents`, in order; then the list. */
+  public translationConsentsErrors: ApiError[] = [];
+  public translationConsentsCalls = 0;
+
+  async getTranslationConsents(): Promise<
+    Result<TranslationConsent[], ApiError>
+  > {
+    this.translationConsentsCalls += 1;
+    const error = this.translationConsentsErrors.shift();
+    return error ? fail(error) : ok(structuredClone(this.translationConsents));
+  }
+
+  /** Failures for `saveTranslationConsent`, in order; then it is saved. */
+  public translationChoiceErrors: ApiError[] = [];
+  public translationChoices: {
+    relationshipId: string;
+    choice: TranslationConsentChoice;
+    source: TranslationConsentSource;
+  }[] = [];
+
+  async saveTranslationConsent(
+    relationshipId: string,
+    choice: TranslationConsentChoice,
+    source: TranslationConsentSource,
+  ): Promise<Result<TranslationConsent[], ApiError>> {
+    this.translationChoices.push({ relationshipId, choice, source });
+    const error = this.translationChoiceErrors.shift();
+    if (error) return fail(error);
+    this.translationConsents = this.translationConsents.map((c) =>
+      c.relationshipId !== relationshipId
+        ? c
+        : choice === "agree"
+          ? { ...c, state: "on", since: "2026-12-24T09:00:00.000Z" }
+          : { ...c, state: "off", since: null },
+    );
+    return ok(structuredClone(this.translationConsents));
   }
 
   public chatChannels: ChatChannel[] = [];

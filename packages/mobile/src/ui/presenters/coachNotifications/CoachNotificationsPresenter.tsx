@@ -2,6 +2,7 @@ import { ScreenShell } from "@/ui/components/ScreenShell";
 import { HeaderIconButton } from "@/ui/components/foundation/HeaderBar";
 import type { CoachTextTranslation } from "@/domain/models/coachText";
 import { CoachText, useCoachText } from "@/ui/components/translation/CoachText";
+import { NotTranslatedLine } from "@/ui/components/translation/TranslationLine";
 import type { ReactNode } from "react";
 import { Modal, Pressable, RefreshControl, ScrollView } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -40,6 +41,8 @@ export type NoteRowVM = {
   detail: string;
   /** `detail` with the client's note translated (PER-246). */
   detailTranslation?: CoachTextTranslation;
+  /** H9: their client hasn't turned translation on. */
+  notTranslated?: boolean;
   /** Who wrote the note, when they have a name. */
   clientName: string | null;
   tone: FeedTone;
@@ -135,6 +138,11 @@ function EventRow(p: { row: NoteRowVM; onAction(): void }) {
               {detail.texts[0]}
             </Text>
           </CoachText>
+        ) : null}
+        {row.notTranslated ? (
+          <View marginTop={6}>
+            <NotTranslatedLine testID={`coach-note-not-translated-${row.id}`} />
+          </View>
         ) : null}
       </View>
       {row.actionLabel ? (

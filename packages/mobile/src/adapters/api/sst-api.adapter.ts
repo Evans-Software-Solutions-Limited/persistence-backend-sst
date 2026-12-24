@@ -13,6 +13,12 @@ import type { SharingAreas } from "@/domain/models/sharingAreas";
 import { MAX_IN_FLIGHT_REQUESTS, RequestLimiter } from "./requestLimiter";
 import { REQUEST_LOG_CAPACITY, RequestLog } from "./requestLog";
 import type { CoachPractice } from "@/domain/models/coachPractice";
+import type {
+  TranslationConsent,
+  TranslationConsentChoice,
+  TranslationConsentSource,
+} from "@/domain/models/translationConsent";
+import { translationChoiceRequest } from "@/domain/services/translationConsent.service";
 import { isDiagnosticsAllowed } from "@/diagnostics/allowed";
 import type {
   BootstrapPayload,
@@ -3860,6 +3866,28 @@ export class SSTApiAdapter implements ApiPort {
     return this.request<void>("/translations/report", {
       method: "POST",
       body: { ids },
+    });
+  }
+
+  async getTranslationConsents(): Promise<
+    Result<TranslationConsent[], ApiError>
+  > {
+    return this.requestEnvelope<TranslationConsent[]>("/translation-consents");
+  }
+
+  async saveTranslationConsent(
+    relationshipId: string,
+    choice: TranslationConsentChoice,
+    source: TranslationConsentSource,
+  ): Promise<Result<TranslationConsent[], ApiError>> {
+    const { endpoint, body } = translationChoiceRequest(
+      relationshipId,
+      choice,
+      source,
+    );
+    return this.requestEnvelope<TranslationConsent[]>(endpoint, {
+      method: "POST",
+      body,
     });
   }
 

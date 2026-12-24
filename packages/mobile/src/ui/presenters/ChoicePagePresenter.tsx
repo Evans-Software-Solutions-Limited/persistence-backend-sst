@@ -16,11 +16,14 @@ export type ChoicePagePresenterProps<Id extends string> = {
   onChoose: (id: Id) => void;
   /** Shown above the choices: what has to wait, and for what. */
   warning: string | null;
-  icon: typeof IconBasket;
-  note: string;
+  /** A boxed note under the choices. */
+  icon?: typeof IconBasket;
+  note?: string;
   footer: string;
   toast: string | null;
   onBack: () => void;
+  /** Anything else on the page, under the footer. */
+  children?: ReactNode;
   /** Starts every testID on the page. */
   testID: string;
 };
@@ -37,6 +40,7 @@ export function ChoicePagePresenter<Id extends string>({
   footer,
   toast,
   onBack,
+  children,
   testID,
 }: ChoicePagePresenterProps<Id>) {
   return (
@@ -103,12 +107,14 @@ export function ChoicePagePresenter<Id extends string>({
             </Pressable>
           ))}
         </View>
-        <Note
-          borderColor={HAIRLINE}
-          icon={<Icon size={16} color={color.$primary} strokeWidth={1.75} />}
-        >
-          {note}
-        </Note>
+        {note && Icon ? (
+          <Note
+            borderColor={HAIRLINE}
+            icon={<Icon size={16} color={color.$primary} strokeWidth={1.75} />}
+          >
+            {note}
+          </Note>
+        ) : null}
         <Text
           fontFamily="$body"
           fontSize={12}
@@ -118,6 +124,7 @@ export function ChoicePagePresenter<Id extends string>({
         >
           {footer}
         </Text>
+        {children}
       </ScrollView>
       <TogetherToast message={toast} borderHex="rgba(52,211,153,0.35)" />
     </ScreenShell>

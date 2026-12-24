@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Keyboard } from "react-native";
 import { useForm } from "react-hook-form";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { DEFAULT_LANGUAGE, translator } from "@persistence/i18n";
@@ -45,6 +46,16 @@ import {
   useAthleteForms,
 } from "@/ui/hooks/useAthleteForms";
 import { useAuth } from "@/ui/hooks/useAuth";
+import { useTranslationAgreement } from "@/ui/hooks/useTranslationAgreement";
+import { useTranslationConsents } from "@/ui/hooks/useTranslationConsents";
+import {
+  calledBy,
+  consentWith,
+  hasTypedAnswer,
+  shouldAsk,
+  takesTyping,
+} from "@/domain/services/translationConsent.service";
+import { TranslationConsentSheet } from "@/ui/presenters/translation/TranslationConsentSheet";
 import { useOnlineStatus } from "@/ui/hooks/useOnlineStatus";
 import { FormFillPresenter } from "@/ui/presenters/athleteForms/FormFillPresenter";
 
@@ -361,27 +372,54 @@ function FormFill(p: {
     if (uri) onChange(index, { uri, mediaId: null });
   };
 
+  // PER-246 (H6): only once they have typed something, and only if they
+  // haven't been asked. Sending never waits for the answer.
+  const canType = questions.some(takesTyping);
+  const consents = useTranslationConsents({ enabled: canType });
+  const consent = consentWith(consents.data, request.coach.id);
+  const agreement = useTranslationAgreement("form");
+  const translationOffer =
+    shouldAsk(consent) && hasTypedAnswer(questions, (i) => values[fieldOf(i)])
+      ? {
+          title: t(
+            `account:translationConsent.form.reads.${consent.other.language}`,
+            { name: calledBy(consent, t("together:chat.yourCoach")) },
+          ),
+          body: t("account:translationConsent.form.body", {
+            name: calledBy(consent, t("train:trainHub.yourCoachMid")),
+          }),
+          onTurnOn: () => {
+            Keyboard.dismiss();
+            agreement.open(consent);
+          },
+        }
+      : null;
+
   return (
-    <FormFillPresenter
-      state={closed ? "closed" : "form"}
-      formTitle={request.title}
-      coachName={request.coach.name}
-      questions={questions.map((question, i) => ({
-        question,
-        value: values[fieldOf(i)] ?? null,
-        error: messageAt(rhf.formState.errors, fieldOf(i)) ?? null,
-        prefillNote: prefillNote(prefill, values, i),
-      }))}
-      answered={answeredCount(questions, values)}
-      saved={saved}
-      busy={busy}
-      banner={banner ? t(BANNERS[banner]) : null}
-      filled={filledRows(questions, prefill, values)}
-      scrollTo={scrollTo}
-      onChange={onChange}
-      onAddPhoto={(index, pose) => void onAddPhoto(index, pose)}
-      onSend={() => void onSend()}
-      onClose={p.onClose}
-    />
+    <>
+      <FormFillPresenter
+        translationOffer={translationOffer}
+        state={closed ? "closed" : "form"}
+        formTitle={request.title}
+        coachName={request.coach.name}
+        questions={questions.map((question, i) => ({
+          question,
+          value: values[fieldOf(i)] ?? null,
+          error: messageAt(rhf.formState.errors, fieldOf(i)) ?? null,
+          prefillNote: prefillNote(prefill, values, i),
+        }))}
+        answered={answeredCount(questions, values)}
+        saved={saved}
+        busy={busy}
+        banner={banner ? t(BANNERS[banner]) : null}
+        filled={filledRows(questions, prefill, values)}
+        scrollTo={scrollTo}
+        onChange={onChange}
+        onAddPhoto={(index, pose) => void onAddPhoto(index, pose)}
+        onSend={() => void onSend()}
+        onClose={p.onClose}
+      />
+      <TranslationConsentSheet {...agreement.sheet} />
+    </>
   );
 }

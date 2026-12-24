@@ -132,6 +132,7 @@ import type {
 } from "@/domain/models/coachClientSections";
 import type { CoachWeeklySummary } from "@/domain/models/coachWeeklySummary";
 import type { CoachPractice } from "@/domain/models/coachPractice";
+import type { TranslationConsent } from "@/domain/models/translationConsent";
 
 /**
  * In-memory storage adapter for testing.
@@ -1889,6 +1890,7 @@ export class InMemoryStorageAdapter implements StoragePort {
   clearAll(): void {
     this.queue = [];
     this.coachPractice.clear();
+    this.translationConsents.clear();
     this.coachClientProfiles.clear();
     this.coachClientSettings.clear();
     this.nutritionPlansCache.clear();
@@ -2772,6 +2774,19 @@ export class InMemoryStorageAdapter implements StoragePort {
 
   cacheCoachPractice(userId: string, value: CoachPractice): void {
     this.coachPractice.set(userId, JSON.stringify(value));
+  }
+
+  // -- PER-246 --
+  private translationConsents = new Map<string, string>();
+
+  getCachedTranslationConsents(userId: string): TranslationConsent[] | null {
+    const hit = this.translationConsents.get(userId);
+    return hit ? (JSON.parse(hit) as TranslationConsent[]) : null;
+  }
+
+  cacheTranslationConsents(userId: string, value: TranslationConsent[]): void {
+    this.translationConsents.set(userId, JSON.stringify(value));
+    this.emitChange("cached_translation_consents");
   }
 }
 
