@@ -75,7 +75,7 @@ import {
   screen,
 } from "expo-router/testing-library";
 // eslint-disable-next-line import/first
-import { Animated, Text } from "react-native";
+import { Animated, Pressable, Text } from "react-native";
 // eslint-disable-next-line import/first
 import { SafeAreaProvider } from "react-native-safe-area-context";
 // eslint-disable-next-line import/first
@@ -123,10 +123,15 @@ function Root() {
 
 let switchMode: ReturnType<typeof useModeSwitch>["switchMode"];
 const mounts: string[] = [];
+const pressed: string[] = [];
 const page = (label: string) =>
   function Page() {
     useEffect(() => void mounts.push(label), []);
-    return <Text testID={`page-${label}`}>{label}</Text>;
+    return (
+      <Pressable testID={`page-${label}`} onPress={() => pressed.push(label)}>
+        <Text>{label}</Text>
+      </Pressable>
+    );
   };
 
 const TREE = {
@@ -171,6 +176,7 @@ function lastMove() {
 
 beforeEach(() => {
   mounts.length = 0;
+  pressed.length = 0;
   mockReduced = false;
   timing = jest.spyOn(Animated, "timing");
 });
@@ -239,6 +245,29 @@ it("quick taps end on the last tab, with each page mounted once", async () => {
   await tap("train");
   expect(mounts.filter((m) => m === "train")).toHaveLength(1);
   expect(mounts.filter((m) => m === "index")).toHaveLength(1);
+});
+
+it("the page being left doesn't take a tap meant for the new one", async () => {
+  await renderRouter(TREE, { initialUrl: "/you" });
+  const press = (label: string) =>
+    act(async () => {
+      fireEvent.press(
+        screen.getByTestId(`page-${label}`, { includeHiddenElements: true }),
+      );
+    });
+  await press("you");
+  await tap("index");
+  await press("you");
+  await press("index");
+  expect(pressed).toEqual(["you", "index"]);
+});
+
+it("news for the layout doesn't start the change of page over", async () => {
+  await renderRouter(TREE, { initialUrl: "/" });
+  await tap("train");
+  timing.mockClear();
+  await act(async () => useUserMode.setState({ isTrainerEligible: true }));
+  expect(timing).not.toHaveBeenCalled();
 });
 
 it("doesn't move with Reduce Motion on", async () => {

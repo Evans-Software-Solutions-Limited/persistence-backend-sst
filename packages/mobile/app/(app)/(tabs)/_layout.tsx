@@ -1,6 +1,6 @@
 import { Tabs, unstable_useIsNavigating as useIsNavigating } from "expo-router";
 import { t } from "@persistence/i18n";
-import type { ComponentProps } from "react";
+import type { ComponentProps, ReactElement } from "react";
 import { useCallback, useEffect, useLayoutEffect, useMemo } from "react";
 
 import { useUserMode } from "../../../src/state/user-mode";
@@ -19,7 +19,7 @@ import {
 import { QuickActionsBar } from "../../../src/ui/containers/quickActions/QuickActionsBar";
 import { TabChromeProvider } from "../../../src/ui/navigation/TabChrome";
 import { COACH_TABS } from "../../../src/ui/navigation/coachTabs";
-import { useTabMotion } from "../../../src/ui/navigation/tabMotion";
+import { TabPage, useTabMotion } from "../../../src/ui/navigation/tabMotion";
 
 /** The props Expo Router hands the custom `tabBar` render callback. */
 type NavTabBarProps = Parameters<
@@ -117,7 +117,10 @@ const SELF_REDIRECTING_ROUTES: Record<"athlete" | "coach", readonly string[]> =
 // navigator's external store while React is committing that same update.
 // `useTabMotion` holds the screens' own options to the same rule.
 // PER-167: each tab draws the shared canvas glow (cyan athlete, violet coach).
-const TAB_SCREEN_LAYOUT = screenBackgroundLayout();
+const drawBackground = screenBackgroundLayout();
+const TAB_SCREEN_LAYOUT = (p: { children: ReactElement }) => (
+  <TabPage>{drawBackground(p)}</TabPage>
+);
 
 const tabsOf = (mode: "athlete" | "coach") =>
   mode === "coach" ? COACH_TABS : ATHLETE_TABS;
@@ -297,9 +300,11 @@ export default function TabsLayout() {
     [tabs, mode, onOpened],
   );
 
-  return (
-    // The avatar and bell every tab root's header shows (PER-242).
-    <TabChromeProvider>
+  // This layout re-renders for much that the tabs don't show (a coach refresh,
+  // a chat). Rendered again mid-change, the navigator would cut the page that
+  // is leaving and start over, so only what it does show reaches it.
+  const navigator = useMemo(
+    () => (
       <Tabs
         screenOptions={screenOptions}
         screenLayout={TAB_SCREEN_LAYOUT}
@@ -339,6 +344,12 @@ export default function TabsLayout() {
         {/* Last in both bars. */}
         <Tabs.Screen name="you" options={YOU_OPTIONS} />
       </Tabs>
-    </TabChromeProvider>
+    ),
+    // The titles are read from the catalogue when the options are.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [screenOptions, renderTabBar, mode, language],
   );
+
+  // The avatar and bell every tab root's header shows (PER-242).
+  return <TabChromeProvider>{navigator}</TabChromeProvider>;
 }

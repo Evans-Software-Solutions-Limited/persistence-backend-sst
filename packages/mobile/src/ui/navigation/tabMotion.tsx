@@ -1,6 +1,11 @@
-import type { Tabs } from "expo-router";
-import { type ComponentProps, useCallback, useRef } from "react";
-import { Easing } from "react-native";
+import { type Tabs, useIsFocused } from "expo-router";
+import {
+  type ComponentProps,
+  type ReactNode,
+  useCallback,
+  useRef,
+} from "react";
+import { Easing, View } from "react-native";
 
 import { useUserMode } from "@/state/user-mode";
 import { useReducedMotionGate } from "@/ui/hooks/useReducedMotionGate";
@@ -80,4 +85,17 @@ export function useTabMotion(
       : STILL_TABS;
   }, [reduced, tabsOf]);
   return { screenOptions, onOpened };
+}
+
+/**
+ * A tab's page. The one being left stays drawn while it fades, and over the
+ * new one when its tab is further right, so it must not act on a tap.
+ */
+export function TabPage({ children }: { children: ReactNode }) {
+  const focused = useIsFocused();
+  return (
+    <View style={{ flex: 1 }} pointerEvents={focused ? "auto" : "none"}>
+      {children}
+    </View>
+  );
 }
