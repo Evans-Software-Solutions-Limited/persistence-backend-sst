@@ -1,6 +1,13 @@
 -- Rollback for 20261224200000_app_minimum_versions.sql (PER-164).
 --
--- Any minimum set by hand is lost. The order against the core deploy doesn't
--- matter: while the table is missing, core answers 1.1.3 for both platforms and
--- doesn't use the App Store check on production iPhones.
+-- Any minimum set by hand is lost. A server instance that has read the table
+-- keeps its last answer until it is replaced: a version set by hand, or blank
+-- rows, which leave the App Store check on for production iPhones. Only one
+-- that has never read it answers 1.1.3. So, in this order:
+--
+-- 1. Set both rows to 1.1.3 and wait about a minute, so that instances in use
+--    read it.
+-- 2. Run this file.
+-- 3. Deploy the core version that doesn't use the table. That also replaces any
+--    instance that was idle during step 1 and still has an older answer.
 DROP TABLE IF EXISTS app_minimum_versions;

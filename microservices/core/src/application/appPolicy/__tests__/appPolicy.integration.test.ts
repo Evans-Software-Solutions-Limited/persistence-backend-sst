@@ -209,7 +209,7 @@ describe("the table", () => {
     expect(await rows()).toHaveLength(2);
   });
 
-  it("rolls back and forward, and the server copes without it", async () => {
+  it("rolls back and forward, and a server that never read it answers 1.1.3", async () => {
     await pg.exec(await sql("rollbacks"));
     expect(await ask(iPhone("18.0"))).toEqual({
       iosMinimumVersion: "1.1.3",

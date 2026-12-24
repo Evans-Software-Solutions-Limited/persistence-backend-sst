@@ -189,7 +189,7 @@ When to set it by hand:
 - **A bad forced update:** set the row to a lower version, such as the previous release.
 
 Only require a version people can already install. If the table can't be read, the server
-uses the last versions it read, or 1.1.3 for both when it has read none.
+uses its last answer, blank rows included, or 1.1.3 for both when it has never read it.
 
 An iPhone is never asked for a version its iOS can't install. If a release raises the
 minimum iOS, first update the versions in
