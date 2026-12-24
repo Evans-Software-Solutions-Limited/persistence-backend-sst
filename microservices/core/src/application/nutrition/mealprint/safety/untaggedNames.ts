@@ -376,6 +376,33 @@ const SOLD_VEGAN = [
   "pesto",
 ];
 
+/** Meals that may hold the meat and a plain sausage: "chicken & onion sausage pizza". */
+const MIXED_DISHES = [
+  "bake",
+  "casserole",
+  "cassoulet",
+  "curry",
+  "hash",
+  "jambalaya",
+  "pasta",
+  "penne",
+  "pie",
+  "pizza",
+  "ragu",
+  "rice",
+  "risotto",
+  "sandwich",
+  "soup",
+  "stew",
+  "stuffing",
+  "tortellini",
+  "traybake",
+  "wrap",
+];
+
+/** In a meal, these may be beside the sausage: "lentil sausage casserole". */
+const MEAL_VEGETABLES = ["chickpea", "lentil", "vegetable"];
+
 /** Kinds of sausage, which may each be a food of their own. */
 const SAUSAGE_KINDS = [
   "chipolata",
@@ -1572,6 +1599,8 @@ const tidied = (name: string): string =>
   name
     .replace(/\s*&\s*|\s+'?n'?\s+/giu, " and ")
     .replace(/(?<=\p{L})\s*[+/]\s*(?=\p{L})/gu, " and ")
+    // Neither is a claim: "kosher-style hot dog", "kosher salt sausages".
+    .replace(/\b(?:halal|kosher)[\s-]+(?=(?:salt|style)\b)/giu, "")
     // One food each. Salad cream is sold gluten free, so "cream" can't be a filling.
     .replace(/\bcream\s+cracker/giu, "creamcracker")
     .replace(/\bbutter\s+and\s+(?=jelly\b)/giu, "butter ")
@@ -2042,6 +2071,10 @@ function isMadeOf(
   const isExtra = (text: string) =>
     isOneOf(text, SAUSAGE_EXTRAS) || FLAVOURS.has(singularise(text));
 
+  const isInMeal = words
+    .slice(food.end)
+    .some(({ text }) => isOneOf(text, MIXED_DISHES));
+  const isHotDog = isOneOf(food.text, ["corndog", "dog", "hotdog"]);
   let hasExtra = false;
   // "vegan cheese and tomato sausage pizza": the cheese may be all that is vegan.
   let mayOwnClaim = false;
@@ -2062,7 +2095,14 @@ function isMadeOf(
     const before = words[index - 2]?.text;
     // "meat and vegetable sausages" are still meat.
     if (isSource(index - 1) && !(text.startsWith("veg") && before === "and")) {
-      return true;
+      return !(isInMeal && (hasExtra || isOneOf(text, MEAL_VEGETABLES)));
+    }
+    // "chicken mac & cheese hot dog", "beef chilli hot dog".
+    if (
+      isOneOf(text, SIDES) ||
+      (isHotDog && isOneOf(text, ["chili", "chilli"]))
+    ) {
+      break;
     }
     // "no pork sausages", "non-meaty sausages".
     if (
@@ -2080,7 +2120,12 @@ function isMadeOf(
     }
     // "chicken and hot dog sausages" may be two foods, so a kind is not enough.
     mayOwnClaim ||= isOneOf(text, SOLD_VEGAN);
-    hasExtra ||= isExtra(text) && !isOneOf(text, SAUSAGE_KINDS);
+    hasExtra ||=
+      // In a meal even a look counts: chicken tikka is a topping.
+      (isExtra(text) || isInMeal) &&
+      !isOneOf(text, SAUSAGE_KINDS) &&
+      // Garlic sausage is a food of its own.
+      text !== "garlic";
   }
 
   let index = food.end;
