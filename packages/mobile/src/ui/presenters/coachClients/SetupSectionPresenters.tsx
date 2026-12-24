@@ -27,12 +27,7 @@ import type {
   ProgramSummary,
   ProgramWorkoutEntry,
 } from "@/domain/models/program";
-import {
-  WEEKDAYS_LONG,
-  WEEKDAYS_SHORT,
-  plural,
-  questionCount,
-} from "@/domain/services/coachForms.service";
+import { questionCount } from "@/domain/services/coachForms.service";
 import {
   formMeta,
   formatKcal,
@@ -61,6 +56,12 @@ import {
   UpdatedElsewhere,
 } from "./kit";
 import { useNumberText } from "@/ui/hooks/useNumberText";
+import { useT } from "@/ui/hooks/useT";
+import {
+  weekdayLong,
+  weekdaysLabel,
+} from "@/domain/services/coachCalendar.service";
+import { t } from "@persistence/i18n";
 
 /**
  * C11l–r — one page per set-up section. "Set up" (back) saves, Cancel drops
@@ -81,6 +82,7 @@ export function SectionPage(p: {
   children: ReactNode;
   testID: string;
 }) {
+  const t = useT();
   const insets = useSafeAreaInsets();
   return (
     <KeyboardAvoider style={{ flex: 1 }}>
@@ -88,11 +90,11 @@ export function SectionPage(p: {
         template="pushed"
         title={p.title}
         onBack={p.onBack}
-        backLabel={`Back to ${p.backLabel}`}
+        backLabel={t("coach:plans.backTo", { name: p.backLabel })}
         backTestID="section-back"
         action={
           <HeaderTextButton
-            label="Cancel"
+            label={t("cancel")}
             tone="quiet"
             onPress={p.onCancel}
             testID="section-cancel"
@@ -147,11 +149,12 @@ function RemoveButton(p: {
   onPress: () => void;
   testID: string;
 }) {
+  const t = useT();
   return (
     <Pressable
       onPress={p.onPress}
       accessibilityRole="button"
-      accessibilityLabel={`Remove ${p.label}`}
+      accessibilityLabel={t("coach:plans.remove", { name: p.label })}
       testID={p.testID}
       style={{
         width: 40,
@@ -208,12 +211,13 @@ const REORDER_ROW = 56;
 export function StarterFormsBody(
   p: BodyBase & { forms: readonly CoachForm[]; libraryLoading: boolean },
 ) {
+  const t = useT();
   const [reordering, setReordering] = useState(false);
   const byId = new Map(p.forms.map((f) => [f.id, f]));
   const chosen = new Set(p.items.map((i) => i.refId));
   const available = p.forms.filter((f) => !chosen.has(f.id) && !f.archivedAt);
   const title = (item: SetupItem) =>
-    byId.get(item.refId ?? "")?.title ?? "Form";
+    byId.get(item.refId ?? "")?.title ?? t("coach:setup.form");
   const move = (index: number, delta: -1 | 1) => {
     const to = index + delta;
     if (to < 0 || to >= p.items.length) return;
@@ -274,7 +278,7 @@ export function StarterFormsBody(
           onPress={() => setReordering(false)}
           testID="starter-reorder-done"
         >
-          Done
+          {t("done")}
         </LinkButton>
       </View>
     );
@@ -310,12 +314,12 @@ export function StarterFormsBody(
           onPress={() => setReordering(true)}
           testID="starter-reorder-open"
         >
-          Reorder
+          {t("coach:setup.reorder")}
         </LinkButton>
       ) : null}
       <LibraryPicker
-        label="Add a form from your Library"
-        empty="No forms in your Library yet."
+        label={t("coach:setup.addForm")}
+        empty={t("coach:setup.noForms")}
         loading={p.libraryLoading}
         rows={available.map((f) => ({
           id: f.id,
@@ -342,9 +346,12 @@ export function checkinsSub(
   const rule = first ? ruleFor(first, items[0]!.config.override) : null;
   const starts =
     rule?.trigger === "weekly" && rule.weekday
-      ? `Starts the first ${WEEKDAYS_LONG[rule.weekday - 1]} after ${clientFirst} accepts.`
-      : `Starts when ${clientFirst} accepts.`;
-  return `For ${clientFirst} only. ${starts}`;
+      ? t("coach:setup.startsOn", {
+          name: clientFirst,
+          day: weekdayLong(rule.weekday),
+        })
+      : t("coach:setup.starts", { name: clientFirst });
+  return starts;
 }
 
 export function CheckinsBody(
@@ -354,6 +361,7 @@ export function CheckinsBody(
     libraryLoading: boolean;
   },
 ) {
+  const t = useT();
   const formById = new Map(p.forms.map((f) => [f.id, f]));
   const scheduleById = new Map(p.schedules.map((s) => [s.id, s]));
   const chosen = new Set(p.items.map((i) => i.refId));
@@ -377,13 +385,15 @@ export function CheckinsBody(
       {p.items.map((item, index) => {
         const schedule = item.refId ? scheduleById.get(item.refId) : undefined;
         const form = schedule ? formById.get(schedule.formId) : undefined;
-        const title = form?.title ?? "Check-in";
+        const title = form?.title ?? t("coach:setup.checkIn");
         const rule = schedule ? ruleFor(schedule, item.config.override) : null;
         return (
           <Block key={item.refId ?? index} testID={`checkin-${item.refId}`}>
             <BlockHead
               title={title}
-              sub={plural(form ? questionCount(form) : 0, "question")}
+              sub={t("coach:words.questions", {
+                count: form ? questionCount(form) : 0,
+              })}
               leading={<IconClipboard size={16} color="#8A8A98" />}
               trailing={
                 <RemoveButton
@@ -399,15 +409,27 @@ export function CheckinsBody(
             />
             {schedule && rule ? (
               <View>
-                <FieldLabel>How often</FieldLabel>
+                <FieldLabel>{t("coach:setup.howOften")}</FieldLabel>
                 <SegRow
-                  label="How often"
+                  label={t("coach:setup.howOften")}
                   value={schedule.trigger as "once" | "weekly" | "daily"}
                   onChange={() => {}}
                   options={[
-                    { value: "once", label: "Once", disabled: true },
-                    { value: "weekly", label: "Weekly", disabled: true },
-                    { value: "daily", label: "Daily", disabled: true },
+                    {
+                      value: "once",
+                      label: t("coach:setup.once"),
+                      disabled: true,
+                    },
+                    {
+                      value: "weekly",
+                      label: t("coach:setup.weekly"),
+                      disabled: true,
+                    },
+                    {
+                      value: "daily",
+                      label: t("coach:setup.daily"),
+                      disabled: true,
+                    },
                   ]}
                   testID={`checkin-often-${item.refId}`}
                 />
@@ -417,7 +439,7 @@ export function CheckinsBody(
                   color="$text3"
                   marginTop={4}
                 >
-                  Set on the send rule in your Library.
+                  {t("coach:setup.sendRule")}
                 </Text>
                 <RuleFieldsPresenter
                   trigger={schedule.trigger}
@@ -431,18 +453,21 @@ export function CheckinsBody(
         );
       })}
       <LibraryPicker
-        label="Add a check-in from your Library"
-        empty="No repeating check-ins in your Library yet."
+        label={t("coach:setup.addCheckIn")}
+        empty={t("coach:setup.noCheckIns")}
         loading={p.libraryLoading}
         rows={available.map((s) => ({
           id: s.id,
-          title: formById.get(s.formId)?.title ?? "Check-in",
+          title: formById.get(s.formId)?.title ?? t("coach:setup.checkIn"),
           sub:
             s.trigger === "weekly" && s.weekday
-              ? `Weekly · ${WEEKDAYS_SHORT[s.weekday - 1]} ${s.timeLocal ?? ""}`.trim()
+              ? t("coach:setup.weeklyAt", {
+                  day: weekdaysLabel([s.weekday]),
+                  time: s.timeLocal ?? "",
+                }).trim()
               : s.trigger === "daily"
-                ? `Daily · ${s.timeLocal ?? ""}`.trim()
-                : "Once",
+                ? t("coach:setup.dailyAt", { time: s.timeLocal ?? "" }).trim()
+                : t("coach:setup.once"),
         }))}
         onAdd={(id) => p.onChange(withAdded(p.items, id))}
         testID="checkin-picker"
@@ -461,6 +486,7 @@ export function ProgrammeBody(
     offline: boolean;
   },
 ) {
+  const t = useT();
   const [replacing, setReplacing] = useState<number | null>(null);
   const byId = new Map(p.programmes.map((x) => [x.id, x]));
   const chosen = new Set(p.items.map((i) => i.refId));
@@ -485,7 +511,7 @@ export function ProgrammeBody(
     <View testID="programme">
       {p.items.map((item, index) => {
         const programme = byId.get(item.refId ?? "");
-        const name = programme?.name ?? "Programme";
+        const name = programme?.name ?? t("coach:events.programme");
         const rows = [...(p.workouts[item.refId ?? ""] ?? [])].sort(
           (a, b) => a.position - b.position,
         );
@@ -505,20 +531,20 @@ export function ProgrammeBody(
                     }
                     testID={`programme-change-${item.refId}`}
                   >
-                    Change
+                    {t("coach:schedule.change")}
                   </LinkButton>
                   <LinkButton
                     onPress={() => p.onChange(without(p.items, index))}
                     testID={`programme-remove-${item.refId}`}
                   >
-                    Remove
+                    {t("coach:plans.removeConfirm")}
                   </LinkButton>
                 </View>
               }
             />
             {week.length > 0 ? (
               <View marginTop={8}>
-                <FieldLabel top={4}>Week 1, in order</FieldLabel>
+                <FieldLabel top={4}>{t("coach:setup.weekOne")}</FieldLabel>
                 {week.map((w, i) => (
                   <View
                     key={w.id}
@@ -540,7 +566,9 @@ export function ProgrammeBody(
                       </Text>
                       {w.estimatedDurationMinutes ? (
                         <Text fontFamily="$body" fontSize={12} color="$text3">
-                          {`about ${w.estimatedDurationMinutes} min`}
+                          {t("coach:setup.aboutMinutes", {
+                            number: w.estimatedDurationMinutes,
+                          })}
                         </Text>
                       ) : null}
                     </View>
@@ -558,7 +586,7 @@ export function ProgrammeBody(
                           fontSize={11}
                           color="#C4B5FD"
                         >
-                          Next
+                          {t("coach:calendar.next")}
                         </Text>
                       </View>
                     ) : null}
@@ -572,12 +600,12 @@ export function ProgrammeBody(
       <LibraryPicker
         label={
           replacing !== null
-            ? "Pick a programme from your Library"
+            ? t("coach:setup.pickProgramme")
             : p.items.length > 0
-              ? "Add another programme"
-              : "Add a programme from your Library"
+              ? t("coach:setup.anotherProgramme")
+              : t("coach:setup.addProgramme")
         }
-        empty="No programmes with workouts in your Library yet."
+        empty={t("coach:setup.noProgrammes")}
         loading={p.libraryLoading}
         offline={p.offline}
         rows={available.map((x) => ({
@@ -595,9 +623,9 @@ export function ProgrammeBody(
 // ── C11o Calorie and macro targets ───────────────────────────────────────────
 
 const MACROS = [
-  ["proteinG", "Protein"],
-  ["carbsG", "Carbs"],
-  ["fatG", "Fat"],
+  ["proteinG", "protein"],
+  ["carbsG", "carbs"],
+  ["fatG", "fat"],
 ] as const;
 
 /** One target: keeps what's typed, so a decimal mark survives the keystroke. */
@@ -623,6 +651,7 @@ function TargetInput(p: {
 }
 
 export function TargetsBody(p: BodyBase) {
+  const t = useT();
   const coachSets = p.items.length > 0;
   const numbers = targetNumbers(p.items[0]);
   const [editing, setEditing] = useState(!numbers);
@@ -638,7 +667,7 @@ export function TargetsBody(p: BodyBase) {
   return (
     <View testID="targets">
       <SegRow
-        label="Who sets targets"
+        label={t("coach:setup.whoSets")}
         value={coachSets ? "coach" : "client"}
         onChange={(who) => {
           if (who === "coach" && !coachSets) {
@@ -648,8 +677,11 @@ export function TargetsBody(p: BodyBase) {
           if (who === "client" && coachSets) p.onChange([]);
         }}
         options={[
-          { value: "coach", label: "You set them" },
-          { value: "client", label: `${p.clientFirst} sets their own` },
+          { value: "coach", label: t("coach:setup.youSet") },
+          {
+            value: "client",
+            label: t("coach:setup.theySet", { name: p.clientFirst }),
+          },
         ]}
         testID="targets-who"
       />
@@ -657,21 +689,21 @@ export function TargetsBody(p: BodyBase) {
         editing || !numbers ? (
           <View flexDirection="row" flexWrap="wrap" gap={12} marginTop={6}>
             <View width="47%">
-              <FieldLabel>kcal a day</FieldLabel>
+              <FieldLabel>{t("coach:setup.kcalADay")}</FieldLabel>
               <TargetInput
                 value={config.dailyKcal}
                 onChange={(v) => set("dailyKcal", v)}
-                accessibilityLabel="Calories a day"
+                accessibilityLabel={t("coach:setup.caloriesADay")}
                 testID="targets-kcal"
               />
             </View>
-            {MACROS.map(([key, label]) => (
+            {MACROS.map(([key, macro]) => (
               <View key={key} width="47%">
-                <FieldLabel>{`${label}, g`}</FieldLabel>
+                <FieldLabel>{t(`coach:setup.grams.${macro}`)}</FieldLabel>
                 <TargetInput
                   value={config[key]}
                   onChange={(v) => set(key, v)}
-                  accessibilityLabel={`${label} in grams`}
+                  accessibilityLabel={t(`coach:setup.gramsLabel.${macro}`)}
                   testID={`targets-${key}`}
                 />
               </View>
@@ -697,7 +729,7 @@ export function TargetsBody(p: BodyBase) {
                 fontSize={18}
                 color="$text3"
               >
-                kcal a day
+                {t("coach:setup.kcalADay")}
               </Text>
             </View>
             <View
@@ -708,7 +740,7 @@ export function TargetsBody(p: BodyBase) {
               borderBottomWidth={1}
               borderColor="$border2"
             >
-              {MACROS.map(([key, label], i) => (
+              {MACROS.map(([key, macro], i) => (
                 <View
                   key={key}
                   flex={1}
@@ -725,7 +757,7 @@ export function TargetsBody(p: BodyBase) {
                   >
                     {formatKcal(numbers[key])}
                     <Text fontFamily="$mono" fontSize={12} color="$text3">
-                      g
+                      {t("coach:setup.gram")}
                     </Text>
                   </Text>
                   <Text
@@ -736,13 +768,13 @@ export function TargetsBody(p: BodyBase) {
                     textTransform="uppercase"
                     color="$text3"
                   >
-                    {label}
+                    {t(`coach:targets.${macro}`)}
                   </Text>
                 </View>
               ))}
             </View>
             <LinkButton onPress={() => setEditing(true)} testID="targets-edit">
-              Edit numbers
+              {t("coach:setup.editNumbers")}
             </LinkButton>
           </View>
         )
@@ -755,7 +787,7 @@ export function TargetsBody(p: BodyBase) {
           color="$text3"
           marginTop={4}
         >
-          {`Training and rest days can differ: set that in ${p.clientFirst}'s Nutrition tab after they accept.`}
+          {t("coach:setup.restDays", { name: p.clientFirst })}
         </Text>
       ) : null}
     </View>
@@ -771,6 +803,7 @@ export function MealPlanBody(
     offline: boolean;
   },
 ) {
+  const t = useT();
   const byId = new Map(p.plans.map((x) => [x.id, x]));
   const chosen = new Set(p.items.map((i) => i.refId));
   const available = p.plans.filter((x) => !chosen.has(x.id));
@@ -778,12 +811,12 @@ export function MealPlanBody(
     <View testID="meal-plan">
       {p.items.length === 0 ? (
         <Text fontFamily="$body" fontSize={13} color="$text3" marginBottom={4}>
-          No meal plan added. Pick one from your Library, or skip this.
+          {t("coach:setup.noMealPlan")}
         </Text>
       ) : null}
       {p.items.map((item, index) => {
         const plan = byId.get(item.refId ?? "");
-        const name = plan?.name ?? "Meal plan";
+        const name = plan?.name ?? t("coach:plans.mealPlan");
         return (
           <Block key={item.refId ?? index} testID={`plan-${item.refId}`}>
             <BlockHead
@@ -794,7 +827,7 @@ export function MealPlanBody(
                   onPress={() => p.onChange(without(p.items, index))}
                   testID={`plan-remove-${item.refId}`}
                 >
-                  Remove
+                  {t("coach:plans.removeConfirm")}
                 </LinkButton>
               }
             />
@@ -804,11 +837,11 @@ export function MealPlanBody(
       <AlwaysOpenList
         empty={
           p.libraryLoading
-            ? "Loading your Library…"
+            ? t("coach:setup.libraryLoading")
             : p.offline
-              ? "Your Library needs a connection. Try again when you're back online."
+              ? t("coach:setup.libraryOffline")
               : p.plans.length === 0
-                ? "No meal plans in your Library yet."
+                ? t("coach:setup.noPlans")
                 : null
         }
         rows={available.map((x) => ({
@@ -830,6 +863,7 @@ function AlwaysOpenList(p: {
   onAdd: (id: string) => void;
   testID: string;
 }) {
+  const t = useT();
   if (p.empty) {
     return (
       <Text
@@ -870,7 +904,7 @@ function AlwaysOpenList(p: {
           <Pressable
             onPress={() => p.onAdd(r.id)}
             accessibilityRole="button"
-            accessibilityLabel={`Add ${r.title}`}
+            accessibilityLabel={t("coach:setup.addNamed", { title: r.title })}
             testID={`${p.testID}-add-${r.id}`}
             style={{ minHeight: 44, justifyContent: "center" }}
           >
@@ -880,7 +914,7 @@ function AlwaysOpenList(p: {
               fontSize={13}
               color="$accentTrainer"
             >
-              Add
+              {t("coach:overview.add")}
             </Text>
           </Pressable>
         </View>
@@ -902,6 +936,7 @@ export function ResourcesBody(
     offline: boolean;
   },
 ) {
+  const t = useT();
   const byId = new Map(p.resources.map((x) => [x.id, x]));
   const chosen = new Set(p.items.map((i) => i.refId));
   const available = p.resources.filter(
@@ -911,7 +946,7 @@ export function ResourcesBody(
     <View testID="resources">
       {p.items.map((item, index) => {
         const resource = byId.get(item.refId ?? "");
-        const title = resource?.title ?? "Resource";
+        const title = resource?.title ?? t("coach:setup.kind.resource");
         return (
           <Block key={item.refId ?? index} testID={`resource-${item.refId}`}>
             <BlockHead
@@ -929,8 +964,8 @@ export function ResourcesBody(
         );
       })}
       <LibraryPicker
-        label="Add from your Library"
-        empty="No resources in your Library yet."
+        label={t("coach:setup.addFromLibrary")}
+        empty={t("coach:setup.noResources")}
         loading={p.libraryLoading}
         offline={p.offline}
         rows={available.map((x) => ({
@@ -950,6 +985,7 @@ export function ResourcesBody(
 export const WELCOME_MAX = 1000;
 
 export function WelcomeBody(p: BodyBase & { programmeName: string | null }) {
+  const t = useT();
   const text = welcomeText(p.items[0]);
   const setText = (next: string) =>
     p.onChange(
@@ -963,24 +999,24 @@ export function WelcomeBody(p: BodyBase & { programmeName: string | null }) {
   };
   return (
     <View testID="welcome">
-      <FieldLabel top={4}>Message</FieldLabel>
+      <FieldLabel top={4}>{t("coach:today.message")}</FieldLabel>
       <FieldInput
         value={text}
         onChangeText={setText}
-        accessibilityLabel="Message"
+        accessibilityLabel={t("coach:today.message")}
         multiline
         maxLength={WELCOME_MAX}
         testID="welcome-text"
       />
       <View flexDirection="row" gap={8} marginTop={8}>
         <ChipButton
-          label="+ First name"
+          label={t("coach:setup.plusFirstName")}
           onPress={() => append(p.clientFirst)}
           testID="welcome-first"
         />
         {p.programmeName ? (
           <ChipButton
-            label="+ Programme name"
+            label={t("coach:setup.plusProgramme")}
             onPress={() => append(p.programmeName!)}
             testID="welcome-programme"
           />

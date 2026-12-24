@@ -39,6 +39,7 @@ import {
   TrainingWeekSection,
   type SectionState,
 } from "@/ui/presenters/coach/ClientSectionsPresenters";
+import { useLanguage } from "@/ui/hooks/useT";
 
 /**
  * PER-159: reads (cache first, so offline shows the last saved copy) and
@@ -117,6 +118,7 @@ export function useOverviewSectionSlots(p: {
   ClientOverviewSlots,
   "lastSevenDays" | "checkIn" | "photos" | "soFar"
 > {
+  const language = useLanguage();
   const online = useOnlineStatus();
   const clientFirst = firstNameOf(p.clientName);
   const settings = useClientSettings(p.clientId, {
@@ -139,6 +141,7 @@ export function useOverviewSectionSlots(p: {
   ]);
 
   const latestCheckIn = useMemo(() => {
+    void language; // The text is in the language on screen.
     const all = responses.data ?? [];
     const latest = [...all].sort((a, b) =>
       b.submittedAt.localeCompare(a.submittedAt),
@@ -150,11 +153,12 @@ export function useOverviewSectionSlots(p: {
       summary: responseSummary(latest, previousResponse(all, latest)),
       isNew: latest.reviewedAt == null,
     };
-  }, [responses.data]);
+  }, [responses.data, language]);
 
   // C10n: the forms sent and workouts done so far. Null while a read that
   // feeds it is still loading with nothing saved.
   const soFar = useMemo(() => {
+    void language; // The text is in the language on screen.
     const all = responses.data ?? [];
     const formsLoading =
       !checkInsOff && responses.data == null && responses.error == null;
@@ -169,7 +173,14 @@ export function useOverviewSectionSlots(p: {
         return r ? responseSummary(r, previousResponse(all, r)) : "";
       },
     );
-  }, [checkInsOff, responses.data, responses.error, week.data, week.error]);
+  }, [
+    checkInsOff,
+    responses.data,
+    responses.error,
+    week.data,
+    week.error,
+    language,
+  ]);
 
   const photosKind = photosState(photos, online);
   const photoState: SectionState<ReturnType<typeof setRowView> | null> =
@@ -254,6 +265,7 @@ export function ClientTrainingContainer(p: {
   /** PER-193: the Client Detail `sharing`; null before it lands. */
   sharing?: SharingAreas | null;
 }) {
+  useLanguage(); // The services below give text in it.
   const online = useOnlineStatus();
   const clientFirst = firstNameOf(p.clientName);
   const workoutsOff = p.sharing?.workouts === false;

@@ -15,6 +15,10 @@ import {
   ClientWeeklySummaryContainer,
   GENERATING_REREAD_MS,
 } from "../ClientWeeklySummaryContainer";
+import {
+  backToEnglish,
+  leftAfterGerman,
+} from "../../../../../__tests__/coachLeftInEnglish";
 
 jest.mock("@/adapters/api", () => ({
   ...jest.requireActual("@/adapters/api"),
@@ -359,5 +363,43 @@ describe("ClientWeeklySummaryContainer", () => {
     ).toBeTruthy();
     expect(r.getByTestId("section-row-ai-summary-area-training")).toBeTruthy();
     expect(r.queryByText("Worth a check-in:")).toBeNull();
+  });
+});
+
+describe("ClientWeeklySummaryContainer in German (PER-246)", () => {
+  afterEach(backToEnglish);
+
+  it("the first week's date sits inside the sentence, with one full stop", async () => {
+    const { adapters } = makeAdapters();
+    const r = renderIn(adapters, overview());
+    await r.findByTestId("section-ai-summary-first-week", {}, LOAD);
+    expect(leftAfterGerman(r)).toEqual([]);
+    expect(r.getByText("Fr, 4. Dez.")).toBeTruthy();
+    expect(
+      r.getByText(
+        "In der ersten Woche von Sam gibt es keine Übersicht. Die erste kommt nach einer vollen Woche, am Fr, 4. Dez.",
+      ),
+    ).toBeTruthy();
+  });
+
+  it("the headings around the server's own words", async () => {
+    const { adapters, api } = makeAdapters();
+    api.weeklySummaries.set(CLIENT, READY);
+    const r = renderIn(adapters, overview());
+    await r.findByTestId("section-ai-summary-headline", {}, LOAD);
+    const server = new RegExp(
+      [READY.headline!, ...READY.areas!.map((a) => a.text)].join("|"),
+    );
+    expect(leftAfterGerman(r).filter((text) => !server.test(text))).toEqual([]);
+    expect(r.getByText("KI-Wochenübersicht · 21.–27. Okt.")).toBeTruthy();
+  });
+
+  it("offline with nothing saved", async () => {
+    mockOnline.value = false;
+    const { adapters, api } = makeAdapters();
+    api.weeklySummaryFailures.push(NETWORK, NETWORK, NETWORK);
+    const r = renderIn(adapters, overview());
+    await r.findByTestId("section-ai-summary-error", {}, { timeout: 8000 });
+    expect(leftAfterGerman(r)).toEqual([]);
   });
 });

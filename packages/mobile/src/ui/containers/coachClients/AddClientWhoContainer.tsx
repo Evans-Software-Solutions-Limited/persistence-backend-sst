@@ -18,6 +18,7 @@ import {
 import { resolveProfileId } from "@/application/commands/coachClientProfiles.command";
 import { WhoStepPresenter } from "@/ui/presenters/coachClients/WhoStepPresenter";
 import { coachClientRoutes, flowOf } from "./routes";
+import { useT } from "@/ui/hooks/useT";
 
 const WHO_KEYS = ["first", "last", "contact", "goal", "notes"] as const;
 
@@ -30,6 +31,7 @@ const WHO_KEYS = ["first", "last", "contact", "goal", "notes"] as const;
  * started from.
  */
 export function AddClientWhoContainer() {
+  const t = useT();
   const router = useRouter();
   const params = useLocalSearchParams<{ profileId?: string; flow?: string }>();
   const profileId = params.profileId
@@ -94,9 +96,11 @@ export function AddClientWhoContainer() {
     <WhoStepPresenter
       mode={flow}
       title={
-        flow === "add" ? "Add a client" : (current?.displayName ?? "Client")
+        flow === "add"
+          ? t("coach:quick.add")
+          : (current?.displayName ?? t("coach:calendar.client"))
       }
-      backLabel={flow === "add" ? "Clients" : "Back"}
+      backLabel={flow === "add" ? t("coach:words.clientsLabel") : t("back")}
       values={values}
       errors={errors}
       conflict={!!current?.conflictAt}

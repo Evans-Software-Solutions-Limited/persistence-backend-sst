@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import { LinearGradient } from "expo-linear-gradient";
 import { Text, View } from "@tamagui/core";
 import { PhotoImage } from "@/ui/presenters/progressPhotos/PhotoTile";
+import { useT } from "@/ui/hooks/useT";
 
 /**
  * PER-138 shared pieces for C3.4b/c: the board's photo placeholder (160°
@@ -157,6 +158,7 @@ function StripCell(p: {
 
 /** Canvas `.strip`: weight, body fat and time apart for the two dates. */
 export function CompareStripRow(p: { strip: CompareStripView }) {
+  const t = useT();
   return (
     <View
       flexDirection="row"
@@ -170,19 +172,19 @@ export function CompareStripRow(p: { strip: CompareStripView }) {
         first
         value={p.strip.weight.from}
         suffix={`→${p.strip.weight.to}`}
-        label={`Weight ${p.strip.weightUnit}`}
+        label={t("coach:photos.weight", { unit: p.strip.weightUnit })}
         testID="photo-compare-weight"
       />
       <StripCell
         value={p.strip.bodyFat.from}
         suffix={`→${p.strip.bodyFat.to}`}
-        label="Body fat %"
+        label={t("coach:photos.bodyFat")}
         testID="photo-compare-bodyfat"
       />
       <StripCell
         value={p.strip.apart.value}
         suffix={p.strip.apart.unit}
-        label="Apart"
+        label={t("coach:photos.apart")}
         testID="photo-compare-apart"
       />
     </View>

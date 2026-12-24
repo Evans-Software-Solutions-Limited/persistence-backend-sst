@@ -24,11 +24,13 @@ import {
   type CompareStripView,
 } from "./kit";
 import {
-  PHOTOS_OFFLINE_NOTE,
+  POSE_NAME,
+  photosOfflineNote,
   PHOTOS_STATE_COPY,
   type ClientPhotosTabState,
   type PhotosPose,
 } from "./ClientPhotosTabPresenter";
+import { useT } from "@/ui/hooks/useT";
 
 /**
  * C3.4c on iPhone: pose tabs and both dates show as soon as it opens
@@ -107,15 +109,11 @@ type Accent = (typeof ACCENTS)[keyof typeof ACCENTS];
 
 const POSES: PhotosPose[] = ["Front", "Side", "Back"];
 const MODES: CompareMode[] = ["overview", "side", "wipe"];
-const MODE_LABEL: Record<CompareMode, string> = {
-  overview: "Overview",
-  side: "Side by side",
-  wipe: "Wipe",
-};
-const SLOT_LABEL: Record<CompareSlot, string> = {
-  left: "Left",
-  right: "Right",
-};
+const MODE_LABEL = {
+  overview: "coach:photos.overview",
+  side: "coach:photos.sideBySide",
+  wipe: "coach:photos.wipe",
+} as const satisfies Record<CompareMode, string>;
 const SLOTS: CompareSlot[] = ["left", "right"];
 
 /** Drag across to move the line between the left and right photo. */
@@ -130,6 +128,7 @@ function Wipe(p: {
   /** True while a finger is on the wipe: the page holds still. */
   onWiping?(on: boolean): void;
 }) {
+  const t = useT();
   const [width, setWidth] = useState(0);
   const move = (e: GestureResponderEvent) => {
     if (width <= 0) return;
@@ -155,11 +154,20 @@ function Wipe(p: {
       onResponderTerminate={() => p.onWiping?.(false)}
       accessible
       accessibilityRole="adjustable"
-      accessibilityLabel={`Wipe between ${p.left.dateLabel} and ${p.right.dateLabel}`}
+      accessibilityLabel={t("coach:photos.wipeLabel", {
+        left: p.left.dateLabel,
+        right: p.right.dateLabel,
+      })}
       accessibilityValue={{ min: 0, max: 100, now: pct, text: `${pct}%` }}
       accessibilityActions={[
-        { name: "increment", label: `More of ${p.left.dateLabel}` },
-        { name: "decrement", label: `More of ${p.right.dateLabel}` },
+        {
+          name: "increment",
+          label: t("coach:photos.moreOf", { date: p.left.dateLabel }),
+        },
+        {
+          name: "decrement",
+          label: t("coach:photos.moreOf", { date: p.right.dateLabel }),
+        },
       ]}
       onAccessibilityAction={(e) =>
         p.onWipe(
@@ -176,7 +184,7 @@ function Wipe(p: {
     >
       <CoachPhotoTile
         photo={p.right.photo}
-        label={`${p.pose} · ${p.right.dateLabel}`}
+        label={`${t(POSE_NAME[p.pose])} · ${p.right.dateLabel}`}
         width={width || undefined}
         height={p.height}
         radius={0}
@@ -193,7 +201,7 @@ function Wipe(p: {
       >
         <CoachPhotoTile
           photo={p.left.photo}
-          label={`${p.pose} · ${p.left.dateLabel}`}
+          label={`${t(POSE_NAME[p.pose])} · ${p.left.dateLabel}`}
           width={width || undefined}
           height={p.height}
           radius={0}
@@ -213,6 +221,7 @@ function Wipe(p: {
 }
 
 export function PhotoComparePresenter(p: PhotoCompareProps) {
+  const t = useT();
   const accent = ACCENTS[p.accent ?? "trainer"];
   // The side whose date list is open in the sheet, if any.
   const [picking, setPicking] = useState<CompareSlot | null>(null);
@@ -244,7 +253,7 @@ export function PhotoComparePresenter(p: PhotoCompareProps) {
         <BottomSheet
           visible={picking !== null}
           onClose={() => setPicking(null)}
-          title={`${SLOT_LABEL[shown]} photo`}
+          title={t(`coach:photos.${shown}.photo`)}
           accent={p.accent ?? "trainer"}
           height={60}
           testID="photo-compare-date-sheet"
@@ -297,6 +306,7 @@ function ModeSwitch(p: {
   accent: Accent;
   onMode(mode: CompareMode): void;
 }) {
+  const t = useT();
   return (
     <View
       flexDirection="row"
@@ -331,7 +341,7 @@ function ModeSwitch(p: {
                 fontSize={13}
                 color={on ? p.accent.bright : "$text2"}
               >
-                {MODE_LABEL[m]}
+                {t(MODE_LABEL[m])}
               </Text>
             </View>
           </Pressable>
@@ -350,12 +360,15 @@ function DateButton(p: {
   accent: Accent;
   onPress(): void;
 }) {
+  const t = useT();
   return (
     <Pressable
       style={{ flex: 1 }}
       onPress={p.onPress}
       accessibilityRole="button"
-      accessibilityLabel={`${SLOT_LABEL[p.slot]} date: ${p.side.dateLabel}. Choose another date`}
+      accessibilityLabel={t(`coach:photos.${p.slot}.choose`, {
+        date: p.side.dateLabel,
+      })}
       accessibilityState={{ selected: p.on, expanded: p.open }}
       testID={`photo-compare-${p.slot}`}
     >
@@ -399,6 +412,7 @@ function ComparePage(
     onOpenDates(slot: CompareSlot): void;
   },
 ) {
+  const t = useT();
   const insets = useSafeAreaInsets();
   const accent = p.tone;
   const [photoHeight, setPhotoHeight] = useState(0);
@@ -411,9 +425,9 @@ function ComparePage(
   return (
     <ScreenShell
       template="pushed"
-      title="Compare photos"
+      title={t("coach:photos.compareTitle")}
       onBack={p.onBack}
-      backLabel={`Back to ${p.clientName}`}
+      backLabel={t("coach:plans.backTo", { name: p.clientName })}
       backTestID="photo-compare-back"
       testID="photo-compare"
     >
@@ -442,7 +456,7 @@ function ComparePage(
             <>
               {p.offline ? (
                 <Note testID="photo-compare-offline">
-                  {PHOTOS_OFFLINE_NOTE}
+                  {photosOfflineNote()}
                 </Note>
               ) : null}
               <View marginTop={p.offline ? 10 : 0}>
@@ -480,7 +494,7 @@ function ComparePage(
                           fontSize={13.5}
                           color={on ? "$text" : "$text3"}
                         >
-                          {pose}
+                          {t(POSE_NAME[pose])}
                         </Text>
                       </View>
                     </Pressable>
@@ -523,7 +537,7 @@ function ComparePage(
                         >
                           <CoachPhotoTile
                             photo={side.photo}
-                            label={`${p.pose} · ${side.dateLabel}`}
+                            label={`${t(POSE_NAME[p.pose])} · ${side.dateLabel}`}
                             height={Math.max(0, photoHeight - 4)}
                             radius={12}
                             testID={`photo-compare-side-${side.id}`}
@@ -557,7 +571,7 @@ function ComparePage(
                 <CompareStripRow strip={p.strip!} />
               </View>
               <PhotosEyebrow
-                title={`All dates · ${p.thumbs.length} sets`}
+                title={t("coach:photos.allDates", { count: p.thumbs.length })}
                 marginTop={8}
               />
               <Text
@@ -569,7 +583,7 @@ function ComparePage(
                 color="$text3"
                 testID="photo-compare-hint"
               >
-                {`Tap a date to change it. A thumbnail fills the ${SLOT_LABEL[p.active].toLowerCase()} photo.`}
+                {t(`coach:photos.${p.active}.hint`)}
               </Text>
               <ScrollView
                 horizontal
@@ -577,23 +591,25 @@ function ComparePage(
                 style={{ flexGrow: 0 }}
                 contentContainerStyle={{ gap: 6 }}
               >
-                {p.thumbs.map((t) => (
+                {p.thumbs.map((thumb) => (
                   <Pressable
-                    key={t.id}
-                    onPress={() => p.onPick(p.active, t.id)}
+                    key={thumb.id}
+                    onPress={() => p.onPick(p.active, thumb.id)}
                     accessibilityRole="button"
-                    accessibilityState={{ selected: t.selected }}
-                    accessibilityLabel={`${t.dateLabel}: show on the ${SLOT_LABEL[p.active].toLowerCase()}`}
-                    testID={`photo-compare-thumb-${t.id}`}
+                    accessibilityState={{ selected: thumb.selected }}
+                    accessibilityLabel={t(`coach:photos.${p.active}.show`, {
+                      date: thumb.dateLabel,
+                    })}
+                    testID={`photo-compare-thumb-${thumb.id}`}
                   >
                     <View
                       borderRadius={9}
                       borderWidth={1}
-                      borderColor={t.selected ? accent.base : "transparent"}
+                      borderColor={thumb.selected ? accent.base : "transparent"}
                     >
                       <CoachPhotoTile
-                        photo={t.photo}
-                        label={t.dateLabel}
+                        photo={thumb.photo}
+                        label={thumb.dateLabel}
                         width={48}
                         height={62}
                         radius={8}
@@ -610,7 +626,7 @@ function ComparePage(
                 color="$text3"
               >
                 {p.footnote ??
-                  `Only ${p.clientFirst} and your other coaches see these. They disappear for you if coaching ends.`}
+                  t("coach:photos.footnote", { name: p.clientFirst })}
               </Text>
             </>
           )}
@@ -621,11 +637,12 @@ function ComparePage(
 }
 
 function SwapButton(p: { accent: Accent; onSwap(): void }) {
+  const t = useT();
   return (
     <Pressable
       onPress={p.onSwap}
       accessibilityRole="button"
-      accessibilityLabel="Swap the two photos"
+      accessibilityLabel={t("coach:photos.swap")}
       testID="photo-compare-swap"
     >
       <View
@@ -662,6 +679,7 @@ function LandscapeCompare(
     onOpenDates(slot: CompareSlot): void;
   },
 ) {
+  const t = useT();
   const insets = useSafeAreaInsets();
   const { width, height } = useWindowDimensions();
   const half = width / 2;
@@ -679,7 +697,7 @@ function LandscapeCompare(
             <PanZoomPhoto
               key={`${side.id}-${p.pose}`}
               photo={side.photo}
-              label={`${p.pose} · ${side.dateLabel}`}
+              label={`${t(POSE_NAME[p.pose])} · ${side.dateLabel}`}
               width={half}
               height={height}
               testID={`photo-compare-landscape-${slot}-photo`}
@@ -695,7 +713,9 @@ function LandscapeCompare(
               <Pressable
                 onPress={() => p.onOpenDates(slot)}
                 accessibilityRole="button"
-                accessibilityLabel={`${SLOT_LABEL[slot]} date: ${side.dateLabel}. Choose another date`}
+                accessibilityLabel={t(`coach:photos.${slot}.choose`, {
+                  date: side.dateLabel,
+                })}
                 hitSlop={10}
                 testID={`photo-compare-landscape-${slot}`}
               >
@@ -732,7 +752,7 @@ function LandscapeCompare(
         <Pressable
           onPress={() => p.onMode("overview")}
           accessibilityRole="button"
-          accessibilityLabel="Close side by side"
+          accessibilityLabel={t("coach:photos.closeSide")}
           hitSlop={10}
           testID="photo-compare-landscape-close"
         >
@@ -783,7 +803,7 @@ function LandscapeCompare(
                   textTransform="uppercase"
                   color={on ? "$text" : "$text2"}
                 >
-                  {pose}
+                  {t(POSE_NAME[pose])}
                 </Text>
               </View>
             </Pressable>
@@ -809,12 +829,13 @@ function CompareState(
     accentColor: string;
   },
 ) {
+  const t = useT();
   const copy =
     p.state === "single" || p.state === "ready"
       ? {
-          title: "Compare needs two dates",
+          title: t("coach:photos.twoDates"),
           body:
-            p.singleBody ?? `${p.clientFirst} has one set of photos so far.`,
+            p.singleBody ?? t("coach:photos.oneSet", { name: p.clientFirst }),
         }
       : PHOTOS_STATE_COPY[p.state](p.clientFirst);
   return (
@@ -839,7 +860,7 @@ function CompareState(
             fontSize={13}
             color={p.accentColor}
           >
-            Try again
+            {t("tryAgain")}
           </Text>
         </Pressable>
       ) : null}

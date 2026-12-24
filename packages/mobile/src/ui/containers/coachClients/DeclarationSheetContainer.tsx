@@ -9,6 +9,7 @@ import {
 } from "@/ui/forms/clientProfileForms";
 import { messageAt } from "@/shared/form";
 import { DeclarationSheetPresenter } from "@/ui/presenters/coachClients/DeclarationSheetPresenter";
+import { useT } from "@/ui/hooks/useT";
 
 /**
  * The coach declaration (D6b) as a react-hook-form: the tick must be on.
@@ -21,6 +22,7 @@ export function DeclarationSheetContainer(p: {
   onConfirm: () => Promise<CoachClientApiError | null>;
   onClose: () => void;
 }) {
+  const t = useT();
   const form = useForm<DeclarationValues>({
     resolver: declarationResolver,
     defaultValues: { agreed: false },
@@ -37,7 +39,7 @@ export function DeclarationSheetContainer(p: {
     const mapped =
       refused.serverCode === "declaration_version_mismatch"
         ? DECLARATION_SERVER_FIELDS.statementVersion!.message!
-        : refused.message || "Couldn't save the declaration. Try again.";
+        : refused.message || t("coach:declaration.saveFailed");
     form.setError("agreed", { type: "server", message: mapped });
   });
 

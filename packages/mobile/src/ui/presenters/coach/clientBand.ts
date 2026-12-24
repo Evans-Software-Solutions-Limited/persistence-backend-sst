@@ -1,3 +1,4 @@
+import { t } from "@persistence/i18n";
 import type { Tone } from "@/ui/components/foundation/tones";
 import type { ClientBand } from "@/domain/models/trainerClient";
 
@@ -9,9 +10,34 @@ import type { ClientBand } from "@/domain/models/trainerClient";
  * presenter only maps it to a tone + label for the bar + caption.
  */
 export const BAND_DISPLAY: Record<ClientBand, { tone: Tone; label: string }> = {
-  stellar: { tone: "gold", label: "Stellar" },
-  strong: { tone: "success", label: "Strong" },
-  wobbling: { tone: "gold", label: "Wobbling" },
-  atRisk: { tone: "ember", label: "At risk" },
-  crisis: { tone: "error", label: "Crisis" },
+  stellar: {
+    tone: "gold",
+    get label() {
+      return t("coach:legend.stellar");
+    },
+  },
+  strong: {
+    tone: "success",
+    get label() {
+      return t("coach:legend.strong");
+    },
+  },
+  wobbling: {
+    tone: "gold",
+    get label() {
+      return t("coach:legend.wobbling");
+    },
+  },
+  atRisk: {
+    tone: "ember",
+    get label() {
+      return t("coach:legend.atRisk");
+    },
+  },
+  crisis: {
+    tone: "error",
+    get label() {
+      return t("coach:legend.crisis");
+    },
+  },
 };

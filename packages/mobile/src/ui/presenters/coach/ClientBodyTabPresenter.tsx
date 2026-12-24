@@ -9,6 +9,7 @@ import {
   type MeasureRowView,
 } from "@/domain/services/coachClientBody.service";
 import { color } from "@/ui/theme/tokens";
+import { useT } from "@/ui/hooks/useT";
 
 /**
  * PER-213: the coach's iPhone client Body tab (C3.5b). The hero weight and
@@ -60,7 +61,8 @@ function Line1(p: { children: ReactNode; testID: string }) {
   );
 }
 
-function ErrorLine(p: { what: string; onRetry: () => void; testID: string }) {
+function ErrorLine(p: { text: string; onRetry: () => void; testID: string }) {
+  const t = useT();
   return (
     <View
       flexDirection="row"
@@ -70,7 +72,7 @@ function ErrorLine(p: { what: string; onRetry: () => void; testID: string }) {
       testID={p.testID}
     >
       <Text flex={1} fontFamily="$body" fontSize={13} color="$text3">
-        {`Couldn't load ${p.what}.`}
+        {p.text}
       </Text>
       <Pressable
         onPress={p.onRetry}
@@ -84,7 +86,7 @@ function ErrorLine(p: { what: string; onRetry: () => void; testID: string }) {
           fontSize={12.5}
           color="$accentTrainer"
         >
-          Retry
+          {t("retry")}
         </Text>
       </Pressable>
     </View>
@@ -237,13 +239,14 @@ function HeadCell(p: { flex: number; children: string }) {
 
 /** C3.5b: Measure, Now, Week, Start; Week green when it went up. */
 function Table(p: { rows: MeasureRowView[] }) {
+  const t = useT();
   return (
     <View testID="body-table">
       <View flexDirection="row" paddingVertical={4}>
-        <HeadCell flex={COLS[0]}>Measure</HeadCell>
-        <HeadCell flex={COLS[1]}>Now</HeadCell>
-        <HeadCell flex={COLS[2]}>Week</HeadCell>
-        <HeadCell flex={COLS[3]}>Start</HeadCell>
+        <HeadCell flex={COLS[0]}>{t("coach:bodyTab.measure")}</HeadCell>
+        <HeadCell flex={COLS[1]}>{t("coach:bodyTab.now")}</HeadCell>
+        <HeadCell flex={COLS[2]}>{t("coach:bodyTab.week")}</HeadCell>
+        <HeadCell flex={COLS[3]}>{t("coach:bodyTab.start")}</HeadCell>
       </View>
       {p.rows.map((r) => (
         <View
@@ -254,7 +257,12 @@ function Table(p: { rows: MeasureRowView[] }) {
           borderBottomWidth={1}
           borderBottomColor="rgba(255,255,255,0.06)"
           accessible
-          accessibilityLabel={`${r.label}: now ${r.now}, week ${r.week}, start ${r.start}`}
+          accessibilityLabel={t("coach:bodyTab.row", {
+            label: r.label,
+            now: r.now,
+            week: r.week,
+            start: r.start,
+          })}
           testID={`body-row-${r.key}`}
         >
           <Text flex={COLS[0]} fontFamily="$body" fontSize={13} color="$text2">
@@ -296,6 +304,7 @@ function Table(p: { rows: MeasureRowView[] }) {
 }
 
 export function ClientBodyTabPresenter(p: ClientBodyTabProps) {
+  const t = useT();
   if (p.notShared) {
     return (
       <View paddingHorizontal={20} testID="client-body-tab">
@@ -307,7 +316,7 @@ export function ClientBodyTabPresenter(p: ClientBodyTabProps) {
     return (
       <View paddingHorizontal={20} testID="client-body-tab">
         <Line1 testID="body-refused">
-          {`You can't see ${p.clientFirst}'s body data. Only their current coaches can.`}
+          {t("coach:bodyTab.denied", { name: p.clientFirst })}
         </Line1>
       </View>
     );
@@ -316,16 +325,16 @@ export function ClientBodyTabPresenter(p: ClientBodyTabProps) {
   return (
     <View paddingHorizontal={20} testID="client-body-tab">
       {hero.kind === "loading" ? (
-        <Line1 testID="body-hero-loading">Loading…</Line1>
+        <Line1 testID="body-hero-loading">{t("loadingEllipsis")}</Line1>
       ) : hero.kind === "error" ? (
         <ErrorLine
-          what="the weight line"
+          text={t("coach:bodyTab.weightFailed")}
           onRetry={hero.onRetry}
           testID="body-hero-error"
         />
       ) : hero.data == null ? (
         <Line1 testID="body-hero-empty">
-          {`No weigh-ins from ${p.clientFirst} in the last 90 days.`}
+          {t("coach:bodyTab.noWeight", { name: p.clientFirst })}
         </Line1>
       ) : (
         <>
@@ -336,17 +345,17 @@ export function ClientBodyTabPresenter(p: ClientBodyTabProps) {
 
       {rows.kind === "loading" ? (
         hero.kind === "loading" ? null : (
-          <Line1 testID="body-table-loading">Loading…</Line1>
+          <Line1 testID="body-table-loading">{t("loadingEllipsis")}</Line1>
         )
       ) : rows.kind === "error" ? (
         <ErrorLine
-          what="measurements"
+          text={t("coach:bodyTab.measurementsFailed")}
           onRetry={rows.onRetry}
           testID="body-table-error"
         />
       ) : rows.data.length === 0 ? (
         <Line1 testID="body-table-empty">
-          {`No measurements from ${p.clientFirst} yet.`}
+          {t("coach:bodyTab.noMeasurements", { name: p.clientFirst })}
         </Line1>
       ) : (
         <Table rows={rows.data} />
@@ -371,7 +380,7 @@ export function ClientBodyTabPresenter(p: ClientBodyTabProps) {
               fontSize={14}
               color="$accentTrainerInk"
             >
-              {`Log weight for ${p.clientFirst}`}
+              {t("coach:bodyTab.log", { name: p.clientFirst })}
             </Text>
           </View>
         </Pressable>

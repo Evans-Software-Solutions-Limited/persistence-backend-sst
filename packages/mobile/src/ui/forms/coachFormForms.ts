@@ -1,3 +1,4 @@
+import { t } from "@persistence/i18n";
 import { Type } from "@sinclair/typebox";
 import { ValueErrorType } from "@sinclair/typebox/errors";
 import type { FieldErrors } from "react-hook-form";
@@ -44,28 +45,40 @@ const questionSchema = Type.Object({
     minLength: 1,
     maxLength: MAX_PROMPT,
     errorMessage: {
-      StringMinLength: `Question ${N} needs a question.`,
-      StringMaxLength: `Question ${N} is over ${MAX_PROMPT} characters.`,
+      StringMinLength: () => t("coach:forms.question.empty", { number: N }),
+      StringMaxLength: () =>
+        t("coach:forms.question.max", { number: N, max: MAX_PROMPT }),
     },
   }),
   help: Type.Optional(
     Type.String({
       maxLength: MAX_HELP,
-      errorMessage: `Question ${N}'s help text is over ${MAX_HELP} characters.`,
+      errorMessage: () =>
+        t("coach:forms.question.help", { number: N, max: MAX_HELP }),
     }),
   ),
   options: Type.Optional(
     Type.Array(
       Type.String({
         minLength: 1,
-        errorMessage: `Question ${N} has an empty option.`,
+        errorMessage: () => t("coach:forms.question.option", { number: N }),
       }),
       {
         minItems: MIN_OPTIONS,
         maxItems: MAX_OPTIONS,
         errorMessage: {
-          ArrayMinItems: `Question ${N} needs ${MIN_OPTIONS}–${MAX_OPTIONS} options.`,
-          ArrayMaxItems: `Question ${N} needs ${MIN_OPTIONS}–${MAX_OPTIONS} options.`,
+          ArrayMinItems: () =>
+            t("coach:forms.question.options", {
+              number: N,
+              min: MIN_OPTIONS,
+              max: MAX_OPTIONS,
+            }),
+          ArrayMaxItems: () =>
+            t("coach:forms.question.options", {
+              number: N,
+              min: MIN_OPTIONS,
+              max: MAX_OPTIONS,
+            }),
         },
       },
     ),
@@ -75,7 +88,8 @@ const questionSchema = Type.Object({
   unit: Type.Optional(
     Type.String({
       maxLength: MAX_UNIT,
-      errorMessage: `Question ${N}'s unit is over ${MAX_UNIT} characters.`,
+      errorMessage: () =>
+        t("coach:forms.question.unit", { number: N, max: MAX_UNIT }),
     }),
   ),
 });
@@ -85,22 +99,20 @@ export const formEditorSchema = Type.Object({
     minLength: 1,
     maxLength: TITLE_MAX,
     errorMessage: {
-      StringMinLength: "Give the form a title.",
-      StringMaxLength: `Keep the title to ${TITLE_MAX} characters.`,
+      StringMinLength: () => t("coach:forms.formTitle"),
+      StringMaxLength: () => t("coach:forms.formTitleMax", { max: TITLE_MAX }),
     },
   }),
   questions: Type.Array(questionSchema, {
     minItems: 1,
     maxItems: MAX_QUESTIONS,
     errorMessage: {
-      ArrayMinItems: "Add at least one question.",
-      ArrayMaxItems: `A form can have up to ${MAX_QUESTIONS} questions.`,
+      ArrayMinItems: () => t("coach:forms.oneQuestion"),
+      ArrayMaxItems: () =>
+        t("coach:forms.maxQuestions", { max: MAX_QUESTIONS }),
     },
   }),
 });
-
-export const RANGE_PROBLEM = `Question ${N}: the lowest value is above the highest.`;
-export const REPEAT_PROBLEM = `Question ${N} has the same option twice.`;
 
 export function prepareFormEditor(v: FormEditorValues) {
   return {
@@ -127,10 +139,14 @@ export const formEditorResolver = schemaResolver<FormEditorValues>(
           opts.every((o) => o !== "") &&
           new Set(opts).size !== opts.length
         ) {
-          out[`questions.${i}.options`] = REPEAT_PROBLEM;
+          out[`questions.${i}.options`] = t("coach:forms.question.repeat", {
+            number: N,
+          });
         }
         if (q.min !== undefined && q.max !== undefined && q.min > q.max) {
-          out[`questions.${i}.max`] = RANGE_PROBLEM;
+          out[`questions.${i}.max`] = t("coach:forms.question.range", {
+            number: N,
+          });
         }
       });
       return out;
@@ -168,8 +184,8 @@ export const replySchema = Type.Object({
     minLength: 1,
     maxLength: REPLY_MAX,
     errorMessage: {
-      StringMinLength: "Write a reply.",
-      StringMaxLength: "Keep the reply under 2,000 characters.",
+      StringMinLength: () => t("coach:forms.reply"),
+      StringMaxLength: () => t("coach:forms.replyMax"),
     },
   }),
 });

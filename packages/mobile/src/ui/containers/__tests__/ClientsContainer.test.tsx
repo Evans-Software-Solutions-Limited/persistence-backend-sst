@@ -28,6 +28,10 @@ import {
   inScreenLayout,
   settle,
 } from "../../../../__tests__/test-utils";
+import {
+  backToEnglish,
+  leftAfterGerman,
+} from "../../../../__tests__/coachLeftInEnglish";
 
 const mockFetch = jest.fn(async () => ({
   ok: true,
@@ -801,5 +805,28 @@ describe("ClientsContainer", () => {
       );
       alertSpy.mockRestore();
     });
+  });
+});
+
+describe("ClientsContainer in German (PER-246)", () => {
+  afterEach(backToEnglish);
+
+  it("the list, its filters and the eyebrow follow the language", async () => {
+    const { adapters, api } = makeAdapters(makeTrainerSub());
+    api.trainerClients = makeTrainerClients();
+    const view = render(
+      <Wrapper adapters={adapters} queryClient={makeQueryClient()}>
+        <ClientsContainer />
+      </Wrapper>,
+    );
+    await view.findByTestId("client-row-c-priya");
+    // "NEW PR" is the server's own pill.
+    expect(leftAfterGerman(view, ["NEW PR"])).toEqual([]);
+    expect(view.getByText("Kunden")).toBeTruthy();
+    expect(view.getByTestId("clients-eyebrow").props.children).toBe(
+      "5 VON 30 PLÄTZEN",
+    );
+    expect(view.getByText("Handlungsbedarf")).toBeTruthy();
+    expect(view.getByLabelText("Priya Shah: Einhaltung 100 %")).toBeTruthy();
   });
 });

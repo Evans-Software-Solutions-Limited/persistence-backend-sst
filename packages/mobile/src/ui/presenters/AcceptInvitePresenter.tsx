@@ -5,6 +5,7 @@ import { Btn } from "@/ui/components/foundation";
 import { LoadingSpinner } from "@/ui/components/LoadingSpinner";
 import { toneHex } from "@/ui/components/foundation/tones";
 import { WarnNote } from "./coaching/coachingKit";
+import { useT } from "@/ui/hooks/useT";
 
 /**
  * <AcceptInvitePresenter> — the athlete's invite-code redeem screen (Coach
@@ -42,28 +43,31 @@ export function AcceptInvitePresenter({
   onBack,
   isOffline,
 }: AcceptInvitePresenterProps) {
+  const t = useT();
   const submitDisabled = code.trim() === "" || isSubmitting || isOffline;
 
   return (
-    <ScreenShell template="pushed" title="Enter code" onBack={onBack}>
+    <ScreenShell
+      template="pushed"
+      title={t("coach:trainer.enterCode")}
+      onBack={onBack}
+    >
       <View paddingHorizontal={20} gap={16}>
         <Text fontFamily="$body" fontSize={13} color="$text2">
-          {
-            "Enter the code from your coach's email or message, or open their invite notification, to start training together."
-          }
+          {t("coach:join.intro")}
         </Text>
 
         <View gap={6}>
           <TextInput
             value={code}
             onChangeText={(v) => onCodeChange(v.toUpperCase())}
-            placeholder="ABCD12"
+            placeholder={t("coach:join.codeExample")}
             placeholderTextColor="#8A8A98"
             autoCapitalize="characters"
             autoCorrect={false}
             maxLength={6}
             editable={!isSubmitting}
-            accessibilityLabel="Coach's invite code"
+            accessibilityLabel={t("coach:join.codeLabel")}
             testID="accept-invite-code-input"
             style={{
               height: 56,
@@ -94,7 +98,7 @@ export function AcceptInvitePresenter({
 
         {isOffline && (
           <WarnNote testID="accept-invite-offline">
-            {"You're offline. Entering a code needs a connection."}
+            {t("coach:join.offline")}
           </WarnNote>
         )}
 
@@ -109,13 +113,13 @@ export function AcceptInvitePresenter({
               <LoadingSpinner
                 size="sm"
                 color={toneHex("trainer").ink}
-                accessibilityLabel="Checking code"
+                accessibilityLabel={t("coach:join.checking")}
               />
             ) : undefined
           }
           testID="accept-invite-submit"
         >
-          Join
+          {t("coach:join.join")}
         </Btn>
       </View>
     </ScreenShell>

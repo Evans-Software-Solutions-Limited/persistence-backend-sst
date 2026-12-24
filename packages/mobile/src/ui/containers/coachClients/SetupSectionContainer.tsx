@@ -1,3 +1,4 @@
+import { t } from "@persistence/i18n";
 import { ScreenShell } from "@/ui/components/ScreenShell";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useForm } from "react-hook-form";
@@ -42,6 +43,7 @@ import {
   checkinsSub,
 } from "@/ui/presenters/coachClients/SetupSectionPresenters";
 import { useSetupLibrary } from "./useSetupLibrary";
+import { useT } from "@/ui/hooks/useT";
 
 /** The grey line under each section page's title (canvas C11l–r). */
 export function sectionSub(
@@ -53,21 +55,24 @@ export function sectionSub(
 ): string {
   switch (section) {
     case "starter_form":
-      return `Your usual starter forms, sent together when ${clientFirst} accepts. Drag to reorder.`;
+      return t("coach:setup.sub.starterForms", { name: clientFirst });
     case "repeating_form":
       return checkinsSub(items, schedules, clientFirst);
     case "programme":
       return nextWorkout
-        ? `For ${clientFirst} only. ${clientFirst} sees ${nextWorkout} as Next; no start date.`
-        : `For ${clientFirst} only. Workouts go in order with Next; no start date.`;
+        ? t("coach:setup.sub.programmeNext", {
+            name: clientFirst,
+            workout: nextWorkout,
+          })
+        : t("coach:setup.sub.programme", { name: clientFirst });
     case "nutrition_target":
-      return `${clientFirst}'s meal plans and Fuel build toward these.`;
+      return t("coach:setup.sub.targets", { name: clientFirst });
     case "meal_plan":
-      return `A list of meal ideas toward ${clientFirst}'s target. Optional.`;
+      return t("coach:setup.sub.mealPlan", { name: clientFirst });
     case "resource":
-      return `Shown in ${clientFirst}'s Train › Plan when they accept.`;
+      return t("coach:setup.sub.resources", { name: clientFirst });
     case "welcome_message":
-      return `Sent from you the moment ${clientFirst} accepts.`;
+      return t("coach:setup.sub.welcome", { name: clientFirst });
   }
 }
 
@@ -85,6 +90,7 @@ function firstWorkout(
  * opened with, so a refresh underneath never moves its baseline.
  */
 export function SetupSectionContainer() {
+  const t = useT();
   const params = useLocalSearchParams<{ profileId: string; section: string }>();
   const section = isSetupSection(params.section) ? params.section : null;
   const profile = useClientProfile(resolveProfileId(params.profileId ?? ""));
@@ -93,9 +99,9 @@ export function SetupSectionContainer() {
     return (
       <ScreenShell
         template="pushed"
-        title="Set up"
+        title={t("coach:setup.title")}
         onBack={() => router.back()}
-        backLabel="Back to Set up"
+        backLabel={t("coach:setup.back")}
         backTestID="section-missing-bar-back"
         testID="section-missing"
       >
@@ -106,7 +112,9 @@ export function SetupSectionContainer() {
           fontSize={14}
           color="$text3"
         >
-          {profile.isRefreshing ? "Loading…" : "We couldn't find this section."}
+          {profile.isRefreshing
+            ? t("loadingEllipsis")
+            : t("coach:setup.noSection")}
         </Text>
       </ScreenShell>
     );
@@ -118,6 +126,7 @@ function SectionForm(p: {
   section: SetupSection;
   profile: CachedClientProfile;
 }) {
+  const t = useT();
   const { section, profile } = p;
   const router = useRouter();
   const { api, storage } = useAdapters();
@@ -210,7 +219,7 @@ function SectionForm(p: {
         lib.library.schedules,
         firstWorkout(workouts[items[0]?.refId ?? ""]),
       )}
-      backLabel="Set up"
+      backLabel={t("coach:setup.title")}
       error={error}
       conflict={!!profile.conflictAt}
       onBack={() => void onBack()}

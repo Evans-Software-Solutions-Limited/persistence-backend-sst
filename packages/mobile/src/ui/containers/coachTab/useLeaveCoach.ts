@@ -1,3 +1,4 @@
+import { t } from "@persistence/i18n";
 import { useCallback, useRef, useState } from "react";
 import { Alert } from "react-native";
 import { notifyChatChanged } from "@/application/commands/chat.command";
@@ -17,10 +18,6 @@ import { useAuth } from "@/ui/hooks/useAuth";
 import { dropClientRelationship } from "@/ui/hooks/useClientRelationships";
 import { useGetHome } from "@/ui/hooks/useGetHome";
 import { notifyMyCoachesChanged } from "@/ui/hooks/useMyCoaches";
-
-/** What leaving does on the server (`endCoachClientRelationship`). */
-export const LEAVE_COACH_BODY =
-  "Their assigned workouts, programmes, meal plans, resources and check-ins will be removed from your plan. Your upcoming sessions with them will be cancelled, and you'll no longer see your messages with them. You'll keep everything you've logged, and any habits and goals they set. They'll no longer see your data, except past messages and any exit form you answer.";
 
 /** Their coach ended it first, or an earlier attempt landed: already left. */
 const alreadyEnded = (e: ApiError) => e.code === "not_found";
@@ -68,8 +65,8 @@ export function useLeaveCoach(opts: { onLeft(): void; onFailed(): void }): {
       if (!userId) return;
       const result = await api.leaveCoach(coach.relationshipId);
       if (!result.ok && !alreadyEnded(result.error)) {
-        Alert.alert("Couldn't leave coach", result.error.message, [
-          { text: "OK" },
+        Alert.alert(t("coach:leave.failed"), result.error.message, [
+          { text: t("coach:words.ok") },
         ]);
         callbacks.current.onFailed();
         return;
@@ -94,12 +91,14 @@ export function useLeaveCoach(opts: { onLeft(): void; onFailed(): void }): {
         busy.current = false;
       };
       Alert.alert(
-        `Leave ${coach.name.trim() || "this coach"}?`,
-        LEAVE_COACH_BODY,
+        t("coach:leave.title", {
+          name: coach.name.trim() || t("coach:leave.thisCoach"),
+        }),
+        t("coach:leave.body"),
         [
-          { text: "Cancel", style: "cancel", onPress: release },
+          { text: t("cancel"), style: "cancel", onPress: release },
           {
-            text: "Leave",
+            text: t("coach:leave.confirm"),
             style: "destructive",
             onPress: async () => {
               setLeaving(true);

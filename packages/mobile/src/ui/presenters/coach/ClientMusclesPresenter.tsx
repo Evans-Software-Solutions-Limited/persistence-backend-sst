@@ -34,6 +34,7 @@ import { MUSCLE_DISPLAY_LABELS } from "@persistence/training-metrics";
 import { notSharedLine } from "@/domain/models/coachSharing";
 import { BottomSheet } from "@/ui/components/foundation/BottomSheet";
 import { MuscleMap } from "@/ui/components/summary/MuscleMap";
+import { useT } from "@/ui/hooks/useT";
 
 /**
  * PER-142 (APP-H2): the client's muscle map on iPhone (canvas C3c Overview,
@@ -73,6 +74,7 @@ export type ClientMusclesProps = {
 };
 
 export function ClientMusclesPresenter(p: ClientMusclesProps) {
+  const t = useT();
   const [tab, setTab] = useState<"worked" | "strength">("worked");
   const [drawer, setDrawer] = useState(false);
   const unit = p.weightUnit ?? "kg";
@@ -87,20 +89,25 @@ export function ClientMusclesPresenter(p: ClientMusclesProps) {
     if (p.denied) {
       return (
         <Note testID={`${id}-denied`}>
-          {`${p.clientFirst}'s training isn't shared with you any more.`}
+          {t("coach:muscles.denied", { name: p.clientFirst })}
         </Note>
       );
     }
     if (!p.review) {
-      if (!p.failed) return <Note testID={`${id}-loading`}>Loading…</Note>;
+      if (!p.failed)
+        return <Note testID={`${id}-loading`}>{t("loadingEllipsis")}</Note>;
       return (
         <View flexDirection="row" alignItems="center" gap={8} flexWrap="wrap">
           <Note testID={`${id}-error`}>
             {p.failed === "offline"
-              ? `You're offline. ${p.clientFirst}'s training loads when you're back online.`
-              : `We couldn't load ${p.clientFirst}'s training.`}
+              ? t("coach:muscles.offline", { name: p.clientFirst })
+              : t("coach:muscles.failed", { name: p.clientFirst })}
           </Note>
-          <Link label="Try again" onPress={p.onRetry} testID={`${id}-retry`} />
+          <Link
+            label={t("tryAgain")}
+            onPress={p.onRetry}
+            testID={`${id}-retry`}
+          />
         </View>
       );
     }
@@ -109,7 +116,10 @@ export function ClientMusclesPresenter(p: ClientMusclesProps) {
       <View gap={10}>
         {p.offlineAsOf ? (
           <Note testID={`${id}-offline`}>
-            {`Offline · showing ${p.clientFirst}'s training as of ${p.offlineAsOf}`}
+            {t("coach:muscles.offlineAsOf", {
+              name: p.clientFirst,
+              time: p.offlineAsOf,
+            })}
           </Note>
         ) : null}
         {p.place === "row" || tab === "worked" ? (
@@ -160,11 +170,13 @@ export function ClientMusclesPresenter(p: ClientMusclesProps) {
           color="$text"
           accessibilityRole="header"
         >
-          {p.place === "overview" ? "Muscles · last 7 days" : "Muscles"}
+          {p.place === "overview"
+            ? t("coach:muscles.title")
+            : t("coach:muscles.short")}
         </Text>
         {p.onOpenTraining ? (
           <Link
-            label="Training"
+            label={t("coach:words.training")}
             onPress={p.onOpenTraining}
             testID={`${id}-training`}
           />
@@ -209,9 +221,10 @@ function MapTabs(p: {
   onChange: (t: "worked" | "strength") => void;
   testID: string;
 }) {
+  const t = useT();
   const tabs = [
-    ["worked", "Worked"],
-    ["strength", "Strength"],
+    ["worked", t("coach:muscles.worked")],
+    ["strength", t("coach:muscles.strength")],
   ] as const;
   return (
     <View flexDirection="row" gap={4} accessibilityRole="tablist">
@@ -272,6 +285,7 @@ function MuscleRow(p: {
   testID: string;
 }) {
   const { r } = p;
+  const t = useT();
   return (
     <View
       flexDirection="row"
@@ -281,10 +295,14 @@ function MuscleRow(p: {
       borderBottomWidth={1}
       borderBottomColor="$border"
       accessible
-      accessibilityLabel={`${r.label}, ${setsText(r.hardSets)}, ${liftedText(
-        r.volumeKg,
-        p.unit,
-      )}${r.pr ? ", PR this week" : ""}`}
+      accessibilityLabel={t(
+        r.pr ? "coach:muscles.rowPr" : "coach:muscles.row",
+        {
+          muscle: r.label,
+          sets: setsText(r.hardSets),
+          lifted: liftedText(r.volumeKg, p.unit),
+        },
+      )}
       testID={p.testID}
     >
       <View
@@ -325,6 +343,7 @@ function Worked(p: {
   onMore: () => void;
   testID: string;
 }) {
+  const t = useT();
   const { shown, more } = topRows(p.review.worked, TOP_ROWS[p.place]);
   return (
     <View
@@ -345,15 +364,15 @@ function Worked(p: {
       />
       <View flex={1} minWidth={0}>
         <View flexDirection="row" gap={8} paddingBottom={2}>
-          <Eyebrow flex={1}>Muscles hit · last 7 days</Eyebrow>
-          <Eyebrow>Sets</Eyebrow>
+          <Eyebrow flex={1}>{t("coach:muscles.hit")}</Eyebrow>
+          <Eyebrow>{t("coach:muscles.sets")}</Eyebrow>
           <View width={70} alignItems="flex-end">
-            <Eyebrow>Lifted</Eyebrow>
+            <Eyebrow>{t("coach:muscles.liftedTitle")}</Eyebrow>
           </View>
         </View>
         {shown.length === 0 ? (
           <Note testID={`${p.testID}-empty`}>
-            No training logged in the last 7 days.
+            {t("coach:muscles.noTraining")}
           </Note>
         ) : (
           shown.map((r) => (
@@ -380,7 +399,7 @@ function Worked(p: {
               fontSize={12.5}
               color="$accentTrainer"
             >
-              {`+${more.length} more`}
+              {t("coach:today.moreCount", { number: more.length })}
             </Text>
           </Pressable>
         ) : null}
@@ -394,6 +413,7 @@ function Strength(p: {
   unit: "kg" | "lb";
   testID: string;
 }) {
+  const t = useT();
   return (
     <View flexDirection="row" alignItems="center" gap={16}>
       <MuscleMap
@@ -409,12 +429,12 @@ function Strength(p: {
       />
       <View flex={1} minWidth={0}>
         <View flexDirection="row" gap={8} paddingBottom={2}>
-          <Eyebrow flex={1}>Strength · 4 weeks</Eyebrow>
-          <Eyebrow>Change</Eyebrow>
+          <Eyebrow flex={1}>{t("coach:muscles.strengthTitle")}</Eyebrow>
+          <Eyebrow>{t("coach:muscles.change")}</Eyebrow>
         </View>
         {p.review.strength.length === 0 ? (
           <Note testID={`${p.testID}-strength-empty`}>
-            No lifts to compare over the last 4 weeks.
+            {t("coach:muscles.noLifts")}
           </Note>
         ) : (
           p.review.strength.map((r) => {
@@ -452,7 +472,9 @@ function Strength(p: {
                     numberOfLines={1}
                   >
                     {liftText(r, p.unit)}
-                    {r.record ? <Text color="$gold">{" · record"}</Text> : null}
+                    {r.record ? (
+                      <Text color="$gold">{t("coach:muscles.record")}</Text>
+                    ) : null}
                   </Text>
                 </View>
                 <Text
@@ -480,14 +502,17 @@ function PrsCarousel(p: {
   unit: "kg" | "lb";
   testID: string;
 }) {
+  const t = useT();
   const cards = prCards(p.prs);
   if (cards.length === 0) return null;
   return (
     <View gap={8} marginTop={4}>
       <View flexDirection="row" alignItems="baseline" gap={8}>
-        <Eyebrow flex={1} color="$gold">{`PRs hit · ${cards.length}`}</Eyebrow>
+        <Eyebrow flex={1} color="$gold">
+          {t("coach:muscles.prs", { number: cards.length })}
+        </Eyebrow>
         <Text fontFamily="$body" fontWeight="500" fontSize={11} color="$text3">
-          Swipe
+          {t("coach:muscles.swipe")}
         </Text>
       </View>
       <ScrollView
@@ -496,9 +521,9 @@ function PrsCarousel(p: {
         snapToInterval={138}
         decelerationRate="fast"
         accessibilityRole="list"
-        accessibilityLabel={`${cards.length} personal ${
-          cards.length === 1 ? "record" : "records"
-        } in the last 7 days`}
+        accessibilityLabel={t("coach:muscles.prsLabel", {
+          count: cards.length,
+        })}
         contentContainerStyle={{ gap: 8, paddingRight: 16 }}
         testID={`${p.testID}-prs`}
       >
@@ -555,11 +580,12 @@ function MusclesDrawer(p: {
   clientFirst: string;
   unit: "kg" | "lb";
 }) {
+  const t = useT();
   return (
     <BottomSheet
       visible={p.visible}
       onClose={p.onClose}
-      title="Muscles hit · last 7 days"
+      title={t("coach:muscles.hit")}
       accent="trainer"
       height="tall"
     >
@@ -568,10 +594,10 @@ function MusclesDrawer(p: {
           {drawerSubtitle(p.clientFirst, p.review, p.unit)}
         </Text>
         <View flexDirection="row" gap={8} paddingTop={6}>
-          <Eyebrow flex={1}>Muscle</Eyebrow>
-          <Eyebrow>Sets</Eyebrow>
+          <Eyebrow flex={1}>{t("coach:muscles.muscle")}</Eyebrow>
+          <Eyebrow>{t("coach:muscles.sets")}</Eyebrow>
           <View width={70} alignItems="flex-end">
-            <Eyebrow>Lifted</Eyebrow>
+            <Eyebrow>{t("coach:muscles.liftedTitle")}</Eyebrow>
           </View>
         </View>
         {p.review.worked.map((r) => (
@@ -583,7 +609,7 @@ function MusclesDrawer(p: {
           />
         ))}
         <Text fontFamily="$body" fontSize={11.5} color="$text3" marginTop={6}>
-          Gold = a PR on a lift for that muscle this week.
+          {t("coach:muscles.gold")}
         </Text>
       </View>
     </BottomSheet>

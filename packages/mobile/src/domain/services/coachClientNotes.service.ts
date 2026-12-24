@@ -1,3 +1,4 @@
+import { t } from "@persistence/i18n";
 import type {
   CoachNoteEntry,
   CoachNoteKind,
@@ -15,9 +16,24 @@ export type NoteFilter = "all" | "private" | "brief";
 
 /** The C3.8b chips, in its order. */
 export const NOTE_FILTERS: readonly { key: NoteFilter; label: string }[] = [
-  { key: "all", label: "All" },
-  { key: "private", label: "Private" },
-  { key: "brief", label: "Briefs" },
+  {
+    key: "all",
+    get label() {
+      return t("coach:today.all");
+    },
+  },
+  {
+    key: "private",
+    get label() {
+      return t("coach:notesTab.private");
+    },
+  },
+  {
+    key: "brief",
+    get label() {
+      return t("coach:notesTab.briefs");
+    },
+  },
 ];
 
 /** Entries per chip ("All 5", "Private 2", "Briefs 2"). */
@@ -43,9 +59,15 @@ export function filterNotes(
 
 /** Each entry's pill. */
 export const NOTE_PILL: Record<CoachNoteKind, string> = {
-  private: "Private",
-  brief: "Brief sent",
-  session: "Session",
+  get private() {
+    return t("coach:notesTab.private");
+  },
+  get brief() {
+    return t("coach:notesTab.briefSent");
+  },
+  get session() {
+    return t("coach:kinds.session");
+  },
 };
 
 /**

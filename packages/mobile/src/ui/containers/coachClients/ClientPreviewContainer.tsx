@@ -14,6 +14,7 @@ import { useClientProfile } from "@/ui/hooks/useCoachClientProfiles";
 import { useProfilePage } from "@/ui/hooks/useProfilePage";
 import { ClientPreviewPresenter } from "@/ui/presenters/coachClients/ClientPreviewPresenter";
 import { useSetupLibrary } from "./useSetupLibrary";
+import { useT } from "@/ui/hooks/useT";
 
 /**
  * C11s — Preview as the client, from the set-up on this phone (works
@@ -21,13 +22,15 @@ import { useSetupLibrary } from "./useSetupLibrary";
  * be; otherwise the row shows the programme alone.
  */
 export function ClientPreviewContainer() {
+  const t = useT();
   const router = useRouter();
   const { api } = useAdapters();
   const params = useLocalSearchParams<{ profileId: string }>();
   const profile = useClientProfile(resolveProfileId(params.profileId ?? ""));
   const { library } = useSetupLibrary();
   const coachName =
-    useProfilePage().payload?.profile.fullName?.trim() || "Your coach";
+    useProfilePage().payload?.profile.fullName?.trim() ||
+    t("coach:planTab.yourCoach");
   const detail = profile.data;
   const programmeId = detail ? itemsOf(detail, "programme")[0]?.refId : null;
   const [nextWorkout, setNextWorkout] = useState<string | null>(null);
@@ -51,7 +54,7 @@ export function ClientPreviewContainer() {
   if (!detail) {
     return (
       <ClientPreviewPresenter
-        clientFirst="your client"
+        clientFirst={t("coach:words.yourClient")}
         coachName={coachName}
         programmeName={null}
         nextWorkout={null}
@@ -65,7 +68,7 @@ export function ClientPreviewContainer() {
     );
   }
   const programmeName = programmeId
-    ? (library.programmes.get(programmeId)?.name ?? "Programme")
+    ? (library.programmes.get(programmeId)?.name ?? t("coach:events.programme"))
     : null;
   const targetItems = itemsOf(detail, "nutrition_target");
   return (
@@ -81,7 +84,7 @@ export function ClientPreviewContainer() {
         const form = library.forms.get(item.refId ?? "");
         return {
           key: `${item.refId ?? i}`,
-          title: form?.title ?? "Form",
+          title: form?.title ?? t("coach:setup.form"),
           meta: formMeta(form),
         };
       })}
@@ -91,7 +94,8 @@ export function ClientPreviewContainer() {
           : null
       }
       plans={itemsOf(detail, "meal_plan").map(
-        (i) => library.plans.get(i.refId ?? "")?.name ?? "Meal plan",
+        (i) =>
+          library.plans.get(i.refId ?? "")?.name ?? t("coach:plans.mealPlan"),
       )}
       resources={itemsOf(detail, "resource").length}
       onClose={close}

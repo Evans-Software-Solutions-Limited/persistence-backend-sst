@@ -1,3 +1,4 @@
+import { t } from "@persistence/i18n";
 import { Text, View } from "@tamagui/core";
 import { memo, type ReactNode } from "react";
 import { Pressable } from "react-native";
@@ -20,6 +21,7 @@ import {
 } from "@/domain/services/clientRoster.service";
 import { AdherenceFigures } from "./AdherencePresenters";
 import { BAND_DISPLAY } from "./clientBand";
+import { useT } from "@/ui/hooks/useT";
 
 /**
  * <ClientRow> — a single roster row. Ports the prototype `ClientRowV2`
@@ -79,7 +81,7 @@ export type ClientRowProps = {
 
 /** PER-188 (C8c): the programmes line; "No programme" when none is live. */
 export function buildClientSubtitle(client: TrainerClient): string {
-  return client.programLabel ?? "No programme";
+  return client.programLabel ?? t("coach:clients.noProgramme");
 }
 
 const CHECK_IN_COLOR: Record<CheckInTone, string> = {
@@ -101,6 +103,7 @@ function ClientRowBase({
   expanded = false,
   expandedArea,
 }: ClientRowProps) {
+  const t = useT();
   // PER-127 (C8c): with the server's per-area adherence, the row shows one
   // figure per tracked area in place of the flags and the blended % bar. A
   // payload without it (an older server or cache), or a pending client (the
@@ -112,7 +115,7 @@ function ClientRowBase({
   // QA-15 (device-QA batch, BRIEF-7): onboarding may not have set a name yet —
   // fall back rather than render a blank row (mirrors CoachYouContainer's
   // "?" initials fallback).
-  const displayName = client.name.trim() || "New client";
+  const displayName = client.name.trim() || t("coach:clients.newClient");
   const needsCoachAccept =
     client.status === "pending" &&
     client.initiatedBy === "client" &&
@@ -165,7 +168,7 @@ function ClientRowBase({
             ))}
             {needsCoachAccept ? (
               <Pill tone="trainer" size="xs">
-                Awaiting your OK
+                {t("coach:clients.awaiting")}
               </Pill>
             ) : null}
           </View>
@@ -206,7 +209,7 @@ function ClientRowBase({
                   onPress={() => onAccept!(client.relationshipId!)}
                   testID={testID ? `${testID}-accept` : undefined}
                 >
-                  Accept
+                  {t("coach:requests.accept")}
                 </Btn>
               </View>
               <View flex={1}>
@@ -219,7 +222,7 @@ function ClientRowBase({
                   onPress={() => onDecline!(client.relationshipId!)}
                   testID={testID ? `${testID}-decline` : undefined}
                 >
-                  Decline
+                  {t("coach:answers.decline")}
                 </Btn>
               </View>
             </View>
@@ -232,7 +235,10 @@ function ClientRowBase({
                   pct={client.adherence / 100}
                   color={toneHex(display.tone).base}
                   height={4}
-                  accessibilityLabel={`${displayName} adherence ${client.adherence}%`}
+                  accessibilityLabel={t("coach:row.adherence", {
+                    name: displayName,
+                    number: client.adherence,
+                  })}
                 />
               </View>
               <Text
@@ -267,7 +273,10 @@ function ClientRowBase({
               )
             }
             onPress={() => onToggleExpand(client.id)}
-            accessibilityLabel={`${open ? "Hide" : "Show"} more for ${displayName}`}
+            accessibilityLabel={t(
+              open ? "coach:clients.hideMore" : "coach:clients.showMore",
+              { name: displayName },
+            )}
             accessibilityState={{ expanded: open }}
             testID={testID ? `${testID}-expand` : undefined}
           />

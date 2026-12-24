@@ -16,6 +16,10 @@ import {
   ClientBodyContainer,
   ClientNotesContainer,
 } from "../ClientBodyNotesContainers";
+import {
+  backToEnglish,
+  leftAfterGerman,
+} from "../../../../../__tests__/coachLeftInEnglish";
 
 jest.mock("@/adapters/api", () => ({
   ...jest.requireActual("@/adapters/api"),
@@ -327,5 +331,59 @@ describe("ClientNotesContainer (C3.8b)", () => {
     expect(r.queryByTestId("notes-entry-n-9")).toBeNull();
     // The screen is told, so it hides Add note and Send brief.
     expect(onRefusedChange).toHaveBeenLastCalledWith(true);
+  });
+});
+
+describe("Body and Notes in German (PER-246)", () => {
+  afterEach(backToEnglish);
+
+  it("the weight line and the measurements", async () => {
+    const { adapters, api } = makeAdapters();
+    api.clientBodyTrends[CLIENT] = [
+      { date: "2026-10-20", weightKg: 82.0, bodyFat: null },
+      { date: "2026-10-27", weightKg: 82.4, bodyFat: null },
+    ];
+    api.clientMeasurements.set(CLIENT, [
+      measurement("2026-10-27T08:00:00Z", { weightKg: "82.4" }),
+    ]);
+    const r = renderIn(
+      adapters,
+      <ClientBodyContainer
+        clientId={CLIENT}
+        clientFirst="Sam"
+        weightUnit="kg"
+        goal={{ targetKg: 84, targetDate: "2027-01-15" }}
+        refreshKey={0}
+        onLogWeight={jest.fn()}
+      />,
+    );
+    await r.findByTestId("body-hero");
+    expect(leftAfterGerman(r)).toEqual([]);
+    expect(textOf(r.getByTestId("body-hero-pill-ok"))).toBe("+0,4 · auf Kurs");
+    expect(textOf(r.getByTestId("body-row-weight-now"))).toBe("82,4 kg");
+  });
+
+  it("the notes timeline", async () => {
+    const { adapters, api } = makeAdapters();
+    api.notesTimelines.set(CLIENT, {
+      entries: [
+        { id: "n1", kind: "private", at: "2026-10-22T09:00:00Z", text: "Knie" },
+        { id: "b1", kind: "brief", at: "2026-10-20T09:00:00Z", text: "Plan" },
+      ],
+      asOf: "2026-12-04T10:00:00Z",
+    });
+    const r = renderIn(
+      adapters,
+      <ClientNotesContainer
+        clientId={CLIENT}
+        clientFirst="Sam"
+        privateNotes={[]}
+        refreshKey={0}
+        onEditPrivate={jest.fn()}
+      />,
+    );
+    await r.findByTestId("notes-entry-n1");
+    expect(leftAfterGerman(r)).toEqual([]);
+    expect(r.getByText("Kurznachrichten")).toBeTruthy();
   });
 });

@@ -1,3 +1,4 @@
+import { setCurrentLanguage } from "@persistence/i18n";
 import { act, render, waitFor } from "@testing-library/react-native";
 import type { ReactNode } from "react";
 import { ok, fail, type ApiError } from "@/shared/errors";
@@ -6,6 +7,7 @@ import { AdapterProvider } from "@/ui/hooks/useAdapters";
 import type { LogClientWeightProps } from "@/ui/presenters/LogClientWeightPresenter";
 
 import { LogClientWeightContainer } from "@/ui/containers/LogClientWeightContainer";
+import { backToEnglish } from "../../../../__tests__/coachLeftInEnglish";
 
 const mockBack = jest.fn();
 const mockParams: { id?: string; name?: string } = {
@@ -134,5 +136,25 @@ describe("LogClientWeightContainer", () => {
       await props().onSave({ weightKg: 82, bodyFatPercentage: null });
     });
     expect(logClientWeight).not.toHaveBeenCalled();
+  });
+});
+
+describe("LogClientWeightContainer in German (PER-246)", () => {
+  beforeEach(() => {
+    mockParams.id = "client-1";
+  });
+  afterEach(backToEnglish);
+
+  it("a failed save already on screen changes with the language", async () => {
+    const err: ApiError = { kind: "api", code: "server", message: "no" };
+    renderWithApi(jest.fn(async () => fail(err)));
+    await act(async () => {
+      await props().onSave({ weightKg: 82, bodyFatPercentage: null });
+    });
+    expect(props().error).toBe("Couldn't log the weight. Please try again.");
+    act(() => setCurrentLanguage("de"));
+    expect(props().error).toBe(
+      "Das Gewicht konnte nicht eingetragen werden. Bitte versuche es noch einmal.",
+    );
   });
 });

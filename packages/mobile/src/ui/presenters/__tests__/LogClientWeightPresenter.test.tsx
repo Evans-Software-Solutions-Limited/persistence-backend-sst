@@ -1,4 +1,5 @@
-import { fireEvent, within } from "@testing-library/react-native";
+import { setCurrentLanguage } from "@persistence/i18n";
+import { act, fireEvent, within } from "@testing-library/react-native";
 import {
   keyboardScroll,
   renderWithTheme,
@@ -152,5 +153,34 @@ describe("LogClientWeightPresenter", () => {
     const { props, getByLabelText } = render();
     fireEvent.press(getByLabelText("Back"));
     expect(props.onBack).toHaveBeenCalled();
+  });
+});
+
+describe("LogClientWeightPresenter in German (PER-246)", () => {
+  afterEach(() => act(() => setCurrentLanguage("en")));
+
+  it("writes the weight with a comma and saves what was typed", () => {
+    setCurrentLanguage("de");
+    const { props, getByTestId, getByText } = render();
+    expect(getByTestId("log-client-weight-input").props.value).toBe("80,0");
+    fireEvent.changeText(getByTestId("log-client-weight-input"), "82,5");
+    expect(getByText("82,5 kg eintragen")).toBeTruthy();
+    fireEvent.press(getByTestId("log-client-weight-save"));
+    expect(props.onSave).toHaveBeenCalledWith({
+      weightKg: 82.5,
+      bodyFatPercentage: null,
+    });
+  });
+
+  it("rewrites a typed weight when the language changes, so its value stays", () => {
+    const { props, getByTestId } = render();
+    fireEvent.changeText(getByTestId("log-client-weight-input"), "81.125");
+    act(() => setCurrentLanguage("de"));
+    expect(getByTestId("log-client-weight-input").props.value).toBe("81,125");
+    fireEvent.press(getByTestId("log-client-weight-save"));
+    expect(props.onSave).toHaveBeenCalledWith({
+      weightKg: 81.125,
+      bodyFatPercentage: null,
+    });
   });
 });

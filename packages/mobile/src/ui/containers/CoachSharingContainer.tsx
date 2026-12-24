@@ -1,3 +1,4 @@
+import { t } from "@persistence/i18n";
 import { useCallback, useEffect, useState } from "react";
 import { useForm } from "react-hook-form";
 import { useAdapters } from "@/ui/hooks/useAdapters";
@@ -39,13 +40,13 @@ export function CoachSharingContainer(p: {
     defaultValues: { areas: { ...p.sharing } },
   });
   const [isSaving, setIsSaving] = useState(false);
-  const [error, setError] = useState("");
+  const [error, setError] = useState<ApiError | null>(null);
 
   // Another coach, or the server's choice changed: start from theirs.
   const key = `${p.relationshipId}:${JSON.stringify(p.sharing)}`;
   useEffect(() => {
     form.reset({ areas: { ...p.sharing } });
-    setError("");
+    setError(null);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [key]);
 
@@ -71,7 +72,7 @@ export function CoachSharingContainer(p: {
     async (values: CoachSharingValues) => {
       if (!online) return;
       setIsSaving(true);
-      setError("");
+      setError(null);
       const result = await api.updateCoachSharing(
         p.relationshipId,
         values.areas,
@@ -83,7 +84,7 @@ export function CoachSharingContainer(p: {
         p.onSaved(result.value.areas);
         return;
       }
-      setError(saveErrorCopy(result.error, p.firstName));
+      setError(result.error);
     },
     [api, online, form, p],
   );
@@ -98,7 +99,7 @@ export function CoachSharingContainer(p: {
       dirty={form.formState.isDirty}
       isSaving={isSaving}
       isOffline={!online}
-      errorMessage={error}
+      errorMessage={error ? saveErrorCopy(error, p.firstName) : ""}
       onSave={() => void form.handleSubmit(save)()}
     />
   );
@@ -107,10 +108,10 @@ export function CoachSharingContainer(p: {
 /** Inline copy for a failed save. */
 export function saveErrorCopy(e: ApiError, coachFirstName: string): string {
   if (e.code === "network" || e.code === "timeout") {
-    return "You're offline. Saving needs a connection.";
+    return t("coach:share.saveOffline");
   }
   if ("status" in e && e.status === 404) {
-    return `${coachFirstName} isn't coaching you any more.`;
+    return t("coach:share.ended", { name: coachFirstName });
   }
-  return "Couldn't save. Please try again.";
+  return t("coach:share.saveFailed");
 }
