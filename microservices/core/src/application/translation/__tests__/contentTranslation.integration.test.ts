@@ -614,7 +614,11 @@ describe("what a client reads", () => {
         emma,
       );
       expect(status).toBe(200);
-      return body.data as { asOf: string; fromCoaches: Json[] };
+      return body.data as {
+        asOf: string;
+        fromCoaches: Json[];
+        translationsPending?: true;
+      };
     };
     const note = (d: { fromCoaches: Json[] }) =>
       d.fromCoaches[0]?.translations?.note?.text;
@@ -668,6 +672,74 @@ describe("what a client reads", () => {
       expect(await plans()).not.toHaveProperty("translationsPending");
       vi.stubEnv("TRANSLATION_ENABLED", "");
       expect(await plans()).not.toHaveProperty("translationsPending");
+    });
+
+    describe("when Claude's answer can't be used", () => {
+      const aDayPasses = () =>
+        pg.exec(
+          "update content_translations set created_at = created_at - interval '25 hours'",
+        );
+      /** What a read says, and what the job it queued asked Claude for. */
+      const readAndWork = async () => {
+        asked = [];
+        const read = await plans();
+        await drain();
+        return { pending: read.translationsPending, asked: asked.toSorted() };
+      };
+
+      it("is still to come during the day's wait, and is asked for after it", async () => {
+        claude = () => ({ source: "??", text: "" });
+        const first = await readAndWork();
+        expect(first.pending).toBe(true);
+        expect(first.asked).not.toEqual([]);
+
+        // A full read inside the wait: the app keeps its date, Claude isn't asked.
+        expect(await readAndWork()).toEqual({ pending: true, asked: [] });
+
+        await aDayPasses();
+        claude = (text) => ({ source: "de", text: `EN(${text})` });
+        expect(await readAndWork()).toEqual({
+          pending: true,
+          asked: first.asked,
+        });
+        const done = await plans();
+        expect(done).not.toHaveProperty("translationsPending");
+        expect(done.fromCoaches[0].plan.translations.name.text).toBe(
+          "EN(Aufbauplan)",
+        );
+      });
+
+      it("stops after a second failure, and the original stays", async () => {
+        claude = () => ({ source: "??", text: "" });
+        const first = await readAndWork();
+        await aDayPasses();
+        expect(await readAndWork()).toEqual({
+          pending: true,
+          asked: first.asked,
+        });
+        for (let day = 0; day < 3; day++) {
+          await aDayPasses();
+          expect(await readAndWork()).toEqual({
+            pending: undefined,
+            asked: [],
+          });
+        }
+        const { plan } = (await plans()).fromCoaches[0];
+        expect(plan.name).toBe("Aufbauplan");
+        expect(plan).not.toHaveProperty("translations");
+      });
+
+      it("starts afresh when the coach changes the text", async () => {
+        claude = () => ({ source: "??", text: "" });
+        await readAndWork();
+        await aDayPasses();
+        await readAndWork();
+        await db.update(schema.nutritionPlans).set({ name: "Neuer Plan" });
+        expect(await readAndWork()).toEqual({
+          pending: true,
+          asked: ["Neuer Plan"],
+        });
+      });
     });
 
     it("isn't missed when it is saved while the full read is being answered", async () => {
