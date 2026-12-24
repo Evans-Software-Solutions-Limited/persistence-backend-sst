@@ -306,7 +306,7 @@ describe("the notifications the database writes itself", () => {
       "Training Request",
       "Ellie Hart wants to be your personal trainer",
       "Trainingsanfrage",
-      "Ellie Hart möchte dich im Personal Training betreuen",
+      "Ellie Hart möchte dich als Coach betreuen",
     ],
     [
       "physiotherapist",
@@ -322,7 +322,7 @@ describe("the notifications the database writes itself", () => {
       "Training Request",
       "Ellie Hart wants to be your trainer",
       "Trainingsanfrage",
-      "Ellie Hart möchte dich trainieren",
+      "Ellie Hart möchte dich als Coach betreuen",
     ],
   ] as const)(
     "a request from a %s: the same row as before, shown in German",
@@ -347,14 +347,18 @@ describe("the notifications the database writes itself", () => {
           relationship_id: id,
         },
       });
-      // The template writes exactly the English the database did.
+      // The template writes the English the database did, but says "coach"
+      // (PER-242). The database function still says "trainer".
       expect(
         renderNotification(
           "coachRequest",
           rows[0].templateParams as never,
           "en",
         ),
-      ).toEqual({ title, message });
+      ).toEqual({
+        title,
+        message: message.replace(/(personal )?trainer$/, "coach"),
+      });
       expect(await shown(greta)).toEqual([
         { title: german, message: germanMessage },
       ]);
@@ -373,7 +377,7 @@ describe("the notifications the database writes itself", () => {
       templateKey: "aiTrainerReady",
       templateParams: {},
     });
-    expect((await shown(greta))[0].title).toBe("KI-Personal-Trainer");
+    expect((await shown(greta))[0].title).toBe("KI-Coach");
   });
 
   it.each([

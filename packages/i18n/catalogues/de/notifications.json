@@ -209,13 +209,13 @@
     "acceptedBody": "{{name}} hat deine Einladung angenommen"
   },
   "relationship": {
-    "aiTitle": "KI-Personal-Trainer",
-    "aiBody": "Dein KI-Personal-Trainer ist bereit und hilft dir, deine Ziele zu erreichen",
+    "aiTitle": "KI-Coach",
+    "aiBody": "Dein KI-Coach ist bereit und hilft dir, deine Ziele zu erreichen",
     "requestPhysio": "Physiotherapie-Anfrage",
     "requestTraining": "Trainingsanfrage",
     "physiotherapist": "{{name}} möchte dich physiotherapeutisch betreuen",
-    "personal_trainer": "{{name}} möchte dich im Personal Training betreuen",
-    "trainer": "{{name}} möchte dich trainieren",
+    "personal_trainer": "{{name}} möchte dich als Coach betreuen",
+    "trainer": "{{name}} möchte dich als Coach betreuen",
     "accepted": "Anfrage angenommen",
     "acceptedBody": "{{name}} hat deine Anfrage angenommen"
   },

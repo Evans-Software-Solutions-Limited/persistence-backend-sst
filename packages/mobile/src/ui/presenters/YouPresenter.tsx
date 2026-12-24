@@ -83,7 +83,7 @@ export type YouCoach = {
   id: string;
   initials: string;
   name: string;
-  subtitle: string;
+  subtitle?: string;
 };
 
 export type YouBadge = {

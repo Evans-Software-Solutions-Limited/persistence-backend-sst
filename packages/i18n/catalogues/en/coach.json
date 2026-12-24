@@ -582,7 +582,7 @@
     "retro": "RETRO",
     "live": "LIVE",
     "physio": "Physiotherapist",
-    "personal": "Personal Trainer",
+    "personal": "Coach",
     "coach": "Coach",
     "trainer": "Coach",
     "since": "{{role}} · since {{month}} {{year}}",

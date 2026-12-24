@@ -50,7 +50,7 @@ function render(over: Partial<RequestsPresenterProps> = {}) {
 describe("roleLabel", () => {
   it("maps known roles and falls back", () => {
     expect(roleLabel("physiotherapist")).toBe("Physiotherapist");
-    expect(roleLabel("personal_trainer")).toBe("Personal Trainer");
+    expect(roleLabel("personal_trainer")).toBe("Coach");
     expect(roleLabel("admin")).toBe("Coach");
     expect(roleLabel(null)).toBe("Coach");
     expect(roleLabel("something")).toBe("Coach");
@@ -84,7 +84,7 @@ describe("RequestsPresenter", () => {
     });
     expect(getByTestId("request-card-rel-1")).toBeTruthy();
     expect(getByText("Coach Carter")).toBeTruthy();
-    expect(getByText("Personal Trainer · Strength block")).toBeTruthy();
+    expect(getByText("Coach · Strength block")).toBeTruthy();
   });
 
   it("fires onAccept / onDecline with the relationship id", () => {

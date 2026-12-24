@@ -36,7 +36,7 @@ function trainedProps(): YouPresenterProps {
         id: "r1",
         initials: "EH",
         name: "Ellie Hart",
-        subtitle: "Personal Trainer · since Mar 2026",
+        subtitle: "Since Mar 2026",
       },
       { id: "r2", initials: "ML", name: "Marcus Lee", subtitle: "Trainer" },
     ],
@@ -153,7 +153,7 @@ describe("YouPresenter — trained athlete (canvas Y1–Y1c)", () => {
     expect(s.getByText("You")).toBeTruthy();
     expect(s.getByText("COACHES")).toBeTruthy();
     expect(s.getByText("Ellie Hart")).toBeTruthy();
-    expect(s.getByText("Personal Trainer · since Mar 2026")).toBeTruthy();
+    expect(s.getByText("Since Mar 2026")).toBeTruthy();
     expect(s.getByText("Have a coach's code?")).toBeTruthy();
     expect(s.getByText("1 of 5 · See all")).toBeTruthy();
     expect(s.getByTestId("you-badge-1w-earned")).toBeTruthy();

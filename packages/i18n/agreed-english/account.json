@@ -186,5 +186,7 @@
   "Yes! You can connect with a coach through the app. They can assign workouts and track your progress.": "PER-242: one word for coaches, “coach” instead of “trainer”.",
   "I'm a Coach": "PER-242: one word for coaches, “coach” instead of “trainer”.",
   "No coach subscription tiers available. Please check backend configuration.": "PER-242: one word for coaches, “coach” instead of “trainer”.",
-  "Client management for coaches": "PER-242: one word for coaches, “coach” instead of “trainer”."
+  "Client management for coaches": "PER-242: one word for coaches, “coach” instead of “trainer”.",
+  "Are you a Physio or Coach?": "PER-242: one word for coaches, “coach” instead of “personal trainer” (Brad, 24 Dec).",
+  "Coach": "PER-242: one word for coaches, “coach” instead of “personal trainer” (Brad, 24 Dec)."
 }

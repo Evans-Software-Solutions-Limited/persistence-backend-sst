@@ -518,7 +518,7 @@
   "page": {
     "role": {
       "user": "Mitglied",
-      "trainer": "Personal Trainer",
+      "trainer": "Coach",
       "physio": "Physiotherapeut",
       "admin": "Admin"
     },
@@ -548,7 +548,7 @@
     "endsOn": "Endet am {{date}}",
     "renewsOn": "Verlängert sich am {{date}}",
     "tapToManage": "Tippe, um dein Abo zu verwalten",
-    "areYouTrainer": "Bist du Physio oder Personal Trainer?",
+    "areYouTrainer": "Bist du Physio oder Coach?",
     "trainerBody": "Schalte Kundenplätze frei und verwalte den Fortschritt deiner Kunden mit unserer Coaching-Plattform",
     "becomeTrainer": "Coach werden",
     "trainerStats": "Coach-Statistik",

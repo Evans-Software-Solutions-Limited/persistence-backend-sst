@@ -274,12 +274,10 @@
     "mapTrainNext": "Train next: {{muscles}}.",
     "mapRest": "Rest: {{muscles}} have had their week",
     "role": {
-      "physio": "Physiotherapist",
-      "trainer": "Personal Trainer",
-      "coach": "Coach",
-      "other": "Coach"
+      "physio": "Physiotherapist"
     },
     "roleSince": "{{role}} · since {{date}}",
+    "since": "Since {{date}}",
     "record": "record",
     "duration": "{{hours}}h {{minutes}}m",
     "shortWeek": "Short of their week",

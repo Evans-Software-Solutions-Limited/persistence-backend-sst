@@ -32,7 +32,7 @@ describe("TrainerProgressPresenter", () => {
     });
     expect(getByTestId("you-trainer-active")).toBeTruthy();
     expect(getByText("Coach Carter")).toBeTruthy();
-    expect(getByText("Personal Trainer · since Mar 2026")).toBeTruthy();
+    expect(getByText("Coach · since Mar 2026")).toBeTruthy();
   });
 
   it("falls back to just the role label when there is no since date", () => {
@@ -114,7 +114,7 @@ describe("TrainerProgressPresenter in German (PER-246)", () => {
       pendingRequestCount: 2,
     });
     expect(leftAfterGerman(active, ["Coach Carter"])).toEqual([]);
-    expect(active.getByText("Personal Trainer · seit März 2026")).toBeTruthy();
+    expect(active.getByText("Coach · seit März 2026")).toBeTruthy();
     expect(active.getByText("2 offene Anfragen")).toBeTruthy();
     active.unmount();
     backToEnglish();

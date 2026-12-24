@@ -518,7 +518,7 @@
   "page": {
     "role": {
       "user": "User",
-      "trainer": "Personal Trainer",
+      "trainer": "Coach",
       "physio": "Physiotherapist",
       "admin": "Admin"
     },
@@ -548,7 +548,7 @@
     "endsOn": "Ends on {{date}}",
     "renewsOn": "Renews on {{date}}",
     "tapToManage": "Tap to manage your subscription",
-    "areYouTrainer": "Are you a Physio or Personal Trainer?",
+    "areYouTrainer": "Are you a Physio or Coach?",
     "trainerBody": "Unlock client slots and manage your clients' progress with our coaching platform",
     "becomeTrainer": "Become a Coach",
     "trainerStats": "Coach Stats",

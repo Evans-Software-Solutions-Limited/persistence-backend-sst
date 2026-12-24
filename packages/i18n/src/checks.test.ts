@@ -30,21 +30,12 @@ describe.each(OTHER_LANGUAGES)("the shipped catalogues: %s", (language) => {
 
 /**
  * Coaches are "coach" everywhere (PER-242). These may still say "trainer":
- * a job title next to physiotherapist, gym equipment, the public marketing
- * pages, and texts the database writes itself.
+ * gym equipment and the public marketing pages.
  */
 const SAYS_TRAINER = new Set([
-  "account:page.role.trainer",
-  "account:page.areYouTrainer",
-  "train:you.role.trainer",
-  "coach:trainer.personal",
   "reference:equipment.elliptical",
   "reference:equipment.trx_suspension_trainer",
   "marketing:home.coach.kicker",
-  "notifications:relationship.aiTitle",
-  "notifications:relationship.aiBody",
-  "notifications:relationship.personal_trainer",
-  "notifications:relationship.trainer",
   // The coach mode card is being reworded with the profile menu.
   "account:mode.trainer",
 ]);

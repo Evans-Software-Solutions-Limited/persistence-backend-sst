@@ -274,12 +274,10 @@
     "mapTrainNext": "Als Nächstes trainieren: {{muscles}}.",
     "mapRest": "Pause: {{muscles}} – Wochenpensum geschafft",
     "role": {
-      "physio": "Physiotherapeut",
-      "trainer": "Personal Trainer",
-      "coach": "Coach",
-      "other": "Coach"
+      "physio": "Physiotherapeut"
     },
     "roleSince": "{{role}} · seit {{date}}",
+    "since": "Seit {{date}}",
     "record": "Bestleistung",
     "duration": "{{hours}}:{{minutes}} h",
     "shortWeek": "Wochenpensum noch offen",
