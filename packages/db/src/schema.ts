@@ -534,7 +534,7 @@ export const onboardingStates = pgTable(
     check("onboarding_states_version_check", sql`${t.version} = 1`),
     check(
       "onboarding_states_page_check",
-      sql`${t.currentPage} IN ('welcome', 'profile', 'role', 'habits', 'nutrition', 'train', 'recommendation')`,
+      sql`${t.currentPage} IN ('language', 'welcome', 'profile', 'health', 'role', 'habits', 'nutrition', 'train', 'recommendation')`,
     ),
     check(
       "onboarding_states_status_check",
@@ -550,11 +550,11 @@ export const onboardingStates = pgTable(
     ),
     check(
       "onboarding_states_completed_pages_check",
-      sql`${t.completedPages} <@ ARRAY['welcome', 'profile', 'role', 'habits', 'nutrition', 'train', 'recommendation']::text[]`,
+      sql`${t.completedPages} <@ ARRAY['language', 'welcome', 'profile', 'health', 'role', 'habits', 'nutrition', 'train', 'recommendation']::text[]`,
     ),
     check(
       "onboarding_states_skipped_pages_check",
-      sql`${t.skippedPages} <@ ARRAY['welcome', 'profile', 'role', 'habits', 'nutrition', 'train', 'recommendation']::text[]`,
+      sql`${t.skippedPages} <@ ARRAY['language', 'welcome', 'profile', 'health', 'role', 'habits', 'nutrition', 'train', 'recommendation']::text[]`,
     ),
     check(
       "onboarding_states_intent_keys_check",
