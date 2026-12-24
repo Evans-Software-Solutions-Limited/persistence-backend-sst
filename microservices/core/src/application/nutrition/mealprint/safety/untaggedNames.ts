@@ -447,7 +447,10 @@ const UNTAGGED_AXES: Readonly<Record<string, UntaggedAxis>> = {
       "biltong",
       {
         word: "bolognese",
-        notAfter: FILLINGS_WITHOUT_MEAT,
+        // A jacket potato is served with it, not made into it.
+        notAfter: FILLINGS_WITHOUT_MEAT.filter(
+          (filling) => filling !== "potato",
+        ),
         // Not `COOKING_AIDS`: a bolognese soup or kit is a meal.
         notBefore: SAUCE_JARS,
         countsInMeal: true,
@@ -1588,35 +1591,82 @@ function indexBefore(words: readonly NameWord[], index: number): number {
   return words[index - 1]?.text === "s" ? index - 2 : index - 1;
 }
 
+/** What a jar of sauce is flavoured with. Not potato or other sides. */
+const SAUCE_FLAVOURS = [
+  "basil",
+  "cherry",
+  "chilli",
+  "garlic",
+  "herb",
+  "onion",
+  "oregano",
+  "pepper",
+  "red",
+  "roast",
+  "roasted",
+  "rich",
+  "smoked",
+  "smooth",
+  "spicy",
+  "tomato",
+];
+
+/** Sides that turn a sauce into a meal, wherever they come in the name. */
+const SIDES = [
+  "bread",
+  "chip",
+  "fries",
+  "gnocchi",
+  "jacket",
+  "lasagne",
+  "mac",
+  "macaroni",
+  "mash",
+  "mashed",
+  "pasta",
+  "penne",
+  "potato",
+  "rice",
+  "spaghetti",
+  "tagliatelle",
+  "veg",
+  "vegetable",
+  "wedge",
+];
+
 /**
- * Is this sauce part of a meal, which usually has the meat? "Spaghetti with
- * bolognese sauce", "bolognese sauce & pasta". Not "bolognese sauce with garlic",
- * "tomato & basil bolognese sauce" or "M&S bolognese sauce".
+ * Is this sauce part of a meal, which usually has the meat? "Jacket potato &
+ * bolognese sauce", "bolognese sauce, spaghetti". A jar may have a brand before
+ * it, but after it only flavours: a word nobody thought of counts as a meal.
  */
 function isPartOfMeal(words: readonly NameWord[], index: number): boolean {
+  const isFlavour = (at: number) => isOneOf(words[at]?.text, SAUCE_FLAVOURS);
   const isServedWith = words.slice(0, index).some(({ text }, at) => {
-    if (text !== "and") return ["in", "on", "with"].includes(text);
-    const before = words[at - 1]?.text ?? "";
-    return before.length > 1 && !isDescription(before);
+    if (["in", "on", "with"].includes(text)) return true;
+    // "spaghetti bolognese sauce" is the jar's own name.
+    if (isOneOf(text, SIDES)) {
+      return !(
+        at === index - 1 &&
+        words[index].isCompound &&
+        isOneOf(text, ["pasta", "spaghetti"])
+      );
+    }
+    // "tomato & basil bolognese sauce", "M&S bolognese sauce".
+    const isPair = isFlavour(at - 1) && isFlavour(at + 1);
+    return text === "and" && !isPair && words[at - 1]?.text.length !== 1;
   });
-  if (isServedWith) return true;
 
-  // Each part after the sauce must end in a flavour: "with roasted garlic".
-  let isInPart = true;
-  return words.slice(index + 1).some(({ text, isCompound }, offset) => {
-    const isJoin = ["and", "on", "with"].includes(text);
-    isInPart = isJoin || (isInPart && isCompound);
-    const next = words[index + offset + 2];
-    const isLast =
-      next?.isCompound !== true || ["and", "on", "with"].includes(next.text);
-    return (
-      isInPart &&
-      isLast &&
-      !isJoin &&
-      !isDescription(text) &&
-      !isOneOf(text, [...SAUCE_JARS, "jar", "veggie"])
-    );
-  });
+  const isJarWord = (at: number) =>
+    isFlavour(at) ||
+    isOneOf(words[at].text, [...SAUCE_JARS, "and", "jar", "with"]) ||
+    // "smooth hidden veg".
+    words[at].text === "hidden" ||
+    (words[at - 1].text === "hidden" &&
+      isOneOf(words[at].text, ["veg", "vegetable", "veggie"]));
+  return (
+    isServedWith ||
+    words.slice(index + 1).some((_, offset) => !isJarWord(index + 1 + offset))
+  );
 }
 
 function foodAt(
