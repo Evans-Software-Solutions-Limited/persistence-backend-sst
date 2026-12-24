@@ -675,9 +675,13 @@ describe("what a client reads", () => {
     });
 
     describe("when Claude's answer can't be used", () => {
+      /**
+       * To the app's next full read, exactly 24 hours after the last one. The
+       * worker saved its answer five minutes after that one.
+       */
       const aDayPasses = () =>
         pg.exec(
-          "update content_translations set created_at = created_at - interval '25 hours'",
+          "update content_translations set created_at = created_at - interval '24 hours' + interval '5 minutes'",
         );
       /** What a read says, and what the job it queued asked Claude for. */
       const readAndWork = async () => {
