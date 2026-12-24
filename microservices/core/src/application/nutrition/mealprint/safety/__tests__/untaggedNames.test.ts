@@ -540,6 +540,76 @@ describe("sausages and hot dogs, for halal and kosher", () => {
   const brokenByPork = (name: string) =>
     (["halal", "kosher"] as const).filter((diet) => !judge(name, diet).allowed);
 
+  // Foods that only start with a meat's name.
+  it.each([
+    "Goats cheese sausages",
+    "Goat's cheese sausages",
+    "Goat’s cheese sausages",
+    "Goat cheese & red onion sausages",
+    "Goats cheese and caramelised onion sausages",
+    "Goats white cheese sausages",
+    "Goat milk sausages",
+    "Beef tomato and basil sausages",
+    "Beef dripping sausages",
+    "Crab apple sausages",
+    "Duck fat sausages",
+    "Duck egg sausages",
+    "Chicken seasoning sausages",
+    "Steak seasoning sausages",
+    "Oyster mushroom sausages",
+    "Lamb's lettuce sausages",
+    "Fish sauce sausages",
+    "Soy & ginger sausages",
+    "Merguez spiced sausages",
+    "Anchovy & garlic sausages",
+    "Halloumi sausages",
+    "Hot dog goats cheese",
+    "Sausages (goats cheese)",
+  ])("%s names no meat, so it may be pork", (name) => {
+    offerGerman(false);
+    expect(brokenByPork(name)).toEqual(["halal", "kosher"]);
+  });
+
+  it.each([
+    "Goat sausages",
+    "Goat & mint sausages",
+    "Beef & tomato sausages",
+    "Beef sausages with goats cheese",
+    "Chicken garlic sausages",
+    "Lamb & rosemary sausages",
+    "Duck sausages",
+    "Soya sausages",
+    "Vegetable sausages",
+  ])("%s are made of something else", (name) => {
+    offerGerman(false);
+    expect(brokenByPork(name)).toEqual([]);
+  });
+
+  it.each([
+    "Pigs in blankets (vegan)",
+    "Pigs in blankets, vegetarian",
+    "Pigs in Blankets - Meat Free",
+    "Pigs in a blanket vegan",
+    "Pigs in blankets halal",
+    "Pigs in the blanket, halal",
+    "Pigs under blankets (vegan)",
+    "Piggy blankets vegan",
+  ])("%s keeps the claim after its name", (name) => {
+    offerGerman(false);
+    expect(brokenByPork(name)).toEqual([]);
+  });
+
+  it.each([
+    "Pigs in blankets",
+    "Pigs in blankets with cranberry",
+    "Pigs in blankets with vegan gravy",
+    "Pigs in duvets",
+    "12 pigs in blackets",
+  ])("%s has no claim of its own", (name) => {
+    offerGerman(false);
+    expect(brokenByPork(name)).toEqual(["halal", "kosher"]);
+  });
+
   it.each([
     "Sausage",
     "8 sausages",
@@ -767,6 +837,22 @@ describe.each([
     expect(brokenDiets(shape.replace("$", spelling))).toEqual(
       [...diets].sort(),
     );
+  });
+});
+
+describe("spag bol", () => {
+  it.each<[string, DietaryPattern[]]>([
+    ["Spag bol", ["gluten_free", ...MEAT]],
+    ["Spag bog", ["gluten_free", ...MEAT]],
+    ["Spagbol", ["gluten_free", ...MEAT]],
+    ["Spaghetti bol", ["gluten_free", ...MEAT]],
+    ["Mushroom spag bol", ["gluten_free", ...MEAT]],
+    ["Vegan spag bol", ["gluten_free"]],
+    ["Spag bol (meat free)", ["gluten_free"]],
+    ["Spaghetti Bol’amaze", ["gluten_free"]],
+  ])("%s breaks %j", (name, diets) => {
+    offerGerman(false);
+    expect(brokenDiets(name)).toEqual([...diets].sort());
   });
 });
 

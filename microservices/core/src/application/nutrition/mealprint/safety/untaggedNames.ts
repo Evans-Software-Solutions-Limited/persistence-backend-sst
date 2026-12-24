@@ -27,6 +27,8 @@ interface UntaggedWord {
   notBefore?: readonly string[];
   /** Also part of the food when it comes just before: the "pigs" in blankets. */
   opensWith?: string;
+  /** The food's last word, so a claim after it is found: "pigs in a blanket (vegan)". */
+  closesWith?: string;
   /** Counts in a meal, whatever comes next: see `isPartOfMeal`. */
   countsInMeal?: boolean;
   /** Doesn't count when the name says it is made of one of these: `isMadeOf`. */
@@ -244,7 +246,10 @@ const PORK_BY_NAME: readonly (string | UntaggedWord)[] = [
 /** What a sausage can be made of instead of pork. "Cheese" or "leek" doesn't settle it. */
 const NOT_PORK = [
   ...OTHER_MEATS,
-  ...NAME_TOKENS.seafood,
+  // Anchovy and oyster are seasonings: "anchovy & garlic sausages".
+  ...NAME_TOKENS.seafood.filter(
+    (fish) => !["anchovies", "anchovy", "caviar", "oyster"].includes(fish),
+  ),
   "angus",
   "goat",
   "merguez",
@@ -256,10 +261,8 @@ const NOT_PORK = [
   "chickpea",
   "falafel",
   "glamorgan",
-  "halloumi",
   "jackfruit",
   "lentil",
-  "paneer",
   "plant",
   "seitan",
   "soy",
@@ -291,6 +294,42 @@ const NOT_PORK = [
   "rindfleisch",
   "soja",
   "truthahn",
+];
+
+/** Also flavours, so they must be right beside the sausage: not "soy & ginger". */
+const ONLY_BESIDE = ["chickpea", "lentil", "soja", "soy", "soya", "vegetable"];
+
+/**
+ * May come between the meat and the sausage: "chicken garlic sausages".
+ *
+ * ⚠ Leave out anything that makes another food with a meat's name, such as goat
+ * cheese, beef tomato, crab apple, oyster mushroom, duck egg or steak seasoning.
+ */
+const AFTER_THE_MEAT = [
+  "basil",
+  "breakfast",
+  "cracked",
+  "garlic",
+  "herb",
+  "leek",
+  "mint",
+  "onion",
+  "paprika",
+  "pepper",
+  "rosemary",
+  "sage",
+  "sweetcorn",
+  "thyme",
+];
+
+/** "chicken flavour sausages" and "merguez spiced sausages" are made of something else. */
+const ONLY_TASTES_OF = [
+  "flavour",
+  "flavoured",
+  "inspired",
+  "seasoned",
+  "spiced",
+  "style",
 ];
 
 /** Usually pork in the UK and Germany, but often made of something else. */
@@ -325,7 +364,7 @@ const PORK_UNLESS_SAID: readonly UntaggedWord[] = [
     unlessMadeOf: NOT_PORK,
   })),
   // "pigs in a blanket", "pigs under blankets".
-  { word: "pig", onlyBefore: ["and", "in", "under"] },
+  { word: "pig", onlyBefore: ["and", "in", "under"], closesWith: "blanket" },
   { word: "piggy", onlyBefore: ["blanket"] },
 ];
 
@@ -1655,6 +1694,11 @@ const isOneOf = (
 /** Amounts say nothing, and would come between "meat free" and "8 sausages". */
 const tidied = (name: string): string =>
   name
+    // "Bol'amaze" is a brand's meat-free dish.
+    .replace(
+      /\bspag(?:hetti)?\s*bo[gl]\b(?!['’\s]*amaze)/giu,
+      "spaghetti bolognese",
+    )
     // Every spelling found in the UK catalogue.
     .replace(
       /\b(?:bologn(?:ai|a|au)se|bolon(?:gne|ge|ai)se|booo?gnese)\b/giu,
@@ -1821,9 +1865,14 @@ function foodAt(
   const isOpened =
     entry.opensWith !== undefined &&
     isOneOf(words[start - 1]?.text, [entry.opensWith]);
+  let end = entry.onlyBefore === undefined ? index + 1 : index + 2;
+  if (entry.closesWith !== undefined) {
+    const last = ["a", "the"].includes(words[end]?.text) ? end + 1 : end;
+    if (isOneOf(words[last]?.text, [entry.closesWith])) end = last + 1;
+  }
   return {
     start: isOpened ? start - 1 : start,
-    end: entry.onlyBefore === undefined ? index + 1 : index + 2,
+    end,
     text,
     unlessMadeOf: entry.unlessMadeOf,
   };
@@ -2148,8 +2197,22 @@ function isMadeOf(
   if (sources === undefined) return false;
   const isSource = (index: number) =>
     isOneOf(words[index]?.text, sources) &&
-    // "chicken flavour sausages" are made of something else.
-    !isOneOf(words[index + 1]?.text, ["flavour", "flavoured", "style"]);
+    !isOneOf(words[index + 1]?.text, ONLY_TASTES_OF);
+  // "goats cheese sausages" and "beef tomato and basil sausages" name no meat.
+  const describesFood = (index: number) => {
+    const between = words.slice(index + 1, food.start).map(({ text }) => text);
+    if (isOneOf(words[index].text, ONLY_BESIDE) && between.length > 0) {
+      return false;
+    }
+    const joinedAt = between.indexOf("and");
+    return between.slice(0, joinedAt === -1 ? undefined : joinedAt).every(
+      (text) =>
+        LOOKS.has(singularise(text)) ||
+        isOneOf(text, [...sources, ...SAUSAGE_KINDS, ...AFTER_THE_MEAT]) ||
+        // "Plant Menu" and "Plant Kitchen" are brands.
+        (words[index].text === "plant" && ["kitchen", "menu"].includes(text)),
+    );
+  };
   const isExtra = (text: string) =>
     isOneOf(text, SAUSAGE_EXTRAS) || FLAVOURS.has(singularise(text));
 
@@ -2177,7 +2240,10 @@ function isMadeOf(
     const before = words[index - 2]?.text;
     // "meat and vegetable sausages" are still meat.
     if (isSource(index - 1) && !(text.startsWith("veg") && before === "and")) {
-      return !(isInMeal && (hasExtra || isOneOf(text, MEAL_VEGETABLES)));
+      return (
+        describesFood(index - 1) &&
+        !(isInMeal && (hasExtra || isOneOf(text, MEAL_VEGETABLES)))
+      );
     }
     // "chicken mac & cheese hot dog", "beef chilli hot dog".
     if (
