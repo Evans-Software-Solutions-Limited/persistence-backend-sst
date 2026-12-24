@@ -32,6 +32,8 @@ interface UntaggedWord {
    * but "spaghetti with bolognese sauce" is a meal, and usually has the meat.
    */
   servedAfter?: readonly string[];
+  /** Doesn't count when the name says it is made of one of these: `isMadeOf`. */
+  unlessMadeOf?: readonly string[];
 }
 
 interface UntaggedAxis {
@@ -236,6 +238,160 @@ const PORK_BY_NAME: readonly (string | UntaggedWord)[] = [
   },
   { word: "hog", onlyBefore: ["pudding", "roast"] },
   { word: "toad", onlyBefore: ["in"] },
+];
+
+/** What a sausage can be made of instead of pork. "Cheese" or "leek" doesn't settle it. */
+const NOT_PORK = [
+  ...OTHER_MEATS,
+  ...NAME_TOKENS.seafood,
+  "angus",
+  "goat",
+  "merguez",
+  "mutton",
+  "ostrich",
+  "reindeer",
+  "steak",
+  "wagyu",
+  "chickpea",
+  "falafel",
+  "glamorgan",
+  "halloumi",
+  "jackfruit",
+  "lentil",
+  "paneer",
+  "plant",
+  "seitan",
+  "soy",
+  "soya",
+  "tempeh",
+  "tofu",
+  "vegetable",
+  // Brands that only make food without meat.
+  "beyond",
+  "cauldron",
+  "mccartney",
+  "quorn",
+  "vbites",
+  // German, for "Rindfleisch Hotdog".
+  "fisch",
+  "geflugel",
+  "hahnchen",
+  "huhn",
+  "huhnchen",
+  "kalb",
+  "kalbfleisch",
+  "lachs",
+  "lamm",
+  "lammfleisch",
+  "pute",
+  "puten",
+  "rind",
+  "rinder",
+  "rindfleisch",
+  "soja",
+  "truthahn",
+];
+
+/** Usually pork in the UK and Germany, but often made of something else. */
+const PORK_UNLESS_SAID: readonly UntaggedWord[] = [
+  {
+    word: "sausage",
+    notAfter: ["for"],
+    notBefore: ["casing", "flavour", "seasoning", "skin"],
+    unlessMadeOf: NOT_PORK,
+  },
+  { word: "sausagemeat", unlessMadeOf: NOT_PORK },
+  ...[
+    { word: "dog", onlyAfter: ["corn", "hot"] },
+    { word: "corndog" },
+    { word: "hotdog" },
+  ].map((dog) => ({
+    ...dog,
+    notAfter: ["for", "fur"],
+    // Bread and sauces, sold without the sausage.
+    notBefore: [
+      "brotchen",
+      "bun",
+      "flavour",
+      "gherkin",
+      "gurke",
+      "relish",
+      "roll",
+      "sauce",
+      "seasoning",
+      "sosse",
+    ],
+    unlessMadeOf: NOT_PORK,
+  })),
+  // "pigs in a blanket", "pigs under blankets".
+  { word: "pig", onlyBefore: ["and", "in", "under"] },
+  { word: "piggy", onlyBefore: ["blanket"] },
+];
+
+/** Goes into a sausage or names its kind: "chicken and sweetcorn breakfast sausages". */
+const SAUSAGE_EXTRAS = [
+  "breakfast",
+  "butter",
+  "cheddar",
+  "cheese",
+  "chipolata",
+  "chorizo",
+  "coctail",
+  "corn",
+  "cracked",
+  "dog",
+  "farm",
+  "fennel",
+  "frankfurter",
+  "honey",
+  "hot",
+  "hotdog",
+  "jalapeno",
+  "kitchen",
+  "link",
+  "lorne",
+  "lyoner",
+  "menu",
+  "mozzarella",
+  "mustard",
+  "parsley",
+  "pesto",
+  "sausage",
+  "seasoning",
+  "slice",
+  "square",
+  "sweetcorn",
+  "thyme",
+  "vienna",
+  "wine",
+];
+
+/** Often sold with a claim of their own. */
+const SOLD_VEGAN = [
+  "butter",
+  "cheddar",
+  "cheese",
+  "honey",
+  "mozzarella",
+  "pesto",
+];
+
+/** Kinds of sausage, which may each be a food of their own. */
+const SAUSAGE_KINDS = [
+  "chipolata",
+  "corn",
+  "dog",
+  "frankfurter",
+  "hot",
+  "hotdog",
+  "link",
+  "lorne",
+  "lyoner",
+  "rasher",
+  "sausage",
+  "slice",
+  "square",
+  "vienna",
 ];
 
 const PLANT_MILKS = ["almond", "coconut", "oat", "soy", "soya"];
@@ -500,6 +656,7 @@ const UNTAGGED_AXES: Readonly<Record<string, UntaggedAxis>> = {
     words: [
       ...GELATINE_SWEETS,
       ...PORK_BY_NAME,
+      ...PORK_UNLESS_SAID,
       { word: "pudding", onlyAfter: ["black", "white"] },
       { word: "blanket", onlyAfter: ["in"], opensWith: "pig" },
       { word: "egg", onlyAfter: ["scotch"] },
@@ -1397,6 +1554,7 @@ interface Food {
   start: number;
   end: number;
   text: string;
+  unlessMadeOf?: readonly string[];
 }
 
 const isWord = (text: string, word: string): boolean =>
@@ -1476,6 +1634,7 @@ function foodAt(
     start: isOpened ? start - 1 : start,
     end: entry.onlyBefore === undefined ? index + 1 : index + 2,
     text,
+    unlessMadeOf: entry.unlessMadeOf,
   };
 }
 
@@ -1626,7 +1785,7 @@ function isClaimedBefore(
     dishes = [],
     fillings = [],
   } = UNTAGGED_AXES[axis.key];
-  const isForm = isOneOf(food.text, forms);
+  const isForm = isOneOf(food.text, forms) || food.unlessMadeOf !== undefined;
   const isNamedByFilling = isDish(words, food, dishes);
   const isPart = (text: string) =>
     FLAVOURS.has(singularise(text)) || isOneOf(text, fillings);
@@ -1759,10 +1918,95 @@ function isDenied(
   const next = words[food.end];
   return (
     (words[food.start].isCompound &&
-      ["no", "ohne", "without"].includes(words[food.start - 1].text)) ||
+      (["no", "ohne", "without"].includes(words[food.start - 1].text) ||
+        (food.unlessMadeOf !== undefined &&
+          words[food.start - 1].text === "non"))) ||
     (["meat", "pork"].includes(axis.key) &&
       next?.isCompound === true &&
       isOneOf(next.text, STAND_INS))
+  );
+}
+
+/**
+ * Does the name say what this food is made of? "Chicken & apple sausages",
+ * "hot dogs (turkey)". The meat must describe the sausage: "turkey, sausage and
+ * stuffing sandwich" and "chicken and sausage pasta" also hold a plain sausage.
+ */
+function isMadeOf(
+  words: readonly NameWord[],
+  food: Food,
+  claims: readonly Claim[],
+): boolean {
+  const { unlessMadeOf: sources } = food;
+  if (sources === undefined) return false;
+  const isSource = (index: number) =>
+    isOneOf(words[index]?.text, sources) &&
+    // "chicken flavour sausages" are made of something else.
+    !isOneOf(words[index + 1]?.text, ["flavour", "flavoured", "style"]);
+  const isExtra = (text: string) =>
+    isOneOf(text, SAUSAGE_EXTRAS) || FLAVOURS.has(singularise(text));
+
+  let hasExtra = false;
+  // "vegan cheese and tomato sausage pizza": the cheese may be all that is vegan.
+  let mayOwnClaim = false;
+  for (let index = food.start; index > 0; index -= 1) {
+    if (!words[index].isCompound) break;
+    // "veggie square sausage", "vegetarian chorizo and red pepper sausages".
+    if (
+      !mayOwnClaim &&
+      claims.some(
+        ({ end, says }) =>
+          end === index &&
+          says.some((said) => UNTAGGED_AXES.pork.claims.includes(said)),
+      )
+    ) {
+      return true;
+    }
+    const { text } = words[index - 1];
+    const before = words[index - 2]?.text;
+    // "meat and vegetable sausages" are still meat.
+    if (isSource(index - 1) && !(text.startsWith("veg") && before === "and")) {
+      return true;
+    }
+    // "no pork sausages", "non-meaty sausages".
+    if (
+      isOneOf(text, ["meat", "meaty", "pork", "porky"]) &&
+      isOneOf(before, ["no", "non"])
+    ) {
+      return true;
+    }
+    if (
+      text === "and"
+        ? !hasExtra
+        : !isExtra(text) && !LOOKS.has(singularise(text))
+    ) {
+      break;
+    }
+    // "chicken and hot dog sausages" may be two foods, so a kind is not enough.
+    mayOwnClaim ||= isOneOf(text, SOLD_VEGAN);
+    hasExtra ||= isExtra(text) && !isOneOf(text, SAUSAGE_KINDS);
+  }
+
+  let index = food.end;
+  while (
+    words[index]?.isCompound === true &&
+    !isSource(index) &&
+    (isDescription(words[index].text) ||
+      isOneOf(words[index].text, SHAPES) ||
+      isOneOf(words[index].text, SAUSAGE_KINDS))
+  ) {
+    index += 1;
+  }
+  if (["aus", "vom"].includes(words[index]?.text)) index += 1;
+  const rest = words.slice(index);
+  return (
+    isSource(index) &&
+    rest.every(
+      ({ text }, offset) =>
+        isSource(index + offset) ||
+        ["and", "based"].includes(text) ||
+        LOOKS.has(singularise(text)),
+    )
   );
 }
 
@@ -1784,6 +2028,7 @@ export function matchUntaggedName(
       if (
         food !== null &&
         !isDenied(words, food, axis) &&
+        !isMadeOf(words, food, claims) &&
         !isPlantMilkDrink(words, food) &&
         !isClaimedBefore(words, food, axis, claims) &&
         !isClaimedAfter(words, food, axis, claims)
