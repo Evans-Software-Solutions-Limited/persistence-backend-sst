@@ -332,16 +332,18 @@ const ONLY_TASTES_OF = [
   "style",
 ];
 
-/** "pigs in a blanket", "pigs under blankets", "piggy blankets". */
-const PIGS_IN_BLANKETS: readonly UntaggedWord[] = [
-  {
-    word: "pig",
-    onlyBefore: ["and", "in", "under"],
-    // Not "Peppa Pig in tomato sauce". All of these are in the UK catalogue.
-    closesWith: ["blanket", "blacket", "blancket", "duvet"],
-  },
-  { word: "piggy", onlyBefore: ["blanket"] },
-];
+/** Every spelling in the UK catalogue. */
+const BLANKETS = ["blanket", "blacket", "blancket", "duvet"];
+
+/** "pigs in a blanket", "piggies under blankets", "piggy blankets". */
+const PIGS_IN_BLANKETS: readonly UntaggedWord[] = ["pig", "piggy"].map(
+  (word) => ({
+    word,
+    onlyBefore: ["and", "in", "under", ...BLANKETS],
+    // Not "Peppa Pig in tomato sauce".
+    closesWith: BLANKETS,
+  }),
+);
 
 /** Usually pork in the UK and Germany, but often made of something else. */
 const PORK_UNLESS_SAID: readonly UntaggedWord[] = [
@@ -1853,11 +1855,13 @@ function foodAt(
   /** Where a food such as "pigs in a blanket" ends, or `null` if it isn't one. */
   const closingEnd = (closers: readonly string[]) => {
     const last = words.findIndex(
-      (word, at) =>
-        at > index + 1 &&
-        (isOneOf(word.text, closers) ||
-          // A name cut short: "hot maple pigs in bl".
-          (word.text === "bl" && at === index + 2 && at === words.length - 1)),
+      ({ text: word }, at) =>
+        at > index &&
+        (isOneOf(word, closers) ||
+          // Long names are cut short: "hot maple pigs in bl".
+          (at === words.length - 1 &&
+            word.length > 1 &&
+            "blanket".startsWith(word))),
     );
     return last === -1 ? null : last + 1;
   };

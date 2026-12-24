@@ -849,8 +849,11 @@ describe("pigs in blankets, for diets without meat", () => {
     "Pig in mud cake",
     "Veggie Percy Pig and Pals",
     "Percy pig and family",
-    "Percy pig and friends bl",
     "Percy pig in bl gift bag",
+    "Percy pig in black",
+    "Pig in b",
+    "Piggies and friends",
+    "Piggy paradise",
   ])("%s has no blanket, so it is only a name", (name) => {
     offerGerman(false);
     for (const diet of [
@@ -868,6 +871,17 @@ describe("pigs in blankets, for diets without meat", () => {
     "Pigs and blanckets",
     "Pigs in duvets",
     "Hot maple pigs in bl",
+    "Pigs in a bl",
+    "Pigs in the bl",
+    "Pigs in bla",
+    "Pigs in puff pastry blan",
+    "Pigs under their blank",
+    "Pigs in a blanke",
+    "Percy pig and friends bl",
+    "Piggy blankets",
+    "Piggies in blankets",
+    "Piggies in their blankets",
+    "Piggies in puff pastry bl",
     "Pigs in the blankets",
     "Pigs in their blankets",
     "Pigs under their blankets",
@@ -910,6 +924,9 @@ describe("pigs in blankets, for diets without meat", () => {
     "Vegan pigs in puff pastry blankets",
     "Pigs in their blankets, vegan",
     "Pigs in puff pastry blankets (meat free)",
+    "Vegan piggies in their blankets",
+    "Piggies in their blankets, vegan",
+    "Vegan pigs in puff pastry blan",
   ])("%s is meat-free", (name) => {
     offerGerman(false);
     expect(brokenDiets(name)).not.toContain("vegetarian");
