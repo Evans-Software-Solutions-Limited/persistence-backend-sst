@@ -19,7 +19,7 @@ export const profilesGetHandler = new Elysia()
 
     if (!profile) {
       ctx.set.status = 404;
-      return { error: "Profile not found" };
+      return { code: "profile_not_found", error: "Profile not found" };
     }
 
     return { data: profile };

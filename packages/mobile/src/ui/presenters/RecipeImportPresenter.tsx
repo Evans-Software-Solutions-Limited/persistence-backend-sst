@@ -5,6 +5,7 @@ import { Text, View } from "@tamagui/core";
 import { Btn, Card } from "@/ui/components/foundation";
 import { IconArrowR, IconInfo } from "@/ui/components/icons";
 import { color } from "@/ui/theme/tokens";
+import { useT } from "@/ui/hooks/useT";
 
 /**
  * <RecipeImportPresenter> — Import-from-URL (recipes.jsx `ImportFromURL`,
@@ -67,11 +68,12 @@ export function RecipeImportPresenter({
   onReviewPasted,
   testID = "recipe-import-screen",
 }: RecipeImportPresenterProps) {
+  const t = useT();
   return (
     <ScreenShell
       template="pushed"
       bottomInset
-      title="Import recipe"
+      title={t("fuel:recipeImport.title")}
       onBack={onBack}
       backTestID="recipe-import-back"
       testID={testID}
@@ -95,12 +97,12 @@ export function RecipeImportPresenter({
                 color="$text3"
                 marginBottom={8}
               >
-                RECIPE URL
+                {t("fuel:recipeImport.urlLabel")}
               </Text>
               <TextInput
                 value={url}
                 onChangeText={onUrlChange}
-                placeholder="https://www.bbcgoodfood.com/recipes/…"
+                placeholder={t("fuel:recipeImport.urlPlaceholder")}
                 placeholderTextColor={color.$text3}
                 autoCapitalize="none"
                 autoCorrect={false}
@@ -124,7 +126,9 @@ export function RecipeImportPresenter({
                 disabled={isPasting}
                 testID="recipe-import-paste-url"
               >
-                {isPasting ? "Pasting…" : "Paste URL"}
+                {isPasting
+                  ? t("fuel:recipeImport.pasting")
+                  : t("fuel:recipeImport.pasteUrl")}
               </Btn>
               {pasteError ? (
                 <Text
@@ -147,9 +151,7 @@ export function RecipeImportPresenter({
                 color="$text2"
                 lineHeight={19}
               >
-                Try any public recipe page. Some sites block imports or don’t
-                provide a readable recipe. You can paste the ingredients and
-                method instead.
+                {t("fuel:recipeImport.intro")}
               </Text>
             </Card>
 
@@ -170,8 +172,7 @@ export function RecipeImportPresenter({
                 color="$text3"
                 lineHeight={17}
               >
-                We&rsquo;ll extract ingredients and instructions. You can edit
-                everything before saving.
+                {t("fuel:recipeImport.editable")}
               </Text>
             </View>
 
@@ -185,7 +186,9 @@ export function RecipeImportPresenter({
               disabled={url.trim().length === 0}
               testID="recipe-import-submit"
             >
-              {url.trim().length > 0 ? "Extract recipe" : "Paste a URL above"}
+              {url.trim().length > 0
+                ? t("fuel:recipeImport.extract")
+                : t("fuel:recipeImport.pasteAbove")}
             </Btn>
             <Btn
               full
@@ -193,7 +196,7 @@ export function RecipeImportPresenter({
               onPress={onPasteRecipe}
               testID="recipe-import-paste"
             >
-              Paste recipe text instead
+              {t("fuel:recipeImport.pasteInstead")}
             </Btn>
           </>
         ) : stage === "paste" ? (
@@ -204,26 +207,25 @@ export function RecipeImportPresenter({
               color="$text2"
               lineHeight={19}
             >
-              Copy the ingredients and method from your recipe. Review portions
-              and nutrition on the next screen before saving.
+              {t("fuel:recipeImport.pasteHint")}
             </Text>
             {[
               {
-                label: "Recipe name",
+                label: t("fuel:recipeImport.recipeName"),
                 value: pastedTitle,
                 change: onPastedTitleChange,
                 id: "title",
                 max: 200,
               },
               {
-                label: "Ingredients — one per line",
+                label: t("fuel:recipeImport.ingredientsField"),
                 value: pastedIngredients,
                 change: onPastedIngredientsChange,
                 id: "ingredients",
                 max: 16000,
               },
               {
-                label: "Method (optional)",
+                label: t("fuel:recipeImport.method"),
                 value: pastedInstructions,
                 change: onPastedInstructionsChange,
                 id: "instructions",
@@ -262,10 +264,10 @@ export function RecipeImportPresenter({
               disabled={!pastedTitle.trim() || !pastedIngredients.trim()}
               testID="recipe-paste-review"
             >
-              Review recipe
+              {t("fuel:recipeImport.review")}
             </Btn>
             <Btn full variant="ghost" onPress={onRetry}>
-              Back to URL
+              {t("fuel:recipeImport.backToUrl")}
             </Btn>
           </View>
         ) : stage === "importing" ? (
@@ -277,10 +279,10 @@ export function RecipeImportPresenter({
               color="$text"
               testID="recipe-import-loading"
             >
-              Extracting recipe…
+              {t("fuel:recipeImport.extracting")}
             </Text>
             <Text fontFamily="$body" fontSize={12.5} color="$text3">
-              Reading ingredients &amp; instructions
+              {t("fuel:recipeImport.reading")}
             </Text>
           </View>
         ) : stage === "no-microdata" ? (
@@ -292,8 +294,7 @@ export function RecipeImportPresenter({
                 color="$text2"
                 lineHeight={19}
               >
-                We couldn’t read a recipe from that page. Paste its ingredients
-                and method, or add it manually.
+                {t("fuel:recipeImport.noRecipe")}
               </Text>
             </Card>
             <Btn
@@ -303,7 +304,7 @@ export function RecipeImportPresenter({
               onPress={onPasteRecipe}
               testID="recipe-import-paste"
             >
-              Paste recipe text
+              {t("fuel:recipeImport.pasteText")}
             </Btn>
             <Btn
               full
@@ -311,7 +312,7 @@ export function RecipeImportPresenter({
               onPress={onRetry}
               testID="recipe-import-retry"
             >
-              Try another URL
+              {t("fuel:recipeImport.tryAnother")}
             </Btn>
             <Btn
               full
@@ -320,7 +321,7 @@ export function RecipeImportPresenter({
               onPress={onCreateManually}
               testID="recipe-import-create-manually"
             >
-              Create manually
+              {t("fuel:recipeImport.manual")}
             </Btn>
           </View>
         ) : (
@@ -332,8 +333,7 @@ export function RecipeImportPresenter({
                 color="$text2"
                 lineHeight={19}
               >
-                We couldn’t access that recipe. Try again, or paste the recipe
-                text to continue.
+                {t("fuel:recipeImport.accessFailed")}
               </Text>
             </Card>
             <Btn
@@ -344,7 +344,7 @@ export function RecipeImportPresenter({
               onPress={onRetry}
               testID="recipe-import-retry"
             >
-              Retry
+              {t("retry")}
             </Btn>
             <Btn
               full
@@ -352,7 +352,7 @@ export function RecipeImportPresenter({
               onPress={onPasteRecipe}
               testID="recipe-import-paste"
             >
-              Paste recipe text
+              {t("fuel:recipeImport.pasteText")}
             </Btn>
             <Btn
               full
@@ -360,7 +360,7 @@ export function RecipeImportPresenter({
               onPress={onCreateManually}
               testID="recipe-import-create-manually"
             >
-              Create manually
+              {t("fuel:recipeImport.manual")}
             </Btn>
           </View>
         )}

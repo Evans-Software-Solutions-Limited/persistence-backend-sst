@@ -51,6 +51,10 @@
     },
     "@persistence/mobile#test:unit": {
       "dependsOn": ["transit"],
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "$TURBO_ROOT$/packages/seed/data/workouts.de.json"
+      ],
       "env": ["CI", "NODE_OPTIONS", "TZ", "UNIT_TEST_RUNTIME"],
       "outputs": ["coverage/coverage-final.json"]
     },

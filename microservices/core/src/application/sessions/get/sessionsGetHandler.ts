@@ -30,7 +30,10 @@ export const sessionsGetHandler = new Elysia()
 
       if (!session) {
         ctx.set.status = 404;
-        return { error: "Session not found" };
+        return {
+          code: "workout_session_not_found",
+          error: "Session not found",
+        };
       }
 
       return { data: session };

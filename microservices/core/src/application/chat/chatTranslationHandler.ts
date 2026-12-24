@@ -42,29 +42,51 @@ import { translateChatMessage } from "./translateChatMessage";
 export const TRY_AGAIN_PER_MINUTE = 30;
 export const REPORTS_PER_MINUTE = 30;
 
+// Written as whole bodies so `errorTexts.test.ts` checks each has its text.
 const ERRORS = {
-  not_found: [404, "message_not_found", "We couldn't find that message."],
-  changed: [409, "message_changed", "That message has just been edited."],
-  limit_reached: [
-    429,
-    "translation_limit_reached",
-    "You've reached today's limit for translations. Try again tomorrow.",
-  ],
-  too_fast: [429, "rate_limited", "Too many tries. Wait a minute."],
-  unusable: [502, "translation_failed", "We couldn't translate that message."],
-  report_failed: [502, "report_failed", "We couldn't send that report."],
-  not_available: [
-    503,
-    "translation_not_available",
-    "Translation isn't available right now.",
-  ],
+  not_found: {
+    status: 404,
+    code: "message_not_found",
+    message: "We couldn't find that message.",
+  },
+  changed: {
+    status: 409,
+    code: "message_changed",
+    message: "That message has just been edited.",
+  },
+  limit_reached: {
+    status: 429,
+    code: "translation_limit_reached",
+    message:
+      "You've reached today's limit for translations. Try again tomorrow.",
+  },
+  too_fast: {
+    status: 429,
+    code: "rate_limited",
+    message: "Too many attempts. Try again later.",
+  },
+  unusable: {
+    status: 502,
+    code: "translation_failed",
+    message: "We couldn't translate that message.",
+  },
+  report_failed: {
+    status: 502,
+    code: "report_failed",
+    message: "We couldn't send that report.",
+  },
+  not_available: {
+    status: 503,
+    code: "translation_not_available",
+    message: "Translation isn't available right now.",
+  },
 } as const;
 
 const refuse = (
   set: { status?: number | string },
   kind: keyof typeof ERRORS,
 ) => {
-  const [status, code, message] = ERRORS[kind];
+  const { status, code, message } = ERRORS[kind];
   set.status = status;
   return { code, message };
 };

@@ -178,3 +178,41 @@ export function planBatches(rows: CatalogueRow[], current: Batch[]): Batch[] {
   }
   return batches;
 }
+
+/** A row of `data/exercises.<language>.json`, written by the kit's `merge`. */
+export interface TranslationEntry {
+  /** The exact English name. */
+  key: string;
+  name: string;
+  description: string | null;
+  instructions: string | null;
+  accessibility_modifications: string | null;
+  source_hash: string;
+  status: "machine" | "reviewed";
+}
+
+const optional = (value: unknown) =>
+  value === null || value === undefined || typeof value === "string";
+
+/** The properties the seed can't load as they are. None means a good row. */
+export function badProperties(value: unknown): (keyof TranslationEntry)[] {
+  const row = (value ?? {}) as Partial<Record<keyof TranslationEntry, unknown>>;
+  const good: Record<keyof TranslationEntry, boolean> = {
+    key: typeof row.key === "string",
+    name: typeof row.name === "string" && row.name.trim() !== "",
+    description: optional(row.description),
+    instructions: optional(row.instructions),
+    accessibility_modifications: optional(row.accessibility_modifications),
+    source_hash: typeof row.source_hash === "string",
+    status: row.status === "machine" || row.status === "reviewed",
+  };
+  return (Object.keys(good) as (keyof TranslationEntry)[]).filter(
+    (property) => !good[property],
+  );
+}
+
+/** The English has changed since, so the seed shows the English instead. */
+export const isStale = (
+  entry: Pick<TranslationEntry, "source_hash">,
+  english: CatalogueRow,
+) => entry.source_hash !== sourceHash(english);

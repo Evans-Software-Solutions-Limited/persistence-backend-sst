@@ -1,4 +1,5 @@
 import { render, screen } from "@testing-library/react-native";
+import type { SubscriptionTierName } from "@/domain/models/subscription";
 import { SubscriptionBadge } from "@/ui/components/subscription/SubscriptionBadge";
 
 describe("SubscriptionBadge", () => {
@@ -38,6 +39,16 @@ describe("SubscriptionBadge", () => {
   it("renders 'Coach Pro' display name for the coach_pro tier", () => {
     render(<SubscriptionBadge tier="coach_pro" paymentStatus="active" />);
     expect(screen.getByText("Coach Pro")).toBeTruthy();
+  });
+
+  it("names a plan this version of the app doesn't know", () => {
+    render(
+      <SubscriptionBadge
+        tier={"team_coach" as SubscriptionTierName}
+        paymentStatus="active"
+      />,
+    );
+    expect(screen.getByText("Team Coach")).toBeTruthy();
   });
 
   it("appends ' · Trial' when status is trialing", () => {

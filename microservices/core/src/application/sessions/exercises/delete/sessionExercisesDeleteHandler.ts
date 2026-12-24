@@ -21,7 +21,10 @@ export const sessionExercisesDeleteHandler = new Elysia()
       const session = await ctx.SessionRepository.getById(sessionId, userId);
       if (!session) {
         ctx.set.status = 404;
-        return { error: "Session not found" };
+        return {
+          code: "workout_session_not_found",
+          error: "Session not found",
+        };
       }
 
       const belongsToSession = session.exercises.some(
@@ -29,7 +32,10 @@ export const sessionExercisesDeleteHandler = new Elysia()
       );
       if (!belongsToSession) {
         ctx.set.status = 404;
-        return { error: "Exercise not found in session" };
+        return {
+          code: "exercise_not_in_session",
+          error: "Exercise not found in session",
+        };
       }
 
       const deleted = await ctx.SessionRepository.removeExercise(
@@ -38,7 +44,10 @@ export const sessionExercisesDeleteHandler = new Elysia()
       );
       if (!deleted) {
         ctx.set.status = 404;
-        return { error: "Exercise not found in session" };
+        return {
+          code: "exercise_not_in_session",
+          error: "Exercise not found in session",
+        };
       }
 
       return { data: { success: true } };

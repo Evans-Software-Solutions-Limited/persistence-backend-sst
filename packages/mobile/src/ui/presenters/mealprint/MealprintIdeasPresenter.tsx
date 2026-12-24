@@ -15,6 +15,7 @@ import {
   MealprintPage,
   fmtKcal,
 } from "./MealprintChrome";
+import { useT } from "@/ui/hooks/useT";
 
 /**
  * <MealprintIdeasPresenter> — canvas N17 "Ideas" (PER-134): a list, not
@@ -66,16 +67,17 @@ export function MealprintIdeasPresenter({
   notice,
   testID = "mealprint-ideas",
 }: MealprintIdeasProps) {
+  const t = useT();
   return (
     <MealprintPage
       testID={testID}
-      title={`Mealprint · ${ideas.length} ${ideas.length === 1 ? "idea" : "ideas"}`}
+      title={t("fuel:mealprintIdeas.title", { count: ideas.length })}
       onBack={onBack}
       backTestID={`${testID}-back`}
       action={
         <HeaderIconButton
           icon={IconSettings}
-          label="Food preferences"
+          label={t("fuel:mealprintHome.foodPreferences")}
           onPress={onPreferences}
           testID={`${testID}-preferences`}
         />
@@ -103,7 +105,7 @@ export function MealprintIdeasPresenter({
             onPress={onMore}
             testID={`${testID}-more`}
           >
-            Show me something else
+            {t("fuel:mealprintIdeas.somethingElse")}
           </Btn>
         </>
       }
@@ -129,12 +131,20 @@ export function MealprintIdeasPresenter({
           </Text>
           <Text fontFamily="$mono" fontSize={12} marginLeft="auto">
             <Text color={MACRO_COLOURS.protein}>
-              {Math.round(left.proteinG)}P
+              {t("fuel:mealprint.chip.protein", {
+                number: Math.round(left.proteinG),
+              })}
             </Text>
             <Text color="$text3"> · </Text>
-            <Text color={MACRO_COLOURS.carbs}>{Math.round(left.carbsG)}C</Text>
+            <Text color={MACRO_COLOURS.carbs}>
+              {t("fuel:mealprint.chip.carbs", {
+                number: Math.round(left.carbsG),
+              })}
+            </Text>
             <Text color="$text3"> · </Text>
-            <Text color={MACRO_COLOURS.fat}>{Math.round(left.fatG)}F</Text>
+            <Text color={MACRO_COLOURS.fat}>
+              {t("fuel:mealprint.chip.fat", { number: Math.round(left.fatG) })}
+            </Text>
           </Text>
         </View>
       ) : null}
@@ -144,7 +154,10 @@ export function MealprintIdeasPresenter({
             key={`${idea.name}-${i}`}
             onPress={() => onSelect(i)}
             accessibilityRole="button"
-            accessibilityLabel={`${idea.name}, ${Math.round(idea.kcal)} kcal. Review and log`}
+            accessibilityLabel={t("fuel:mealprintIdeas.ideaSpoken", {
+              name: idea.name,
+              kcal: Math.round(idea.kcal),
+            })}
             testID={`${testID}-idea-${i}`}
           >
             <View
@@ -204,7 +217,7 @@ export function MealprintIdeasPresenter({
                     textTransform="uppercase"
                     color="$text3"
                   >
-                    kcal
+                    {t("fuel:mealprint.kcal")}
                   </Text>
                 </View>
               </View>
@@ -226,7 +239,7 @@ export function MealprintIdeasPresenter({
                     fontWeight="600"
                     color="$primary"
                   >
-                    Review and log
+                    {t("fuel:mealprintReview.title")}
                   </Text>
                   <IconChevronR size={14} color="#22D3EE" />
                 </View>

@@ -13,6 +13,7 @@ import {
   fmtKcal,
   macroCells,
 } from "./MealprintChrome";
+import { useT } from "@/ui/hooks/useT";
 
 /**
  * <MealprintReviewPresenter> — canvas N18 "Review and log" (PER-134): the
@@ -56,21 +57,22 @@ export type MealprintReviewProps = {
 };
 
 export function MealprintReviewPresenter(p: MealprintReviewProps) {
+  const t = useT();
   const testID = p.testID ?? "mealprint-review";
   const anyOn = p.items.some((i) => i.on);
   const cta = p.added
-    ? "Added ✓"
+    ? t("fuel:mealprintReview.added")
     : anyOn
-      ? `Log ${fmtKcal(p.totals.kcal)} kcal`
-      : "Pick something to log";
+      ? t("fuel:mealprintReview.log", { number: fmtKcal(p.totals.kcal) })
+      : t("fuel:mealprintReview.pickSomething");
 
   return (
     <MealprintPage
       testID={testID}
-      title="Review and log"
+      title={t("fuel:mealprintReview.title")}
       onBack={p.onBackToIdeas}
       backTestID={`${testID}-back`}
-      backLabel="Back to ideas"
+      backLabel={t("fuel:mealprintReview.backToIdeas")}
       footer={
         <>
           {p.errorMessage ? (
@@ -127,14 +129,16 @@ export function MealprintReviewPresenter(p: MealprintReviewProps) {
       <View marginTop={14}>
         <HeroNumber
           value={fmtKcal(p.totals.kcal)}
-          unit="kcal"
+          unit={t("fuel:mealprint.kcal")}
           size={64}
           testID={`${testID}-kcal`}
         />
       </View>
       <StatStrip cells={macroCells(p.totals)} marginTop={10} />
 
-      <SectionEyebrow marginTop={20}>What&apos;s in it</SectionEyebrow>
+      <SectionEyebrow marginTop={20}>
+        {t("fuel:mealprintReview.whatsInIt")}
+      </SectionEyebrow>
       <View>
         {p.items.map((item, i) => (
           <Pressable
@@ -142,7 +146,11 @@ export function MealprintReviewPresenter(p: MealprintReviewProps) {
             onPress={() => p.onToggleItem(i)}
             accessibilityRole="checkbox"
             accessibilityState={{ checked: item.on }}
-            accessibilityLabel={`${item.name}, ${item.serving}, ${Math.round(item.kcal)} kcal`}
+            accessibilityLabel={t("fuel:mealprintReview.itemSpoken", {
+              name: item.name,
+              serving: item.serving,
+              kcal: Math.round(item.kcal),
+            })}
             testID={`${testID}-item-${i}`}
           >
             <View
@@ -196,7 +204,9 @@ export function MealprintReviewPresenter(p: MealprintReviewProps) {
       <Pressable
         onPress={p.onOpenLogTo}
         accessibilityRole="button"
-        accessibilityLabel={`Log to ${p.logToName}. Change meal`}
+        accessibilityLabel={t("fuel:mealprintReview.logToSpoken", {
+          meal: p.logToName,
+        })}
         testID={`${testID}-log-to`}
       >
         <View
@@ -209,7 +219,7 @@ export function MealprintReviewPresenter(p: MealprintReviewProps) {
           borderColor="$border"
         >
           <Text fontFamily="$body" fontSize={15} fontWeight="500" color="$text">
-            Log to
+            {t("fuel:mealprintReview.logTo")}
           </Text>
           <View
             height={40}
@@ -250,8 +260,11 @@ export function MealprintReviewPresenter(p: MealprintReviewProps) {
         height="content"
         testID={`${testID}-log-to-sheet`}
       >
-        <View accessibilityRole="radiogroup" accessibilityLabel="Log to">
-          <SheetTitle>Log to</SheetTitle>
+        <View
+          accessibilityRole="radiogroup"
+          accessibilityLabel={t("fuel:mealprintReview.logTo")}
+        >
+          <SheetTitle>{t("fuel:mealprintReview.logTo")}</SheetTitle>
           {p.logToMeals.map((meal) => {
             const on = meal.id === p.logToSelectedId;
             return (

@@ -10,6 +10,8 @@ import { ReorderableList } from "@/ui/components/workouts/ReorderableList";
 import { ExerciseReorderHandle } from "@/ui/components/workouts/ExerciseReorderHandle";
 import { USER_MEAL_NAME_MAX } from "@/domain/models/userMeals";
 import { CloseBtn, SheetTitle } from "./PlanChrome";
+import { displayDefaultName } from "@/domain/services/userMeals.service";
+import { useT } from "@/ui/hooks/useT";
 
 /**
  * <PlanMealsSheetPresenter> — canvas N28b "Your meals" in a plan (PER-133):
@@ -66,12 +68,16 @@ function NameInput({
     defaultValues: { name: initial },
   });
   const value = form.watch("name");
+  // What the field opened with. Leaving it untouched saves nothing, so a
+  // default name shown translated is never stored that way.
+  const [opened] = useState(initial);
   const done = useRef(false);
   const submit = () => {
     if (done.current) return;
     done.current = true;
     void form.handleSubmit(
-      ({ name }) => onSubmit(name.trim()),
+      ({ name }) =>
+        name.trim() === opened ? onCancel() : onSubmit(name.trim()),
       () => onCancel(),
     )();
   };
@@ -115,6 +121,7 @@ export function PlanMealsSheetPresenter({
   onAdd,
   testID = "plan-meals-sheet",
 }: PlanMealsSheetProps) {
+  const t = useT();
   const [renaming, setRenaming] = useState<string | null>(null);
   const [adding, setAdding] = useState(false);
 
@@ -152,11 +159,11 @@ export function PlanMealsSheetPresenter({
           alignItems="center"
           justifyContent="space-between"
         >
-          <SheetTitle>Your meals</SheetTitle>
+          <SheetTitle>{t("fuel:planMeals.title")}</SheetTitle>
           <CloseBtn onPress={onClose} testID={`${testID}-close`} />
         </View>
         <Text fontFamily="$body" fontSize={13} color="$text2">
-          Tick the meals this plan has. Rename or reorder them here too.
+          {t("fuel:planMeals.intro")}
         </Text>
         <RNView style={{ height: listHeight }}>
           <ReorderableList
@@ -179,7 +186,7 @@ export function PlanMealsSheetPresenter({
                 {editable ? (
                   wrapHandle(
                     <ExerciseReorderHandle
-                      label={meal.name}
+                      label={displayDefaultName(meal.name)}
                       position={index + 1}
                       total={meals.length}
                       onMove={(d) => move(meal.id, d)}
@@ -192,7 +199,7 @@ export function PlanMealsSheetPresenter({
                 <Pressable
                   onPress={() => onToggle(meal.id)}
                   accessibilityRole="checkbox"
-                  accessibilityLabel={meal.name}
+                  accessibilityLabel={displayDefaultName(meal.name)}
                   accessibilityState={{ checked: meal.ticked }}
                   testID={`plan-meal-tick-${meal.id}`}
                 >
@@ -213,11 +220,18 @@ export function PlanMealsSheetPresenter({
                 </Pressable>
                 {renaming === meal.id ? (
                   <NameInput
-                    initial={meal.name}
-                    placeholder={`Rename ${meal.name}`}
+                    initial={displayDefaultName(meal.name)}
+                    placeholder={t("fuel:planMeals.renameMeal", {
+                      name: displayDefaultName(meal.name),
+                    })}
                     onSubmit={(name) => {
                       setRenaming(null);
-                      if (name !== meal.name) onRename(meal.id, name);
+                      // Left as shown, a translated default name isn't a rename.
+                      if (
+                        name !== meal.name &&
+                        name !== displayDefaultName(meal.name)
+                      )
+                        onRename(meal.id, name);
                     }}
                     onCancel={() => setRenaming(null)}
                     testID={`plan-meal-rename-input-${meal.id}`}
@@ -232,7 +246,7 @@ export function PlanMealsSheetPresenter({
                         color="$text"
                         numberOfLines={1}
                       >
-                        {meal.name}
+                        {displayDefaultName(meal.name)}
                       </Text>
                       <Text fontFamily="$body" fontSize={12} color="$text3">
                         {meal.sub}
@@ -242,7 +256,9 @@ export function PlanMealsSheetPresenter({
                       <Pressable
                         onPress={() => setRenaming(meal.id)}
                         accessibilityRole="button"
-                        accessibilityLabel={`Rename ${meal.name}`}
+                        accessibilityLabel={t("fuel:planMeals.renameMeal", {
+                          name: displayDefaultName(meal.name),
+                        })}
                         testID={`plan-meal-rename-${meal.id}`}
                       >
                         <View
@@ -260,7 +276,7 @@ export function PlanMealsSheetPresenter({
                             fontWeight="600"
                             color="$text2"
                           >
-                            Rename
+                            {t("fuel:planMeals.rename")}
                           </Text>
                         </View>
                       </Pressable>
@@ -279,7 +295,7 @@ export function PlanMealsSheetPresenter({
             color="$text3"
             testID={`${testID}-offline`}
           >
-            Connect to the internet once to edit your meals.
+            {t("fuel:planMeals.offline")}
           </Text>
         ) : null}
 
@@ -287,7 +303,7 @@ export function PlanMealsSheetPresenter({
           <View flexDirection="row" gap={8} alignItems="center">
             <NameInput
               initial=""
-              placeholder="Meal name"
+              placeholder={t("fuel:planMeals.mealName")}
               onSubmit={(name) => {
                 setAdding(false);
                 onAdd(name);
@@ -307,7 +323,7 @@ export function PlanMealsSheetPresenter({
           onPress={() => setAdding(true)}
           testID={`${testID}-add`}
         >
-          Add a meal
+          {t("fuel:planMeals.add")}
         </Btn>
         <Btn
           variant="filled"
@@ -317,7 +333,7 @@ export function PlanMealsSheetPresenter({
           onPress={onClose}
           testID={`${testID}-done`}
         >
-          Done
+          {t("done")}
         </Btn>
       </View>
     </BottomSheet>

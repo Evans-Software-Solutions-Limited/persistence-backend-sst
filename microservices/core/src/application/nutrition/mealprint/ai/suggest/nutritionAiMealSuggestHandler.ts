@@ -1,3 +1,4 @@
+import { answerLanguageFor } from "../../../../ai/answerLanguage";
 import { AiUsageMeter } from "../../../../ai/provider/aiUsageMeter";
 import { AI_BUDGET_EXHAUSTED_BODY, hasAiBudget } from "../../../../ai/aiBudget";
 import { notWantedMealsSchema } from "../mealContext";
@@ -196,11 +197,13 @@ export const nutritionAiMealSuggestHandler = new Elysia()
         const occasion: SuggestOccasion = ctx.body.occasion ?? "on_plan";
         const today = ctx.body.date;
 
-        const [entries, target, preferences] = await Promise.all([
-          ctx.NutritionEntryRepository.listByDate(userId, today),
-          ctx.NutritionTargetRepository.get(userId),
-          ctx.NutritionPreferenceRepository.get(userId),
-        ]);
+        const [entries, target, preferences, answerLanguage] =
+          await Promise.all([
+            ctx.NutritionEntryRepository.listByDate(userId, today),
+            ctx.NutritionTargetRepository.get(userId),
+            ctx.NutritionPreferenceRepository.get(userId),
+            answerLanguageFor(userId),
+          ]);
 
         const respondEmpty = (
           emptyReason: "no_targets" | "budget_exhausted" | "no_candidates",
@@ -380,6 +383,7 @@ export const nutritionAiMealSuggestHandler = new Elysia()
               savedEffortLevel: preferences.effortLevel,
               effortLevel: preferences.effortLevel,
               locale,
+              ...answerLanguage,
             },
             { timeoutMs: attemptMs },
           ),

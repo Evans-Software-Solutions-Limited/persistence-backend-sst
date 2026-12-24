@@ -10,6 +10,7 @@ import {
   IconClipboard,
   IconLink,
 } from "@/ui/components/icons";
+import { useT } from "@/ui/hooks/useT";
 
 /**
  * <AddRecipeMenuPresenter> — the Recipes library "+" bottom sheet
@@ -120,12 +121,13 @@ export function AddRecipeMenuPresenter({
   onImportUrl,
   testID = "add-recipe-menu",
 }: AddRecipeMenuPresenterProps) {
+  const t = useT();
   return (
     <BottomSheet
       visible={visible}
       onClose={onClose}
-      eyebrow="NEW"
-      title="Add to your library"
+      eyebrow={t("fuel:recipe.menu.eyebrow")}
+      title={t("fuel:recipe.menu.title")}
       accent="gold"
       height="tall"
       testID={testID}
@@ -134,16 +136,16 @@ export function AddRecipeMenuPresenter({
         <AddMenuRow
           icon={<IconClipboard size={20} color={toneHex("primary").base} />}
           tone="primary"
-          title="Save a meal"
-          sub="Quick-log a combination you've used"
+          title={t("fuel:recipe.menu.saveMeal")}
+          sub={t("fuel:recipe.menu.saveMealSub")}
           onPress={onSaveMeal}
           testID="add-recipe-menu-save-meal"
         />
         <AddMenuRow
           icon={<IconBook size={20} color={toneHex("gold").base} />}
           tone="gold"
-          title="Create a recipe"
-          sub="Ingredients, instructions, macros"
+          title={t("fuel:recipe.menu.create")}
+          sub={t("fuel:recipe.menu.createSub")}
           onPress={onCreateRecipe}
           testID="add-recipe-menu-create-recipe"
         />
@@ -157,16 +159,16 @@ export function AddRecipeMenuPresenter({
             textTransform="uppercase"
             color="$text3"
           >
-            OR IMPORT
+            {t("fuel:recipe.menu.orImport")}
           </Text>
         </View>
 
         <AddMenuRow
           icon={<IconCamera size={20} color={toneHex("gold").base} />}
           tone="gold"
-          title="Snap a recipe photo"
-          sub="Cookbook page, screenshot, handwritten…"
-          pill="AI"
+          title={t("fuel:recipe.menu.snap")}
+          sub={t("fuel:recipe.menu.snapSub")}
+          pill={t("fuel:recipe.menu.ai")}
           disabled={snapDisabled}
           onPress={onSnapRecipe}
           testID="add-recipe-menu-snap"
@@ -174,8 +176,8 @@ export function AddRecipeMenuPresenter({
         <AddMenuRow
           icon={<IconLink size={20} color={toneHex("primary").base} />}
           tone="primary"
-          title="Import from URL"
-          sub="BBC Good Food, Serious Eats, AllRecipes…"
+          title={t("fuel:recipe.menu.importUrl")}
+          sub={t("fuel:recipe.menu.importUrlSub")}
           onPress={onImportUrl}
           testID="add-recipe-menu-import-url"
         />

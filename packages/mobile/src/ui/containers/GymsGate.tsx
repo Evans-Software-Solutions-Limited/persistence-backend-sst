@@ -4,6 +4,7 @@ import { useLoadoutGate } from "@/ui/hooks/useLoadoutGate";
 import { GymsLoader } from "@/ui/presenters/loadout/GymsLoader";
 import { GymsLockedPanel } from "@/ui/presenters/loadout/GymsLockedPanel";
 import { color, radius, space } from "@/ui/theme/tokens";
+import { useT } from "@/ui/hooks/useT";
 
 /**
  * <GymsGate> — the entitlement decision in front of every gyms page
@@ -52,6 +53,7 @@ import { color, radius, space } from "@/ui/theme/tokens";
 const RESOLVE_TIMEOUT_MS = 8000;
 
 export function GymsGate({ children }: { children: ReactNode }) {
+  const t = useT();
   const gate = useLoadoutGate();
   const [stalled, setStalled] = useState(false);
   /** Bumped by the retry so the timer effect re-runs while `isResolved` is unchanged. */
@@ -78,17 +80,14 @@ export function GymsGate({ children }: { children: ReactNode }) {
     }
     return (
       <View style={styles.centred} testID="gyms-segment-stalled">
-        <Text style={styles.stalledText}>
-          We couldn&apos;t check your subscription. Check your connection and
-          try again.
-        </Text>
+        <Text style={styles.stalledText}>{t("account:gym.checkFailed")}</Text>
         <TouchableOpacity
           style={styles.retry}
           onPress={onRetry}
           testID="gyms-segment-retry"
           accessibilityRole="button"
         >
-          <Text style={styles.retryText}>Try again</Text>
+          <Text style={styles.retryText}>{t("tryAgain")}</Text>
         </TouchableOpacity>
       </View>
     );

@@ -2,6 +2,7 @@ import React from "react";
 import { StyleSheet, Text, TouchableOpacity, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { color } from "@/ui/theme/tokens";
+import { useT } from "@/ui/hooks/useT";
 
 /**
  * Single-line banner shown at the top of the Home tab when one or more
@@ -29,9 +30,8 @@ export interface SyncFailedBannerProps {
 }
 
 export function SyncFailedBanner({ total, onReview }: SyncFailedBannerProps) {
+  const t = useT();
   if (total <= 0) return null;
-
-  const itemsLabel = total === 1 ? "1 item" : `${total} items`;
 
   return (
     <View style={styles.banner} testID="sync-failed-banner">
@@ -43,7 +43,7 @@ export function SyncFailedBanner({ total, onReview }: SyncFailedBannerProps) {
       />
       <View style={styles.textWrap}>
         <Text style={styles.line} numberOfLines={1}>
-          {itemsLabel} failed to sync
+          {t("account:sync.failed.banner", { count: total })}
         </Text>
       </View>
       <TouchableOpacity
@@ -52,7 +52,7 @@ export function SyncFailedBanner({ total, onReview }: SyncFailedBannerProps) {
         activeOpacity={0.7}
         testID="sync-failed-banner-review"
       >
-        <Text style={styles.reviewText}>Review</Text>
+        <Text style={styles.reviewText}>{t("account:sync.review")}</Text>
       </TouchableOpacity>
     </View>
   );

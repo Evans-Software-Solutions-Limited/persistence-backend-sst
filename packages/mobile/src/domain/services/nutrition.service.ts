@@ -21,6 +21,8 @@ import type {
   NutritionTarget,
   Recipe,
 } from "@/domain/models/nutrition";
+import { currentLanguage, t } from "@persistence/i18n";
+import { plainNumber } from "@/shared/utils/locale";
 import { servingScaleFactor } from "./units";
 
 export type MacroSum = {
@@ -187,13 +189,26 @@ export type ActivityLevel = {
   sub: string;
 };
 
+function activityLevel(id: ActivityLevel["id"], mult: number): ActivityLevel {
+  return {
+    id,
+    mult,
+    get label() {
+      return t(`fuel:targets.activity.${id}.label`);
+    },
+    get sub() {
+      return t(`fuel:targets.activity.${id}.sub`);
+    },
+  };
+}
+
 /** The five activity levels + multipliers from the prototype. */
 export const ACTIVITY_LEVELS: readonly ActivityLevel[] = [
-  { id: "sedentary", label: "Sedentary", mult: 1.2, sub: "Desk job" },
-  { id: "light", label: "Light", mult: 1.375, sub: "1–3 / wk" },
-  { id: "moderate", label: "Moderate", mult: 1.55, sub: "3–5 / wk" },
-  { id: "very", label: "Very", mult: 1.725, sub: "6+ / wk" },
-  { id: "athlete", label: "Athlete", mult: 1.9, sub: "Daily +" },
+  activityLevel("sedentary", 1.2),
+  activityLevel("light", 1.375),
+  activityLevel("moderate", 1.55),
+  activityLevel("very", 1.725),
+  activityLevel("athlete", 1.9),
 ];
 
 export const DEFAULT_ACTIVITY_ID: ActivityLevel["id"] = "moderate";
@@ -285,17 +300,33 @@ export function macrosFromKcal(
 export type GoalTone = "ember" | "primary" | "success" | "gold";
 export type GoalLabel = { name: string; sub: string; tone: GoalTone };
 
+type GoalId =
+  | "aggressiveCut"
+  | "cut"
+  | "maintain"
+  | "leanBulk"
+  | "aggressiveBulk";
+
+/** Read on access, so a memoised preview follows a change of language. */
+function goalText(id: GoalId, tone: GoalTone): GoalLabel {
+  return {
+    get name() {
+      return t(`fuel:targets.goal.${id}.name`);
+    },
+    get sub() {
+      return t(`fuel:targets.goal.${id}.sub`);
+    },
+    tone,
+  };
+}
+
 /** Human label + tone for a goal-slider value (prototype parity). */
 export function goalLabel(goal: number): GoalLabel {
-  if (goal <= -0.75)
-    return { name: "Aggressive cut", sub: "~1 kg/wk loss", tone: "ember" };
-  if (goal <= -0.25)
-    return { name: "Cut", sub: "~0.5 kg/wk loss", tone: "primary" };
-  if (goal < 0.25)
-    return { name: "Maintain", sub: "Hold weight", tone: "success" };
-  if (goal <= 0.75)
-    return { name: "Lean bulk", sub: "~0.25 kg/wk gain", tone: "gold" };
-  return { name: "Aggressive bulk", sub: "~0.5 kg/wk gain", tone: "gold" };
+  if (goal <= -0.75) return goalText("aggressiveCut", "ember");
+  if (goal <= -0.25) return goalText("cut", "primary");
+  if (goal < 0.25) return goalText("maintain", "success");
+  if (goal <= 0.75) return goalText("leanBulk", "gold");
+  return goalText("aggressiveBulk", "gold");
 }
 
 // ── Macro-editor preset resolution ─────────────────────────────────────────
@@ -335,17 +366,23 @@ type FixedMacroPreset = {
 export const MACRO_PRESETS: readonly FixedMacroPreset[] = [
   {
     id: "high_protein",
-    label: "High protein",
+    get label() {
+      return t("fuel:targets.preset.highProtein");
+    },
     split: { proteinPct: 40, carbsPct: 30, fatPct: 30 },
   },
   {
     id: "balanced",
-    label: "Balanced",
+    get label() {
+      return t("fuel:targets.preset.balanced");
+    },
     split: { proteinPct: 30, carbsPct: 40, fatPct: 30 },
   },
   {
     id: "low_carb",
-    label: "Low carb",
+    get label() {
+      return t("fuel:targets.preset.lowCarb");
+    },
     split: { proteinPct: 35, carbsPct: 20, fatPct: 45 },
   },
 ];
@@ -512,12 +549,14 @@ export function detectDailyGoalHit(
 // ── Fuel-screen view-model helpers (pure) ────────────────────────────────────
 
 /** The four meal slots, in render order, with display labels. */
-export const MEAL_SLOTS: readonly { slot: MealSlot; label: string }[] = [
-  { slot: "breakfast", label: "Breakfast" },
-  { slot: "lunch", label: "Lunch" },
-  { slot: "snack", label: "Snack" },
-  { slot: "dinner", label: "Dinner" },
-];
+export const MEAL_SLOTS: readonly { slot: MealSlot; label: string }[] = (
+  ["breakfast", "lunch", "snack", "dinner"] as const
+).map((slot) => ({
+  slot,
+  get label() {
+    return t(`fuel:slot.${slot}`);
+  },
+}));
 
 /**
  * Hero-ring fill fraction: CONSUMED toward target (0..1, clamped). The ring
@@ -571,29 +610,56 @@ export type EntryNameLookups = {
  * wins when it hits (the cache is the fresher name), so this is inert for every
  * pre-existing flow: none of them set `customName` alongside a reference.
  */
-export function entryDisplayLabel(
-  entry: Pick<
-    NutritionEntry,
-    "foodId" | "recipeId" | "mealId" | "customName" | "refName"
-  >,
+export function entryShownLabel(
+  entry: NamedEntry,
   lookups: EntryNameLookups,
+): string {
+  return entryName(entry, lookups, {
+    food: t("fuel:diary.entry.loggedFood"),
+    recipe: t("fuel:diary.entry.recipe"),
+    meal: t("fuel:diary.entry.meal"),
+    quick: t("fuel:diary.entry.quickEntry"),
+  });
+}
+
+/** `entryShownLabel` for a name that is saved or sent: always English. */
+export function entryDisplayLabel(
+  entry: NamedEntry,
+  lookups: EntryNameLookups,
+): string {
+  return entryName(entry, lookups, {
+    food: "Logged food",
+    recipe: "Recipe",
+    meal: "Meal",
+    quick: "Quick entry",
+  });
+}
+
+type NamedEntry = Pick<
+  NutritionEntry,
+  "foodId" | "recipeId" | "mealId" | "customName" | "refName"
+>;
+
+function entryName(
+  entry: NamedEntry,
+  lookups: EntryNameLookups,
+  words: { food: string; recipe: string; meal: string; quick: string },
 ): string {
   const fallback =
     nonBlank(entry.refName) ?? nonBlank(entry.customName) ?? undefined;
-  if (entry.foodId)
-    return lookups.food(entry.foodId) ?? fallback ?? "Logged food";
+  if (entry.foodId) return lookups.food(entry.foodId) ?? fallback ?? words.food;
   if (entry.recipeId)
-    return lookups.recipe(entry.recipeId) ?? fallback ?? "Recipe";
-  if (entry.mealId) return lookups.meal(entry.mealId) ?? fallback ?? "Meal";
+    return lookups.recipe(entry.recipeId) ?? fallback ?? words.recipe;
+  if (entry.mealId) return lookups.meal(entry.mealId) ?? fallback ?? words.meal;
   // One-off / AI entry: the persisted label (e.g. the AI's item name) beats the
   // generic "Quick entry" fallback.
-  return fallback ?? "Quick entry";
+  return fallback ?? words.quick;
 }
 
 /** The trimmed text, or null when it is missing or blank. */
 function nonBlank(text: string | null | undefined): string | null {
-  const t = text?.trim();
-  return t ? t : null;
+  const trimmed = text?.trim();
+  return trimmed ? trimmed : null;
 }
 
 // ── Portion picker (Scan/Quick-add sheets, fuel-sheets.jsx PortionStepper) ───
@@ -650,7 +716,7 @@ export type FoodOwnServing = {
   per100: boolean;
 };
 
-const fmtAmount = (n: number) => String(Math.round(n * 10) / 10);
+const fmtAmount = (n: number) => plainNumber(Math.round(n * 10) / 10);
 
 /**
  * The serving a food row is shown and logged in (PER-100): the real pack
@@ -670,20 +736,41 @@ export function foodOwnServing(
   if (massOrVolume && food.servingQuantity && food.servingQuantity > 0) {
     return {
       multiplier: food.servingQuantity / size,
-      label: `1 serving (${fmtAmount(food.servingQuantity)} ${unit})`,
+      label: oneServing(food.servingQuantity, unit),
       per100: false,
     };
   }
   if (!(food.servingSize > 0) || (massOrVolume && size === 100)) {
-    return { multiplier: 1, label: `per 100 ${unit}`, per100: true };
+    const label = t("fuel:diary.serving.per100", { unit });
+    return { multiplier: 1, label, per100: true };
   }
   return {
     multiplier: 1,
     label: massOrVolume
-      ? `1 serving (${fmtAmount(size)} ${unit})`
-      : `${fmtAmount(size)} ${food.servingUnit.trim()}`,
+      ? oneServing(size, unit)
+      : (translatedUnitCount(size, food.servingUnit.trim()) ??
+        `${fmtAmount(size)} ${food.servingUnit.trim()}`),
     per100: false,
   };
+}
+
+/**
+ * "2 Portionen", "2 Scheibe": a counted unit in the app's language, or null in
+ * English, where the caller adds its own plural. "serving" and "portion" are
+ * the app's own words, so they are translated. Any other unit is food data and
+ * stays as stored: an English "s" would be wrong on a German word.
+ */
+export function translatedUnitCount(n: number, unit: string): string | null {
+  if (currentLanguage() === "en") return null;
+  const number = plainNumber(n);
+  const own = /^(serving|portion)(s|en)?$/i.test(unit.trim());
+  return own
+    ? t("fuel:count.portions", { count: n, number })
+    : `${number} ${unit}`;
+}
+
+function oneServing(amount: number, unit: string): string {
+  return t("fuel:diary.serving.one", { amount: fmtAmount(amount), unit });
 }
 
 /** True for the gram / millilitre bases a "per 100" reference makes sense for. */

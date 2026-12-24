@@ -167,7 +167,7 @@ export function followWorkout(
           planExerciseId: uuid(),
           sessionExerciseId: e.id,
           exerciseId: e.exerciseId,
-          name: e.exerciseName,
+          name: e.exerciseNameEn ?? e.exerciseName,
           targetSets: Math.min(MAX_ROWS, Math.max(1, e.sets.length)),
         },
     );

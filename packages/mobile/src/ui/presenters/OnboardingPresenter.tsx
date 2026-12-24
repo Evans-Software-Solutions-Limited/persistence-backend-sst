@@ -17,6 +17,9 @@ import type {
   OnboardingIntentKey,
   OnboardingPath,
 } from "@/domain/models/onboarding";
+import { useT } from "@/ui/hooks/useT";
+import { t } from "@persistence/i18n";
+import { displayLocale } from "@/shared/utils/locale";
 
 type IntentOption = {
   intent: OnboardingIntentKey;
@@ -31,46 +34,70 @@ export const NUTRITION_ONBOARDING_OPTIONS: readonly IntentOption[] = [
   {
     intent: "nutrition_barcode",
     tier: "Free",
-    title: "Track calories and scan barcodes",
-    body: "Log what you eat against a daily calorie goal.",
-    bullets: [
-      "Track calories, protein, carbs and fat",
-      "Scan a barcode to log packaged food",
-      "Follow a meal plan your coach sends",
-    ],
+    get title() {
+      return t("account:onboarding.barcode.title");
+    },
+    get body() {
+      return t("account:onboarding.barcode.body");
+    },
+    get bullets() {
+      return [
+        t("account:onboarding.barcode.macros"),
+        t("account:onboarding.barcode.scan"),
+        t("account:onboarding.barcode.coachPlan"),
+      ];
+    },
   },
   {
     intent: "nutrition_meal_plans",
     tier: "Premium",
-    title: "Build your own meal plans",
-    body: "Plan your meals ahead, your way. Includes everything in Free.",
-    bullets: [
-      "Create and edit your own meal plans",
-      "Save as many workouts as you like",
-      "Train live with a partner (Train Together)",
-    ],
+    get title() {
+      return t("account:onboarding.ownMealPlans");
+    },
+    get body() {
+      return t("account:onboarding.mealPlans.body");
+    },
+    get bullets() {
+      return [
+        t("account:onboarding.mealPlans.create"),
+        t("account:onboarding.saveAnyWorkouts"),
+        t("account:onboarding.trainTogether"),
+      ];
+    },
   },
   {
     intent: "nutrition_photo_estimate",
     tier: "Premium+",
-    title: "Log food from a photo",
-    body: "Snap a meal and check the AI’s estimate before it saves. Includes everything in Premium.",
-    bullets: [
-      "Log food from a photo or a quick description",
-      "AI recipe import, with the nutrition worked out",
-      "AI meal plans (Mealprint) and gym-ready workouts (Loadout)",
-    ],
+    get title() {
+      return t("account:onboarding.photo.title");
+    },
+    get body() {
+      return t("account:onboarding.photo.body");
+    },
+    get bullets() {
+      return [
+        t("account:onboarding.photoOrText"),
+        t("account:onboarding.recipeImport"),
+        t("account:onboarding.photo.suite"),
+      ];
+    },
   },
   {
     intent: "nutrition_mealprint",
     tier: "Premium+",
-    title: "Meal plans made for you",
-    body: "AI plans your meals around your calorie target and the food you like. Includes everything in Premium.",
-    bullets: [
-      "AI meal plans with easy swaps (Mealprint)",
-      "Log food from a photo or a quick description",
-      "Workouts built around your gym’s equipment (Loadout)",
-    ],
+    get title() {
+      return t("account:onboarding.mealprint.title");
+    },
+    get body() {
+      return t("account:onboarding.mealprint.body");
+    },
+    get bullets() {
+      return [
+        t("account:onboarding.mealprintSwaps"),
+        t("account:onboarding.photoOrText"),
+        t("account:onboarding.loadoutWorkouts"),
+      ];
+    },
   },
 ];
 
@@ -78,35 +105,53 @@ export const TRAINING_ONBOARDING_OPTIONS: readonly IntentOption[] = [
   {
     intent: "training_three_workouts",
     tier: "Free",
-    title: "Up to 3 of your own workouts",
-    body: "Build and log up to three workouts of your own.",
-    bullets: [
-      "Log every set and rep",
-      "Save up to 3 of your own workouts",
-      "Streaks and personal bests",
-    ],
+    get title() {
+      return t("account:onboarding.three.title");
+    },
+    get body() {
+      return t("account:onboarding.three.body");
+    },
+    get bullets() {
+      return [
+        t("account:onboarding.three.log"),
+        t("account:onboarding.three.save"),
+        t("account:onboarding.three.streaks"),
+      ];
+    },
   },
   {
     intent: "training_unlimited_workouts",
     tier: "Premium",
-    title: "Unlimited workouts",
-    body: "Build as many workouts as you like. Includes everything in Free.",
-    bullets: [
-      "Save as many workouts as you like",
-      "Train live with a partner (Train Together)",
-      "Build your own meal plans",
-    ],
+    get title() {
+      return t("account:onboarding.unlimitedWorkouts");
+    },
+    get body() {
+      return t("account:onboarding.unlimited.body");
+    },
+    get bullets() {
+      return [
+        t("account:onboarding.saveAnyWorkouts"),
+        t("account:onboarding.trainTogether"),
+        t("account:onboarding.ownMealPlans"),
+      ];
+    },
   },
   {
     intent: "training_loadout",
     tier: "Premium+",
-    title: "Workouts that fit your gym",
-    body: "Tell the app what equipment your gym has once, and it adapts your workouts to it. Includes everything in Premium.",
-    bullets: [
-      "Workouts built around your gym’s equipment (Loadout)",
-      "Every AI food feature, including AI meal plans (Mealprint)",
-      "Unlimited workouts and Train Together",
-    ],
+    get title() {
+      return t("account:onboarding.loadout.title");
+    },
+    get body() {
+      return t("account:onboarding.loadout.body");
+    },
+    get bullets() {
+      return [
+        t("account:onboarding.loadoutWorkouts"),
+        t("account:onboarding.loadout.food"),
+        t("account:onboarding.loadout.together"),
+      ];
+    },
   },
 ];
 
@@ -117,25 +162,43 @@ export const TRAINING_ONBOARDING_OPTIONS: readonly IntentOption[] = [
  * grant). Centralised as data so the presenter has no ad-hoc inline strings.
  */
 export const ACCOUNT_ONLY_CONFIRMATION_COPY = {
-  eyebrow: "YOU'RE ALL SET",
-  title: "Your membership is ready",
+  get eyebrow() {
+    return t("account:onboarding.ready.eyebrow");
+  },
+  get title() {
+    return t("account:onboarding.ready.title");
+  },
   bodyWithExpiry: (tierDisplayName: string, expiresAtLabel: string) =>
-    `Your ${tierDisplayName} access is active until ${expiresAtLabel}.`,
+    t("account:onboarding.ready.until", {
+      plan: tierDisplayName,
+      date: expiresAtLabel,
+    }),
   bodyWithoutExpiry: (tierDisplayName: string) =>
-    `Your ${tierDisplayName} access is active.`,
-  continueLabel: "Continue",
+    t("account:onboarding.ready.active", { plan: tierDisplayName }),
+  get continueLabel() {
+    return t("account:onboarding.continue");
+  },
 } as const;
 
 export const OFFLINE_PLANS_COPY = {
-  eyebrow: "NO CONNECTION",
-  title: "Plans need a connection",
-  body:
-    "We can't load subscription plans while you're offline. Finish setup and " +
-    "the rest of your answers are saved on this device, then synced when you " +
-    "reconnect.",
-  hint: "You can pick a plan any time from Settings.",
-  finishLabel: "Finish setup without a plan",
-  retryLabel: "Try again",
+  get eyebrow() {
+    return t("account:onboarding.offline.eyebrow");
+  },
+  get title() {
+    return t("account:onboarding.offline.title");
+  },
+  get body() {
+    return t("account:onboarding.offline.body");
+  },
+  get hint() {
+    return t("account:onboarding.offline.hint");
+  },
+  get finishLabel() {
+    return t("account:onboarding.offline.finish");
+  },
+  get retryLabel() {
+    return t("tryAgain");
+  },
 } as const;
 
 function StickyActions({ children }: { children: React.ReactNode }) {
@@ -162,13 +225,23 @@ export function OnboardingWelcomePresenter({
   onContinue: () => void;
   onSkip: () => void;
 }) {
+  const t = useT();
   const insets = useSafeAreaInsets();
   const steps = [
-    ["Your profile", "Name, date of birth and the units you use"],
-    ["How you'll use it", "Training for yourself, or coaching others"],
-    ["Your daily habits", "Water, gym, steps, sleep and calories"],
-    ["Nutrition and training", "How much you want the app to do for you"],
-    ["Your plan", "We'll recommend one based on your answers"],
+    [
+      t("account:onboarding.step.profile"),
+      t("account:onboarding.step.profileBody"),
+    ],
+    [t("account:onboarding.step.role"), t("account:onboarding.step.roleBody")],
+    [
+      t("account:onboarding.step.habits"),
+      t("account:onboarding.step.habitsBody"),
+    ],
+    [
+      t("account:onboarding.step.nutrition"),
+      t("account:onboarding.step.nutritionBody"),
+    ],
+    [t("account:onboarding.step.plan"), t("account:onboarding.step.planBody")],
   ] as const;
   return (
     <View flex={1} paddingTop={insets.top} testID="onboarding-welcome">
@@ -186,7 +259,7 @@ export function OnboardingWelcomePresenter({
           onPress={onSkip}
           testID="onboarding-welcome-skip"
         >
-          Skip setup
+          {t("account:onboarding.skipSetup")}
         </Btn>
       </View>
       <ScrollView contentContainerStyle={{ padding: 24, paddingBottom: 16 }}>
@@ -195,7 +268,7 @@ export function OnboardingWelcomePresenter({
             source={require("../../../assets/icons/splash-icon-dark.png")}
             style={{ width: 96, height: 96 }}
             contentFit="contain"
-            accessibilityLabel="Persistence logo"
+            accessibilityLabel={t("account:onboarding.logo")}
           />
         </View>
         <Text
@@ -206,7 +279,7 @@ export function OnboardingWelcomePresenter({
           letterSpacing={1.6}
           textTransform="uppercase"
         >
-          Welcome to Persistence
+          {t("account:onboarding.welcome")}
         </Text>
         <Text
           fontFamily="$display"
@@ -218,7 +291,7 @@ export function OnboardingWelcomePresenter({
           color="$text"
           marginTop={8}
         >
-          Let&apos;s get you started
+          {t("account:onboarding.start")}
         </Text>
         <Text
           fontFamily="$body"
@@ -228,7 +301,7 @@ export function OnboardingWelcomePresenter({
           color="$text2"
           marginTop={10}
         >
-          Five short steps, about three minutes. You can change any of it later.
+          {t("account:onboarding.intro")}
         </Text>
         <View marginTop={24} gap={12}>
           {steps.map(([title, description], index) => (
@@ -286,7 +359,7 @@ export function OnboardingWelcomePresenter({
           onPress={onContinue}
           testID="onboarding-welcome-continue"
         >
-          Continue
+          {t("account:onboarding.continue")}
         </Btn>
       </StickyActions>
     </View>
@@ -314,6 +387,7 @@ export function OnboardingRolePresenter({
   onContinue: () => void;
   onSkip: () => void;
 }) {
+  const t = useT();
   const insets = useSafeAreaInsets();
   const tile = (value: OnboardingPath, title: string, body: string) => {
     const selected = path === value;
@@ -384,19 +458,19 @@ export function OnboardingRolePresenter({
       <HeaderBar
         large
         titleNumberOfLines={2}
-        eyebrow="Step 2 of 5"
-        title="How will you use Persistence?"
+        eyebrow={t("account:onboarding.stepTwo")}
+        title={t("account:onboarding.role.title")}
         leading={
           <IconBtn
             icon={<IconBack size={18} />}
             tone="ghost"
             onPress={onBack}
-            accessibilityLabel="Back"
+            accessibilityLabel={t("back")}
           />
         }
         trailing={
           <Btn variant="ghost" tone="primary" size="md" onPress={onSkip}>
-            Skip
+            {t("account:onboarding.skip")}
           </Btn>
         }
       />
@@ -409,13 +483,13 @@ export function OnboardingRolePresenter({
       >
         {tile(
           "athlete",
-          "For myself",
-          "Log your own training, nutrition and habits.",
+          t("account:onboarding.role.athlete"),
+          t("account:onboarding.role.athleteBody"),
         )}
         {tile(
           "coach",
-          "Coach others",
-          "Manage clients, build programmes and assign workouts. You can still track your own training.",
+          t("account:onboarding.role.coach"),
+          t("account:onboarding.role.coachBody"),
         )}
         {path === "coach" ? (
           <View
@@ -434,7 +508,7 @@ export function OnboardingRolePresenter({
               color="$accentTrainer"
               marginBottom={10}
             >
-              Expected active clients
+              {t("account:onboarding.role.clients")}
             </Text>
             <View flexDirection="row" gap={8} accessibilityRole="radiogroup">
               {(["1_5", "6_15", "16_30"] as const).map((value) => {
@@ -480,13 +554,13 @@ export function OnboardingRolePresenter({
               marginTop={16}
               marginBottom={10}
             >
-              Will you train with the app yourself?
+              {t("account:onboarding.role.trainsSelf")}
             </Text>
             <View flexDirection="row" gap={8} accessibilityRole="radiogroup">
               {(
                 [
-                  [true, "Yes, me too"],
-                  [false, "Just my clients"],
+                  [true, t("account:onboarding.role.yes")],
+                  [false, t("account:onboarding.role.no")],
                 ] as const
               ).map(([value, label]) => {
                 const selected = value === trainsSelf;
@@ -523,8 +597,7 @@ export function OnboardingRolePresenter({
               })}
             </View>
             <Text fontSize={11.5} lineHeight={17} color="$text3" marginTop={10}>
-              These two answers set which coaching plan we recommend. They never
-              grant permissions.
+              {t("account:onboarding.role.note")}
             </Text>
           </View>
         ) : null}
@@ -541,7 +614,7 @@ export function OnboardingRolePresenter({
           onPress={onContinue}
           testID="onboarding-role-continue"
         >
-          Continue
+          {t("account:onboarding.continue")}
         </Btn>
       </StickyActions>
     </View>
@@ -563,6 +636,7 @@ export function OnboardingIntentPresenter({
   onContinue: () => void;
   onSkip: () => void;
 }) {
+  const t = useT();
   const insets = useSafeAreaInsets();
   const nutrition = kind === "nutrition";
   const options = nutrition
@@ -573,24 +647,32 @@ export function OnboardingIntentPresenter({
       <HeaderBar
         large
         titleNumberOfLines={nutrition ? 2 : 1}
-        eyebrow={nutrition ? "Step 4 of 5" : "Step 5 of 5"}
-        title={nutrition ? "Let's set up your nutrition" : "Train"}
+        eyebrow={
+          nutrition
+            ? t("account:onboarding.stepFour")
+            : t("account:onboarding.stepFive")
+        }
+        title={
+          nutrition
+            ? t("account:onboarding.nutritionTitle")
+            : t("account:onboarding.trainTitle")
+        }
         sub={
           nutrition
-            ? "Pick the most you want the app to do. You can change plan any time."
-            : "Pick the most you want for your training."
+            ? t("account:onboarding.nutritionSub")
+            : t("account:onboarding.trainSub")
         }
         leading={
           <IconBtn
             icon={<IconBack size={18} />}
             tone="ghost"
             onPress={onBack}
-            accessibilityLabel="Back"
+            accessibilityLabel={t("back")}
           />
         }
         trailing={
           <Btn variant="ghost" tone="primary" size="md" onPress={onSkip}>
-            Skip
+            {t("account:onboarding.skip")}
           </Btn>
         }
       />
@@ -677,7 +759,9 @@ export function OnboardingIntentPresenter({
                               : "$text3"
                         }
                       >
-                        {option.tier}
+                        {option.tier === "Free"
+                          ? t("account:onboarding.freePlan")
+                          : option.tier}
                       </Text>
                     </View>
                   </View>
@@ -731,8 +815,7 @@ export function OnboardingIntentPresenter({
           color="$text3"
           paddingHorizontal={4}
         >
-          Pick the most you want — everything below it is included. This sets
-          the plan we recommend; it does not unlock a feature.
+          {t("account:onboarding.pickMost")}
         </Text>
       </ScrollView>
       <StickyActions>
@@ -744,7 +827,7 @@ export function OnboardingIntentPresenter({
           onPress={onContinue}
           testID={`onboarding-${kind}-continue`}
         >
-          Continue
+          {t("account:onboarding.continue")}
         </Btn>
       </StickyActions>
     </View>
@@ -769,9 +852,10 @@ export function OnboardingAccountConfirmationPresenter({
   benefits: readonly OnboardingBenefit[];
   onContinue: () => void;
 }) {
+  const t = useT();
   const insets = useSafeAreaInsets();
   const expiresAtLabel = expiresAt
-    ? new Date(expiresAt).toLocaleDateString("en-GB", {
+    ? new Date(expiresAt).toLocaleDateString(displayLocale("en-GB"), {
         day: "numeric",
         month: "short",
         year: "numeric",
@@ -845,7 +929,7 @@ export function OnboardingAccountConfirmationPresenter({
           textAlign="center"
           marginTop={12}
         >
-          Here’s what’s included to make your next step easier.
+          {t("account:onboarding.included")}
         </Text>
         <View gap={12} marginTop={24}>
           {benefits.map((benefit) => (
@@ -920,6 +1004,7 @@ export function OnboardingOfflinePlansPresenter({
   onRetry: () => void;
   onBack: () => void;
 }) {
+  const t = useT();
   const insets = useSafeAreaInsets();
   return (
     <View flex={1} paddingTop={insets.top} testID="onboarding-offline-plans">
@@ -929,7 +1014,7 @@ export function OnboardingOfflinePlansPresenter({
             icon={<IconBack size={18} />}
             tone="ghost"
             onPress={onBack}
-            accessibilityLabel="Back"
+            accessibilityLabel={t("back")}
           />
         }
       />

@@ -239,6 +239,12 @@ export function fakeLibraryApi(
     updateWorkout: vi.fn(),
     assignWorkout: vi.fn().mockResolvedValue(undefined),
     exercises: vi.fn().mockResolvedValue(EXERCISES),
+    exercise: vi.fn().mockImplementation((id: string) =>
+      Promise.resolve({
+        id,
+        name: EXERCISES.find((e) => e.id === id)?.name ?? "Exercise",
+      }),
+    ),
     muscleGroups: vi.fn().mockResolvedValue([
       { id: "m-chest", name: "Chest" },
       { id: "m-triceps", name: "Triceps" },

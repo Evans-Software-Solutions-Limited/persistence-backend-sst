@@ -8,6 +8,8 @@ import type { Workout } from "@/domain/models/workout";
 import { useAdapters } from "@/ui/hooks/useAdapters";
 import { useAuth } from "@/ui/hooks/useAuth";
 import { useCacheRevision } from "@/ui/hooks/useCacheRevision";
+import { useExerciseNames } from "@/ui/hooks/useExerciseNames";
+import { useT } from "@/ui/hooks/useT";
 import { useWorkoutCreateCapGate } from "@/ui/hooks/useWorkoutCreateCapGate";
 import { useWorkoutLibrary } from "@/ui/hooks/useWorkoutLibrary";
 
@@ -43,6 +45,7 @@ export type CoachWorkoutLibrary = {
 };
 
 export function useCoachWorkoutLibrary(): CoachWorkoutLibrary {
+  const t = useT();
   const { api, auth, storage } = useAdapters();
   const { session } = useAuth();
   const userId = session?.userId ?? null;
@@ -56,12 +59,14 @@ export function useCoachWorkoutLibrary(): CoachWorkoutLibrary {
   // without this the new row waited for a successful GET.
   const storageRevision = useCacheRevision(WORKOUT_TABLES);
   const libraryRevision = useWorkoutLibrary((s) => s.revision);
+  const names = useExerciseNames();
   const cached = useMemo(() => {
     void cacheVersion;
     void storageRevision;
     void libraryRevision;
+    void names;
     return userId ? storage.getCachedCoachWorkoutLibrary(userId) : null;
-  }, [storage, userId, cacheVersion, storageRevision, libraryRevision]);
+  }, [storage, userId, cacheVersion, storageRevision, libraryRevision, names]);
 
   const [workouts, setWorkouts] = useState<Workout[]>(cached ?? []);
   const [isLoading, setIsLoading] = useState(true);
@@ -119,7 +124,8 @@ export function useCoachWorkoutLibrary(): CoachWorkoutLibrary {
           setError(null);
         } else {
           // Non-fatal: keep whatever cached list is already on screen.
-          setError(result.error.message || "Something went wrong");
+          // Blank when the error has no words of its own; `t` fills that in below.
+          setError(result.error.message);
         }
       } finally {
         inFlightRef.current = false;
@@ -147,7 +153,7 @@ export function useCoachWorkoutLibrary(): CoachWorkoutLibrary {
     workouts,
     isLoading,
     isRefreshing,
-    error,
+    error: error === "" ? t("somethingWentWrong") : error,
     hasCache: cached !== null,
     onRefresh,
     onOpen,

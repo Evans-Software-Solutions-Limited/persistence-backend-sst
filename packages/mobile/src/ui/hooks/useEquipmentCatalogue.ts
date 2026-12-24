@@ -1,7 +1,11 @@
 import { useEffect, useMemo, useRef } from "react";
 import { isEquipmentGroupingStale } from "@/domain/models/reference-list";
-import { groupEquipmentForPicker } from "@/domain/services/loadout.service";
+import {
+  equipmentName,
+  groupEquipmentForPicker,
+} from "@/domain/services/loadout.service";
 import { useReferenceLists } from "./useReferenceLists";
+import { useLanguage } from "./useT";
 
 /**
  * The equipment list for the gyms pages: grouped for the chips, and by id for
@@ -20,10 +24,17 @@ export function useEquipmentCatalogue() {
     void refresh();
   }, [equipment, refresh]);
 
-  const groups = useMemo(() => groupEquipmentForPicker(equipment), [equipment]);
+  // The group and equipment names follow the language.
+  const language = useLanguage();
+  const groups = useMemo(
+    () => groupEquipmentForPicker(equipment),
+    // oxlint-disable-next-line react/exhaustive-deps -- re-read in the new language
+    [equipment, language],
+  );
   const nameById = useMemo(
-    () => new Map(equipment.map((e) => [e.id, e.displayName ?? e.name])),
-    [equipment],
+    () => new Map(equipment.map((e) => [e.id, equipmentName(e)])),
+    // oxlint-disable-next-line react/exhaustive-deps -- re-read in the new language
+    [equipment, language],
   );
   return { groups, nameById, isLoading, refresh };
 }

@@ -162,8 +162,15 @@ export async function translatedInto(
 export class Translations {
   private readonly found: Map<string, ShownTranslation>;
 
-  constructor(found: Map<string, ShownTranslation> = new Map()) {
+  /** Some of it should be translated and isn't yet, whatever the reason. */
+  readonly pending: boolean;
+
+  constructor(
+    found: Map<string, ShownTranslation> = new Map(),
+    pending = false,
+  ) {
     this.found = found;
+    this.pending = pending;
   }
 
   static key = (id: string, hash: string) => `${id}|${hash}`;
@@ -271,13 +278,13 @@ async function lookUp(
         })
         .catch(() => console.warn("[content-translation] not queued"));
     }
-    return new Translations(found);
+    return new Translations(found, missing.size > 0);
   } catch (err) {
     // The originals must still be shown. No message: a query error can quote.
     console.error(
       `[content-translation] lookup failed: ${err instanceof Error ? err.name : "unknown error"}`,
     );
-    return new Translations();
+    return new Translations(new Map(), true);
   }
 }
 

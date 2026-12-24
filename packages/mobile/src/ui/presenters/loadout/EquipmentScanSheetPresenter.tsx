@@ -8,9 +8,11 @@ import {
 } from "react-native";
 import { LoadingSpinner } from "@/ui/components/LoadingSpinner";
 import type { EquipmentScanDraft } from "@/domain/models/loadout";
-import { itemLabel } from "@/shared/utils";
+import { itemLabel, referenceName } from "@/shared/utils";
 import { BottomSheet } from "@/ui/components/foundation";
 import { color, radius, space } from "@/ui/theme/tokens";
+import { useT } from "@/ui/hooks/useT";
+import { t } from "@persistence/i18n";
 
 /**
  * <EquipmentScanSheetPresenter> — photo → confirmed equipment draft (T-3.4,
@@ -96,22 +98,22 @@ export function scanErrorCopy(kind: ScanErrorKind): ScanErrorCopy {
   switch (kind) {
     case "entitlement":
       return {
-        title: "Scanning is a Premium+ feature",
-        body: "Upgrade to read a whole gym from one photo.",
+        title: t("account:scan.locked"),
+        body: t("account:scan.lockedBody"),
         retryable: false,
         upgrade: true,
       };
     case "unreadable":
       return {
-        title: "We couldn't read that photo",
-        body: "Try a wider shot with more of the room in frame, and make sure it's well lit.",
+        title: t("account:scan.unreadable"),
+        body: t("account:scan.unreadableBody"),
         retryable: true,
         upgrade: false,
       };
     case "limit":
       return {
-        title: "That's your scans for today",
-        body: "You've used today's scans — they reset tomorrow. You can still pick your equipment by hand.",
+        title: t("account:scan.limit"),
+        body: t("account:scan.limitBody"),
         retryable: false,
         upgrade: false,
       };
@@ -120,15 +122,15 @@ export function scanErrorCopy(kind: ScanErrorKind): ScanErrorCopy {
       // "try again" on its own would send the user at a call that will fail for
       // as long as the outage lasts.
       return {
-        title: "Scanning is unavailable right now",
-        body: "The scan service is down. Pick your equipment by hand — it takes a minute and works the same.",
+        title: t("account:scan.down"),
+        body: t("account:scan.downBody"),
         retryable: true,
         upgrade: false,
       };
     case "generic":
       return {
-        title: "Couldn't scan that photo",
-        body: "Check your connection and try again, or pick your equipment by hand.",
+        title: t("account:scan.failed"),
+        body: t("account:scan.failedBody"),
         retryable: true,
         upgrade: false,
       };
@@ -138,20 +140,25 @@ export function scanErrorCopy(kind: ScanErrorKind): ScanErrorCopy {
 export function EquipmentScanSheetPresenter(
   props: EquipmentScanSheetPresenterProps,
 ) {
+  const t = useT();
   const { visible, onClose, stage, errorKind } = props;
   const title =
     stage === "draft"
-      ? "Confirm equipment"
+      ? t("account:scan.confirm")
       : stage === "error"
-        ? "Scan"
-        : "Scan your gym";
+        ? t("account:scan.scan")
+        : t("account:scan.yourGym");
 
   return (
     <BottomSheet
       visible={visible}
       onClose={onClose}
       title={title}
-      eyebrow={stage === "draft" ? "AI SCAN" : "LOADOUT"}
+      eyebrow={
+        stage === "draft"
+          ? t("account:scan.eyebrow")
+          : t("account:scan.loadout")
+      }
       accent={errorKind !== null ? "ember" : "primary"}
       height="tall"
       testID="loadout-scan-sheet"
@@ -180,26 +187,22 @@ function CaptureStage({
   onPickFromLibrary,
   onPickManually,
 }: EquipmentScanSheetPresenterProps) {
+  const t = useT();
   return (
     <View style={styles.stage} testID="loadout-scan-capture">
       <View style={styles.frame}>
         <Ionicons name="camera-outline" size={30} color={color.$text3} />
-        <Text style={styles.frameText}>
-          One wide shot of the room works best
-        </Text>
+        <Text style={styles.frameText}>{t("account:scan.wideShot")}</Text>
       </View>
 
       <View style={styles.headings}>
-        <Text style={styles.title}>Point it at the gym</Text>
-        <Text style={styles.blurb}>
-          Loadout reads the kit it can see, then you confirm the list before
-          anything is adapted.
-        </Text>
+        <Text style={styles.title}>{t("account:scan.point")}</Text>
+        <Text style={styles.blurb}>{t("account:scan.pointBody")}</Text>
       </View>
 
       {offline ? (
         <Text style={styles.inlineWarning} testID="loadout-scan-offline">
-          Scanning needs a connection. Pick your equipment by hand instead.
+          {t("account:scan.offline")}
         </Text>
       ) : null}
 
@@ -210,7 +213,9 @@ function CaptureStage({
           testID="loadout-scan-permission"
           accessibilityRole="button"
         >
-          <Text style={styles.primaryCtaText}>Allow camera access</Text>
+          <Text style={styles.primaryCtaText}>
+            {t("account:scan.allowCamera")}
+          </Text>
         </TouchableOpacity>
       ) : (
         <TouchableOpacity
@@ -222,7 +227,9 @@ function CaptureStage({
           accessibilityState={{ disabled: offline }}
         >
           <Ionicons name="camera" size={17} color={color.$primaryInk} />
-          <Text style={styles.primaryCtaText}>Take a photo</Text>
+          <Text style={styles.primaryCtaText}>
+            {t("account:scan.takePhoto")}
+          </Text>
         </TouchableOpacity>
       )}
 
@@ -235,7 +242,7 @@ function CaptureStage({
         accessibilityState={{ disabled: offline }}
       >
         <Ionicons name="image-outline" size={17} color={color.$primary} />
-        <Text style={styles.softCtaText}>Choose from library</Text>
+        <Text style={styles.softCtaText}>{t("account:scan.library")}</Text>
       </TouchableOpacity>
 
       <TouchableOpacity
@@ -244,25 +251,24 @@ function CaptureStage({
         testID="loadout-scan-manual"
         accessibilityRole="button"
       >
-        <Text style={styles.ghostCtaText}>Pick equipment by hand</Text>
+        <Text style={styles.ghostCtaText}>{t("account:scan.byHand")}</Text>
       </TouchableOpacity>
     </View>
   );
 }
 
 function ScanningStage() {
+  const t = useT();
   return (
     <View style={styles.stage} testID="loadout-scan-scanning">
       <View style={styles.frame}>
         <LoadingSpinner
           color={color.$primary}
-          accessibilityLabel="Reading gym equipment"
+          accessibilityLabel={t("account:scan.readingLabel")}
         />
       </View>
-      <Text style={styles.scanningText}>Reading your gym…</Text>
-      <Text style={styles.scanningSub}>
-        This one takes a few seconds — it&apos;s looking at the whole room.
-      </Text>
+      <Text style={styles.scanningText}>{t("account:scan.reading")}</Text>
+      <Text style={styles.scanningSub}>{t("account:scan.readingBody")}</Text>
     </View>
   );
 }
@@ -274,6 +280,7 @@ function DraftStage({
   onUseDraft,
   onPickManually,
 }: EquipmentScanSheetPresenterProps) {
+  const t = useT();
   if (draft === null) return null;
   const selectedCount = draft.detected.filter(
     (detection) =>
@@ -284,8 +291,10 @@ function DraftStage({
   return (
     <View style={styles.stage} testID="loadout-scan-draft">
       <View style={styles.draftHeader}>
-        <Text style={styles.eyebrow}>DETECTED · {selectedCount} SELECTED</Text>
-        <Text style={styles.draftHint}>tap to untick anything wrong</Text>
+        <Text style={styles.eyebrow}>
+          {t("account:scan.detected", { number: selectedCount })}
+        </Text>
+        <Text style={styles.draftHint}>{t("account:scan.untick")}</Text>
       </View>
 
       <View style={styles.chips}>
@@ -303,8 +312,10 @@ function DraftStage({
               accessibilityState={{ checked: on, disabled: injected }}
               accessibilityLabel={
                 injected
-                  ? `${detection.name}, always available`
-                  : detection.name
+                  ? t("account:scan.always", {
+                      equipment: referenceName("equipment", detection.name),
+                    })
+                  : referenceName("equipment", detection.name)
               }
             >
               {on ? (
@@ -312,7 +323,7 @@ function DraftStage({
               ) : null}
               {/* CATALOGUE name — never the model's label. */}
               <Text style={[styles.chipText, on && styles.chipTextOn]}>
-                {detection.name}
+                {referenceName("equipment", detection.name)}
               </Text>
             </TouchableOpacity>
           );
@@ -321,14 +332,13 @@ function DraftStage({
 
       {draft.detected.length === 0 ? (
         <Text style={styles.inlineWarning} testID="loadout-scan-draft-empty">
-          Nothing recognisable in that photo. Try another shot, or pick your
-          equipment by hand.
+          {t("account:scan.nothing")}
         </Text>
       ) : null}
 
       {draft.unmatched.length > 0 ? (
         <View style={styles.unmatched} testID="loadout-scan-unmatched">
-          <Text style={styles.eyebrow}>SEEN BUT NOT IN OUR LIST</Text>
+          <Text style={styles.eyebrow}>{t("account:scan.notInList")}</Text>
           {draft.unmatched.map((item, index) => (
             // ⚠ `label` is untrusted model text — plain <Text>, not pressable,
             // no id behind it. Keyed by index because labels are free text, not
@@ -338,7 +348,7 @@ function DraftStage({
             </Text>
           ))}
           <Text style={styles.unmatchedNote}>
-            You can add these by hand on the equipment list.
+            {t("account:scan.addByHand")}
           </Text>
         </View>
       ) : null}
@@ -346,7 +356,7 @@ function DraftStage({
       {/* ⚠ Untrusted model prose. Plain text, attributed, never actionable. */}
       {draft.notes !== null && draft.notes.trim().length > 0 ? (
         <View style={styles.note} testID="loadout-scan-note">
-          <Text style={styles.noteLabel}>Scan note</Text>
+          <Text style={styles.noteLabel}>{t("account:scan.note")}</Text>
           <Text style={styles.noteText}>{draft.notes}</Text>
         </View>
       ) : null}
@@ -361,8 +371,8 @@ function DraftStage({
       >
         <Text style={styles.primaryCtaText}>
           {selectedCount === 0
-            ? "Select at least one item"
-            : `Use these ${itemLabel(selectedCount)}`}
+            ? t("account:scan.selectOne")
+            : t("account:scan.use", { items: itemLabel(selectedCount) })}
         </Text>
       </TouchableOpacity>
 
@@ -372,7 +382,7 @@ function DraftStage({
         testID="loadout-scan-draft-manual"
         accessibilityRole="button"
       >
-        <Text style={styles.ghostCtaText}>Edit the full equipment list</Text>
+        <Text style={styles.ghostCtaText}>{t("account:scan.editList")}</Text>
       </TouchableOpacity>
     </View>
   );
@@ -384,6 +394,7 @@ function ErrorStage({
   onPickManually,
   onUpgrade,
 }: { readonly kind: ScanErrorKind } & EquipmentScanSheetPresenterProps) {
+  const t = useT();
   const copy = scanErrorCopy(kind);
   return (
     <View style={styles.stage} testID="loadout-scan-error">
@@ -404,7 +415,9 @@ function ErrorStage({
           testID="loadout-scan-upgrade"
           accessibilityRole="button"
         >
-          <Text style={styles.primaryCtaText}>See Premium+</Text>
+          <Text style={styles.primaryCtaText}>
+            {t("account:loadout.seePremium")}
+          </Text>
         </TouchableOpacity>
       ) : null}
 
@@ -415,7 +428,7 @@ function ErrorStage({
           testID="loadout-scan-retry"
           accessibilityRole="button"
         >
-          <Text style={styles.primaryCtaText}>Try another photo</Text>
+          <Text style={styles.primaryCtaText}>{t("account:scan.another")}</Text>
         </TouchableOpacity>
       ) : null}
 
@@ -425,7 +438,7 @@ function ErrorStage({
         testID="loadout-scan-error-manual"
         accessibilityRole="button"
       >
-        <Text style={styles.ghostCtaText}>Pick equipment by hand</Text>
+        <Text style={styles.ghostCtaText}>{t("account:scan.byHand")}</Text>
       </TouchableOpacity>
     </View>
   );

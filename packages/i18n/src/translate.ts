@@ -92,6 +92,22 @@ export function translator(language: Language): Translate {
   return translate;
 }
 
+/**
+ * One entry as the catalogue holds it, or nothing when it has none. For keys
+ * that come from outside, such as an error code; everything else uses `t`.
+ */
+export function storedText(
+  language: Language,
+  area: Namespace,
+  key: string,
+): string | Catalogue | undefined {
+  translator(language); // Reads the language's text if nothing has yet.
+  const entries = i18n.getResourceBundle(language, area) as
+    | Catalogue
+    | undefined;
+  return entries && Object.hasOwn(entries, key) ? entries[key] : undefined;
+}
+
 let current: Language = DEFAULT_LANGUAGE;
 const listeners = new Set<() => void>();
 

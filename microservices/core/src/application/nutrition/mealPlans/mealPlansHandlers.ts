@@ -286,10 +286,7 @@ export const nutritionMealPlansHandlers = authed()
       return {
         data: {
           mine: mine.plans,
-          fromCoaches: await withSentPlanTranslations(
-            userId,
-            coaches.fromCoaches,
-          ),
+          ...(await withSentPlanTranslations(userId, coaches.fromCoaches)),
           deletedIds: [...new Set([...mine.deletedIds, ...coaches.deletedIds])],
           asOf,
           clientCounts,

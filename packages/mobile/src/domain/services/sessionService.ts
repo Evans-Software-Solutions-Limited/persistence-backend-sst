@@ -10,6 +10,7 @@
  *       specs/milestones/M3-active-session/FRONTEND_BRIEF.md § Pure domain services
  */
 
+import { savedWorkoutText } from "@/domain/services/builtInWorkouts";
 import { currentLanguage, t } from "@persistence/i18n";
 import {
   EXERCISE_CATEGORIES,
@@ -135,7 +136,7 @@ export function createSessionFromWorkout(
     userId: ctx.userId,
     workoutId: workout.id,
     templateVariationKind: workout.variationKind ?? null,
-    name: workout.name,
+    name: savedWorkoutText(workout.name, workout.createdBy),
     status: "in_progress",
     startedAt: ctx.now,
     completedAt: null,

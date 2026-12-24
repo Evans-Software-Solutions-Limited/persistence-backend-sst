@@ -8,7 +8,9 @@
  *   2. **A person's own foods, recipes and meals** have no tags, so their name
  *      is all there is. German joins words, so {@link matchGermanAxisNames}
  *      looks for a stem INSIDE each word ("Hähnchenbrustfilet"), where the
- *      English rules compare whole words.
+ *      English rules compare whole words. Where German is switched on, the
+ *      English market uses it for these too, after its own rules: people name
+ *      their foods in their own language wherever they shop.
  *
  * Names are never used for allergens, in either market. In Germany an allergen
  * list also has to be one OFF could actually build: see
@@ -16,7 +18,9 @@
  */
 
 import {
+  NAME_AXES,
   normaliseFoodText,
+  singularise,
   type AllergenKey,
   type DietaryPattern,
   type NameAxis,
@@ -532,6 +536,165 @@ export const GERMAN_NAME_AXES: Readonly<Record<string, GermanNameAxis>> = {
   },
 };
 
+/**
+ * English words the German stems catch by accident: "brot" is in "broth". Only
+ * for English-market names, where the English rules have already judged the
+ * word. Whole words only, so "Brothefe" and "Peanut Butterkeks" still count.
+ */
+interface EnglishLookalike {
+  word: string;
+  /** Exempt only when one of these is the word directly before it. */
+  after?: readonly string[];
+  /** Exempt only when one of these is the word directly after it. */
+  before?: readonly string[];
+}
+
+/**
+ * What a plant butter is made of: the English rules' own list, so the two always
+ * agree. Without `?? []` a missing list would exempt every "butter".
+ */
+const PLANT_BUTTERS = NAME_AXES.dairy.tokenQualifiers?.butter?.before ?? [];
+
+/** "Speckled lentils" hold no "Speck". */
+const SPECKLED: EnglishLookalike = {
+  word: "speckled",
+  before: ["bean", "egg", "lentil"],
+};
+
+/** Each is a word the English rules block for every diet without meat or fish. */
+const BUTTERFLIED_MEATS = [
+  "beef",
+  "chicken",
+  "duck",
+  "lamb",
+  "pork",
+  "prawn",
+  "salmon",
+  "turkey",
+];
+
+/**
+ * Singular: a plural counts as the same word.
+ *
+ * ⚠ Before adding one, ask whether the German word is the ONLY thing blocking
+ * such a food for some diet that shouldn't have it. "Scotch broth" is barley and
+ * "Butterfly cakes" are buttercream, and the English rules know neither, so both
+ * stay blocked. "Butterfish" and "omakase" are fish the English rules miss.
+ */
+const ENGLISH_LOOKALIKES: Readonly<
+  Record<string, readonly EnglishLookalike[]>
+> = {
+  meat: [
+    SPECKLED,
+    // A bare "Rind" is beef.
+    {
+      word: "rind",
+      after: [
+        "cheese",
+        "citrus",
+        "grapefruit",
+        "lemon",
+        "lime",
+        "melon",
+        "orange",
+        "watermelon",
+      ],
+    },
+  ],
+  pork: [SPECKLED],
+  dairy: [
+    { word: "butter", after: PLANT_BUTTERS },
+    ...PLANT_BUTTERS.map((plant) => ({ word: `${plant}butter` })),
+    { word: "butterbean" },
+    { word: "butterflied", before: BUTTERFLIED_MEATS },
+    { word: "butterfly", before: BUTTERFLIED_MEATS },
+    { word: "butterhead" },
+  ],
+  gluten: [
+    // Not "Scotch broth" or "broth mix".
+    {
+      word: "broth",
+      after: [
+        "beef",
+        "bone",
+        "chicken",
+        "fish",
+        "lamb",
+        "mushroom",
+        "pork",
+        "turkey",
+        "vegetable",
+      ],
+    },
+    { word: "brother" },
+    // Not "toasting teacakes".
+    { word: "toasting", before: ["joint", "marshmallow"] },
+  ],
+};
+
+interface SharedWords {
+  claims: readonly string[];
+  words: readonly string[];
+}
+
+/**
+ * Words both languages use, and the English claims that excuse one directly
+ * after them: "Gluten Free Toast", "Vegetarian bolognese". A word that is only
+ * German is never excused that way, because the claim is then about something
+ * else: "Hähnchen mit Vegan-Mayo".
+ *
+ * A claim is listed only if it rules out the WHOLE group, which is stricter than
+ * the English rules. Left out on purpose:
+ *   - "lactose free" and "Lactofree": still dairy;
+ *   - "milk free": "cow's milk free feta" is sheep's milk;
+ *   - "non-dairy": may still hold milk protein;
+ *   - "wheat free": rye, barley and spelt hold gluten;
+ *   - "free from": doesn't say from what;
+ *   - "fish free": says nothing about shellfish;
+ *   - "substitute", "analogue": may be a substitute for something else.
+ * When in doubt, leave a claim or a word out.
+ */
+export const SHARED_WORDS: Readonly<Record<string, SharedWords>> = {
+  meat: {
+    claims: ["vegan", "vegetarian", "plantbased", "meatfree"],
+    words: ["bolognese", "mortadella", "prosciutto", "salami"],
+  },
+  pork: {
+    claims: ["vegan", "vegetarian", "plantbased", "porkfree", "halal"],
+    words: ["mortadella", "prosciutto", "salami"],
+  },
+  seafood: {
+    claims: ["vegan", "vegetarian", "plantbased", "seafoodfree"],
+    words: ["sardine", "scampi", "surimi"],
+  },
+  shellfish: {
+    claims: ["vegan", "vegetarian", "plantbased", "shellfishfree"],
+    words: ["scampi"],
+  },
+  dairy: {
+    claims: ["vegan", "plantbased", "dairyfree"],
+    words: [
+      "butter",
+      "camembert",
+      "feta",
+      "gouda",
+      "kefir",
+      "mozzarella",
+      "parmesan",
+      "quark",
+      "skyr",
+    ],
+  },
+  egg: {
+    claims: ["vegan", "plantbased", "eggfree"],
+    words: ["mayo", "mayonnaise", "omelette"],
+  },
+  gluten: {
+    claims: ["glutenfree"],
+    words: ["strudel", "toast", "toasted", "toastie", "toasty"],
+  },
+};
+
 /** "ohne Gelatine", "kein Käse": the word right before negates this one. */
 const NEGATING_WORDS: ReadonlySet<string> = new Set([
   "ohne",
@@ -585,6 +748,8 @@ interface NameWord {
   readings: readonly string[];
   /** Only white space between this word and the previous one. */
   followsDirectly: boolean;
+  /** Joined to the previous word by a space or one hyphen: "Peanut-Butter". */
+  isCompound: boolean;
 }
 
 /** The words of a name. Amounts ("200g", "100%") are left out, but
@@ -600,6 +765,7 @@ function nameWords(name: string): NameWord[] {
 
   const words: NameWord[] = [];
   let end = 0;
+  let wordEnd = 0;
   let onlySpace = true;
   let afterNumber = false;
   for (const match of joined.matchAll(
@@ -630,7 +796,11 @@ function nameWords(name: string): NameWord[] {
           : []),
       ],
       followsDirectly: onlySpace && words.length > 0,
+      isCompound:
+        words.length > 0 &&
+        /^(?:\s+|[-\u2010\u2011])$/u.test(joined.slice(wordEnd, match.index)),
     });
+    wordEnd = end;
     onlySpace = true;
   }
   return words;
@@ -654,6 +824,7 @@ function nameWords(name: string): NameWord[] {
 export function matchGermanAxisNames(
   name: string,
   axes: readonly NameAxis[],
+  { isEnglishMarket = false }: { isEnglishMarket?: boolean } = {},
 ): string | null {
   const words = nameWords(name);
   for (const { key } of axes) {
@@ -661,6 +832,7 @@ export function matchGermanAxisNames(
     const hit = words.find(
       (word, index) =>
         matchingReadings(word, axis).length > 0 &&
+        !(isEnglishMarket && isEnglishAndFine(words, index, key)) &&
         !isFreeFrom(words, index, axis) &&
         !isNegated(words, index) &&
         !isCleared(words, index, axis),
@@ -668,6 +840,65 @@ export function matchGermanAxisNames(
     if (hit !== undefined) return hit.text;
   }
   return null;
+}
+
+/** An English word that isn't what the German stem means, or is claimed not to be. */
+function isEnglishAndFine(
+  words: readonly NameWord[],
+  index: number,
+  axisKey: string,
+): boolean {
+  const isMistaken = ENGLISH_LOOKALIKES[axisKey]?.some((entry) =>
+    isLookalike(words, index, entry),
+  );
+  if (isMistaken) return true;
+
+  const shared = SHARED_WORDS[axisKey];
+  return (
+    shared !== undefined &&
+    shared.words.some((word) => isSameWord(words[index].text, word)) &&
+    hasEnglishClaimBefore(words, index, shared.claims)
+  );
+}
+
+/** Is this word directly after one of `claims`, as one word or two? */
+function hasEnglishClaimBefore(
+  words: readonly NameWord[],
+  index: number,
+  claims: readonly string[],
+): boolean {
+  return [1, 2].some((length) => {
+    const start = index - length;
+    if (start < 0) return false;
+    const claim = words.slice(start, index);
+    return (
+      claims.includes(claim.map((word) => word.text).join("")) &&
+      words.slice(start + 1, index + 1).every((word) => word.isCompound) &&
+      !(start > 0 && DENYING_WORDS.has(words[start - 1].text))
+    );
+  });
+}
+
+/** Plurals count, as in the English rules: "Almond butters". */
+const isSameWord = (text: string, word: string): boolean =>
+  singularise(text) === singularise(word);
+
+function isLookalike(
+  words: readonly NameWord[],
+  index: number,
+  { word, after, before }: EnglishLookalike,
+): boolean {
+  const next = words[index + 1];
+  return (
+    isSameWord(words[index].text, word) &&
+    (after === undefined ||
+      (words[index].isCompound &&
+        after.some((entry) => isSameWord(words[index - 1].text, entry)))) &&
+    (before === undefined ||
+      (next !== undefined &&
+        next.isCompound &&
+        before.some((entry) => isSameWord(next.text, entry))))
+  );
 }
 
 /** "ohne Speck". Not "kein gelatinefreies": two negatives make no claim. */

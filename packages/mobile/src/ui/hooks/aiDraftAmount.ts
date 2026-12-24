@@ -1,7 +1,10 @@
-import { formatAmount, parseAmount } from "@/domain/services/foodView.service";
+import { t } from "@persistence/i18n";
+import { parseAmount } from "@/domain/services/foodView.service";
+import { plainNumber } from "@/shared/utils/locale";
 import {
   isWholeUnit,
   portionOf,
+  shownUnit,
   type AiDraftItem,
 } from "@/ui/presenters/AiDraftConfirmPresenter";
 import { withPortion } from "./useAiDraftItems";
@@ -13,6 +16,11 @@ import { withPortion } from "./useAiDraftItems";
  * the live preview. The editor holds the typed text; Done hands the amount,
  * in the row's own unit, to `onEditGrams`.
  */
+
+/** An amount as the field shows it, to 2 decimals. */
+function shownAmount(n: number): string {
+  return plainNumber(Math.round(n * 100) / 100);
+}
 
 /** A unit the amount can be typed in; `perUnit` is the row's own unit in one. */
 export type AmountUnit = { key: string; label: string; perUnit: number };
@@ -35,12 +43,14 @@ export const AMOUNT_MULTIPLES: readonly { value: number; label: string }[] = [
  */
 export function amountUnits(basis: AiDraftItem): AmountUnit[] {
   const own = portionOf(basis).unit;
-  const units: AmountUnit[] = [{ key: "base", label: own, perUnit: 1 }];
+  const units: AmountUnit[] = [
+    { key: "base", label: shownUnit(own), perUnit: 1 },
+  ];
   if (basis.foodId) {
     if (basis.foodServing && basis.foodServing > 0) {
       units.push({
         key: "serving",
-        label: "serving",
+        label: t("fuel:ai.amount.servingUnit"),
         perUnit: basis.foodServing,
       });
     }
@@ -57,7 +67,7 @@ export function amountUnits(basis: AiDraftItem): AmountUnit[] {
   ) {
     units.push({
       key: "serving",
-      label: unit,
+      label: shownUnit(unit),
       perUnit: basis.estimatedGrams / basis.quantity,
     });
   }
@@ -77,7 +87,7 @@ export function openAmountEdit(
   return {
     index,
     unitKey: "base",
-    text: formatAmount(portionOf(current).amount),
+    text: shownAmount(portionOf(current).amount),
   };
 }
 
@@ -102,7 +112,7 @@ export function switchAmountUnit(
   return {
     ...edit,
     unitKey: to.key,
-    text: amount === null ? edit.text : formatAmount(amount / to.perUnit),
+    text: amount === null ? edit.text : shownAmount(amount / to.perUnit),
   };
 }
 
@@ -114,7 +124,7 @@ export function pickAmountMultiple(
 ): AmountEdit {
   const unit = unitOf(basis, edit.unitKey);
   const amount = portionOf(basis).amount * multiple;
-  return { ...edit, text: formatAmount(amount / unit.perUnit) };
+  return { ...edit, text: shownAmount(amount / unit.perUnit) };
 }
 
 /** The quick choices, with the one the typed amount matches marked. */

@@ -9,6 +9,8 @@
  */
 
 import type { Notification } from "@/domain/models/notification";
+import { displayLocale } from "@/shared/utils/locale";
+import { t } from "@persistence/i18n";
 
 export type NotificationGroupLabel =
   | "Today"
@@ -87,15 +89,15 @@ export function relativeTime(iso: string, now: number = Date.now()): string {
   if (Number.isNaN(then)) return "";
   const diffMs = Math.max(0, now - then);
   const mins = Math.floor(diffMs / 60_000);
-  if (mins < 1) return "now";
-  if (mins < 60) return `${mins}m`;
+  if (mins < 1) return t("account:notices.ago.now");
+  if (mins < 60) return t("account:notices.ago.minutes", { number: mins });
   const hrs = Math.floor(mins / 60);
-  if (hrs < 24) return `${hrs}h`;
+  if (hrs < 24) return t("account:notices.ago.hours", { number: hrs });
   const days = Math.floor(hrs / 24);
-  if (days < 7) return `${days}d`;
+  if (days < 7) return t("account:notices.ago.days", { number: days });
   const weeks = Math.floor(days / 7);
-  if (weeks <= 4) return `${weeks}w`;
-  return new Date(then).toLocaleDateString(undefined, {
+  if (weeks <= 4) return t("account:notices.ago.weeks", { number: weeks });
+  return new Date(then).toLocaleDateString(displayLocale(), {
     month: "short",
     day: "numeric",
   });

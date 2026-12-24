@@ -173,9 +173,12 @@ export function OnePhoneLoggingContainer(p: {
       snapshot={snapshot}
       ownerId={partner.userId}
       accountId={userId}
-      exerciseNames={Object.fromEntries(
-        live.exercises.map((e) => [e.exerciseId, e.name]),
-      )}
+      exerciseNames={Object.fromEntries([
+        ...live.exercises.map((e) => [e.exerciseId, e.name]),
+        // The partner's copy is kept in English; the workout's own names are
+        // in the language on screen (PER-246).
+        ...session.exercises.map((e) => [e.exerciseId, e.exerciseName]),
+      ])}
       tone={people.find((x) => x.userId === partner.userId)!.tone}
       editable
       sharesEmptyRows

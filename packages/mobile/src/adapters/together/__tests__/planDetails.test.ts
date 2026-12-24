@@ -112,3 +112,14 @@ it("labels rows and relative start times the way the canvas reads them", () => {
   expect(startedAgo(now - 60 * 60_000, now)).toBe("started 1 hour ago");
   expect(startedAgo(now + 60_000, now)).toBe("started just now");
 });
+
+it("sends nearby partners the English name when another language is on screen (PER-246)", () => {
+  const row = {
+    ...exercise("Kniebeuge", 0, [set(6)]),
+    exerciseNameEn: "Back Squat",
+  };
+  expect(
+    hostDetailsFrom({ startedAt: "2026-12-01T10:00:00Z", exercises: [row] })
+      .plan,
+  ).toEqual([{ name: "Back Squat", sets: 1, reps: 6 }]);
+});

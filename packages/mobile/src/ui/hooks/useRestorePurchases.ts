@@ -4,6 +4,7 @@ import type {
   PurchasesError,
 } from "@/domain/ports/purchases.port";
 import { usePurchases } from "@/ui/hooks/usePurchases";
+import { t } from "@persistence/i18n";
 
 /**
  * Restore prior RevenueCat purchases (M12, iOS rail). Apple requires a restore
@@ -24,7 +25,7 @@ export function useRestorePurchases() {
         const notConfigured: PurchasesError = {
           kind: "not_configured",
           code: null,
-          message: "Purchases are unavailable on this device.",
+          message: t("account:plan.buy.noStore"),
         };
         throw notConfigured;
       }

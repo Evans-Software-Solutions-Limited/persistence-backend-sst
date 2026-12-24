@@ -2,6 +2,8 @@ import { TextInput } from "@/ui/components/foundation/TextInput";
 import { Text, View } from "@tamagui/core";
 import { BottomSheet, Btn } from "@/ui/components/foundation";
 import { MACRO_HEX } from "../FuelLogSummaryPresenter";
+import { displayDefaultName } from "@/domain/services/userMeals.service";
+import { useT } from "@/ui/hooks/useT";
 
 /**
  * <PlanQuickItemSheetPresenter> — Quick log in plan mode (PER-133, N30): the
@@ -28,13 +30,13 @@ export type PlanQuickItemSheetProps = {
   testID?: string;
 };
 
-const ROWS: { field: PlanQuickField; label: string; unit: string }[] = [
-  { field: "name", label: "Name", unit: "" },
-  { field: "kcal", label: "Calories", unit: "kcal" },
-  { field: "protein", label: "Protein", unit: "g" },
-  { field: "carbs", label: "Carbs", unit: "g" },
-  { field: "fat", label: "Fat", unit: "g" },
-];
+const ROWS = [
+  { field: "name", labelKey: "fuel:planQuick.name", unit: "" },
+  { field: "kcal", labelKey: "fuel:macro.calories", unit: "kcal" },
+  { field: "protein", labelKey: "fuel:macro.protein", unit: "g" },
+  { field: "carbs", labelKey: "fuel:macro.carbs", unit: "g" },
+  { field: "fat", labelKey: "fuel:macro.fat", unit: "g" },
+] as const;
 
 const LABEL_COLOUR: Partial<Record<PlanQuickField, string>> = {
   protein: MACRO_HEX.protein,
@@ -54,11 +56,12 @@ export function PlanQuickItemSheetPresenter({
   onAdd,
   testID = "plan-quick",
 }: PlanQuickItemSheetProps) {
+  const t = useT();
   return (
     <BottomSheet
       visible={visible}
       onClose={onClose}
-      title="Quick log"
+      title={t("fuel:planQuick.title")}
       testID={testID}
       footer={
         <Btn
@@ -71,13 +74,16 @@ export function PlanQuickItemSheetPresenter({
           testID={`${testID}-add`}
         >
           {kcalLabel
-            ? `Add ${kcalLabel} kcal to ${mealName}`
-            : `Add to ${mealName}`}
+            ? t("fuel:planQuick.addKcal", {
+                kcal: kcalLabel,
+                meal: displayDefaultName(mealName),
+              })
+            : t("fuel:planQuick.addTo", { meal: displayDefaultName(mealName) })}
         </Btn>
       }
     >
       <View gap={4}>
-        {ROWS.map(({ field, label, unit }) => (
+        {ROWS.map(({ field, labelKey, unit }) => (
           <View
             key={field}
             flexDirection="row"
@@ -93,17 +99,26 @@ export function PlanQuickItemSheetPresenter({
               fontWeight="500"
               color={LABEL_COLOUR[field] ?? "$text"}
             >
-              {label}
+              {t(labelKey)}
             </Text>
             <View flexDirection="row" alignItems="center" gap={6}>
               <TextInput
                 value={values[field]}
                 onChangeText={(v) => onChange(field, v)}
                 keyboardType={field === "name" ? "default" : "decimal-pad"}
-                placeholder={field === "name" ? "Optional" : "0"}
+                placeholder={
+                  field === "name" ? t("fuel:planQuick.optional") : "0"
+                }
                 placeholderTextColor="#8A8A98"
                 maxLength={field === "name" ? 80 : 7}
-                accessibilityLabel={unit ? `${label} in ${unit}` : label}
+                accessibilityLabel={
+                  unit
+                    ? t("fuel:planQuick.fieldInUnit", {
+                        label: t(labelKey),
+                        unit,
+                      })
+                    : t(labelKey)
+                }
                 testID={`${testID}-${field}`}
                 style={{
                   height: 40,

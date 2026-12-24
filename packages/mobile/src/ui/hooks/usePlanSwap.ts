@@ -39,7 +39,8 @@ export type UsePlanSwap = {
   readonly cancel: () => void;
 };
 
-function classify(status: number | undefined): PlanSwapFailure {
+/** The message and next step for a failed swap, in the language on screen. */
+export function planSwapFailure(status: number | undefined): PlanSwapFailure {
   if (status === 402) {
     return {
       message: t("train:plans.mealprint.premium"),
@@ -85,7 +86,9 @@ export function usePlanSwap(): UsePlanSwap {
   const language = useLanguage();
   const failure = useMemo<PlanSwapFailure | null>(
     () =>
-      failed ? { ...classify(failed.status), status: failed.status } : null,
+      failed
+        ? { ...planSwapFailure(failed.status), status: failed.status }
+        : null,
     // The text is read in the language on screen.
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [failed, language],

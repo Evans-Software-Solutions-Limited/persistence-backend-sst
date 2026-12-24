@@ -48,7 +48,7 @@ export const translationReportRoutes = new Elysia()
         ctx.set.status = 429;
         return {
           code: "rate_limited",
-          message: "Too many tries. Wait a minute.",
+          message: "Too many attempts. Try again later.",
         };
       }
       await getDb().transaction(async (tx) => {

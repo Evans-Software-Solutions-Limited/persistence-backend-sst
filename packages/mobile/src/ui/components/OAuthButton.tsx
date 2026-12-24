@@ -1,4 +1,5 @@
 import { View, Text as TamaguiText } from "@tamagui/core";
+import { t } from "@persistence/i18n";
 
 type OAuthButtonProps = {
   label: string;
@@ -55,7 +56,7 @@ export function OAuthButton({
           color="$colorSecondary"
           fontWeight="500"
         >
-          Connecting...
+          {t("account:auth.connecting")}
         </TamaguiText>
       ) : (
         <>

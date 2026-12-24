@@ -1,24 +1,15 @@
 import { existsSync, readFileSync } from "node:fs";
 import { and, eq, inArray, sql } from "drizzle-orm";
 import { exercises, exerciseTranslations, type Db } from "@persistence/db";
-import { sourceHash, type CatalogueRow } from "../translate/source";
+import {
+  badProperties,
+  isStale,
+  type CatalogueRow,
+  type TranslationEntry,
+} from "../translate/source";
 import { SYSTEM_USER_ID } from "./ensureSystemUser";
 
-/** A row of `data/exercises.<language>.json`, written by the kit's `merge`. */
-export interface TranslationEntry {
-  /** The exact English name. */
-  key: string;
-  name: string;
-  description: string | null;
-  instructions: string | null;
-  accessibility_modifications: string | null;
-  source_hash: string;
-  status: "machine" | "reviewed";
-}
-
 const BATCH_SIZE = 500;
-const optional = (value: unknown) =>
-  value === null || value === undefined || typeof value === "string";
 
 /** `null` when there is no file yet: everything stays as it is. */
 export function readTranslations(file: URL): TranslationEntry[] | null {
@@ -27,16 +18,7 @@ export function readTranslations(file: URL): TranslationEntry[] | null {
   if (!Array.isArray(rows)) throw new Error(`${file.pathname} is not a list`);
   const seen = new Set<string>();
   for (const row of rows as Partial<TranslationEntry>[]) {
-    const valid =
-      typeof row?.key === "string" &&
-      typeof row.name === "string" &&
-      row.name.trim() !== "" &&
-      typeof row.source_hash === "string" &&
-      (row.status === "machine" || row.status === "reviewed") &&
-      optional(row.description) &&
-      optional(row.instructions) &&
-      optional(row.accessibility_modifications);
-    if (!valid)
+    if (badProperties(row).length)
       throw new Error(`${file.pathname}: bad row ${JSON.stringify(row)}`);
     if (seen.has(row.key!))
       throw new Error(`${file.pathname}: "${row.key}" is there twice`);
@@ -68,14 +50,15 @@ export async function loadTranslations(
   entries: TranslationEntry[],
   catalogue: CatalogueRow[],
 ): Promise<LoadResult> {
-  const hashes = new Map(catalogue.map((row) => [row.name, sourceHash(row)]));
-  const unknown = entries.filter((e) => !hashes.has(e.key)).map((e) => e.key);
-  const stale = entries
-    .filter((e) => hashes.has(e.key) && hashes.get(e.key) !== e.source_hash)
+  const english = new Map(catalogue.map((row) => [row.name, row]));
+  const unknown = entries.filter((e) => !english.has(e.key)).map((e) => e.key);
+  const known = entries.filter((e) => english.has(e.key));
+  const stale = known
+    .filter((e) => isStale(e, english.get(e.key)!))
     .map((e) => e.key);
   const current = new Map(
-    entries
-      .filter((e) => hashes.get(e.key) === e.source_hash)
+    known
+      .filter((e) => !isStale(e, english.get(e.key)!))
       .map((e) => [e.key, e]),
   );
 

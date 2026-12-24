@@ -3,6 +3,8 @@ import { StyleSheet, Text, TouchableOpacity, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import type { SubscriptionTier } from "@/domain/models/subscription";
 import { color } from "@/ui/theme/tokens";
+import { pricePerMonth, pricePerYear } from "./planText";
+import { useT } from "@/ui/hooks/useT";
 
 /**
  * Single-column user-tier card. Ported 1:1 from legacy
@@ -41,6 +43,7 @@ export function SubscriptionCard({
   isTrainer = false,
   isRecommended = false,
 }: SubscriptionCardProps) {
+  const t = useT();
   // A tier without a configured yearly Stripe price can't be sold on the
   // yearly cycle. Compute an explicit unavailability flag so we don't
   // fall back to £0 — that path painted a fake-free card with a red
@@ -49,8 +52,6 @@ export function SubscriptionCard({
   // (Inspector Brad PR #71 medium-severity find — sweep #1).
   const yearlyUnavailable =
     billingCycle === "yearly" && tier.priceYearly === null;
-  const price =
-    billingCycle === "yearly" ? tier.priceYearly : tier.priceMonthly;
   const monthlyPrice = tier.priceMonthly || 0;
   const yearlySavings =
     tier.priceYearly !== null ? monthlyPrice * 12 - tier.priceYearly : 0;
@@ -71,12 +72,14 @@ export function SubscriptionCard({
       testID={`subscription-card-${tier.tierName}`}
     >
       {isRecommended && (
-        <Text style={styles.recommendedBadge}>RECOMMENDED FOR YOU</Text>
+        <Text style={styles.recommendedBadge}>
+          {t("account:plan.recommended")}
+        </Text>
       )}
       {showTrialBanner && (
         <View style={styles.trialBanner}>
           <Text style={styles.trialBannerText}>
-            {trialBannerText ?? "Free trial"}
+            {trialBannerText ?? t("account:plan.freeTrial")}
           </Text>
         </View>
       )}
@@ -85,22 +88,27 @@ export function SubscriptionCard({
         <View style={styles.titleContainer}>
           <Text style={styles.title}>{tier.displayName}</Text>
           {isTrainer && clientSlots !== null && clientSlots !== undefined && (
-            <Text style={styles.clientSlots}>{clientSlots} client slots</Text>
+            <Text style={styles.clientSlots}>
+              {t("account:plan.clientSlots", { count: clientSlots })}
+            </Text>
           )}
         </View>
         <View style={styles.priceContainer}>
           {yearlyUnavailable ? (
-            <Text style={styles.priceUnavailable}>Yearly not available</Text>
+            <Text style={styles.priceUnavailable}>
+              {t("account:plan.yearlyUnavailable")}
+            </Text>
           ) : (
             <>
               {billingCycle === "yearly" && yearlySavings > 0 && (
                 <Text style={styles.priceStrikethrough}>
-                  £{monthlyPrice * 12}/year
+                  {pricePerYear(monthlyPrice * 12)}
                 </Text>
               )}
               <Text style={styles.price}>
-                £{price}
-                {billingCycle === "yearly" ? "/year" : "/month"}
+                {billingCycle === "yearly" && tier.priceYearly !== null
+                  ? pricePerYear(tier.priceYearly)
+                  : pricePerMonth(monthlyPrice)}
               </Text>
             </>
           )}
@@ -109,7 +117,7 @@ export function SubscriptionCard({
 
       {features.length > 0 && (
         <View style={styles.content}>
-          <Text style={styles.sectionTitle}>What&apos;s included:</Text>
+          <Text style={styles.sectionTitle}>{t("account:plan.included")}</Text>
           <View style={styles.features}>
             {features.map((feature, idx) => (
               <View key={idx} style={styles.feature}>
@@ -134,12 +142,16 @@ export function SubscriptionCard({
           testID={`subscription-card-${tier.tierName}-subscribe`}
         >
           <Text style={styles.subscribeButtonText}>
-            {yearlyUnavailable ? "Yearly not available" : "Subscribe"}
+            {yearlyUnavailable
+              ? t("account:plan.yearlyUnavailable")
+              : t("account:plan.subscribe")}
           </Text>
         </TouchableOpacity>
       </View>
 
-      {isCurrent && <Text style={styles.currentBadge}>Current Plan</Text>}
+      {isCurrent && (
+        <Text style={styles.currentBadge}>{t("account:plan.current")}</Text>
+      )}
     </View>
   );
 }

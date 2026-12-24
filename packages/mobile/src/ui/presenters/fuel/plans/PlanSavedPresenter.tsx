@@ -3,6 +3,8 @@ import { Text, View } from "@tamagui/core";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Btn } from "@/ui/components/foundation";
 import { IconBasket, IconCalendar } from "@/ui/components/icons";
+import { displayLocale } from "@/shared/utils/locale";
+import { useT } from "@/ui/hooks/useT";
 
 /**
  * <PlanSavedPresenter> — canvas N33 "Saved" (PER-133): "Saved to your
@@ -25,7 +27,7 @@ export type PlanSavedProps = {
   testID?: string;
 };
 
-const fmt = (n: number) => Math.round(n).toLocaleString("en-GB");
+const fmt = (n: number) => Math.round(n).toLocaleString(displayLocale("en-GB"));
 
 function Cell({
   value,
@@ -74,11 +76,12 @@ export function PlanSavedPresenter({
   addingToList,
   testID = "plan-saved",
 }: PlanSavedProps) {
+  const t = useT();
   const insets = useSafeAreaInsets();
   return (
     <ScreenShell
       template="sheet"
-      title="New plan"
+      title={t("fuel:planSaved.newPlan")}
       onClose={onClose}
       closeTestID={`${testID}-close`}
       testID={testID}
@@ -107,7 +110,7 @@ export function PlanSavedPresenter({
           color="$text"
           accessibilityRole="header"
         >
-          Saved to your plans
+          {t("fuel:planSaved.title")}
         </Text>
         <Text
           marginTop={8}
@@ -116,7 +119,7 @@ export function PlanSavedPresenter({
           fontSize={14}
           color="$text2"
         >
-          Under Mine in Plan.
+          {t("fuel:planSaved.where")}
         </Text>
         <View
           marginTop={22}
@@ -128,7 +131,7 @@ export function PlanSavedPresenter({
           borderColor="$border"
         >
           <Text fontFamily="$body" fontSize={15} fontWeight="500" color="$text">
-            Name
+            {t("fuel:planSaved.name")}
           </Text>
           <View
             height={40}
@@ -160,9 +163,17 @@ export function PlanSavedPresenter({
           borderColor="$border2"
           paddingVertical={10}
         >
-          <Cell value={String(mealCount)} label="Meals" first />
-          <Cell value={fmt(kcal)} label="kcal" />
-          <Cell value={`${fmt(proteinG)}g`} label="Protein" colour="$success" />
+          <Cell
+            value={String(mealCount)}
+            label={t("fuel:planSaved.meals")}
+            first
+          />
+          <Cell value={fmt(kcal)} label={t("fuel:planUnit.kcal")} />
+          <Cell
+            value={t("fuel:unit.grams", { number: fmt(proteinG) })}
+            label={t("fuel:macro.protein")}
+            colour="$success"
+          />
         </View>
       </View>
       <View paddingHorizontal={20} paddingBottom={insets.bottom + 16} gap={10}>
@@ -174,7 +185,7 @@ export function PlanSavedPresenter({
           onPress={onViewInPlan}
           testID={`${testID}-view`}
         >
-          View in Plan
+          {t("fuel:planSaved.view")}
         </Btn>
         <Btn
           variant="outline"
@@ -186,7 +197,7 @@ export function PlanSavedPresenter({
           onPress={onShoppingList}
           testID={`${testID}-shopping`}
         >
-          Add to shopping list
+          {t("fuel:planSaved.addShopping")}
         </Btn>
       </View>
     </ScreenShell>

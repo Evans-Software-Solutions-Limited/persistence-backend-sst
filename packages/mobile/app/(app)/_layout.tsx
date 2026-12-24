@@ -142,6 +142,10 @@ export default function AppLayout() {
           name="profile/language"
           options={{ headerShown: false }}
         />
+        <Stack.Screen
+          name="profile/food-market"
+          options={{ headerShown: false }}
+        />
         <Stack.Screen name="profile/health" options={{ headerShown: false }} />
         <Stack.Screen name="profile/privacy" options={{ headerShown: false }} />
         <Stack.Screen

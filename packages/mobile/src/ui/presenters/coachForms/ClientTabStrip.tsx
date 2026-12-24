@@ -1,6 +1,8 @@
+import { t } from "@persistence/i18n";
 import { useCallback, useEffect, useRef } from "react";
 import { Pressable, ScrollView, type ScrollViewInstance } from "react-native";
 import { Text, View } from "@tamagui/core";
+import { useLanguage } from "@/ui/hooks/useT";
 
 /**
  * PER-129 — the C3 client tab strip (canvas C3.3b/C10j): 36pt tabs, a violet
@@ -22,17 +24,39 @@ export const CLIENT_TABS = [
 export type ClientTab = (typeof CLIENT_TABS)[number];
 
 export const CLIENT_TAB_LABELS: Record<ClientTab, string> = {
-  overview: "Overview",
-  training: "Training",
-  nutrition: "Nutrition",
-  "check-ins": "Check-ins",
-  photos: "Photos",
-  body: "Body",
-  habits: "Habits",
-  messages: "Messages",
-  resources: "Resources",
-  notes: "Notes",
-  settings: "Settings",
+  get overview() {
+    return t("coachTools:tabs.overview");
+  },
+  get training() {
+    return t("coachTools:tabs.training");
+  },
+  get nutrition() {
+    return t("coachTools:tabs.nutrition");
+  },
+  get "check-ins"() {
+    return t("coachTools:tabs.checkIns");
+  },
+  get photos() {
+    return t("coachTools:tabs.photos");
+  },
+  get body() {
+    return t("coachTools:tabs.body");
+  },
+  get habits() {
+    return t("coachTools:tabs.habits");
+  },
+  get messages() {
+    return t("messages");
+  },
+  get resources() {
+    return t("coachTools:tabs.resources");
+  },
+  get notes() {
+    return t("coachTools:tabs.notes");
+  },
+  get settings() {
+    return t("coachTools:tabs.settings");
+  },
 };
 
 export function isClientTab(v: unknown): v is ClientTab {
@@ -56,6 +80,7 @@ export function ClientTabStrip(p: {
   /** The strip under the compact header (every tab but Overview). */
   compact?: boolean;
 }) {
+  useLanguage();
   const scrollRef = useRef<ScrollViewInstance>(null);
   const tabs = useRef<Partial<Record<ClientTab, { x: number; w: number }>>>({});
   const view = useRef({ width: 0, offset: 0 });
@@ -63,12 +88,12 @@ export function ClientTabStrip(p: {
   // Scrolls only when the open tab is (partly) out of view, keeping a
   // little of its neighbour showing so the strip reads as one.
   const reveal = useCallback(() => {
-    const t = tabs.current[active];
+    const tab = tabs.current[active];
     const { width, offset } = view.current;
-    if (!t || width <= 0) return;
+    if (!tab || width <= 0) return;
     let to: number | null = null;
-    if (t.x < offset) to = Math.max(0, t.x - 24);
-    else if (t.x + t.w > offset + width) to = t.x + t.w - width + 24;
+    if (tab.x < offset) to = Math.max(0, tab.x - 24);
+    else if (tab.x + tab.w > offset + width) to = tab.x + tab.w - width + 24;
     if (to == null) return;
     view.current.offset = to;
     scrollRef.current?.scrollTo({ x: to, animated: false });
@@ -116,7 +141,10 @@ export function ClientTabStrip(p: {
               accessibilityState={{ selected: on }}
               accessibilityLabel={
                 count > 0
-                  ? `${CLIENT_TAB_LABELS[tab]}, ${count} to review`
+                  ? t("coachTools:tabs.toReview", {
+                      tab: CLIENT_TAB_LABELS[tab],
+                      number: count,
+                    })
                   : undefined
               }
               testID={`client-tab-${tab}`}

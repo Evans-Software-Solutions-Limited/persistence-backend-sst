@@ -5,6 +5,9 @@ import type {
   SubscriptionTierName,
 } from "@/domain/models/subscription";
 import { color } from "@/ui/theme/tokens";
+import { t } from "@persistence/i18n";
+import { useLanguage } from "@/ui/hooks/useT";
+import { planName } from "./planText";
 
 /**
  * Compact tier chip — small visual indicator of the user's current
@@ -40,16 +43,6 @@ export interface SubscriptionBadgeProps {
 }
 
 type Variant = "free" | "premium" | "trainer";
-
-const TIER_DISPLAY_NAMES: Record<SubscriptionTierName, string> = {
-  free: "Free",
-  premium: "Premium",
-  premium_plus: "Premium+",
-  individual_trainer: "Start Up Coach",
-  start_up_coach_plus: "Start Up Coach +",
-  coach: "Coach",
-  coach_pro: "Coach Pro",
-};
 
 function variantFor(tier: SubscriptionTierName): Variant {
   switch (tier) {
@@ -88,9 +81,9 @@ const VARIANT_STYLES: Record<Variant, { background: string; text: string }> = {
 function statusSuffix(status: SubscriptionStatus): string | null {
   switch (status) {
     case "trialing":
-      return "Trial";
+      return t("account:plan.badge.trial");
     case "cancelled":
-      return "Cancelled";
+      return t("account:plan.badge.cancelled");
     default:
       return null;
   }
@@ -101,9 +94,10 @@ export function SubscriptionBadge({
   paymentStatus,
   compact = false,
 }: SubscriptionBadgeProps) {
+  useLanguage();
   const variant = variantFor(tier);
   const palette = VARIANT_STYLES[variant];
-  const label = TIER_DISPLAY_NAMES[tier];
+  const label = planName(tier);
   const suffix = statusSuffix(paymentStatus);
 
   return (

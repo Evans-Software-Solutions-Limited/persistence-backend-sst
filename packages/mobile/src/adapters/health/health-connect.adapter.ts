@@ -17,6 +17,7 @@ import type {
   HealthWeight,
 } from "@/domain/ports/health.port";
 import { fail, ok, type Result } from "@/shared/errors";
+import { t } from "@persistence/i18n";
 
 type HealthConnectModule = typeof import("react-native-health-connect");
 type Permission = import("react-native-health-connect").Permission;
@@ -99,7 +100,7 @@ function unavailable(): HealthError {
   return {
     kind: "health",
     code: "unavailable",
-    message: "Health Connect is not available on this device",
+    message: t("account:health.error.unavailable"),
   };
 }
 
@@ -109,7 +110,9 @@ function operationFailure(
   error: unknown,
 ): HealthError {
   const message = error instanceof Error ? error.message : fallback;
-  const permissionDenied = /permission/i.test(message);
+  // Only the phone's own message is read; ours follows the app's language.
+  const permissionDenied =
+    error instanceof Error && /permission/i.test(error.message);
   return {
     kind: "health",
     code: permissionDenied ? "permission_denied" : code,
@@ -163,7 +166,7 @@ export class HealthConnectAdapter implements HealthPort {
       return fail(
         operationFailure(
           "permission_denied",
-          "Health Connect permission request failed",
+          t("account:health.error.androidPermission"),
           error,
         ),
       );
@@ -213,7 +216,11 @@ export class HealthConnectAdapter implements HealthPort {
       return ok(Math.round(result.COUNT_TOTAL ?? 0));
     } catch (error) {
       return fail(
-        operationFailure("read_failed", "Failed to read steps", error),
+        operationFailure(
+          "read_failed",
+          t("account:health.error.readSteps"),
+          error,
+        ),
       );
     }
   }
@@ -242,7 +249,11 @@ export class HealthConnectAdapter implements HealthPort {
       );
     } catch (error) {
       return fail(
-        operationFailure("read_failed", "Failed to read step history", error),
+        operationFailure(
+          "read_failed",
+          t("account:health.error.readStepHistory"),
+          error,
+        ),
       );
     }
   }
@@ -259,7 +270,7 @@ export class HealthConnectAdapter implements HealthPort {
       return fail(
         operationFailure(
           "read_failed",
-          "Failed to read active calories",
+          t("account:health.error.readActive"),
           error,
         ),
       );
@@ -301,7 +312,11 @@ export class HealthConnectAdapter implements HealthPort {
       });
     } catch (error) {
       return fail(
-        operationFailure("read_failed", "Failed to read body weight", error),
+        operationFailure(
+          "read_failed",
+          t("account:health.error.readWeight"),
+          error,
+        ),
       );
     }
   }
@@ -320,7 +335,11 @@ export class HealthConnectAdapter implements HealthPort {
       return ok(latest ? Math.round(latest.beatsPerMinute) : null);
     } catch (error) {
       return fail(
-        operationFailure("read_failed", "Failed to read heart rate", error),
+        operationFailure(
+          "read_failed",
+          t("account:health.error.readHeartRate"),
+          error,
+        ),
       );
     }
   }
@@ -339,7 +358,11 @@ export class HealthConnectAdapter implements HealthPort {
       );
     } catch (error) {
       return fail(
-        operationFailure("read_failed", "Failed to read body fat", error),
+        operationFailure(
+          "read_failed",
+          t("account:health.error.readFat"),
+          error,
+        ),
       );
     }
   }
@@ -360,7 +383,11 @@ export class HealthConnectAdapter implements HealthPort {
       return ok(undefined);
     } catch (error) {
       return fail(
-        operationFailure("write_failed", "Failed to write body weight", error),
+        operationFailure(
+          "write_failed",
+          t("account:health.error.writeWeight"),
+          error,
+        ),
       );
     }
   }
@@ -377,7 +404,11 @@ export class HealthConnectAdapter implements HealthPort {
       return ok(undefined);
     } catch (error) {
       return fail(
-        operationFailure("write_failed", "Failed to write body fat", error),
+        operationFailure(
+          "write_failed",
+          t("account:health.error.writeFat"),
+          error,
+        ),
       );
     }
   }
@@ -427,7 +458,11 @@ export class HealthConnectAdapter implements HealthPort {
       });
     } catch (error) {
       return fail(
-        operationFailure("read_failed", "Failed to read sleep", error),
+        operationFailure(
+          "read_failed",
+          t("account:health.error.readSleep"),
+          error,
+        ),
       );
     }
   }
@@ -447,13 +482,17 @@ export class HealthConnectAdapter implements HealthPort {
               stage: SLEEP_STAGE_SLEEPING,
             },
           ],
-          title: "Persistence sleep log",
+          title: t("account:health.sleepLogTitle"),
         },
       ]);
       return ok(undefined);
     } catch (error) {
       return fail(
-        operationFailure("write_failed", "Failed to write sleep", error),
+        operationFailure(
+          "write_failed",
+          t("account:health.error.writeSleep"),
+          error,
+        ),
       );
     }
   }

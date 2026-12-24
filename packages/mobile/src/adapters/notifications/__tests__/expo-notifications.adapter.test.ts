@@ -1,3 +1,4 @@
+import { setCurrentLanguage } from "@persistence/i18n";
 import * as Notifications from "expo-notifications";
 import { AppState, Platform } from "react-native";
 import AsyncStorage from "@react-native-async-storage/async-storage";
@@ -195,6 +196,24 @@ describe("Android 13+: denied before ever asking (canAskAgain)", () => {
       NOTIFICATION_PROMPTED_KEY,
       "true",
     );
+  });
+
+  it("renames the channel when the language is restored or changed", async () => {
+    await ensureDefaultNotificationChannel();
+    await ensureDefaultNotificationChannel();
+    const named = () =>
+      jest
+        .mocked(Notifications.setNotificationChannelAsync)
+        .mock.calls.map(([, channel]) => channel.name);
+    expect(named()).toEqual(["Default"]);
+    try {
+      setCurrentLanguage("de");
+      await ensureDefaultNotificationChannel();
+      expect(named()).toEqual(["Default", "Standard"]);
+    } finally {
+      setCurrentLanguage("en");
+      resetNotificationChannelForTests();
+    }
   });
 
   it("once prompted (this launch or an earlier one), a refusal is final", async () => {

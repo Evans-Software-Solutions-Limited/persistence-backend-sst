@@ -22,7 +22,7 @@ import { addDaysISO, compareISO, localDateISO } from "../streaks/period";
 
 export type DeclareHolidayResult =
   | { ok: true; holiday: StreakHoliday }
-  | { ok: false; status: 422; error: string };
+  | { ok: false; status: 422; code: string; error: string };
 
 export type EndHolidayResult =
   | {
@@ -30,7 +30,7 @@ export type EndHolidayResult =
       holiday: StreakHoliday | null;
       action: "cancelled" | "truncated";
     }
-  | { ok: false; status: 404 | 409; error: string };
+  | { ok: false; status: 404 | 409; code: string; error: string };
 
 export class HabitHolidayRepository {
   static readonly key = "HabitHolidayRepository";
@@ -76,6 +76,7 @@ export class HabitHolidayRepository {
       return {
         ok: false,
         status: 422,
+        code: "holiday_too_soon",
         error: "A holiday must start at least 24 hours in advance",
       };
     }
@@ -83,6 +84,7 @@ export class HabitHolidayRepository {
       return {
         ok: false,
         status: 422,
+        code: "holiday_end_before_start",
         error: "endDate must be on or after startDate",
       };
     }
@@ -120,7 +122,13 @@ export class HabitHolidayRepository {
       .where(and(eq(streakHolidays.id, id), eq(streakHolidays.userId, userId)))
       .limit(1);
     const holiday = rows[0];
-    if (!holiday) return { ok: false, status: 404, error: "Holiday not found" };
+    if (!holiday)
+      return {
+        ok: false,
+        status: 404,
+        code: "holiday_not_found",
+        error: "Holiday not found",
+      };
 
     const now = opts.now ?? new Date();
     const tz = await this.getUserTimezone(userId);
@@ -131,6 +139,7 @@ export class HabitHolidayRepository {
       return {
         ok: false,
         status: 409,
+        code: "holiday_in_past",
         error: "A past holiday cannot be changed",
       };
     }

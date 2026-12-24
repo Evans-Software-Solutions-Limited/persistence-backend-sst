@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { t } from "@persistence/i18n";
 import { getApiBaseUrl } from "@/adapters/api";
 import { updateProfileCommand } from "@/application/commands/update-profile.command";
 import { logMeasurementCommand } from "@/application/commands/log-measurement.command";
@@ -35,6 +36,11 @@ export type FuelProfileEditorState = {
   heightCm?: number | null;
 };
 
+/** The error is kept as a function, so it follows a change of language. */
+type Draft = Omit<FuelProfileEditorState, "error"> & {
+  error: (() => string) | null;
+};
+
 /** Keep accepted edits visible while their offline mutations await sync. */
 export function useFuelProfileEditor(
   profile: Profile | null,
@@ -51,7 +57,7 @@ export function useFuelProfileEditor(
   const ownSaved = saved?.userId === session?.userId ? saved : null;
   const current = profile ? { ...profile, ...ownSaved?.profile } : null;
   const weight = ownSaved?.weightKg ?? weightKg;
-  const [editor, setEditor] = useState<FuelProfileEditorState | null>(null);
+  const [editor, setEditor] = useState<Draft | null>(null);
   useRewriteNumbers((again) =>
     setEditor((old) =>
       old && (old.field === "weight" || old.field === "height")
@@ -106,7 +112,7 @@ export function useFuelProfileEditor(
       if (cm === null && (old.value.trim() || old.inches.trim()))
         return {
           ...old,
-          error: "Enter a valid height before switching units.",
+          error: () => t("fuel:profile.error.unitSwitch"),
         };
       return {
         ...old,
@@ -119,22 +125,20 @@ export function useFuelProfileEditor(
   const close = () => setEditor(null);
   const save = () => {
     if (!editor) return;
-    const reject = (error: string) => setEditor({ ...editor, error });
+    const reject = (error: () => string) => setEditor({ ...editor, error });
     const userId = session?.userId;
     if (!userId || !current)
-      return reject("Your profile is still loading. Please try again.");
+      return reject(() => t("fuel:profile.error.loading"));
     const value = editor.value.trim();
     const patch: Partial<Profile> = {};
     let nextWeight: number | undefined;
     if (editor.field === "age") {
       if (!isIsoDateString(value) || value >= localDayISO())
-        return reject("Enter a date of birth before today (YYYY-MM-DD).");
+        return reject(() => t("fuel:profile.error.dob"));
       patch.dateOfBirth = value;
     } else if (editor.field === "gender") {
       if (value !== "male" && value !== "female" && value !== "other")
-        return reject(
-          "Choose a sex for the calculation, or use manual calories.",
-        );
+        return reject(() => t("fuel:profile.error.sex"));
       patch.gender = value;
     } else if (editor.field === "height") {
       const format = editor.heightFormat ?? current.heightUnit;
@@ -142,17 +146,14 @@ export function useFuelProfileEditor(
         editor.heightCm !== undefined
           ? editor.heightCm
           : parseHeightInput(editor, format);
-      if (cm === null)
-        return reject(
-          "Enter a valid height. Use centimetres below 100 or inches below 12 in split fields.",
-        );
+      if (cm === null) return reject(() => t("fuel:profile.error.height"));
       patch.heightCm = cm;
       const heightUnit = format === "in" || format === "ftin" ? "ftin" : "cm";
       if (heightUnit !== current.heightUnit) patch.heightUnit = heightUnit;
     } else {
       const number = parseTypedNumber(value);
       if (number === null || number <= 0)
-        return reject("Enter a valid positive number.");
+        return reject(() => t("fuel:profile.error.positive"));
       nextWeight = current.weightUnit === "lb" ? number * KG_PER_LB : number;
     }
     try {
@@ -163,7 +164,10 @@ export function useFuelProfileEditor(
               { storage, userId, day: localDayISO() },
               { weightKg: nextWeight },
             );
-      if (!result.ok) return reject(Object.values(result.error.fields)[0]);
+      if (!result.ok) {
+        const message = Object.values(result.error.fields)[0];
+        return reject(() => message);
+      }
       setSaved({
         userId,
         profile: { ...ownSaved?.profile, ...patch },
@@ -175,13 +179,13 @@ export function useFuelProfileEditor(
         /* Accepted offline writes remain queued. */
       });
     } catch {
-      reject("Couldn't save your details. Please try again.");
+      reject(() => t("fuel:profile.error.saveFailed"));
     }
   };
   return {
     profile: current,
     weightKg: weight,
-    editor,
+    editor: editor && { ...editor, error: editor.error?.() ?? null },
     open,
     change,
     changeHeightFormat,

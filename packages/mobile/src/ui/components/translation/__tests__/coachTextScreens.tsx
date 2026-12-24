@@ -240,6 +240,7 @@ export const SCREENS: CoachTextScreen[] = [
     name: "Meal plan note",
     part: "coach-plan-sheet-note",
     original: "“Iss vor dem Training.”",
+    originalInGerman: "„Iss vor dem Training.“",
     translated: "“Eat before training.”",
     ids: ["plan-note"],
     ui: (on) => (
