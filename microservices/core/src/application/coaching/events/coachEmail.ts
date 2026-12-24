@@ -18,6 +18,7 @@ import { sendEmail } from "../../leads/resendClient";
 import { recipientLanguages } from "../../notifications/text/recipientLanguage";
 import { type Language, translator } from "../../notifications/text/serverText";
 import { pushText } from "./kinds";
+import { stillWanted } from "./stillWanted";
 
 /**
  * Coach notification emails (PER-201, C6b "Email" and "Notification and
@@ -162,7 +163,7 @@ function retryable(status: number | null): boolean {
 
 /**
  * Put events back for the next run, optionally recording an attempt. Not one
- * the coach removed while it was being sent (PER-242).
+ * that stopped being wanted while it was being sent (PER-242).
  */
 async function putBack(ids: string[], attempts?: number): Promise<void> {
   if (ids.length === 0) return;
@@ -173,7 +174,16 @@ async function putBack(ids: string[], attempts?: number): Promise<void> {
   await getDb()
     .update(coachEvents)
     .set({ payload: sql`${coachEvents.payload} || ${patch}::jsonb` })
-    .where(and(inArray(coachEvents.id, ids), isNull(coachEvents.dismissedAt)));
+    .where(and(inArray(coachEvents.id, ids), stillWanted()));
+}
+
+/** One claimed event, asked again just before its email goes out. */
+async function isStillWanted(id: string): Promise<boolean> {
+  const rows = await getDb()
+    .select({ id: coachEvents.id })
+    .from(coachEvents)
+    .where(and(eq(coachEvents.id, id), stillWanted()));
+  return rows.length > 0;
 }
 
 /** Record a final failed attempt (the event stays unflagged). */
@@ -249,6 +259,9 @@ export async function deliverCoachEmails(
         lastSendAt = now();
         const client = (e.clientId && names.get(e.clientId)) || null;
         try {
+          // Its turn can come long after the claim. Inside the try, so a
+          // failed check is retried like a failed send.
+          if (!(await isStillWanted(e.id))) continue;
           // A stalled call is cut off and takes the "no answer" retry path.
           // The key is stable per event, so a retry after a timeout or a 5xx
           // that Resend had in fact accepted is not sent twice (24h keys,

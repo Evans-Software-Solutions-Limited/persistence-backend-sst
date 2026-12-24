@@ -8,13 +8,11 @@ import {
   isNull,
   lt,
   ne,
-  notExists,
   or,
   sql,
   type SQL,
 } from "drizzle-orm";
 import {
-  coachDataSharingAreas,
   coachEvents,
   coachNotificationSettings,
   profiles,
@@ -32,6 +30,7 @@ import {
 import { hhmm } from "../forms/scheduleRepository";
 import { loadCoachPrefs } from "./coachEvents";
 import { emailAvailable, publicPayload } from "./coachEmail";
+import { inSharedArea } from "./stillWanted";
 import { gateHighlights } from "../forms/checkInHighlights";
 import {
   sharingForRelationships,
@@ -44,7 +43,6 @@ import {
   TODAY_ACTIONS,
   TODAY_KINDS,
   isCoachEventKind,
-  kindsForArea,
   type Channel,
   type CoachEventKind,
 } from "./kinds";
@@ -70,29 +68,10 @@ const exitForm = sql`((${coachEvents.kind} in ('form_completed', 'form_missed')
   and coalesce(${coachEvents.payload} ->> 'trigger', '') = 'on_end')
   or ${coachEvents.kind} = 'client_left')`;
 
-/**
- * PER-212: the event is about an area the client no longer shares with this
- * coach (a workout, a record, training behind, photos, a habit streak).
- */
-function aboutUnsharedArea(): SQL {
-  const a = coachDataSharingAreas;
-  const off = (area: "workouts" | "photos" | "habits") =>
-    and(inArray(coachEvents.kind, kindsForArea(area)), eq(a[area], false))!;
-  return and(
-    eq(a.relationshipId, coachEvents.relationshipId),
-    or(off("workouts"), off("photos"), off("habits")),
-  )!;
-}
-
 function visible(trainerId: string): SQL {
   return and(
     eq(coachEvents.trainerId, trainerId),
-    notExists(
-      getDb()
-        .select({ one: sql`1` })
-        .from(coachDataSharingAreas)
-        .where(aboutUnsharedArea()),
-    ),
+    inSharedArea(),
     or(
       isNull(coachEvents.relationshipId),
       and(

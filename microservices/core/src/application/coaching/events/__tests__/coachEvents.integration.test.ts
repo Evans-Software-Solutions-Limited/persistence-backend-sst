@@ -99,6 +99,7 @@ import { coreErrorHandler } from "../../../../shared/errorHandler";
 import { coachingRoutes } from "../../../coachingRoutes";
 import { trainersRespondToRequestHandler } from "../../../trainers/relationships/trainersRespondToRequestHandler";
 import { notificationsListHandler } from "../../../notifications/list/notificationsListHandler";
+import { clientSharingHandlers } from "../../../trainers/relationships/clientSharingHandlers";
 import { NOTIFICATION_TYPES } from "../../../repositories/notificationRepository";
 import { NotificationDispatcher } from "../../../notifications/push/notificationDispatcher";
 import type { DbOrTx } from "../../../repositories/personalRecordsRepository";
@@ -180,6 +181,7 @@ const BASE_TABLES = [
   schema.programAssignments,
   schema.workoutAssignments,
   schema.clientAiSummaries,
+  schema.clientAiSummaryClaims,
   schema.nutritionPlans,
   schema.nutritionPlanAssignments,
   // PER-122: offboarding also removes this coach's resource assignments.
@@ -271,7 +273,8 @@ const app = new Elysia()
   .use(coreErrorHandler)
   .use(coachingRoutes)
   .use(trainersRespondToRequestHandler)
-  .use(notificationsListHandler);
+  .use(notificationsListHandler)
+  .use(clientSharingHandlers);
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type Json = any;
@@ -3523,6 +3526,94 @@ describe("PER-201: coach email delivery survives rate limits and timeouts", () =
       expect(await deliverCoachEmails(await sweep(), ok, noWait)).toBe(1);
     },
   );
+
+  it("an event removed while it waits its turn in the batch isn't sent; the others are (PER-242)", async () => {
+    const ids = await flagged(3);
+    const sent: string[] = [];
+    await deliverCoachEmails(
+      ids,
+      async ({ idempotencyKey }) => {
+        if (sent.length === 0)
+          await http("POST", "/trainers/me/notifications/dismiss", COACH_A, {
+            ids: [ids[1]],
+          });
+        sent.push(idempotencyKey!);
+      },
+      noWait,
+    );
+    expect(sent).toEqual([`coach-event/${ids[0]}`, `coach-event/${ids[2]}`]);
+    expect(await payloadOf(ids[1]!)).not.toHaveProperty("emailPending");
+  });
+
+  describe("the client stops sharing workouts while emails are claimed", () => {
+    /** Two records and a form, all to be emailed, oldest first. */
+    async function claimable() {
+      await http("PUT", "/trainers/me/notification-settings", COACH_A, {
+        channels: { form_completed: "email", record_hit: "email" },
+      });
+      const rel = await relationshipId(COACH_A, ATHLETE_C);
+      const ids: string[] = [];
+      for (const kind of [
+        "record_hit",
+        "record_hit",
+        "form_completed",
+      ] as const)
+        ids.push(
+          (await recordCoachEvent(realDb(), {
+            trainerId: COACH_A,
+            clientId: ATHLETE_C,
+            relationshipId: rel,
+            kind,
+            payload: { formTitle: "Weekly" },
+            dedupeKey: `per242:sharing:${ids.length}`,
+          }))!,
+        );
+      return { ids, rel };
+    }
+    const stopSharingWorkouts = async (rel: string) => {
+      const path = `/clients/me/relationships/${rel}/sharing`;
+      const now = await http("GET", path, ATHLETE_C);
+      const put = await http("PUT", path, ATHLETE_C, {
+        areas: { ...now.json.data.areas, workouts: false },
+      });
+      expect(put.status).toBe(200);
+    };
+
+    it("one still waiting its turn isn't sent; one about something else is", async () => {
+      const { ids, rel } = await claimable();
+      const sent: string[] = [];
+      await deliverCoachEmails(
+        ids,
+        async ({ idempotencyKey }) => {
+          if (sent.length === 0) await stopSharingWorkouts(rel);
+          sent.push(idempotencyKey!);
+        },
+        noWait,
+      );
+      expect(sent).toEqual([`coach-event/${ids[0]}`, `coach-event/${ids[2]}`]);
+      expect(await payloadOf(ids[1]!)).not.toHaveProperty("emailPending");
+    });
+
+    it.each([429, 500, 401])(
+      "one whose send fails (%s) isn't tried again; one about something else is",
+      async (status) => {
+        const { ids, rel } = await claimable();
+        let calls = 0;
+        await deliverCoachEmails(
+          ids,
+          async () => {
+            if (calls++ === 0) await stopSharingWorkouts(rel);
+            throw resendError(status);
+          },
+          noWait,
+        );
+        const sweep = await pendingEmailIds(new Date(Date.now() + 60_000), 100);
+        expect(sweep).toEqual([ids[2]]);
+        const ok = vi.fn(async () => {});
+        expect(await deliverCoachEmails(ids, ok, noWait)).toBe(1);
+      },
+    );
+  });
 
   it("a timeout budget leaves the rest unclaimed for the next run", async () => {
     const ids = await flagged(5);

@@ -106,6 +106,7 @@ beforeAll(async () => {
   for (const table of [
     schema.profiles,
     schema.coachEvents,
+    schema.coachDataSharingAreas,
     schema.coachClientProfiles,
     schema.trainerInviteCodes,
   ])
