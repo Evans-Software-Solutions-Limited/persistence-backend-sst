@@ -3,38 +3,31 @@ import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import { appStoreMinimumEnvironment } from "../../infra/appStoreMinimumFlag";
 
-/** PER-164: the switch for taking the iPhone minimum from the App Store. */
+/** PER-164: only production takes the iPhone minimum from the App Store. */
 const root = resolve(import.meta.dirname, "../..");
 const read = (file: string) => readFileSync(resolve(root, file), "utf8");
-const value = (stage: string, setting?: string) =>
-  appStoreMinimumEnvironment(stage, setting).APP_MIN_IOS_FROM_APP_STORE;
 
-describe("the App Store minimum switch", () => {
-  it("is on in production unless it is turned off", () => {
-    for (const setting of [undefined, "", "true", "1", " ON "])
-      expect(value("production", setting)).toBe("1");
-    for (const setting of ["false", "0", "Off"])
-      expect(value("production", setting)).toBe("");
+describe("the App Store minimum", () => {
+  it("is used in production and nowhere else", () => {
+    expect(appStoreMinimumEnvironment("production").APP_STORE_MINIMUM).toBe(
+      "1",
+    );
+    for (const stage of ["staging", "dev", "brad", "production-2"])
+      expect(appStoreMinimumEnvironment(stage).APP_STORE_MINIMUM).toBe("");
   });
 
-  it("is never on anywhere else", () => {
-    for (const stage of ["staging", "dev", "brad"])
-      for (const setting of [undefined, "true"])
-        expect(value(stage, setting)).toBe("");
-  });
-
-  it("fails the deploy on a typo", () => {
-    expect(() => value("production", "flase")).toThrow(
-      "APP_MIN_IOS_FROM_APP_STORE",
+  it("reaches the API from the stage", () => {
+    expect(read("infra/api.ts")).toContain(
+      "...appStoreMinimumEnvironment($app.stage),",
     );
   });
 
-  it("reaches the API from the production deploy", () => {
-    expect(read("infra/api.ts")).toMatch(
-      /appStoreMinimumEnvironment\(\s*\$app\.stage,\s*process\.env\.APP_MIN_IOS_FROM_APP_STORE,?\s*\)/,
-    );
-    expect(read(".github/workflows/production-deploy.yml")).toContain(
-      "APP_MIN_IOS_FROM_APP_STORE: ${{ vars.APP_MIN_IOS_FROM_APP_STORE || 'true' }}",
-    );
+  it("leaves the database as the only place a minimum is set", () => {
+    for (const file of [
+      "infra/api.ts",
+      ".github/workflows/deploy-staging.yml",
+      ".github/workflows/production-deploy.yml",
+    ])
+      expect(read(file)).not.toMatch(/APP_MIN_/);
   });
 });

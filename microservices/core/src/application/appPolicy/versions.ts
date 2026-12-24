@@ -1,3 +1,7 @@
+/** The oldest version anyone may run when nothing newer is required. */
+export const BUILT_IN_MINIMUM = "1.1.3";
+
+/** The table's format check (`app_minimum_versions_format_check`) matches this. */
 const appVersion = /^(0|[1-9]\d{0,4})\.(0|[1-9]\d{0,4})\.(0|[1-9]\d{0,4})$/;
 /** iOS leaves out zeros: "26", "16.4", "18.6.2". */
 const osVersion = /^\d{1,3}(\.\d{1,3}){0,2}$/;
