@@ -74,48 +74,50 @@ export function AppUpdateGate({ children }: { children: ReactNode }) {
     }
     let alive = true;
     let away = false;
-    let running: Promise<void> | undefined;
     let controller: AbortController | undefined;
     const environment = getApiBaseUrl();
-    const check = () => {
-      if (running) return;
-      running = (async () => {
-        if (!bootstrapped.current) {
-          // The app that restores the language is below this gate, and never
-          // starts when an update is required.
-          await restoreLanguage().catch(() => {});
-          if (!alive) return;
-          bootstrapped.current = true;
-        }
-        controller = new AbortController();
-        const timer = setTimeout(() => controller?.abort(), 3000);
-        try {
-          const next = await fetchPolicy(environment, controller.signal);
-          const { installed, nativeReady } = readBinary();
-          const required = updateRequired(
-            installed,
-            requiredVersion(next, Platform.OS as "ios" | "android"),
-            nativeReady,
-          );
-          if (alive && !(required && workoutInProgress())) setPolicy(next);
-        } catch {
-          if (alive) setPolicy(null);
-        } finally {
-          clearTimeout(timer);
-          if (alive) setReady(true);
-        }
-      })().finally(() => {
-        running = undefined;
-      });
+    const check = async () => {
+      // A return overtakes a check still waiting from before the app was left.
+      controller?.abort();
+      const mine = (controller = new AbortController());
+      const current = () => alive && controller === mine;
+      // Also read when the answer arrives: a workout that ends in between
+      // leaves its summary up until the next return.
+      const openAtStart = workoutInProgress();
+      if (!bootstrapped.current) {
+        // The app that restores the language is below this gate, and never
+        // starts when an update is required.
+        await restoreLanguage().catch(() => {});
+        if (!current()) return;
+        bootstrapped.current = true;
+      }
+      const timer = setTimeout(() => mine.abort(), 3000);
+      let next: AppVersionPolicy | null = null;
+      try {
+        next = await fetchPolicy(environment, mine.signal);
+      } catch {
+        // No answer: let the person in, and ask again on the next return.
+      } finally {
+        clearTimeout(timer);
+      }
+      if (!current()) return;
+      const { installed, nativeReady } = readBinary();
+      const required = updateRequired(
+        installed,
+        requiredVersion(next, Platform.OS as "ios" | "android"),
+        nativeReady,
+      );
+      if (!required || !(openAtStart || workoutInProgress())) setPolicy(next);
+      setReady(true);
     };
-    check();
+    void check();
     const subscription = AppState.addEventListener("change", (state) => {
       if (state === "background") away = true;
       if (state !== "active" || !away) return;
       // iOS's brief "inactive" (the share sheet, a system prompt) is not a
-      // return to the app.
+      // return to the app. Android reports those as "background", so they are.
       away = false;
-      check();
+      void check();
     });
     return () => {
       alive = false;

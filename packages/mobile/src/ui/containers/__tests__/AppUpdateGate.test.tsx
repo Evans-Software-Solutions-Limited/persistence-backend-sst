@@ -170,12 +170,29 @@ it("lets someone in who loses their connection on the update screen", async () =
   await comeBack();
   expect(r.getByText("Private workout")).toBeTruthy();
 });
-it("ignores a brief interruption such as the share sheet", async () => {
+it("ignores iOS's brief interruptions, such as the share sheet", async () => {
   const r = show();
   await waitFor(() => expect(r.getByText("Private workout")).toBeTruthy());
+  await comeBack();
+  expect(fetchPolicy).toHaveBeenCalledTimes(2);
   await act(async () => foreground("inactive"));
   await act(async () => foreground("active"));
-  expect(fetchPolicy).toHaveBeenCalledTimes(1);
+  expect(fetchPolicy).toHaveBeenCalledTimes(2);
+});
+it("asks afresh when someone comes back while a check is still waiting", async () => {
+  let late!: (p: typeof policy) => void;
+  jest
+    .mocked(fetchPolicy)
+    .mockReturnValueOnce(new Promise((resolve) => (late = resolve)))
+    .mockResolvedValue({ ...policy, iosMinimumVersion: "2.0.0" });
+  const r = show();
+  await act(async () => {});
+  await comeBack();
+  expect(jest.mocked(fetchPolicy).mock.calls[0]![1].aborted).toBe(true);
+  expect(r.getByText(/Version 2.0.0/)).toBeTruthy();
+  // The answer to the old question no longer counts.
+  await act(async () => late(policy));
+  expect(r.getByText(/Version 2.0.0/)).toBeTruthy();
 });
 it.each(["old", "missing-native"])(
   "still blocks a %s binary offline",
@@ -409,6 +426,21 @@ describe("a workout in progress (PER-164)", () => {
     open = true;
     await act(async () => answer(raised));
     expect(r.getByText("Private workout")).toBeTruthy();
+  });
+
+  it("leaves the summary up when the workout ends before the answer arrives", async () => {
+    const r = await launch();
+    let answer!: (p: typeof policy) => void;
+    jest
+      .mocked(fetchPolicy)
+      .mockReturnValueOnce(new Promise((resolve) => (answer = resolve)))
+      .mockResolvedValue(raised);
+    await comeBack();
+    open = false;
+    await act(async () => answer(raised));
+    expect(r.getByText("Private workout")).toBeTruthy();
+    await comeBack();
+    expect(r.getByTestId("required-app-update")).toBeTruthy();
   });
 
   it("asks on a fresh open, whatever was running before", async () => {
