@@ -27,7 +27,7 @@ interface UntaggedWord {
   notBefore?: readonly string[];
   /** Also part of the food when it comes just before: the "pigs" in blankets. */
   opensWith?: string;
-  /** Must end with one of these, after "a" or "the": "pigs in a blanket". */
+  /** One of these must come later in the name: "pigs in puff pastry blankets". */
   closesWith?: readonly string[];
   /** Counts in a meal, whatever comes next: see `isPartOfMeal`. */
   countsInMeal?: boolean;
@@ -337,9 +337,8 @@ const PIGS_IN_BLANKETS: readonly UntaggedWord[] = [
   {
     word: "pig",
     onlyBefore: ["and", "in", "under"],
-    // Not "Peppa Pig in tomato sauce". All of these are in the UK catalogue,
-    // "bl" from a name that was cut short.
-    closesWith: ["blanket", "blacket", "blancket", "duvet", "bl"],
+    // Not "Peppa Pig in tomato sauce". All of these are in the UK catalogue.
+    closesWith: ["blanket", "blacket", "blancket", "duvet"],
   },
   { word: "piggy", onlyBefore: ["blanket"] },
 ];
@@ -1853,10 +1852,14 @@ function foodAt(
 
   /** Where a food such as "pigs in a blanket" ends, or `null` if it isn't one. */
   const closingEnd = (closers: readonly string[]) => {
-    const last = ["a", "the"].includes(words[index + 2]?.text)
-      ? index + 3
-      : index + 2;
-    return isOneOf(words[last]?.text, closers) ? last + 1 : null;
+    const last = words.findIndex(
+      (word, at) =>
+        at > index + 1 &&
+        (isOneOf(word.text, closers) ||
+          // A name cut short: "hot maple pigs in bl".
+          (word.text === "bl" && at === index + 2 && at === words.length - 1)),
+    );
+    return last === -1 ? null : last + 1;
   };
 
   const listed = UNTAGGED_WORDS[axis.key];
@@ -1894,7 +1897,7 @@ function foodAt(
     entry.opensWith !== undefined &&
     isOneOf(words[start - 1]?.text, [entry.opensWith]);
   const end =
-    closingEnd(entry.closesWith ?? []) ??
+    (entry.closesWith === undefined ? null : closingEnd(entry.closesWith)) ??
     (entry.onlyBefore === undefined ? index + 1 : index + 2);
   return {
     start: isOpened ? start - 1 : start,

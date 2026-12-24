@@ -592,6 +592,8 @@ describe("sausages and hot dogs, for halal and kosher", () => {
     "Pigs in a blanket vegan",
     "Pigs in blankets halal",
     "Pigs in the blanket, halal",
+    "Pigs in their blankets, vegan",
+    "Halal pigs in puff pastry blankets",
     "Pigs under blankets (vegan)",
     "Piggy blankets vegan",
   ])("%s keeps the claim after its name", (name) => {
@@ -847,6 +849,8 @@ describe("pigs in blankets, for diets without meat", () => {
     "Pig in mud cake",
     "Veggie Percy Pig and Pals",
     "Percy pig and family",
+    "Percy pig and friends bl",
+    "Percy pig in bl gift bag",
   ])("%s has no blanket, so it is only a name", (name) => {
     offerGerman(false);
     for (const diet of [
@@ -865,6 +869,13 @@ describe("pigs in blankets, for diets without meat", () => {
     "Pigs in duvets",
     "Hot maple pigs in bl",
     "Pigs in the blankets",
+    "Pigs in their blankets",
+    "Pigs under their blankets",
+    "Pigs in puff pastry blankets",
+    "Pigs in mini blankets",
+    "Pigs in festive blankets",
+    "Pigs in crispy smoked streaky bacon blankets",
+    "Pigs and stuffing in lots of very cosy little blankets",
   ])("%s is a real pig product, however it is spelt", (name) => {
     offerGerman(false);
     expect(brokenDiets(name)).toEqual(expect.arrayContaining(MEAT));
@@ -896,6 +907,9 @@ describe("pigs in blankets, for diets without meat", () => {
     "Veggie pigs under blankets",
     "Piggy blankets (vegan)",
     "No pigs in a blanket",
+    "Vegan pigs in puff pastry blankets",
+    "Pigs in their blankets, vegan",
+    "Pigs in puff pastry blankets (meat free)",
   ])("%s is meat-free", (name) => {
     offerGerman(false);
     expect(brokenDiets(name)).not.toContain("vegetarian");
