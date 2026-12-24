@@ -109,6 +109,8 @@ export function DrawerRow({
                 fontSize={11}
                 color="$text3"
                 marginTop={1}
+                // Past 3x (33pt) "Permanently" is wider than the row and splits.
+                maxFontSizeMultiplier={3}
               >
                 {sub}
               </Text>

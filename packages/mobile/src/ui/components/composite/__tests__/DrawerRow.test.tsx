@@ -141,5 +141,7 @@ describe("DrawerRow", () => {
     });
     // The line underneath wraps rather than being cut off.
     expect(getByText("A long line").props.numberOfLines).toBeUndefined();
+    // It stops growing before its longest word is wider than the row.
+    expect(getByText("A long line").props.maxFontSizeMultiplier).toBe(3);
   });
 });
