@@ -349,9 +349,6 @@ const PIGS_IN_BLANKETS: readonly UntaggedWord[] = ["pig", "piggy"].map(
   }),
 );
 
-/** What a sausage is filled into. */
-const CASINGS = ["casing", "skin"];
-
 /** Animal gut or collagen, usually pork. Pastry casings are something else. */
 const SAUSAGE_CASINGS: readonly UntaggedWord[] = [
   {
@@ -386,13 +383,6 @@ const PORK_UNLESS_SAID: readonly UntaggedWord[] = [
     unlessMadeOf: NOT_PORK,
   },
   ...SAUSAGE_CASINGS.map((casing) => ({ ...casing, unlessMadeOf: NOT_PORK })),
-  // For names `tidied` can't reorder: "skins for making 30 chicken sausages".
-  {
-    word: "skin",
-    onlyBefore: ["for"],
-    closesWith: ["sausage"],
-    unlessMadeOf: NOT_PORK,
-  },
   { word: "sausagemeat", unlessMadeOf: NOT_PORK },
   ...[
     { word: "dog", onlyAfter: ["corn", "hot"] },
@@ -1758,12 +1748,6 @@ const tidied = (name: string): string =>
       /\b(?:bologn(?:ai|a|au)se|bolon(?:gne|ge|ai)se|booo?gnese)\b/giu,
       "bolognese",
     )
-    // "vegan casings for homemade sausages" are vegan sausage casings.
-    .replace(
-      /\b(casings?|skins?)\s+for\s+((?:[\p{L}-]+\s+){0,3}?)sausages?\b/giu,
-      (_, casing: string, kind: string) =>
-        `sausage ${casing}${kind === "" ? "" : ` for ${kind}`}`,
-    )
     .replace(/\s*&\s*|\s+'?n'?\s+/giu, " and ")
     .replace(/(?<=\p{L})\s*[+/]\s*(?=\p{L})/gu, " and ")
     // Neither is a claim: "kosher-style hot dog", "kosher salt sausages".
@@ -2196,7 +2180,7 @@ function isClaimedAfter(
     isOneOf(text, SHAPES) ||
     isOneOf(text, forms) ||
     // "sausage casings (halal)".
-    (isOneOf(food.text, ["sausage"]) && isOneOf(text, CASINGS)) ||
+    (isOneOf(food.text, ["sausage"]) && isOneOf(text, ["casing"])) ||
     (isOneOf(food.text, COATINGS) &&
       (isOneOf(text, fillings) || isOneOf(text, ["goujon"])));
 
@@ -2285,9 +2269,10 @@ function isMadeOf(
     isOneOf(words[index]?.text, sources) &&
     !isOneOf(words[index + 1]?.text, ONLY_TASTES_OF);
   // "beef collagen sausage casings", but not "beef collagen sausages".
-  const isCollagen = (text: string) =>
-    text === "collagen" &&
-    [food.text, words[food.end]?.text].some((word) => isOneOf(word, CASINGS));
+  const isCasing = [food.text, words[food.end]?.text].some((word) =>
+    isOneOf(word, ["casing"]),
+  );
+  const isCollagen = (text: string) => isCasing && text === "collagen";
   // "goats cheese sausages" and "beef tomato and basil sausages" name no meat.
   const describesFood = (index: number) => {
     const between = words.slice(index + 1, food.start).map(({ text }) => text);
@@ -2371,11 +2356,13 @@ function isMadeOf(
 
   let index = food.end;
   while (
-    words[index]?.isCompound === true &&
+    // "sausage casings, natural lamb": all of it is about the casing.
+    (isCasing || words[index]?.isCompound === true) &&
+    index < words.length &&
     !isSource(index) &&
     (isDescription(words[index].text) ||
       isOneOf(words[index].text, SHAPES) ||
-      isOneOf(words[index].text, [...SAUSAGE_KINDS, ...CASINGS]))
+      isOneOf(words[index].text, [...SAUSAGE_KINDS, "casing"]))
   ) {
     index += 1;
   }
@@ -2392,11 +2379,54 @@ function isMadeOf(
   );
 }
 
+/**
+ * "sausage skins", "skins for making 30 beef sausages", "casings suitable for hot
+ * dogs". Not pastry casings.
+ */
+const SAUSAGE_CASING = new RegExp(
+  [
+    String.raw`(?<!\b(?:pastry|pie|shortcrust|tart|tartlet)\s+)\b(?:`,
+    String.raw`(?:sausages?[\s-]+(?:making[\s-]+)?)?(?:casing|skin)s?`,
+    // "casings (sheep) for", "casings 22mm for".
+    String.raw`(?<about>(?:\s*\([^)]*\)|\s+\d+\s?\p{L}*)*)`,
+    String.raw`(?:[\s,-]+(?:good|great|ideal|made|perfect|suitable))?`,
+    String.raw`[\s,-]+(?:for|to)\b(?<sausage>.*?)`,
+    String.raw`\b(?:sausages?|hot[\s-]?dogs?)\b(?:[\s-]+making\b)?`,
+    String.raw`|sausages?[\s-]+(?:making[\s-]+)?(?:casing|skin)s?\b)`,
+  ].join(""),
+  "giu",
+);
+
+/**
+ * Splits "lamb skins for 20 beef sausages" into "lamb sausage casings" and
+ * "beef". What stands between "for" and "sausages" describes the sausages, so it
+ * can't say what the casing is made of.
+ */
+function casingApart(name: string): string[] {
+  const sausages: string[] = [];
+  const casings = name.replace(SAUSAGE_CASING, (...match: unknown[]) => {
+    const { about = "", sausage = "" } = match.at(-1) as Partial<
+      Record<"about" | "sausage", string>
+    >;
+    sausages.push(sausage);
+    return `sausage casings${about}`;
+  });
+  return [casings, ...sausages];
+}
+
 /** The first word in `name` that belongs to one of `axes`, or `null`. */
 export function matchUntaggedName(
   name: string,
   axes: readonly NameAxis[],
 ): string | null {
+  for (const part of casingApart(name)) {
+    const matched = matchPart(part, axes);
+    if (matched !== null) return matched;
+  }
+  return null;
+}
+
+function matchPart(name: string, axes: readonly NameAxis[]): string | null {
   const words = nameWords(tidied(name));
   const claims = findClaims(words);
   // The "milk" in "milk free" is not a food.

@@ -575,7 +575,7 @@ describe("sausages and hot dogs, for halal and kosher", () => {
       ["Beef flavour sausage $", EVERY_DIET],
       ["Beef collagen sausages", EVERY_DIET],
       ["Sheeps cheese sausages", EVERY_DIET],
-      ["Casings, natural beef", EVERY_DIET],
+      ["Casings, natural beef", NO_MEAT],
       ["Skinless sausages", EVERY_DIET],
       ["Skinless pork sausages", EVERY_DIET],
       ["$ for homemade sausages", EVERY_DIET],
@@ -588,6 +588,22 @@ describe("sausages and hot dogs, for halal and kosher", () => {
       ["Natural $ for making your own beef sausages", EVERY_DIET],
       ["Collagen $ for making your own chicken sausages", EVERY_DIET],
       ["$ for making 30 chicken sausages", EVERY_DIET],
+      ["$ for 20 vegan sausages", EVERY_DIET],
+      ["$ for making your own vegan sausages", EVERY_DIET],
+      ["$ suitable for beef sausages", EVERY_DIET],
+      ["$ to make beef sausages", EVERY_DIET],
+      ["$ for hot dogs", EVERY_DIET],
+      ["Sausage-making $", EVERY_DIET],
+      ["Beef flavour $ for sausages", EVERY_DIET],
+      ["Lamb chops and $ for sausages", EVERY_DIET],
+      ["Vegan $ for sausages, natural $ for beef sausages", EVERY_DIET],
+      ["Lamb $ for chorizo sausages", EVERY_DIET],
+      ["Sausages with natural casings", EVERY_DIET],
+      ["Natural $ (sheep) for beef sausages", NO_MEAT],
+      ["Sheep $ 22mm for sausages", NO_MEAT],
+      ["$ for sausage making, lamb", NO_MEAT],
+      ["$ for vegan sausages, lamb", NO_MEAT],
+      ["Pastry $ for sausage rolls", NO_MEAT],
       ["Ox casings", NO_MEAT],
       ["Natural ox casings", NO_MEAT],
       ["Ox sausage $", NO_MEAT],
@@ -639,6 +655,11 @@ describe("sausages and hot dogs, for halal and kosher", () => {
       ["Tartlet casings", NONE],
       ["Butter tart casings", ["vegan"]],
       ["Casings", NONE],
+      ["Vegan $ for sausage making", NONE],
+      ["$ for making 30 sausages (vegan)", NONE],
+      ["Potato skins for bl", NONE],
+      ["Potato skins for bla", NONE],
+      ["Loaded potato skins with vegan sausage", NONE],
       ["Potato skins", NONE],
       ["Potato skins for dipping", NONE],
       ["Skinless vegan sausages", NONE],
@@ -651,13 +672,89 @@ describe("sausages and hot dogs, for halal and kosher", () => {
         ? ["casing", "casings", "skin", "skins"]
         : [""];
       for (const form of forms) {
-        const name = row.replace("$", form);
+        const name = row.replaceAll("$", form);
         expect({
           name,
           broken: DIETS.filter((diet) => !judge(name, diet).allowed),
         }).toEqual({ name, broken });
       }
     });
+
+    // Names built from parts. Before the casing or after the whole phrase, a word
+    // describes the casing. Between "for" and "sausages" it describes the sausage.
+    const WORDS: Readonly<
+      Record<string, { asCasing: readonly Diet[]; asSausage: readonly Diet[] }>
+    > = {
+      "": { asCasing: EVERY_DIET, asSausage: NONE },
+      ...Object.fromEntries(
+        ["vegan", "vegetarian", "meat free", "plant based"].map((word) => [
+          word,
+          { asCasing: NONE, asSausage: NONE },
+        ]),
+      ),
+      ...Object.fromEntries(
+        ["halal", "kosher"].map((word) => [
+          word,
+          { asCasing: NO_MEAT, asSausage: NONE },
+        ]),
+      ),
+      ...Object.fromEntries(
+        ["beef", "lamb", "chicken", "natural lamb"].map((word) => [
+          word,
+          { asCasing: NO_MEAT, asSausage: NO_MEAT },
+        ]),
+      ),
+      // Not meats that the meat-free diets know by name alone.
+      ...Object.fromEntries(
+        ["ox", "sheep"].map((word) => [
+          word,
+          { asCasing: NO_MEAT, asSausage: NONE },
+        ]),
+      ),
+      pork: { asCasing: EVERY_DIET, asSausage: EVERY_DIET },
+      natural: { asCasing: EVERY_DIET, asSausage: NONE },
+      collagen: { asCasing: EVERY_DIET, asSausage: NO_MEAT },
+    };
+    const MIDDLES = [
+      "",
+      "homemade",
+      "20",
+      "making 30",
+      "making your very own big breakfast",
+      "small, medium or large",
+    ];
+    const joined = (...parts: string[]) =>
+      parts.filter((part) => part !== "").join(" ");
+
+    it.each(["casing", "casings", "skin", "skins"])(
+      "every name built with %s follows the rule",
+      (form) => {
+        offerGerman(false);
+        const wrong: unknown[] = [];
+        const check = (name: string, expected: readonly Diet[]) => {
+          const broken = DIETS.filter((diet) => !judge(name, diet).allowed);
+          if (broken.join() !== expected.join()) {
+            wrong.push({ name, broken, expected });
+          }
+        };
+        for (const [outside, { asCasing }] of Object.entries(WORDS)) {
+          check(joined(outside, "sausage", form), asCasing);
+          check(joined("sausage", form, outside && `(${outside})`), asCasing);
+          for (const [inside, { asSausage }] of Object.entries(WORDS)) {
+            const expected = DIETS.filter(
+              (diet) => asCasing.includes(diet) || asSausage.includes(diet),
+            );
+            for (const middle of MIDDLES) {
+              const phrase = joined(form, "for", middle, inside, "sausages");
+              check(joined(outside, phrase), expected);
+              check(joined(phrase, outside && `(${outside})`), expected);
+              check(phrase + (outside && `, ${outside}`), expected);
+            }
+          }
+        }
+        expect(wrong).toEqual([]);
+      },
+    );
   });
 
   it.each([
