@@ -22,6 +22,8 @@ import { AccessibilityInfo, BackHandler, StyleSheet } from "react-native";
 // eslint-disable-next-line import/first
 import * as Reanimated from "react-native-reanimated";
 // eslint-disable-next-line import/first
+import { WORKOUT_TABLES } from "@/adapters/storage";
+// eslint-disable-next-line import/first
 import type { MySubscription } from "@/domain/models/subscription";
 // eslint-disable-next-line import/first
 import type { Workout } from "@/domain/models/workout";
@@ -72,7 +74,7 @@ const athlete = (over: Partial<MySubscription> = {}) =>
 
 type Harness = ReturnType<typeof makeHarness>;
 function cache(
-  { storage }: Harness,
+  { storage }: Pick<Harness, "storage">,
   mine: Workout[],
   assigned: Workout[] = [],
   quota: { used: number; limit: number | null } | null = null,
@@ -213,6 +215,60 @@ describe("the saved workouts in the panel", () => {
     later();
     await press(v, "quick-action-start-1");
     expect(mockRouter.push).toHaveBeenCalledTimes(1);
+  });
+
+  describe("refreshed while it's showing", () => {
+    const refreshed = (v: View, list: Workout[]) =>
+      act(async () => {
+        cache(v, list);
+        v.storage.emitChange(...WORKOUT_TABLES);
+        await new Promise((done) => setTimeout(done, 0));
+      });
+    const first = (v: View) => v.getByTestId(`quick-action-${ids(v)[0]}`);
+
+    it("a tap as the rows move starts nothing; the next starts what's there", async () => {
+      const h = athlete();
+      cache(h, [makeWorkout("1"), makeWorkout("2")]);
+      const v = await opened(h);
+      await refreshed(v, [
+        makeWorkout("new"),
+        makeWorkout("1"),
+        makeWorkout("2"),
+      ]);
+      expect(ids(v)[0]).toBe("start-new");
+      fireEvent.press(first(v));
+      expect(mockRouter.push).not.toHaveBeenCalled();
+      later();
+      fireEvent.press(first(v));
+      expect(mockRouter.push).toHaveBeenCalledTimes(1);
+      expect(mockRouter.push).toHaveBeenCalledWith(
+        "/(app)/session?workoutId=new",
+      );
+    });
+
+    it("so does one as a row goes", async () => {
+      const h = athlete();
+      cache(h, [makeWorkout("1"), makeWorkout("2")]);
+      const v = await opened(h);
+      await refreshed(v, [makeWorkout("2")]);
+      fireEvent.press(first(v));
+      expect(mockRouter.push).not.toHaveBeenCalled();
+    });
+
+    it("blocks no tap when nothing moved", async () => {
+      const h = athlete();
+      cache(h, [makeWorkout("1"), makeWorkout("2")]);
+      const v = await opened(h);
+      await refreshed(v, [
+        makeWorkout("1", { name: "Renamed" }),
+        makeWorkout("2"),
+      ]);
+      expect(v.getByText("Renamed")).toBeTruthy();
+      fireEvent.press(first(v));
+      expect(mockRouter.push).toHaveBeenCalledWith(
+        "/(app)/session?workoutId=1",
+      );
+    });
   });
 
   it("over the free limit, goes where Library's start goes", async () => {

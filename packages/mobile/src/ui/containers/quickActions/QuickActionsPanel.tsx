@@ -35,8 +35,8 @@ import { useQuickWorkouts } from "./useQuickWorkouts";
 export type QuickActionsPage = "actions" | "workouts";
 
 /**
- * How long the workouts ignore a start after they appear, or arrive in place
- * of the loader. They come up under the finger that was on something else.
+ * How long the workouts ignore a start after they appear, or a refresh moves
+ * them. A tap starts one at once, and may have been meant for what was there.
  */
 export const DOUBLE_TAP_MS = 350;
 
@@ -155,7 +155,7 @@ function WorkoutsPanel({
 }: ReadsProps & { lastUsed: ReadonlyMap<string, number> }) {
   const closing = useClosing(p.onClose);
   const shownAt = useRef<number | null>(null);
-  const shownState = useRef<string | null>(null);
+  const shownRows = useRef<string | null>(null);
   const settled = (action: () => void) => () => {
     if (Date.now() - (shownAt.current ?? Infinity) >= DOUBLE_TAP_MS) action();
   };
@@ -180,8 +180,10 @@ function WorkoutsPanel({
   };
   useLayoutEffect(() => {
     if (!ready) return;
-    if (shownState.current !== workouts.state) {
-      shownState.current = workouts.state;
+    // Only what moves counts, so a refresh with nothing new blocks no tap.
+    const rows = [workouts.state, ...workouts.rows.map((r) => r.id)].join();
+    if (shownRows.current !== rows) {
+      shownRows.current = rows;
       shownAt.current = Date.now();
     }
     onView(view);
