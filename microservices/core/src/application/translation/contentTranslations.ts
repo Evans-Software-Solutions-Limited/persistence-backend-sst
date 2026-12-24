@@ -69,8 +69,12 @@ interface WrittenText extends ContentRef {
  * A failed text is tried once more after this long, if someone still reads it.
  * If that fails too it is stored as `not_needed`, so no text costs more than
  * two calls (`translateContent.ts`).
+ *
+ * Shorter than a day on purpose. The app comes back 24 hours after its read
+ * (`translationsDueAt`), but this wait starts when the worker saves, a little
+ * later. At 24 hours that visit would always be just too early.
  */
-export const RETRY_UNUSABLE_AFTER_MS = 24 * 60 * 60 * 1000;
+export const RETRY_UNUSABLE_AFTER_MS = 20 * 60 * 60 * 1000;
 /** Parent rows queued by one read. A later read queues the rest. */
 export const MAX_QUEUED_PER_READ = 50;
 

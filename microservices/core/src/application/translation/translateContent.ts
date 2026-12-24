@@ -153,7 +153,7 @@ export async function translateContent(
         ),
       );
     const have = new Set(stored.filter(settled).map((r) => r.sourceHash));
-    // What is left has failed before, a day or more ago: this is its last try.
+    // What is left has failed before and waited: this is its last try.
     const failedBefore = new Set(
       stored.filter((r) => !settled(r)).map((r) => r.sourceHash),
     );
