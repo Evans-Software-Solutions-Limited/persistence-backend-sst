@@ -820,3 +820,7 @@ Note — per the repo rule "all business data flows through the SST API adapter,
 90% coverage per `_agent.md`.
 
 _Revised 2026-06-28 — in-app account deletion (STORY-011)._
+
+## Revised 2026-12-24: no tiles in the menu (PER-242)
+
+Brad's call after the 1.4.0 phone test. The menu keeps its order, copy, sections and tap targets, but nothing sits in a box any more: `<DrawerRow>`, the subscription row and the mode-switch row lie straight on the panel, with `<DrawerSection>` drawing a hairline between rows. This replaces the filled, bordered tiles above and the mode card's background and border (STORY-003 AC 3.2), which no longer change with the mode. Sign out keeps its outline. From a text size of 1.4 the mode row's button sits under its title.
