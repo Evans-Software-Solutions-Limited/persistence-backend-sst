@@ -1,10 +1,11 @@
 import type { ComponentType, ReactNode } from "react";
-import { Pressable } from "react-native";
+import { Pressable, View as NativeView } from "react-native";
 import { Text, View } from "@tamagui/core";
 
 import { color } from "@/ui/theme/tokens";
 import { IconChevronR, IconPlay } from "../icons";
 import { buttonHeight, fitWord } from "@/shared/utils/fitWord";
+import { useSwipeRowAccessibility } from "./SwipeToRemove";
 
 /**
  * The flat layout shared by Home, Gyms, Together and the coach screens
@@ -344,7 +345,8 @@ export function RowChevron() {
  * Canvas `.fl`: leading slot, title over detail, trailing slot. Pressable
  * with `onPress`; a chevron then shows unless `trailing` is given (`null`
  * for none). Trailing buttons sit outside the row's own press area, so a
- * screen reader reaches each one.
+ * screen reader reaches each one. Inside a `SwipeToRemove`, the row's text
+ * carries its action for screen readers.
  */
 export function FlatRow(p: {
   title: string;
@@ -369,6 +371,9 @@ export function FlatRow(p: {
   accessibilityLabel?: string;
   testID?: string;
 }) {
+  const swipe = useSwipeRowAccessibility();
+  const label =
+    p.accessibilityLabel ?? (p.detail ? `${p.title}. ${p.detail}` : p.title);
   const body = (
     <View flex={1} flexDirection="row" alignItems="center" gap={12}>
       {p.leading}
@@ -432,10 +437,8 @@ export function FlatRow(p: {
           onLongPress={p.onLongPress}
           disabled={p.disabled}
           accessibilityRole="button"
-          accessibilityLabel={
-            p.accessibilityLabel ??
-            (p.detail ? `${p.title}. ${p.detail}` : p.title)
-          }
+          accessibilityLabel={label}
+          {...swipe}
           accessibilityState={{ disabled: !!p.disabled, expanded: p.expanded }}
           hitSlop={{ top: 12, bottom: 12 }}
           testID={p.testID}
@@ -449,6 +452,15 @@ export function FlatRow(p: {
           {body}
           {p.trailing === undefined ? <RowChevron /> : null}
         </Pressable>
+      ) : swipe.accessibilityActions ? (
+        <NativeView
+          accessible
+          accessibilityLabel={label}
+          {...swipe}
+          style={{ flex: 1, flexDirection: "row", alignItems: "center" }}
+        >
+          {body}
+        </NativeView>
       ) : (
         body
       )}

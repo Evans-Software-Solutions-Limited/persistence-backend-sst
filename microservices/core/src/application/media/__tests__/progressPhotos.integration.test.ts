@@ -182,6 +182,9 @@ async function baseDatabase(): Promise<PGlite> {
   );
   await pg.exec(await read(MIGRATIONS, "20261120235941_coach_forms.sql"));
   await pg.exec(
+    await read(MIGRATIONS, "20261224181000_athlete_dismissed_forms.sql"),
+  );
+  await pg.exec(
     "DO $$ BEGIN CREATE TYPE notification_type AS ENUM ('coach_brief'); EXCEPTION WHEN duplicate_object THEN NULL; END $$;",
   );
   await pg.exec(

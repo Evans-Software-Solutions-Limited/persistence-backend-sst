@@ -8,11 +8,16 @@
 import { setCurrentLanguage } from "@persistence/i18n";
 import { processSyncQueue } from "../sync.command";
 import {
+  FORM_DISMISSAL_ENTITY,
   FORM_RESPONSE_ENTITY,
+  applyFormDismissalRefusal,
+  applyFormDismissalSynced,
   applyFormResponseRefusal,
   applyFormResponseSynced,
+  dismissFormCommand,
   ensureSubmitKeysCommand,
   formResponseEndpoint,
+  liveFormDismissalIds,
   liveFormResponseIds,
   localStateFor,
   markJoinIntroSeenCommand,
@@ -35,6 +40,7 @@ import { fail, ok } from "@/shared/errors";
 import {
   coachFormsView,
   isWaiting,
+  notDismissed,
   withLiveQueue,
 } from "@/domain/services/athleteForms.service";
 
@@ -81,6 +87,8 @@ class FakeServer {
   offline = false;
   /** Answer every response POST with this status (no body code). */
   forceStatus: number | null = null;
+  /** What POST …/dismiss answers. */
+  dismissal: { status: number; code?: string } = { status: 200 };
 
   fetch = async (
     url: string,
@@ -90,6 +98,15 @@ class FakeServer {
     const body = init.body ? (JSON.parse(init.body) as unknown) : null;
     this.calls.push({ url, key, body });
     if (this.offline) throw new TypeError("Network request failed");
+    if (url.endsWith("/dismiss")) {
+      const { status, code } = this.dismissal;
+      return {
+        ok: status === 200,
+        status,
+        text: async () => JSON.stringify({ code }),
+        json: async () => ({ code }),
+      };
+    }
     const id = /form-requests\/([^/]+)\/response$/.exec(url)?.[1] ?? "";
     const reply = (status: number, json: unknown) => ({
       ok: status >= 200 && status < 300,
@@ -386,6 +403,7 @@ describe("a send that can no longer go comes back to fill in (Inspector Brad, #5
     const locals = withLiveQueue(
       storage.getLocalFormStates(USER),
       liveFormResponseIds(storage, USER),
+      liveFormDismissalIds(storage, USER),
     );
     const view = coachFormsView({
       requests: storage.getCachedFormRequests(USER)!.requests,
@@ -963,5 +981,203 @@ describe("sendFormNowCommand (photos need a connection)", () => {
       (await sendFormNowCommand(sendDeps(), photoRequest, draft, photos, toApi))
         .outcome,
     ).toEqual({ kind: "failed", reason: "network" });
+  });
+});
+
+describe("dismissing an overdue form (PER-247)", () => {
+  const form = {
+    requestId: "req-1",
+    title: "Weekly check-in",
+    coachId: "coach-ellie",
+    trigger: "weekly" as const,
+    sentAt: request("req-1").sentAt,
+  };
+  const dismiss = () => dismissFormCommand(deps(), form);
+  /** The requests still on the athlete's lists. */
+  const showing = () =>
+    notDismissed(
+      storage.getCachedFormRequests(USER)!.requests,
+      withLiveQueue(
+        storage.getLocalFormStates(USER),
+        liveFormResponseIds(storage, USER),
+        liveFormDismissalIds(storage, USER),
+      ),
+    ).map((r) => r.id);
+
+  it("offline: gone at once with its draft, and sent when there's a connection", async () => {
+    saveFormDraftCommand(deps(), request("req-1"), { q0: 4 }, 0);
+    server.offline = true;
+    expect(dismiss()).toBe(true);
+    await drain();
+    expect(showing()).toEqual(["req-2"]);
+    expect(local("req-1")?.answers).toEqual({});
+    // A list read before the server heard doesn't bring it back.
+    pruneFormLocals(storage, USER, [request("req-1"), request("req-2")]);
+    expect(showing()).toEqual(["req-2"]);
+    // Nor does one without it, however long it waits.
+    pruneFormLocals(storage, USER, [], new Date("2027-06-01T00:00:00Z"));
+    expect(local("req-1")?.dismissed).toBeTruthy();
+
+    server.offline = false;
+    await drain();
+    expect(server.calls.at(-1)!.url).toBe(
+      `${BASE}/users/me/form-requests/req-1/dismiss`,
+    );
+    // Which send it was for, kept while it waited.
+    expect(server.calls.at(-1)!.body).toEqual({ sentAt: form.sentAt });
+    expect(queued()).toEqual([]);
+    expect(local("req-1")?.dismissed?.synced).toBe(true);
+    expect(showing()).toEqual(["req-2"]);
+  });
+
+  it("twice sends one; it's forgotten two weeks after the server has it", async () => {
+    dismiss();
+    dismiss();
+    expect(queued().map((e) => e.entityType)).toEqual([FORM_DISMISSAL_ENTITY]);
+    applyFormDismissalSynced(storage, queued()[0]!, NOW);
+    storage.discardEntries(queued().map((e) => e.id));
+    pruneFormLocals(storage, USER, [], NOW);
+    expect(local("req-1")).toBeTruthy();
+    pruneFormLocals(storage, USER, [], new Date("2026-12-20T09:00:00Z"));
+    expect(local("req-1")).toBeUndefined();
+  });
+
+  it("a form waiting to send can't be dismissed; a dead send goes with it", () => {
+    queueFormResponseCommand(deps(), request("req-1"), { q0: 4 }, {});
+    expect(dismiss()).toBe(false);
+    expect(local("req-1")?.submittedAt).not.toBeNull();
+
+    const [row] = queued();
+    for (let i = 0; i < 3; i++) storage.markMutationFailed(row!.id, "boom");
+    expect(dismiss()).toBe(true);
+    expect(queued().map((e) => e.entityType)).toEqual([FORM_DISMISSAL_ENTITY]);
+  });
+
+  it("answered on another phone or sent again (409): this phone stops hiding it", async () => {
+    server.dismissal = { status: 409, code: "request_not_overdue" };
+    dismiss();
+    await drain();
+    expect(queued()).toEqual([]);
+    expect(storage.getFailedExhaustedEntries()).toEqual([]);
+    expect(showing()).toEqual(["req-1", "req-2"]);
+  });
+
+  it("gone from the server (404): nothing is left on the phone", async () => {
+    server.dismissal = { status: 404, code: "request_not_found" };
+    dismiss();
+    await drain();
+    expect(queued()).toEqual([]);
+    expect(showing()).toEqual(["req-2"]);
+    expect(local("req-1")).toBeUndefined();
+  });
+
+  it("stays away however long the phone is offline", async () => {
+    server.offline = true;
+    dismiss();
+    for (let i = 0; i < 20; i++) await drain();
+    expect(storage.getFailedExhaustedEntries()).toHaveLength(1);
+    expect(showing()).toEqual(["req-2"]);
+    pruneFormLocals(storage, USER, [], new Date("2027-06-01T00:00:00Z"));
+    expect(local("req-1")?.dismissed).toBeTruthy();
+  });
+
+  it("answers saved after a refused dismissal can't be lost to it", () => {
+    dismiss();
+    const [row] = queued();
+    storage.markMutationPermanentlyFailed(row!.id, "HTTP 400: bad");
+    expect(showing()).toEqual(["req-1", "req-2"]);
+    saveFormDraftCommand(deps(), request("req-1"), { q0: 4 }, 0);
+    // Nothing is left for Retry or a reconnect to send.
+    expect(queued()).toEqual([]);
+    // Nor does a late refusal of it touch the draft.
+    for (const [status, code] of [
+      [409, "request_not_overdue"],
+      [404, "request_not_found"],
+    ] as const) {
+      applyFormDismissalRefusal(
+        storage,
+        row!,
+        status,
+        JSON.stringify({ code }),
+      );
+      expect(local("req-1")?.answers).toEqual({ q0: 4 });
+    }
+  });
+
+  it("one refused for good shows again, and can be dismissed again", () => {
+    dismiss();
+    const [row] = queued();
+    storage.markMutationPermanentlyFailed(row!.id, "HTTP 400: bad");
+    expect(showing()).toEqual(["req-1", "req-2"]);
+    expect(dismiss()).toBe(true);
+    expect(showing()).toEqual(["req-2"]);
+    expect(queued().map((e) => e.id)).not.toContain(row!.id);
+  });
+
+  it("the old send's dismissal is refused after a new send (409): the new one shows", async () => {
+    server.offline = true;
+    dismiss();
+    await drain();
+    const again = request("req-1", { sentAt: "2026-11-30T09:00:00Z" });
+    storage.cacheFormRequests(USER, { requests: [again], asOf: "b" });
+    server.offline = false;
+    server.dismissal = { status: 409, code: "request_sent_again" };
+    await drain();
+    expect(server.calls.at(-1)!.body).toEqual({ sentAt: form.sentAt });
+    expect(queued()).toEqual([]);
+    expect(storage.getFailedExhaustedEntries()).toEqual([]);
+    expect(local("req-1")).toBeUndefined();
+    expect(showing()).toEqual(["req-1"]);
+  });
+
+  it("dismissing the new send too replaces the old one's queue row, and its late reply changes nothing", () => {
+    dismiss();
+    const [old] = queued();
+    const newer = { ...form, sentAt: "2026-11-30T09:00:00Z" };
+    dismissFormCommand(deps(), newer);
+    expect(queued().map((e) => JSON.parse(e.payload))).toEqual([
+      { sentAt: newer.sentAt },
+    ]);
+    applyFormDismissalSynced(storage, old!, NOW);
+    applyFormDismissalRefusal(
+      storage,
+      old!,
+      409,
+      '{"code":"request_sent_again"}',
+    );
+    expect(local("req-1")?.dismissed).toEqual({
+      sentAt: newer.sentAt,
+      synced: false,
+    });
+  });
+
+  it("a new send of the same form shows, and its draft isn't tied to the old dismissal", () => {
+    dismiss();
+    const again = request("req-1", { sentAt: "2026-11-30T09:00:00Z" });
+    storage.cacheFormRequests(USER, { requests: [again], asOf: "b" });
+    expect(showing()).toEqual(["req-1"]);
+    saveFormDraftCommand(deps(), again, { q0: 2 }, 0);
+    expect(local("req-1")?.dismissed).toBeUndefined();
+  });
+
+  it("leaves other queue rows, unknown refusals and unknown forms alone", () => {
+    dismiss();
+    const [row] = queued();
+    const refuse = (entry: SyncQueueEntry, status: number, body: string) =>
+      applyFormDismissalRefusal(storage, entry, status, body);
+    expect(refuse(row!, 404, "Not Found")).toBe(false);
+    expect(refuse(row!, 500, '{"code":"request_not_found"}')).toBe(false);
+    const other = { ...row!, entityType: FORM_RESPONSE_ENTITY };
+    expect(refuse(other, 404, '{"code":"request_not_found"}')).toBe(false);
+    const noId = { ...row!, entityId: null } as SyncQueueEntry;
+    expect(refuse(noId, 404, '{"code":"request_not_found"}')).toBe(false);
+    applyFormDismissalSynced(storage, other, NOW);
+    applyFormDismissalSynced(
+      storage,
+      { ...row!, entityId: `${USER}:ghost` },
+      NOW,
+    );
+    expect(local("req-1")?.dismissed?.synced).toBe(false);
+    expect(local("ghost")).toBeUndefined();
   });
 });

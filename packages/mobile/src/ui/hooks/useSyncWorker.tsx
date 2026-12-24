@@ -4,7 +4,10 @@ import {
   isMutationEligible,
   processSyncQueue,
 } from "@/application/commands/sync.command";
-import { FORM_RESPONSE_ENTITY } from "@/application/commands/athleteForms.command";
+import {
+  FORM_DISMISSAL_ENTITY,
+  FORM_RESPONSE_ENTITY,
+} from "@/application/commands/athleteForms.command";
 import { getApiBaseUrl } from "@/adapters/api";
 import { SYNC_QUEUE_TABLES } from "@/adapters/storage";
 import type { StoragePort } from "@/domain/ports/storage.port";
@@ -223,6 +226,8 @@ export function useSyncWorker(): void {
             e.deferKind !== "resolution" &&
             // Both self and on-behalf (`.../clients/:id/sessions/record`) forms.
             (e.endpoint.endsWith("/sessions/record") ||
+              // PER-247: dismissing a form twice is the same as once.
+              e.entityType === FORM_DISMISSAL_ENTITY ||
               (e.operation === "create" &&
                 e.idempotencyKey !== null &&
                 (e.endpoint === "/workouts" ||

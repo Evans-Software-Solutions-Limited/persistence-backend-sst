@@ -382,6 +382,7 @@ export async function generateOnce(
         completedAt: null,
         late: false,
         remindersSent: 0,
+        athleteDismissedAt: null,
         updatedAt: d.sentAt,
       })
       .where(

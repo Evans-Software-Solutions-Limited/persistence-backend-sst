@@ -493,6 +493,38 @@ describe("CoachTabContainer — forms (PER-130, C10p/q/r)", () => {
     }
   });
 
+  it("offline: dismissing an overdue form takes it away and queues it (PER-247)", async () => {
+    const hour = 3_600_000;
+    const utils = setup({
+      server: [ELLIE],
+      requests: [
+        formRequest("late", {
+          status: "missed",
+          dueAt: new Date(Date.now() - hour).toISOString(),
+          closesAt: new Date(Date.now() + 24 * hour).toISOString(),
+        }),
+        formRequest("b"),
+      ],
+    });
+    await act(async () => {});
+    expect(utils.getByText("2 to fill in")).toBeTruthy();
+    await act(async () => utils.netInfo.setConnected(false));
+    await act(async () => {
+      fireEvent(
+        utils.getByLabelText(/^Form late\. Late/),
+        "accessibilityAction",
+        {
+          nativeEvent: { actionName: "remove" },
+        },
+      );
+    });
+    expect(utils.queryByText("Form late")).toBeNull();
+    expect(utils.getByText("1 to fill in")).toBeTruthy();
+    expect(
+      utils.storage.getUncompletedMutations().map((e) => e.endpoint),
+    ).toEqual(["/users/me/form-requests/late/dismiss"]);
+  });
+
   it("online with nothing waiting: no offline note", async () => {
     const utils = setup({ server: [ELLIE], requests: [formRequest("a")] });
     await act(async () => {});
@@ -812,16 +844,16 @@ describe("CoachTabContainer — done and missed (PER-154, C10p/C10r)", () => {
         coach: { id: "t-rel-ellie", name: "Ellie Hart" },
         trigger: "weekly",
         periodKey: "2026-W47",
-        sentAt: day(3),
-        dueAt: day(2),
+        sentAt: day(0),
+        dueAt: day(0),
         status: "completed",
         replaced: false,
         response: {
           id: "resp-1",
-          submittedAt: day(3),
+          submittedAt: day(0),
           late: false,
           answers: {},
-          reviewedAt: day(2),
+          reviewedAt: day(0),
           replyText: "Great week.",
           version: { id: "v", version: 1, questions: [] },
         },
@@ -833,8 +865,8 @@ describe("CoachTabContainer — done and missed (PER-154, C10p/C10r)", () => {
         coach: { id: "t-rel-ellie", name: "Ellie Hart" },
         trigger: "weekly",
         periodKey: "2026-W45",
-        sentAt: day(20),
-        dueAt: day(19),
+        sentAt: day(1),
+        dueAt: day(0),
         status: "missed",
         replaced: true,
         response: null,
@@ -865,6 +897,25 @@ describe("CoachTabContainer — done and missed (PER-154, C10p/C10r)", () => {
       params: { id: "done-1" },
     });
     expect(utils.storage.getCachedFormHistory("athlete-1")).toEqual(HISTORY);
+  });
+
+  it("Past check-ins opens this coach's older answers (PER-247)", async () => {
+    const old = {
+      ...HISTORY.items[0]!,
+      requestId: "old-1",
+      response: { ...HISTORY.items[0]!.response!, submittedAt: day(20) },
+    };
+    const utils = setup({
+      server: [ELLIE],
+      history: { ...HISTORY, items: [...HISTORY.items, old] },
+    });
+    await act(async () => {});
+    expect(utils.queryByTestId("coach-form-open-old-1")).toBeNull();
+    fireEvent.press(utils.getByText("Past check-ins"));
+    expect(mockPush).toHaveBeenCalledWith({
+      pathname: "/(app)/forms/past",
+      params: { coachId: "t-rel-ellie" },
+    });
   });
 
   it("offline: shows the cached history", async () => {

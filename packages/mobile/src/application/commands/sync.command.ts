@@ -72,6 +72,8 @@ import {
 } from "./progressPhotos.command";
 import { readLocalFile } from "@/shared/utils/localFile";
 import {
+  applyFormDismissalRefusal,
+  applyFormDismissalSynced,
   applyFormResponseRefusal,
   applyFormResponseSynced,
   FORM_RESPONSE_ENTITY,
@@ -1603,6 +1605,8 @@ export async function processSyncQueue(
       if (entry.entityType === FORM_RESPONSE_ENTITY) {
         applyFormResponseSynced(storage, entry);
       }
+      // PER-247: a queued dismissal reached the server.
+      applyFormDismissalSynced(storage, entry);
 
       // PER-143: a link made offline synced. Swap its `local-…` id in the
       // library, the client tabs and any queued assign. Non-fatal.
@@ -1690,6 +1694,22 @@ export async function processSyncQueue(
       if (
         err instanceof SyncHttpError &&
         applyFormResponseRefusal(
+          storage,
+          entry,
+          err.status,
+          message.slice(message.indexOf(": ") + 2),
+        )
+      ) {
+        storage.markMutationCompleted(entry.id);
+        succeeded++;
+        continue;
+      }
+
+      // PER-247: a dismissed form that was answered elsewhere, sent again or
+      // is gone.
+      if (
+        err instanceof SyncHttpError &&
+        applyFormDismissalRefusal(
           storage,
           entry,
           err.status,

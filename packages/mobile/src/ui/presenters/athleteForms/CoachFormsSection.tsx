@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { Text, View } from "@tamagui/core";
 
 import {
@@ -6,6 +7,7 @@ import {
   RowChevron,
   RowIcon,
   SectionHeading,
+  SwipeToRemove,
 } from "@/ui/components/composite";
 import {
   IconCheck,
@@ -15,6 +17,7 @@ import {
   IconWifiOff,
   IconX,
 } from "@/ui/components/icons";
+import type { DismissibleForm } from "@/domain/models/athleteForms";
 import type { DoneRow, FormCard } from "@/domain/services/athleteForms.service";
 import { useT } from "@/ui/hooks/useT";
 
@@ -22,18 +25,45 @@ import { useT } from "@/ui/hooks/useT";
  * "Check-ins" in Train › Plan (PER-247, canvas T1): the forms to fill in, then
  * the ones done. The states of C10p and C10r stay: late forms in amber, the
  * offline note, forms waiting to send, and missed and paused forms (PER-154).
- * A past response with a chevron opens it.
+ * A past response with a chevron opens it. Answers from before this week are
+ * behind "Past check-ins". An overdue or missed form can be swiped away.
  */
 
 export type CoachFormsSectionProps = {
   toFill: readonly FormCard[];
   done: readonly DoneRow[];
+  /** PER-247: answered ones from before this week exist. */
+  hasPast: boolean;
   /** C10r offline note, or null when online. */
   offlineNote: string | null;
   onOpen(requestId: string): void;
   /** PER-154: open a past response (the chevron). */
   onOpenPast(requestId: string): void;
+  onOpenPastList(): void;
+  /** PER-247: swiped away, or a screen reader's Dismiss. */
+  onDismiss(form: DismissibleForm): void;
 };
+
+/** A done or missed row, here and on the "Past check-ins" page. */
+export function DoneFormRow(p: {
+  row: DoneRow;
+  first: boolean;
+  onOpenPast(requestId: string): void;
+}) {
+  const { row } = p;
+  return (
+    <FlatRow
+      first={p.first}
+      title={row.title}
+      detail={row.subtitle}
+      leading={doneIcon(row)}
+      badge={row.waiting ? <WaitingPill /> : null}
+      trailing={row.opens ? <RowChevron /> : null}
+      onPress={row.opens ? () => p.onOpenPast(row.requestId) : undefined}
+      testID={`coach-form-${row.opens ? "open" : "done"}-${row.requestId}`}
+    />
+  );
+}
 
 function doneIcon(row: DoneRow) {
   if (row.waiting) return <RowIcon icon={IconClock} tone="neutral" />;
@@ -60,9 +90,32 @@ function WaitingPill() {
   );
 }
 
+/** Swipe left to dismiss, for the rows that can be. Give it the row's `key`. */
+function Dismissable(p: {
+  form: DismissibleForm | undefined;
+  onDismiss(form: DismissibleForm): void;
+  children: ReactNode;
+}) {
+  const t = useT();
+  const { form } = p;
+  if (!form) return p.children;
+  return (
+    <SwipeToRemove
+      onRemove={() => p.onDismiss(form)}
+      label={t("coachTools:checkIns.dismiss")}
+      accessibilityLabel={t("coachTools:checkIns.dismissTitle", {
+        title: form.title,
+      })}
+      testID={`coach-form-dismiss-${form.requestId}`}
+    >
+      {p.children}
+    </SwipeToRemove>
+  );
+}
+
 export function CoachFormsSection(p: CoachFormsSectionProps) {
   const t = useT();
-  const rows = p.toFill.length + p.done.length;
+  const rows = p.toFill.length + p.done.length + (p.hasPast ? 1 : 0);
   if (rows === 0 && !p.offlineNote) return null;
   return (
     <View gap={6} testID="coach-forms">
@@ -101,46 +154,60 @@ export function CoachFormsSection(p: CoachFormsSectionProps) {
         {p.toFill.map((card, i) => {
           const late = card.due.tone === "late";
           return (
-            <FlatRow
+            <Dismissable
               key={card.requestId}
-              first={i === 0}
-              title={card.title}
-              detail={`${card.due.text} · ${card.detail}`}
-              detailTone={late ? "warning" : "muted"}
-              leading={
-                <RowIcon
-                  icon={late ? IconClock : IconList}
-                  tone={late ? "gold" : "trainer"}
-                />
-              }
-              trailing={
-                <PillButton
-                  onPress={() => p.onOpen(card.requestId)}
-                  accessibilityLabel={t("coachTools:checkIns.fillTitle", {
-                    title: card.title,
-                  })}
-                  testID={`coach-form-fill-${card.requestId}`}
-                >
-                  {t("coachTools:checkIns.fill")}
-                </PillButton>
-              }
-              testID={`coach-form-card-${card.requestId}`}
-            />
+              form={card.dismiss}
+              onDismiss={p.onDismiss}
+            >
+              <FlatRow
+                first={i === 0}
+                title={card.title}
+                detail={`${card.due.text} · ${card.detail}`}
+                detailTone={late ? "warning" : "muted"}
+                leading={
+                  <RowIcon
+                    icon={late ? IconClock : IconList}
+                    tone={late ? "gold" : "trainer"}
+                  />
+                }
+                trailing={
+                  <PillButton
+                    onPress={() => p.onOpen(card.requestId)}
+                    accessibilityLabel={t("coachTools:checkIns.fillTitle", {
+                      title: card.title,
+                    })}
+                    testID={`coach-form-fill-${card.requestId}`}
+                  >
+                    {t("coachTools:checkIns.fill")}
+                  </PillButton>
+                }
+                testID={`coach-form-card-${card.requestId}`}
+              />
+            </Dismissable>
           );
         })}
         {p.done.map((row, i) => (
-          <FlatRow
+          <Dismissable
             key={row.requestId}
-            first={i === 0 && p.toFill.length === 0}
-            title={row.title}
-            detail={row.subtitle}
-            leading={doneIcon(row)}
-            badge={row.waiting ? <WaitingPill /> : null}
-            trailing={row.opens ? <RowChevron /> : null}
-            onPress={row.opens ? () => p.onOpenPast(row.requestId) : undefined}
-            testID={`coach-form-${row.opens ? "open" : "done"}-${row.requestId}`}
-          />
+            form={row.dismiss}
+            onDismiss={p.onDismiss}
+          >
+            <DoneFormRow
+              row={row}
+              first={i === 0 && p.toFill.length === 0}
+              onOpenPast={p.onOpenPast}
+            />
+          </Dismissable>
         ))}
+        {p.hasPast ? (
+          <FlatRow
+            first={p.toFill.length + p.done.length === 0}
+            title={t("coachTools:checkIns.past")}
+            trailing={<RowChevron />}
+            onPress={p.onOpenPastList}
+            testID="coach-forms-past"
+          />
+        ) : null}
       </View>
     </View>
   );

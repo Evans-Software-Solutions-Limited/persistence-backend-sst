@@ -2,10 +2,13 @@ import { currentLanguage, t } from "@persistence/i18n";
 import type {
   AthleteFormHistory,
   AthleteFormRequest,
+  DismissibleForm,
+  FormHistoryItem,
   LocalFormState,
 } from "@/domain/models/athleteForms";
 import { firstName } from "@/domain/models/myCoaching";
 import type { Question } from "@/domain/models/coachForms";
+import { weekStart } from "./coachCalendar.service";
 import { dayMonth as englishDayMonth } from "./coachForms.service";
 import { displayLocale } from "@/shared/utils";
 
@@ -172,6 +175,8 @@ export type FormCard = {
   detail: string;
   /** A draft is saved on this phone. */
   started: boolean;
+  /** PER-247: overdue, so it can be dismissed. */
+  dismiss?: DismissibleForm;
 };
 
 export type DoneRow = {
@@ -188,11 +193,16 @@ export type DoneRow = {
   paused: boolean;
   /** PER-154 C10p: a past response the chevron opens. */
   opens: boolean;
+  /** PER-247: missed, so it can be dismissed. */
+  dismiss?: DismissibleForm;
 };
 
 export type CoachFormsView = {
   toFill: FormCard[];
+  /** This week's, then paused ones. What waits to send is always here. */
   done: DoneRow[];
+  /** PER-247: there are answered ones from before this week. */
+  hasPast: boolean;
   /** Titles saved on this phone that haven't sent yet. */
   waitingTitles: string[];
 };
@@ -201,15 +211,52 @@ export type CoachFormsView = {
  * The local states as the screens see them. A form "waiting to send" whose
  * queue row can no longer send (retries used up, refused for good,
  * discarded on the sync-failed screen) is a draft again: it goes back to
- * "To fill in" with its answers (Inspector Brad, #571).
+ * "To fill in" with its answers (Inspector Brad, #571). A dismissal that can
+ * no longer reach the server shows the form again in the same way (PER-247).
  */
 export function withLiveQueue(
   locals: readonly LocalFormState[],
   liveIds: ReadonlySet<string>,
+  liveDismissals: ReadonlySet<string>,
 ): LocalFormState[] {
-  return locals.map((l) =>
-    isWaiting(l) && !liveIds.has(l.requestId) ? { ...l, submittedAt: null } : l,
-  );
+  return locals.map((l) => {
+    if (isWaiting(l) && !liveIds.has(l.requestId)) {
+      return { ...l, submittedAt: null };
+    }
+    return l.dismissed &&
+      !l.dismissed.synced &&
+      !liveDismissals.has(l.requestId)
+      ? { ...l, dismissed: undefined }
+      : l;
+  });
+}
+
+/**
+ * PER-247: this phone dismissed this send of the form. The server leaves it
+ * out too; this covers offline, and a list read before it heard.
+ */
+export function isDismissed(
+  local: LocalFormState | undefined,
+  form: { sentAt: string },
+): boolean {
+  return !!local?.dismissed && local.dismissed.sentAt === form.sentAt;
+}
+
+/** The requests this phone hasn't dismissed. */
+export function notDismissed(
+  requests: readonly AthleteFormRequest[],
+  locals: readonly LocalFormState[],
+): AthleteFormRequest[] {
+  const byId = new Map(locals.map((l) => [l.requestId, l]));
+  return requests.filter((r) => !isDismissed(byId.get(r.id), r));
+}
+
+/**
+ * Past the 7 days it could still be sent in. The server has dropped it by now;
+ * a phone that's been offline hasn't heard.
+ */
+function hasClosed(r: Pick<AthleteFormRequest, "closesAt">, now: Date) {
+  return !!r.closesAt && new Date(r.closesAt).getTime() < now.getTime();
 }
 
 /** Sent from this phone, not yet on the server, not closed. */
@@ -230,6 +277,15 @@ function isSubmitted(local: LocalFormState | undefined): boolean {
   );
 }
 
+/** Still to fill in: not sent from here, dismissed or closed. */
+function isToFill(
+  r: AthleteFormRequest,
+  local: LocalFormState | undefined,
+  now: Date,
+): boolean {
+  return !isSubmitted(local) && !isDismissed(local, r) && !hasClosed(r, now);
+}
+
 /** "today", "yesterday", "last Sunday" within the week, else "12 Oct". */
 export function pastDay(iso: string, now: Date = new Date()): string {
   const d = new Date(iso);
@@ -247,8 +303,6 @@ function sentLabel(iso: string, now: Date): string {
   const days = -dayOffset(new Date(iso), now);
   return days <= 1 ? clockTime(iso) : dayTime(iso, now);
 }
-
-const DONE_LIMIT = 5;
 
 /** "Ellie" from a coach's name; null without one. */
 function coachFirst(name: string | null): string | null {
@@ -286,12 +340,71 @@ function doneRow(
   };
 }
 
+const dismissible = (
+  requestId: string,
+  form: Pick<AthleteFormRequest, "title" | "coach" | "trigger" | "sentAt">,
+): DismissibleForm => ({
+  requestId,
+  title: form.title,
+  coachId: form.coach.id,
+  trigger: form.trigger,
+  sentAt: form.sentAt,
+});
+
+/** An answered form from the server's history. */
+function answeredRow(h: FormHistoryItem, now: Date): TimedRow {
+  const at = h.response?.submittedAt ?? h.sentAt;
+  const sentText = t("train:forms.sent", { when: sentLabel(at, now) });
+  return {
+    row: doneRow({
+      requestId: h.requestId,
+      title: `${h.title} · ${pastDay(at, now)}`,
+      subtitle: h.response?.replyText
+        ? `${sentText} · ${repliedLine(h.coach.name)}`
+        : sentText,
+      opens: h.response !== null,
+    }),
+    at,
+  };
+}
+
+/** On or after this week's Monday, local time. */
+const isThisWeek = (at: string, now: Date) =>
+  new Date(at).getTime() >= weekStart(now).getTime();
+
+const newestFirst = (a: TimedRow, b: TimedRow) => b.at.localeCompare(a.at);
+
+/**
+ * PER-247: a coach's answered forms from before this week, newest first. Each
+ * opens, because the coach's reply is there. Missed ones aren't listed.
+ */
+export function pastCheckIns(
+  history: AthleteFormHistory | null | undefined,
+  coachId: string,
+  now: Date = new Date(),
+): DoneRow[] {
+  return (history?.items ?? [])
+    .filter(
+      (h) =>
+        h.coach.id === coachId &&
+        h.status === "completed" &&
+        h.response !== null,
+    )
+    .map((h) => answeredRow(h, now))
+    .filter((r) => !isThisWeek(r.at, now))
+    .sort(newestFirst)
+    .map((r) => r.row);
+}
+
 /**
  * The Coach tab's forms for one coach: to fill in (C10p), then "Done and
  * missed" (C10r). Done rows merge what this phone sent (waiting, sent, no
  * longer needed) with the server's history (PER-154: completed with the
  * coach's reply, missed); the server's word wins for a request both know.
- * Paused forms come last, after the five newest rows.
+ *
+ * PER-247: done and missed rows are this week's only; {@link pastCheckIns}
+ * has the older answers. Forms to fill in stay whatever their week, and so
+ * does anything still waiting to send. Paused forms come last.
  */
 export function coachFormsView(input: {
   requests: readonly AthleteFormRequest[];
@@ -303,7 +416,9 @@ export function coachFormsView(input: {
   const now = input.now ?? new Date();
   const byId = new Map(input.locals.map((l) => [l.requestId, l]));
   const toFill: FormCard[] = input.requests
-    .filter((r) => r.coach.id === input.coachId && !isSubmitted(byId.get(r.id)))
+    .filter(
+      (r) => r.coach.id === input.coachId && isToFill(r, byId.get(r.id), now),
+    )
     .map((r) => {
       const due = dueLine(r, now);
       const questions = r.version.questions;
@@ -317,6 +432,7 @@ export function coachFormsView(input: {
             ? (lateNote(r, now) ?? questionCount(questions.length))
             : questionCount(questions.length),
         started: !!local && Object.keys(local.answers).length > 0,
+        ...(due.tone === "late" ? { dismiss: dismissible(r.id, r) } : {}),
       };
     });
   const sent = input.locals
@@ -327,7 +443,9 @@ export function coachFormsView(input: {
       ),
     );
   const history = (input.history?.items ?? []).filter(
-    (h) => h.coach.id === input.coachId,
+    (h) =>
+      h.coach.id === input.coachId &&
+      (h.status === "completed" || !isDismissed(byId.get(h.requestId), h)),
   );
   const fromServer = new Set(history.map((h) => h.requestId));
   const rows: TimedRow[] = [];
@@ -368,19 +486,7 @@ export function coachFormsView(input: {
   }
   for (const h of history) {
     if (h.status === "completed") {
-      const at = h.response?.submittedAt ?? h.sentAt;
-      const sentText = t("train:forms.sent", { when: sentLabel(at, now) });
-      rows.push({
-        row: doneRow({
-          requestId: h.requestId,
-          title: `${h.title} · ${pastDay(at, now)}`,
-          subtitle: h.response?.replyText
-            ? `${sentText} · ${repliedLine(h.coach.name)}`
-            : sentText,
-          opens: h.response !== null,
-        }),
-        at,
-      });
+      rows.push(answeredRow(h, now));
     } else {
       const at = h.dueAt ?? h.sentAt;
       rows.push({
@@ -391,12 +497,15 @@ export function coachFormsView(input: {
             ? t("train:forms.missedReplaced")
             : t("train:forms.missed"),
           missed: true,
+          dismiss: dismissible(h.requestId, h),
         }),
         at,
       });
     }
   }
-  rows.sort((a, b) => b.at.localeCompare(a.at));
+  const recent = rows
+    .filter((r) => r.row.waiting || isThisWeek(r.at, now))
+    .sort(newestFirst);
   const paused: DoneRow[] = (input.history?.paused ?? [])
     .filter((p) => p.coach.id === input.coachId)
     .map((p) =>
@@ -409,7 +518,8 @@ export function coachFormsView(input: {
     );
   return {
     toFill,
-    done: [...rows.slice(0, DONE_LIMIT).map((r) => r.row), ...paused],
+    done: [...recent.map((r) => r.row), ...paused],
+    hasPast: pastCheckIns(input.history, input.coachId, now).length > 0,
     waitingTitles: sent
       .filter((l) => !l.closed && l.sentAt === null)
       .map((l) => l.title),
@@ -436,10 +546,11 @@ export function dueCount(
   requests: readonly AthleteFormRequest[],
   locals: readonly LocalFormState[],
   coachIds: ReadonlySet<string>,
+  now: Date = new Date(),
 ): number {
   const byId = new Map(locals.map((l) => [l.requestId, l]));
   return requests.filter(
-    (r) => coachIds.has(r.coach.id) && !isSubmitted(byId.get(r.id)),
+    (r) => coachIds.has(r.coach.id) && isToFill(r, byId.get(r.id), now),
   ).length;
 }
 

@@ -14,6 +14,8 @@
  * - 409 `request_closed` (or 404) → "This check-in is no longer needed";
  *   422 `invalid_answers` → the form goes back to "To fill in" and shows the
  *   server's errors on its questions when it's opened.
+ * - Dismissing an overdue or missed form (PER-247) queues
+ *   `POST /users/me/form-requests/:id/dismiss` (`form_dismissal`).
  *
  * Entity ids are `<userId>:<requestId>` so the drain knows whose cache to update.
  */
@@ -26,14 +28,21 @@ import { prefilledIds } from "@/domain/services/formPrefill.service";
 import type {
   AnswerValue,
   AthleteFormRequest,
+  DismissibleForm,
   FormResponseSubmit,
   LocalFormState,
 } from "@/domain/models/athleteForms";
 
 export const FORM_RESPONSE_ENTITY = "form_response";
 
+/** PER-247: the athlete took an overdue or missed form off their lists. */
+export const FORM_DISMISSAL_ENTITY = "form_dismissal";
+
 export const formResponseEndpoint = (requestId: string) =>
   `/users/me/form-requests/${encodeURIComponent(requestId)}/response`;
+
+export const formDismissalEndpoint = (requestId: string) =>
+  `/users/me/form-requests/${encodeURIComponent(requestId)}/dismiss`;
 
 export type AthleteFormsDeps = {
   storage: StoragePort;
@@ -85,9 +94,20 @@ function update(
   const next: LocalFormState = {
     ...current,
     ...change(current, now),
+    // Only a form that's showing gets here: it was sent again since, or the
+    // dismissal was refused.
+    dismissed: undefined,
     updatedAt: now,
   };
   deps.storage.saveLocalFormState(deps.userId, next);
+  // An old dismissal must not go out now and take these answers with it.
+  const stale = deps.storage
+    .getQueuedEntriesForEntity(
+      FORM_DISMISSAL_ENTITY,
+      `${deps.userId}:${request.id}`,
+    )
+    .filter((e) => e.status !== "in_flight");
+  if (stale.length > 0) deps.storage.discardEntries(stale.map((e) => e.id));
   return next;
 }
 
@@ -239,6 +259,62 @@ export function queueFormResponseCommand(
   return state;
 }
 
+/**
+ * Dismiss an overdue or missed form (PER-247). It leaves the athlete's lists
+ * now, offline too, its saved draft is cleared, and the queue tells the
+ * server. Only an overdue or missed form can be dismissed: the caller offers
+ * it for nothing else, and the server refuses it. A form waiting to send
+ * stays; returns false.
+ */
+export function dismissFormCommand(
+  deps: AthleteFormsDeps,
+  form: DismissibleForm,
+): boolean {
+  const { storage, userId } = deps;
+  const entityId = `${userId}:${form.requestId}`;
+  // A dead send goes with its answers, so a reconnect can't revive it.
+  if (!discardDeadRows(storage, entityId)) return false;
+  storage.saveLocalFormState(userId, {
+    requestId: form.requestId,
+    title: form.title,
+    coachId: form.coachId,
+    trigger: form.trigger,
+    answers: {},
+    step: 0,
+    updatedAt: nowIso(deps),
+    submittedAt: null,
+    sentAt: null,
+    closed: false,
+    rejected: null,
+    submitKey: null,
+    uploadKeys: {},
+    introSeen: true,
+    dismissed: { sentAt: form.sentAt, synced: false },
+  });
+  // One already on its way for this send is enough. One for an earlier send
+  // goes: the server would refuse it.
+  const rows = storage.getQueuedEntriesForEntity(
+    FORM_DISMISSAL_ENTITY,
+    entityId,
+  );
+  const same = rows.find(
+    (e) => isAutoResolvableSyncEntry(e) && dismissedSend(e) === form.sentAt,
+  );
+  const old = rows.filter((e) => e !== same && e.status !== "in_flight");
+  if (old.length > 0) storage.discardEntries(old.map((e) => e.id));
+  if (!same) {
+    storage.enqueueMutation({
+      entityType: FORM_DISMISSAL_ENTITY,
+      entityId,
+      operation: "update",
+      payload: { sentAt: form.sentAt },
+      endpoint: formDismissalEndpoint(form.requestId),
+      method: "POST",
+    });
+  }
+  return true;
+}
+
 /** A form sent straight away (photos) was accepted. */
 export function recordFormSentCommand(
   deps: AthleteFormsDeps,
@@ -279,13 +355,44 @@ export function liveFormResponseIds(
   storage: StoragePort,
   userId: string,
 ): Set<string> {
+  return queuedIds(
+    storage,
+    userId,
+    FORM_RESPONSE_ENTITY,
+    isAutoResolvableSyncEntry,
+  );
+}
+
+/**
+ * Requests whose queued dismissal can still reach the server. One that ran out
+ * of tries counts: a reconnect revives it, and there are no answers to give
+ * back meanwhile, so the form stays away however long the phone is offline.
+ */
+export function liveFormDismissalIds(
+  storage: StoragePort,
+  userId: string,
+): Set<string> {
+  return queuedIds(
+    storage,
+    userId,
+    FORM_DISMISSAL_ENTITY,
+    (e) => e.status === "failed" || isAutoResolvableSyncEntry(e),
+  );
+}
+
+function queuedIds(
+  storage: StoragePort,
+  userId: string,
+  entityType: string,
+  isLive: (entry: SyncQueueEntry) => boolean,
+): Set<string> {
   const prefix = `${userId}:`;
   const out = new Set<string>();
   for (const e of storage.getUncompletedMutations()) {
     if (
-      e.entityType === FORM_RESPONSE_ENTITY &&
+      e.entityType === entityType &&
       e.entityId?.startsWith(prefix) &&
-      isAutoResolvableSyncEntry(e)
+      isLive(e)
     ) {
       out.add(e.entityId.slice(prefix.length));
     }
@@ -405,6 +512,72 @@ export function applyFormResponseRefusal(
   return false;
 }
 
+/** The send a queued dismissal is for. */
+const dismissedSend = (entry: SyncQueueEntry) => parse(entry.payload)?.sentAt;
+
+/** A queued dismissal reached the server. */
+export function applyFormDismissalSynced(
+  storage: StoragePort,
+  entry: SyncQueueEntry,
+  now: Date = new Date(),
+): void {
+  const id = entry.entityType === FORM_DISMISSAL_ENTITY ? ids(entry) : null;
+  if (!id) return;
+  const local = storage
+    .getLocalFormStates(id.userId)
+    .find((l) => l.requestId === id.requestId);
+  if (!local?.dismissed || local.dismissed.sentAt !== dismissedSend(entry)) {
+    return;
+  }
+  storage.saveLocalFormState(id.userId, {
+    ...local,
+    dismissed: { ...local.dismissed, synced: true },
+    updatedAt: now.toISOString(),
+  });
+}
+
+/**
+ * A queued dismissal the server refused for good. Returns true when it was
+ * handled here (the queue row is resolved, never retried):
+ *
+ * - 409 `request_not_overdue` (answered on another phone) or
+ *   `request_sent_again` (by the coach): this phone stops hiding it.
+ * - 404 `request_not_found`: it's gone, so there's nothing left to hide.
+ */
+export function applyFormDismissalRefusal(
+  storage: StoragePort,
+  entry: SyncQueueEntry,
+  status: number,
+  bodyText: string,
+): boolean {
+  if (entry.entityType !== FORM_DISMISSAL_ENTITY) return false;
+  const id = ids(entry);
+  const code = parse(bodyText)?.code;
+  if (!id) return false;
+  // Only this dismissal goes: a draft, a send or a newer dismissal is kept.
+  const forget = () => {
+    const local = storage
+      .getLocalFormStates(id.userId)
+      .find((l) => l.requestId === id.requestId);
+    if (local?.dismissed && local.dismissed.sentAt === dismissedSend(entry)) {
+      storage.removeLocalFormState(id.userId, id.requestId);
+    }
+  };
+  if (
+    status === 409 &&
+    (code === "request_not_overdue" || code === "request_sent_again")
+  ) {
+    forget();
+    return true;
+  }
+  if (status === 404 && code === "request_not_found") {
+    forget();
+    removeCachedRequest(storage, id.userId, id.requestId);
+    return true;
+  }
+  return false;
+}
+
 // ── Housekeeping ─────────────────────────────────────────────────────────────
 
 const KEEP_DONE_MS = 14 * 86_400_000;
@@ -412,7 +585,8 @@ const KEEP_DONE_MS = 14 * 86_400_000;
 /**
  * After a fresh list: forget sent or closed forms after two weeks, and
  * drafts of requests the server no longer has (answered elsewhere, or
- * closed). A form still waiting to send is always kept.
+ * closed). A form still waiting to send is always kept, and so is a
+ * dismissal; one the server has goes after the same two weeks (PER-247).
  */
 export function pruneFormLocals(
   storage: StoragePort,
@@ -422,8 +596,17 @@ export function pruneFormLocals(
 ): void {
   const open = new Set(requests.map((r) => r.id));
   const live = liveFormResponseIds(storage, userId);
+  const dismissals = liveFormDismissalIds(storage, userId);
   for (const local of storage.getLocalFormStates(userId)) {
-    const done = local.closed || local.sentAt !== null;
+    if (
+      local.dismissed &&
+      !local.dismissed.synced &&
+      dismissals.has(local.requestId)
+    ) {
+      continue;
+    }
+    const done =
+      local.closed || local.sentAt !== null || !!local.dismissed?.synced;
     // Waiting only while its queue row can still send (Inspector Brad,
     // #571); a form whose row died counts as an unsent draft.
     const waiting =
