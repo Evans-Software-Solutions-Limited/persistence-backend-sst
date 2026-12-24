@@ -797,7 +797,7 @@ describe("NotificationsListContainer", () => {
       ];
       act(() => ui.notifications.emitReceived());
       await waitFor(() => expect(count$()).toBe("13"));
-      act(() => buttons![1]!.onPress!());
+      void act(() => buttons![1]!.onPress!());
       expect(count$()).toBe("1");
       expect(ui.getByTestId("first-title").props.children).toBe("new");
       expect(JSON.parse(storage.getPendingMutations().at(-1)!.payload)).toEqual(
