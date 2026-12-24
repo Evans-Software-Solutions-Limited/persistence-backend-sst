@@ -19,6 +19,41 @@ Each import is made once per app. Everything else imports `t`, `translator` and
 the rest from `@persistence/i18n`, which holds no text. The web build fails if
 a page brings text it doesn't need.
 
+## Changing text
+
+Any change to text people read changes every supported language in the same PR.
+For the texts in `catalogues/`, `bun run i18n:check-english` enforces it in CI.
+
+1. Change the English in `catalogues/en/<area>.json`, and give the reason in
+   `agreed-english/<area>.json`: `"The new words": "PER-123: why."` Write each
+   value as `{}`. The check prints the words the way it wants them. A renamed
+   key needs an entry too.
+2. Change the same key in every other `catalogues/<language>/<area>.json`.
+3. Leave `reviewed/` alone. An approval stops counting once either text
+   changes, so the new words go back to a native speaker. List them in the PR.
+4. If a translation is still right as it is (a typo fixed in the English, say),
+   give the reason for each language in `agreed-translations/<area>.json`, with
+   the English exactly as in the catalogue:
+
+   ```json
+   {
+     "errors:exists": {
+       "english": "The new English",
+       "de": "PER-123: the German already said this."
+     }
+   }
+   ```
+
+   It counts for that PR only: the next rewording needs its own.
+
+For counted text, each form is compared with the same English form, and forms
+English doesn't have ("few") with its plural. A translation is followed when it
+moves to another key.
+
+Exercises and built-in workouts live outside `catalogues/`, and have tests of
+their own that fail when their English moves on. The phone's permission prompts
+are in `app.json` too, and a test keeps the catalogue's English the same.
+
 ## Adding a language
 
 1. `src/languages.ts`: add it to `SUPPORTED_LANGUAGES` and `LOCALES`. Type checking and the tests then name most of what is missing.
