@@ -1,25 +1,23 @@
-import { Text } from "react-native";
+import { StyleSheet, Text } from "react-native";
 
 import { renderWithTheme } from "../../../../../../__tests__/test-utils";
 import { DrawerSection } from "../DrawerSection";
 
 describe("DrawerSection", () => {
-  it("renders the title (eyebrow) and children", () => {
-    const { getByText } = renderWithTheme(
-      <DrawerSection title="Account">
-        <Text>child row</Text>
+  it("draws a line between rows only, and none for a row left out", () => {
+    const { getByTestId, getByText } = renderWithTheme(
+      <DrawerSection testID="list">
+        <Text>one</Text>
+        {null}
+        <Text>two</Text>
       </DrawerSection>,
     );
-    expect(getByText("Account")).toBeTruthy();
-    expect(getByText("child row")).toBeTruthy();
-  });
-
-  it("forwards a testID", () => {
-    const { getByTestId } = renderWithTheme(
-      <DrawerSection title="Preferences" testID="prefs-section">
-        <Text>x</Text>
-      </DrawerSection>,
-    );
-    expect(getByTestId("prefs-section")).toBeTruthy();
+    expect(getByText("one")).toBeTruthy();
+    expect(getByText("two")).toBeTruthy();
+    const lines = getByTestId("list")
+      .findAll((n) => typeof n.type === "string")
+      .map((n) => StyleSheet.flatten(n.props.style)?.borderTopWidth)
+      .filter((width) => width !== undefined);
+    expect(lines).toEqual([0, 1]);
   });
 });

@@ -25,15 +25,12 @@ const props: ProfileDrawerPresenterProps = {
   subscription: {
     tier: "premium",
     inTrial: false,
-    planDescription: "Unlimited workouts",
   },
-  achievementsCount: 3,
   healthConnected: true,
   mode: "coach",
   isTrainerEligible: true,
   onSwitchMode: jest.fn(),
   onOpenProfile: jest.fn(),
-  onOpenAchievements: jest.fn(),
   onOpenHealth: jest.fn(),
   onOpenSubscription: jest.fn(),
   onOpenNotifications: jest.fn(),
@@ -77,14 +74,14 @@ const lineAbove = (row: Node) => {
 const ROWS = [
   "mode-switch-card",
   "row-profile-details",
-  "row-achievements",
   "row-health",
-  "subscription-card-pressable",
+  "row-subscription",
   "row-notifications",
-  "row-settings",
   "row-language",
   "row-food-market",
+  "row-settings",
   "row-delete-account",
+  "sign-out-row",
 ];
 
 it("draws no box round any row", () => {
@@ -93,38 +90,73 @@ it("draws no box round any row", () => {
     expect([id, boxes(v.getByTestId(id))]).toEqual([id, []]);
 });
 
-it("puts a line between the rows of a section, and none above its first", () => {
+it("is one list, with a line above every row but the first", () => {
   const v = drawer();
-  const lines = Object.fromEntries(
-    ROWS.slice(1).map((id) => [id, lineAbove(v.getByTestId(id))]),
+  expect(ROWS.slice(1).map((id) => [id, lineAbove(v.getByTestId(id))])).toEqual(
+    ROWS.slice(1).map((id, i) => [id, i === 0 ? 0 : 1]),
   );
-  expect(lines).toEqual({
-    "row-profile-details": 0,
-    "row-achievements": 1,
-    "row-health": 1,
-    "subscription-card-pressable": 0,
-    "row-notifications": 0,
-    "row-settings": 1,
-    "row-language": 1,
-    "row-food-market": 1,
-    "row-delete-account": 0,
-  });
+  for (const heading of ["Account", "Subscription", "Preferences"])
+    expect(v.queryByText(heading)).toBeNull();
+  expect(v.queryByText("Achievements")).toBeNull();
 });
 
-it("keeps the order, the marks beside rows and the Sign out outline", () => {
+it("keeps the rows in order", () => {
   const v = drawer();
   const ids = v
-    .getAllByTestId(/^(row-|mode-switch-card$|subscription-card-p|sign-out)/)
+    .getAllByTestId(/^(row-|mode-switch-card$|sign-out)/)
     .filter(isHost)
     .map((n) => n.props.testID as string)
     .filter((id, i, all) => all.indexOf(id) === i);
-  expect(ids).toEqual([...ROWS, "sign-out-row"]);
+  expect(ids).toEqual(ROWS);
   expect(v.getByTestId("health-connected-dot")).toBeTruthy();
-  expect(v.getByText("3")).toBeTruthy();
-  expect(v.getAllByText("PREMIUM")).toHaveLength(2);
-  expect(styleOf(v.getByTestId("sign-out-row")).borderWidth).toBe(1);
-  fireEvent.press(v.getByRole("button", { name: "Manage subscription" }));
-  expect(props.onOpenSubscription).toHaveBeenCalledTimes(1);
+});
+
+/** Every colour in the open menu, on text, boxes and icons. */
+const colours = (root: Node) =>
+  root.findAll(isHost).flatMap((n) => {
+    const s = styleOf(n);
+    return [
+      n.props.color,
+      n.props.stroke,
+      s.color,
+      s.backgroundColor,
+      s.borderColor,
+    ].filter((c): c is string => typeof c === "string");
+  });
+const PURPLE = /^#(A78BFA|C4B5FD|6D28D9)$|^rgba\(167, ?139, ?250/i;
+
+it.each([
+  ["athlete", "#22D3EE"],
+  ["coach", "#A78BFA"],
+] as const)(
+  "in %s mode every row's icon is the accent, and the last two are red",
+  (mode, accent) => {
+    const v = drawer({ mode });
+    for (const id of ROWS.slice(1)) {
+      const icon = v
+        .getByTestId(id)
+        .findAll((n) => typeof n.props.strokeWidth === "number")[0]!;
+      const last = id === "row-delete-account" || id === "sign-out-row";
+      expect([id, icon.props.color]).toEqual([id, last ? "#F87171" : accent]);
+    }
+  },
+);
+
+it("has no purple in athlete mode, and in coach mode only on icons and the switch", () => {
+  const subscription = { tier: "coach", inTrial: true } as const;
+  const athlete = drawer({ mode: "athlete", subscription });
+  const purple = (n: Node) => colours(n).filter((c) => PURPLE.test(c));
+  expect(purple(athlete.getByTestId("profile-menu"))).toEqual([]);
+  athlete.unmount();
+
+  const coach = drawer({ mode: "coach", subscription });
+  const count = (id: string) => purple(coach.getByTestId(id)).length;
+  const icons = ROWS.slice(1, -2);
+  for (const id of icons) expect(count(id)).toBeGreaterThan(0);
+  expect(count("mode-switch-card-cta")).toBeGreaterThan(0);
+  expect(count("profile-menu")).toBe(
+    icons.reduce((sum, id) => sum + count(id), count("mode-switch-card-cta")),
+  );
 });
 
 it("keeps Delete account, flat too, when the profile didn't load", () => {
@@ -143,7 +175,7 @@ describe("the mode row at large text", () => {
 
   /** Whether the button shares the title's column. */
   const under = (v: View) => {
-    let column = v.getByText("Trainer Mode").parent!;
+    let column = v.getByText("Coach mode").parent!;
     while (!isHost(column)) column = column.parent!;
     return column.findAll((n) => n.props.testID === "card-cta").length > 0;
   };

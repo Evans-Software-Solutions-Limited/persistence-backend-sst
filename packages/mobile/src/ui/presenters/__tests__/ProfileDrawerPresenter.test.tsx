@@ -1,5 +1,5 @@
-import { setCurrentLanguage } from "@persistence/i18n";
-import { act, fireEvent } from "@testing-library/react-native";
+import { setCurrentLanguage, t } from "@persistence/i18n";
+import { act, fireEvent, within } from "@testing-library/react-native";
 
 import { renderWithTheme } from "../../../../__tests__/test-utils";
 import {
@@ -28,17 +28,13 @@ const baseProps: ProfileDrawerPresenterProps = {
   subscription: {
     tier: "premium",
     inTrial: true,
-    expiresAt: new Date("2026-06-01T00:00:00.000Z"),
-    planDescription: "Unlimited workouts · AI coach · Macros",
   },
-  achievementsCount: undefined,
   healthConnected: true,
   mode: "athlete",
   isTrainerEligible: false,
   clientCount: undefined,
   onSwitchMode: jest.fn(),
   onOpenProfile: jest.fn(),
-  onOpenAchievements: jest.fn(),
   onOpenHealth: jest.fn(),
   onOpenSubscription: jest.fn(),
   onOpenNotifications: jest.fn(),
@@ -57,16 +53,16 @@ describe("tierBadge / tierPillTone", () => {
   it("maps tiers to badge labels", () => {
     expect(tierBadge("free")).toBeNull();
     expect(tierBadge("premium")).toBe("PREMIUM");
-    expect(tierBadge("individual_trainer")).toBe("TRAINER");
-    expect(tierBadge("start_up_coach_plus")).toBe("TRAINER");
-    expect(tierBadge("coach")).toBe("TRAINER");
-    expect(tierBadge("coach_pro")).toBe("TRAINER");
+    expect(tierBadge("individual_trainer")).toBe("COACH");
+    expect(tierBadge("start_up_coach_plus")).toBe("COACH");
+    expect(tierBadge("coach")).toBe("COACH");
+    expect(tierBadge("coach_pro")).toBe("COACH");
   });
 
   it("maps tiers to pill tones", () => {
     expect(tierPillTone("free")).toBe("neutral");
     expect(tierPillTone("premium")).toBe("gold");
-    expect(tierPillTone("individual_trainer")).toBe("trainer");
+    expect(tierPillTone("individual_trainer")).toBe("neutral");
   });
 });
 
@@ -100,24 +96,9 @@ describe("ProfileDrawerPresenter", () => {
 
   it("renders the PREMIUM + trial pills from subscription", () => {
     const { getAllByText, getByText } = renderDrawer();
-    // "PREMIUM" appears twice — identity-block pill + subscription-card pill.
-    expect(getAllByText("PREMIUM").length).toBeGreaterThanOrEqual(1);
+    // Once, beside the name: the subscription row has no pill.
+    expect(getAllByText("PREMIUM")).toHaveLength(1);
     expect(getByText("FREE TRIAL")).toBeTruthy();
-  });
-
-  it("renders the subscription expiry from a UTC ISO timestamp without a timezone day-shift (PR #94 bug 3)", () => {
-    // expiresAt is UTC midnight on 1 June. fmtDate must read UTC components,
-    // not local — otherwise a negative-offset timezone renders 31/05/2026.
-    const { getByText } = renderDrawer({
-      subscription: {
-        tier: "premium",
-        inTrial: false,
-        expiresAt: new Date("2026-06-01T00:00:00.000Z"),
-        planDescription: "Unlimited workouts",
-      },
-    });
-    // The expiry is part of the DrawerRow sub text.
-    expect(getByText(/Ends 01\/06\/2026/)).toBeTruthy();
   });
 
   it("omits age from the sub when DOB-derived age is null", () => {
@@ -173,7 +154,6 @@ describe("ProfileDrawerPresenter", () => {
   it("wires every row to its handler", () => {
     const handlers = {
       onOpenProfile: jest.fn(),
-      onOpenAchievements: jest.fn(),
       onOpenHealth: jest.fn(),
       onOpenSubscription: jest.fn(),
       onOpenNotifications: jest.fn(),
@@ -182,14 +162,12 @@ describe("ProfileDrawerPresenter", () => {
     const { getByTestId } = renderDrawer(handlers);
 
     fireEvent.press(getByTestId("row-profile-details"));
-    fireEvent.press(getByTestId("row-achievements"));
     fireEvent.press(getByTestId("row-health"));
-    fireEvent.press(getByTestId("subscription-card-pressable"));
+    fireEvent.press(getByTestId("row-subscription"));
     fireEvent.press(getByTestId("row-notifications"));
     fireEvent.press(getByTestId("row-settings"));
 
     expect(handlers.onOpenProfile).toHaveBeenCalledTimes(1);
-    expect(handlers.onOpenAchievements).toHaveBeenCalledTimes(1);
     expect(handlers.onOpenHealth).toHaveBeenCalledTimes(1);
     expect(handlers.onOpenSubscription).toHaveBeenCalledTimes(1);
     expect(handlers.onOpenNotifications).toHaveBeenCalledTimes(1);
@@ -204,27 +182,9 @@ describe("ProfileDrawerPresenter", () => {
     expect(queryByTestId("health-connected-dot")).toBeNull();
   });
 
-  it("omits the achievements pill until there is a non-zero count", () => {
-    const { queryByText, rerender } = renderDrawer({
-      achievementsCount: undefined,
-    });
-    // Undefined → neutral "View" framing, no unlocked badge.
-    expect(queryByText("View your achievements")).toBeTruthy();
-    expect(queryByText(/unlocked/)).toBeNull();
-
-    // Zero → still the neutral framing (fresh account, no "0" badge).
-    rerender(<ProfileDrawerPresenter {...baseProps} achievementsCount={0} />);
-    expect(queryByText("View your achievements")).toBeTruthy();
-    expect(queryByText(/unlocked/)).toBeNull();
-
-    // Non-zero → badge + "N unlocked".
-    rerender(<ProfileDrawerPresenter {...baseProps} achievementsCount={3} />);
-    expect(queryByText("3 unlocked")).toBeTruthy();
-  });
-
-  it("hides the Subscription section while subscription is unresolved", () => {
+  it("hides Manage subscription while subscription is unresolved", () => {
     const { queryByTestId } = renderDrawer({ subscription: undefined });
-    expect(queryByTestId("subscription-card-pressable")).toBeNull();
+    expect(queryByTestId("row-subscription")).toBeNull();
   });
 
   it("renders a loading state when profile is undefined", () => {
@@ -265,31 +225,35 @@ describe("ProfileDrawerPresenter", () => {
     // dismiss the drawer in both loading and loaded states.
   });
 
-  it("free-tier subscription: no identity badge, FREE pill on the card", () => {
-    const { queryByText, getAllByText } = renderDrawer({
-      subscription: {
-        tier: "free",
-        inTrial: false,
-        expiresAt: undefined,
-        planDescription: "Free plan",
-      },
-    });
-    // No PREMIUM/TRAINER badge anywhere.
-    expect(queryByText("PREMIUM")).toBeNull();
-    // The subscription card shows the FREE fallback pill.
-    expect(getAllByText("FREE").length).toBeGreaterThanOrEqual(1);
-  });
+  it.each([
+    ["free", "Free", null],
+    ["premium_plus", "Premium+", "PREMIUM+"],
+    ["individual_trainer", "Start Up Coach", "COACH"],
+  ] as const)(
+    "on the %s plan, Manage subscription says just %s",
+    (tier, name, pill) => {
+      const view = renderDrawer({ subscription: { tier, inTrial: true } });
+      const row = within(view.getByTestId("row-subscription"));
+      const text = row
+        .getAllByText(/./)
+        .map((n) => [n.props.children].flat().join(""));
+      expect(text).toEqual(["Manage subscription", name]);
+      expect(view.queryAllByText(/^(PREMIUM|PREMIUM\+|COACH)$/)).toHaveLength(
+        pill ? 1 : 0,
+      );
+      if (pill) expect(view.getByText(pill)).toBeTruthy();
+      expect(view.queryByText("TRAINER")).toBeNull();
+    },
+  );
 
-  it("trainer-tier subscription shows the TRAINER badge", () => {
-    const { getAllByText } = renderDrawer({
-      subscription: {
-        tier: "individual_trainer",
-        inTrial: false,
-        expiresAt: undefined,
-        planDescription: "Coach plan",
-      },
-    });
-    expect(getAllByText("TRAINER").length).toBeGreaterThanOrEqual(1);
+  it("asks to connect health until it is connected", () => {
+    const view = renderDrawer({ healthConnected: false });
+    expect(view.getByText("Connect to health data")).toBeTruthy();
+    expect(view.getByText("Not connected")).toBeTruthy();
+    view.rerender(<ProfileDrawerPresenter {...baseProps} healthConnected />);
+    expect(view.queryByText("Connect to health data")).toBeNull();
+    expect(view.getByText("Health data")).toBeTruthy();
+    expect(view.getByText("Apple Health connected")).toBeTruthy();
   });
 
   it("sign-out: tapping the row opens the confirm dialog, confirm fires onSignOut", () => {
@@ -383,18 +347,18 @@ describe("the Language row (PER-246, canvas L1 and L5)", () => {
 
     act(() => setCurrentLanguage("de"));
     for (const text of [
-      "Konto",
-      "Profildaten",
-      "Erfolge",
-      "Health & Apps",
+      "Profil bearbeiten",
+      "Health-Daten",
       "Apple Health verbunden",
-      "Einstellungen",
+      "Abo verwalten",
       "Mitteilungen",
       "Tägliche Erinnerung · 07:00",
       "Datenschutz",
       "Sprache",
       "Deutsch",
+      "Konto löschen",
       "Abmelden",
+      "Du kannst dich jederzeit wieder anmelden",
     ])
       expect(view.getByText(text)).toBeTruthy();
   });
@@ -404,7 +368,7 @@ describe("the Food market row (PER-246)", () => {
   it("is left out while the UK is the only market", () => {
     const view = renderDrawer({ foodMarket: "en-GB" });
     expect(view.queryByTestId("row-food-market")).toBeNull();
-    expect(view.queryByText("Food market")).toBeNull();
+    expect(view.queryByText(t("account:foodMarket.title"))).toBeNull();
   });
 
   it.each([
@@ -414,7 +378,7 @@ describe("the Food market row (PER-246)", () => {
   ] as const)("shows the market %s as %s and opens it", (foodMarket, name) => {
     const onOpenFoodMarket = jest.fn();
     const view = renderDrawer({ foodMarket, onOpenFoodMarket });
-    expect(view.getByText("Food market")).toBeTruthy();
+    expect(view.getByText(t("account:foodMarket.title"))).toBeTruthy();
     expect(view.getByText(name)).toBeTruthy();
     fireEvent.press(view.getByTestId("row-food-market"));
     expect(onOpenFoodMarket).toHaveBeenCalledTimes(1);

@@ -1,6 +1,6 @@
 import { sessionDisplayName } from "@/domain/services/sessionService";
 import { t } from "@persistence/i18n";
-import { router, useSegments } from "expo-router";
+import { router } from "expo-router";
 import { memo, useLayoutEffect, useState, type ComponentProps } from "react";
 import { firstNameOf } from "@/domain/services/chat.service";
 import { useUserMode } from "@/state/user-mode";
@@ -8,7 +8,6 @@ import type { TabBarMode } from "@/ui/components/foundation/TabBar";
 import { useModeSwitch } from "@/ui/hooks/useModeSwitch";
 import { useLanguage } from "@/ui/hooks/useT";
 import type { RunningWorkout } from "@/ui/hooks/useRunningWorkout";
-import { COACH_TAB_HREFS, showsCoachTabBar } from "@/ui/navigation/coachTabs";
 import {
   QuickActionsPanelPresenter,
   type QuickActionRow,
@@ -21,8 +20,6 @@ export type QuickActionsPanelProps = {
   mode: TabBarMode;
   running: RunningWorkout | null;
   maxHeight: number;
-  /** The lit tab, so a mode switch lands on its equivalent. */
-  activeTab: string;
   onClose: () => void;
 };
 
@@ -116,27 +113,18 @@ function AthletePanel(p: ReadsProps) {
     <Panel
       {...p}
       rows={useAthleteQuickActions(p.running !== null)}
-      onSwitchMode={
-        coaches ? () => void switchMode("coach", p.activeTab) : undefined
-      }
+      onSwitchMode={coaches ? () => void switchMode("coach") : undefined}
     />
   );
 }
 
 function CoachPanel(p: ReadsProps) {
   const { switchMode } = useModeSwitch();
-  const onClientScreen = showsCoachTabBar(useSegments() as readonly string[]);
-  const toAthleteMode = () => {
-    // The client screen sits over the tabs: leave it first, or the switch
-    // would open a second set of tabs on top of it.
-    if (onClientScreen) router.dismissTo(COACH_TAB_HREFS.clients as never);
-    void switchMode("athlete", p.activeTab);
-  };
   return (
     <Panel
       {...p}
       rows={useCoachQuickActions(p.running !== null)}
-      onSwitchMode={toAthleteMode}
+      onSwitchMode={() => void switchMode("athlete")}
     />
   );
 }

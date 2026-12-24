@@ -811,6 +811,27 @@ describe("IOSPurchaseFlowContainer", () => {
     expect(purchases.purchaseCalls).toEqual([]);
   });
 
+  it.each([
+    [60 * 60 * 1000, true],
+    [-60 * 60 * 1000, false],
+  ])("a trial ending in %sms from now: FREE TRIAL is %s", async (ms, shown) => {
+    const { adapters } = makeAdapters(
+      subscription({
+        subscriptionId: "sub-1",
+        tierName: "premium",
+        tierDisplayName: "Premium",
+        expiresAt: "2099-03-14T00:00:00.000Z",
+        trialEndsAt: new Date(Date.now() + ms).toISOString(),
+        externalSubscriptionId: "rc-1",
+      }),
+    );
+    renderContainer(adapters);
+    await waitFor(() =>
+      expect(screen.getByTestId("subscription-manage-screen")).toBeTruthy(),
+    );
+    expect(screen.queryByText("FREE TRIAL") !== null).toBe(shown);
+  });
+
   it("opens paid users on management and hands billing to the App Store", async () => {
     const paid = subscription({
       subscriptionId: "sub-1",

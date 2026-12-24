@@ -207,7 +207,7 @@ export function ClientsContainer() {
   );
 
   const onSwitchToAthlete = useCallback(() => {
-    void switchMode("athlete", "clients");
+    void switchMode("athlete");
   }, [switchMode]);
 
   const respondMutate = respondToClient.mutate;

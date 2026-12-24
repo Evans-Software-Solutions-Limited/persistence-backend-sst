@@ -203,7 +203,6 @@ export function QuickActionsBar({
               open={open}
               mode={mode}
               running={running}
-              activeTab={active}
               maxHeight={screenHeight - insets.top - PANEL_GAP - panelBottom}
               onClose={close}
             />

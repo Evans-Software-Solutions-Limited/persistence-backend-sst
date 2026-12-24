@@ -167,5 +167,12 @@
   "Remove notification": "PER-242: new with removing notifications.",
   "Clear all": "PER-242: new with removing notifications.",
   "Clear all your notifications?": "PER-242: new with removing notifications.",
-  "Remove": "PER-242: new with removing notifications."
+  "Remove": "PER-242: new with removing notifications.",
+  "Connect to health data": "PER-242: Brad's second round of phone feedback, 24 Dec 2026.",
+  "Health data": "PER-242: Brad's second round of phone feedback, 24 Dec 2026.",
+  "Sign back in any time": "PER-242: Brad's second round of phone feedback, 24 Dec 2026.",
+  "Coach mode": "PER-242: Brad's second round of phone feedback, 24 Dec 2026.",
+  "Edit Profile": "PER-242: Brad's second round of phone feedback, 24 Dec 2026.",
+  "Go to Profile > Connect to health data to connect Apple Health or Health Connect. This allows us to sync steps, calories, and other health metrics.": "PER-242: names the profile menu's rows as they are now, 24 Dec 2026.",
+  "Go to Profile > Manage subscription to upgrade, downgrade, or cancel your subscription.": "PER-242: names the profile menu's rows as they are now, 24 Dec 2026."
 }

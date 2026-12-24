@@ -219,11 +219,7 @@ it("a page a redirect leads to is just there, and the next tap moves", async () 
 
 it.each([
   ["lands on Home", () => setMode("athlete"), "/"],
-  [
-    "goes to the matching tab in the same step",
-    () => void switchMode("athlete", "clients"),
-    "/train",
-  ],
+  ["goes Home in the same step", () => void switchMode("athlete"), "/"],
 ])(
   "leaving a tab the new mode hasn't got %s with no fade",
   async (_n, go, to) => {
@@ -233,6 +229,31 @@ it.each([
     await act(async () => go());
     expect(app.getPathname()).toBe(to);
     expect(lastMove().ms).toBe(0);
+  },
+);
+
+it.each([
+  ["athlete", "coach", ["train", "fuel", "you"]],
+  ["coach", "athlete", ["clients", "library", "you"]],
+] as const)(
+  "from any %s tab, or a page over it, a switch to %s lands on the first tab",
+  async (from, to, tabs) => {
+    for (const tab of tabs) {
+      for (const over of [false, true]) {
+        useUserMode.setState({ mode: from, isTrainerEligible: true });
+        const app = await renderRouter(TREE, { initialUrl: `/${tab}` });
+        if (over) {
+          await act(async () => router.push("/chat"));
+          expect(app.getPathname()).toBe("/chat");
+        }
+        await act(async () => void switchMode(to));
+        expect(app.getPathname()).toBe("/");
+        // One set of tabs, with nothing left on top of it or under it.
+        expect(router.canDismiss()).toBe(false);
+        expect(app.getByTestId("tabbar-tab-index")).toBeTruthy();
+        await app.unmount();
+      }
+    }
   },
 );
 

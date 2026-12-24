@@ -24,8 +24,10 @@ export type AvatarProps = {
   tone?: AvatarTone;
   /** Status dot, top-right. */
   dot?: AvatarDot;
-  /** Badge label (e.g. 'COACH'), bottom-right. Always rendered in $accentTrainer. */
+  /** Badge label (e.g. 'COACH'), bottom-right. */
   badge?: string;
+  /** The badge's colour. Default: $accentTrainer. */
+  badgeTone?: "trainer" | "neutral";
   onPress?: () => void;
   accessibilityLabel?: string;
   testID?: string;
@@ -51,6 +53,7 @@ export function Avatar({
   tone = "primary",
   dot,
   badge,
+  badgeTone = "trainer",
   onPress,
   accessibilityLabel,
   testID,
@@ -124,7 +127,9 @@ export function Avatar({
           position="absolute"
           right={-6}
           bottom={-4}
-          backgroundColor="$accentTrainer"
+          backgroundColor={
+            badgeTone === "neutral" ? "$surface3" : "$accentTrainer"
+          }
           borderRadius={4}
           paddingVertical={2}
           paddingHorizontal={5}
@@ -136,7 +141,7 @@ export function Avatar({
             fontWeight="700"
             fontSize={8.5}
             letterSpacing={0.85}
-            color="$bg"
+            color={badgeTone === "neutral" ? "$text2" : "$bg"}
           >
             {badge}
           </Text>
