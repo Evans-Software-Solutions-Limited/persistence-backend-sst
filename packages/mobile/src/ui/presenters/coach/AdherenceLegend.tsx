@@ -8,6 +8,7 @@ import {
 } from "@/ui/components/foundation/tones";
 import { IconX } from "@/ui/components/icons";
 import { useT } from "@/ui/hooks/useT";
+import { fitWord } from "@/shared/utils/fitWord";
 
 /**
  * <AdherenceLegend> — the "HOW ADHERENCE IS SCORED" explainer card.
@@ -53,6 +54,7 @@ function LegendRange({
         letterSpacing={0.6}
         textTransform="uppercase"
         color={t.base}
+        {...fitWord(label)}
       >
         {label}
       </Text>

@@ -31,6 +31,7 @@ import {
   weightText,
 } from "./summaryFormat";
 import { getDifficultyMessage } from "./WorkoutRatingPresenter";
+import { fitWord } from "@/shared/utils/fitWord";
 
 export type WorkoutDetailsPresenterProps = {
   model: WorkoutSummaryModel;
@@ -177,6 +178,7 @@ export function WorkoutDetailsPresenter(p: WorkoutDetailsPresenterProps) {
                 letterSpacing={1.6}
                 textTransform="uppercase"
                 color="$text3"
+                {...fitWord(s.label)}
               >
                 {s.label}
               </Text>

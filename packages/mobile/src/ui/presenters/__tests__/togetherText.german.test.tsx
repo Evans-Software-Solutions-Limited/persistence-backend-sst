@@ -240,7 +240,7 @@ it("names the strip above the workout in German", () => {
   expect(r.getByLabelText("Mein Workout zeigen")).toBeTruthy();
   expect(r.getByLabelText("Workout von Tom anzeigen")).toBeTruthy();
   expect(r.getByText("Einladen")).toBeTruthy();
-  expect(r.getByText("Beenden")).toBeTruthy();
+  expect(r.getByText("Ende")).toBeTruthy();
 });
 
 it("says in German why a message failed, from the English saved with it, and leaves the message alone", () => {

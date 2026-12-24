@@ -1,7 +1,9 @@
+import { act } from "@testing-library/react-native";
 import {
   fireEvent,
   renderWithTheme,
 } from "../../../../../__tests__/test-utils";
+import { loadLanguage, setCurrentLanguage } from "@persistence/i18n";
 import type { TrainerClient } from "@/domain/models/trainerClient";
 import { ClientRow, buildClientSubtitle } from "../ClientRow";
 import { BAND_DISPLAY } from "../clientBand";
@@ -309,4 +311,39 @@ describe("ClientRow", () => {
       ).toBe(true);
     });
   });
+});
+
+describe("ClientRow pills in the language on screen (PER-246)", () => {
+  afterEach(() => act(() => setCurrentLanguage("en")));
+
+  it.each([
+    ["NEW PR", "NEUER REKORD"],
+    ["2 MISSED", "2 VERPASST"],
+    ["1 MISSED", "1 VERPASST"],
+    ["4d IDLE", "4 T. INAKTIV"],
+    // A pill this version of the app doesn't know is shown as sent.
+    ["MISSED YOU", "MISSED YOU"],
+  ])(
+    "shows %s as sent in English and as %s in German",
+    async (sent, german) => {
+      await loadLanguage("de");
+      const client: TrainerClient = {
+        ...byId("c-priya"),
+        flags: [{ tone: "ember", label: sent }],
+      };
+      const row = (testID: string) => (
+        <ClientRow
+          client={client}
+          onPress={jest.fn()}
+          now={FIXED_NOW}
+          testID={testID}
+        />
+      );
+      const english = renderWithTheme(row("en"));
+      expect(english.getByText(sent)).toBeTruthy();
+      english.unmount();
+      setCurrentLanguage("de");
+      expect(renderWithTheme(row("de")).getByText(german)).toBeTruthy();
+    },
+  );
 });

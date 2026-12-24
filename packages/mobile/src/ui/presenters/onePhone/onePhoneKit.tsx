@@ -7,6 +7,7 @@ import { tint } from "@/ui/theme/tint";
 import { color } from "@/ui/theme/tokens";
 import { isSoon, timeLeft } from "./onePhoneCopy";
 import { useT } from "@/ui/hooks/useT";
+import { buttonHeight } from "@/shared/utils/fitWord";
 
 /** The canvas "One phone · PER-252" pieces shared by its screens (PER-254). */
 
@@ -188,7 +189,7 @@ export function GhostBtn(p: {
       testID={p.testID}
       style={({ pressed }) => ({ opacity: pressed || p.disabled ? 0.5 : 1 })}
     >
-      <View height={48} alignItems="center" justifyContent="center">
+      <View {...buttonHeight(48)} alignItems="center" justifyContent="center">
         <Text
           fontFamily="$display"
           fontWeight="600"
@@ -224,7 +225,7 @@ export function SolidBtn(p: {
       })}
     >
       <View
-        height={52}
+        {...buttonHeight(52)}
         borderRadius={14}
         alignItems="center"
         justifyContent="center"

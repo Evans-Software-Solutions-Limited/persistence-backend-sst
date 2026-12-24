@@ -208,5 +208,6 @@
   "{}m": "Last active times from coach/lib/people.ts, which was on no list (PER-246).",
   "{}h": "Last active times from coach/lib/people.ts, which was on no list (PER-246).",
   "{}d": "Last active times from coach/lib/people.ts, which was on no list (PER-246).",
-  "{}w": "Last active times from coach/lib/people.ts, which was on no list (PER-246)."
+  "{}w": "Last active times from coach/lib/people.ts, which was on no list (PER-246).",
+  "Messages": "PER-246: the same word on screen; the client tab has its own key, so the German can be shorter there."
 }

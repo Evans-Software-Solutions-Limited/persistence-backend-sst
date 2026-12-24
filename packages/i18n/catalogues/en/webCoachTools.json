@@ -1051,7 +1051,8 @@
     "expired": "This payment page expired before it was paid. You haven't been charged.",
     "chooseAgain": "Choose a plan again",
     "signInToFinish": "Sign in to finish setting up your coach workspace.",
-    "notFound": "We couldn't find this payment. If you paid, sign in and your workspace will open once it's ready."
+    "notFound": "We couldn't find this payment. If you paid, sign in and your workspace will open once it's ready.",
+    "suite": "AI meal plans and gym-ready workouts"
   },
   "checkout": {
     "store_subscription": "You have a plan through the App Store or Google Play. To move to a coach plan, change your plan in the Persistence app.",

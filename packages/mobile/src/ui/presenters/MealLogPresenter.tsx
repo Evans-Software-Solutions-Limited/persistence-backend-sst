@@ -8,6 +8,7 @@ import { IconMore, IconPlus, IconTrash } from "@/ui/components/icons";
 import type { MealSlot } from "@/domain/models/nutrition";
 import { displayLocale } from "@/shared/utils";
 import { useT } from "@/ui/hooks/useT";
+import { fitWord } from "@/shared/utils/fitWord";
 
 /**
  * <MealLogPresenter> — Your meals on the Fuel Log, canvas N1 / N5 (PER-172).
@@ -176,7 +177,13 @@ function DeleteAction({ id, onDelete }: { id: string; onDelete: () => void }) {
         gap={3}
       >
         <IconTrash size={18} color="#fff" strokeWidth={2.2} />
-        <Text fontFamily="$body" fontSize={11} fontWeight="700" color="#fff">
+        <Text
+          fontFamily="$body"
+          fontSize={11}
+          fontWeight="700"
+          color="#fff"
+          {...fitWord(t("delete"))}
+        >
           {t("delete")}
         </Text>
       </View>

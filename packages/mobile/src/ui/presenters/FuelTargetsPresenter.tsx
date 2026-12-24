@@ -82,6 +82,7 @@ import {
   type VolumeUnit,
   type WeightUnit,
 } from "@/shared/utils";
+import { fitWord } from "@/shared/utils/fitWord";
 
 export type FuelTargetsPresenterProps = {
   isLoadingInitial: boolean;
@@ -744,6 +745,7 @@ function StripField({
           textTransform="uppercase"
           color="$text3"
           marginBottom={3}
+          {...fitWord(t(`fuel:profile.strip.${field}`))}
         >
           {t(`fuel:profile.strip.${field}`)}
         </Text>

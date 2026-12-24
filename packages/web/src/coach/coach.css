@@ -2576,3 +2576,34 @@ input.pick {
 .invited-ready .row > .ic:last-child {
   color: var(--faint);
 }
+
+/* German labels are longer than English ones. These rules are off in English (PER-246). */
+@media (max-width: 640px) {
+  :root:not(:lang(en)) .persistence-coach header {
+    flex-wrap: wrap;
+  }
+  :root:not(:lang(en)) .persistence-coach .btn {
+    white-space: normal;
+  }
+  :root:not(:lang(en)) .persistence-coach .btn.sm,
+  :root:not(:lang(en)) .persistence-coach .btn.xs {
+    padding: 0 10px;
+  }
+  :root:not(:lang(en)) .persistence-coach .cal-tabs [role="tab"] {
+    padding: 0 6px;
+  }
+  :root:not(:lang(en))
+    .persistence-coach
+    .cal-tabs
+    [role="tab"][aria-selected="true"] {
+    font-size: 24px;
+  }
+}
+/* Keeps a table's hidden heading words inside its own sideways scroll. */
+:root:not(:lang(en)) .persistence-coach th {
+  position: relative;
+}
+:root:not(:lang(en)) .persistence-coach .tr-head,
+:root:not(:lang(en)) .persistence-coach .tr-row {
+  gap: 4px;
+}

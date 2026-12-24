@@ -9,6 +9,7 @@ import { EquipmentChipGrid } from "./EquipmentChipGrid";
 import { LoadoutScaffold } from "./LoadoutScaffold";
 import { color, radius, space } from "@/ui/theme/tokens";
 import { useT } from "@/ui/hooks/useT";
+import { buttonHeight } from "@/shared/utils/fitWord";
 
 /**
  * <LoadoutManualStep> — the grouped equipment checklist plus name + save toggle
@@ -98,7 +99,11 @@ export function LoadoutManualStep({
             </TouchableOpacity>
           </View>
           <TouchableOpacity
-            style={[styles.cta, !canAdapt && styles.ctaDisabled]}
+            style={[
+              styles.cta,
+              buttonHeight(52),
+              !canAdapt && styles.ctaDisabled,
+            ]}
             onPress={onAdapt}
             disabled={!canAdapt}
             testID="loadout-manual-adapt"

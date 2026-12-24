@@ -2,6 +2,11 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { MemoryRouter, Route, Routes } from "react-router";
+import { loadLanguage, setCurrentLanguage } from "@persistence/i18n";
+import {
+  ADAPTIVE_SUITE_PLAIN,
+  SUBSCRIPTION_CATALOG,
+} from "@persistence/subscription-catalog";
 
 const auth = vi.hoisted(() => ({
   getAccessToken: vi.fn<() => Promise<string | null>>(),
@@ -216,6 +221,32 @@ describe("questions and plans", () => {
       expect(within(plans[0]!).getByText("RECOMMENDED FOR YOU")).toBeTruthy();
     },
   );
+
+  it("lists the recommended plan's benefits in the language on screen", async () => {
+    await loadLanguage("de");
+    open();
+    await answer("6–15 clients", "Yes");
+    const plan = screen.getByTestId("join-plan-coach");
+    const items = () =>
+      within(plan)
+        .getAllByRole("listitem")
+        .map((item) => item.textContent);
+    const english = SUBSCRIPTION_CATALOG.find((x) => x.id === "coach")!;
+    expect(items()).toEqual([...english.features]);
+    expect(plan.textContent).toContain(` · ${ADAPTIVE_SUITE_PLAIN}`);
+
+    try {
+      act(() => setCurrentLanguage("de"));
+      expect(plan.textContent).toContain(
+        " · KI-Ernährungspläne und Workouts passend zum Studio",
+      );
+      expect(plan.textContent).not.toContain(ADAPTIVE_SUITE_PLAIN);
+      expect(items()).toHaveLength(english.features.length);
+      for (const line of items()) expect(english.features).not.toContain(line);
+    } finally {
+      act(() => setCurrentLanguage("en"));
+    }
+  });
 
   it("shows app prices for the chosen cadence and pays for the chosen plan", async () => {
     checkout.start.mockResolvedValue("https://checkout.stripe.test/cs_1");
