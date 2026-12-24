@@ -271,6 +271,23 @@ describe("the saved workouts in the panel", () => {
     });
   });
 
+  it("has no mode switch, which still works once back at the actions", async () => {
+    const h = athlete();
+    cache(h, [makeWorkout("1")]);
+    const v = await opened(h);
+    act(() => useUserMode.setState({ isTrainerEligible: true }));
+    await settle();
+    expect(v.queryByTestId("quick-actions-coach-mode")).toBeNull();
+    await press(v, "quick-workouts-back");
+    await press(v, "quick-actions-coach-mode");
+    expect(useUserMode.getState().mode).toBe("coach");
+    expect(mockRouter.dismissTo).toHaveBeenCalledTimes(1);
+    expect(mockRouter.dismissTo).toHaveBeenCalledWith("/(app)/(tabs)");
+    expect(v.getByTestId("p-button").props.accessibilityState.expanded).toBe(
+      false,
+    );
+  });
+
   it("over the free limit, goes where Library's start goes", async () => {
     const h = athlete({ tierName: "free", workoutLimit: 3 });
     cache(h, [makeWorkout("1")], [], { used: 4, limit: 3 });
