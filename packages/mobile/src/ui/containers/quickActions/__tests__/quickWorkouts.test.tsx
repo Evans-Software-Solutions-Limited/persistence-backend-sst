@@ -278,6 +278,12 @@ describe("with nothing to show", () => {
       expect(v.getByTestId("quick-action-start-1")).toBeTruthy(),
     );
     expect(v.queryByTestId("quick-workouts-loading")).toBeNull();
+    // They land where the loader was: a tap meant for the page before is lost.
+    fireEvent.press(v.getByTestId("quick-action-start-1"));
+    expect(mockRouter.push).not.toHaveBeenCalled();
+    later();
+    fireEvent.press(v.getByTestId("quick-action-start-1"));
+    expect(mockRouter.push).toHaveBeenCalledTimes(1);
   });
 
   it("offline with none on the phone, says so and can try again", async () => {
@@ -423,6 +429,27 @@ describe("the change of page", () => {
     await wait(QUICK_ACTIONS_MS + 50);
     expect(focus).toHaveBeenCalledTimes(2);
     expect(focus.mock.calls[1]![0]).not.toBe(onTitle);
+  });
+
+  it("closed straight after, it moves no focus", async () => {
+    const v = await onActions();
+    await press(v, "quick-action-saved-workout");
+    fireEvent.press(v.getByTestId("p-button"));
+    await wait(QUICK_ACTIONS_MS + 50);
+    expect(focus).not.toHaveBeenCalled();
+  });
+
+  it("opened again while leaving, the panel opens as it always does", async () => {
+    const v = await onActions();
+    await press(v, "quick-action-saved-workout");
+    fireEvent.press(v.getByTestId("p-button"));
+    timing.mockClear();
+    await press(v, "p-button");
+    expect(v.getByText("Quick actions")).toBeTruthy();
+    // The panel's own rise, and no page sliding in.
+    expect(timing).toHaveBeenCalledTimes(1);
+    await wait(QUICK_ACTIONS_MS + 50);
+    expect(focus).not.toHaveBeenCalled();
   });
 
   it("is just there with Reduce Motion on", async () => {

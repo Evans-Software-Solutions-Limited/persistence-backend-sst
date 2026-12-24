@@ -3,6 +3,7 @@ import { t } from "@persistence/i18n";
 import { router, useSegments } from "expo-router";
 import {
   memo,
+  useCallback,
   useLayoutEffect,
   useRef,
   useState,
@@ -34,8 +35,8 @@ import { useQuickWorkouts } from "./useQuickWorkouts";
 export type QuickActionsPage = "actions" | "workouts";
 
 /**
- * How long the workouts ignore a start after they appear. They come up under
- * the finger that opened them, so a double tap there would start one.
+ * How long the workouts ignore a start after they appear, or arrive in place
+ * of the loader. They come up under the finger that was on something else.
  */
 export const DOUBLE_TAP_MS = 350;
 
@@ -84,7 +85,10 @@ export function runningBlock(
   };
 }
 
-type PanelView = ComponentProps<typeof QuickActionsPanelPresenter>;
+type PanelView = Omit<
+  ComponentProps<typeof QuickActionsPanelPresenter>,
+  "open"
+>;
 type ReadsProps = QuickActionsPanelProps & {
   onView: (view: PanelView) => void;
 };
@@ -151,6 +155,7 @@ function WorkoutsPanel({
 }: ReadsProps & { lastUsed: ReadonlyMap<string, number> }) {
   const closing = useClosing(p.onClose);
   const shownAt = useRef<number | null>(null);
+  const shownState = useRef<string | null>(null);
   const settled = (action: () => void) => () => {
     if (Date.now() - (shownAt.current ?? Infinity) >= DOUBLE_TAP_MS) action();
   };
@@ -175,7 +180,10 @@ function WorkoutsPanel({
   };
   useLayoutEffect(() => {
     if (!ready) return;
-    shownAt.current ??= Date.now();
+    if (shownState.current !== workouts.state) {
+      shownState.current = workouts.state;
+      shownAt.current = Date.now();
+    }
     onView(view);
   });
   return null;
@@ -243,11 +251,30 @@ export function QuickActionsPanel({
   open,
   ...p
 }: QuickActionsPanelProps & { open: boolean }) {
-  const [view, setView] = useState<PanelView | null>(null);
+  const [shown, setShown] = useState<{
+    opening: number;
+    view: PanelView;
+  } | null>(null);
+  // Opened again while it was leaving, it starts afresh: showing the actions
+  // then isn't going back to them.
+  const opening = useRef(0);
+  const wasOpen = useRef(false);
+  if (open && !wasOpen.current) opening.current += 1;
+  wasOpen.current = open;
+  const onView = useCallback(
+    (view: PanelView) => setShown({ opening: opening.current, view }),
+    [],
+  );
   return (
     <>
-      {open ? <Reads {...p} onView={setView} /> : null}
-      {view ? <QuickActionsPanelPresenter {...view} /> : null}
+      {open ? <Reads {...p} onView={onView} /> : null}
+      {shown ? (
+        <QuickActionsPanelPresenter
+          key={shown.opening}
+          {...shown.view}
+          open={open}
+        />
+      ) : null}
     </>
   );
 }

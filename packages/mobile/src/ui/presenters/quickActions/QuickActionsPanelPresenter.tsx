@@ -229,6 +229,7 @@ export function QuickActionsPanelPresenter({
   maxHeight,
   modeSwitch,
   workouts,
+  open,
 }: {
   mode: TabBarMode;
   running: QuickActionsRunning | null;
@@ -239,6 +240,8 @@ export function QuickActionsPanelPresenter({
   modeSwitch?: { to: TabBarMode; onPress: () => void };
   /** The saved workouts, shown instead of `rows`. */
   workouts?: QuickWorkouts;
+  /** False while it leaves: it is still drawn, but no longer there to read. */
+  open: boolean;
 }) {
   const t = useT();
   const { reduced } = useReducedMotionGate();
@@ -253,7 +256,7 @@ export function QuickActionsPanelPresenter({
   const title = useRef<HostInstance>(null);
   const opener = useRef<HostInstance>(null);
   useEffect(() => {
-    if (!changed.current) return;
+    if (!open || !changed.current) return;
     const move = setTimeout(
       () => {
         const target = page === "workouts" ? title.current : opener.current;
@@ -262,7 +265,7 @@ export function QuickActionsPanelPresenter({
       reduced ? 0 : SIDE_MENU_MS,
     );
     return () => clearTimeout(move);
-  }, [page, reduced]);
+  }, [open, page, reduced]);
 
   const switchLabel =
     modeSwitch?.to === "coach"
