@@ -2,7 +2,7 @@
   "expo": {
     "name": "Persistence",
     "slug": "persistence",
-    "version": "1.4.0",
+    "version": "1.4.1",
     "orientation": "default",
     "scheme": "persistencemobile",
     "userInterfaceStyle": "automatic",
