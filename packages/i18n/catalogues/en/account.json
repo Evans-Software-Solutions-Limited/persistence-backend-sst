@@ -131,7 +131,7 @@
     "sheet": {
       "eyebrow": "Translation",
       "title": "Translate text with your coach",
-      "what": "You and your coach use different languages. We can translate what you write to each other: messages, notes and your form answers.",
+      "what": "You and your coach use different languages. We can translate what you write to each other: messages, notes and your form answers. This includes up to 100 of your most recent messages.",
       "health": "This can include health details, such as injuries or medical conditions. The text is sent to be translated by AI from Anthropic, a company in the US.",
       "without": "Without it, everything shows as it was written. You can turn it off any time in Language. We then delete the translations already made.",
       "agree": "I agree that health details in this text can be sent to Anthropic to be translated.",

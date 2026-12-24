@@ -131,7 +131,7 @@
     "sheet": {
       "eyebrow": "Übersetzung",
       "title": "Texte mit deinem Coach übersetzen",
-      "what": "Du und dein Coach nutzt verschiedene Sprachen. Wir können übersetzen, was ihr euch schreibt: Nachrichten, Notizen und deine Antworten in Formularen.",
+      "what": "Du und dein Coach nutzt verschiedene Sprachen. Wir können übersetzen, was ihr euch schreibt: Nachrichten, Notizen und deine Antworten in Formularen. Dazu gehören bis zu 100 eurer letzten Nachrichten.",
       "health": "Darin können Gesundheitsangaben stehen, zum Beispiel Verletzungen oder Krankheiten. Der Text geht zum Übersetzen an die KI von Anthropic, einem Unternehmen in den USA.",
       "without": "Ohne Übersetzung siehst du alles so, wie es geschrieben wurde. Du kannst sie jederzeit unter Sprache ausschalten. Dann löschen wir die bisherigen Übersetzungen.",
       "agree": "Ich stimme zu, dass Gesundheitsangaben in diesen Texten zum Übersetzen an Anthropic gesendet werden.",

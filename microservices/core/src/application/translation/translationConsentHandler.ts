@@ -36,7 +36,10 @@ import { translationOn } from "./translationSwitch";
  * `agree`: a no is always taken.
  */
 export const CHOICES_PER_MINUTE = 20;
-/** Messages translated after agreeing: as many as the apps keep of a chat. */
+/**
+ * Messages translated after agreeing: as many as the apps keep of a chat. The
+ * consent sheet states this number (`account:translationConsent.sheet.what`).
+ */
 export const EARLIER_MESSAGES = 100;
 
 /** Queue the messages already in the chat (H4). Never throws. */

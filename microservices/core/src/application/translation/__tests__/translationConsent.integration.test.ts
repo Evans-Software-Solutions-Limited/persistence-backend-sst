@@ -42,6 +42,8 @@ vi.mock("../translationQueues", () => ({
 }));
 
 import { setStreamClientForTests } from "../../chat/chatChannels";
+import german from "../../../../../../packages/i18n/catalogues/de/account.json";
+import english from "../../../../../../packages/i18n/catalogues/en/account.json";
 import { chatRoutes } from "../../chat/chatHandlers";
 import { handleChatTranslationEvent } from "../../chat/chatTranslationWorker";
 import { StreamChatClient } from "../../chat/streamClient";
@@ -60,6 +62,7 @@ import { translatedInto, translationsFor } from "../contentTranslations";
 import { translateContent } from "../translateContent";
 import {
   CHOICES_PER_MINUTE,
+  EARLIER_MESSAGES,
   translationConsentRoutes,
 } from "../translationConsentHandler";
 import { setTranslatorClientForTests } from "../translator";
@@ -544,6 +547,19 @@ describe("agreeing", () => {
     await drain();
     expect(before.map(translated)).toEqual([true, true]);
     expect(translated(elsewhere)).toBe(false);
+  });
+
+  it("translates as many of them as the consent sheet says, and no more", async () => {
+    const all = Array.from({ length: EARLIER_MESSAGES + 1 }, (_, i) => {
+      write("coraEmma", `old-${i}`, "clientId");
+      return { messageId: `old-${i}` };
+    });
+    await choose("coraEmma", "agree");
+    expect(holder.sent).toEqual(all.slice(1));
+    for (const text of [english, german])
+      expect(text.translationConsent.sheet.what.match(/\d+/g)).toEqual([
+        String(EARLIER_MESSAGES),
+      ]);
   });
 
   it("is saved even when Stream can't be read", async () => {

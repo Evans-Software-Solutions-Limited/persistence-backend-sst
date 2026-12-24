@@ -2,7 +2,8 @@
  * PER-246 H1–H10 in the chat: the client is asked once, nothing is translated
  * until the server has saved a yes, and the coach is only told it isn't on.
  */
-import { act, fireEvent, waitFor } from "@testing-library/react-native";
+import { BottomSheetScrollView } from "@gorhom/bottom-sheet";
+import { act, fireEvent, waitFor, within } from "@testing-library/react-native";
 import { setCurrentLanguage, t } from "@persistence/i18n";
 
 import {
@@ -165,6 +166,18 @@ describe("the client (H1–H5, H10)", () => {
       expect(v.queryByTestId("translation-consent-sheet")).toBeNull(),
     );
     expect(queuedNo(h)).toEqual([]);
+  });
+
+  it("the sheet says earlier messages count, and its buttons scroll with the text", async () => {
+    const { v } = await open([consentOf()]);
+    await press(v.getByTestId("translation-prompt-turn-on"));
+    // At large text sizes the text is taller than the sheet.
+    const body = within(v.UNSAFE_getByType(BottomSheetScrollView));
+    expect(
+      body.getByText(/This includes up to 100 of your most recent messages\.$/),
+    ).toBeTruthy();
+    for (const id of ["checkbox", "confirm", "dismiss"])
+      expect(body.getByTestId(`translation-consent-${id}`)).toBeTruthy();
   });
 
   it("the tick starts empty every time the sheet opens", async () => {
