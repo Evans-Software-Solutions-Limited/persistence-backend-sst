@@ -183,9 +183,16 @@ export async function translateChatMessage(
   // is, so it can be taken off again when the client stops agreeing.
   const claim = () => recordTranslation(chat, message);
   if (existing) {
-    return (await claim())
-      ? { status: "already", translation: existing }
-      : { status: "not_found" };
+    const claimed = await claim();
+    if (!claimed) return { status: "not_found" };
+    // The client may have turned it off and on again: a removal can have taken
+    // it off since we read the message. If so, it is translated again.
+    const now =
+      claimed === "listed" ? message : await stream.getMessage(messageId);
+    if (!now || !isWritten(now)) return { status: "not_found" };
+    if (now.text !== message.text) return { status: "changed" };
+    const kept = currentTranslation(now, language, stream.translationKeys);
+    if (kept) return { status: "already", translation: kept };
   }
 
   const save = async (

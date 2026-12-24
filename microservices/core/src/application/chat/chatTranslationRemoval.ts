@@ -15,7 +15,8 @@ import type { StreamChatClient, StreamMessage } from "./streamClient";
 
 /** Longer than a worker or a request that is saving one can still be running. */
 const MAY_STILL_BE_SAVING_MS = 2 * 60_000;
-const AT_ONCE = 5;
+/** Each holds a connection: fewer than the pool has (`packages/db` client.ts). */
+const AT_ONCE = 3;
 /** Rows read by one run. The next takes the rest. */
 const PER_RUN = 500;
 
@@ -26,12 +27,22 @@ type Message = Pick<StreamMessage, "id" | "senderId">;
  * Lists a message as having a translation, before Stream gets it. False when it
  * may not have one: the check and the row are one transaction, so an agreement
  * that ends afterwards always finds the row.
+ *
+ * `unsure` when the row was missing or marked: a removal may have cleared the
+ * message since the caller read it. From here on none will.
  */
 export async function recordTranslation(
   chat: Chat,
   message: Message,
-): Promise<boolean> {
+): Promise<false | "listed" | "unsure"> {
   return getDb().transaction(async (tx) => {
+    // First, while nothing else is held: a removal can have this row for as
+    // long as Stream takes, and turning translation off must not wait for it.
+    const [row] = await tx
+      .select({ removeAt: chatTranslations.removeAt })
+      .from(chatTranslations)
+      .where(eq(chatTranslations.messageId, message.id))
+      .for("update");
     if (!(await mayTranslate(tx, chat, true, { hold: true }))) return false;
     await tx
       .insert(chatTranslations)
@@ -44,8 +55,56 @@ export async function recordTranslation(
         target: chatTranslations.messageId,
         set: { savedAt: sql`now()`, removeAt: null },
       });
-    return true;
+    return row && !row.removeAt ? "listed" : "unsure";
   });
+}
+
+/**
+ * Clears one message in Stream if it is still marked. Its row is held
+ * meanwhile, so a client who agrees again either keeps the translation or gets
+ * a new one: `recordTranslation` waits, for at most Stream's 8 s timeout.
+ * Turning translation off doesn't wait: it only touches rows not yet marked.
+ */
+async function clearIfMarked(
+  stream: StreamChatClient,
+  messageId: string,
+): Promise<"cleared" | "not_marked"> {
+  const result = await getDb().transaction(async (tx) => {
+    const thisOne = eq(chatTranslations.messageId, messageId);
+    const [row] = await tx
+      .select({ senderId: chatTranslations.senderId })
+      .from(chatTranslations)
+      .where(and(thisOne, isNotNull(chatTranslations.removeAt)))
+      .for("update");
+    if (!row) return { status: "not_marked" as const };
+    try {
+      await stream.clearMessageTranslation(messageId, row.senderId);
+    } catch (error) {
+      // To the back of the line, so it never holds up the others.
+      await tx
+        .update(chatTranslations)
+        .set({ removeAt: sql`now()` })
+        .where(thisOne);
+      return { status: "failed" as const, error };
+    }
+    // One saved a moment ago may still be on its way to Stream: its row stays,
+    // and a later run clears it once more.
+    await tx
+      .delete(chatTranslations)
+      .where(
+        and(
+          thisOne,
+          lte(
+            chatTranslations.savedAt,
+            new Date(Date.now() - MAY_STILL_BE_SAVING_MS),
+          ),
+        ),
+      );
+    return { status: "cleared" as const };
+  });
+  // Thrown out here, so that its new place in the line is kept.
+  if (result.status === "failed") throw result.error;
+  return result.status;
 }
 
 /**
@@ -69,7 +128,7 @@ export async function forgetTranslation(
       target: chatTranslations.messageId,
       set: { removeAt: sql`now()` },
     });
-  await stream.clearMessageTranslation(message.id, message.senderId);
+  await clearIfMarked(stream, message.id);
 }
 
 export interface RemovalOutcome {
@@ -89,10 +148,7 @@ export async function removeChatTranslations(
   const db = getDb();
   const startedAt = Date.now();
   const marked = await db
-    .select({
-      id: chatTranslations.messageId,
-      senderId: chatTranslations.senderId,
-    })
+    .select({ id: chatTranslations.messageId })
     .from(chatTranslations)
     .where(
       and(
@@ -109,39 +165,13 @@ export async function removeChatTranslations(
   for (let at = 0; at < marked.length; at += AT_ONCE) {
     if (Date.now() - startedAt > withinMs) break;
     const results = await Promise.allSettled(
-      marked.slice(at, at + AT_ONCE).map(async ({ id, senderId }) => {
-        const stillMarked = and(
-          eq(chatTranslations.messageId, id),
-          isNotNull(chatTranslations.removeAt),
-        );
-        try {
-          await stream.clearMessageTranslation(id, senderId);
-        } catch (err) {
-          // To the back of the line, so it never holds up the others.
-          await db
-            .update(chatTranslations)
-            .set({ removeAt: sql`now()` })
-            .where(stillMarked);
-          throw err;
-        }
-        // One saved a moment ago may still be on its way to Stream: its row
-        // stays, and a later run clears it once more.
-        await db
-          .delete(chatTranslations)
-          .where(
-            and(
-              stillMarked,
-              lte(
-                chatTranslations.savedAt,
-                new Date(Date.now() - MAY_STILL_BE_SAVING_MS),
-              ),
-            ),
-          );
-      }),
+      marked.slice(at, at + AT_ONCE).map(({ id }) => clearIfMarked(stream, id)),
     );
     const failed = results.filter((r) => r.status === "rejected").length;
     outcome.failed += failed;
-    outcome.removed += results.length - failed;
+    outcome.removed += results.filter(
+      (r) => r.status === "fulfilled" && r.value === "cleared",
+    ).length;
     // Stream is down or asks us to slow down.
     if (failed === results.length) break;
   }

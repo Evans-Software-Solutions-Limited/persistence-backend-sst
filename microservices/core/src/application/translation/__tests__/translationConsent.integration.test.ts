@@ -883,6 +883,96 @@ describe("turning it off", () => {
       expect(asked).toEqual([]);
     });
 
+    describe("off and on again while a removal runs", () => {
+      beforeEach(async () => {
+        await choose("coraEmma", "turn_off");
+        holder.sent = [];
+        asked = [];
+      });
+      const inStep = async () => {
+        for (const m of [mine, theirs]) {
+          const row = (await listed()).find((l) => l.messageId === m.id);
+          expect(translated(m)).toBe(!!row && !row.removeAt);
+        }
+      };
+
+      it("a message kept before the removal reaches it isn't cleared", async () => {
+        const run = db.transaction.bind(db);
+        // The removal has read its list, and is about to start on both.
+        let agreed: Promise<void> | undefined;
+        const agreeFirst: typeof db.transaction = async (...args) => {
+          await (agreed ??= choose("coraEmma", "agree").then(drain));
+          return run(...args);
+        };
+        vi.spyOn(db, "transaction")
+          .mockImplementationOnce(agreeFirst)
+          .mockImplementationOnce(agreeFirst);
+        expect(await sweep()).toEqual({ removed: 0, failed: 0 });
+        expect([mine, theirs].map(translated)).toEqual([true, true]);
+        expect(asked).toEqual([]);
+        await inStep();
+      });
+
+      it.each([
+        ["and let go of", 5],
+        ["and still listed", 0],
+      ])(
+        "a message cleared after the worker read it, %s, is translated again",
+        async (_, savedMinutesAgo) => {
+          await pg.exec("update chat_translations set saved_at = now()");
+          await later(savedMinutesAgo);
+          await choose("coraEmma", "agree");
+          let raced = false;
+          setStreamClientForTests(
+            new StreamChatClient(
+              { apiKey: TEST_STREAM_KEY, apiSecret: TEST_STREAM_SECRET },
+              async (url, init) => {
+                const answer = await stream.fetch(url, init);
+                if (init.method === "GET" && url.includes("/m1") && !raced) {
+                  raced = true;
+                  expect(translated(mine)).toBe(true);
+                  expect(await sweep()).toEqual({ removed: 2, failed: 0 });
+                  expect(translated(mine)).toBe(false);
+                }
+                return answer;
+              },
+            ),
+          );
+          await drain();
+          expect(raced).toBe(true);
+          expect(asked).toHaveLength(2);
+          expect([mine, theirs].map(translated)).toEqual([true, true]);
+          await inStep();
+          await later(5);
+          await sweep();
+          expect([mine, theirs].map(translated)).toEqual([true, true]);
+        },
+      );
+
+      it.each([
+        ["deleted", { deleted_at: "2026-12-24T10:00:00Z" }, "not_found"],
+        ["edited", {}, "changed"],
+      ])("a message %s meanwhile isn't sent", async (_, extra, status) => {
+        await choose("coraEmma", "agree");
+        holder.sent = [];
+        let reads = 0;
+        setStreamClientForTests(
+          new StreamChatClient(
+            { apiKey: TEST_STREAM_KEY, apiSecret: TEST_STREAM_SECRET },
+            async (url, init) => {
+              if (init.method === "GET" && ++reads === 2) {
+                mine.extra = { ...mine.extra, ...extra };
+                if (status === "changed") mine.text = "Knie ist besser";
+              }
+              return stream.fetch(url, init);
+            },
+          ),
+        );
+        expect(await chatWork({ messageId: "m1" })).toEqual({ status });
+        expect(asked).toEqual([]);
+      });
+    });
+
     it("while Claude is working: nothing is saved", async () => {
       const m = write("coraEmma", "m9", "clientId");
       onAsk = () => choose("coraEmma", "turn_off");
