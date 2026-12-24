@@ -153,17 +153,18 @@ const GELATINE_SWEETS: readonly (string | UntaggedWord)[] = [
   },
 ];
 
-/** "shawarma kit", "korma paste": sold to cook with, without the meat or cream. */
+/**
+ * "shawarma kit", "korma paste": sold to cook with, without the meat or cream.
+ * Not a soup or a curry, which are meals. "korma curry paste" is a paste.
+ */
 const COOKING_AIDS = [
   "cooking",
-  "curry",
   "flavour",
   "kit",
   "mix",
   "paste",
   "sauce",
   "seasoning",
-  "soup",
   "spice",
 ];
 
@@ -576,6 +577,7 @@ const UNTAGGED_AXES: Readonly<Record<string, UntaggedAxis>> = {
         word: "shawarma",
         notAfter: FILLINGS_WITHOUT_MEAT,
         notBefore: [...COOKING_AIDS, "style"],
+        countsInMeal: true,
       },
       {
         word: "escalope",
@@ -590,9 +592,13 @@ const UNTAGGED_AXES: Readonly<Record<string, UntaggedAxis>> = {
         ],
       },
       { word: "loin", notAfter: [...FILLINGS_WITHOUT_MEAT, "cos"] },
-      { word: "barbacoa", notBefore: COOKING_AIDS },
-      { word: "birria", notBefore: COOKING_AIDS },
-      { word: "souvlaki", notBefore: [...COOKING_AIDS, "pita"] },
+      { word: "barbacoa", notBefore: COOKING_AIDS, countsInMeal: true },
+      { word: "birria", notBefore: COOKING_AIDS, countsInMeal: true },
+      {
+        word: "souvlaki",
+        notBefore: [...COOKING_AIDS, "pita"],
+        countsInMeal: true,
+      },
       { word: "boar", notAfter: ["hungry"] },
       { word: "coq", onlyBefore: ["a", "au"] },
       { word: "grouse", notAfter: ["famous"] },
@@ -600,11 +606,21 @@ const UNTAGGED_AXES: Readonly<Record<string, UntaggedAxis>> = {
       { word: "pigeon", notBefore: ["pea"] },
       { word: "rabbit", notAfter: ["caramel", "chocolate", "peter", "white"] },
       { word: "whopper", notAfter: ["chocolate"] },
-      { word: "carne", onlyAfter: ["con"], notBefore: COOKING_AIDS },
+      {
+        word: "carne",
+        onlyAfter: ["con"],
+        notBefore: COOKING_AIDS,
+        countsInMeal: true,
+      },
       { word: "carne", notAfter: ["con", "non", "sin"] },
       { word: "foie", onlyBefore: ["gras"] },
       { word: "quail", notBefore: ["egg"] },
-      { word: "josh", onlyAfter: ["rogan"], notBefore: COOKING_AIDS },
+      {
+        word: "josh",
+        onlyAfter: ["rogan"],
+        notBefore: COOKING_AIDS,
+        countsInMeal: true,
+      },
       { word: "mac", onlyAfter: ["big"] },
       {
         word: "pounder",
@@ -1005,8 +1021,13 @@ const UNTAGGED_AXES: Readonly<Record<string, UntaggedAxis>> = {
       { word: "curd", notAfter: ["bean", "soy", "soya", "soybean", "tofu"] },
       { word: "white", onlyAfter: ["flat"] },
       { word: "jack", onlyAfter: ["monterey"] },
-      { word: "masala", onlyAfter: ["tikka"], notBefore: COOKING_AIDS },
-      { word: "korma", notBefore: COOKING_AIDS },
+      {
+        word: "masala",
+        onlyAfter: ["tikka"],
+        notBefore: COOKING_AIDS,
+        countsInMeal: true,
+      },
+      { word: "korma", notBefore: COOKING_AIDS, countsInMeal: true },
       { word: "margherita", notBefore: ["sauce"] },
       { word: "dulce", onlyBefore: ["de"] },
       { word: "gloucester", onlyAfter: ["double", "single"] },
@@ -1668,7 +1689,11 @@ const SIDES = [
  * bolognese sauce", "bolognese sauce, spaghetti". A jar may have a brand before
  * it, but after it only flavours: a word nobody thought of counts as a meal.
  */
-function isPartOfMeal(words: readonly NameWord[], index: number): boolean {
+function isPartOfMeal(
+  words: readonly NameWord[],
+  index: number,
+  jars: readonly string[],
+): boolean {
   const isFlavour = (at: number) => isOneOf(words[at]?.text, SAUCE_FLAVOURS);
   const isServedWith = words.slice(0, index).some(({ text }, at) => {
     if (["in", "on", "with"].includes(text)) return true;
@@ -1687,7 +1712,10 @@ function isPartOfMeal(words: readonly NameWord[], index: number): boolean {
 
   const isJarWord = (at: number) =>
     isFlavour(at) ||
-    isOneOf(words[at].text, [...SAUCE_JARS, "and", "jar", "with"]) ||
+    (at === index + 1 &&
+      ["curry", "pasta"].includes(words[at].text) &&
+      isOneOf(words[at + 1]?.text, jars)) ||
+    isOneOf(words[at].text, [...jars, "and", "jar", "with"]) ||
     // "smooth hidden veg".
     words[at].text === "hidden" ||
     (words[at - 1].text === "hidden" &&
@@ -1707,6 +1735,12 @@ function foodAt(
   const previous = indexBefore(words, index);
   const before = words[previous]?.text;
   const after = words[index + 1]?.text;
+  // "korma curry paste", "bolognese pasta sauce": the last word says what it is.
+  const kind =
+    ["curry", "pasta"].includes(after ?? "") &&
+    isOneOf(words[index + 2]?.text, COOKING_AIDS)
+      ? words[index + 2].text
+      : after;
 
   const known = axis.tokens.find((token) => isWord(text, token));
   if (known !== undefined) {
@@ -1731,8 +1765,11 @@ function foodAt(
           onlyAfter === undefined ? before : words[previous - 1]?.text,
           notAfter ?? [],
         ) &&
-        (!isOneOf(after, notBefore ?? []) ||
-          (countsInMeal === true && isPartOfMeal(words, index))),
+        (!isOneOf(countsInMeal === true ? kind : after, notBefore ?? []) ||
+          (countsInMeal === true &&
+            // "souvlaki pita" and "shawarma style" aren't sauces.
+            !["pita", "style"].includes(after ?? "") &&
+            isPartOfMeal(words, index, notBefore ?? []))),
     );
   if (entry === undefined) return null;
   const start = entry.onlyAfter === undefined ? index : previous;
