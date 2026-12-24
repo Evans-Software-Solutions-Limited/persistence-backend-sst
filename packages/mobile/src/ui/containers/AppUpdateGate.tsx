@@ -92,18 +92,27 @@ export function AppUpdateGate({ children }: { children: ReactNode }) {
       }
     }
     let alive = true;
-    let away = false;
+    // The system can also start the app in the background, unseen.
+    let away = AppState.currentState === "background";
     let languageRestored = false;
+    let letIn = false;
     let blocked = false;
-    let alertOpen = false;
+    let shown: object | null = null;
+    let stillHere: ReturnType<typeof setTimeout> | undefined;
     let controller: AbortController | undefined;
     const environment = getApiBaseUrl();
 
     const askToUpdate = (failure?: string) => {
-      // An alert can't be changed or closed from here, so one left open while
-      // the app was away stays, and is never joined by a second.
-      if (alertOpen) return;
-      alertOpen = true;
+      // React Native loses an alert asked for in the background. The return
+      // checks again, and asks then.
+      if (away) return;
+      // iOS can't replace an open alert, so one left open stays, and is never
+      // joined by a second. Android replaces it.
+      if (shown && Platform.OS === "ios") return;
+      const mine = (shown = {});
+      const closed = () => {
+        if (shown === mine) shown = null;
+      };
       const url = storePage(readBinary().applicationId);
       Alert.alert(
         t("account:update.title"),
@@ -114,14 +123,10 @@ export function AppUpdateGate({ children }: { children: ReactNode }) {
               url ? "account:update.action" : "account:update.checkAgain",
             ),
             onPress: () => {
-              alertOpen = false;
+              closed();
               // Left over from before the app was let in: closing it is enough.
               if (!alive || !blocked) return;
-              if (url)
-                Linking.openURL(url).catch(() => {
-                  if (alive && blocked)
-                    askToUpdate(t("account:update.storeFailed"));
-                });
+              if (url) void openStore(url);
               else void check();
             },
           },
@@ -129,11 +134,22 @@ export function AppUpdateGate({ children }: { children: ReactNode }) {
         {
           cancelable: false,
           // Android can close it with its screen; the next return asks again.
-          onDismiss: () => {
-            alertOpen = false;
-          },
+          onDismiss: closed,
         },
       );
+    };
+
+    const openStore = async (url: string) => {
+      const failure = await Linking.openURL(url).then(
+        () => undefined,
+        () => t("account:update.storeFailed"),
+      );
+      const ask = () => {
+        if (alive && blocked && !shown) askToUpdate(failure);
+      };
+      if (failure) ask();
+      // Beside the store on a split screen, the app is never left.
+      else if (alive && !away) stillHere = setTimeout(ask, 3000);
     };
 
     const check = async () => {
@@ -167,14 +183,18 @@ export function AppUpdateGate({ children }: { children: ReactNode }) {
         requiredVersion(policy, Platform.OS as "ios" | "android"),
         nativeReady,
       );
-      if (required && (openAtStart || workoutInProgress())) return;
+      if (required && letIn && (openAtStart || workoutInProgress())) return;
       blocked = required;
+      letIn = !required;
       setScreen(required ? "blocked" : "app");
       if (required) askToUpdate();
     };
     void check();
     const subscription = AppState.addEventListener("change", (state) => {
-      if (state === "background") away = true;
+      if (state === "background") {
+        away = true;
+        clearTimeout(stillHere);
+      }
       if (state !== "active" || !away) return;
       // iOS's brief "inactive" (the share sheet, a system prompt) is not a
       // return to the app. Android reports those as "background", so they are.
@@ -183,6 +203,7 @@ export function AppUpdateGate({ children }: { children: ReactNode }) {
     });
     return () => {
       alive = false;
+      clearTimeout(stillHere);
       controller?.abort();
       subscription.remove();
     };

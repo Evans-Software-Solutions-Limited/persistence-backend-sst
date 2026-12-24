@@ -328,10 +328,71 @@ describe("coming back without having updated", () => {
     await comeBack();
     expect(fetchPolicy).toHaveBeenCalledTimes(3);
     expect(alerts()).toHaveLength(1);
-    // Android took it down with its screen, so there is none to see.
-    act(() => alerts()[0]!.options!.onDismiss!());
+  });
+
+  it("replaces an open alert on Android, which can lose one with its screen", async () => {
+    Object.defineProperty(Platform, "OS", {
+      value: "android",
+      configurable: true,
+    });
+    jest
+      .mocked(fetchPolicy)
+      .mockResolvedValue({ ...policy, androidMinimumVersion: "2.0.0" });
+    show();
+    await waitFor(() => expect(alerts()).toHaveLength(1));
     await comeBack();
+    // Showing the second closes the first, whose late word changes nothing.
     expect(alerts()).toHaveLength(2);
+    act(() => alerts()[0]!.options!.onDismiss!());
+    await tapAlert();
+    expect(Linking.openURL).toHaveBeenCalledTimes(1);
+  });
+
+  it("waits for the return when the answer arrives with the app away", async () => {
+    let answer!: (p: typeof policy) => void;
+    jest
+      .mocked(fetchPolicy)
+      .mockReturnValueOnce(new Promise((resolve) => (answer = resolve)));
+    const r = show();
+    await act(async () => {});
+    await act(async () => foreground("background"));
+    await act(async () => answer(raised));
+    expect(r.getByTestId("app-update-required")).toBeTruthy();
+    expect(alerts()).toHaveLength(0);
+    await act(async () => foreground("active"));
+    expect(alerts()).toHaveLength(1);
+  });
+
+  it("asks when an app the system started in the background is first opened", async () => {
+    const state = jest.replaceProperty(AppState, "currentState", "background");
+    const r = show();
+    await waitFor(() =>
+      expect(r.getByTestId("app-update-required")).toBeTruthy(),
+    );
+    expect(alerts()).toHaveLength(0);
+    await act(async () => foreground("active"));
+    expect(alerts()).toHaveLength(1);
+    state.restore();
+  });
+
+  it("asks again when the store opens beside the app, which is never left", async () => {
+    jest.useFakeTimers();
+    const r = show();
+    await act(async () => {});
+    await tapAlert();
+    await act(async () => jest.advanceTimersByTime(3000));
+    expect(alerts()).toHaveLength(2);
+    // On a whole screen the return asks, not the clock.
+    await tapAlert();
+    await act(async () => foreground("background"));
+    await act(async () => jest.advanceTimersByTime(3000));
+    expect(alerts()).toHaveLength(2);
+    await act(async () => foreground("active"));
+    expect(alerts()).toHaveLength(3);
+    await tapAlert();
+    r.unmount();
+    await act(async () => jest.advanceTimersByTime(3000));
+    expect(alerts()).toHaveLength(3);
   });
 
   it("only closes an alert left over from before the app was let in", async () => {
