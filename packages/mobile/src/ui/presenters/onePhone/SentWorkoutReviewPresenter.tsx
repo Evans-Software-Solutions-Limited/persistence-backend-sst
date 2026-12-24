@@ -30,6 +30,8 @@ import {
   TimeChip,
 } from "./onePhoneKit";
 import { duration, personNames, workoutWhen } from "./onePhoneCopy";
+import { useT } from "@/ui/hooks/useT";
+import { displayLocale } from "@/shared/utils/locale";
 
 function Stat(p: { value: string; label: string; first?: boolean }) {
   return (
@@ -130,6 +132,7 @@ export function SentWorkoutReviewPresenter(p: {
   onSubscribe(): void;
   onDecline(): void;
 }) {
+  const t = useT();
   const { detail, form, unit } = p;
   const { workout } = detail;
   const sender = personNames(detail.sender?.displayName);
@@ -147,14 +150,15 @@ export function SentWorkoutReviewPresenter(p: {
   );
   const nameOf = (planExerciseId: string) => {
     const id = swapped.get(planExerciseId) ?? planned.get(planExerciseId);
-    return (id && workout.exercises[id]?.name) || "Exercise";
+    return (id && workout.exercises[id]?.name) || t("together:exercise");
   };
-  const weightLabel = unit === "lb" ? "Lb" : "Kg";
+  const weightLabel =
+    unit === "lb" ? t("together:unit.lb") : t("together:unit.kg");
   return (
     <ScreenShell
       template="pushed"
       onBack={p.onBack}
-      backLabel="Back to Together"
+      backLabel={t("together:back.together")}
       testID="sent-workout-review"
     >
       <KeyboardAvoider style={{ flex: 1 }}>
@@ -174,7 +178,9 @@ export function SentWorkoutReviewPresenter(p: {
               size={28}
             />
             <View flex={1}>
-              <Small>{`${sender.first} logged this with you on one phone`}</Small>
+              <Small>
+                {t("together:review.loggedBy", { name: sender.first })}
+              </Small>
             </View>
             <TimeChip expiresAt={detail.expiresAt} now={p.now} />
           </View>
@@ -211,9 +217,7 @@ export function SentWorkoutReviewPresenter(p: {
                 lineHeight={18}
                 color="$text2"
               >
-                Your Train together access has ended. You can look through this
-                workout and change it. Saving it to your history needs Train
-                together.
+                {t("together:review.accessEnded")}
               </Text>
             </View>
           )}
@@ -227,16 +231,19 @@ export function SentWorkoutReviewPresenter(p: {
             <Stat
               first
               value={duration(detail.startedAt, detail.completedAt)}
-              label="Time"
+              label={t("together:onePhone.time")}
             />
             <Stat
               value={volumeInUnit(
                 reviewVolumeKg(values, unit),
                 unit,
-              ).toLocaleString("en-GB")}
-              label={`${weightLabel} volume`}
+              ).toLocaleString(displayLocale("en-GB"))}
+              label={t("together:onePhone.volume", { unit: weightLabel })}
             />
-            <Stat value={String(values.exercises.length)} label="Exercises" />
+            <Stat
+              value={String(values.exercises.length)}
+              label={t("together:onePhone.exercises")}
+            />
           </View>
           <View
             flexDirection="row"
@@ -261,14 +268,16 @@ export function SentWorkoutReviewPresenter(p: {
             <View flex={1} gap={2}>
               <RowTitle>
                 {effort === null
-                  ? "Your effort"
-                  : `Your effort · ${getDifficultyMessage(effort)}`}
+                  ? t("together:review.effort")
+                  : t("together:review.effortIs", {
+                      effort: getDifficultyMessage(effort),
+                    })}
               </RowTitle>
               {effort !== null && (
                 <Small>
                   {dirtyFields.effort
-                    ? "Edited by you"
-                    : `You rated this on ${sender.first}’s phone`}
+                    ? t("together:review.edited")
+                    : t("together:review.ratedOn", { name: sender.first })}
                 </Small>
               )}
             </View>
@@ -276,9 +285,9 @@ export function SentWorkoutReviewPresenter(p: {
               icon={<IconEdit size={14} strokeWidth={1.75} />}
               onPress={p.onChangeEffort}
               disabled={p.busy}
-              accessibilityLabel="Change your effort"
+              accessibilityLabel={t("together:review.changeEffort")}
             >
-              Change
+              {t("together:change")}
             </TogetherPill>
           </View>
           {values.exercises.map((exercise, i) => {
@@ -301,14 +310,14 @@ export function SentWorkoutReviewPresenter(p: {
                   <View flex={1}>
                     <RowTitle>{name}</RowTitle>
                   </View>
-                  <Small>{count === 1 ? "1 set" : `${count} sets`}</Small>
+                  <Small>{t("together:count.sets", { count })}</Small>
                 </View>
                 <View flexDirection="row" gap={8}>
                   <View flex={1}>
-                    <TableHead>Set</TableHead>
+                    <TableHead>{t("together:review.set")}</TableHead>
                   </View>
                   <TableHead center width={64}>
-                    Reps
+                    {t("together:review.reps")}
                   </TableHead>
                   <TableHead center width={64}>
                     {weightLabel}
@@ -334,7 +343,7 @@ export function SentWorkoutReviewPresenter(p: {
                         </Text>
                         <View flex={1}>
                           {(repsEdited || weightEdited) && (
-                            <Small>Edited by you</Small>
+                            <Small>{t("together:review.edited")}</Small>
                           )}
                         </View>
                         <Controller
@@ -348,7 +357,10 @@ export function SentWorkoutReviewPresenter(p: {
                               edited={repsEdited}
                               invalid={!!repsError}
                               disabled={p.busy}
-                              label={`${name}, set ${j + 1}, reps`}
+                              label={t("together:review.repsLabel", {
+                                exercise: name,
+                                number: j + 1,
+                              })}
                             />
                           )}
                         />
@@ -364,7 +376,11 @@ export function SentWorkoutReviewPresenter(p: {
                               invalid={!!weightError}
                               decimal
                               disabled={p.busy}
-                              label={`${name}, set ${j + 1}, ${weightLabel.toLowerCase()}`}
+                              label={t("together:review.weightLabel", {
+                                exercise: name,
+                                number: j + 1,
+                                unit: weightLabel.toLowerCase(),
+                              })}
                             />
                           )}
                         />
@@ -385,7 +401,7 @@ export function SentWorkoutReviewPresenter(p: {
               disabled={p.busy}
               testID="sent-workout-save"
             >
-              Accept and save
+              {t("together:review.accept")}
             </TogetherBtn>
           ) : (
             <TogetherBtn
@@ -393,7 +409,7 @@ export function SentWorkoutReviewPresenter(p: {
               disabled={p.busy}
               testID="sent-workout-subscribe"
             >
-              Subscribe to save
+              {t("together:review.subscribe")}
             </TogetherBtn>
           )}
           <GhostBtn
@@ -401,7 +417,7 @@ export function SentWorkoutReviewPresenter(p: {
             disabled={p.busy}
             testID="sent-workout-decline"
           >
-            Don’t save
+            {t("together:review.dontSave")}
           </GhostBtn>
         </Footer>
       </KeyboardAvoider>

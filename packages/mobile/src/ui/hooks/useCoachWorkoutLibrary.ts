@@ -8,6 +8,7 @@ import type { Workout } from "@/domain/models/workout";
 import { useAdapters } from "@/ui/hooks/useAdapters";
 import { useAuth } from "@/ui/hooks/useAuth";
 import { useCacheRevision } from "@/ui/hooks/useCacheRevision";
+import { useExerciseNames } from "@/ui/hooks/useExerciseNames";
 import { useT } from "@/ui/hooks/useT";
 import { useWorkoutCreateCapGate } from "@/ui/hooks/useWorkoutCreateCapGate";
 import { useWorkoutLibrary } from "@/ui/hooks/useWorkoutLibrary";
@@ -58,12 +59,14 @@ export function useCoachWorkoutLibrary(): CoachWorkoutLibrary {
   // without this the new row waited for a successful GET.
   const storageRevision = useCacheRevision(WORKOUT_TABLES);
   const libraryRevision = useWorkoutLibrary((s) => s.revision);
+  const names = useExerciseNames();
   const cached = useMemo(() => {
     void cacheVersion;
     void storageRevision;
     void libraryRevision;
+    void names;
     return userId ? storage.getCachedCoachWorkoutLibrary(userId) : null;
-  }, [storage, userId, cacheVersion, storageRevision, libraryRevision]);
+  }, [storage, userId, cacheVersion, storageRevision, libraryRevision, names]);
 
   const [workouts, setWorkouts] = useState<Workout[]>(cached ?? []);
   const [isLoading, setIsLoading] = useState(true);

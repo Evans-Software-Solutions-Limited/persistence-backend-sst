@@ -6,6 +6,7 @@ import {
   type TogetherAvatarTone,
 } from "../TogetherAthleteAvatar";
 import { TogetherPill } from "../TogetherPill";
+import { useT } from "@/ui/hooks/useT";
 
 /** The Together strip on one phone (canvas A8): whose sets, and who is here. */
 export function OnePhoneRow(p: {
@@ -20,6 +21,7 @@ export function OnePhoneRow(p: {
   onSelect(userId: string): void;
   onPartners(): void;
 }) {
+  const t = useT();
   return (
     <View paddingHorizontal={16} testID="one-phone-row">
       <View
@@ -38,7 +40,7 @@ export function OnePhoneRow(p: {
           flexDirection="row"
           gap={6}
           accessibilityRole="tablist"
-          accessibilityLabel="Whose workout"
+          accessibilityLabel={t("together:onePhone.row.whose")}
         >
           {p.people.map((person) => (
             <TogetherAthleteAvatar
@@ -49,7 +51,9 @@ export function OnePhoneRow(p: {
               selected={person.userId === p.selectedId}
               accessibilityRole="tab"
               accessibilityLabel={
-                person.own ? "Show my workout" : `Show ${person.name}’s workout`
+                person.own
+                  ? t("together:onePhone.row.mine")
+                  : t("together:onePhone.row.show", { name: person.name })
               }
               onPress={() => p.onSelect(person.userId)}
             />
@@ -65,10 +69,12 @@ export function OnePhoneRow(p: {
             lineHeight={16}
             numberOfLines={2}
           >
-            {`One phone · ${p.people.length} people`}
+            {t("together:onePhone.row.people", { number: p.people.length })}
           </Text>
         </View>
-        <TogetherPill onPress={p.onPartners}>Partners</TogetherPill>
+        <TogetherPill onPress={p.onPartners}>
+          {t("together:onePhone.row.partners")}
+        </TogetherPill>
       </View>
     </View>
   );

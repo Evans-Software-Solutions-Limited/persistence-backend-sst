@@ -11,6 +11,7 @@ import {
 } from "@/state/partner-requests";
 import { useAdapters } from "./useAdapters";
 import { useAppForeground } from "./useAppForeground";
+import { t } from "@persistence/i18n";
 
 /** How often the requests are read while this person's own QR is on screen. */
 export const PARTNER_REQUEST_POLL_MS = 4_000;
@@ -94,7 +95,8 @@ export function usePartnerRequestOffer(userId: string) {
             : next
               ? {
                   requestId: next.id,
-                  name: next.person?.displayName?.trim() || "Training partner",
+                  name:
+                    next.person?.displayName?.trim() || t("together:partner"),
                   avatarUrl: next.person?.avatarUrl ?? null,
                   justNow:
                     Date.now() - Date.parse(next.createdAt) < JUST_NOW_MS,

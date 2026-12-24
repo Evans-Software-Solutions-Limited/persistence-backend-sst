@@ -379,6 +379,8 @@ describe("CoachNotificationsContainer in German (PER-246)", () => {
     await settle();
     fireEvent.press(v.getByLabelText(/^Open Sam Patel/));
     expect(leftAfterGerman(v, ["Weekly check-in"])).toEqual([]);
+    // The feed is fetched again in the new language.
+    await settle();
     expect(v.getByLabelText(/^Upper B erledigt, neu$/)).toBeTruthy();
     expect(v.getByLabelText("Zurück zu Heute")).toBeTruthy();
     fireEvent.press(v.getByLabelText("Mitteilungen filtern"));

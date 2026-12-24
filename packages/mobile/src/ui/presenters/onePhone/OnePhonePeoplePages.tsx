@@ -12,6 +12,8 @@ import { TogetherAthleteAvatar } from "../TogetherAthleteAvatar";
 import { TogetherSwitch } from "../TogetherSwitch";
 import { FlatRow, Lead, Notice, Small } from "./onePhoneKit";
 import { personNames, shortDate } from "./onePhoneCopy";
+import { useT } from "@/ui/hooks/useT";
+import { t } from "@persistence/i18n";
 
 interface PageProps {
   busy: boolean;
@@ -29,6 +31,7 @@ function Page(
     testID: string;
   },
 ) {
+  const t = useT();
   const insets = useSafeAreaInsets();
   return (
     <ScreenShell
@@ -48,7 +51,7 @@ function Page(
       >
         <Lead>{p.lead}</Lead>
         {p.loading && !p.notice ? (
-          <Small>Loading…</Small>
+          <Small>{t("loadingEllipsis")}</Small>
         ) : (
           <View>{p.children}</View>
         )}
@@ -68,10 +71,10 @@ const face = (person: SocialPerson) => (
 );
 export const numbersSince = (row: PreviousNumbersPermission) =>
   !row.allowed
-    ? "Off"
+    ? t("together:sharing.off")
     : row.allowedSince
-      ? `On since ${shortDate(row.allowedSince)}`
-      : "On";
+      ? t("together:sharing.onSince", { date: shortDate(row.allowedSince) })
+      : t("together:sharing.on");
 
 /** Canvas S3: one switch per partner, off until turned on. */
 export function PreviousNumbersPresenter(
@@ -80,12 +83,13 @@ export function PreviousNumbersPresenter(
     onChange(person: SocialPerson, allowed: boolean): void;
   },
 ) {
+  const t = useT();
   return (
     <Page
       {...p}
-      title="Previous numbers"
-      lead="When a partner logs for you on one phone, they see your last sets for each exercise in that workout. Nothing else from your history."
-      footnote="Removing or blocking a partner turns this off for them."
+      title={t("together:onePhone.numbers.title")}
+      lead={t("together:onePhone.numbers.lead")}
+      footnote={t("together:onePhone.numbers.footnote")}
       loading={p.rows === null}
       testID="one-phone-previous-numbers"
     >
@@ -100,7 +104,9 @@ export function PreviousNumbersPresenter(
             subtitle={numbersSince(row)}
             trailing={
               <TogetherSwitch
-                accessibilityLabel={`Show ${full} my previous numbers`}
+                accessibilityLabel={t("together:onePhone.numbers.show", {
+                  name: full,
+                })}
                 value={row.allowed}
                 disabled={p.busy}
                 onValueChange={(value) => p.onChange(row.person, value)}
@@ -120,12 +126,13 @@ export function MutedPartnersPresenter(
     onUnmute(person: SocialPerson): void;
   },
 ) {
+  const t = useT();
   return (
     <Page
       {...p}
-      title="Muted"
-      lead="Muted partners can’t log a workout for you on their phone. They’re still your training partner, and they aren’t told."
-      footnote="Mute someone from their row in Training partners."
+      title={t("together:onePhone.muted.title")}
+      lead={t("together:onePhone.muted.lead")}
+      footnote={t("together:onePhone.muted.footnote")}
       loading={p.rows === null}
       testID="one-phone-muted"
     >
@@ -137,13 +144,17 @@ export function MutedPartnersPresenter(
             first={i === 0}
             leading={face(row.person)}
             title={full}
-            subtitle={`Muted ${shortDate(row.mutedSince)}`}
+            subtitle={t("together:onePhone.muted.since", {
+              date: shortDate(row.mutedSince),
+            })}
             trailing={
               <Pressable
                 onPress={() => p.onUnmute(row.person)}
                 disabled={p.busy}
                 accessibilityRole="button"
-                accessibilityLabel={`Unmute ${full}`}
+                accessibilityLabel={t("together:onePhone.muted.unmuteName", {
+                  name: full,
+                })}
                 accessibilityState={{ disabled: p.busy }}
                 hitSlop={13}
                 style={({ pressed }) => ({
@@ -157,7 +168,7 @@ export function MutedPartnersPresenter(
                   lineHeight={18}
                   color="$primary"
                 >
-                  Unmute
+                  {t("together:onePhone.muted.unmute")}
                 </Text>
               </Pressable>
             }

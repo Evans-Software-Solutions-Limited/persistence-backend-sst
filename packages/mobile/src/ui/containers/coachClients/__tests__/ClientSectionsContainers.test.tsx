@@ -676,6 +676,8 @@ describe("The client Overview's sections in German (PER-246)", () => {
     await r.findByTestId("section-photos-empty");
     // The coach named the form.
     expect(leftAfterGerman(r, ["Weekly check-in"])).toEqual([]);
+    // The week is fetched again in the new language.
+    await settle();
     expect(r.getByText("Neu")).toBeTruthy();
   });
 });

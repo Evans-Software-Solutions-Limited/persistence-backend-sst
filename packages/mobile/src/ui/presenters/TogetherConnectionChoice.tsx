@@ -2,10 +2,12 @@ import { Pressable } from "react-native";
 import { Text, View } from "@tamagui/core";
 import { tint } from "@/ui/theme/tint";
 import { color } from "@/ui/theme/tokens";
+import { useT } from "@/ui/hooks/useT";
+import { t } from "@persistence/i18n";
 
-export const NEARBY_CONNECTION_LABEL = "Nearby · no internet needed";
-export const ONLINE_CONNECTION_LABEL = "Online · internet required";
-export const ONE_PHONE_CONNECTION_LABEL = "One phone · log for your partners";
+export const nearbyConnectionLabel = () => t("together:connect.nearby");
+export const onlineConnectionLabel = () => t("together:connect.online");
+export const onePhoneConnectionLabel = () => t("together:connect.onePhone");
 export type TogetherConnection = "local" | "online";
 /** The third way (PER-254, canvas A1), only where a workout is being started. */
 export type OnePhoneChoice = { selected: boolean; onSelect(): void };
@@ -24,14 +26,15 @@ export function TogetherConnectionChoice({
   nearbyAvailable?: boolean;
   onePhone?: OnePhoneChoice;
 }) {
+  const t = useT();
   type Option = TogetherConnection | "one-phone";
   const options: [Option, string, string][] = [
     ...(nearbyAvailable
       ? [
           [
             "local",
-            NEARBY_CONNECTION_LABEL,
-            "Phones near each other. Wi-Fi on, no network needed.",
+            nearbyConnectionLabel(),
+            t("together:connect.nearbyDetail"),
           ] as [Option, string, string],
         ]
       : []),
@@ -39,8 +42,8 @@ export function TogetherConnectionChoice({
       ? [
           [
             "online",
-            ONLINE_CONNECTION_LABEL,
-            "Partners anywhere. Every phone needs internet.",
+            onlineConnectionLabel(),
+            t("together:connect.onlineDetail"),
           ] as [Option, string, string],
         ]
       : []),
@@ -48,8 +51,8 @@ export function TogetherConnectionChoice({
       ? [
           [
             "one-phone",
-            ONE_PHONE_CONNECTION_LABEL,
-            "No second phone. Each partner saves their half later.",
+            onePhoneConnectionLabel(),
+            t("together:connect.onePhoneDetail"),
           ] as [Option, string, string],
         ]
       : []),
@@ -58,7 +61,7 @@ export function TogetherConnectionChoice({
     <View
       gap={8}
       accessibilityRole="radiogroup"
-      accessibilityLabel="How you connect"
+      accessibilityLabel={t("together:connect.title")}
     >
       {options.map(([option, label, detail]) => {
         const selected = onePhone?.selected
@@ -134,7 +137,7 @@ export function TogetherConnectionChoice({
                         textTransform="uppercase"
                         color="$primary"
                       >
-                        new
+                        {t("together:connect.new")}
                       </Text>
                     </View>
                   )}

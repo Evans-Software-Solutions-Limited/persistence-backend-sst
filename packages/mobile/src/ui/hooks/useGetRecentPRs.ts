@@ -13,6 +13,7 @@ export function useGetRecentPRs(
 ): CachedResourceState<PersonalRecord[]> {
   return useCachedResource<PersonalRecord[]>({
     bootstrapSection: "recentPRs",
+    exerciseNames: "saved",
     read: (storage, userId) => ({
       value: storage.getPersonalRecords(userId).slice(0, limit),
       isStale: true,

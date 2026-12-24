@@ -16,5 +16,6 @@ export function useCoachPractice(): CachedResourceState<CoachPractice> {
     fetcher: (api) => api.getCoachPractice(),
     write: (s, uid, v) => s.cacheCoachPractice(uid, v),
     tables: COACH_PRACTICE_TABLES,
+    exerciseNames: "server",
   });
 }

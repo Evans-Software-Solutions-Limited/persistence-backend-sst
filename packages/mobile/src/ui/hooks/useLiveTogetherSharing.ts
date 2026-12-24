@@ -14,6 +14,7 @@ import {
   useTogetherSharing,
   type TogetherSharingSource,
 } from "./useTogetherSharing";
+import { t } from "@persistence/i18n";
 
 const LIVE = ["hosting", "joined", "reconnecting"];
 
@@ -23,8 +24,10 @@ export function sessionTitle(
   hostId: string | null | undefined,
   hostName: string | null | undefined,
 ) {
-  if (hostId === userId) return "Your session";
-  return hostName ? `${hostName}’s session` : "The host’s session";
+  if (hostId === userId) return t("together:session.yours");
+  return hostName
+    ? t("together:session.of", { name: hostName })
+    : t("together:session.ofHost");
 }
 
 /**
@@ -65,7 +68,9 @@ export function useLiveTogetherSharing(p: {
     const people = sharingPeople(
       lobby.members,
       userId,
-      (id, seat) => sharedSnapshot.profiles[id] ?? `Athlete ${seat + 1}`,
+      (id, seat) =>
+        sharedSnapshot.profiles[id] ??
+        t("together:athlete.number", { number: seat + 1 }),
     );
     const host = lobby.members.find((m) => m.host);
     title = sessionTitle(
@@ -129,7 +134,7 @@ export function useLiveTogetherSharing(p: {
         userId,
         (id, seat) =>
           cloud.participants.find((x) => x.userId === id)?.displayName ??
-          `Athlete ${seat + 1}`,
+          t("together:athlete.number", { number: seat + 1 }),
       );
       title = sessionTitle(
         userId,

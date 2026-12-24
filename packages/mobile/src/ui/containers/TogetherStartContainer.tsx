@@ -25,6 +25,8 @@ import type {
   TogetherLobbySnapshot,
 } from "@/domain/ports/togetherLobby.port";
 import type { TogetherConnection } from "@/ui/presenters/TogetherConnectionChoice";
+import { useT } from "@/ui/hooks/useT";
+import { t } from "@persistence/i18n";
 
 /**
  * Lobby phases with nothing running: an attempt that failed, or a session
@@ -40,18 +42,18 @@ export function workoutMeta(
   exerciseCount: number,
   minutes?: number | null,
 ): string {
-  const exercises = `${exerciseCount} ${exerciseCount === 1 ? "exercise" : "exercises"}`;
+  const exercises = t("together:count.exercises", { count: exerciseCount });
   return minutes && minutes > 0
-    ? `${exercises} · about ${minutes} min`
+    ? t("together:start.about", { exercises, minutes })
     : exercises;
 }
 
 /** The shipped line for a workout Train together can't take (TogetherLobbyContainer). */
-export const ONE_PHONE_UNSUPPORTED =
-  "This workout can’t be shared yet. Use a strength workout with weights and reps, without supersets, substitutions or RPE. You can keep logging personally.";
+export const onePhoneUnsupported = () => t("together:error.unsupported");
 
 /** Canvas row 1c: Pick a workout → Start a shared session; mode and audience asked once, preset from settings. */
 export function TogetherStartContainer() {
+  const t = useT();
   const { storage, togetherLobby: lobby, togetherCloud: cloud } = useAdapters();
   const { session: auth } = useAuth();
   const userId = auth?.userId;
@@ -179,9 +181,7 @@ export function TogetherStartContainer() {
         },
       } as never);
     } catch {
-      setError(
-        "Could not start sharing. Your workout has been kept. Return to it or try again.",
-      );
+      setError(t("together:error.start"));
     } finally {
       locked.current = false;
     }
@@ -198,7 +198,7 @@ export function TogetherStartContainer() {
       category: categories.get(e.exerciseId),
     }));
     if (!canLogForPartners(exercises)) {
-      setError(ONE_PHONE_UNSUPPORTED);
+      setError(onePhoneUnsupported());
       return;
     }
     setError("");
@@ -232,14 +232,16 @@ export function TogetherStartContainer() {
           <View gap={12}>
             <Text color="$text2" fontFamily="$body">
               {lockedOut
-                ? "Every athlete needs a qualifying paid subscription."
-                : "Checking your Together access…"}
+                ? t("together:access.paid")
+                : t("together:access.checkingYours")}
             </Text>
             <Btn onPress={lockedOut ? gate.onUpgrade : gate.retry}>
-              {lockedOut ? "View subscriptions" : "Check access"}
+              {lockedOut
+                ? t("together:access.plans")
+                : t("together:access.check")}
             </Btn>
             <Btn variant="ghost" onPress={() => router.back()}>
-              Back
+              {t("back")}
             </Btn>
           </View>
         </Card>
@@ -261,8 +263,8 @@ export function TogetherStartContainer() {
         workoutMeta={
           continuing
             ? loggedSets
-              ? `Your current workout · keeps your ${loggedSets} logged ${loggedSets === 1 ? "set" : "sets"}`
-              : "Your current workout"
+              ? t("together:start.currentKeeps", { count: loggedSets })
+              : t("together:start.current")
             : workoutMeta(
                 chosen!.exercises.length,
                 chosen!.estimatedDurationMinutes,

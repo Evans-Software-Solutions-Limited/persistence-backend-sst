@@ -1,5 +1,6 @@
 import { createTogetherCloud } from "@/adapters/together/createTogetherCloud";
 import { bindTogetherCloud } from "@/adapters/together/bindTogetherCloud";
+import { withExerciseNames } from "@/application/exerciseNames";
 import { withTogetherCloudWorkout } from "@/adapters/storage/withTogetherCloudWorkout";
 import { withTogetherWorkout } from "@/adapters/storage/withTogetherWorkout";
 import { createTogetherLobby } from "@/adapters/together/createTogetherLobby";
@@ -147,10 +148,12 @@ export function AppProviders({ children }: { children: ReactNode }) {
       _auth: auth,
       api,
       auth,
-      storage: withTogetherCloudWorkout(
-        withTogetherWorkout(storage, togetherLobby?.workout),
-        togetherCloud,
-        storage,
+      storage: withExerciseNames(
+        withTogetherCloudWorkout(
+          withTogetherWorkout(storage, togetherLobby?.workout),
+          togetherCloud,
+          storage,
+        ),
       ),
       health: createHealthAdapter(),
       notifications: new ExpoNotificationsAdapter(),

@@ -57,6 +57,7 @@ export function useCoachClientTrainingWeek(
       value: s.getCachedCoachClientTrainingWeek(uid, clientId),
       isStale: true,
     }),
+    exerciseNames: "server",
     fetcher: (api) => api.getCoachClientTrainingWeek(clientId),
     write: (s, uid, v) => s.cacheCoachClientTrainingWeek(uid, clientId, v),
     enabled: clientId.length > 0,

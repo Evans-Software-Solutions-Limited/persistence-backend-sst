@@ -24,6 +24,8 @@ import { personNames } from "@/ui/presenters/onePhone/onePhoneCopy";
 import { OnePhoneRow } from "@/ui/presenters/onePhone/OnePhoneRow";
 import { TOGETHER_PARTNER_TONES } from "@/ui/presenters/TogetherAthleteAvatar";
 import { TogetherPartnerPresenter } from "@/ui/presenters/TogetherPartnerPresenter";
+import { useT } from "@/ui/hooks/useT";
+import { t } from "@persistence/i18n";
 
 type Target = {
   targetRepsMin?: number;
@@ -31,12 +33,18 @@ type Target = {
   targetSetReps?: readonly (string | number)[] | null;
 };
 /** "8–10 reps", as the athlete's own card words the plan. */
-export function repsText(t: Target | undefined): string {
-  if (t?.targetSetReps?.length) return `${t.targetSetReps.join(", ")} reps`;
-  if (t?.targetRepsMin == null) return "";
-  return t.targetRepsMax == null || t.targetRepsMax === t.targetRepsMin
-    ? `${t.targetRepsMin} reps`
-    : `${t.targetRepsMin}–${t.targetRepsMax} reps`;
+export function repsText(target: Target | undefined): string {
+  if (target?.targetSetReps?.length)
+    return t("together:onePhone.reps", {
+      reps: target.targetSetReps.join(", "),
+    });
+  if (target?.targetRepsMin == null) return "";
+  return target.targetRepsMax == null ||
+    target.targetRepsMax === target.targetRepsMin
+    ? t("together:onePhone.reps", { reps: target.targetRepsMin })
+    : t("together:onePhone.reps", {
+        reps: `${target.targetRepsMin}–${target.targetRepsMax}`,
+      });
 }
 
 /**
@@ -52,6 +60,7 @@ export function OnePhoneLoggingContainer(p: {
   weightUnit?: WeightUnit;
   children(row: ReactNode, partnerView?: ReactNode): ReactNode;
 }) {
+  const t = useT();
   const { api } = useAdapters();
   const onePhone = api.onePhone;
   const online = useOnlineStatus();
@@ -164,9 +173,12 @@ export function OnePhoneLoggingContainer(p: {
       snapshot={snapshot}
       ownerId={partner.userId}
       accountId={userId}
-      exerciseNames={Object.fromEntries(
-        live.exercises.map((e) => [e.exerciseId, e.name]),
-      )}
+      exerciseNames={Object.fromEntries([
+        ...live.exercises.map((e) => [e.exerciseId, e.name]),
+        // The partner's copy is kept in English; the workout's own names are
+        // in the language on screen (PER-246).
+        ...session.exercises.map((e) => [e.exerciseId, e.exerciseName]),
+      ])}
       tone={people.find((x) => x.userId === partner.userId)!.tone}
       editable
       sharesEmptyRows
@@ -181,7 +193,7 @@ export function OnePhoneLoggingContainer(p: {
         ),
         note: partner.sharesPrevious
           ? undefined
-          : `${first} hasn’t shared previous numbers with you, so Prev is empty.`,
+          : t("together:onePhone.noPrevious", { name: first }),
       }}
     />,
   );
