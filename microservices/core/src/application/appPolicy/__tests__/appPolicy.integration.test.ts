@@ -211,7 +211,7 @@ describe("the table", () => {
 
   it("rolls back and forward, and the server copes without it", async () => {
     await pg.exec(await sql("rollbacks"));
-    expect(await ask({ "x-app-platform": "android" })).toEqual({
+    expect(await ask(iPhone("18.0"))).toEqual({
       iosMinimumVersion: "1.1.3",
       androidMinimumVersion: "1.1.3",
     });
@@ -372,27 +372,45 @@ describe("reading the table", () => {
     expect(await minimum()).toBe("1.2.0");
   });
 
-  it.each([
-    ["1", "1.4.0"],
-    ["", "1.1.3"],
-  ])(
-    "counts both rows as blank with no answer yet (App Store check '%s')",
-    async (check, ios) => {
-      vi.stubEnv("APP_STORE_MINIMUM", check);
-      await save("ios", "1.6.0");
-      holder.db = broken;
+  it("answers 1.1.3 when the first read fails, never the App Store version", async () => {
+    // Set to stop a bad 1.4.0, which has been live for more than a day.
+    await save("ios", "1.3.0");
+    for (const failing of [broken, hung]) {
+      freshInstance();
+      holder.db = failing;
       expect(await ask(iPhone("18.0"))).toEqual({
-        iosMinimumVersion: ios,
+        iosMinimumVersion: "1.1.3",
         androidMinimumVersion: "1.1.3",
       });
-      holder.db = working;
-      later(10_000);
-      expect(await minimum()).toBe("1.6.0");
-    },
-  );
+    }
+    expect(apple).not.toHaveBeenCalled();
+    // The table is tried again after 10 seconds, not before.
+    holder.db = working;
+    later(9_999);
+    expect(await minimum()).toBe("1.1.3");
+    later(1);
+    expect(await minimum()).toBe("1.3.0");
+  });
+
+  it("uses the App Store version once blank rows have been read", async () => {
+    holder.db = broken;
+    expect(await minimum()).toBe("1.1.3");
+    holder.db = working;
+    later(10_000);
+    expect(await minimum()).toBe("1.4.0");
+    // Blank is a good answer too, and outlives a failure.
+    holder.db = broken;
+    later(60_000);
+    expect(await minimum()).toBe("1.4.0");
+  });
 
   it("answers well inside the app's 3 seconds when both are slow", async () => {
-    holder.db = hung;
+    /** Blank rows, just before the read is given up on. */
+    holder.db = {
+      select: () => ({
+        from: () => new Promise((resolve) => setTimeout(resolve, 700, [])),
+      }),
+    };
     apple.mockImplementation(
       (_url, init) =>
         new Promise((_, reject) =>
