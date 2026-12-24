@@ -730,6 +730,7 @@ describe("sausages and hot dogs, for halal and kosher", () => {
       expect(verdict.allowed).toBe(true);
     }
   });
+});
 
 describe("a sauce to cook with, or a meal", () => {
   const DISHES: [string, DietaryPattern[]][] = [
