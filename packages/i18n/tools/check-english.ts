@@ -15,7 +15,7 @@ import path from "node:path";
 import { OTHER_LANGUAGES } from "../src/languages";
 import { agreedEnglish } from "./agreedEnglish";
 import { englishChanges } from "./englishChanges";
-import { staleTranslations, textsIn } from "./staleTranslations";
+import { staleMessages, staleTranslations, textsIn } from "./staleTranslations";
 
 const root = path.join(import.meta.dirname, "../../..");
 const base = process.argv[2] ?? "origin/main";
@@ -102,13 +102,10 @@ for (const { text, problem } of problems)
   console.error(`“${text}” ${problem}.`);
 
 const stale = staleTranslations(before, after, OTHER_LANGUAGES);
-for (const { key, english, languages } of stale)
-  console.error(
-    `${key} now says “${english}” in English. A translation of the old English is still there in: ${languages.join(", ")}.`,
-  );
+for (const message of stale.flatMap(staleMessages)) console.error(message);
 if (stale.length > 0)
   console.error(
-    "Change every language in the same PR. See “Changing text” in packages/i18n/README.md.",
+    "Text changes in every language in the same PR. See “Changing text” in packages/i18n/README.md.",
   );
 
 if (problems.length + stale.length > 0) process.exit(1);

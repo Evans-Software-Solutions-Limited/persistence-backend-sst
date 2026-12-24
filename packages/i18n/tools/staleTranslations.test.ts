@@ -1,6 +1,10 @@
 import { describe, expect, it } from "vitest";
 import { OTHER_LANGUAGES } from "../src/languages";
-import { type Snapshot, staleTranslations } from "./staleTranslations";
+import {
+  type Snapshot,
+  staleMessages,
+  staleTranslations,
+} from "./staleTranslations";
 
 type Texts = Record<string, string>;
 type Commit = {
@@ -33,7 +37,11 @@ const old = { en: { [KEY]: "Rest" }, de: { [KEY]: "Pause" } };
 const enOnly = { ...old, en: { [KEY]: REWORDED } };
 const both = { ...enOnly, de: { [KEY]: "Mach Pause" } };
 const stale = (...languages: string[]) => [
-  { key: KEY, english: REWORDED, languages },
+  {
+    key: KEY,
+    english: REWORDED,
+    languages: languages.map((language) => ({ language })),
+  },
 ];
 
 describe("reworded English", () => {
@@ -117,7 +125,11 @@ describe("counted text", () => {
   it("asks only for the form that changed", () => {
     const de = { "a:n_one": "{{count}} Satz", "a:n_other": "{{count}} Sätze" };
     expect(check({ en, de }, { en: reworded, de })).toEqual([
-      { key: "a:n_other", english: "{{count}} sets done", languages: ["de"] },
+      {
+        key: "a:n_other",
+        english: "{{count}} sets done",
+        languages: [{ language: "de" }],
+      },
     ]);
   });
 
@@ -125,7 +137,11 @@ describe("counted text", () => {
     const pl = { "a:n_one": "seria", "a:n_few": "serie", "a:n_other": "serii" };
     const after = { ...pl, "a:n_other": "serii gotowe" };
     expect(check({ en, pl }, { en: reworded, pl: after }, ["pl"])).toEqual([
-      { key: "a:n_few", english: "{{count}} sets done", languages: ["pl"] },
+      {
+        key: "a:n_few",
+        english: "{{count}} sets done",
+        languages: [{ language: "pl" }],
+      },
     ]);
   });
 
@@ -144,7 +160,13 @@ describe("counted text", () => {
 
 describe("a text that moved", () => {
   const before = { en: { "a:old": "Rest" }, de: { "a:old": "Pause" } };
-  const moved = [{ key: "b:new", english: REWORDED, languages: ["de"] }];
+  const moved = [
+    {
+      key: "b:new",
+      english: REWORDED,
+      languages: [{ language: "de", movedFrom: "a:old" }],
+    },
+  ];
 
   it("passes with the same words, in a renamed area too", () => {
     expect(
@@ -170,7 +192,13 @@ describe("a text that moved", () => {
           de: { "a:1": "Los", "a:2": "Pause" },
         },
       ),
-    ).toEqual([{ key: "a:2", english: REWORDED, languages: ["de"] }]);
+    ).toEqual([
+      {
+        key: "a:2",
+        english: REWORDED,
+        languages: [{ language: "de", movedFrom: "a:1" }],
+      },
+    ]);
   });
 
   it("follows it when the old key stays, with something else in it", () => {
@@ -220,5 +248,34 @@ describe("a text that moved", () => {
         { en, de: { "a:x": "Pause", "a:y": "Ruhe" } },
       ),
     ).toEqual([]);
+  });
+});
+
+describe("the message", () => {
+  const messages = (before: Commit, after: Commit, languages = ["de"]) =>
+    check(before, after, languages).flatMap(staleMessages);
+
+  it("names the new English and every language left behind", () => {
+    const tlh = { [KEY]: "yIleS" };
+    expect(
+      messages({ ...old, tlh }, { ...enOnly, tlh }, ["de", "tlh"]),
+    ).toEqual([
+      "train:rest now says “Take a rest” in English. A translation of the old English is still there in: de, tlh.",
+    ]);
+  });
+
+  it("names the old key when unrelated texts share a word, and a reason is enough", () => {
+    const before = {
+      en: { "a:cancel": "Cancel" },
+      de: { "a:cancel": "Abbrechen" },
+    };
+    const after = { en: { "b:stop": "Stop" }, de: { "b:stop": "Abbrechen" } };
+    expect(messages(before, after)).toEqual([
+      "b:stop says “Stop” in English, and its de text is the one a:cancel had. If that is right for this English, all it needs is a reason in agreed-translations.",
+    ]);
+    const agreed = {
+      "b:stop": { english: "Stop", de: "PER-1: right for both." },
+    };
+    expect(messages(before, { ...after, agreed })).toEqual([]);
   });
 });

@@ -48,7 +48,8 @@ For the texts in `catalogues/`, `bun run i18n:check-english` enforces it in CI.
 
 For counted text, each form is compared with the same English form, and forms
 English doesn't have ("few") with its plural. A translation is followed when it
-moves to another key.
+moves to another key. If a new text only happens to share its translation with
+one you removed, the check names the old key, and a reason is all it needs.
 
 Exercises and built-in workouts live outside `catalogues/`, and have tests of
 their own that fail when their English moves on. The phone's permission prompts

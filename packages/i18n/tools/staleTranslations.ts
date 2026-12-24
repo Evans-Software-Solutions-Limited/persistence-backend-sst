@@ -49,7 +49,26 @@ const englishFor = (key: string, english: Texts): string | undefined =>
 export interface Stale {
   key: string;
   english: string;
-  languages: string[];
+  /** Each language, and the key its text came from if it moved. */
+  languages: { language: string; movedFrom?: string }[];
+}
+
+/** What to tell whoever changed it: a line for each thing to look at. */
+export function staleMessages({ key, english, languages }: Stale): string[] {
+  const kept = languages.filter(({ movedFrom }) => !movedFrom);
+  return [
+    ...(kept.length > 0
+      ? [
+          `${key} now says “${english}” in English. A translation of the old English is still there in: ${kept.map(({ language }) => language).join(", ")}.`,
+        ]
+      : []),
+    ...languages
+      .filter(({ movedFrom }) => movedFrom)
+      .map(
+        ({ language, movedFrom }) =>
+          `${key} says “${english}” in English, and its ${language} text is the one ${movedFrom} had. If that is right for this English, all it needs is a reason in agreed-translations.`,
+      ),
+  ];
 }
 
 /**
@@ -80,12 +99,15 @@ export function staleTranslations(
   for (const language of languages) {
     const before = textsIn(then, language);
     const after = textsIn(now, language);
-    /** What each text stood for, and whether a key has stopped using it. */
-    const old = new Map<string, { stoodFor: Set<unknown>; moved: boolean }>();
+    /** What each text stood for, and a key that has stopped using it. */
+    const old = new Map<
+      string,
+      { stoodFor: Set<unknown>; movedFrom?: string }
+    >();
     for (const [key, text] of Object.entries(before)) {
-      const found = old.get(text) ?? { stoodFor: new Set(), moved: false };
+      const found = old.get(text) ?? { stoodFor: new Set() };
       found.stoodFor.add(englishFor(key, english.before));
-      found.moved ||= after[key] !== text;
+      if (after[key] !== text) found.movedFrom ??= key;
       old.set(text, found);
     }
     for (const [key, text] of Object.entries(after)) {
@@ -95,10 +117,12 @@ export function staleTranslations(
       if (key in before && says === englishFor(key, english.before)) continue;
       const from = old.get(text);
       const kept = before[key] === text;
-      if (!kept && (!from?.moved || from.stoodFor.has(says))) continue;
+      if (!kept && (!from?.movedFrom || from.stoodFor.has(says))) continue;
       if (hasReason(key, language, says)) continue;
       const found = stale.get(key) ?? { key, english: says, languages: [] };
-      found.languages.push(language);
+      found.languages.push(
+        kept ? { language } : { language, movedFrom: from?.movedFrom },
+      );
       stale.set(key, found);
     }
   }
