@@ -4,6 +4,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { color, radius, space } from "@/ui/theme/tokens";
 import { useT } from "@/ui/hooks/useT";
 import { fillSlots, slots } from "./textSlots";
+import { buttonHeight } from "@/shared/utils/fitWord";
 
 /**
  * <LoadoutSavedStep> — the success screen (T-2.8, design D7 step 7).
@@ -76,7 +77,7 @@ export function LoadoutSavedStep({
           )}
         </Text>
         <TouchableOpacity
-          style={styles.cta}
+          style={[styles.cta, buttonHeight(52)]}
           onPress={onDone}
           testID="loadout-saved-done"
           accessibilityRole="button"

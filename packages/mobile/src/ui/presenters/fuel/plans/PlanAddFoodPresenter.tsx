@@ -19,6 +19,7 @@ import {
 import { Chip, Eyebrow, SheetTitle } from "./PlanChrome";
 import { displayDefaultName } from "@/domain/services/userMeals.service";
 import { useT } from "@/ui/hooks/useT";
+import { fitWord } from "@/shared/utils/fitWord";
 
 /**
  * <PlanAddFoodPresenter> — canvas N30 "Add to a meal" in plan mode
@@ -117,6 +118,7 @@ function Tile({
           fontSize={12.5}
           fontWeight="600"
           color="$text2"
+          {...fitWord(label)}
         >
           {label}
         </Text>

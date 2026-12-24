@@ -1,7 +1,7 @@
 {
   "app": {
     "getPersistence": "Persistence-App laden",
-    "banner": "Coachen & Trainieren: jetzt für iPhone und Android",
+    "banner": "Jetzt für iPhone und Android",
     "get": "Laden",
     "dismiss": "Ausblenden",
     "name": "Persistence",
@@ -67,8 +67,8 @@
     "affiliateBody": "Damit können Blue Light Card und unser Partnernetzwerk Registrierungen zählen, die über sie kamen (Tradedoubler).",
     "save": "Auswahl speichern",
     "manage": "Verwalten",
-    "reject": "Alle ablehnen",
-    "accept": "Alle erlauben"
+    "reject": "Ablehnen",
+    "accept": "Erlauben"
   },
   "lead": {
     "honeypot": "Lass dieses Feld leer",
@@ -125,7 +125,7 @@
       "week": "Woche 6 von 12",
       "summary": "KI-WOCHENÜBERSICHT",
       "updated": "Vor 2 Std. aktualisiert",
-      "text": "Marcus hat alle 4 Einheiten geschafft, Bankdrücken und Kniebeuge jeweils mit ca. 2,5 kg mehr. Beim Eiweiß waren es im Schnitt 148 g bei einem Ziel von 180 g. Die Lücke ist das Frühstück. Zur Wochenmitte war der Schlaf kürzer, das passt zur leichteren Einheit am Donnerstag. Den aktuellen Block beibehalten, in zwei Wochen steht ein Deload an.",
+      "text": "Marcus hat alle 4 Einheiten geschafft, Bankdrücken und Kniebeuge je ca. 2,5 kg mehr. Eiweiß im Schnitt 148 g bei 180 g Ziel, die Lücke ist das Frühstück. Zur Wochenmitte weniger Schlaf, passend zur leichteren Einheit am Donnerstag. Block beibehalten, in zwei Wochen steht ein Deload an.",
       "regenerate": "Neu erstellen"
     },
     "name": {
@@ -148,7 +148,7 @@
       "title": "Kunden",
       "attention": "2 brauchen dich",
       "onePr": "1 neuer PR",
-      "ending": "1 endet bald"
+      "ending": "1 endet"
     },
     "date": "MONTAG · 25. MÄRZ",
     "morning": "Guten Morgen,",
@@ -164,7 +164,7 @@
     },
     "fuel": {
       "protein": "EIWEISS",
-      "carbs": "KOHLENHYDR.",
+      "carbs": "KH",
       "fat": "FETT",
       "remainingKcal": "1.240",
       "remaining": "ÜBRIG",
@@ -172,7 +172,7 @@
       "edit": "Bearbeiten",
       "eaten": "1.760",
       "target": "/ 3.000 kcal",
-      "log": "＋ Eintragen",
+      "log": "＋ Neu",
       "scan": "Scan",
       "snap": "Foto",
       "search": "Suchen",
@@ -180,7 +180,7 @@
       "today": "Heute",
       "breakfast": "Frühstück",
       "lunch": "Mittagessen",
-      "oats": "Haferflocken, Banane & Whey",
+      "oats": "Hafer, Banane, Whey",
       "oatsMacros": "E 30 g · K 62 g · F 9 g",
       "kcal1": "520 kcal",
       "kcal2": "640 kcal",

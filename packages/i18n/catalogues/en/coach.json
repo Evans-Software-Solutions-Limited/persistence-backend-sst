@@ -1214,7 +1214,9 @@
     "idle": "4 days idle",
     "lastSeen": "{{ago}} ago",
     "adherence": "{{name}} adherence {{number}}%",
-    "loading": "Loading client"
+    "loading": "Loading client",
+    "missedCount": "{{number}} MISSED",
+    "idleDays": "{{number}}d IDLE"
   },
   "plan": {
     "recommended": "RECOMMENDED FOR YOU",

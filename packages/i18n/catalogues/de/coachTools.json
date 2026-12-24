@@ -183,18 +183,18 @@
       "photos": "Fortschrittsfotos · aus Fotos"
     },
     "from": {
-      "train": "Automatisch aus Training",
-      "fuel": "Automatisch aus Ernährung",
-      "health": "Automatisch aus Health",
-      "body": "Automatisch aus Körper",
-      "photos": "Automatisch aus Fotos"
+      "train": "Aus Training",
+      "fuel": "Aus Ernährung",
+      "health": "Aus Health",
+      "body": "Aus Körper",
+      "photos": "Aus Fotos"
     }
   },
   "editor": {
     "edit": "Formular bearbeiten",
     "saveNew": "Speichern",
     "saveChanges": "Speichern",
-    "formTitle": "Titel des Formulars",
+    "formTitle": "Formulartitel",
     "appliesNext": "Deine Änderungen gelten ab dem nächsten Mal. Bereits gesendete Antworten behalten ihre damaligen Fragen.",
     "descriptionLabel": "Beschreibung, optional",
     "descriptionPlaceholder": "Wofür es gedacht ist",
@@ -499,7 +499,7 @@
       "video": "Video",
       "file": "Datei"
     },
-    "shared": "{{type}} · geteilt am {{date}}",
+    "shared": "{{type}} · geteilt {{date}}",
     "notOpened": "Nicht geöffnet",
     "opened": "Geöffnet",
     "openedTimes": "{{number}}-mal geöffnet",
@@ -610,12 +610,12 @@
     "assign": "Ziel zuweisen"
   },
   "brief": {
-    "title": "Kurznachricht senden",
-    "for": "Kurznachricht für {{name}}",
-    "brief": "Kurznachricht",
+    "title": "Briefing senden",
+    "for": "Briefing für {{name}}",
+    "brief": "Briefing",
     "placeholder": "z. B. Dein neuer Block startet am Montag – schau auf deine Trainingsseite",
     "note": "Eine Mitteilung öffnet dann direkt die Trainingsseite.",
-    "failed": "Die Kurznachricht konnte nicht gesendet werden. Bitte versuche es noch einmal.",
+    "failed": "Das Briefing konnte nicht gesendet werden. Bitte versuche es noch einmal.",
     "sending": "Wird gesendet …"
   },
   "assignWorkout": {

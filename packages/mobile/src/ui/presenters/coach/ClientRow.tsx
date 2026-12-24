@@ -21,6 +21,7 @@ import {
 } from "@/domain/services/clientRoster.service";
 import { AdherenceFigures } from "./AdherencePresenters";
 import { BAND_DISPLAY } from "./clientBand";
+import { clientFlagText } from "./clientFlagText";
 import { useT } from "@/ui/hooks/useT";
 
 /**
@@ -163,7 +164,7 @@ function ClientRowBase({
             </Text>
             {(perArea ? [] : client.flags).map((flag, i) => (
               <Pill key={`${flag.label}-${i}`} tone={flag.tone} size="xs">
-                {flag.label}
+                {clientFlagText(flag.label)}
               </Pill>
             ))}
             {needsCoachAccept ? (

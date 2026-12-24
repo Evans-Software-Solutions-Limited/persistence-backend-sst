@@ -78,7 +78,7 @@ it("labels the Home rings in German", () => {
   );
   for (const text of ["AKTIV", "SPORT", "ESSEN", "DER ZIELE"])
     expect(view.getByText(text)).toBeTruthy();
-  expect(view.getByText("/ 8.000 Schritte")).toBeTruthy();
+  expect(view.getByText("/ 8.000 Schr.")).toBeTruthy();
 });
 
 it("keeps a History row's testID when its label is German", () => {

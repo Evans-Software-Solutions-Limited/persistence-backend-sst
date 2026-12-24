@@ -81,9 +81,9 @@ describe("coach sheets in German", () => {
     });
     expect(view.getByText(/^Couldn’t send the brief/)).toBeTruthy();
     de();
-    expect(view.getByText("Kurznachricht für Sam")).toBeTruthy();
+    expect(view.getByText("Briefing für Sam")).toBeTruthy();
     expect(view.getByTestId("send-brief-error").props.children).toMatch(
-      /^Die Kurznachricht konnte nicht/,
+      /^Das Briefing konnte nicht/,
     );
     expect(leftInEnglish(view.toJSON() as never)).toEqual([]);
   });

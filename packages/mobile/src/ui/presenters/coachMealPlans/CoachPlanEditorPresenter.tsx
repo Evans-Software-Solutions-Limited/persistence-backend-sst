@@ -22,6 +22,7 @@ import {
 } from "@/ui/presenters/coachForms/kit";
 import { PlanTargetSummaryPresenter } from "@/ui/presenters/fuel/plans/PlanTargetSummaryPresenter";
 import { useT } from "@/ui/hooks/useT";
+import { wrapRow } from "@/shared/utils/fitWord";
 
 export type EditorItemView = {
   id: string;
@@ -328,7 +329,7 @@ export function CoachPlanEditorPresenter(p: CoachPlanEditorProps) {
                         </Pressable>
                       </View>
                     ))}
-                    <View flexDirection="row" gap={16}>
+                    <View flexDirection="row" gap={16} {...wrapRow()}>
                       <LinkButton
                         onPress={() => p.onAddTo(m.id)}
                         testID={`coach-plan-add-${m.id}`}

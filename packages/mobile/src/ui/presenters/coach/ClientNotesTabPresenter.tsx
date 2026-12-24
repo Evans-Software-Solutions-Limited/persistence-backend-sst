@@ -13,6 +13,7 @@ import {
 import { IconPlus } from "@/ui/components/icons";
 import { color } from "@/ui/theme/tokens";
 import { useT } from "@/ui/hooks/useT";
+import { buttonHeight } from "@/shared/utils/fitWord";
 
 /**
  * PER-213: the coach's iPhone client Notes tab (C3.8b). All / Private /
@@ -299,7 +300,7 @@ export function ClientNotesActions(p: {
         style={{ flex: 1 }}
       >
         <View
-          height={48}
+          {...buttonHeight(48)}
           borderRadius={14}
           borderWidth={1}
           borderColor="rgba(255,255,255,0.16)"
@@ -322,7 +323,7 @@ export function ClientNotesActions(p: {
         style={{ flex: 1 }}
       >
         <View
-          height={48}
+          {...buttonHeight(48)}
           borderRadius={14}
           backgroundColor="$accentTrainer"
           alignItems="center"

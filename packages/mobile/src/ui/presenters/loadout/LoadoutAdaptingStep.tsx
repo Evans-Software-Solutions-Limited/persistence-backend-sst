@@ -6,6 +6,7 @@ import { color, radius, space } from "@/ui/theme/tokens";
 import { useT } from "@/ui/hooks/useT";
 import { t } from "@persistence/i18n";
 import { fillSlots, slots } from "./textSlots";
+import { buttonHeight } from "@/shared/utils/fitWord";
 
 /**
  * <LoadoutAdaptingStep> — the skeleton shown while the preview is in flight
@@ -132,7 +133,7 @@ export function LoadoutAdaptingStep({
 
           {copy.upgrade ? (
             <TouchableOpacity
-              style={styles.primaryCta}
+              style={[styles.primaryCta, buttonHeight(50)]}
               onPress={onUpgrade}
               testID="loadout-adapting-upgrade"
               accessibilityRole="button"
@@ -145,7 +146,7 @@ export function LoadoutAdaptingStep({
 
           {copy.retryable ? (
             <TouchableOpacity
-              style={styles.primaryCta}
+              style={[styles.primaryCta, buttonHeight(50)]}
               onPress={onRetry}
               testID="loadout-adapting-retry"
               accessibilityRole="button"
@@ -155,7 +156,7 @@ export function LoadoutAdaptingStep({
           ) : null}
 
           <TouchableOpacity
-            style={styles.secondaryCta}
+            style={[styles.secondaryCta, buttonHeight(46)]}
             onPress={onPickManually}
             testID="loadout-adapting-manual"
             accessibilityRole="button"

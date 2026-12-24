@@ -1,5 +1,8 @@
 import { currentLanguage, t } from "@persistence/i18n";
-import { SUBSCRIPTION_CATALOG } from "@persistence/subscription-catalog";
+import {
+  SUBSCRIPTION_CATALOG,
+  type CatalogTier,
+} from "@persistence/subscription-catalog";
 import type { EntitlementFeature } from "@/domain/models/entitlement";
 import type { SubscriptionTierName } from "@/domain/models/subscription";
 import { displayLocale, plainNumber } from "@/shared/utils/locale";
@@ -27,6 +30,26 @@ export function planName(tier: SubscriptionTierName): string {
     SUBSCRIPTION_CATALOG.find((plan) => plan.id === tier)?.name ??
     titleCase(tier)
   );
+}
+
+/**
+ * What a plan says about itself, in the language on screen (PER-246). The
+ * English is the subscription catalogue's own, and the German is the
+ * website's; a test compares both, so the app and the site can't promise
+ * different things.
+ */
+export function planLines(tier: CatalogTier): {
+  tagline: string;
+  features: string[];
+} {
+  const line = (key: string) =>
+    t(
+      `account:plan.lines.${tier.id}.${key}` as "account:plan.lines.free.tagline",
+    );
+  return {
+    tagline: line("tagline"),
+    features: tier.features.map((_, i) => line(`feature${i + 1}`)),
+  };
 }
 
 /** "£12.99/month", "12,99 £/Monat". */

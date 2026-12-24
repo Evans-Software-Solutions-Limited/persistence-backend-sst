@@ -861,6 +861,72 @@
       "month_other": "{{count}} months",
       "year_one": "{{count}} year",
       "year_other": "{{count}} years"
+    },
+    "lines": {
+      "free": {
+        "tagline": "Get moving",
+        "feature1": "Log every workout, set and rep",
+        "feature2": "Track calories and scan barcodes",
+        "feature3": "Streaks, personal bests and progress",
+        "feature4": "Save up to 3 of your own workouts"
+      },
+      "premium": {
+        "tagline": "For consistent training",
+        "feature1": "Everything in Free",
+        "feature2": "Unlimited workouts",
+        "feature3": "Build your own meal plans",
+        "feature4": "Train live with a partner (Train Together)"
+      },
+      "premium_plus": {
+        "tagline": "Everything in Premium, plus every AI feature",
+        "feature1": "Everything in Premium",
+        "feature2": "AI food logging from a photo or a quick description",
+        "feature3": "AI recipe import, with the nutrition worked out for you",
+        "feature4": "AI meal plans with easy swaps (Mealprint)",
+        "feature5": "Workouts built around your gym’s equipment (Loadout)"
+      },
+      "individual_trainer": {
+        "tagline": "Start coaching",
+        "feature1": "Manage your clients and their training",
+        "feature2": "Build programmes for your clients",
+        "feature3": "Up to 5 clients"
+      },
+      "start_up_coach_plus": {
+        "tagline": "Coaching plus the AI tools",
+        "feature1": "Everything in Start Up Coach",
+        "feature2": "AI meal plans and gym-ready workouts (Mealprint and Loadout)",
+        "feature3": "Up to 5 clients"
+      },
+      "coach": {
+        "tagline": "For a growing roster",
+        "feature1": "Coach tools, plus AI meal plans and gym-ready workouts (Mealprint and Loadout)",
+        "feature2": "Send a programme to many clients at once",
+        "feature3": "Up to 15 clients"
+      },
+      "coach_pro": {
+        "tagline": "For a full book of clients",
+        "feature1": "Coach tools, plus AI meal plans and gym-ready workouts (Mealprint and Loadout)",
+        "feature2": "Priority access to AI features",
+        "feature3": "Up to 30 clients"
+      },
+      "studio": {
+        "tagline": "For studios and gyms",
+        "feature1": "For gyms, studios, clinics and teams",
+        "feature2": "Manage member places and see anonymised insights",
+        "feature3": "Up to 75 members"
+      },
+      "studio_pro": {
+        "tagline": "For multiple locations",
+        "feature1": "Everything in Studio",
+        "feature2": "Share member places across locations",
+        "feature3": "Up to 200 members"
+      },
+      "enterprise": {
+        "tagline": "Custom and invoiced",
+        "feature1": "Everything in Studio Pro",
+        "feature2": "Single sign-on (SSO), a data processing agreement and works-council support",
+        "feature3": "200+ members, invoiced"
+      }
     }
   },
   "sync": {

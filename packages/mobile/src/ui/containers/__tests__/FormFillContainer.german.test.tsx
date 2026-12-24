@@ -173,7 +173,7 @@ describe("Filled for you, when the language changes", () => {
     const reads = logReads.mock.calls.length;
 
     await act(async () => setCurrentLanguage("de"));
-    expect(view.getByText("82,4 kg · aus Körper")).toBeTruthy();
+    expect(view.getByText("82,4 kg · Körper")).toBeTruthy();
     expect(view.getByTestId("form-fill-answer-0-text").props.value).toBe("PR");
     expect(view.getByTestId("form-fill-answer-2-number").props.value).toBe("4");
     expect(view.queryByTestId("form-fill-prefill-note-2")).toBeNull();
@@ -196,8 +196,8 @@ describe("Filled for you, when the language changes", () => {
 
     setCurrentLanguage("de");
     const view = await open(storage);
-    expect(view.getByText("82,4 kg · aus Körper")).toBeTruthy();
-    expect(view.getByText("1 Einheit · aus Training")).toBeTruthy();
+    expect(view.getByText("82,4 kg · Körper")).toBeTruthy();
+    expect(view.getByText("1 Einheit · Training")).toBeTruthy();
     expect(view.getByTestId("form-fill-prefill-note-1").props.children).toBe(
       "Für dich ausgefüllt · aus Körper",
     );

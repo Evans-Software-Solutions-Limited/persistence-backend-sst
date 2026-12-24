@@ -3,6 +3,7 @@ import { MultiRing } from "@/ui/components/foundation";
 import { toneHex } from "@/ui/components/foundation/tones";
 import { useT } from "@/ui/hooks/useT";
 import { displayLocale } from "@/shared/utils";
+import { fitWord } from "@/shared/utils/fitWord";
 
 /**
  * <TodayHeroPresenter> — Home's three rings (06-progress-goals STORY-001;
@@ -68,6 +69,7 @@ function LegendRow(p: {
         lineHeight={12}
         letterSpacing={1.2}
         color="$text3"
+        {...fitWord(p.label)}
       >
         {p.label}
       </Text>

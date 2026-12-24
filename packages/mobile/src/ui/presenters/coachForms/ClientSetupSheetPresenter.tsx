@@ -11,6 +11,7 @@ import { TRIGGER_LABELS } from "@/domain/services/coachForms.service";
 import { FieldLabel, ListRow, OfflineNote, SegRow } from "./kit";
 import { RuleFieldsPresenter } from "./RuleFieldsPresenter";
 import { useT } from "@/ui/hooks/useT";
+import { fitWord } from "@/shared/utils/fitWord";
 
 /**
  * C10j — set a form up for one client (from C3.3b "Sent to"): When (once /
@@ -69,6 +70,7 @@ export function ClientSetupSheetPresenter(p: ClientSetupSheetPresenterProps) {
                 fontWeight="600"
                 fontSize={14}
                 color="$text"
+                {...fitWord(t("coachTools:setup.pause"))}
               >
                 {p.paused
                   ? t("coachTools:setup.resume")
@@ -95,6 +97,7 @@ export function ClientSetupSheetPresenter(p: ClientSetupSheetPresenterProps) {
                 fontWeight="600"
                 fontSize={14}
                 color="#FCA5A5"
+                {...fitWord(t("coachTools:setup.stop"))}
               >
                 {t("coachTools:setup.stop")}
               </Text>

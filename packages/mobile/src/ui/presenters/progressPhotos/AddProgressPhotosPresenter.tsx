@@ -16,6 +16,7 @@ import {
   type PhotoPoseLabel,
 } from "./PhotoTile";
 import { useT } from "@/ui/hooks/useT";
+import { buttonHeight } from "@/shared/utils/fitWord";
 
 /**
  * <AddProgressPhotosPresenter> — canvas Y3b Add photos (PER-137): Front,
@@ -224,7 +225,7 @@ export function AddProgressPhotosPresenter(p: AddProgressPhotosPresenterProps) {
           testID="add-photos-save"
         >
           <View
-            height={52}
+            {...buttonHeight(52)}
             borderRadius={14}
             backgroundColor="$primary"
             opacity={p.canSave ? 1 : 0.45}

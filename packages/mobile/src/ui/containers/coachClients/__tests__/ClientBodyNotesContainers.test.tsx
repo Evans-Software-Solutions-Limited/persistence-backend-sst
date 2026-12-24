@@ -384,6 +384,6 @@ describe("Body and Notes in German (PER-246)", () => {
     );
     await r.findByTestId("notes-entry-n1");
     expect(leftAfterGerman(r)).toEqual([]);
-    expect(r.getByText("Kurznachrichten")).toBeTruthy();
+    expect(r.getByText("Briefings")).toBeTruthy();
   });
 });
