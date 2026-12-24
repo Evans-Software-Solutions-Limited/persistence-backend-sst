@@ -1,3 +1,4 @@
+import { t } from "@persistence/i18n";
 import { Type } from "@sinclair/typebox";
 import { schemaResolver, trimmed } from "@/shared/form";
 import { MAX_STEER_LENGTH } from "@/domain/models/mealprint";
@@ -12,12 +13,13 @@ export interface MealprintSteerValues {
   steer: string;
 }
 
-const STEER_TOO_LONG = `Keep it under ${MAX_STEER_LENGTH} characters.`;
+const steerTooLong = () =>
+  t("fuel:mealprint.steerTooLong", { max: MAX_STEER_LENGTH });
 
 export const mealprintSteerSchema = Type.Object({
   steer: Type.String({
     maxLength: MAX_STEER_LENGTH,
-    errorMessage: STEER_TOO_LONG,
+    errorMessage: steerTooLong,
   }),
 });
 
@@ -33,7 +35,7 @@ export interface SwapFeedbackValues {
 export const swapFeedbackSchema = Type.Object({
   feedback: Type.String({
     maxLength: MAX_STEER_LENGTH,
-    errorMessage: STEER_TOO_LONG,
+    errorMessage: steerTooLong,
   }),
 });
 

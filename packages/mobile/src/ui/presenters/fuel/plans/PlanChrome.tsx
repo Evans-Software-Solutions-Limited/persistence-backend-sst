@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import { Pressable } from "react-native";
 import { Text, View } from "@tamagui/core";
 import { IconX } from "@/ui/components/icons";
+import { useT } from "@/ui/hooks/useT";
 
 /** Shared pieces of the plan sheets and pages (PER-133). Pure. */
 
@@ -46,8 +47,9 @@ export function CloseBtn({
   onPress: () => void;
   testID?: string;
 }) {
+  const t = useT();
   return (
-    <RoundIconBtn label="Close" onPress={onPress} testID={testID}>
+    <RoundIconBtn label={t("close")} onPress={onPress} testID={testID}>
       <IconX size={20} color="#F4F4F8" />
     </RoundIconBtn>
   );

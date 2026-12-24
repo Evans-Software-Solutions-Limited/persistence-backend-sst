@@ -13,6 +13,7 @@ import { BottomSheet, Btn } from "@/ui/components/foundation";
 import { IconChevronR, IconX } from "@/ui/components/icons";
 import { PLAN_NAME_MAX } from "@/domain/models/nutritionPlans";
 import { SheetTitle } from "./PlanChrome";
+import { useT } from "@/ui/hooks/useT";
 
 /**
  * <PlanOptionsSheetPresenter> — canvas N34 (PER-133): the edit screen's ⋯
@@ -110,6 +111,7 @@ export function PlanOptionsSheetPresenter({
   onDelete,
   testID = "plan-options",
 }: PlanOptionsSheetProps) {
+  const t = useT();
   // Rename is a react-hook-form (PER-147): Save is on while the schema
   // accepts the name, and saving goes through the resolver.
   const form = useForm<PlanNameValues>({
@@ -135,7 +137,7 @@ export function PlanOptionsSheetPresenter({
       >
         {view === "rename" ? (
           <View gap={14}>
-            <SheetTitle>Rename</SheetTitle>
+            <SheetTitle>{t("fuel:planOptions.rename")}</SheetTitle>
             <TextInput
               value={draftName}
               onChangeText={(v) =>
@@ -145,7 +147,7 @@ export function PlanOptionsSheetPresenter({
               autoFocus
               maxLength={PLAN_NAME_MAX}
               returnKeyType="done"
-              accessibilityLabel="Name"
+              accessibilityLabel={t("fuel:planOptions.name")}
               testID={`${testID}-name`}
               style={{
                 height: 48,
@@ -168,20 +170,20 @@ export function PlanOptionsSheetPresenter({
               onPress={rename}
               testID={`${testID}-rename-save`}
             >
-              Save
+              {t("fuel:planOptions.save")}
             </Btn>
           </View>
         ) : (
           <View>
             <SheetTitle>{planName}</SheetTitle>
             <Option
-              title="Rename"
+              title={t("fuel:planOptions.rename")}
               onPress={onStartRename}
               testID={`${testID}-rename`}
             />
             <Option
-              title="Target"
-              sub="Opens your targets calculator"
+              title={t("fuel:planOptions.target")}
+              sub={t("fuel:planOptions.targetSub")}
               onPress={onTarget}
               testID={`${testID}-target`}
               right={
@@ -194,19 +196,19 @@ export function PlanOptionsSheetPresenter({
               }
             />
             <Option
-              title="Meals"
+              title={t("fuel:planOptions.meals")}
               sub={mealsText}
               onPress={onMeals}
               testID={`${testID}-meals`}
             />
             <Option
-              title="Duplicate"
+              title={t("fuel:planOptions.duplicate")}
               icon={<Copy size={20} color="#22D3EE" />}
               onPress={onDuplicate}
               testID={`${testID}-duplicate`}
             />
             <Option
-              title="Delete plan"
+              title={t("fuel:planOptions.deletePlan")}
               icon={<IconX size={20} color="#F87171" />}
               destructive
               last
@@ -222,7 +224,7 @@ export function PlanOptionsSheetPresenter({
                 onPress={onClose}
                 testID={`${testID}-cancel`}
               >
-                Cancel
+                {t("cancel")}
               </Btn>
             </View>
           </View>
@@ -236,9 +238,11 @@ export function PlanOptionsSheetPresenter({
         testID={`${testID}-confirm`}
       >
         <View gap={14}>
-          <SheetTitle size={21}>{`Delete ${planName}?`}</SheetTitle>
+          <SheetTitle size={21}>
+            {t("fuel:planOptions.deleteTitle", { name: planName })}
+          </SheetTitle>
           <Text fontFamily="$body" fontSize={14} color="$text2">
-            Food you have already logged stays in your diary.
+            {t("fuel:planOptions.deleteBody")}
           </Text>
           <View flexDirection="row" gap={10}>
             <View flex={1}>
@@ -250,7 +254,7 @@ export function PlanOptionsSheetPresenter({
                 onPress={onClose}
                 testID={`${testID}-confirm-cancel`}
               >
-                Cancel
+                {t("cancel")}
               </Btn>
             </View>
             <View flex={1.3}>
@@ -262,7 +266,7 @@ export function PlanOptionsSheetPresenter({
                 onPress={onDelete}
                 testID={`${testID}-confirm-delete`}
               >
-                Delete
+                {t("delete")}
               </Btn>
             </View>
           </View>

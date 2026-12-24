@@ -1,3 +1,4 @@
+import { setCurrentLanguage } from "@persistence/i18n";
 import type { NutritionEntry } from "@/domain/models/nutrition";
 import { FOOD, MEAL, RECIPE } from "./planFixtures";
 import {
@@ -88,6 +89,25 @@ describe("planViewModels", () => {
       sub: "Recipe · 1 portion",
       kcal: "612",
     });
+  });
+
+  it("shows portions and the app's own item names in German", () => {
+    const food = planItemFromFood("a", { ...FOOD, servingUnit: "serving" }, 2);
+    const quick = planItemCustom("d", "Quick log", {
+      kcal: 72,
+      proteinG: 0,
+      carbsG: 19,
+      fatG: 0,
+    });
+    setCurrentLanguage("de");
+    try {
+      expect(itemSub(food)).toBe("2 Portionen");
+      expect(servingSizeLabel(food)).toBe("1 Portion");
+      expect(itemRow(quick).name).toBe("Schnelleintrag");
+      expect(quick.name).toBe("Quick log");
+    } finally {
+      setCurrentLanguage("en");
+    }
   });
 
   it("previews macros at an amount and splits calories by macro", () => {

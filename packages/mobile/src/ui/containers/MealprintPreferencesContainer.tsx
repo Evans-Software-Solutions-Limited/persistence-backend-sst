@@ -15,10 +15,14 @@ import {
   type EffortLevel,
   type SetMealprintPreferencesInput,
 } from "@/domain/models/mealprint";
+import { useT } from "@/ui/hooks/useT";
 import { useMealprintPreferences } from "@/ui/hooks/useMealprintPreferences";
 import { useSetMealprintPreferences } from "@/ui/hooks/useSetMealprintPreferences";
 import { useFuelSheets } from "@/state/fuel-sheets";
-import { activeUserMeals } from "@/domain/services/userMeals.service";
+import {
+  activeUserMeals,
+  displayDefaultName,
+} from "@/domain/services/userMeals.service";
 import { useUserMeals } from "@/ui/hooks/useUserMeals";
 import { useLeaveAfterSave } from "@/ui/hooks/useLeaveAfterSave";
 import {
@@ -87,6 +91,9 @@ export type MealprintPreferencesContainerProps = {
   readonly mode?: MealprintPreferencesMode;
 };
 
+/** What dismiss does. The presenter compares it and never shows it. */
+const DISMISS = { cancel: "Cancel", skip: "Skip" } as const;
+
 /** Trim and collapse whitespace. The server normalises further (accents,
  * lowercasing) — this only has to make the local dedupe honest. */
 function tidy(raw: string): string {
@@ -96,6 +103,7 @@ function tidy(raw: string): string {
 export function MealprintPreferencesContainer({
   mode = "editor",
 }: MealprintPreferencesContainerProps) {
+  const t = useT();
   const preferences = useMealprintPreferences(true);
   const setPreferences = useSetMealprintPreferences();
   const notifyFuelMutated = useFuelSheets((s) => s.notifyMutated);
@@ -116,7 +124,9 @@ export function MealprintPreferencesContainer({
   const [avoidFoodDraft, setAvoidFoodDraft] = useState("");
   const [likedFoodDraft, setLikedFoodDraft] = useState("");
   const [isSaving, setIsSaving] = useState(false);
-  const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [errorKey, setErrorKey] = useState<"notLoaded" | "signedOut" | null>(
+    null,
+  );
 
   /**
    * Set on the first seed. ⚠ Read by {@link isUnseeded} ONLY — it deliberately no
@@ -309,9 +319,7 @@ export function MealprintPreferencesContainer({
       // See `isUnseeded`. Refusing costs the user a retry; writing costs them
       // their allergen list.
       if (!seededRef.current && data === null) {
-        setErrorMessage(
-          "We couldn't load your preferences, so there's nothing to save yet. Check your connection and reopen this screen.",
-        );
+        setErrorKey("notLoaded");
         return;
       }
       // Ref-guarded so a double-tap on Save cannot enqueue two full-replacement
@@ -319,13 +327,13 @@ export function MealprintPreferencesContainer({
       if (savingRef.current) return;
       savingRef.current = true;
       setIsSaving(true);
-      setErrorMessage(null);
+      setErrorKey(null);
       try {
         const saved = await setPreferences.mutate(input);
         if (saved === null) {
           // No session — the only way `mutate` answers null. Nothing was written,
           // so say so rather than navigating away as if it had been.
-          setErrorMessage("You need to be signed in to save preferences.");
+          setErrorKey("signedOut");
           return;
         }
         void Haptics.notificationAsync(
@@ -464,7 +472,9 @@ export function MealprintPreferencesContainer({
       // what makes that safe.
       isLoadingInitial={data === null && preferences.error === null}
       isSaving={isSaving}
-      errorMessage={errorMessage}
+      errorMessage={
+        errorKey === null ? null : t(`fuel:mealprintPrefs.${errorKey}`)
+      }
       // ⚠ `isUnseeded`, not `preferences.error !== null`. A refresh that fails
       // AFTER the form was seeded is harmless — the user is editing real values and
       // the write is queued — so it must not tear the form down under them. What is
@@ -479,8 +489,8 @@ export function MealprintPreferencesContainer({
       // unknown `onDismiss` does not write, so it must not say "Skip".
       dismissLabel={
         mode === "editor" || hasSavedChoices || !serverTruthKnown
-          ? "Cancel"
-          : "Skip"
+          ? DISMISS.cancel
+          : DISMISS.skip
       }
       onRetryLoad={onRetryLoad}
       dietaryPatterns={dietaryPatterns}
@@ -499,7 +509,7 @@ export function MealprintPreferencesContainer({
       onRemoveLikedFood={onRemoveLikedFood}
       mealsPerDay={mealsPerDay}
       onMealsPerDayChange={onMealsPerDayChange}
-      mealsText={yourMeals.map((m) => m.name).join(", ")}
+      mealsText={yourMeals.map((m) => displayDefaultName(m.name)).join(", ")}
       mealCount={yourMeals.length}
       onEditMeals={() => useFuelSheets.getState().openYourMeals()}
       effortLevel={effortLevel}

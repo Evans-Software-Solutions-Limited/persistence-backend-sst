@@ -8,6 +8,7 @@ import {
 } from "@/domain/services/userMeals.service";
 import { useUserMeals } from "@/ui/hooks/useUserMeals";
 import { PlanMealsSheetPresenter } from "@/ui/presenters/fuel/plans/PlanMealsSheetPresenter";
+import { useT } from "@/ui/hooks/useT";
 
 export type PlanMealsSheetContainerProps = {
   visible: boolean;
@@ -37,6 +38,7 @@ export function PlanMealsSheetContainer({
   onToggle,
   onMealsChanged,
 }: PlanMealsSheetContainerProps) {
+  const t = useT();
   const { meals, isPlaceholder, save } = useUserMeals();
 
   const commit = useCallback(
@@ -57,7 +59,9 @@ export function PlanMealsSheetContainer({
       meals={meals.map((m) => ({
         id: m.id,
         name: m.name,
-        sub: m.defaultKey ? "Default" : "Added by you",
+        sub: m.defaultKey
+          ? t("fuel:planMeals.default")
+          : t("fuel:planMeals.addedByYou"),
         ticked: isTicked(m),
       }))}
       editable={!isPlaceholder}

@@ -29,6 +29,7 @@ import {
   fmtKcal,
   macroCells,
 } from "./MealprintChrome";
+import { useT } from "@/ui/hooks/useT";
 
 /**
  * <MealprintHomePresenter> — canvas N15 "What should I eat?" (PER-134): one
@@ -100,11 +101,7 @@ export type MealprintHomeProps = {
   testID?: string;
 };
 
-const SHAPES: readonly [SuggestShape, string][] = [
-  ["snack", "Snack"],
-  ["meal", "Meal"],
-  ["either", "Either"],
-];
+const SHAPES = ["snack", "meal", "either"] as const;
 
 /** The pill segmented control (canvas `.seg`). */
 export function Seg<T extends string>({
@@ -228,6 +225,7 @@ function SteerInput({
   error: string | null;
   testID: string;
 }) {
+  const t = useT();
   return (
     <View gap={6}>
       <TextInput
@@ -237,7 +235,7 @@ function SteerInput({
         placeholderTextColor="#5C5C68"
         maxLength={MAX_STEER_LENGTH}
         returnKeyType="done"
-        accessibilityLabel="Anything specific? (optional)"
+        accessibilityLabel={t("fuel:mealprintHome.anythingSpecificA11y")}
         testID={testID}
         style={{
           height: 46,
@@ -277,6 +275,7 @@ function SettingRow({
   onPress: () => void;
   testID: string;
 }) {
+  const t = useT();
   return (
     <Pressable
       onPress={onPress}
@@ -307,7 +306,7 @@ function SettingRow({
             fontWeight="600"
             color="$primary"
           >
-            Edit
+            {t("fuel:mealprintHome.edit")}
           </Text>
         ) : (
           <IconChevronR size={16} color="#5C5C68" />
@@ -318,29 +317,30 @@ function SettingRow({
 }
 
 export function MealprintHomePresenter(p: MealprintHomeProps) {
+  const t = useT();
   const testID = p.testID ?? "mealprint-home";
   const { meal, day } = p;
   const isMeal = p.tab === "meal";
   const cheat = meal?.occasion === "cheat_meal";
   const cta = isMeal
     ? cheat
-      ? "Show me the options"
-      : "Suggest a meal"
-    : "Plan my day";
+      ? t("fuel:mealprintHome.showOptions")
+      : t("fuel:mealprintHome.suggestMeal")
+    : t("fuel:mealprintHome.planMyDay");
   const info = isMeal
-    ? "Works from what you have left today and your food preferences."
-    : "Fills your whole day. Nothing is logged until you log each meal.";
+    ? t("fuel:mealprintHome.infoMeal")
+    : t("fuel:mealprintHome.infoDay");
 
   return (
     <MealprintPage
       testID={testID}
-      title="Mealprint"
+      title={t("fuel:mealprint.name")}
       onBack={p.onBack}
       backTestID={`${testID}-back`}
       action={
         <HeaderIconButton
           icon={IconSettings}
-          label="Food preferences"
+          label={t("fuel:mealprintHome.foodPreferences")}
           onPress={p.onPreferences}
           testID={`${testID}-preferences`}
         />
@@ -374,16 +374,16 @@ export function MealprintHomePresenter(p: MealprintHomeProps) {
         </>
       }
     >
-      <MealprintTitle>What should I eat?</MealprintTitle>
+      <MealprintTitle>{t("fuel:mealprintHome.title")}</MealprintTitle>
       <View marginTop={14}>
         <Seg
           options={[
-            ["meal", "One meal"],
-            ["day", "Whole day"],
+            ["meal", t("fuel:mealprintHome.oneMeal")],
+            ["day", t("fuel:mealprintHome.wholeDay")],
           ]}
           value={p.tab}
           onChange={p.onTab}
-          label="What to plan"
+          label={t("fuel:mealprintHome.whatToPlan")}
           testID={`${testID}-tab`}
         />
       </View>
@@ -395,53 +395,58 @@ export function MealprintHomePresenter(p: MealprintHomeProps) {
             <>
               <HeroNumber
                 value={fmtKcal(meal.left.kcal)}
-                unit="kcal"
+                unit={t("fuel:mealprint.kcal")}
                 testID={`${testID}-left-kcal`}
               />
               <StatStrip
                 cells={macroCells(meal.left)}
-                accessibilityLabel={`${meal.leftLabel}: ${Math.round(meal.left.proteinG)} grams protein, ${Math.round(meal.left.carbsG)} grams carbs, ${Math.round(meal.left.fatG)} grams fat`}
+                accessibilityLabel={t("fuel:mealprintHome.leftSpoken", {
+                  label: meal.leftLabel,
+                  protein: Math.round(meal.left.proteinG),
+                  carbs: Math.round(meal.left.carbsG),
+                  fat: Math.round(meal.left.fatG),
+                })}
               />
             </>
           ) : (
             <Hint marginTop={6} testID={`${testID}-no-target`}>
-              Set a target in Log to see what you have left.
+              {t("fuel:mealprintHome.noLeft")}
             </Hint>
           )}
 
           <View marginTop={22} gap={10}>
-            <SectionTitle>Occasion</SectionTitle>
+            <SectionTitle>{t("fuel:mealprintHome.occasion")}</SectionTitle>
             <Seg
               options={[
-                ["on_plan", "On plan"],
-                ["cheat_meal", "Cheat meal"],
+                ["on_plan", t("fuel:mealprint.occasion.on_plan")],
+                ["cheat_meal", t("fuel:mealprint.occasion.cheat_meal")],
               ]}
               value={meal.occasion === "cheat_meal" ? "cheat_meal" : "on_plan"}
               onChange={meal.onOccasion}
-              label="Occasion"
+              label={t("fuel:mealprintHome.occasion")}
               testID={`${testID}-occasion`}
             />
             <Text fontFamily="$body" fontSize={13} color="$text3">
               {cheat
-                ? "Fancy a treat? See how it fits — or the lighter swap that scratches the itch."
-                : "Meals that keep you on target."}
+                ? t("fuel:mealprintHome.cheatHint")
+                : t("fuel:mealprintHome.onPlanHint")}
             </Text>
           </View>
 
           {!cheat ? (
             <View marginTop={14} gap={10}>
-              <SectionTitle>What are you after</SectionTitle>
+              <SectionTitle>{t("fuel:mealprintHome.whatAfter")}</SectionTitle>
               <View
                 flexDirection="row"
                 flexWrap="wrap"
                 gap={8}
                 accessibilityRole="radiogroup"
-                accessibilityLabel="Snack, meal or either"
+                accessibilityLabel={t("fuel:mealprintHome.shapeGroup")}
               >
-                {SHAPES.map(([key, label]) => (
+                {SHAPES.map((key) => (
                   <ChoiceChip
                     key={key}
-                    label={label}
+                    label={t(`fuel:mealprint.shape.${key}`)}
                     selected={meal.shape === key}
                     onPress={() => meal.onShape(key)}
                     testID={`${testID}-shape-${key}`}
@@ -452,11 +457,13 @@ export function MealprintHomePresenter(p: MealprintHomeProps) {
           ) : null}
 
           <View marginTop={14} gap={10}>
-            <SectionTitle optional>Anything specific?</SectionTitle>
+            <SectionTitle optional>
+              {t("fuel:mealprintHome.anythingSpecific")}
+            </SectionTitle>
             <SteerInput
               value={p.steer}
               onChange={p.onSteer}
-              placeholder="Add a steer — “something sweet”"
+              placeholder={t("fuel:mealprintHome.steerMeal")}
               error={p.steerError}
               testID={`${testID}-steer`}
             />
@@ -465,12 +472,14 @@ export function MealprintHomePresenter(p: MealprintHomeProps) {
       ) : null}
       {day ? (
         <View testID={`${testID}-day`}>
-          <SectionEyebrow marginTop={26}>Target</SectionEyebrow>
+          <SectionEyebrow marginTop={26}>
+            {t("fuel:mealprintHome.target")}
+          </SectionEyebrow>
           {day.target ? (
             <>
               <HeroNumber
                 value={fmtKcal(day.target.kcal)}
-                unit="kcal"
+                unit={t("fuel:mealprint.kcal")}
                 testID={`${testID}-target-kcal`}
               />
               <StatStrip cells={macroCells(day.target)} />
@@ -493,7 +502,7 @@ export function MealprintHomePresenter(p: MealprintHomeProps) {
                 fontWeight="600"
                 color="$text"
               >
-                Set a calorie target to plan a whole day
+                {t("fuel:mealprintHome.setTargetTitle")}
               </Text>
               <Text
                 fontFamily="$body"
@@ -501,8 +510,7 @@ export function MealprintHomePresenter(p: MealprintHomeProps) {
                 lineHeight={18}
                 color="$text2"
               >
-                Mealprint sizes every meal to your calories and macros. It takes
-                a minute, and you come straight back here.
+                {t("fuel:mealprintHome.setTargetBody")}
               </Text>
               <Btn
                 variant="soft"
@@ -512,39 +520,41 @@ export function MealprintHomePresenter(p: MealprintHomeProps) {
                 onPress={day.onSetTarget}
                 testID={`${testID}-set-target`}
               >
-                Set calorie target
+                {t("fuel:mealprintHome.setTarget")}
               </Btn>
             </View>
           )}
           <View marginTop={14}>
             <SettingRow
-              title="Your meals"
+              title={t("fuel:mealprintHome.yourMeals")}
               sub={day.mealsText}
               right="edit"
               onPress={day.onEditMeals}
               testID={`${testID}-meals`}
             />
             <SettingRow
-              title="How much cooking"
-              sub={`${EFFORT_LEVEL_LABELS[day.effortLevel]} · ${EFFORT_LEVEL_BLURBS[day.effortLevel].toLowerCase()}`}
+              title={t("fuel:mealprintHome.cooking")}
+              sub={`${EFFORT_LEVEL_LABELS[day.effortLevel]} · ${t(`fuel:mealprint.effortBlurbInline.${day.effortLevel}`)}`}
               right="chevron"
               onPress={day.onOpenEffort}
               testID={`${testID}-effort`}
             />
             <SettingRow
-              title="Food preferences"
-              sub={day.preferencesText ?? "Not set up yet"}
+              title={t("fuel:mealprintHome.foodPreferences")}
+              sub={day.preferencesText ?? t("fuel:mealprintHome.notSetUp")}
               right="chevron"
               onPress={p.onPreferences}
               testID={`${testID}-prefs-row`}
             />
           </View>
           <View marginTop={14} gap={10}>
-            <SectionTitle optional>Anything specific?</SectionTitle>
+            <SectionTitle optional>
+              {t("fuel:mealprintHome.anythingSpecific")}
+            </SectionTitle>
             <SteerInput
               value={p.steer}
               onChange={p.onSteer}
-              placeholder="High protein breakfast, light dinner…"
+              placeholder={t("fuel:mealprintHome.steerDay")}
               error={p.steerError}
               testID={`${testID}-steer`}
             />
@@ -561,9 +571,9 @@ export function MealprintHomePresenter(p: MealprintHomeProps) {
         >
           <View
             accessibilityRole="radiogroup"
-            accessibilityLabel="How much cooking"
+            accessibilityLabel={t("fuel:mealprintHome.cooking")}
           >
-            <SheetTitle>How much cooking</SheetTitle>
+            <SheetTitle>{t("fuel:mealprintHome.cooking")}</SheetTitle>
             {EFFORT_LEVELS.map((level) => (
               <EffortRadio
                 key={level}
@@ -592,6 +602,8 @@ export function EffortRadio({
   onPress: () => void;
   testID?: string;
 }) {
+  // Re-renders when the language changes: the labels below are read in it.
+  useT();
   return (
     <Pressable
       onPress={onPress}

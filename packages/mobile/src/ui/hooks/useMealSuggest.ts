@@ -1,3 +1,4 @@
+import { t } from "@persistence/i18n";
 import { useCallback, useRef, useState } from "react";
 import type {
   MealSuggestInput,
@@ -87,45 +88,27 @@ export type UseMealSuggest = {
  * reviewable in one place rather than spread across a container's branches.
  */
 function classify(status: number | undefined): MealSuggestFailure {
-  if (status === 402) {
-    return {
-      message: "Mealprint is a Premium+ feature.",
-      retryable: false,
-      entitlementDenied: true,
-    };
-  }
-  if (status === 429) {
-    return {
-      message:
-        "You've used all of today's Mealprint suggestions — they reset tomorrow.",
-      retryable: false,
-      entitlementDenied: false,
-    };
-  }
-  if (status === 422) {
-    return {
-      message:
-        "Couldn't find a meal that fits your request and food preferences. Try again or edit your request.",
-      retryable: true,
-      entitlementDenied: false,
-    };
-  }
+  const failure = (
+    kind: "notEntitled" | "cap" | "noFit" | "down" | "network",
+    retryable: boolean,
+  ): MealSuggestFailure => ({
+    get message() {
+      return t(`fuel:mealprint.failure.${kind}`);
+    },
+    retryable,
+    entitlementDenied: kind === "notEntitled",
+    status,
+  });
+  if (status === 402) return failure("notEntitled", false);
+  if (status === 429) return failure("cap", false);
+  if (status === 422) return failure("noFit", true);
   if (status === 503) {
     // ⚠ NOT "try rephrasing your steer". A provider outage is not a prompt
     // problem, and that exact mis-copy already exists twice in this codebase
     // (`QuickAddSheetContainer`, `SnapAISheetContainer`) — do not add a third.
-    return {
-      message:
-        "Mealprint is unavailable right now. Try again in a few minutes.",
-      retryable: true,
-      entitlementDenied: false,
-    };
+    return failure("down", true);
   }
-  return {
-    message: "Couldn't reach Mealprint. Check your connection and try again.",
-    retryable: true,
-    entitlementDenied: false,
-  };
+  return failure("network", true);
 }
 
 export function useMealSuggest(): UseMealSuggest {
@@ -150,10 +133,7 @@ export function useMealSuggest(): UseMealSuggest {
       try {
         const response = await api.suggestMeals(input);
         if (!response.ok) {
-          setFailure({
-            ...classify(response.error.status),
-            status: response.error.status,
-          });
+          setFailure(classify(response.error.status));
           setStage("error");
           return;
         }
