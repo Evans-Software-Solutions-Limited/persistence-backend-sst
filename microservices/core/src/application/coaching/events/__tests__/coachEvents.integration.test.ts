@@ -2217,6 +2217,12 @@ describe("removing notifications (PER-242)", () => {
   const dismiss = (coach: string, body: Json) =>
     http("POST", `${PATH}/dismiss`, coach, body);
 
+  /** The last event of a page, as the phone sends it. */
+  const last = ({ data }: Json) => {
+    const { occurredAt, id } = data.at(-1);
+    return { occurredAt, id };
+  };
+
   it("takes events off the page and its count, and leaves Today and the rows alone", async () => {
     await seedFeed();
     const today = await http("GET", "/trainers/me/today", COACH_A);
@@ -2255,13 +2261,13 @@ describe("removing notifications (PER-242)", () => {
   it("does nothing to another coach's events", async () => {
     await seedFeed();
     const ids = (await feed(COACH_A)).data.map((e: Json) => e.id);
-    const { nextCursor } = await feed(COACH_A, "?limit=1");
+    const than = last(await feed(COACH_A, "?limit=1"));
     const res = await dismiss(COACH_B, { ids });
     expect(res.json.data).toEqual({ dismissed: 0 });
-    // Its own event is newer than the cursor, so older ones are all A's.
+    // Its own event is newer than that, so older ones are all A's.
     const older = await dismiss(COACH_B, {
       ids: [ids[0]],
-      older: { cursor: nextCursor, clientIds: [ATHLETE_E] },
+      older: { than, clientIds: [ATHLETE_E] },
     });
     expect(older.json.data).toEqual({ dismissed: 0 });
     expect(await kindsOn(COACH_A)).toHaveLength(4);
@@ -2282,7 +2288,7 @@ describe("removing notifications (PER-242)", () => {
     });
     const res = await dismiss(COACH_A, {
       ids: page.data.map((e: Json) => e.id),
-      older: { cursor: page.nextCursor },
+      older: { than: last(page) },
     });
     expect(res.json.data).toEqual({ dismissed: 4 });
     expect(await feed(COACH_A)).toMatchObject({
@@ -2293,22 +2299,22 @@ describe("removing notifications (PER-242)", () => {
 
   it("follows the filter on older pages", async () => {
     await seedFeed();
-    const { data, nextCursor: cursor } = await feed(COACH_A, "?limit=1");
-    const ids = [data[0].id];
+    const than = last(await feed(COACH_A, "?limit=1"));
+    const ids = [than.id];
     const byKind = await dismiss(COACH_A, {
       ids,
-      older: { cursor, kinds: ["form_completed", "form_missed"] },
+      older: { than, kinds: ["form_completed", "form_missed"] },
     });
     expect(byKind.json.data).toEqual({ dismissed: 3 });
     expect(await kindsOn(COACH_A)).toEqual(["workout_completed"]);
     const otherClient = await dismiss(COACH_A, {
       ids,
-      older: { cursor, clientIds: [ATHLETE_E] },
+      older: { than, clientIds: [ATHLETE_E] },
     });
     expect(otherClient.json.data).toEqual({ dismissed: 0 });
     const thisClient = await dismiss(COACH_A, {
       ids,
-      older: { cursor, clientIds: [ATHLETE_C] },
+      older: { than, clientIds: [ATHLETE_C] },
     });
     expect(thisClient.json.data).toEqual({ dismissed: 1 });
   });
@@ -2316,19 +2322,57 @@ describe("removing notifications (PER-242)", () => {
   it("refuses bodies it can't read, and people who aren't coaches", async () => {
     await seedFeed();
     const ids = [(await feed(COACH_A)).data[0].id];
-    const { nextCursor: cursor } = await feed(COACH_A, "?limit=1");
+    const than = last(await feed(COACH_A, "?limit=1"));
     for (const [body, status] of [
       [{}, 422],
       [{ ids: [] }, 422],
       [{ ids: ["nope"] }, 422],
-      [{ ids, older: { cursor: "!!!" } }, 400],
-      [{ ids, older: { cursor, kinds: ["nope"] } }, 400],
+      [{ ids, older: { than: { ...than, occurredAt: "!!!" } } }, 422],
+      [{ ids, older: { than, kinds: ["nope"] } }, 400],
     ] as const) {
       const res = await dismiss(COACH_A, body);
       expect([body, res.status]).toEqual([body, status]);
     }
     expect((await dismiss(ATHLETE_C, { ids })).status).toBe(403);
     expect(await kindsOn(COACH_A)).toHaveLength(4);
+  });
+
+  it("a push or email still waiting isn't sent; one for an event that stays is", async () => {
+    await http("PUT", "/trainers/me/notification-settings", COACH_A, {
+      quietHours: { enabled: true, from: "22:00", until: "07:00" },
+    });
+    const relC = await relationshipId(COACH_A, ATHLETE_C);
+    for (const key of ["removed", "kept"])
+      await recordCoachEvent(
+        realDb(),
+        {
+          trainerId: COACH_A,
+          clientId: ATHLETE_C,
+          relationshipId: relC,
+          kind: "form_completed",
+          payload: { formTitle: key },
+          dedupeKey: key,
+        },
+        new Date("2026-11-23T23:00:00Z"),
+      );
+    const removed = (await eventsOf(COACH_A)).find(
+      (e) => e.dedupeKey === "removed",
+    )!;
+    await db
+      .update(schema.coachEvents)
+      .set({ payload: { ...removed.payload, emailPending: true } })
+      .where(eq(schema.coachEvents.id, removed.id));
+    await dismiss(COACH_A, { ids: [removed.id] });
+    const now = (await eventsOf(COACH_A)).find((e) => e.id === removed.id)!;
+    expect(now).toMatchObject({
+      pushState: "skipped",
+      payload: { formTitle: "removed" },
+    });
+    expect(now.payload).not.toHaveProperty("emailPending");
+    await coachPushesJob.run(ctx(new Date("2026-11-24T07:00:00Z")));
+    expect(pushesTo(COACH_A).map((p) => p.input.title)).toEqual([
+      "Chris completed kept",
+    ]);
   });
 
   it("the migration and its rollback run twice", async () => {

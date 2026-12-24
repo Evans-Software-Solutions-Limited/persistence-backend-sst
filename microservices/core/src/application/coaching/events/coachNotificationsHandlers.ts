@@ -134,18 +134,19 @@ export const coachNotificationsRoutes = trainerOnly()
     "/trainers/me/notifications/dismiss",
     async (ctx) => {
       const { ids, older } = ctx.body;
-      const cursor = older && decodeCursor(older.cursor);
-      if (cursor === null) return badRequest(ctx.set, "bad cursor");
       const kinds = older?.kinds;
       const bad = kinds?.find((k) => !isCoachEventKind(k));
       if (bad) return badRequest(ctx.set, `unknown kind: ${bad}`);
       const dismissed = await dismissEvents(
         getUser(ctx).sub,
         ids,
-        cursor && {
-          cursor,
+        older && {
+          than: {
+            occurredAt: new Date(older.than.occurredAt),
+            id: older.than.id,
+          },
           kinds: kinds as CoachEventKind[] | undefined,
-          clientIds: older?.clientIds,
+          clientIds: older.clientIds,
         },
       );
       return { data: { dismissed } };
@@ -155,7 +156,10 @@ export const coachNotificationsRoutes = trainerOnly()
         ids: t.Array(uuid, { minItems: 1, maxItems: 500 }),
         older: t.Optional(
           t.Object({
-            cursor: t.String({ maxLength: 200 }),
+            than: t.Object({
+              occurredAt: t.String({ format: "date-time" }),
+              id: uuid,
+            }),
             kinds: t.Optional(
               t.Array(t.String({ maxLength: 40 }), {
                 minItems: 1,

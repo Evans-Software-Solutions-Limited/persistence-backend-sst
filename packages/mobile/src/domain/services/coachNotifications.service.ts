@@ -536,7 +536,14 @@ export function withoutEvents(
   { ids, older }: CoachEventRemoval,
 ): CoachFeedPage {
   const gone = new Set(ids);
-  const data = feed.data.filter((e) => !gone.has(e.id));
+  // Older ones too: they can move up onto the page before this is sent.
+  const isOlder = (e: CoachEvent) =>
+    !!older &&
+    (e.occurredAt < older.than.occurredAt ||
+      (e.occurredAt === older.than.occurredAt && e.id < older.than.id)) &&
+    (!older.kinds || older.kinds.includes(e.kind)) &&
+    (!older.clientIds || older.clientIds.includes(e.client?.id ?? ""));
+  const data = feed.data.filter((e) => !gone.has(e.id) && !isOlder(e));
   const unread = (events: CoachEvent[]) =>
     events.filter((e) => !e.readAt).length;
   // Every older event goes too, so what is left here is all there is.
@@ -567,12 +574,15 @@ export function clearTarget(
   const clientIds = f.who.flatMap((key) =>
     key.startsWith("client:") ? [key.slice("client:".length)] : [],
   );
-  // The server can't pick out people who aren't clients yet.
-  if (!feed.nextCursor || clientIds.length < f.who.length) return { ids };
+  // The server can't pick out people who aren't clients yet, so their older
+  // events stay. Rather that than clearing more than the filter shows.
+  const isNoClient = f.who.length > 0 && clientIds.length === 0;
+  if (!feed.nextCursor || isNoClient) return { ids };
+  const { occurredAt, id } = feed.data.at(-1)!;
   return {
     ids,
     older: {
-      cursor: feed.nextCursor,
+      than: { occurredAt, id },
       ...(f.types.length > 0 ? { kinds: kindsOf(f.types) } : {}),
       ...(clientIds.length > 0 ? { clientIds } : {}),
     },

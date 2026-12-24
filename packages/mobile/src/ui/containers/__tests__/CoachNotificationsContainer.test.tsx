@@ -497,13 +497,31 @@ describe("removing notifications (PER-242)", () => {
     const { h, v } = await open();
     fireEvent.press(v.getByTestId("coach-notes-chip-workouts"));
     const { title, buttons } = ask(v);
-    expect(title).toBe("Clear the 1 notification that matches your filter?");
+    expect(title).toBe("Clear all notifications that match your filter?");
     await act(async () => buttons[1]!.onPress!());
     expect(removals(h)).toEqual([{ ids: ["s2"] }]);
     // Nothing left for this filter, so nothing to clear.
     expect(v.queryByTestId("coach-notes-clear-all")).toBeNull();
     fireEvent.press(v.getByTestId("coach-notes-chip-all"));
     expect(v.getByTestId("coach-note-row-s1")).toBeTruthy();
+  });
+
+  it("fetches the older events that move up when few are left", async () => {
+    const h = setUp(5);
+    h.api.coachFeed = { ...h.api.coachFeed!, nextCursor: "more" };
+    const { v } = await open(h);
+    h.api.coachFeed = {
+      data: [
+        ...events().slice(1),
+        coachEvent({ id: "older", occurredAt: at(20, 9) }),
+      ],
+      nextCursor: null,
+      unreadCount: 3,
+    };
+    fireEvent.press(v.getByTestId("coach-note-swipe-s1-remove", hidden));
+    await settle();
+    expect(v.getByTestId("coach-note-row-older")).toBeTruthy();
+    expect(v.queryByTestId("coach-note-row-s1")).toBeNull();
   });
 
   it("ignores Clear all with nothing there", async () => {

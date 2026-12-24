@@ -369,8 +369,8 @@ export async function markRead(
 
 /** What "Clear all" covers beyond the events the phone has loaded. */
 export interface OlderEvents {
-  /** The loaded page's `nextCursor`. */
-  cursor: FeedCursor;
+  /** The last event the phone has loaded. */
+  than: FeedCursor;
   /** The filter on screen. */
   kinds?: CoachEventKind[];
   clientIds?: string[];
@@ -378,7 +378,8 @@ export interface OlderEvents {
 
 /**
  * PER-242: takes events off the Notifications page. Today and the other coach
- * screens keep them. Idempotent: returns how many changed.
+ * screens keep them. A push or email still waiting (quiet hours) isn't sent
+ * any more. Idempotent: returns how many changed.
  */
 export async function dismissEvents(
   trainerId: string,
@@ -399,14 +400,19 @@ export async function dismissEvents(
       .where(
         and(
           onPage(trainerId),
-          below(older.cursor),
+          below(older.than),
           older.kinds && inArray(coachEvents.kind, older.kinds),
           older.clientIds && inArray(coachEvents.clientId, older.clientIds),
         ),
       );
   const updated = await getDb()
     .update(coachEvents)
-    .set({ dismissedAt: now, updatedAt: now })
+    .set({
+      dismissedAt: now,
+      updatedAt: now,
+      pushState: sql`case when ${coachEvents.pushState} in ('pending', 'held') then 'skipped' else ${coachEvents.pushState} end`,
+      payload: sql`${coachEvents.payload} - 'emailPending'`,
+    })
     .where(
       and(
         eq(coachEvents.trainerId, trainerId),

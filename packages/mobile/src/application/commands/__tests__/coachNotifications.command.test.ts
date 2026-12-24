@@ -214,13 +214,51 @@ describe("removals (PER-242)", () => {
   });
 
   it("clear all leaves nothing older to count or load", () => {
+    const { occurredAt } = ev("c");
     removeCoachEventsCommand(deps(), {
       ids: ["b", "c"],
-      older: { cursor: "older" },
+      older: { than: { occurredAt, id: "c" } },
     });
+    const movedUp = { ...ev("z"), occurredAt: "2026-11-28T09:00:00.000Z" };
+    const arrived = { ...ev("d"), occurredAt: "2026-11-30T09:00:00.000Z" };
     expect(
-      reconcileCoachFeed(storage, U, { ...feed(40), nextCursor: "older" }),
-    ).toEqual({ data: [ev("a")], nextCursor: null, unreadCount: 1 });
+      reconcileCoachFeed(storage, U, {
+        data: [arrived, ev("d"), ev("c"), ev("b"), ev("a"), movedUp],
+        nextCursor: "older",
+        unreadCount: 40,
+      }),
+    ).toEqual({ data: [arrived, ev("d")], nextCursor: null, unreadCount: 2 });
+  });
+
+  it("a filtered clear all leaves the older events outside the filter", () => {
+    const older = (id: string, over: Partial<CoachEvent> = {}): CoachEvent => ({
+      ...ev(id),
+      occurredAt: "2026-11-28T09:00:00.000Z",
+      ...over,
+    });
+    const { occurredAt } = ev("c");
+    removeCoachEventsCommand(deps(), {
+      ids: ["c"],
+      older: {
+        than: { occurredAt, id: "c" },
+        kinds: ["check_in_completed"],
+        clientIds: ["c1"],
+      },
+    });
+    const page = reconcileCoachFeed(storage, U, {
+      data: [
+        older("match"),
+        older("other-kind", { kind: "form_missed" }),
+        older("other-client", {
+          client: { id: "c2", name: null, avatarUrl: null },
+        }),
+        older("no-client", { client: null }),
+      ],
+      nextCursor: "older",
+      unreadCount: 9,
+    });
+    expect(ids(page)).toEqual(["other-kind", "other-client", "no-client"]);
+    expect(page).toMatchObject({ nextCursor: "older", unreadCount: 8 });
   });
 });
 

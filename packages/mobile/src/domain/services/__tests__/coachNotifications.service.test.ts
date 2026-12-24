@@ -708,6 +708,7 @@ describe("clearTarget (PER-242)", () => {
     nextCursor,
     unreadCount: 3,
   });
+  const than = { occurredAt: event().occurredAt, id: "p1" };
   const sam = "client:c-sam";
 
   it("names every loaded event, and the older ones when there are more", () => {
@@ -715,7 +716,7 @@ describe("clearTarget (PER-242)", () => {
     expect(clearTarget(feed(null), NO_FEED_FILTER)).toEqual({ ids });
     expect(clearTarget(feed("c"), NO_FEED_FILTER)).toEqual({
       ids,
-      older: { cursor: "c" },
+      older: { than },
     });
   });
 
@@ -724,16 +725,21 @@ describe("clearTarget (PER-242)", () => {
       {
         ids: ["s2"],
         older: {
-          cursor: "c",
+          than,
           kinds: ["workout_completed", "record_hit"],
           clientIds: ["c-sam"],
         },
       },
     );
     // Never wider than the filter: this person isn't a client yet.
-    expect(
-      clearTarget(feed("c"), { types: [], who: [sam, "profile:prof-1"] }),
-    ).toEqual({ ids: ["s1", "s2", "p1"] });
+    const invited = "profile:prof-1";
+    expect(clearTarget(feed("c"), { types: [], who: [sam, invited] })).toEqual({
+      ids: ["s1", "s2", "p1"],
+      older: { than, clientIds: ["c-sam"] },
+    });
+    expect(clearTarget(feed("c"), { types: [], who: [invited] })).toEqual({
+      ids: ["p1"],
+    });
     expect(clearTarget(feed("c"), { types: ["missed"], who: [] })).toBeNull();
   });
 });

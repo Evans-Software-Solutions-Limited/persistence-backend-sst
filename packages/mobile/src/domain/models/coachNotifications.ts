@@ -57,7 +57,12 @@ export type CoachFeedPage = {
 export type CoachEventRemoval = {
   ids: string[];
   /** "Clear all" with more than one page: the older events too, as filtered. */
-  older?: { cursor: string; kinds?: string[]; clientIds?: string[] };
+  older?: {
+    /** The last event loaded. */
+    than: Pick<CoachEvent, "occurredAt" | "id">;
+    kinds?: string[];
+    clientIds?: string[];
+  };
 };
 
 export type CoachTodayItem = {
