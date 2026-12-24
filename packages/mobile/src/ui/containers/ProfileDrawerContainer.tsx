@@ -6,7 +6,6 @@ import { useHealthSync } from "@/state/health-sync";
 import { useUserMode } from "@/state/user-mode";
 import { useAuth } from "@/ui/hooks/useAuth";
 import { useDeleteAccountFlow } from "@/ui/hooks/useDeleteAccountFlow";
-import { useGetAchievements } from "@/ui/hooks/useGetAchievements";
 import { useHealthData } from "@/ui/hooks/useHealthData";
 import { useModeSwitch } from "@/ui/hooks/useModeSwitch";
 import { marketsOffered } from "@/application/foodMarket";
@@ -37,7 +36,7 @@ export function ProfileDrawerContainer() {
 
   // `open` gates every hook below's AUTOMATIC fetch (not the cache read, not
   // `refresh()`) — this drawer is root-mounted always (feedback_sheets_mount_
-  // at_root), so without this its profile/subscription/achievements reads
+  // at_root), so without this its profile/subscription reads
   // fired on every cold launch regardless of whether the drawer was ever
   // opened, feeding the launch-time 503 storm (7 always-mounted sheets ×
   // their data hooks vs. a 10-concurrency Lambda quota).
@@ -59,42 +58,15 @@ export function ProfileDrawerContainer() {
     profileFetchError !== null &&
     !isProfileRefreshing &&
     !isProfileAutoRetrying;
+  // No explicit `refetch()` on open: enabling the query re-validates it, and a
+  // refetch on top would send a second request. It also re-settles trainer
+  // eligibility, fed from the same query via `useUserModeEligibility`.
   const { data: subscription } = useMySubscription(open);
   const foodMarket = useSavedFoodMarket(open);
   const health = useHealthData();
   const { signOut } = useAuth();
   // App Store Guideline 5.1.1(v) — same flow the Privacy screen runs.
   const deleteAccountFlow = useDeleteAccountFlow();
-  // Cache-first count for the drawer row's Pill — same source the
-  // Achievements screen itself reads (go-live: was hardcoded `undefined`,
-  // which suppressed the count Pill entirely).
-  const { data: achievementsData, refresh: refreshAchievements } =
-    useGetAchievements(open);
-
-  // The drawer is mounted permanently (sibling of the Stack). Both reads are
-  // now gated on `open` (launch fan-out reduction), so neither fires until the
-  // user actually opens it — and the open transition is what re-validates.
-  //
-  // Achievements needs the explicit refresh: `useCachedResource`'s auto-refresh
-  // is one-shot per user, so a second open would otherwise show a stale count
-  // until an app restart.
-  //
-  // ⚠ The subscription deliberately does NOT get one. TanStack already
-  // re-validates on the `enabled` false→true transition when the data is
-  // stale, so an explicit `refetch()` here fired a SECOND request: `refetch`
-  // defaults to `cancelRefetch: true`, cancelling the observer's just-started
-  // promise and starting another, and `queryFn` ignores the abort signal — so
-  // both actually went out (Inspector Brad). Enabling the observer IS the
-  // re-validation, and it also re-settles trainer eligibility, which is fed
-  // from the same query via `useUserModeEligibility`.
-  const wasOpen = useRef(false);
-  useEffect(() => {
-    if (open && !wasOpen.current) {
-      void refreshAchievements();
-    }
-    wasOpen.current = open;
-  }, [open, refreshAchievements]);
-
   const [isSigningOut, setIsSigningOut] = useState(false);
 
   const healthConnected =
@@ -179,15 +151,9 @@ export function ProfileDrawerContainer() {
               inTrial:
                 subscription.trialEndsAt != null &&
                 Date.parse(subscription.trialEndsAt) > Date.now(),
-              expiresAt: subscription.expiresAt
-                ? new Date(subscription.expiresAt)
-                : undefined,
-              planDescription:
-                subscription.tierDescription ?? subscription.tierDisplayName,
             }
           : undefined
       }
-      achievementsCount={achievementsData?.length}
       profileErrored={profileErrored}
       onRetryProfile={() => void refreshProfile()}
       healthConnected={healthConnected}
@@ -195,9 +161,8 @@ export function ProfileDrawerContainer() {
       isTrainerEligible={isTrainerEligible}
       clientCount={undefined}
       isSigningOut={isSigningOut}
-      onSwitchMode={(next) => switchMode(next)}
+      onSwitchMode={switchMode}
       onOpenProfile={() => pushFrom("/(app)/profile/edit")}
-      onOpenAchievements={() => pushFrom("/(app)/achievements")}
       onOpenHealth={() => pushFrom("/(app)/profile/health")}
       onOpenSubscription={() => pushFrom("/(auth)/subscription-selection")}
       onOpenNotifications={() => pushFrom("/(app)/profile/notifications")}

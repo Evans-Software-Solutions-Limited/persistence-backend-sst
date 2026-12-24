@@ -1,8 +1,9 @@
 import { fireEvent } from "@testing-library/react-native";
-import { View } from "react-native";
+import { StyleSheet, View } from "react-native";
 
 import { renderWithTheme } from "../../../../../__tests__/test-utils";
 import { Pill } from "../../foundation/Pill";
+import { IconBell, iconDefaults } from "../../icons";
 import { DrawerRow } from "../DrawerRow";
 
 const icon = <View testID="row-icon" />;
@@ -94,5 +95,51 @@ describe("DrawerRow", () => {
     // No testID → no `${testID}-skeleton-title` id is emitted, but it renders.
     expect(queryByTestId("row-skeleton-title")).toBeNull();
     expect(() => getByText("x")).toThrow();
+  });
+
+  it.each([
+    [undefined, "#22D3EE", "rgba(34,211,238,0.10)", "#F4F4F8"],
+    ["primary", "#22D3EE", "rgba(34,211,238,0.10)", "#F4F4F8"],
+    ["trainer", "#A78BFA", "rgba(167,139,250,0.10)", "#F4F4F8"],
+    ["error", "#F87171", "rgba(248,113,113,0.12)", "#F87171"],
+  ] as const)(
+    "tone %s colours the icon, its square and the title",
+    (tone, accent, square, title) => {
+      const { getByText, UNSAFE_getByType } = renderWithTheme(
+        <DrawerRow
+          icon={<IconBell {...iconDefaults({ size: 16 })} />}
+          tone={tone}
+          title="Notifications"
+        />,
+      );
+      const drawn = UNSAFE_getByType(IconBell);
+      // Not the placeholder, which a phone draws black.
+      expect(drawn.props.color).toBe(accent);
+      expect(StyleSheet.flatten(drawn.parent!.props.style)).toMatchObject({
+        backgroundColor: square,
+      });
+      expect(
+        StyleSheet.flatten(getByText("Notifications").props.style).color,
+      ).toBe(title);
+    },
+  );
+
+  it("keeps one word whole, and gives more words two lines", () => {
+    const { getByText } = renderWithTheme(
+      <>
+        <DrawerRow icon={icon} title="Datenschutz" sub="A long line" />
+        <DrawerRow icon={icon} title="Manage subscription" />
+      </>,
+    );
+    expect(getByText("Datenschutz").props).toMatchObject({
+      numberOfLines: 1,
+      adjustsFontSizeToFit: true,
+    });
+    expect(getByText("Manage subscription").props).toMatchObject({
+      numberOfLines: 2,
+      adjustsFontSizeToFit: true,
+    });
+    // The line underneath wraps rather than being cut off.
+    expect(getByText("A long line").props.numberOfLines).toBeUndefined();
   });
 });

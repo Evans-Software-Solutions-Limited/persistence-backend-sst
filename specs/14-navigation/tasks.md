@@ -44,7 +44,7 @@
 
 - [x] **T-14.6.1** Wire the mode-switch handler per `design.md § Mode-switch animation`. Implements STORY-003 AC 3.7. _`useModeSwitch` hook (consumed by 08's drawer card)._
 - [x] **T-14.6.2** Active-tab pill colour + label colour interpolation via Reanimated 3 `withTiming(200, cubic-bezier(0.2, 0.7, 0.2, 1))` inside `<TabBar>`. _Required + applied the `01-design-system` amendment (design.md § 10 + tasks T-1.3.10 "Revised 2026-05-31"); reduce-motion aware._
-- [x] **T-14.6.3** Tab-equivalent mapping on mode switch (`train → clients`, `fuel → programs`, etc.) implemented in the switch handler.
+- [x] **T-14.6.3** Tab-equivalent mapping on mode switch (`train → clients`, `fuel → programs`, etc.) implemented in the switch handler. _Removed 2026-12-24 (PER-242): every switch lands on the first tab._
 - [x] **T-14.6.4** Manual e2e test per `design.md § Testing strategy > Mode-switch flow`. _Documented in `SMOKE_TEST.md` (steps 11–14)._
 
 ## Phase 14.7 — Deep-link redirect map (1 PR)

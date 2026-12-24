@@ -1,4 +1,5 @@
 import { fireEvent } from "@testing-library/react-native";
+import { StyleSheet } from "react-native";
 
 import { renderWithTheme } from "../../../../../__tests__/test-utils";
 import { Avatar, type AvatarTone } from "../Avatar";
@@ -72,6 +73,18 @@ describe("Avatar", () => {
       ? Object.assign({}, ...text.props.style)
       : text.props.style;
     expect(flat.fontSize).toBe(Math.round(56 * 0.36));
+  });
+
+  it("draws the badge in the coach accent, or neutral when asked", () => {
+    const fill = (tone?: "neutral") => {
+      const v = renderWithTheme(
+        <Avatar initials="AB" badge="COACH" badgeTone={tone} testID="av" />,
+      );
+      return StyleSheet.flatten(v.getByTestId("av-badge").props.style)
+        .backgroundColor;
+    };
+    expect(fill()).toBe("#A78BFA");
+    expect(fill("neutral")).toBe("#232735");
   });
 
   it("renders dot + badge without a testID (no sub-ids emitted)", () => {
