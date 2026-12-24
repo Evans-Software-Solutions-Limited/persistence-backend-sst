@@ -22,6 +22,7 @@ import {
   type QuestionType,
   type RuleFields,
 } from "@/domain/models/coachForms";
+import type { CoachTextTranslation } from "@/domain/models/coachText";
 
 // ── Days and times ───────────────────────────────────────────────────────────
 
@@ -680,7 +681,26 @@ export type CompareRow = {
   latest: string;
   previous: string | null;
   arrow: "↑" | "↓" | "";
+  /** Of the answers the client typed, worded like `latest` and `previous`. */
+  latestTranslation?: CoachTextTranslation;
+  previousTranslation?: CoachTextTranslation;
 };
+
+function translatedAnswer(
+  question: Question,
+  response: FormResponse,
+): CoachTextTranslation | undefined {
+  const t = response.translations?.answers?.[question.id];
+  if (!t) return undefined;
+  const raw = response.answers[question.id];
+  return {
+    ...t,
+    text: formatAnswer(
+      question,
+      isRecord(raw) ? { ...raw, details: t.text } : t.text,
+    ),
+  };
+}
 
 /** C3.3 compare table: this response against an earlier one. */
 export function compareRows(
@@ -689,6 +709,8 @@ export function compareRows(
 ): CompareRow[] {
   return response.version.questions.map((q) => {
     const prevQ = previous?.version.questions.find((p) => p.id === q.id);
+    const latestTranslation = translatedAnswer(q, response);
+    const previousTranslation = prevQ && translatedAnswer(prevQ, previous!);
     return {
       id: q.id,
       prompt: q.prompt,
@@ -702,6 +724,8 @@ export function compareRows(
       arrow: prevQ
         ? trendArrow(q, response.answers[q.id], previous!.answers[q.id])
         : "",
+      ...(latestTranslation ? { latestTranslation } : {}),
+      ...(previousTranslation ? { previousTranslation } : {}),
     };
   });
 }

@@ -1,3 +1,5 @@
+import type { CoachTranslations } from "./coachText";
+
 /**
  * Coach notifications, Today and notification settings (PER-131 part 2,
  * APP-C3 on iPhone; backend design C D4, PER-117).
@@ -40,7 +42,7 @@ export type CoachEvent = {
   readAt: string | null;
   actionedAt: string | null;
   actionable: boolean;
-};
+} & /** Of `payload.note`. */ CoachTranslations<"note">;
 
 export type CoachFeedPage = {
   data: CoachEvent[];

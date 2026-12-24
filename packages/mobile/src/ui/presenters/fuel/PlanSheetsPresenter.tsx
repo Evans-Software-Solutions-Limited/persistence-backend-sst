@@ -307,7 +307,7 @@ export function CoachPlanSheetPresenter(p: CoachPlanSheetProps) {
             paddingVertical={2}
             testID={`${testID}-note`}
           >
-            <CoachText shown={note} coachName={p.coachName}>
+            <CoachText shown={note} authorName={p.coachName}>
               <Text
                 fontFamily="$body"
                 fontSize={14}

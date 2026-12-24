@@ -1,5 +1,5 @@
 import { t } from "@persistence/i18n";
-import type { FormResponse, RosterClient } from "../api/types";
+import type { FormResponse, RosterClient, TextTranslation } from "../api/types";
 import { clock, weekdayName } from "../calendar/lib";
 import type { CoachSession, SessionKind } from "../calendar/types";
 import { checkInLine, programmeLines } from "../clients/roster";
@@ -21,6 +21,8 @@ export interface WeekRow {
   label: string;
   value: string;
   tone: WeekTone;
+  /** `value` translated, when the client wrote it (PER-246). */
+  translation?: TextTranslation;
 }
 
 /** The kind of session, as the canvas writes it after the time. */
@@ -53,9 +55,9 @@ export function sessionsFigure(
  */
 export function flaggedAnswers(
   latest: FormResponse | null | undefined,
-): { prompt: string; details: string }[] {
+): { prompt: string; details: string; translation?: TextTranslation }[] {
   if (!latest) return [];
-  const out: { prompt: string; details: string }[] = [];
+  const out: ReturnType<typeof flaggedAnswers> = [];
   for (const q of latest.version.questions) {
     if (q.type !== "yes_no") continue;
     const a = latest.answers[q.id];
@@ -63,7 +65,14 @@ export function flaggedAnswers(
     const { value, details } = a as { value?: unknown; details?: unknown };
     if (value !== true || typeof details !== "string") continue;
     const text = details.trim();
-    if (text) out.push({ prompt: q.prompt, details: text });
+    const translation = latest.translations?.answers?.[q.id];
+    if (text) {
+      out.push({
+        prompt: q.prompt,
+        details: text,
+        ...(translation ? { translation } : {}),
+      });
+    }
   }
   return out;
 }
@@ -152,6 +161,16 @@ export function weekRows(
       label: f.prompt,
       value: t("webCoachTools:chat.quoted", { text: f.details }),
       tone: "warn",
+      ...(f.translation
+        ? {
+            translation: {
+              ...f.translation,
+              text: t("webCoachTools:chat.quoted", {
+                text: f.translation.text,
+              }),
+            },
+          }
+        : {}),
     });
   });
   rows.push({

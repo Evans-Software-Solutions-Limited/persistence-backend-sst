@@ -210,6 +210,8 @@ export type FormResponse = {
   reviewedAt: string | null;
   replyText: string | null;
   version: { id: string; version: number; questions: Question[] };
+  /** PER-246: of what the client typed, by question id, for the coach. */
+  translations?: { answers?: Record<string, CoachTextTranslation> };
 };
 
 export type FormResponsesPage = {

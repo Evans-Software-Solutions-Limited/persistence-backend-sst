@@ -1,10 +1,9 @@
 import { randomUUID } from "node:crypto";
-import { readFileSync } from "node:fs";
-import { PGlite } from "@electric-sql/pglite";
+import type { PGlite } from "@electric-sql/pglite";
 import * as schema from "@persistence/db/schema";
-import { eq, is, SQL } from "drizzle-orm";
-import { getTableConfig, PgDialect, PgTable } from "drizzle-orm/pg-core";
-import { drizzle, type PgliteDatabase } from "drizzle-orm/pglite";
+import { eq } from "drizzle-orm";
+import type { PgTable } from "drizzle-orm/pg-core";
+import type { PgliteDatabase } from "drizzle-orm/pglite";
 import Elysia from "elysia";
 import {
   afterAll,
@@ -62,52 +61,17 @@ import {
   REPORTS_PER_MINUTE,
   translationReportRoutes,
 } from "../translationReportHandler";
+import { accountsLive } from "../accountsLive";
 import { setTranslatorClientForTests } from "../translator";
+import {
+  drizzleOn,
+  emptyDatabase,
+  fakeClaude,
+  sqlFile,
+  truncateAll,
+} from "./translationTestKit";
 
-const dialect = new PgDialect();
-const tables = (Object.values(schema) as unknown[]).filter((t): t is PgTable =>
-  is(t, PgTable),
-);
-const OURS = new Set(["content_translations", "content_translation_reports"]);
-const ddl = (table: PgTable) => {
-  const { name, columns } = getTableConfig(table);
-  return `create table if not exists "${name}" (${columns
-    .map((c) => {
-      const value = c.hasDefault ? c.default : undefined;
-      const initial = is(value, SQL)
-        ? ` default ${dialect.sqlToQuery(value).sql}`
-        : ["boolean", "number"].includes(typeof value)
-          ? ` default ${value as number}`
-          : typeof value === "string"
-            ? ` default '${value}'`
-            : "";
-      return `"${c.name}" ${c.enumValues?.length ? "text" : c.getSQLType()}${c.primary ? " primary key" : ""}${initial}`;
-    })
-    .join(",")});`;
-};
-/** The cascades an account purge relies on, as the real tables have them. */
-const cascades = (table: PgTable) => {
-  const { name, foreignKeys } = getTableConfig(table);
-  return foreignKeys
-    .filter(
-      (k) =>
-        k.onDelete === "cascade" &&
-        k.reference().foreignColumns[0]!.name === "id",
-    )
-    .map((k) => {
-      const { columns, foreignColumns, foreignTable } = k.reference();
-      return `alter table "${name}" add foreign key ("${columns[0]!.name}") references "${getTableConfig(foreignTable).name}" ("${foreignColumns[0]!.name}") on delete cascade;`;
-    })
-    .join("\n");
-};
-const sqlFile = (kind: "migrations" | "rollbacks") =>
-  readFileSync(
-    new URL(
-      `../../../../../../supabase/${kind}/20261224090000_content_translations.sql`,
-      import.meta.url,
-    ),
-    "utf8",
-  );
+const COACH_TEXT = "20261224090000_content_translations";
 
 /** Cora coaches Emma and Ben. Otto coaches Ella. Coaches write German. */
 const cora = randomUUID();
@@ -213,22 +177,14 @@ const EVERYTHING = [
 ];
 
 beforeAll(async () => {
-  pg = await PGlite.create();
-  await pg.exec("create role anon; create role authenticated;");
-  const mine = tables.filter((t) => !OURS.has(getTableConfig(t).name));
-  for (const table of mine) await pg.exec(ddl(table));
-  for (const table of mine) await pg.exec(cascades(table));
+  pg = await emptyDatabase();
   // Forward twice, back, and forward again.
-  await pg.exec(sqlFile("migrations"));
-  await pg.exec(sqlFile("migrations"));
-  await pg.exec(sqlFile("rollbacks"));
-  await pg.exec(sqlFile("rollbacks"));
-  await pg.exec(sqlFile("migrations"));
-  db = drizzle(pg, { schema });
-  // postgres.js answers `execute` with the rows themselves.
-  const execute = db.execute.bind(db);
-  db.execute = (async (query: SQL) =>
-    (await execute(query)).rows) as unknown as typeof db.execute;
+  await pg.exec(sqlFile("migrations", COACH_TEXT));
+  await pg.exec(sqlFile("migrations", COACH_TEXT));
+  await pg.exec(sqlFile("rollbacks", COACH_TEXT));
+  await pg.exec(sqlFile("rollbacks", COACH_TEXT));
+  await pg.exec(sqlFile("migrations", COACH_TEXT));
+  db = drizzleOn(pg);
   holder.db = db;
 });
 afterAll(async () => {
@@ -259,31 +215,13 @@ beforeEach(async () => {
     },
   });
   claude = (text) => ({ source: "de", text: `EN(${text})` });
-  setTranslatorClientForTests({
-    messages: {
-      create: async (body) => {
-        const content = (body as { messages: { content: string }[] })
-          .messages[0]!.content;
-        const text = content.split("\n").slice(1, -1).join("\n");
-        asked.push(text);
-        const reply = claude(text);
-        return {
-          stop_reason: "tool_use",
-          content: [
-            {
-              type: "tool_use",
-              name: "save_translation",
-              input: { source_language: reply.source, translation: reply.text },
-            },
-          ],
-          usage: { input_tokens: 800, output_tokens: 50 },
-        };
-      },
-    },
-  });
-  await pg.exec(
-    `truncate ${tables.map((t) => `"${getTableConfig(t).name}"`).join(",")} cascade`,
+  setTranslatorClientForTests(
+    fakeClaude((text) => {
+      asked.push(text);
+      return claude(text);
+    }),
   );
+  await truncateAll(pg);
   await insert(schema.subscriptionTiers, {
     tierName: "free",
     displayName: "Free",
@@ -575,6 +513,10 @@ describe("what a client reads", () => {
       .update(schema.profiles)
       .set({ language: "de" })
       .where(eq(schema.profiles.id, emma));
+    expect((await into()).translatedInto).toBe("de");
+    await new AccountRepository().softDelete(emma);
+    expect(await into()).not.toHaveProperty("translatedInto");
+    await new AccountRepository().restore(emma);
     expect((await into()).translatedInto).toBe("de");
     vi.stubEnv("TRANSLATION_ENABLED", "");
     expect(await into()).not.toHaveProperty("translatedInto");
@@ -1130,6 +1072,85 @@ describe("when the original, the account or the coaching goes", () => {
     // The brief is Emma's notification and stays hers, as it did before.
     const left = await rows();
     expect(left.map((r) => r.entityType)).toEqual(["notification"]);
+  });
+
+  describe.each([
+    ["client", emma],
+    ["coach", cora],
+  ])("while the %s's account is set for deletion", (_, who) => {
+    const accounts = new AccountRepository();
+    const waiting: ContentTranslationJob = {
+      readerId: emma,
+      items: [
+        { entity: "workout", id: id.workout },
+        { entity: "notification", id: id.brief },
+      ],
+    };
+
+    it("stores nothing for a job that was already waiting", async () => {
+      await accounts.softDelete(who);
+      await work(waiting);
+      expect(asked).toEqual([]);
+      expect(await rows()).toEqual([]);
+    });
+
+    it("stores nothing if they ask while Claude is working", async () => {
+      const asking: Promise<unknown>[] = [];
+      claude = (text) => {
+        asking.push(accounts.softDelete(who));
+        return { source: "de", text: `EN(${text})` };
+      };
+      await work(waiting);
+      await Promise.all(asking);
+      expect(asked).not.toEqual([]);
+      expect(await rows()).toEqual([]);
+    });
+
+    it("gives the signed-in client only originals, until it is cancelled", async () => {
+      const seen = async () => {
+        const found: string[] = [];
+        for (const path of EVERYTHING)
+          found.push(
+            ...(JSON.stringify((await call(path, emma)).body).match(
+              /EN\([^)]*\)/g,
+            ) ?? []),
+          );
+        return found;
+      };
+      for (const path of EVERYTHING) await read(path);
+      const before = await seen();
+      expect(before.length).toBeGreaterThan(EVERYTHING.length);
+      await accounts.softDelete(who);
+      expect(await seen()).toEqual([]);
+      expect(jobs).toEqual([]);
+
+      await accounts.restore(who);
+      expect(await seen()).toEqual(before);
+      // And new text is translated again.
+      await pg.exec("delete from content_translations");
+      await read(`/workouts/${id.workout}`);
+      expect(await rowsOf(id.workout)).not.toEqual([]);
+    });
+  });
+
+  it("holds both accounts still while it saves", async () => {
+    const seen: string[] = [];
+    const query = pg.query.bind(pg);
+    const spy = vi.spyOn(pg, "query").mockImplementation(((
+      sql: string,
+      ...rest: unknown[]
+    ) => {
+      seen.push(`${sql} ${JSON.stringify(rest[0])}`);
+      return (query as (...a: unknown[]) => unknown)(sql, ...rest);
+    }) as never);
+    expect(await accountsLive(db as never, [emma, cora], { hold: true })).toBe(
+      true,
+    );
+    spy.mockRestore();
+    const locking = seen.filter((q) => q.includes("for share nowait"));
+    expect(locking).toHaveLength(1);
+    for (const part of ['"profiles"', emma, cora])
+      expect(locking[0]).toContain(part);
   });
 
   it("goes when the client's account is purged, if only they could read it", async () => {

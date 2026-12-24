@@ -102,6 +102,8 @@ export function CoachNotificationsContainer({
         id: e.id,
         title: view.title,
         detail: view.detail,
+        detailTranslation: view.detailTranslation,
+        clientName: e.client?.name ?? null,
         tone: view.tone,
         pill: view.pill,
         unread: !e.readAt,

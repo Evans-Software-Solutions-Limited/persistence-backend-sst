@@ -21,6 +21,7 @@ import {
   IconX,
 } from "../ui/icons";
 import { Dialog, Notice, OfflineBanner } from "../ui/parts";
+import { useTranslatedText } from "../ui/useTranslatedText";
 
 /**
  * Client → Check-ins (C3.3a): "Sent to {name}" with last-done pills,
@@ -185,6 +186,39 @@ export function CheckinsTab(p: CheckinsTabProps) {
   );
 }
 
+/** One question. While an answer is translated, one line stands for the row. */
+function AnswerRow({
+  row: { q, now, before, trend, nowTranslation, beforeTranslation },
+}: {
+  row: ReturnType<typeof compareRows>[number];
+}) {
+  const t = useT();
+  const { texts, line } = useTranslatedText([
+    { original: now, translation: nowTranslation },
+    { original: before, translation: beforeTranslation },
+  ]);
+  return (
+    <div className="cmp">
+      <span>{q.prompt}</span>
+      <span>
+        {texts[0] || <span style={{ color: "var(--faint)" }}>—</span>}
+        {trend && (
+          <span className={`pl ${trend === "up" ? "ok" : "warn"}`}>
+            <span aria-hidden="true">{trend === "up" ? "↑" : "↓"}</span>
+            <span className="sr-only">
+              {trend === "up"
+                ? t("webCoach:checkins.upFromBefore")
+                : t("webCoach:checkins.downFromBefore")}
+            </span>
+          </span>
+        )}
+      </span>
+      <span>{texts[1]}</span>
+      {line}
+    </div>
+  );
+}
+
 function Comparison(p: CheckinsTabProps) {
   const t = useT();
   const r = p.shown;
@@ -257,24 +291,9 @@ function Comparison(p: CheckinsTabProps) {
           </span>
         )}
       </div>
-      {rows.map(({ q, now, before, trend }) => (
-        <div key={q.id} className="cmp">
-          <span>{q.prompt}</span>
-          <span>
-            {now || <span style={{ color: "var(--faint)" }}>—</span>}
-            {trend && (
-              <span className={`pl ${trend === "up" ? "ok" : "warn"}`}>
-                <span aria-hidden="true">{trend === "up" ? "↑" : "↓"}</span>
-                <span className="sr-only">
-                  {trend === "up"
-                    ? t("webCoach:checkins.upFromBefore")
-                    : t("webCoach:checkins.downFromBefore")}
-                </span>
-              </span>
-            )}
-          </span>
-          <span>{before}</span>
-        </div>
+      {rows.map((row) => (
+        // By response too: "Show original" is for the answers on screen.
+        <AnswerRow key={`${r.id}-${p.compareWith?.id}-${row.q.id}`} row={row} />
       ))}
       {r.replyText && (
         <div className="sec-block" style={{ marginTop: 12 }}>

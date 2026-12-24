@@ -89,7 +89,7 @@ export function PlanNotes(p: {
               {/* M8: 6pt under the text, in its column. The row's own 12pt of
                   padding moves below the line. */}
               <View marginTop={-6} paddingBottom={12} paddingLeft={48}>
-                <CoachTextLine shown={shown} coachName={p.coachName} />
+                <CoachTextLine shown={shown} authorName={p.coachName} />
               </View>
             </View>
           );

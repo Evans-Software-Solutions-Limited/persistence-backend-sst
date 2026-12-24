@@ -460,6 +460,23 @@ export class StreamChatClient {
     }
   }
 
+  /** Take a saved translation off a message again; the rest of it stays. */
+  async clearMessageTranslation(
+    messageId: string,
+    senderId: string,
+  ): Promise<void> {
+    try {
+      await this.request("PUT", this.messagePath(messageId), {
+        unset: ["translation"],
+        user_id: senderId,
+        skip_push: true,
+        skip_enrich_url: true,
+      });
+    } catch (err) {
+      if (!isNotFound(err)) throw err;
+    }
+  }
+
   /**
    * Register a push device for `userId` (PER-153). Server-side only: our
    * server first takes the token off whoever held it (`chatDevices.ts`), and

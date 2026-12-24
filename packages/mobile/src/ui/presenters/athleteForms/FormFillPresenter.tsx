@@ -156,7 +156,7 @@ function QuestionBlock(p: {
       onLayout={(e) => p.onLayout(index, e.nativeEvent.layout.y)}
       testID={`form-fill-q${index}`}
     >
-      <CoachText shown={p.shown} coachName={p.coachName}>
+      <CoachText shown={p.shown} authorName={p.coachName}>
         <Text
           fontFamily="$display"
           fontWeight="800"

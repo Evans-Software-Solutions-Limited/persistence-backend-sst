@@ -1598,6 +1598,29 @@ input.pick {
   font: 500 11.5px/16px var(--font);
   color: var(--muted);
 }
+/* The same line under a client's answer or note: no hairline of its own. */
+.persistence-coach .chat-translation.under {
+  grid-column: 1 / -1;
+  padding: 2px 0 0;
+  border-top: 0;
+}
+.persistence-coach .chat-translation.under.end {
+  justify-content: flex-end;
+  padding-bottom: 4px;
+}
+/* The comparison grid's row gap is meant for its columns. */
+.persistence-coach .cmp > .chat-translation {
+  margin-top: -12px;
+}
+/* Takes over the rule from the row above it. */
+.persistence-coach .chat-week .kv.translated {
+  padding-bottom: 0;
+  border-bottom: 0;
+}
+.persistence-coach .chat-translation.under.ruled {
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--line-3);
+}
 .persistence-coach .chat-translation .dot {
   opacity: 0.5;
 }

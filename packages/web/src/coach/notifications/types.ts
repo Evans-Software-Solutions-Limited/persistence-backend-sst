@@ -5,6 +5,8 @@
  * use them (PER-131), so `api/types.ts` stays as other tickets left it.
  */
 
+import type { TextTranslation } from "../api/types";
+
 export type Channel = "push" | "email" | "both" | "off";
 
 export interface EventClient {
@@ -26,6 +28,8 @@ export interface CoachEvent {
   readAt: string | null;
   actionedAt: string | null;
   actionable: boolean;
+  /** PER-246: of `payload.note`. */
+  translations?: { note?: TextTranslation };
 }
 
 export interface FeedPage {

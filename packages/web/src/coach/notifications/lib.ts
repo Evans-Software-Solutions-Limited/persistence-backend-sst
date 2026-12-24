@@ -1,5 +1,6 @@
 import { t } from "@persistence/i18n";
 import { displayLocale, fixedNumber, plainNumber } from "@/lib/locale";
+import type { TextTranslation } from "../api/types";
 import { kindLabel } from "../calendar/lib";
 import { initials } from "../lib/people";
 import { weekdayName } from "../lib/schedule";
@@ -213,6 +214,8 @@ export type FeedIcon =
 export interface EventView {
   title: string;
   detail: string;
+  /** `detail` with the client's note translated (PER-246). */
+  detailTranslation?: TextTranslation;
   tone: FeedTone;
   icon: FeedIcon;
   /** Pill text on the right ("Done", "Outstanding"…), if any. */
@@ -301,12 +304,8 @@ export function describeEvent(e: CoachEvent, now: Date): EventView {
     case "workout_completed": {
       const rating = num(p.rating);
       const difficulty = num(p.difficulty);
-      const note = str(p.note);
-      return {
-        title: t("webCoach:notifications.done", {
-          name: str(p.workoutName) ?? t("webCoach:notifications.aWorkout"),
-        }),
-        detail: join(
+      const detail = (note: string | null) =>
+        join(
           when,
           rating !== null
             ? t("webCoach:notifications.rated", {
@@ -317,7 +316,21 @@ export function describeEvent(e: CoachEvent, now: Date): EventView {
                   difficulty: plainNumber(difficulty),
                 }),
           note && t("webCoach:notifications.note", { note }),
-        ),
+        );
+      const translated = e.translations?.note;
+      return {
+        title: t("webCoach:notifications.done", {
+          name: str(p.workoutName) ?? t("webCoach:notifications.aWorkout"),
+        }),
+        detail: detail(str(p.note)),
+        ...(translated
+          ? {
+              detailTranslation: {
+                ...translated,
+                text: detail(translated.text),
+              },
+            }
+          : {}),
         tone: "trained",
         icon: "workout",
         pill: t("webCoach:notifications.trained"),
