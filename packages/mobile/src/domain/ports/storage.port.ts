@@ -8,7 +8,10 @@ import type {
   ProfilePageData,
 } from "@/domain/models/profilePage";
 import type { OnboardingState } from "@/domain/models/onboarding";
-import type { Notification } from "@/domain/models/notification";
+import type {
+  Notification,
+  NotificationRemovals,
+} from "@/domain/models/notification";
 import type { NotificationPreferences } from "@/domain/models/notification-preferences";
 import type { PersonalRecord, RecordType } from "@/domain/models/record";
 import type {
@@ -702,6 +705,8 @@ export interface StoragePort {
    * list refresh write-through.
    */
   cacheNotifications(notifications: Notification[]): void;
+  /** Drop rows from the cache only: they may be shown again (PER-242). */
+  dropCachedNotifications(ids: string[]): void;
   /**
    * Count cached unread rows (`read_at IS NULL`). Offline fallback for
    * the bell badge; the server-authoritative count comes from the list
@@ -716,6 +721,11 @@ export interface StoragePort {
   markCachedNotificationRead(id: string, readAt: string): void;
   /** Optimistically mark every cached unread row read (COALESCE). */
   markAllCachedNotificationsRead(readAt: string): void;
+  /** Drop one row from the cache and remember it as removed (PER-242). */
+  removeCachedNotification(id: string, seenAt: string): void;
+  /** Drop every row created up to `seenAt`, and remember that moment. */
+  removeCachedNotificationsUpTo(seenAt: string): void;
+  getNotificationRemovals(): NotificationRemovals;
   /**
    * Read the cached per-type opt-in map, or null when nothing is cached
    * yet. Normalised to known types on read.

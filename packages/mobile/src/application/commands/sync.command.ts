@@ -82,6 +82,7 @@ import {
 } from "./coachResources.command";
 import { isGoneTodayActioned } from "./coachNotifications.command";
 import { isGoneTranslationChoice } from "./translationConsent.command";
+import { isGoneNotificationRemoval } from "@/application/notifications/commands/remove.command";
 import {
   applyLibraryEditSynced,
   isGoneNutritionEntryWrite,
@@ -1704,7 +1705,9 @@ export async function processSyncQueue(
       // (404 `event_not_found`): nothing left to mark, so it's resolved.
       if (
         err instanceof SyncHttpError &&
-        isGoneTodayActioned(entry, err.status)
+        (isGoneTodayActioned(entry, err.status) ||
+          // PER-242: the same for a notification the user removed.
+          isGoneNotificationRemoval(entry, err.status))
       ) {
         storage.markMutationCompleted(entry.id);
         succeeded++;

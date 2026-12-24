@@ -420,6 +420,10 @@
   "notices": {
     "unreadRow": "Unread. {{title}}",
     "markAllRead": "Mark all read",
+    "remove": "Remove",
+    "removeRow": "Remove notification",
+    "clearAll": "Clear all",
+    "clearAllConfirm": "Clear all your notifications?",
     "unread": "{{number}} UNREAD",
     "empty": "No notifications yet",
     "refreshFailed": "Couldn't refresh — showing what we have.",

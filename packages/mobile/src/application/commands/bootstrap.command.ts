@@ -6,8 +6,8 @@ import {
 } from "@/application/bootstrap/freshness";
 import { processSyncQueue } from "@/application/commands/sync.command";
 import {
-  applyPendingReads,
-  optimisticUnread,
+  settlePage,
+  withoutRemoved,
 } from "@/application/notifications/pending-reads";
 import { reconcilePendingBodyMeasurements } from "@/application/queries/pending-body-measurements";
 import {
@@ -146,13 +146,9 @@ const writers: { [K in BootstrapSectionKey]: Writer<K> } = {
   },
   // The hooks keep the optimistic unread count in memory, so stash it.
   notifications: (value, { storage, nowMs }) => {
-    storage.cacheNotifications(value.notifications);
-    const page = applyPendingReads(
-      value.notifications,
-      storage,
-      new Date(nowMs).toISOString(),
-    );
-    return optimisticUnread(value.unreadCount, page, storage);
+    storage.cacheNotifications(withoutRemoved(value.notifications, storage));
+    return settlePage(value, storage, new Date(nowMs).toISOString())
+      .unreadCount;
   },
   habitConfig: (value, { storage, userId }) => {
     storage.cacheHabitConfigs(

@@ -25,7 +25,10 @@ import type {
   ProfilePageData,
 } from "@/domain/models/profilePage";
 import type { OnboardingState } from "@/domain/models/onboarding";
-import type { Notification } from "@/domain/models/notification";
+import type {
+  Notification,
+  NotificationRemovals,
+} from "@/domain/models/notification";
 import type { NotificationPreferences } from "@/domain/models/notification-preferences";
 import { normalizePreferences } from "@/domain/models/notification-preferences";
 import type { PersonalRecord, RecordType } from "@/domain/models/record";
@@ -772,6 +775,13 @@ ${indentSyncQueueDdl(8)}
         related_entity_id   TEXT,
         read_at             TEXT,
         created_at          TEXT NOT NULL
+      );
+
+      -- PER-242: notifications the user removed, with the created_at they saw.
+      -- The row with id '*' is "Clear all". Wiped on sign-out like the cache.
+      CREATE TABLE IF NOT EXISTS removed_notifications (
+        id      TEXT PRIMARY KEY,
+        seen_at TEXT NOT NULL
       );
 
       -- 09: per-type notification opt-in map for offline reads + optimistic
@@ -2967,6 +2977,14 @@ ${indentSyncQueueDdl(12)}
     });
   }
 
+  dropCachedNotifications(ids: string[]): void {
+    this.getDb().runSync(
+      `DELETE FROM cached_notifications
+       WHERE id IN (SELECT value FROM json_each(?))`,
+      [JSON.stringify(ids)],
+    );
+  }
+
   getCachedUnreadCount(): number {
     const db = this.getDb();
     const rows = db.getAllSync(
@@ -2999,6 +3017,47 @@ ${indentSyncQueueDdl(12)}
        WHERE read_at IS NULL`,
       [readAt],
     );
+  }
+
+  removeCachedNotification(id: string, seenAt: string): void {
+    const db = this.getDb();
+    db.withTransactionSync(() => {
+      this.rememberRemoved(id, seenAt);
+      db.runSync(`DELETE FROM cached_notifications WHERE id = ?`, [id]);
+    });
+  }
+
+  removeCachedNotificationsUpTo(seenAt: string): void {
+    const db = this.getDb();
+    db.withTransactionSync(() => {
+      this.rememberRemoved(ALL_NOTIFICATIONS, seenAt);
+      // "Clear all" covers these now.
+      db.runSync(
+        `DELETE FROM removed_notifications WHERE id != ? AND seen_at <= ?`,
+        [ALL_NOTIFICATIONS, seenAt],
+      );
+      db.runSync(`DELETE FROM cached_notifications WHERE created_at <= ?`, [
+        seenAt,
+      ]);
+    });
+  }
+
+  private rememberRemoved(id: string, seenAt: string): void {
+    this.getDb().runSync(
+      `INSERT INTO removed_notifications (id, seen_at) VALUES (?, ?)
+       ON CONFLICT(id) DO UPDATE SET seen_at = MAX(seen_at, excluded.seen_at)`,
+      [id, seenAt],
+    );
+  }
+
+  getNotificationRemovals(): NotificationRemovals {
+    const rows = this.getDb().getAllSync(
+      `SELECT id, seen_at FROM removed_notifications`,
+    ) as { id: string; seen_at: string }[];
+    const ids = new Map(rows.map((r) => [r.id, r.seen_at]));
+    const upTo = ids.get(ALL_NOTIFICATIONS) ?? null;
+    ids.delete(ALL_NOTIFICATIONS);
+    return { upTo, ids };
   }
 
   getCachedNotificationPreferences(): NotificationPreferences | null {
@@ -4849,6 +4908,7 @@ ${indentSyncQueueDdl(12)}
       DELETE FROM cached_trainer_clients;
       DELETE FROM cached_programs;
       DELETE FROM cached_notifications;
+      DELETE FROM removed_notifications;
       DELETE FROM cached_notification_preferences;
       DELETE FROM cached_fuel_today;
       DELETE FROM cached_foods;
@@ -5422,6 +5482,9 @@ ${indentSyncQueueDdl(12)}
 }
 
 /** Raw `cached_notifications` row as stored (snake_case columns). */
+/** The `removed_notifications` row that stands for "Clear all". */
+const ALL_NOTIFICATIONS = "*";
+
 type CachedNotificationRow = {
   id: string;
   type: string;

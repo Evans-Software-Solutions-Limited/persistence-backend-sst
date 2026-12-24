@@ -1901,6 +1901,9 @@ export const notifications = pgTable("notifications", {
   readAt: timestamp("read_at", { withTimezone: true }),
   relatedEntityType: text("related_entity_type"),
   relatedEntityId: uuid("related_entity_id"),
+  // PER-242: when the user removed it from their list. The row stays, because
+  // several senders check for it before they push again.
+  dismissedAt: timestamp("dismissed_at", { withTimezone: true }),
   createdAt: timestamp("created_at", { withTimezone: true }).defaultNow(),
 });
 

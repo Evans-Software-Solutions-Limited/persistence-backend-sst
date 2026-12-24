@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Alert } from "react-native";
 import { useFocusEffect, useRouter } from "expo-router";
 
 import type { Notification } from "@/domain/models/notification";
@@ -11,11 +12,13 @@ import { resolveAndPrimeNotificationRoute } from "@/ui/navigation/notificationRo
 import { markNotificationReadCommand } from "@/application/notifications/commands/mark-read.command";
 import { markAllNotificationsReadCommand } from "@/application/notifications/commands/mark-all-read.command";
 import {
-  applyPendingReads,
-  optimisticUnread,
-} from "@/application/notifications/pending-reads";
+  clearNotificationsCommand,
+  removeNotificationCommand,
+} from "@/application/notifications/commands/remove.command";
+import { settlePage } from "@/application/notifications/pending-reads";
 import { NotificationsListPresenter } from "@/ui/presenters/NotificationsListPresenter";
 import { useAdapters } from "@/ui/hooks/useAdapters";
+import { useT } from "@/ui/hooks/useT";
 
 /**
  * <NotificationsListContainer> — offline-first list wiring.
@@ -29,7 +32,8 @@ import { useAdapters } from "@/ui/hooks/useAdapters";
  * un-flushed mark-read mutations and return rows still unread. Rather than
  * pay the latency of draining the queue before every fetch (the dashboard
  * trade-off), we re-apply locally-pending read state onto every fetched
- * page via `applyPendingReads`, so an optimistic read never flickers back.
+ * page via `settlePage`, so an optimistic read never flickers back. Removed
+ * rows (PER-242) are left out of every page the same way.
  *
  * Liveness (Inspector Brad #6): the list refreshes on screen focus AND on a
  * foreground push receipt, so notifications that arrive while the screen is
@@ -39,7 +43,11 @@ import { useAdapters } from "@/ui/hooks/useAdapters";
  *       requirements.md STORY-002
  */
 
+/** Below this many rows the list may not fill the screen, so it can't be scrolled for more. */
+const FULL_SCREEN_OF_ROWS = 10;
+
 export function NotificationsListContainer() {
+  const t = useT();
   const { api, storage, notifications } = useAdapters();
   const router = useRouter();
 
@@ -81,34 +89,35 @@ export function NotificationsListContainer() {
           setError(new Error(result.error.message));
           return 0;
         }
-        const page = applyPendingReads(
-          result.value.notifications,
-          storage,
-          new Date().toISOString(),
-        );
+        const settled = settlePage(result.value, storage);
+        const page = settled.notifications;
         if (mode === "reset") {
           // Invalidate any in-flight loadMore so its stale older page can't
           // splice in after this fresh page (Inspector Brad #276).
           loadEpochRef.current += 1;
-          nextCursorRef.current = result.value.nextCursor;
+          nextCursorRef.current = settled.nextCursor;
           setItems(page);
         } else {
           setItems((prev) => {
-            const seen = new Set(prev.map((n) => n.id));
-            const fresh = page.filter((n) => !seen.has(n.id));
-            return fresh.length === 0 ? prev : [...fresh, ...prev];
+            const shown = new Map(prev.map((n) => [n.id, n.createdAt]));
+            // New here, or a coach message row bumped by a newer message:
+            // removing its old copy wouldn't cover the new message.
+            const fresh = page.filter(
+              (n) => n.createdAt > (shown.get(n.id) ?? ""),
+            );
+            if (fresh.length === 0) return prev;
+            const freshIds = new Set(fresh.map((n) => n.id));
+            // Sorted: after a removal, page one also brings in an older row.
+            return [...fresh, ...prev.filter((n) => !freshIds.has(n.id))].sort(
+              (a, b) => b.createdAt.localeCompare(a.createdAt),
+            );
           });
         }
         // Count from the (pending-read-applied) page so a page-2+ mark-read
         // isn't bounced up, and a pending mark-all leaves only post-mark-all
         // arrivals counted.
-        const unread = optimisticUnread(
-          result.value.unreadCount,
-          page,
-          storage,
-        );
-        setUnreadCount(unread);
-        return unread;
+        setUnreadCount(settled.unreadCount);
+        return settled.unreadCount;
       } finally {
         if (mode === "reset") setIsRefreshing(false);
         setIsLoading(false);
@@ -171,36 +180,46 @@ export function NotificationsListContainer() {
     return unsubscribe;
   }, [notifications, loadAndAcknowledge]);
 
+  const itemsRef = useRef(items);
+  itemsRef.current = items;
   const loadMore = useCallback(async () => {
-    const cursor = nextCursorRef.current;
-    if (!cursor) return;
-    // Claim the cursor synchronously BEFORE awaiting. `onEndReached` fires
-    // repeatedly across RN versions (threshold cross, content settle, re-
-    // scroll); without this guard each repeat fire would re-request the
-    // same cursor and append the same page, producing duplicate rows + key
-    // collisions (Inspector Brad). Nulling the cursor makes a repeat fire a
-    // no-op until the response lands; restore it on failure so a retry can
-    // resume.
-    nextCursorRef.current = null;
-    const epoch = loadEpochRef.current;
-    // Fetch the next (older) page straight from the API and APPEND to the
-    // visible list. NOT written through the cache (older rows would be
-    // pruned by the newest-100 LRU). Re-apply pending reads here too.
-    const result = await api.getNotifications({ cursor });
-    // A pull-to-refresh (reset) that landed mid-flight bumped the epoch and
-    // re-anchored the cursor/list — discard this now-stale older page rather
-    // than splicing it after the fresh page (Inspector Brad #276).
-    if (loadEpochRef.current !== epoch) return;
-    if (result.ok) {
-      nextCursorRef.current = result.value.nextCursor;
-      const merged = applyPendingReads(
-        result.value.notifications,
-        storage,
-        new Date().toISOString(),
-      );
-      setItems((prev) => [...prev, ...merged]);
-    } else {
-      nextCursorRef.current = cursor;
+    let isNothingNew = true;
+    // On to the next page while this one adds nothing: every row on it was
+    // removed, or is on screen already.
+    while (isNothingNew) {
+      const cursor = nextCursorRef.current;
+      if (!cursor) return;
+      // Claim the cursor synchronously BEFORE awaiting. `onEndReached` fires
+      // repeatedly across RN versions (threshold cross, content settle, re-
+      // scroll); without this guard each repeat fire would re-request the
+      // same cursor and append the same page, producing duplicate rows + key
+      // collisions (Inspector Brad). Nulling the cursor makes a repeat fire a
+      // no-op until the response lands; restore it on failure so a retry can
+      // resume.
+      nextCursorRef.current = null;
+      const epoch = loadEpochRef.current;
+      // Fetch the next (older) page straight from the API and APPEND to the
+      // visible list. NOT written through the cache (older rows would be
+      // pruned by the newest-100 LRU). Re-apply pending reads here too.
+      const result = await api.getNotifications({ cursor });
+      // A pull-to-refresh (reset) that landed mid-flight bumped the epoch and
+      // re-anchored the cursor/list — discard this now-stale older page rather
+      // than splicing it after the fresh page (Inspector Brad #276).
+      if (loadEpochRef.current !== epoch) return;
+      if (!result.ok) {
+        nextCursorRef.current = cursor;
+        return;
+      }
+      const settled = settlePage(result.value, storage);
+      // A cursor that doesn't move would go round for ever: call it the end.
+      nextCursorRef.current =
+        settled.nextCursor === cursor ? null : settled.nextCursor;
+      const notIn = (list: Notification[]) => {
+        const ids = new Set(list.map((n) => n.id));
+        return settled.notifications.filter((n) => !ids.has(n.id));
+      };
+      isNothingNew = notIn(itemsRef.current).length === 0;
+      setItems((prev) => [...prev, ...notIn(prev)]);
     }
   }, [api, storage]);
 
@@ -235,6 +254,54 @@ export function NotificationsListContainer() {
     [storage, router],
   );
 
+  const onRemove = useCallback(
+    (notification: Notification) => {
+      removeNotificationCommand(storage, notification);
+      setItems((prev) => prev.filter((n) => n.id !== notification.id));
+      if (notification.readAt === null)
+        setUnreadCount((c) => Math.max(0, c - 1));
+    },
+    [storage],
+  );
+
+  // Rows were removed until the list no longer fills the screen: bring in older
+  // ones, or it would look empty with more to come.
+  const itemCountRef = useRef(items.length);
+  useEffect(() => {
+    const isShorter = items.length < itemCountRef.current;
+    itemCountRef.current = items.length;
+    if (isShorter && items.length < FULL_SCREEN_OF_ROWS) void loadMore();
+    // Every row of the first page was already removed.
+    else if (items.length === 0 && !isRefreshing) void loadMore();
+  }, [items.length, isRefreshing, loadMore]);
+
+  const onClearAll = useCallback(() => {
+    // Fixed now, not on confirm: something can arrive while the question shows.
+    const seenAt = items.reduce(
+      (newest, n) => (n.createdAt > newest ? n.createdAt : newest),
+      "",
+    );
+    if (seenAt === "") return;
+    Alert.alert(t("account:notices.clearAllConfirm"), undefined, [
+      { text: t("cancel"), style: "cancel" },
+      {
+        text: t("account:notices.clearAll"),
+        style: "destructive",
+        onPress: () => {
+          clearNotificationsCommand(storage, seenAt);
+          // Older pages went too, including one that is on its way.
+          loadEpochRef.current += 1;
+          nextCursorRef.current = null;
+          const isLeft = (n: Notification) => n.createdAt > seenAt;
+          setItems((prev) => prev.filter(isLeft));
+          const unread = storage.getCachedUnreadCount();
+          setUnreadCount(unread);
+          void notifications.setBadgeCount(unread).catch(() => {});
+        },
+      },
+    ]);
+  }, [items, storage, notifications, t]);
+
   const onBack = useCallback(() => {
     router.back();
   }, [router]);
@@ -248,6 +315,8 @@ export function NotificationsListContainer() {
       error={error}
       onTap={onTap}
       onMarkAllRead={markAllRead}
+      onRemove={onRemove}
+      onClearAll={onClearAll}
       onRefresh={refresh}
       onLoadMore={loadMore}
       onBack={onBack}

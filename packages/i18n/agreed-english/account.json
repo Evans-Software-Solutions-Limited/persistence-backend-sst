@@ -160,5 +160,9 @@
   "Turn off translation?": "PER-246: new with translation consent (canvas LangConsent, H1 to H11).",
   "You and your coach will see messages, notes and form answers as they were written. We’ll delete the translations already made.": "PER-246: new with translation consent (canvas LangConsent, H1 to H11).",
   "Turn off": "PER-246: new with translation consent (canvas LangConsent, H1 to H11).",
-  "Keep it on": "PER-246: new with translation consent (canvas LangConsent, H1 to H11)."
+  "Keep it on": "PER-246: new with translation consent (canvas LangConsent, H1 to H11).",
+  "Remove notification": "PER-242: new with removing notifications.",
+  "Clear all": "PER-242: new with removing notifications.",
+  "Clear all your notifications?": "PER-242: new with removing notifications.",
+  "Remove": "PER-242: new with removing notifications."
 }

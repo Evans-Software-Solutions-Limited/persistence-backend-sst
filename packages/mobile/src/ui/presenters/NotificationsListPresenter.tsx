@@ -8,7 +8,9 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import type { Notification } from "@/domain/models/notification";
 import type { NotificationGroup } from "@/application/notifications/grouping";
+import { TextAction } from "@/ui/components/composite/Flat";
 import { Section } from "@/ui/components/composite/Section";
+import { SwipeToRemove } from "@/ui/components/composite/SwipeToRemove";
 import { IconCheck } from "@/ui/components/icons";
 import { NotificationRowPresenter } from "@/ui/components/notifications/NotificationRow";
 import { color } from "@/ui/theme/tokens";
@@ -17,7 +19,7 @@ import { useT } from "@/ui/hooks/useT";
 /**
  * <NotificationsListPresenter> — pure presenter for the notifications list.
  * Grouped date sections + rows in a single FlashList, pull-to-refresh,
- * cursor pagination, empty state, mark-all-read.
+ * cursor pagination, empty state, mark-all-read, swipe to remove, clear all.
  *
  * FlashList (spec-12.5): the earlier 2026-06-07 "keep FlatList" note deferred
  * the swap to M11 — 12.5 IS that slot. The list is paginated (onEndReached) and
@@ -39,6 +41,8 @@ export type NotificationsListProps = {
   error: Error | null;
   onTap: (notification: Notification) => void;
   onMarkAllRead: () => void;
+  onRemove: (notification: Notification) => void;
+  onClearAll: () => void;
   onRefresh: () => void;
   onLoadMore: () => void;
   onBack: () => void;
@@ -83,6 +87,8 @@ export function NotificationsListPresenter({
   error,
   onTap,
   onMarkAllRead,
+  onRemove,
+  onClearAll,
   onRefresh,
   onLoadMore,
   onBack,
@@ -99,13 +105,22 @@ export function NotificationsListPresenter({
           <Section eyebrow={t(SECTION_TITLE[item.label])} />
         </View>
       ) : (
-        <NotificationRowPresenter
-          notification={item.notification}
-          onPress={onTap}
-          now={now}
-        />
+        // Keyed: a recycled row must not start out half open.
+        <SwipeToRemove
+          key={item.notification.id}
+          testID={`notification-swipe-${item.notification.id}`}
+          label={t("account:notices.remove")}
+          accessibilityLabel={t("account:notices.removeRow")}
+          onRemove={() => onRemove(item.notification)}
+        >
+          <NotificationRowPresenter
+            notification={item.notification}
+            onPress={onTap}
+            now={now}
+          />
+        </SwipeToRemove>
       ),
-    [onTap, now, t],
+    [onTap, onRemove, now, t],
   );
 
   return (
@@ -114,12 +129,19 @@ export function NotificationsListPresenter({
       title={t("notifications")}
       onBack={onBack}
       action={
-        unreadCount > 0 ? (
-          <HeaderIconButton
-            icon={IconCheck}
-            onPress={onMarkAllRead}
-            label={t("account:notices.markAllRead")}
-          />
+        data.length > 0 ? (
+          <View flexDirection="row" alignItems="center">
+            {unreadCount > 0 ? (
+              <HeaderIconButton
+                icon={IconCheck}
+                onPress={onMarkAllRead}
+                label={t("account:notices.markAllRead")}
+              />
+            ) : null}
+            <TextAction onPress={onClearAll} testID="notifications-clear-all">
+              {t("account:notices.clearAll")}
+            </TextAction>
+          </View>
         ) : undefined
       }
     >
