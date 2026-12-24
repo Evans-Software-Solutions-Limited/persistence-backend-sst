@@ -364,15 +364,16 @@ describe("coming back without having updated", () => {
   });
 
   it("asks when an app the system started in the background is first opened", async () => {
-    const state = jest.replaceProperty(AppState, "currentState", "background");
+    const state = AppState.currentState;
+    AppState.currentState = "background";
     const r = show();
+    AppState.currentState = state;
     await waitFor(() =>
       expect(r.getByTestId("app-update-required")).toBeTruthy(),
     );
     expect(alerts()).toHaveLength(0);
     await act(async () => foreground("active"));
     expect(alerts()).toHaveLength(1);
-    state.restore();
   });
 
   it("asks again when the store opens beside the app, which is never left", async () => {
