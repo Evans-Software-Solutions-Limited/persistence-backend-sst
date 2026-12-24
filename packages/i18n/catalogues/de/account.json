@@ -101,11 +101,10 @@
     "failed": "Dein Konto konnte nicht wiederhergestellt werden"
   },
   "update": {
-    "title": "Persistence aktualisieren",
-    "body": "Installiere die neueste App, um fortzufahren. Du brauchst Version {{version}} oder neuer.",
-    "saved": "Deine gespeicherten Workouts bleiben auf diesem Gerät. Du musst die App zum Aktualisieren nicht deinstallieren.",
+    "title": "Update erforderlich",
+    "body": "Eine neue Version von Persistence ist da. Bitte aktualisiere die App, um fortzufahren.",
     "testing": "Installiere die neueste Version über deinen Testzugang und öffne die App dann erneut.",
-    "action": "App aktualisieren",
+    "action": "Jetzt aktualisieren",
     "checkAgain": "Erneut prüfen",
     "storeFailed": "Der Store konnte nicht geöffnet werden. Versuche es noch einmal oder aktualisiere Persistence in deinem App-Store."
   },

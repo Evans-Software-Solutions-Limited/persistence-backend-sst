@@ -1,41 +1,86 @@
-import { useEffect, useRef, useState, type ReactNode } from "react";
-import { AppState, Linking, Platform, StyleSheet, View } from "react-native";
+import { useEffect, useState, type ReactNode } from "react";
+import {
+  Alert,
+  AppState,
+  Linking,
+  Platform,
+  StyleSheet,
+  View,
+} from "react-native";
 import { requireOptionalNativeModule } from "expo";
 import Constants from "expo-constants";
 import { Sentry, isSentryEnabled } from "@/lib/sentry";
-import AsyncStorage from "@react-native-async-storage/async-storage";
 import { restoreLanguage } from "@/application/language";
 import { getApiBaseUrl } from "@/adapters/api";
-import { fetchPolicy, readPolicy } from "@/adapters/appUpdate/loadPolicy";
+import { fetchPolicy } from "@/adapters/appUpdate/loadPolicy";
 import {
   requiredVersion,
   storeUrl,
   updateRequired,
   type AppVersionPolicy,
 } from "@/adapters/appUpdate/policy";
+import { workoutInProgress } from "@/state/workout-in-progress";
 import { ThemeProvider } from "@/ui/theme";
-import { RequiredUpdatePresenter } from "@/ui/presenters/RequiredUpdatePresenter";
+import { color } from "@/ui/theme/tokens";
+import { PLogoMark } from "@/ui/components/brand/PLogoMark";
 import { PLogoDrawLoader } from "@/ui/components/PLogoDrawLoader";
 import { t } from "@persistence/i18n";
 
-/** Gate precedes AppProviders: unsupported binaries never initialize Together. */
+/** What this phone has installed, and whether its native modules are there. */
+function readBinary() {
+  const native = requireOptionalNativeModule<{
+    nativeApplicationVersion: string | null;
+    applicationId: string | null;
+  }>("ExpoApplication");
+  return {
+    installed: native?.nativeApplicationVersion,
+    applicationId: native?.applicationId ?? null,
+    nativeReady:
+      !!requireOptionalNativeModule("TogetherLan") &&
+      !!requireOptionalNativeModule("TogetherNearby"),
+  };
+}
+
+/** This build's page in the phone's store; none for staging and internal ones. */
+function storePage(applicationId: string | null): string | null {
+  // The manifest can identify the distribution's store listing, never its
+  // installed binary version. Older binaries may not have ExpoApplication.
+  const manifestId =
+    Platform.OS === "ios"
+      ? Constants.expoConfig?.ios?.bundleIdentifier
+      : Constants.expoConfig?.android?.package;
+  return storeUrl(
+    Platform.OS as "ios" | "android",
+    applicationId ?? manifestId ?? null,
+  );
+}
+
+/**
+ * Gate precedes AppProviders: unsupported binaries never initialize Together.
+ *
+ * The server's minimum is asked for on every open and every return (PER-164):
+ * - A fresh open always asks for a required update. A workout in progress is
+ *   kept on the phone and comes back once the app is updated.
+ * - An app already open is never swapped out from under a workout. The first
+ *   return after the workout ends asks for the update.
+ * - With no answer from the server the person is let in: they couldn't
+ *   download the update either.
+ * The bundled floor and missing native modules block regardless.
+ *
+ * It asks with the phone's own alert, over the launch screen (Brad, 24 Dec).
+ */
 export function AppUpdateGate({ children }: { children: ReactNode }) {
-  const bootstrapped = useRef(false);
-  const reportedNativeFailure = useRef(false);
   const release =
     !__DEV__ && (Platform.OS === "ios" || Platform.OS === "android");
-  const [policy, setPolicy] = useState<AppVersionPolicy | null>(null),
-    [ready, setReady] = useState(!release),
-    [retry, setRetry] = useState(0),
-    [opening, setOpening] = useState(false),
-    [error, setError] = useState("");
+  const [screen, setScreen] = useState<"checking" | "blocked" | "app">(
+    release ? "checking" : "app",
+  );
   useEffect(() => {
     if (!release) return;
     const missing = ["TogetherLan", "TogetherNearby"].filter(
       (name) => !requireOptionalNativeModule(name),
     );
-    if (missing.length && !reportedNativeFailure.current) {
-      reportedNativeFailure.current = true;
+    if (missing.length) {
       try {
         if (isSentryEnabled())
           Sentry.captureMessage("Required native modules missing", {
@@ -43,107 +88,153 @@ export function AppUpdateGate({ children }: { children: ReactNode }) {
             tags: { platform: Platform.OS, missing_modules: missing.join(",") },
           });
       } catch {
-        // Diagnostics must never prevent the mandatory update screen rendering.
+        // Diagnostics must never prevent the mandatory update being asked for.
       }
     }
     let alive = true;
-    let running: Promise<void> | undefined;
+    // The system can also start the app in the background, unseen.
+    let away = AppState.currentState === "background";
+    let languageRestored = false;
+    let letIn = false;
+    let blocked = false;
+    let shown: object | null = null;
+    let stillHere: ReturnType<typeof setTimeout> | undefined;
     let controller: AbortController | undefined;
     const environment = getApiBaseUrl();
-    const check = () => {
-      if (running) return;
-      running = (async () => {
-        if (!bootstrapped.current) {
-          // The app that restores the language is below this gate, and never
-          // starts when an update is required.
-          await restoreLanguage().catch(() => {});
-          const cached = await readPolicy(AsyncStorage, environment);
-          if (!alive) return;
-          if (cached) setPolicy(cached);
-          bootstrapped.current = true;
-        }
-        controller = new AbortController();
-        const timer = setTimeout(() => controller?.abort(), 3000);
-        try {
-          const next = await fetchPolicy(
-            AsyncStorage,
-            environment,
-            controller.signal,
-          );
-          if (alive) setPolicy(next);
-        } catch {
-          /* Offline uses the cached policy plus the bundled binary floor. */
-        } finally {
-          clearTimeout(timer);
-          if (alive) setReady(true);
-        }
-      })().finally(() => {
-        running = undefined;
-      });
+
+    const askToUpdate = (failure?: string) => {
+      // React Native loses an alert asked for in the background. The return
+      // checks again, and asks then.
+      if (away) return;
+      // iOS can't replace an open alert, so one left open stays, and is never
+      // joined by a second. Android replaces it.
+      // (iOS shows it from a window of its own, so a closing modal can't take it.)
+      if (shown && Platform.OS === "ios") return;
+      const mine = (shown = {});
+      const closed = () => {
+        if (shown === mine) shown = null;
+      };
+      const url = storePage(readBinary().applicationId);
+      Alert.alert(
+        t("account:update.title"),
+        failure ?? t(url ? "account:update.body" : "account:update.testing"),
+        [
+          {
+            text: t(
+              url ? "account:update.action" : "account:update.checkAgain",
+            ),
+            onPress: () => {
+              closed();
+              // Left over from before the app was let in: closing it is enough.
+              if (!alive || !blocked) return;
+              if (url) void openStore(url);
+              else void check();
+            },
+          },
+        ],
+        {
+          cancelable: false,
+          // Android can close it with its screen; the next return asks again.
+          onDismiss: closed,
+        },
+      );
     };
-    check();
+
+    const openStore = async (url: string) => {
+      const failure = await Linking.openURL(url).then(
+        () => undefined,
+        () => t("account:update.storeFailed"),
+      );
+      const ask = () => {
+        if (alive && blocked && !shown) askToUpdate(failure);
+      };
+      if (failure) ask();
+      // Beside the store on a split screen, the app is never left.
+      else if (alive && !away) stillHere = setTimeout(ask, 3000);
+    };
+
+    const check = async () => {
+      // A return overtakes a check still waiting from before the app was left.
+      controller?.abort();
+      const mine = (controller = new AbortController());
+      const current = () => alive && controller === mine;
+      // Also read when the answer arrives: a workout that ends in between
+      // leaves its summary up until the next return.
+      const openAtStart = workoutInProgress();
+      if (!languageRestored) {
+        // The app that restores the language is below this gate, and never
+        // starts when an update is required.
+        await restoreLanguage().catch(() => {});
+        if (!current()) return;
+        languageRestored = true;
+      }
+      const timer = setTimeout(() => mine.abort(), 3000);
+      let policy: AppVersionPolicy | null = null;
+      try {
+        policy = await fetchPolicy(environment, mine.signal);
+      } catch {
+        // No answer: let the person in, and ask again on the next return.
+      } finally {
+        clearTimeout(timer);
+      }
+      if (!current()) return;
+      const { installed, nativeReady } = readBinary();
+      const required = updateRequired(
+        installed,
+        requiredVersion(policy, Platform.OS as "ios" | "android"),
+        nativeReady,
+      );
+      if (required && letIn && (openAtStart || workoutInProgress())) return;
+      blocked = required;
+      // Starting unseen in the background isn't being let in, but leaving while
+      // a check finishes doesn't undo it.
+      letIn = !required && (letIn || !away);
+      setScreen(required ? "blocked" : "app");
+      if (required) askToUpdate();
+    };
+    void check();
     const subscription = AppState.addEventListener("change", (state) => {
-      if (state === "active") check();
+      if (state === "background") {
+        away = true;
+        clearTimeout(stillHere);
+      }
+      if (state !== "active" || !away) return;
+      // iOS's brief "inactive" (the share sheet, a system prompt) is not a
+      // return to the app. Android reports those as "background", so they are.
+      away = false;
+      void check();
     });
     return () => {
       alive = false;
+      clearTimeout(stillHere);
       controller?.abort();
       subscription.remove();
     };
-  }, [release, retry]);
-  if (!release) return children;
-  const native = requireOptionalNativeModule<{
-    nativeApplicationVersion: string | null;
-    applicationId: string | null;
-  }>("ExpoApplication");
-  const nativeReady =
-    !!requireOptionalNativeModule("TogetherLan") &&
-    !!requireOptionalNativeModule("TogetherNearby");
-  const platform = Platform.OS as "ios" | "android",
-    minimum = requiredVersion(policy, platform);
-  // The manifest can identify the distribution's store listing, never its
-  // installed binary version. Older binaries may not have ExpoApplication.
-  const manifestId =
-    platform === "ios"
-      ? Constants.expoConfig?.ios?.bundleIdentifier
-      : Constants.expoConfig?.android?.package;
-  const url = storeUrl(platform, native?.applicationId ?? manifestId ?? null);
-  if (!ready)
+  }, [release]);
+  if (screen === "app") return children;
+  if (screen === "blocked")
     return (
-      <ThemeProvider>
-        {/* Nothing above this fills the screen yet, so the loader gets its
-            own full-screen centred box (it sat top-left, Brad 15 Dec). */}
-        <View style={styles.checking} testID="app-update-checking">
-          <PLogoDrawLoader />
-        </View>
-      </ThemeProvider>
+      <View style={styles.launch} testID="app-update-required">
+        <PLogoMark size={200} />
+      </View>
     );
-  if (!updateRequired(native?.nativeApplicationVersion, minimum, nativeReady))
-    return children;
   return (
     <ThemeProvider>
-      <RequiredUpdatePresenter
-        minimum={minimum}
-        storeAvailable={!!url}
-        busy={opening}
-        error={error}
-        onRetry={() => {
-          setError("");
-          setRetry((x) => x + 1);
-        }}
-        onUpdate={() => {
-          if (!url || opening) return;
-          setOpening(true);
-          setError("");
-          void Linking.openURL(url)
-            .catch(() => setError(t("account:update.storeFailed")))
-            .finally(() => setOpening(false));
-        }}
-      />
+      {/* Nothing above this fills the screen yet, so the loader gets its
+          own full-screen centred box (it sat top-left, Brad 15 Dec). */}
+      <View style={styles.checking} testID="app-update-checking">
+        <PLogoDrawLoader />
+      </View>
     </ThemeProvider>
   );
 }
 
+const centred = {
+  flex: 1,
+  alignItems: "center",
+  justifyContent: "center",
+} as const;
 const styles = StyleSheet.create({
-  checking: { flex: 1, alignItems: "center", justifyContent: "center" },
+  checking: centred,
+  launch: { ...centred, backgroundColor: color.$bg },
 });
