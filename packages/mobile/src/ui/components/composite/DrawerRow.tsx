@@ -7,8 +7,9 @@ import { Skeleton } from "../Skeleton";
 import { fitWord } from "@/shared/utils/fitWord";
 
 /**
- * <DrawerRow> — icon tile + title/sub stack + trailing slot + chevron.
- * Used by ProfileDrawer rows + ProfileScreen rows.
+ * <DrawerRow> — icon + title/sub stack + trailing slot + chevron. A row of
+ * the profile menu, straight on the panel like a <FlatRow>, with no box of its
+ * own (PER-242). <DrawerSection> draws the hairlines between rows.
  * Source: extra.jsx:119.
  * Implements 01-design-system/design.md § Composite primitives #2 +
  * STORY-004 AC 4.6 (loading skeleton).
@@ -42,19 +43,14 @@ export function DrawerRow({
       alignItems="center"
       gap={12}
       width="100%"
-      backgroundColor="$surface2"
-      borderColor="$border"
-      borderWidth={1}
-      borderRadius={12}
-      paddingVertical={10}
-      paddingHorizontal={12}
-      minHeight={44}
+      paddingVertical={12}
+      minHeight={52}
     >
       <View
-        width={32}
-        height={32}
-        borderRadius={8}
-        backgroundColor="$surface3"
+        width={36}
+        height={36}
+        borderRadius={10}
+        backgroundColor="$surface2"
         alignItems="center"
         justifyContent="center"
       >
