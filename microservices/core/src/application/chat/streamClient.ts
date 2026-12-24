@@ -168,6 +168,33 @@ export type FetchLike = (
   init: RequestInit,
 ) => Promise<Pick<Response, "ok" | "status" | "text">>;
 
+function readMessage(
+  m: Record<string, unknown> | undefined,
+): StreamMessage | null {
+  const senderId = (m?.user as { id?: unknown } | undefined)?.id;
+  const [channelType, channelId] =
+    typeof m?.cid === "string" ? m.cid.split(":") : [];
+  if (
+    typeof m?.id !== "string" ||
+    typeof senderId !== "string" ||
+    !channelType ||
+    !channelId
+  ) {
+    return null;
+  }
+  return {
+    id: m.id,
+    type: typeof m.type === "string" ? m.type : "",
+    text: typeof m.text === "string" ? m.text : "",
+    senderId,
+    channelType,
+    channelId,
+    deleted: m.type === "deleted" || Boolean(m.deleted_at),
+    shadowed: m.shadowed === true,
+    translation: m.translation ?? null,
+  };
+}
+
 export class StreamChatClient {
   private readonly config: StreamConfig;
   private readonly fetchImpl: FetchLike;
@@ -414,24 +441,22 @@ export class StreamChatClient {
       if (isNotFound(err)) return null;
       throw err;
     }
-    const m = (res as { message?: Record<string, unknown> } | null)?.message;
-    const senderId = (m?.user as { id?: unknown } | undefined)?.id;
-    const [channelType, channelId] =
-      typeof m?.cid === "string" ? m.cid.split(":") : [];
-    if (!m || typeof senderId !== "string" || !channelType || !channelId) {
-      return null;
-    }
-    return {
-      id: messageId,
-      type: typeof m.type === "string" ? m.type : "",
-      text: typeof m.text === "string" ? m.text : "",
-      senderId,
-      channelType,
-      channelId,
-      deleted: m.type === "deleted" || Boolean(m.deleted_at),
-      shadowed: m.shadowed === true,
-      translation: m.translation ?? null,
-    };
+    return readMessage(
+      (res as { message?: Record<string, unknown> } | null)?.message,
+    );
+  }
+
+  /** The newest messages in a channel, at most `limit` (Stream allows 300). */
+  async recentMessages(
+    channelId: string,
+    limit: number,
+  ): Promise<StreamMessage[]> {
+    const res = (await this.request(
+      "POST",
+      `${this.channelPath(channelId)}/query`,
+      { state: true, watch: false, presence: false, messages: { limit } },
+    )) as { messages?: Record<string, unknown>[] } | null;
+    return (res?.messages ?? []).flatMap((m) => readMessage(m) ?? []);
   }
 
   /**

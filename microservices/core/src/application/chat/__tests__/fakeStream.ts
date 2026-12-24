@@ -269,14 +269,7 @@ export class FakeStream {
           delete stored.extra[field];
       }
       return reply(200, {
-        message: {
-          id,
-          type: "regular",
-          text: stored.text,
-          user: { id: stored.userId },
-          cid: `coaching:${found[0]}`,
-          ...stored.extra,
-        },
+        message: asStream(found[0], stored),
       });
     }
     const m = /^\/channels\/([^/]+)\/([^/]+)(\/query|\/message)?$/.exec(path);
@@ -302,7 +295,17 @@ export class FakeStream {
           messages: [],
         });
       }
-      return reply(201, { channel: { id } });
+      const { limit } = (body.messages ?? { limit: 0 }) as { limit: number };
+      return reply(201, {
+        channel: { id },
+        ...(body.state && limit > 0 && channel
+          ? {
+              messages: channel.messages
+                .slice(-limit)
+                .map((x) => asStream(id, x)),
+            }
+          : {}),
+      });
     }
     if (!channel) {
       return reply(404, { code: 16, message: `channel ${id} does not exist` });
@@ -343,6 +346,16 @@ export class FakeStream {
     return [...this.channels.values()].flatMap((c) => c.messages);
   }
 }
+
+/** A message as Stream sends it. */
+const asStream = (channelId: string, m: FakeMessage) => ({
+  id: m.id,
+  type: "regular",
+  text: m.text,
+  user: { id: m.userId },
+  cid: `coaching:${channelId}`,
+  ...m.extra,
+});
 
 function reply(status: number, body: unknown) {
   return {

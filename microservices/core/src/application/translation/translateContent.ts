@@ -3,7 +3,6 @@ import { contentTranslations } from "@persistence/db";
 import { getDb } from "@persistence/db/client";
 import type { Language } from "@persistence/i18n";
 import { AI_COSTS } from "@persistence/subscription-catalog/ai-costs";
-import { accountsLive } from "./accountsLive";
 import { loadOriginals } from "./contentOriginals";
 import type {
   ContentRef,
@@ -11,6 +10,11 @@ import type {
 } from "./contentTranslationQueue";
 import { settled, sourceHash, translatedAuthors } from "./contentTranslations";
 import { metered } from "./metered";
+import {
+  mayTranslate,
+  type Pair,
+  writtenToEachOther,
+} from "./translationConsent";
 import { translateText } from "./translator";
 import { MAX_TRANSLATABLE_CHARS, TranslationError } from "./text";
 
@@ -19,8 +23,8 @@ import { MAX_TRANSLATABLE_CHARS, TranslationError } from "./text";
  * client wrote for their coach (PER-246).
  *
  * Everything is checked again here, because things change while a job waits:
- * the switch, both languages, both accounts, that they still work together, what
- * the client still shares, and the text itself. Text is held in memory only and never logged.
+ * the switch, both languages, both accounts, that they still work together, that
+ * the client still agrees, what they still share, and the text itself. Text is held in memory only and never logged.
  */
 
 export const CONTENT_TRANSLATION_ENDPOINT =
@@ -78,19 +82,26 @@ async function translateOne(
 
 /**
  * Saves what is still true: a text edited or deleted meanwhile is dropped, and
- * so is everything if the reader or the author asked to delete their account.
+ * so is everything if either asked to delete their account, or the client no
+ * longer agrees to translating what the two write to each other.
  * "gone" when nothing here may be translated any more: the caller must not send
  * the rest of it.
  */
 async function save(
   { entity, id }: ContentRef,
-  people: [readerId: string, authorId: string],
+  pair: Pair,
   language: Language,
   made: Map<string, Row>,
 ): Promise<number | "gone"> {
   if (made.size === 0) return 0;
   return getDb().transaction(async (tx) => {
-    if (!(await accountsLive(tx, people, { hold: true }))) return "gone";
+    if (
+      !(await mayTranslate(tx, pair, writtenToEachOther(entity), {
+        hold: true,
+      }))
+    ) {
+      return "gone";
+    }
     const now = await loadOriginals(tx, entity, id, { hold: true });
     if (!now) return "gone";
     const current = new Set(now.texts.map((t) => t && sourceHash(t)));
@@ -150,6 +161,13 @@ export async function translateContent(
       [authorId],
     );
     if (!wanted) continue;
+    const pair: Pair = {
+      trainerId,
+      clientId: byClient ? authorId : job.readerId,
+    };
+    const allowed = () =>
+      mayTranslate(getDb(), pair, writtenToEachOther(ref.entity));
+    if (!(await allowed())) continue;
     worked = true;
     const { language } = wanted;
     const stored = await getDb()
@@ -178,6 +196,8 @@ export async function translateContent(
       if (clock() - startedAt > START_WITHIN_MS) {
         return { status: "done", saved, left: job.items.slice(index) };
       }
+      // The batches before this one took a while.
+      if (!(await allowed())) break;
       const batch = todo.slice(at, at + AT_ONCE);
       const results = await Promise.allSettled(
         batch.map((text) => translateOne(text, language, trainerId)),
@@ -192,7 +212,7 @@ export async function translateContent(
         }
       });
       // What worked is kept, so a retry only pays for the rest.
-      const kept = await save(ref, [job.readerId, authorId], language, made);
+      const kept = await save(ref, pair, language, made);
       if (kept === "gone") break;
       saved += kept;
       const failed = results.find((r) => r.status === "rejected");

@@ -120,6 +120,8 @@
   "translation_failed": "Diese Nachricht konnte nicht übersetzt werden.",
   "report_failed": "Deine Meldung konnte nicht gesendet werden.",
   "translation_not_available": "Die Übersetzung ist gerade nicht verfügbar.",
+  "client_only": "Nur der Klient kann die \u00dcbersetzung einschalten.",
+  "consent_wording_changed": "Der Text hat sich geändert. Aktualisiere die App und versuche es noch einmal.",
   "PROGRAM_EMPTY": "Füge dem Programm Workouts hinzu, bevor du es zuweist.",
   "PROGRAM_HAS_LIVE_ASSIGNMENTS": "Hebe erst alle Zuweisungen an Kunden auf, bevor du dieses Programm löschst.",
   "already_assigned": {

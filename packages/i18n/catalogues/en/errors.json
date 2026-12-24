@@ -120,6 +120,8 @@
   "translation_failed": "We couldn't translate that message.",
   "report_failed": "We couldn't send that report.",
   "translation_not_available": "Translation isn't available right now.",
+  "client_only": "Only the client can turn on translation.",
+  "consent_wording_changed": "The wording has changed. Update the app and try again.",
   "PROGRAM_EMPTY": "Add workouts to the programme before assigning it",
   "PROGRAM_HAS_LIVE_ASSIGNMENTS": "Unassign all clients before deleting this programme",
   "already_assigned": {

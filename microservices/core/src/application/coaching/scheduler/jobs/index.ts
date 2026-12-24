@@ -1,6 +1,7 @@
 import type { SchedulerJob } from "../coachScheduler";
 import { coachPushesJob } from "./coachPushes";
 import { chatChannelsJob } from "./chatChannels";
+import { chatTranslationRemovalsJob } from "./chatTranslationRemovals";
 import {
   inviteExpiryJob,
   programmeEndingJob,
@@ -35,4 +36,6 @@ export const COACH_SCHEDULER_JOBS: readonly SchedulerJob[] = [
   // PER-123 (design I): athlete session reminders. Writes no coach events, so
   // it runs after coachPushesJob.
   sessionRemindersJob,
+  // PER-246: last, as nothing waits for it.
+  chatTranslationRemovalsJob,
 ];
