@@ -109,6 +109,10 @@ function setup(opts: {
   return { api, ...utils };
 }
 
+// The list draws its rows on a timer, which could fire between two steps.
+beforeEach(() => jest.useFakeTimers());
+afterEach(() => jest.useRealTimers());
+
 beforeEach(() => {
   mockParams.coachId = "ellie";
   for (const fn of Object.values(mockRouter)) fn.mockClear();
