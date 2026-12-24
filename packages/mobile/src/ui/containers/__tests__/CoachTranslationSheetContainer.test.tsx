@@ -96,7 +96,9 @@ describe.each(SCREENS)("$name", (screen) => {
   it("shows the coach's words when the phone changed to their language", () => {
     act(() => setCurrentLanguage("de"));
     const { v } = open(screen);
-    expect(v.getAllByText(screen.original).length).toBeGreaterThan(0);
+    // A quoted note takes German quotation marks; the words are the same.
+    const words = screen.original.replace(/^“(.*)”$/, "„$1“");
+    expect(v.getAllByText(words).length).toBeGreaterThan(0);
     expect(v.queryByTestId(/^coach-translation-/)).toBeNull();
   });
 

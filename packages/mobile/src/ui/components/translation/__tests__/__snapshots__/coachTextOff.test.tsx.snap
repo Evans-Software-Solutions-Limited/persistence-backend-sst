@@ -525,9 +525,7 @@ exports[`Meal plan note: off, it is exactly as before 1`] = `
       ]
     }
   >
-    “
-    Iss vor dem Training.
-    ”
+    “Iss vor dem Training.”
   </Text>
 </View>
 `;
