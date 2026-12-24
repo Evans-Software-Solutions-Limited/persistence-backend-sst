@@ -341,6 +341,27 @@ describe("OnboardingPageContainer recommendation", () => {
     expect(mockLeave?.active).toBe(false);
   });
 
+  it.each(["onComplete", "onSkip", "onBack"] as const)(
+    "sends an account that signed in during %s to its own page (PER-242)",
+    async (leave) => {
+      mockCurrentPage = "profile";
+      let answer!: (page: OnboardingPage) => void;
+      const moved = new Promise((resolve) => (answer = resolve));
+      for (const mock of [mockCompletePage, mockSkipPage, mockGoBack])
+        mock.mockReturnValue(moved);
+      const view = render(<OnboardingPageContainer page="profile" />);
+      act(() => mockSetupProps?.[leave]());
+      // The next account's journey arrives before the phone answers.
+      mockCurrentPage = "welcome";
+      view.rerender(<OnboardingPageContainer page="profile" />);
+      expect(mockReplace).not.toHaveBeenCalled();
+      await act(async () => answer("profile"));
+      expect(mockReplace).toHaveBeenCalledWith("/(onboarding)/welcome");
+      expect(mockPush).not.toHaveBeenCalled();
+      expect(mockDismissTo).not.toHaveBeenCalled();
+    },
+  );
+
   it("opens the next page once when Continue is tapped twice (PER-242)", async () => {
     mockCurrentPage = "profile";
     let answer!: (page: OnboardingPage) => void;

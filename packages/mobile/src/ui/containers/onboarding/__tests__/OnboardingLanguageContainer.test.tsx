@@ -139,3 +139,22 @@ it("shows a country picked before the account has loaded", async () => {
   expect(view.picked("en-GB")).toBe(false);
   expect(queued()).toEqual([{ nutritionMarket: "de-DE" }]);
 });
+
+it("says so when the server refuses a country before the account has loaded", async () => {
+  storage = new InMemoryStorageAdapter();
+  (useAdapters as jest.Mock).mockReturnValue({
+    storage,
+    auth: { getAccessToken: async () => "token" },
+  });
+  (useOnlineStatus as jest.Mock).mockReturnValue(true);
+  global.fetch = jest.fn(
+    async () => new Response("{}", { status: 400 }),
+  ) as unknown as typeof fetch;
+  const view = await open();
+  await view.pick("de-DE");
+  await act(async () => {
+    for (let i = 0; i < 40; i++) await Promise.resolve();
+  });
+  expect(global.fetch).toHaveBeenCalled();
+  expect(view.getByText(/couldn't save this yet/)).toBeTruthy();
+});

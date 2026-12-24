@@ -95,13 +95,9 @@ export function marketChangeFailed(
 export function marketChangeGivenUp(
   storage: StoragePort,
   userId: string,
+  shown = savedMarket(storage, userId),
 ): boolean {
-  return preferenceGivenUp(
-    storage,
-    userId,
-    "nutritionMarket",
-    savedMarket(storage, userId),
-  );
+  return preferenceGivenUp(storage, userId, "nutritionMarket", shown);
 }
 
 /** Each person's newest choice since the app opened. */

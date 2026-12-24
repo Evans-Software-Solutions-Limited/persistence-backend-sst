@@ -74,6 +74,7 @@ export function OnboardingPageContainer({ page }: { page: OnboardingPage }) {
   const [isFocused, setIsFocused] = useState(false);
   const viewedRef = useRef<OnboardingPage | null>(null);
   const navigationInFlightRef = useRef(false);
+  const [staysPut, setStaysPut] = useState(0);
 
   const state = onboarding.state;
 
@@ -113,7 +114,7 @@ export function OnboardingPageContainer({ page }: { page: OnboardingPage }) {
         );
       }
     }
-  }, [state, onboarding, page, router, isFocused, isEntitled]);
+  }, [state, onboarding, page, router, isFocused, isEntitled, staysPut]);
 
   // Re-check the entitlement on arrival at the recommendation page, in case
   // it landed mid-journey (e.g. the user confirmed their email — and the
@@ -131,8 +132,15 @@ export function OnboardingPageContainer({ page }: { page: OnboardingPage }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [page, isFocused]);
 
+  // This journey didn't move: another account signed in while it was leaving.
+  // Checks again which page the one signed in now belongs on.
+  const stay = useCallback(() => {
+    navigationInFlightRef.current = false;
+    setStaysPut((n) => n + 1);
+  }, []);
   const goTo = (next: OnboardingPage | null) => {
-    if (next && next !== page) router.push(ONBOARDING_ROUTES[next] as Href);
+    if (next === page) stay();
+    else if (next) router.push(ONBOARDING_ROUTES[next] as Href);
   };
 
   // Leaving a page can wait on the phone's health answer: a second tap
@@ -178,14 +186,15 @@ export function OnboardingPageContainer({ page }: { page: OnboardingPage }) {
       // Pop to a previously visited onboarding page so the native stack uses
       // its reverse transition. On a resumed journey where that page is not in
       // this process's history, dismissTo safely falls back to replace.
-      router.dismissTo(ONBOARDING_ROUTES[previous] as Href);
+      if (previous === page) stay();
+      else router.dismissTo(ONBOARDING_ROUTES[previous] as Href);
     } catch (error) {
       navigationInFlightRef.current = false;
       throw error;
     } finally {
       leavingRef.current = false;
     }
-  }, [onboarding, router]);
+  }, [onboarding, page, router, stay]);
 
   // Nothing is before the first page: no Back there, and Android leaves the app.
   const isFirstPage =

@@ -51,7 +51,7 @@ export function useFoodMarketChoice(
   );
 
   const saved = userId ? savedMarket(storage, userId) : null;
-  // Before the account's page has loaded there is nowhere to read a choice from.
+  // The choice made here, while the account isn't known to have one.
   const [picked, setPicked] = useState<{
     userId: string;
     market: SupportedLocale;
@@ -59,7 +59,7 @@ export function useFoodMarketChoice(
   const selected =
     saved ?? (picked && picked.userId === userId ? picked.market : unsaved);
   const waiting = userId ? waitingMarketChange(storage, userId) : null;
-  const givenUp = !!userId && marketChangeGivenUp(storage, userId);
+  const givenUp = !!userId && marketChangeGivenUp(storage, userId, selected);
 
   const queueChanged = useCallback(() => {
     reread();
