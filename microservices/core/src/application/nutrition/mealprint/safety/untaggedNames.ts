@@ -332,6 +332,12 @@ const ONLY_TASTES_OF = [
   "style",
 ];
 
+/** "pigs in a blanket", "pigs under blankets", "piggy blankets". */
+const PIGS_IN_BLANKETS: readonly UntaggedWord[] = [
+  { word: "pig", onlyBefore: ["and", "in", "under"], closesWith: "blanket" },
+  { word: "piggy", onlyBefore: ["blanket"] },
+];
+
 /** Usually pork in the UK and Germany, but often made of something else. */
 const PORK_UNLESS_SAID: readonly UntaggedWord[] = [
   {
@@ -363,9 +369,7 @@ const PORK_UNLESS_SAID: readonly UntaggedWord[] = [
     ],
     unlessMadeOf: NOT_PORK,
   })),
-  // "pigs in a blanket", "pigs under blankets".
-  { word: "pig", onlyBefore: ["and", "in", "under"], closesWith: "blanket" },
-  { word: "piggy", onlyBefore: ["blanket"] },
+  ...PIGS_IN_BLANKETS,
 ];
 
 /** Goes into a sausage or names its kind: "chicken and sweetcorn breakfast sausages". */
@@ -501,6 +505,7 @@ const UNTAGGED_AXES: Readonly<Record<string, UntaggedAxis>> = {
       { word: "pudding", onlyAfter: ["black", "white"] },
       { word: "pie", onlyAfter: ["cottage", "shepherd"] },
       { word: "blanket", onlyAfter: ["in"], opensWith: "pig" },
+      ...PIGS_IN_BLANKETS,
       { word: "egg", onlyAfter: ["scotch"] },
       {
         word: "burger",

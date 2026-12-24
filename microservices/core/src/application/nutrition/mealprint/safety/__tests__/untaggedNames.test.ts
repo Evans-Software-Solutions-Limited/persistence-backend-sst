@@ -840,6 +840,38 @@ describe.each([
   });
 });
 
+describe("pigs in blankets, for diets without meat", () => {
+  it.each([
+    "Pigs in blankets",
+    "Pigs in a blanket",
+    "Pig in a blanket",
+    "Pigs in the blanket",
+    "Pigs under blankets",
+    "Pigs and blankets",
+    "Piggy blankets",
+    "Pigs in a blanket halal",
+    "Pigs in a blanket with vegan gravy",
+  ])("%s is meat", (name) => {
+    offerGerman(false);
+    expect(brokenDiets(name)).toEqual(expect.arrayContaining(MEAT));
+  });
+
+  it.each([
+    "Pigs in a blanket vegan",
+    "Pig in a blanket (vegan)",
+    "Pigs under blankets, vegetarian",
+    "Pigs in a blanket - Meat Free",
+    "Vegan pigs in a blanket",
+    "Veggie pigs under blankets",
+    "Piggy blankets (vegan)",
+    "No pigs in a blanket",
+  ])("%s is meat-free", (name) => {
+    offerGerman(false);
+    expect(brokenDiets(name)).not.toContain("vegetarian");
+    expect(brokenDiets(name)).not.toContain("pescatarian");
+  });
+});
+
 describe("spag bol", () => {
   it.each<[string, DietaryPattern[]]>([
     ["Spag bol", ["gluten_free", ...MEAT]],
