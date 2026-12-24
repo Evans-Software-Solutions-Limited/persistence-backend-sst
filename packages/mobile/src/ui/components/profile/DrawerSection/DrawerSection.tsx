@@ -1,9 +1,11 @@
 import { Text, View } from "@tamagui/core";
-import type { ReactNode } from "react";
+import { Children, type ReactNode } from "react";
+
+import { FLAT_HAIRLINE } from "@/ui/components/composite/Flat";
 
 /**
- * <DrawerSection> — eyebrow-titled group of DrawerRows / cards inside the
- * ProfileDrawer (Account / Subscription / Preferences).
+ * <DrawerSection> — eyebrow-titled group of rows inside the ProfileDrawer
+ * (Account / Subscription / Preferences), with a hairline between each two.
  *
  * Spec-local composite (08-profile-settings/design.md § <DrawerSection>) —
  * trivial enough to live here rather than in 01-design-system.
@@ -26,12 +28,20 @@ export function DrawerSection({ title, children, testID }: DrawerSectionProps) {
         letterSpacing={1.7}
         textTransform="uppercase"
         color="$text3"
-        marginBottom={8}
-        paddingLeft={4}
+        marginBottom={4}
       >
         {title}
       </Text>
-      <View gap={4}>{children}</View>
+      {/* `toArray` leaves out rows that aren't shown. */}
+      {Children.toArray(children).map((row, i) => (
+        <View
+          key={i}
+          borderTopWidth={i === 0 ? 0 : 1}
+          style={{ borderTopColor: FLAT_HAIRLINE }}
+        >
+          {row}
+        </View>
+      ))}
     </View>
   );
 }

@@ -1,5 +1,7 @@
 import { Text, View } from "@tamagui/core";
+import { useWindowDimensions } from "react-native";
 
+import { FLAT_HAIRLINE } from "@/ui/components/composite/Flat";
 import { Btn } from "@/ui/components/foundation";
 import { IconSwap, IconUsers, iconDefaults } from "@/ui/components/icons";
 import { toneHex } from "@/ui/components/foundation/tones";
@@ -7,7 +9,7 @@ import { useT } from "@/ui/hooks/useT";
 import { fitWord } from "@/shared/utils/fitWord";
 
 /**
- * <ModeSwitchCardPresenter> — the athlete↔coach mode-switch card inside the
+ * <ModeSwitchCardPresenter> — the athlete↔coach mode-switch row inside the
  * ProfileDrawer. Pure presenter; the container wires `onSwitch` to
  * `useModeSwitch().switchMode` (which owns close→switch→tab-remap).
  *
@@ -18,12 +20,16 @@ import { fitWord } from "@/shared/utils/fitWord";
  * Renders ONLY when the user is trainer-eligible — that gate lives in the
  * parent (ProfileDrawerPresenter), per STORY-003 AC 3.1.
  *
- * Background gradients shift by mode (AC 3.2): athlete → $surface2 + $border;
- * coach → trainer-dim tinted bg + trainer-dim border. (We approximate the
- * prototype's 135deg linear-gradient with a flat $accentTrainerDim fill —
- * RN has no first-class CSS gradient on a plain View and the dim tone reads
- * the same on the dark surface.)
+ * PER-242: straight on the panel between two hairlines, in both modes. The
+ * box it had (AC 3.2) went with the menu's other tiles.
  */
+
+/**
+ * Text size from which the button sits under the title. The phone's largest
+ * ordinary size is about 1.35; the accessibility sizes start above it, and
+ * there the button would leave the title no room.
+ */
+export const STACK_FROM_FONT_SCALE = 1.4;
 
 export type ModeSwitchCardProps = {
   mode: "athlete" | "coach";
@@ -40,6 +46,7 @@ export function ModeSwitchCardPresenter({
 }: ModeSwitchCardProps) {
   const t = useT();
   const isCoach = mode === "coach";
+  const stacked = useWindowDimensions().fontScale >= STACK_FROM_FONT_SCALE;
 
   // Coach title: "Coaching {N} clients" when count known, else the
   // count-free "your clients" copy (STORY-003 AC 3.6 — useTrainerClients
@@ -57,20 +64,42 @@ export function ModeSwitchCardPresenter({
   // Tap target = the OTHER mode.
   const next: "athlete" | "coach" = isCoach ? "athlete" : "coach";
 
+  const button = (
+    <Btn
+      variant={isCoach ? "soft" : "filled"}
+      tone="trainer"
+      size="sm"
+      icon={
+        isCoach ? (
+          <IconSwap
+            {...iconDefaults({ size: 14 })}
+            color={toneHex("trainer").base}
+          />
+        ) : undefined
+      }
+      onPress={() => onSwitch(next)}
+      accessibilityLabel={
+        isCoach ? t("account:mode.toAthlete") : t("account:mode.toCoach")
+      }
+      testID={testID ? `${testID}-cta` : undefined}
+    >
+      {isCoach ? t("account:mode.athlete") : t("account:mode.switch")}
+    </Btn>
+  );
+
   return (
     <View
       testID={testID}
       marginBottom={14}
-      padding={14}
-      borderRadius={14}
-      borderWidth={1}
-      backgroundColor={isCoach ? "$accentTrainerDim" : "$surface2"}
-      borderColor={isCoach ? "$accentTrainerDim" : "$border"}
+      paddingVertical={14}
+      borderTopWidth={1}
+      borderBottomWidth={1}
+      style={{ borderColor: FLAT_HAIRLINE }}
     >
       <View flexDirection="row" alignItems="center" gap={12}>
         <View
-          width={38}
-          height={38}
+          width={36}
+          height={36}
           borderRadius={10}
           backgroundColor="$accentTrainerDim"
           alignItems="center"
@@ -96,28 +125,14 @@ export function ModeSwitchCardPresenter({
           <Text fontFamily="$body" fontSize={11.5} color="$text3">
             {sub}
           </Text>
+          {stacked ? (
+            <View alignSelf="flex-start" marginTop={10}>
+              {button}
+            </View>
+          ) : null}
         </View>
 
-        <Btn
-          variant={isCoach ? "soft" : "filled"}
-          tone="trainer"
-          size="sm"
-          icon={
-            isCoach ? (
-              <IconSwap
-                {...iconDefaults({ size: 14 })}
-                color={toneHex("trainer").base}
-              />
-            ) : undefined
-          }
-          onPress={() => onSwitch(next)}
-          accessibilityLabel={
-            isCoach ? t("account:mode.toAthlete") : t("account:mode.toCoach")
-          }
-          testID={testID ? `${testID}-cta` : undefined}
-        >
-          {isCoach ? t("account:mode.athlete") : t("account:mode.switch")}
-        </Btn>
+        {stacked ? null : button}
       </View>
     </View>
   );

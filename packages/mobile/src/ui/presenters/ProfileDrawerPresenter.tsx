@@ -3,7 +3,7 @@ import { Text, View } from "@tamagui/core";
 import { useState } from "react";
 import { Platform, Pressable } from "react-native";
 
-import { Avatar, Card, Pill, SideMenu } from "@/ui/components/foundation";
+import { Avatar, Pill, SideMenu } from "@/ui/components/foundation";
 import type { PillTone } from "@/ui/components/foundation/tones";
 import { DrawerRow } from "@/ui/components/composite";
 import { DrawerSection } from "@/ui/components/profile/DrawerSection";
@@ -37,8 +37,9 @@ import { useT } from "@/ui/hooks/useT";
  *       specs/08-profile-settings/requirements.md STORY-001/002/004/005/006/007
  * Source: extra.jsx:7–108.
  *
- * PER-242 (canvas FA9 / FC8): it opens from the left as a <SideMenu>. The rows
- * and the mode-switch card are as they were in the bottom sheet.
+ * PER-242 (canvas FA9 / FC8): it opens from the left as a <SideMenu>. Same
+ * rows in the same order as the bottom sheet had, straight on the panel with
+ * hairlines between them instead of a box round each.
  *
  * Pure presenter — the container (ProfileDrawerContainer) owns all data +
  * navigation + the sign-out mutation. The mode-switch card renders when
@@ -404,19 +405,24 @@ export function ProfileDrawerPresenter({
         />
       </DrawerSection>
 
-      {/* Subscription section — Card style with chevron aligned to match
-          DrawerRow positioning (paddingHorizontal 12, same as the rows above). */}
+      {/* Subscription section — a flat row like the ones above, with no icon. */}
       {subscription ? (
         <DrawerSection title={t("account:menu.subscription")}>
-          <Card
-            pad={12}
-            radius={12}
-            surface={1}
+          <Pressable
             onPress={onOpenSubscription}
-            testID="subscription-card"
+            accessibilityRole="button"
             accessibilityLabel={t("account:menu.manageSubscription")}
+            testID="subscription-card-pressable"
+            style={({ pressed }) => ({ opacity: pressed ? 0.8 : 1 })}
           >
-            <View flexDirection="row" alignItems="center" gap={12}>
+            <View
+              testID="subscription-card"
+              flexDirection="row"
+              alignItems="center"
+              gap={12}
+              paddingVertical={12}
+              minHeight={52}
+            >
               <View flex={1}>
                 <View
                   flexDirection="row"
@@ -441,7 +447,7 @@ export function ProfileDrawerPresenter({
               </View>
               <IconChevronR {...iconDefaults({ size: 14 })} color="#8A8A98" />
             </View>
-          </Card>
+          </Pressable>
         </DrawerSection>
       ) : null}
 
