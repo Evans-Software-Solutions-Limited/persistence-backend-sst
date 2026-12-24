@@ -1,5 +1,265 @@
 # Project memory · persistence-backend-sst
 
+### 2026-12-24 — A reworded text has to change in every language ([PER-242](https://linear.app/evans-software-solutions/issue/PER-242)) ([#783](https://github.com/Evans-Software-Solutions-Limited/persistence-backend-sst/pull/783))
+
+**Text changes cover every language (PER-242).** `i18n:check-english` fails when English is reworded and another supported language keeps its old text, including text that moved to another key. A translation that is still right needs a reason in `packages/i18n/agreed-translations/<area>.json`, good for one PR. The logic is in `packages/i18n/tools/staleTranslations.ts`, and the how-to is "Changing text" in `packages/i18n/README.md`.
+
+### 2026-12-24 — Start a saved workout from quick actions, and empty Home's rings ([PER-242](https://linear.app/evans-software-solutions/issue/PER-242)) ([#782](https://github.com/Evans-Software-Solutions-Limited/persistence-backend-sst/pull/782))
+
+**PER-242, quick actions and Home rings (24 Dec 2026).** P's "From a saved workout" opens the workouts inside the panel (`useQuickWorkouts`, `QuickWorkoutsPresenter`) and starts one from there. Library and the panel share `useLibraryWorkouts` and `useStartWorkout`. `useWorkoutLastUsed` orders by last done from what the phone already has, with no request. The middle of Home's rings is empty. Learned: `useWorkouts` starts empty and has the cache a render or two later, so a component mounted on a tap must wait for it or it flashes a loader; `useQuickWorkouts` returns `ready` for this. App only: no migration and no server change. Not yet tried on a phone.
+
+### 2026-12-24 — Language, country and health data in onboarding ([PER-242](https://linear.app/evans-software-solutions/issue/PER-242)) ([#784](https://github.com/Evans-Software-Solutions-Limited/persistence-backend-sst/pull/784))
+
+**PER-242: language, country and health data in onboarding.** `ONBOARDING_PAGES` gains `language` (first) and `health` (after `profile`). `onboardingPagesFor(path, offers)` decides who sees them, and `pageAfter`/`pageBefore` step over pages a journey leaves out. The app sends `?pages=language,health`, so the server PR (#779) must be deployed first. `useLanguageChoice` and `useFoodMarketChoice` are shared by Settings and onboarding. The setting is shown as "Country"; the code still says food market. Not yet checked on a phone.
+
+### 2026-12-24 — One word for coaches, "coach" instead of "trainer" ([PER-242](https://linear.app/evans-software-solutions/issue/PER-242)) ([#780](https://github.com/Evans-Software-Solutions-Limited/persistence-backend-sst/pull/780))
+
+**One word for coaches (PER-242).** "Trainer" became "coach" in the app, server messages and German. "Personal Trainer" became "Coach" too, and coaches on You show only "Since …". A test in `packages/i18n/src/checks.test.ts` stops "trainer" returning to the text files. The privacy policy and the database function for relationship notifications still say "trainer"; nothing triggers that function's "personal trainer" text any more.
+
+### 2026-12-24 — One-list profile menu, and mode switches that land on Home ([PER-242](https://linear.app/evans-software-solutions/issue/PER-242)) ([#781](https://github.com/Evans-Software-Solutions-Limited/persistence-backend-sst/pull/781))
+
+**PER-242: one-list profile menu, and mode switches land on Home.** The menu is one `DrawerSection` of `DrawerRow`s; `tone` colours a row's icon, because `iconDefaults()` alone draws black on a phone. `useModeSwitch().switchMode(next)` always goes to `/(app)/(tabs)` with `dismissTo`, in the same tick as the mode change; `equivalentTab` is gone (spec 14 AC 3.7 updated). The subscription page says FREE TRIAL from `isInTrial` (`trialEndsAt` still to come). Open: `revenueCatSync.ts` never saves `trialEndsAt`, so App Store and Google Play trials don't show it. Not yet checked on a phone.
+
+### 2026-12-24 — Onboarding pages for language and health data ([PER-242](https://linear.app/evans-software-solutions/issue/PER-242)) ([#779](https://github.com/Evans-Software-Solutions-Limited/persistence-backend-sst/pull/779))
+
+**PER-242: server support for two onboarding pages, language and health.** Migration `20261224193000` widens the page checks on `onboarding_states`. `forApp` (`onboarding/pagesForApp.ts`) gives apps that don't send `?pages=` the next page they have, because versions up to 1.4.0 can't open an unknown `current_page`. Add any later page to `ADDED_PAGES` too. No app sends these pages yet.
+
+### 2026-12-24 — Set the app version to 1.4.1 ([PER-164](https://linear.app/evans-software-solutions/issue/PER-164)) ([#778](https://github.com/Evans-Software-Solutions-Limited/persistence-backend-sst/pull/778))
+
+**24 Dec 2026, PER-164: app version 1.4.1.** `packages/mobile/app.json` moves from 1.4.0 to 1.4.1 for the second round of phone feedback. The 1.4.0 staging build from `b9371797` is the one to test the update alert with.
+
+### 2026-12-24 — Remove notifications from the coach's page ([PER-242](https://linear.app/evans-software-solutions/issue/PER-242)) ([#776](https://github.com/Evans-Software-Solutions-Limited/persistence-backend-sst/pull/776))
+
+**2026-12-24 · Remove notifications, coach's page (PER-242)**
+- `coach_events.dismissed_at` (migration `20261224182000`) hides an event from the coach's Notifications page and its unread count only. Today and the other coach screens must not filter on it. Never hard-delete: `dedupe_key` stops a second event.
+- `POST /trainers/me/notifications/dismiss` `{ ids, older? }`. `older` covers matching events below the last one the phone loaded. It also cancels a waiting push or email. Coach emails and pushes ask `stillWanted()` (not removed, area still shared) just before each send; emails ask again before a retry.
+- Mobile: queue type `coach_event_removed`, re-applied by `reconcileCoachFeed`.
+- Open: no remove button on the web; gestures not yet checked on a device.
+
+### 2026-12-24 — This week's check-ins on Plan, and swipe to dismiss overdue ones ([PER-247](https://linear.app/evans-software-solutions/issue/PER-247)) ([#777](https://github.com/Evans-Software-Solutions-Limited/persistence-backend-sst/pull/777))
+
+**PER-247: this week's check-ins, and dismissing overdue ones.** Train › Plan lists done and missed check-ins from this week only (Monday, local time); older answered ones are on "Past check-ins" (`/forms/past`), from the cached history (newest 50 forms). Athletes can swipe away an overdue form: `coach_form_requests.athlete_dismissed_at` (migration `20261224181000`) and `POST /users/me/form-requests/:id/dismiss`. It hides the form from the athlete only; status, adherence and all coach reads are unchanged. On the phone it is `LocalFormState.dismissed`, keyed to the request's `sentAt` so a form sent again shows again, and queued as `form_dismissal` with that `sentAt`; the server refuses it for any other send (409 `request_sent_again`). A dismissal that ran out of retries still hides the form, because a reconnect revives it; saving any new answer discards a leftover dismissal row. Not tested on a phone yet.
+
+### 2026-12-24 — Ask for a required update with a native alert, never during a workout ([PER-164](https://linear.app/evans-software-solutions/issue/PER-164)) ([#774](https://github.com/Evans-Software-Solutions-Limited/persistence-backend-sst/pull/774))
+
+**24 Dec 2026, PER-164: required updates in the app.** `AppUpdateGate` asks `/app-policy` on every fresh open and every return, sending `X-App-Platform` and `X-OS-Version`. A fresh open always asks for a required update; an app already open is never swapped during a workout (`src/state/workout-in-progress.ts`, answered by `useWorkoutInProgress` from the active-session storage). With no answer from the server the person is let in, so no policy is cached. The bundled minimum and missing native modules always block. It asks with React Native's `Alert` over the launch screen; `RequiredUpdatePresenter` is gone. React Native loses an alert asked for in the background, so the gate only asks while the app is in front. Not yet tried on a device.
+
+### 2026-12-24 — Require each new App Store version on iPhones that can install it ([PER-164](https://linear.app/evans-software-solutions/issue/PER-164)) ([#775](https://github.com/Evans-Software-Solutions-Limited/persistence-backend-sst/pull/775))
+
+**24 Dec 2026, PER-164: iPhone minimum from the App Store.** In production `/app-policy` requires the live App Store version once it is over 24 hours old, if the phone's iOS can install it; `APP_MIN_IOS_VERSION` applies when higher or when Apple can't answer. Phones on iOS below 16.4, or of unknown iOS, are never asked for more than 1.3.0 (`appPolicy/iosMinimum.ts`; update it before a release that raises the minimum iOS). `APP_MIN_IOS_FROM_APP_STORE=false` plus a deploy turns it off. Android is still by hand. Still to do: check Apple's live answer and a real 1.3.0 User-Agent after the production deploy.
+
+### 2026-12-24 — Remove notifications from your list ([PER-242](https://linear.app/evans-software-solutions/issue/PER-242)) ([#772](https://github.com/Evans-Software-Solutions-Limited/persistence-backend-sst/pull/772))
+
+**2026-12-24 · Remove notifications, athlete list (PER-242)**
+- `notifications.dismissed_at` (migration `20261224180000`) hides a row from the list and unread count. Never hard-delete these rows: form requests, coach invites and coach messages look for them before sending again.
+- `POST /notifications/:id/dismiss` and `POST /notifications/dismiss` take `seenAt`, so a bumped or later row is kept.
+- Mobile keeps removals in SQLite `removed_notifications`. Every page goes through `settlePage` in `pending-reads.ts`.
+- Shared `SwipeToRemove` with `useSwipeRowAccessibility()`. Gesture not yet checked on a device.
+- Next: the same for the coach's Notifications page.
+
+### 2026-12-24 — Profile menu rows without tiles ([PER-242](https://linear.app/evans-software-solutions/issue/PER-242)) ([#773](https://github.com/Evans-Software-Solutions-Limited/persistence-backend-sst/pull/773))
+
+**PER-242: profile menu without tiles.** `DrawerRow`, the subscription row and the mode-switch row are flat; `DrawerSection` draws the hairlines between its children, so rows must be its direct children. The mode row stacks its button from a text size of 1.4. Not yet checked on a phone.
+
+### 2026-12-24 — Motion for changing tabs and opening quick actions ([PER-242](https://linear.app/evans-software-solutions/issue/PER-242)) ([#771](https://github.com/Evans-Software-Solutions-Limited/persistence-backend-sst/pull/771))
+
+**PER-242: motion for tabs and quick actions.** Tabs use Expo Router's `shift` (`src/ui/navigation/tabMotion.tsx`). Keep every tab animated and use `STILL_TABS` for no motion: `animation: "none"` on all of them swaps the native container on iOS and remounts every tab. Page direction follows the order of `<Tabs.Screen>`. The stranded-tab guard waits for `unstable_useIsNavigating`, because SDK 58 queues `router.navigate`. Not yet checked on a phone.
+
+### 2026-12-24 — Ask the client before translating what they and their coach write ([PER-246](https://linear.app/evans-software-solutions/issue/PER-246)) ([#770](https://github.com/Evans-Software-Solutions-Limited/persistence-backend-sst/pull/770))
+
+**2026-12-24 · PER-246 · Consent before translating what a coach and client write to each other.** Migration `20261224120000_translation_consents.sql` (tables `translation_consents`, append-only, and `chat_translations`, ids only). `mayTranslate` in `core/src/application/translation/translationConsent.ts` is the only check, before every send and again before saving. The client agrees per coach, in the chat, on a form or in Settings → Language; turning off or ending coaching deletes saved translations and removes chat ones from Stream with retries (scheduler job `chatTranslationRemovals`). App and coach website show translations only when the server says the client agreed. New wording means changing `TRANSLATION_CONSENT_VERSION` in `packages/i18n`, which asks everyone again. Translation is still off everywhere. Before switching on: legal check, native German check, Privacy Policy (#697) and DPIA changes, Anthropic's approval.
+
+### 2026-12-24 — Block unlabelled sausages for halal and kosher, and read every spelling of bolognese ([PER-246](https://linear.app/evans-software-solutions/issue/PER-246)) ([#769](https://github.com/Evans-Software-Solutions-Limited/persistence-backend-sst/pull/769))
+
+**Unlabelled sausages and hot dogs blocked for halal and kosher (PER-246).** Untagged foods named as plain sausages, sausage rolls or hot dogs are blocked for both diets unless the name says what they are made of or makes a claim that rules out pork. The rule is `PORK_UNLESS_SAID` and `isMadeOf` in `untaggedNames.ts`. It newly blocks 584 UK names for halal and 588 for kosher. A meat counts only when it names the sausage's meat, so "goats cheese sausages" is blocked. Eight more spellings of "bolognese", and "spag bol", also follow the bolognese rules, which hides 22 more names for vegetarian, vegan and pescatarian, and 3 for gluten-free. Other forms of "pigs in blankets" hide 15 more for the same three diets. Tagged foods and allergies are unchanged. Follows #766.
+
+### 2026-12-24 — Judge foods with no tags more strictly by name ([PER-246](https://linear.app/evans-software-solutions/issue/PER-246)) ([#766](https://github.com/Evans-Software-Solutions-Limited/persistence-backend-sst/pull/766))
+
+**PER-246: stricter diet checks for untagged foods.** `assessAvoidance` runs `matchUntaggedName` (`safety/untaggedNames.ts`) last, for foods with no allergen, category or analysis tags, so it only adds blocks. A claim excuses only the food directly after it (or before it, when the claim ends that part of the name), with only `LOOKS` and `FLAVOURS` between, plus the `fillings` of a dish such as a sandwich, and only if it rules out the whole group. `UNTAGGED_AXES` adds words the older rules miss, such as sandwich, pizza, cake, marshmallow and bone broth. Tagged foods and allergens are unchanged. Saved plans are not re-checked, but accepting an old draft or swapping in a newly blocked food returns `avoidance_violation`.
+
+### 2026-12-24 — Coaches read what clients write in their own language ([PER-246](https://linear.app/evans-software-solutions/issue/PER-246)) ([#767](https://github.com/Evans-Software-Solutions-Limited/persistence-backend-sst/pull/767))
+
+**PER-246: client answers and workout notes in the coach's language.** Typed form answers and the workout-finished note use #761's tables, queue and worker with the coach as reader (`coach_form_response`, `coach_event`; migration `20261224110000`). `GET /trainers/me/clients/:clientId/form-responses`, its review POST and `GET /trainers/me/notifications` gain an optional `translations` field, absent when off. Triggers delete translations when coaching ends, Workouts sharing stops, the text changes or goes, or an account is set for deletion; the worker locks the relationship while saving. Report is app only. Choices, ticks, numbers, alerts and answers over 3,000 characters stay as written. Not yet seen on a device or run against live Claude.
+
+### 2026-12-24 — German text for the exercise library ([PER-246](https://linear.app/evans-software-solutions/issue/PER-246)) ([#736](https://github.com/Evans-Software-Solutions-Limited/persistence-backend-sst/pull/736))
+
+PER-246, German exercise text: all 2,281 exercises are translated, second-passed (399 rows corrected, 23 exceptions in 19 rows) and merged into `packages/seed/data/exercises.de.json`. 119 agreed groups share one German name each, and `check-library` passes. Every row has the status `machine` and waits for a native speaker's review before release. Spelling is "Ellbogen" throughout. The batch result files were removed after the merge; corrections go straight into `exercises.de.json`. No database or code changes.
+
+https://claude.ai/code/session_01Sta9HFdnBvaTfYiJ11qzVW
+
+---
+_Generated by [Claude Code](https://claude.ai/code)_
+
+### 2026-12-24 — German fits phones, larger text and the websites ([PER-246](https://linear.app/evans-software-solutions/issue/PER-246)) ([#768](https://github.com/Evans-Software-Solutions-Limited/persistence-backend-sst/pull/768))
+
+**PER-246: German fits phones, larger text and the websites.** 172 German lines are shorter, and three texts that were still English are translated. `fitWord` shrinks one long word instead of breaking it, `buttonHeight` lets fixed-height buttons grow and `wrapRow` lets links wrap; all three do nothing in English, and the coach website's new rules sit under `:root:not(:lang(en))`. Measured by laying out the test screens in a browser: at normal text on 360 and 393 px phones only sample data and rows English also cuts remain, and 265 texts are left at double size. Not yet seen on a device.
+
+### 2026-12-24 — Show coaching notes in the client's language ([PER-246](https://linear.app/evans-software-solutions/issue/PER-246)) ([#764](https://github.com/Evans-Software-Solutions-Limited/persistence-backend-sst/pull/764))
+
+**PER-246: coaching text translation on the client's screens.** Plan notes, workout and programme descriptions, form questions, past answers and the meal plan note show #761's translation with chat's line, menu and report (`POST /translations/report`). Names, titles, notifications and Home's workout card keep the original. Answers and edits always use the coach's original. The app reads meal plans in full, not with `?since=`, while translated ones are saved or when `translatedInto` changes, and once a day while the server says `translationsPending`, so translations appear and disappear when they should. Snapshots prove the screens are unchanged with translation off. Not yet seen on a device or run against live Claude.
+
+### 2026-12-24 — Translated coach messages on screen, and Report translation ([PER-246](https://linear.app/evans-software-solutions/issue/PER-246)) ([#763](https://github.com/Evans-Software-Solutions-Limited/persistence-backend-sst/pull/763))
+
+**PER-246: chat translation in the app and on the coach website.** Both clients show a translation only if its signature passes the check from #756, with "Show original", "Try again" and, in the app, Copy and Report. `POST /chat/token` returns `translationKey: null` while translation is off; clients then drop their key and the app deletes saved translations (up to about 24 hours for one left open). New table `chat_translation_reports` (migration `20261224100000`, rollback included) and `POST /chat/channels/:channelId/messages/:messageId/translation/report`; no message text is stored. Not yet seen on a device or run against live Claude or Stream.
+
+### 2026-12-24 — Coach client screens in German ([PER-246](https://linear.app/evans-software-solutions/issue/PER-246)) ([#751](https://github.com/Evans-Software-Solutions-Limited/persistence-backend-sst/pull/751))
+
+- The Clients tab, a client's pages, adding and inviting a client, client settings, photos, and the athlete's invite, sharing and leave-coach screens read their text from `coach.json`. `unconverted/coach.json` keeps two Together files, which PR 6 converts. The German isn't reviewed yet.
+- The coach declaration's hash is of the text on screen, so its German must be final before German is released.
+- Learned: keep the reason for an error in state, not its text, so it can change language while it's showing.
+- Open: the declaration, consent and sharing German needs checking first, and German labels need checking on a phone.
+
+### 2026-12-24 — Account, subscription and Loadout text in the translation files, with German ([PER-246](https://linear.app/evans-software-solutions/issue/PER-246)) ([#745](https://github.com/Evans-Software-Solutions-Limited/persistence-backend-sst/pull/745))
+
+**PER-246 PR 3: account text (mobile), 2026-12-23.** Sign-in, onboarding, account, settings, subscription, notifications and gym/Loadout text is in `packages/i18n/catalogues/{en,de}/account.json`, with German not yet reviewed. `unconverted/account.json` is empty. Privacy policy and terms stay English (`never.json`). Styled text inside a translated sentence goes through `fillSlots` (`ui/presenters/loadout/textSlots.tsx`). Open: Brad to have the consent, health, payment, subscription and delete-account German checked first; plan taglines and features wait for PR 11.
+
+### 2026-12-24 — Meal plans, shopping and Mealprint in German ([PER-246](https://linear.app/evans-software-solutions/issue/PER-246)) ([#757](https://github.com/Evans-Software-Solutions-Limited/persistence-backend-sst/pull/757))
+
+**PER-246, Fuel in German, part 2 (plans, shopping, Mealprint).** All Fuel screens now read from `fuel.json`. Plan item names are stored in English and shown through `shownItemName`; `planMealTitle` returns text already in the language on screen. Allergy, diet and medical wording lives under `fuel:diet`, `fuel:allergen` and `fuel:safety`, and should be reviewed as one set. The German is not reviewed yet.
+
+### 2026-12-24 — Exercise names follow the language across the app ([PER-246](https://linear.app/evans-software-solutions/issue/PER-246)) ([#760](https://github.com/Evans-Software-Solutions-Limited/persistence-backend-sst/pull/760))
+
+**PER-246: exercise names follow the language in the app.** Mobile sends `?lang=` on every route that returns exercise names (`langParam`; nothing in English). Saved names are resolved by exercise ID as storage is read (`withExerciseNames`, outermost wrapper in `providers.tsx`); sessions are written back in English, and `exerciseNameEn` on a session exercise is for sharing only and never saved. New code that caches exercise names should keep the exercise ID beside the name and add its read to `NAMED_READS`. A language change triggers one bootstrap request (Home, workouts, records); resources whose names have no ID set `exerciseNames: "server"` in `useCachedResource`. Built-in workout text is saved in English (`savedWorkoutText`), in logged sessions and Loadout copies. Not checked on a device.
+
+### 2026-12-24 — Together, one-phone and chat text in the translation files, with German ([PER-246](https://linear.app/evans-software-solutions/issue/PER-246)) ([#752](https://github.com/Evans-Software-Solutions-Limited/persistence-backend-sst/pull/752))
+
+**PER-246 PR 6: Together, one-phone and chat text (mobile), 2026-12-23.** The text is in `packages/i18n/catalogues/{en,de}/together.json`, with German not yet reviewed. `unconverted/together.json` is empty. Data sent between phones or saved on the device stays in English and is translated when shown. Open: Brad to have the sharing, blocking, reporting and Nearby permission German checked first; chat message translation is PR 17.
+
+### 2026-12-23 — Repair two core tests after today's merges ([PER-246](https://linear.app/evans-software-solutions/issue/PER-246)) ([#765](https://github.com/Evans-Software-Solutions-Limited/persistence-backend-sst/pull/765))
+
+- PER-246: the translation report route's 429 uses the agreed `rate_limited` text, fixing `main` after #755 and #761; the translator is listed among the files that call a model (#758 and #761).
+
+### 2026-12-23 — Translate coaching text for clients, off by default ([PER-246](https://linear.app/evans-software-solutions/issue/PER-246)) ([#761](https://github.com/Evans-Software-Solutions-Limited/persistence-backend-sst/pull/761))
+
+**PER-246 PR 18: coaching text translation, server.** `content_translations` holds machine translations of coach-written text, keyed by parent row, language and a hash of the exact text. Deferred triggers remove them at commit, once nothing under the parent still has that text. Client reads carry an optional `translations` sibling, made by `ContentTranslationQueue` and its worker after the first read. Shares `TRANSLATION_ENABLED` with chat (#756): off by default, off in production, no Bedrock. Client-written text, form answers and replies are not covered, pending a privacy decision. Migration `20261224090000`. No live calls made.
+
+### 2026-12-23 — Server errors in the reader's language ([PER-246](https://linear.app/evans-software-solutions/issue/PER-246)) ([#755](https://github.com/Evans-Software-Solutions-Limited/persistence-backend-sst/pull/755))
+
+**PER-246 PR 13a: server errors in the reader's language.** Every person-visible server error has a stable `code` beside its unchanged English message. `serverErrorText` in `@persistence/i18n` maps the code to `errors.json`; mobile's `mapHttpErrorToApiError` and the web's `CoachApiError` call it. English output is unchanged. `errorTexts.test.ts` in core fails when a new error has no code or text. Admin, webhooks, public checkouts and developer-only messages stay English. German is not reviewed. Next: the language of AI answers.
+
+### 2026-12-23 — Choose which country's foods come first ([PER-246](https://linear.app/evans-software-solutions/issue/PER-246)) ([#754](https://github.com/Evans-Software-Solutions-Limited/persistence-backend-sst/pull/754))
+
+**PER-246: Food market setting in the app.** Side menu row and page under Language (`FoodMarketContainer`, shared `ChoicePagePresenter`), saving `profiles.nutrition_market` through `PATCH /profile`; `GET /profile/page` now returns it. An account with no market gets `de-DE` from a phone whose region is Germany, saved directly after `GET /profile` confirms `null`, never through the queue. Hidden in production by `germanFoodsInProduction` in `packages/i18n/src/release.json`: load the German foods first, then switch it on in an app update. Queued `language`, `nutritionMarket` and `showTemplateWorkouts` changes go oldest first (`profile-preference-queue.ts`). Barcode scans ignore the market. Known gap: a pick on a second phone between the app's check and its save can be replaced; closing it needs a conditional save on the server.
+
+### 2026-12-23 — AI answers in the reader's language ([PER-246](https://linear.app/evans-software-solutions/issue/PER-246)) ([#758](https://github.com/Evans-Software-Solutions-Limited/persistence-backend-sst/pull/758))
+
+**PER-246 PR 13b: AI answers in the reader's language.** `answerLanguageFor(readerId)` and `answerIn(...)` in `ai/answerLanguage.ts` ask the model for the reader's language on every surface with prose. A food created by AI keeps the name it was searched by. English requests are byte-identical to before (`ai/__tests__/fixtures/englishRequests.json`), and nothing changes while German is hidden. The weekly summary's evidence key includes the language when it isn't English. No live call was made: the German prompts need checking once AI credits are back (about $1–3). Merge after #759 (German diet words in the UK market).
+
+### 2026-12-23 — German diet words on people's own foods in the UK market ([PER-246](https://linear.app/evans-software-solutions/issue/PER-246)) ([#759](https://github.com/Evans-Software-Solutions-Limited/persistence-backend-sst/pull/759))
+
+**PER-246: German diet words in the UK market.** Where German is switched on, `assessAvoidance` also runs `matchGermanAxisNames` on a person's own foods, recipes and meals in the UK market, after the English rules, so it only adds blocks. An English free-from claim excuses only a word both languages use, directly after it (`SHARED_WORDS`). `ENGLISH_LOOKALIKES` exempts English words that only look German, such as nut butters, "lemon rind" and "broth". Allergens, the UK catalogue, the German market and everything with German off are unchanged. Must merge before the AI answers PR (#758). The words left blocked on purpose are listed in the PR.
+
+### 2026-12-23 — The food diary, saved meals and recipes in German ([PER-246](https://linear.app/evans-software-solutions/issue/PER-246)) ([#753](https://github.com/Evans-Software-Solutions-Limited/persistence-backend-sst/pull/753))
+
+**PER-246, Fuel in German, part 1 (food diary).** The diary, targets, water, food view, quick log, scan, saved meals, recipes and Snap read from `fuel.json`. Default meal names are stored in English and shown through `displayDefaultName`; logged entries are saved with `entryDisplayLabel` (always English) and shown with `shownEntryName`. The manual calorie target is stored as English text. The German is not reviewed yet. Plans, shopping and Mealprint are part 2.
+
+### 2026-12-23 — Coach calendar, notifications and meal plans in German ([PER-246](https://linear.app/evans-software-solutions/issue/PER-246)) ([#749](https://github.com/Evans-Software-Solutions-Limited/persistence-backend-sst/pull/749))
+
+- The coach's calendar, notifications, Today, meal plans, targets and You screens, and the athlete's coach sections on Home and Plan, read their text from `coach.json`. The German isn't reviewed yet.
+- `unconverted/coach.json` still lists 65 files: clients, setting up a client, invites, photos and sharing. They follow in a second PR.
+- Learned: a list of labels built when the file loads keeps its first language. Use getters, so each label is read when it's shown.
+- Open: booking messages in `scheduleSessionForms.ts` belong to the training PR, and German labels need checking on a phone.
+
+### 2026-12-23 — Read the coach tools text from the translation files ([PER-246](https://linear.app/evans-software-solutions/issue/PER-246)) ([#742](https://github.com/Evans-Software-Solutions-Limited/persistence-backend-sst/pull/742))
+
+- The coach's forms, programme, brief, goal, library and resources screens read their text from `coachTools.json`. `unconverted/coachTools.json` is empty, and the German isn't reviewed yet.
+- Notices and errors keep the reason in state, not the finished text, so they switch language while on screen.
+- Learned: a `useMemo` around translated text keeps the old language. Work the text out while rendering, or re-render with `useLanguage()`.
+- Open: set counts turn German with #747, the `ClientCheckInsContainer` card belongs to PR 7, and German labels need checking on a phone.
+
+### 2026-12-23 — Settle grip, pulldown and spelling rules for the German exercises ([PER-246](https://linear.app/evans-software-solutions/issue/PER-246)) ([#737](https://github.com/Evans-Software-Solutions-Limited/persistence-backend-sst/pull/737))
+
+**PER-246, German exercise glossary.** Reverse grip is "Obergriff" on curls and "Untergriff" elsewhere, straight-arm pulldowns are "Latziehen mit gestreckten Armen", and "Ellenbogen" is rejected in favour of "Ellbogen". Glossary terms can depend on other words in the name (`onlyWith`, `notWith`). `shared-names.json` lists all 119 agreed groups, and the merge refuses a group whose names differ. The library is translated, but still in review. Corrections go straight into `exercises.de.json`, which `check-library` and a seed test check.
+
+### 2026-12-23 — Exercise names in the coach website follow the language ([PER-246](https://linear.app/evans-software-solutions/issue/PER-246)) ([#762](https://github.com/Evans-Software-Solutions-Limited/persistence-backend-sst/pull/762))
+
+**PER-246: exercise names on the coach website (web).** `withLang` (`packages/web/src/coach/lib/nameLanguage.ts`) adds `lang` to reads that carry exercise names, and adds nothing in English. `refreshNamesOnLanguageChange` cancels and re-reads the keys in `NAMED_READS` when the language changes; a new read that shows exercise names needs both. The open workout builder renames its draft with `withNames`; saves still send exercise IDs only.
+
+### 2026-12-23 — Translate chat messages between languages, off by default ([PER-246](https://linear.app/evans-software-solutions/issue/PER-246)) ([#756](https://github.com/Evans-Software-Solutions-Limited/persistence-backend-sst/pull/756))
+
+**PER-246, chat translation (server).** Stream's webhook queues message IDs when a coach and client read different languages; `ChatTranslationQueue`'s worker translates with Haiku 5.5 on the Claude API and saves a signed `translation` field on the Stream message. No chat text in our database, queue or logs. Switch: `TRANSLATION_ENABLED` (`infra/translationFlag.ts`), off by default, forced off in production, never Bedrock. 500 a day per person through `ai_usage_log` (`chat-translation`), outside the AI budget. Try again: `POST /chat/channels/:channelId/messages/:messageId/translation`. Not done: app and website UI, the quality check (`scripts/translation-eval`, about $2.70, not run) and the staging checks against real Stream.
+
+### 2026-12-23 — The public website in German ([PER-246](https://linear.app/evans-software-solutions/issue/PER-246)) ([#750](https://github.com/Evans-Software-Solutions-Limited/persistence-backend-sst/pull/750))
+
+**PER-246 PR 11: the public website's text in German.** The `marketing` unconverted list is empty; founding, Blue Light Card and legal pages are in `never.json`. `SUBSCRIPTION_CATALOG` stays the English source for plans. The website shows `planText(tier, t)`, and `planText.test.ts` fails if a plan changes there without its text changing in `marketing.json`. Titles and descriptions follow the visitor's language at the same address; there are no German addresses, `hreflang` or sitemap entries yet.
+
+### 2026-12-23 — The rest of the coach website's text in German ([PER-246](https://linear.app/evans-software-solutions/issue/PER-246)) ([#746](https://github.com/Evans-Software-Solutions-Limited/persistence-backend-sst/pull/746))
+
+**PER-246 PR 10: the rest of the coach website's text in German.** The `webCoachTools` unconverted list is empty. Shared `coach/lib` helpers return text in the language in use; ids and saved values stay English. Messages and server-field maps are now functions (`whoServerFields()`, `planServerErrors()`, `editedElsewhere()`), because a module constant would keep the language it was loaded in. Display-only fields (`EditorItem.measure`, `PickedFood.counts`, `BuilderExercise.unnamed`) let a picked item be reworded when the language changes; they are never sent. `logSlotForName` recognises English meal names only, so a meal called "Frühstück" keeps its existing slot.
+
+### 2026-12-23 — Exercise names follow the language in every read ([PER-246](https://linear.app/evans-software-solutions/issue/PER-246)) ([#748](https://github.com/Evans-Software-Solutions-Limited/persistence-backend-sst/pull/748))
+
+**PER-246: exercise names in every server read.** Workouts, records, training, dashboard, coach (feed included), swap, Loadout and Together reads take `?lang=`; no `lang` is unchanged. Shared helpers `exerciseName`, `withTranslations` and `translatedNames` are in `exerciseRepository.ts`. Ranking and the Loadout prompt stay English; the swap search matches both languages. German for the built-in workouts is in `packages/seed/data/workouts.de.json` (not reviewed) and is matched on exact English, so edit it with `workouts.json`. No migration. A `record_hit` event is still saved in English; `listFeed` translates its names when read.
+
+### 2026-12-23 — Coach website client, training and nutrition text in German ([PER-246](https://linear.app/evans-software-solutions/issue/PER-246)) ([#744](https://github.com/Evans-Software-Solutions-Limited/persistence-backend-sst/pull/744))
+
+**PER-246 PR 9: coach website client, training and nutrition text in German.** The `webCoach` unconverted list is empty. Ids stay English and only labels are translated (`TAB_KEYS`, `AREA_KEYS`, `labelKey`). The declaration's text is in the catalogue and its hash is made from the text on screen; changing the English, or the German once German is released, means bumping `DECLARATION_VERSION` and the API's copy. Still English on these screens: the shared `lib/` files PR 10 converts.
+
+### 2026-12-23 — German for Home, Train, sessions, history, habits and forms ([PER-246](https://linear.app/evans-software-solutions/issue/PER-246)) ([#747](https://github.com/Evans-Software-Solutions-Limited/persistence-backend-sst/pull/747))
+
+**PER-246 PR 4: German for Home, Train, sessions, history, habits, forms and progress photos.** `train.json` holds about 1,390 texts in English and German, with the German not reviewed. The Train list is empty. Coach form drafts store `language` with their answers; a draft without one counts as English. A number field needs `plainNumber` for its text and `useRewriteNumbers` if a form keeps that text, because German reads "1.125" as 1125.
+
+### 2026-12-23 — Exercises and offline search in the app's language ([PER-246](https://linear.app/evans-software-solutions/issue/PER-246)) ([#739](https://github.com/Evans-Software-Solutions-Limited/persistence-backend-sst/pull/739))
+
+**PER-246 PR 15: exercises in the app's language.** The app sends `lang` on exercise reads (nothing for English), refreshes the library in pages of 1,250, and refreshes once after a change of language, keeping the old rows until the new ones arrive. `sync_metadata` holds the last full refresh per language: `exercises` for English, `exercises:<language>` for others. Offline search also matches `nameEn`. Rule learned: record freshness for the language the rows are in, and mark the other language out of date before writing the first new row, or a half-finished switch looks complete. Still English: exercise names inside workouts, sessions, records and swap suggestions.
+
+### 2026-12-23 — Notifications and emails in the recipient's language ([PER-246](https://linear.app/evans-software-solutions/issue/PER-246)) ([#743](https://github.com/Evans-Software-Solutions-Limited/persistence-backend-sst/pull/743))
+
+**PER-246 PR 12: server text in the recipient's language.** Notifications, pushes, coach and invite emails are rendered from `notifications` catalogue templates (`notifications/text/notificationText.ts`) in the recipient's `profiles.language`, through `languageToUse()`. `notifications.template_key` and `params` record the template (migration `20261223200000`, which also replaces `create_pt_relationship_notifications`; its rows are put into German on read). `infra/languageFlag.ts` is the one source of `SHOW_UNRELEASED_LANGUAGES`; production is empty, so English only. Stream users get `reads_german` only for German readers. Founding, Blue Light Card, voucher and team emails stay English. Open: check the Stream and Supabase Auth templates on staging, save `language` to Auth user metadata, review the German.
+
+### 2026-12-23 — Shared German labels and number formats ([PER-246](https://linear.app/evans-software-solutions/issue/PER-246)) ([#740](https://github.com/Evans-Software-Solutions-Limited/persistence-backend-sst/pull/740))
+
+**PER-246: shared German labels and number helpers for mobile.** Use `referenceName` for fixed labels, `fixedNumber` for numbers that are only shown, and `plainNumber` for the text of any number field: German reads "1.125" as 1125, so `String(value)` there saves the wrong number. If a form keeps that text in state, use `useRewriteNumbers` so it is rewritten when the language changes, and compare it with `sameTypedNumber`. English changed on purpose goes in `packages/i18n/agreed-english/<area>.json`.
+
+### 2026-12-23 — Number fields and weekday labels follow the language ([PER-246](https://linear.app/evans-software-solutions/issue/PER-246)) ([#741](https://github.com/Evans-Software-Solutions-Limited/persistence-backend-sst/pull/741))
+
+**PER-246: web number fields and weekday labels follow the language.** Web number fields are read in the language on screen and filled with `plainNumber` (`packages/web/src/lib/locale.ts`), never `String(value)`. Forms that keep typed numbers as text call `useRewriteNumbers`. Weekday labels come from `weekdayName`; the stored weekday stays 1 to 7. Also fixed: a habit target typed as "10,000" was sent as `NaN`.
+
+### 2026-12-23 — A late save only closes its own sheet or page ([PER-255](https://linear.app/evans-software-solutions/issue/PER-255)) ([#731](https://github.com/Evans-Software-Solutions-Limited/persistence-backend-sst/pull/731))
+
+**PER-255 follow-up, sheets close only themselves:** a sheet that saves and then closes itself now does so through `useCloseAfterSave`, which drops the close if the person has closed the sheet, opened another or signed out. Used by Snap, Quick add, Quick log, Scan, Sleep, Weigh in and Add to plan. Mealprint One meal and the coach's log client weight page no longer go back a second page. The 900 ms message is unchanged. Pages that save and then leave use `useLeaveAfterSave`, which does nothing once the page has gone and waits if another page covers it; about 25 pages use it, and the coach sheets use `useCloseAfterSave`. Sheets mounted only while open close themselves, so a parent must not close them in `onSaved` or `onDone`. In mobile tests, `waitFor` and `findBy*` now finish the work already under way before they return (`__tests__/settledWaitFor.ts`), so a load started by what a test waited for can't land outside `act`. Food search drops a result that arrives after the search is cleared, and client detail sends no request without a client id, on load or refresh. Known gap: on a badly stalled run, `ActiveSessionContainer` tests can still fail on the app's own one-second clock and profile retry.
+
+### 2026-12-23 — Load only the language in use ([PER-246](https://linear.app/evans-software-solutions/issue/PER-246)) ([#734](https://github.com/Evans-Software-Solutions-Limited/persistence-backend-sst/pull/734))
+
+**PER-246 PR 2b: load only the language in use.** `@persistence/i18n` holds no text itself. Each app imports its own entry once (`/web`, `/web-coach`, `/mobile`, `/server`), and `APP_AREAS` says which areas each carries. The web fetches another language as one file per part and falls back to English; mobile keeps every language in the app and reads it on first use. The web build fails if a page brings text it doesn't need. Rule learned: text shared by the app and the web belongs in `common` or in each one's own area, never in the other's. To add a language, follow `packages/i18n/README.md`.
+
+### 2026-12-23 — Let form error messages follow the language ([PER-246](https://linear.app/evans-software-solutions/issue/PER-246)) ([#738](https://github.com/Evans-Software-Solutions-Limited/persistence-backend-sst/pull/738))
+
+**PER-246: form error messages follow the language.** `errorMessage` in a TypeBox form schema, on mobile and web, can be a function or a function per failure kind, called at each check. Translated forms must use `errorMessage: () => t("…")`: a plain `t("…")` or a getter is read when the file loads and keeps that language. A server-field map kept in a constant has the same problem, so build it when the error arrives. No form is converted yet.
+
+### 2026-12-23 — Exercises and exercise search in German ([PER-246](https://linear.app/evans-software-solutions/issue/PER-246)) ([#735](https://github.com/Evans-Software-Solutions-Limited/persistence-backend-sst/pull/735))
+
+**PER-246 PR 14: exercises in other languages, server side.** `exercise_translations` holds one row per exercise and language, filled by the exercise seed from `data/exercises.<language>.json`; missing or outdated text reads as English. `GET /exercises`, `/exercises/search` and `/exercises/:id` take `?lang=` and add `nameEn`. Without it they answer in English. German is only sent where `SHOW_UNRELEASED_LANGUAGES` is `1` (every stage but production) or once `germanInProduction` is on. Timed at 5 and 10 languages: an index on `language` beat putting `language` first in the key. A new language needs the CHECK, its own `search_vector` branch and its own two search indexes. The full German library is 4.43 MB as Lambda returns it, so the app must page.
+
+### 2026-12-23 — Choose the app's language, with German hidden in production ([PER-246](https://linear.app/evans-software-solutions/issue/PER-246)) ([#733](https://github.com/Evans-Software-Solutions-Limited/persistence-backend-sst/pull/733))
+
+**PER-246 PR 2 (language setting and wiring):** mobile and coach web read text through `useT()` / `t()` from `packages/i18n`. The language is stored on the device and in `profiles.language`; an account with none takes the device's on first open. `packages/i18n/src/release.json` `germanInProduction` (off) hides German in production, including the setting, saving the device's language and the iOS permission prompts. Anything the server sends must use `languageToUse()` with the same switch. `GET /profile/page` returns `language`. Adds the native module `expo-localization`, so it must be in the first 1.4.0 build. Turning German on by OTA leaves iOS permission prompts in English until the next build.
+
+### 2026-12-23 — Kit for translating the exercise library into German ([PER-246](https://linear.app/evans-software-solutions/issue/PER-246)) ([#732](https://github.com/Evans-Software-Solutions-Limited/persistence-backend-sst/pull/732))
+
+New files in `packages/seed` only: `src/translate/` (tool and tests) and `data/translation/de/` (instructions, glossary, batches). No migration, deploy or runtime change, and no translations yet.
+
+- **Use:** a session on Brad's other subscription follows `data/translation/de/INSTRUCTIONS.md` on `claude/per-246-exercises-de`: a 50-exercise pilot, a stop for Brad, then the rest with a second pass.
+- **Output:** `data/exercises.de.json`, an array of `{key, name, description, instructions, accessibility_modifications, source_hash, status}`. `key` is the exact English name.
+- **Hash:** `sourceHash` in `src/translate/source.ts` is the only definition. The seed should import it to detect changed English.
+- **Open:** Brad to agree the 19 shared names; a native speaker to confirm the 51 marked terms.
+
+### 2026-12-23 — Localisation foundations and typed decimal commas ([PER-246](https://linear.app/evans-software-solutions/issue/PER-246)) ([#730](https://github.com/Evans-Software-Solutions-Limited/persistence-backend-sst/pull/730))
+
+**PER-246 PR 1 (localisation foundations):** `packages/i18n` holds the languages, number parsing, formatting, and the English and German catalogues. `profiles.language` is nullable (`en`/`de`); null means not known yet and reads as English, and nothing reads it yet. Every typed number goes through `parseTypedNumber`, so "82,5" is 82.5. Lint rule `copy/no-hard-coded-copy` rejects new hard-coded copy; files not yet converted are listed in `packages/i18n/unconverted`, and CI fails if converting one changes the English. Known: `packages/web/src/coach/__tests__/isolation.test.tsx` can fail on a Mac with a cold cache, on `main` too, because of its 1-second wait.
+
+### 2026-12-23 — Coach mode in P, clearer one-phone wording and P loaders ([PER-242](https://linear.app/evans-software-solutions/issue/PER-242)) ([#729](https://github.com/Evans-Software-Solutions-Limited/persistence-backend-sst/pull/729))
+
+**PER-242 / PER-247 / PER-254: small 1.4.0 wording and loaders (mobile only).** P's panel offers "Coach mode" to athletes who are trainer-eligible, through the same `modeSwitch` prop as the coach's "Athlete mode". An unsent one-phone half says it will keep trying while online, with no reason given. The partner picker says "Continue with …" when a one-phone workout is live. Plan's resources and Together's workout picker use `LoadingSpinner` (the P) with a spoken label. Full mobile suite: 13,351 passed. Not run on a device.
+
+### 2026-12-23 — Start no search delay when the text hasn't changed ([PER-255](https://linear.app/evans-software-solutions/issue/PER-255)) ([#728](https://github.com/Evans-Software-Solutions-Limited/persistence-backend-sst/pull/728))
+
+**PER-255 follow-up, search delay:** `useDebouncedValue` starts no timer when the value already equals the debounced one, so tests no longer fail occasionally on an update that changes nothing. With every mobile test held open for 600 ms, the only failures left come from the 900 ms close timer in `SnapAISheetContainer`, which is waiting for a decision.
+
+### 2026-12-23 — Settle updates that arrive after a test ends ([PER-255](https://linear.app/evans-software-solutions/issue/PER-255)) ([#727](https://github.com/Evans-Software-Solutions-Limited/persistence-backend-sst/pull/727))
+
+**PER-255 follow-up, late updates in mobile tests:** Tests that end while a component's own delay is pending (search box, draft save, closing sheet) could fail occasionally under the `act()` rule. Put the test on fake timers from the start and finish with `settleDelay(ms)` from `__tests__/settle`. About 120 tests can still hit it, because `useDebouncedValue` re-sets an unchanged value after its delay; the fix is a one-line app change that needs approval.
+
 ### 2026-12-23 — Fix act() warnings and fail on new ones ([PER-255](https://linear.app/evans-software-solutions/issue/PER-255)) ([#722](https://github.com/Evans-Software-Solutions-Limited/persistence-backend-sst/pull/722))
 
 **PER-255 (`act()` warnings), PR 2:** Mobile tests fail on any unexpected `console.error`, including React `act()` warnings (`packages/mobile/__tests__/setupAfterEnv.ts`, with `lateUpdates.ts` making late updates warn every time). About 2,370 existing warnings in 79 files were fixed in the tests, with no app changes. Use `settle()` from `__tests__/settle` when a test has nothing visible to wait for. A test that expects an error must spy on `console.error` and assert on it.
