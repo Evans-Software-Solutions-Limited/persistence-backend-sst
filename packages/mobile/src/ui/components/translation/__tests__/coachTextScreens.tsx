@@ -402,6 +402,8 @@ export const SCREENS: CoachTextScreen[] = [
       );
       return (
         <CoachNotificationsPresenter
+          onRemove={noop}
+          onClearAll={noop}
           types={[]}
           type="all"
           clientLabel="All clients"

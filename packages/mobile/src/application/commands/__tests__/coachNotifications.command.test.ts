@@ -9,6 +9,7 @@ import type {
 import type { SyncQueueEntry } from "@/domain/ports/storage.port";
 import {
   COACH_EVENT_READ_ENTITY,
+  COACH_EVENT_REMOVED_ENTITY,
   COACH_TODAY_ACTIONED_ENTITY,
   READ_ENDPOINT,
   actionedEndpoint,
@@ -20,6 +21,7 @@ import {
   queuedReads,
   reconcileCoachFeed,
   reconcileCoachToday,
+  removeCoachEventsCommand,
 } from "../coachNotifications.command";
 
 const U = "coach-1";
@@ -173,6 +175,90 @@ describe("read marks", () => {
     expect(r.unreadCount).toBe(1);
     markCoachEventsReadCommand(deps(), "all");
     expect(reconcileCoachFeed(storage, U, feed()).unreadCount).toBe(0);
+  });
+});
+
+describe("removals (PER-242)", () => {
+  const ids = (f: CoachFeedPage) => f.data.map((e) => e.id);
+
+  it("go from the cached page at once, and wait in the queue", () => {
+    storage.cacheCoachNotifications(U, feed());
+    storage.cacheCoachToday(U, today());
+    removeCoachEventsCommand(deps(), { ids: ["a", "c"] });
+    const cached = storage.getCachedCoachNotifications(U)!;
+    expect(ids(cached)).toEqual(["b"]);
+    expect(cached.unreadCount).toBe(1);
+    // Today keeps the event.
+    expect(storage.getCachedCoachToday(U)).toEqual(today());
+    expect(queued()).toMatchObject([
+      {
+        entityType: COACH_EVENT_REMOVED_ENTITY,
+        endpoint: "/trainers/me/notifications/dismiss",
+        method: "POST",
+        payload: JSON.stringify({ ids: ["a", "c"] }),
+      },
+    ]);
+  });
+
+  it("stay off every page the server sends until they are sent", () => {
+    removeCoachEventsCommand(deps(), { ids: ["a"] });
+    markCoachEventsReadCommand(deps(), ["a", "b"]);
+    const page = reconcileCoachFeed(storage, U, feed(9));
+    expect(ids(page)).toEqual(["b", "c"]);
+    // "a" was read and removed: it comes off the count once.
+    expect(page.unreadCount).toBe(7);
+    storage.markMutationFailed(queued()[0]!.id, "offline");
+    expect(ids(reconcileCoachFeed(storage, U, feed()))).toEqual(["b", "c"]);
+    // Another coach on this phone still sees theirs.
+    expect(ids(reconcileCoachFeed(storage, "coach-2", feed()))).toHaveLength(3);
+  });
+
+  it("clear all leaves nothing older to count or load", () => {
+    const { occurredAt } = ev("c");
+    removeCoachEventsCommand(deps(), {
+      ids: ["b", "c"],
+      older: { than: { occurredAt, id: "c" } },
+    });
+    const movedUp = { ...ev("z"), occurredAt: "2026-11-28T09:00:00.000Z" };
+    const arrived = { ...ev("d"), occurredAt: "2026-11-30T09:00:00.000Z" };
+    expect(
+      reconcileCoachFeed(storage, U, {
+        data: [arrived, ev("d"), ev("c"), ev("b"), ev("a"), movedUp],
+        nextCursor: "older",
+        unreadCount: 40,
+      }),
+    ).toEqual({ data: [arrived, ev("d")], nextCursor: null, unreadCount: 2 });
+  });
+
+  it("a filtered clear all leaves the older events outside the filter", () => {
+    const older = (id: string, over: Partial<CoachEvent> = {}): CoachEvent => ({
+      ...ev(id),
+      occurredAt: "2026-11-28T09:00:00.000Z",
+      ...over,
+    });
+    const { occurredAt } = ev("c");
+    removeCoachEventsCommand(deps(), {
+      ids: ["c"],
+      older: {
+        than: { occurredAt, id: "c" },
+        kinds: ["check_in_completed"],
+        clientIds: ["c1"],
+      },
+    });
+    const page = reconcileCoachFeed(storage, U, {
+      data: [
+        older("match"),
+        older("other-kind", { kind: "form_missed" }),
+        older("other-client", {
+          client: { id: "c2", name: null, avatarUrl: null },
+        }),
+        older("no-client", { client: null }),
+      ],
+      nextCursor: "older",
+      unreadCount: 9,
+    });
+    expect(ids(page)).toEqual(["other-kind", "other-client", "no-client"]);
+    expect(page).toMatchObject({ nextCursor: "older", unreadCount: 8 });
   });
 });
 

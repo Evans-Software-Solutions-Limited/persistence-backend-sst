@@ -1,15 +1,21 @@
 import { useCallback, useMemo, useState } from "react";
+import { Alert } from "react-native";
 import { useRouter } from "expo-router";
-import type { CoachEvent } from "@/domain/models/coachNotifications";
+import type {
+  CoachEvent,
+  CoachEventRemoval,
+} from "@/domain/models/coachNotifications";
 import {
   FEED_TYPES,
   NO_FEED_FILTER,
+  clearTarget,
   clientNote,
   describeEvent,
   feedPeople,
   filterFeed,
   groupByClient,
   groupSummary,
+  isFiltered,
   markAllTarget,
   unreadByType,
   whoOf,
@@ -42,6 +48,9 @@ import { useLanguage, useT } from "@/ui/hooks/useT";
 /** Clients listed in the C10l filter before "+N more clients". */
 export const FILTER_PEOPLE_SHOWN = 5;
 
+/** Fewer loaded events than this, and older ones are fetched. */
+const FEW_EVENTS = 10;
+
 /**
  * <CoachNotificationsContainer> — the coach's Notifications page on iPhone
  * (canvas C10k / C10l, PER-131 part 2), opened from the bell on Today.
@@ -66,7 +75,7 @@ export function CoachNotificationsContainer({
     enabled: !!feed.data?.data.some((e) => clientNote(e) !== null),
   });
   const online = useOnlineStatus();
-  const { markRead } = useCoachNotificationMarks({
+  const { markRead, remove } = useCoachNotificationMarks({
     onLocalWrite: feed.reload,
   });
   const stored = useCoachNotificationsFilter((s) => s.filter);
@@ -84,6 +93,16 @@ export function CoachNotificationsContainer({
   );
 
   const events = useMemo(() => feed.data?.data ?? [], [feed.data]);
+  /** With more events than are loaded, fetch what moves up into the gap. */
+  const takeOff = async (removal: CoachEventRemoval) => {
+    const isShort =
+      !!removal.older || events.length - removal.ids.length < FEW_EVENTS;
+    const hasMore = !!feed.data?.nextCursor;
+    await remove(removal);
+    if (hasMore && isShort) {
+      await refresh({ silent: true, waitForInFlight: true });
+    }
+  };
   // A person without a name is named in the language on screen.
   // oxlint-disable-next-line react/exhaustive-deps
   const people = useMemo(() => feedPeople(events), [events, language]);
@@ -203,6 +222,26 @@ export function CoachNotificationsContainer({
         onMarkAll={() => {
           const target = feed.data ? markAllTarget(feed.data) : null;
           if (target) void markRead(target);
+        }}
+        onRemove={(id) => void takeOff({ ids: [id] })}
+        onClearAll={() => {
+          // Fixed now, not on confirm: something can arrive while it asks.
+          const target = feed.data ? clearTarget(feed.data, filter) : null;
+          if (!target) return;
+          Alert.alert(
+            isFiltered(filter)
+              ? t("coach:notices.clearFilteredConfirm")
+              : t("account:notices.clearAllConfirm"),
+            undefined,
+            [
+              { text: t("cancel"), style: "cancel" },
+              {
+                text: t("account:notices.clearAll"),
+                style: "destructive",
+                onPress: () => void takeOff(target),
+              },
+            ],
+          );
         }}
         onAction={(id) => {
           const e = eventFor(id);

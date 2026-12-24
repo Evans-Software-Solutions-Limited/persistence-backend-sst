@@ -708,6 +708,7 @@
     "mark": "Als gelesen markieren",
     "clients": "Kunden: {{name}}",
     "markAll": "Alle als gelesen markieren",
+    "clearFilteredConfirm": "Alle Mitteilungen entfernen, die zu deinem Filter passen?",
     "none": "Hier ist noch nichts.",
     "showQuiet_one": "{{count}} Kunden ohne Neuigkeiten anzeigen",
     "showQuiet_other": "{{count}} Kunden ohne Neuigkeiten anzeigen",

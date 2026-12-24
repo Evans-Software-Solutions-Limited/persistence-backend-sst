@@ -2,9 +2,12 @@ import {
   backToEnglish,
   leftAfterGerman,
 } from "../../../../__tests__/coachLeftInEnglish";
-import { StyleSheet, type ViewStyle } from "react-native";
+import { Alert, StyleSheet, type ViewStyle } from "react-native";
 import { act, fireEvent, within } from "@testing-library/react-native";
-import { COACH_EVENT_READ_ENTITY } from "@/application/commands/coachNotifications.command";
+import {
+  COACH_EVENT_READ_ENTITY,
+  COACH_EVENT_REMOVED_ENTITY,
+} from "@/application/commands/coachNotifications.command";
 import { NO_FEED_FILTER } from "@/domain/services/coachNotifications.service";
 import { useCoachNotificationsFilter } from "@/state/coach-notifications-filter";
 import {
@@ -417,6 +420,114 @@ describe("CoachNotificationsContainer (C10k)", () => {
     expect(
       bo.getByText("You're offline. Connect to load your notifications."),
     ).toBeTruthy();
+  });
+});
+
+describe("removing notifications (PER-242)", () => {
+  const removals = (h: ReturnType<typeof harness>) =>
+    h.storage
+      .getUncompletedMutations()
+      .filter((e) => e.entityType === COACH_EVENT_REMOVED_ENTITY)
+      .map((e) => JSON.parse(e.payload) as unknown);
+  const open = async (h = setUp()) => {
+    const v = h.render(<CoachNotificationsContainer now={() => NOW} />);
+    await settle();
+    return { h, v };
+  };
+  const hidden = { includeHiddenElements: true };
+  /** Press Clear all, and hand back what it asks without answering. */
+  const ask = (v: Awaited<ReturnType<typeof open>>["v"]) => {
+    const alert = jest.spyOn(Alert, "alert").mockImplementation(() => {});
+    fireEvent.press(v.getByTestId("coach-notes-clear-all"));
+    const [title, , buttons] = alert.mock.calls.at(-1)!;
+    alert.mockRestore();
+    return { title, buttons: buttons! };
+  };
+
+  it("a swiped row goes at once, and stays away on a refresh before it is sent", async () => {
+    const { h, v } = await open();
+    fireEvent.press(v.getByTestId("coach-note-swipe-s1-remove", hidden));
+    await settle();
+    expect(v.queryByTestId("coach-note-row-s1")).toBeNull();
+    expect(v.getByTestId("coach-note-row-s2")).toBeTruthy();
+    expect(removals(h)).toEqual([{ ids: ["s1"] }]);
+    await act(async () =>
+      v.UNSAFE_getByType(CoachNotificationsPresenter).props.onRefresh(),
+    );
+    expect(v.queryByTestId("coach-note-row-s1")).toBeNull();
+    expect(
+      v.UNSAFE_getByType(CoachNotificationsPresenter).props.unreadTotal,
+    ).toBe(2);
+  });
+
+  it("a screen reader removes a row from its title; the client goes with the last one", async () => {
+    const { h, v } = await open();
+    fireEvent.press(v.getByTestId("coach-notes-show-quiet"));
+    fireEvent(v.getByTestId("coach-note-title-l1"), "accessibilityAction", {
+      nativeEvent: { actionName: "remove" },
+    });
+    await settle();
+    expect(removals(h)).toEqual([{ ids: ["l1"] }]);
+    expect(v.queryByTestId("coach-note-group-client:c-lena")).toBeNull();
+  });
+
+  it("Clear all asks, keeps what arrives meanwhile, and Cancel changes nothing", async () => {
+    const { h, v } = await open();
+    const { title, buttons } = ask(v);
+    expect(title).toBe("Clear all your notifications?");
+    expect(buttons.map((b) => b.text)).toEqual(["Cancel", "Clear all"]);
+    expect(removals(h)).toEqual([]);
+    h.api.coachFeed = {
+      data: [coachEvent({ id: "new" }), ...events()],
+      nextCursor: null,
+      unreadCount: 4,
+    };
+    await act(async () =>
+      v.UNSAFE_getByType(CoachNotificationsPresenter).props.onRefresh(),
+    );
+    await act(async () => buttons[1]!.onPress!());
+    expect(removals(h)).toEqual([
+      { ids: ["s1", "s2", "t1", "t2", "l1", "p1", "x1"] },
+    ]);
+    expect(v.getByTestId("coach-note-row-new")).toBeTruthy();
+    expect(v.queryByTestId("coach-note-row-s1")).toBeNull();
+  });
+
+  it("Clear all removes only what the filter shows", async () => {
+    const { h, v } = await open();
+    fireEvent.press(v.getByTestId("coach-notes-chip-workouts"));
+    const { title, buttons } = ask(v);
+    expect(title).toBe("Clear all notifications that match your filter?");
+    await act(async () => buttons[1]!.onPress!());
+    expect(removals(h)).toEqual([{ ids: ["s2"] }]);
+    // Nothing left for this filter, so nothing to clear.
+    expect(v.queryByTestId("coach-notes-clear-all")).toBeNull();
+    fireEvent.press(v.getByTestId("coach-notes-chip-all"));
+    expect(v.getByTestId("coach-note-row-s1")).toBeTruthy();
+  });
+
+  it("fetches the older events that move up when few are left", async () => {
+    const h = setUp(5);
+    h.api.coachFeed = { ...h.api.coachFeed!, nextCursor: "more" };
+    const { v } = await open(h);
+    h.api.coachFeed = {
+      data: [
+        ...events().slice(1),
+        coachEvent({ id: "older", occurredAt: at(20, 9) }),
+      ],
+      nextCursor: null,
+      unreadCount: 3,
+    };
+    fireEvent.press(v.getByTestId("coach-note-swipe-s1-remove", hidden));
+    await settle();
+    expect(v.getByTestId("coach-note-row-older")).toBeTruthy();
+    expect(v.queryByTestId("coach-note-row-s1")).toBeNull();
+  });
+
+  it("ignores Clear all with nothing there", async () => {
+    const { h, v } = await open(harness());
+    v.UNSAFE_getByType(CoachNotificationsPresenter).props.onClearAll();
+    expect(removals(h)).toEqual([]);
   });
 });
 

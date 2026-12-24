@@ -4,10 +4,21 @@ import type { CoachTextTranslation } from "@/domain/models/coachText";
 import { CoachText, useCoachText } from "@/ui/components/translation/CoachText";
 import { NotTranslatedLine } from "@/ui/components/translation/TranslationLine";
 import type { ReactNode } from "react";
-import { Modal, Pressable, RefreshControl, ScrollView } from "react-native";
+import {
+  Modal,
+  Pressable,
+  RefreshControl,
+  ScrollView,
+  View as RNView,
+} from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Text, View } from "@tamagui/core";
 import { ErrorState, PLogoDrawLoader } from "@/ui/components";
+import { TextAction } from "@/ui/components/composite/Flat";
+import {
+  SwipeToRemove,
+  useSwipeRowAccessibility,
+} from "@/ui/components/composite/SwipeToRemove";
 import {
   IconCheck,
   IconChevronD,
@@ -81,6 +92,10 @@ export type CoachNotificationsPresenterProps = {
   onOpenGroup(key: string): void;
   onMarkGroup(key: string): void;
   onMarkAll(): void;
+  /** Swiped away, or removed with a screen reader. */
+  onRemove(eventId: string): void;
+  /** Everything the filter shows. */
+  onClearAll(): void;
   onAction(eventId: string): void;
   onShowQuiet(): void;
   onRefresh(): void;
@@ -103,6 +118,7 @@ function EventRow(p: { row: NoteRowVM; onAction(): void }) {
     translation: row.detailTranslation,
   });
   const pill = PILL[row.tone];
+  const swipeActions = useSwipeRowAccessibility();
   return (
     <View
       flexDirection="row"
@@ -113,20 +129,27 @@ function EventRow(p: { row: NoteRowVM; onAction(): void }) {
       testID={`coach-note-row-${row.id}`}
     >
       <View flex={1} minWidth={0}>
-        <Text
-          fontFamily="$body"
-          fontWeight={row.unread ? "700" : "500"}
-          fontSize={14}
-          color="$text"
-          numberOfLines={1}
+        {/* A plain view: iOS drops custom actions put on text itself. */}
+        <RNView
+          accessible
           accessibilityLabel={
             row.unread
               ? t("coach:notices.titleNew", { title: row.title })
               : row.title
           }
+          testID={`coach-note-title-${row.id}`}
+          {...swipeActions}
         >
-          {row.title}
-        </Text>
+          <Text
+            fontFamily="$body"
+            fontWeight={row.unread ? "700" : "500"}
+            fontSize={14}
+            color="$text"
+            numberOfLines={1}
+          >
+            {row.title}
+          </Text>
+        </RNView>
         {row.detail ? (
           <CoachText shown={detail} authorName={row.clientName}>
             <Text
@@ -188,6 +211,7 @@ function Group(p: {
   group: NoteGroupVM;
   onOpen(): void;
   onMark(): void;
+  onRemove(id: string): void;
   onAction(id: string): void;
 }) {
   const t = useT();
@@ -238,7 +262,15 @@ function Group(p: {
         head
       )}
       {group.rows.map((r) => (
-        <EventRow key={r.id} row={r} onAction={() => p.onAction(r.id)} />
+        <SwipeToRemove
+          key={r.id}
+          testID={`coach-note-swipe-${r.id}`}
+          label={t("account:notices.remove")}
+          accessibilityLabel={t("account:notices.removeRow")}
+          onRemove={() => p.onRemove(r.id)}
+        >
+          <EventRow row={r} onAction={() => p.onAction(r.id)} />
+        </SwipeToRemove>
       ))}
       {group.unread > 0 ? (
         <Pressable
@@ -381,6 +413,7 @@ export function CoachNotificationsPresenter(
               group={g}
               onOpen={() => p.onOpenGroup(g.key)}
               onMark={() => p.onMarkGroup(g.key)}
+              onRemove={p.onRemove}
               onAction={p.onAction}
             />
           ))}
@@ -409,6 +442,7 @@ export function CoachNotificationsPresenter(
                   group={g}
                   onOpen={() => p.onOpenGroup(g.key)}
                   onMark={() => p.onMarkGroup(g.key)}
+                  onRemove={p.onRemove}
                   onAction={p.onAction}
                 />
               ))
@@ -426,12 +460,19 @@ export function CoachNotificationsPresenter(
       backLabel={t("coach:notices.back")}
       backTestID="coach-notes-back"
       action={
-        <HeaderIconButton
-          icon={IconSearch}
-          label={t("coach:notices.filter")}
-          onPress={p.onOpenFilter}
-          testID="coach-notes-filter"
-        />
+        <View flexDirection="row" alignItems="center">
+          <HeaderIconButton
+            icon={IconSearch}
+            label={t("coach:notices.filter")}
+            onPress={p.onOpenFilter}
+            testID="coach-notes-filter"
+          />
+          {p.groups.length + p.quiet.length > 0 ? (
+            <TextAction onPress={p.onClearAll} testID="coach-notes-clear-all">
+              {t("account:notices.clearAll")}
+            </TextAction>
+          ) : null}
+        </View>
       }
       testID="coach-notes"
     >

@@ -1,4 +1,4 @@
-import { and, eq, inArray, sql } from "drizzle-orm";
+import { and, eq, inArray, not, sql } from "drizzle-orm";
 import {
   coachClientSettings,
   coachEvents,
@@ -15,6 +15,7 @@ import type { CreateNotificationInput } from "../../repositories/notificationRep
 import { hhmm } from "../forms/scheduleRepository";
 import { isQuietAt, safeTimeZone } from "../scheduler/zonedTime";
 import { EMAIL_PENDING, deliverCoachEmails } from "./coachEmail";
+import { stillWanted } from "./stillWanted";
 import {
   lockRelationshipShared,
   sharingForRelationship,
@@ -315,21 +316,50 @@ async function previewText(
   return { title, message: body };
 }
 
-/** Send one coach push into the coach's own inbox. Never throws. */
+/**
+ * Of these claimed events, the ones still worth pushing. The rest were
+ * removed, or their area is no longer shared, since the claim: they end as
+ * `skipped` (PER-242).
+ */
+async function dropUnwanted(events: CoachEvent[]): Promise<CoachEvent[]> {
+  const ids = events.map((e) => e.id);
+  const dropped = await getDb()
+    .update(coachEvents)
+    .set({ pushState: "skipped" })
+    .where(and(inArray(coachEvents.id, ids), not(stillWanted())))
+    .returning({ id: coachEvents.id });
+  const gone = new Set(dropped.map((d) => d.id));
+  return events.filter((e) => !gone.has(e.id));
+}
+
+/**
+ * Send one push about these claimed events into the coach's own inbox, less
+ * any that stopped being wanted. Never throws; false when nothing was sent.
+ */
 async function pushToCoach(
   dispatcher: NotificationDispatcher,
   trainerId: string,
-  text: Pick<CreateNotificationInput, "title" | "message" | "template">,
-  data: Record<string, unknown>,
-  relatedEventId: string,
+  claimed: CoachEvent[],
+  textFor: (
+    events: CoachEvent[],
+  ) => Pick<CreateNotificationInput, "title" | "message" | "template">,
 ): Promise<boolean> {
+  const relatedEventId = claimed[0]!.id;
   try {
+    const events = await dropUnwanted(claimed);
+    const first = events[0];
+    if (!first) return false;
     await dispatcher.createAndDispatch(trainerId, {
       type: "coach_event",
-      ...text,
-      data: { ...data, deepLink: COACH_PUSH_DEEP_LINK },
+      ...textFor(events),
+      data: {
+        eventIds: events.map((e) => e.id),
+        kind: events.length === 1 ? first.kind : "grouped",
+        clientId: first.clientId,
+        deepLink: COACH_PUSH_DEEP_LINK,
+      },
       relatedEntityType: "coach_event",
-      relatedEntityId: relatedEventId,
+      relatedEntityId: first.id,
     });
     return true;
   } catch (err) {
@@ -392,13 +422,7 @@ async function pushPending(
       const text = preview
         ? await previewText(e, client, preview)
         : eventNotice(e, client);
-      const ok = await pushToCoach(
-        dispatcher,
-        e.trainerId,
-        text,
-        { eventIds: [e.id], kind: e.kind, clientId: e.clientId },
-        e.id,
-      );
+      const ok = await pushToCoach(dispatcher, e.trainerId, [e], () => text);
       if (ok) sent += 1;
     }
     return sent;
@@ -420,21 +444,10 @@ export async function pushHeldGroup(
 ): Promise<boolean> {
   const names = await clientNames(clientId ? [clientId] : []);
   const client = nameOf(names, clientId);
-  const first = events[0]!;
-  const text =
-    events.length === 1
-      ? eventNotice(first, client)
-      : notice("coachUpdates", { client, count: events.length });
-  return pushToCoach(
-    dispatcher,
-    trainerId,
-    text,
-    {
-      eventIds: events.map((e) => e.id),
-      kind: events.length === 1 ? first.kind : "grouped",
-      clientId,
-    },
-    first.id,
+  return pushToCoach(dispatcher, trainerId, events, (left) =>
+    left.length === 1
+      ? eventNotice(left[0]!, client)
+      : notice("coachUpdates", { client, count: left.length }),
   );
 }
 

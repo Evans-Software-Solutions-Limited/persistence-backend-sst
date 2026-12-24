@@ -431,6 +431,9 @@ beforeAll(async () => {
   await pg.exec(
     await read(MIGRATIONS, "20261123120117_coach_events_notifications.sql"),
   );
+  await pg.exec(
+    await read(MIGRATIONS, "20261224182000_coach_events_dismissed_at.sql"),
+  );
   // PER-150: /users/me/coaching counts resource assignments.
   await pg.exec(
     await read(MIGRATIONS, "20261123230832_progress_photos_private_media.sql"),

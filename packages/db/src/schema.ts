@@ -2405,6 +2405,8 @@ export const coachEvents = pgTable(
       .defaultNow(),
     readAt: timestamp("read_at", { withTimezone: true }),
     actionedAt: timestamp("actioned_at", { withTimezone: true }),
+    /** PER-242: hidden from the Notifications page only. */
+    dismissedAt: timestamp("dismissed_at", { withTimezone: true }),
     pushState: text("push_state", {
       enum: ["none", "pending", "held", "sent", "skipped"],
     })

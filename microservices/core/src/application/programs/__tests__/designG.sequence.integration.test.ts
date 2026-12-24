@@ -320,6 +320,9 @@ beforeAll(async () => {
   await pg.exec(
     await read(MIGRATIONS, "20261123120117_coach_events_notifications.sql"),
   );
+  await pg.exec(
+    await read(MIGRATIONS, "20261224182000_coach_events_dismissed_at.sql"),
+  );
   await pg.exec(await read(MIGRATIONS, MIGRATION));
   db = drizzle(pg, { schema });
   holder.db = db;

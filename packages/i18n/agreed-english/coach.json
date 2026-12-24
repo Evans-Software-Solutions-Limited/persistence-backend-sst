@@ -232,5 +232,6 @@
   "Weight · {}": "PER-246: the same words on screen, joined from other pieces before or now.",
   "A workout": "PER-246: the same words on screen, from coachClientSections.service.ts, which was never on the unconverted list.",
   "{} MISSED": "PER-246: the same words on screen; the server writes them, and the app now shows them in its own language.",
-  "{}d IDLE": "PER-246: the same words on screen; the server writes them, and the app now shows them in its own language."
+  "{}d IDLE": "PER-246: the same words on screen; the server writes them, and the app now shows them in its own language.",
+  "Clear all notifications that match your filter?": "PER-242: new with removing a coach's notifications."
 }

@@ -708,6 +708,7 @@
     "mark": "Mark read",
     "clients": "Clients: {{name}}",
     "markAll": "Mark all read",
+    "clearFilteredConfirm": "Clear all notifications that match your filter?",
     "none": "Nothing here yet.",
     "showQuiet_one": "Show {{count}} client with nothing new",
     "showQuiet_other": "Show {{count}} clients with nothing new",

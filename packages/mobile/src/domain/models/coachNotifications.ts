@@ -8,6 +8,7 @@ import type { CoachTranslations } from "./coachText";
  *
  *   GET  /trainers/me/notifications          → CoachFeedPage (latest 200)
  *   POST /trainers/me/notifications/read     → { ids } | { all: true }
+ *   POST /trainers/me/notifications/dismiss  → CoachEventRemoval
  *   GET  /trainers/me/today                  → { data: CoachTodayPayload }
  *   POST /trainers/me/today/:eventId/actioned
  *   GET/PUT /trainers/me/notification-settings → CoachNotificationSettings
@@ -50,6 +51,18 @@ export type CoachFeedPage = {
   unreadCount: number;
   deletedIds?: string[];
   asOf?: string;
+};
+
+/** What the coach takes off the Notifications page (PER-242). */
+export type CoachEventRemoval = {
+  ids: string[];
+  /** "Clear all" with more than one page: the older events too, as filtered. */
+  older?: {
+    /** The last event loaded. */
+    than: Pick<CoachEvent, "occurredAt" | "id">;
+    kinds?: string[];
+    clientIds?: string[];
+  };
 };
 
 export type CoachTodayItem = {
