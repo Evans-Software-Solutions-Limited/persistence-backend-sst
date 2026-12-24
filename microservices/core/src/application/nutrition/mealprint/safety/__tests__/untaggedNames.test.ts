@@ -1285,3 +1285,85 @@ describe("tagged foods and allergies are unchanged", () => {
     expect(verdict.allowed).toBe(true);
   });
 });
+
+describe("long and awkward names", () => {
+  /** `unit` repeated until the name is just short enough to be read. */
+  const upToLimit = (start: string, unit: string, end = "") =>
+    start +
+    unit.repeat(Math.floor((300 - start.length - end.length) / unit.length)) +
+    end;
+
+  const AWKWARD: readonly [string, string][] = [
+    ["numbers in a casing", upToLimit("Lamb casings", " 1", " pack")],
+    ["numbers and units", upToLimit("Lamb casings", " 1 a", "!")],
+    ["glued units", upToLimit("Lamb casings", " 1a", "!")],
+    ["double spaces", `Lamb casings${" 1  ".repeat(90)}pack`],
+    ["brackets", upToLimit("Skins", " (a)", " x")],
+    ["open brackets", upToLimit("Skins", " (")],
+    ["skins", upToLimit("", "skins for ")],
+    ["sausage making", upToLimit("", "sausage making ")],
+    ["dashes", upToLimit("Skins", " -", "x")],
+    ["amounts", upToLimit("", "1,.", "q")],
+    ["ampersands", upToLimit("", "& ", "x")],
+    ["single letters", upToLimit("", "n ")],
+    ["slashes", upToLimit("", "a / ")],
+    ["claims", upToLimit("", "vegan and gluten, wheat and dairy ", "free")],
+    ["fillings", upToLimit("", "beef tomato and ", "sausages")],
+    ["pigs", upToLimit("", "pigs in ")],
+    ["sauces", upToLimit("", "tomato and bolognese sauce ")],
+    ["nothing but spaces", `Skins${" ".repeat(20_000)}x`],
+    ["one long word", "a".repeat(20_000)],
+    ["a very long list", "beef and tomato ".repeat(2_000)],
+  ];
+
+  // Each takes a few milliseconds. The limit only has to catch a name that stalls.
+  it.each(AWKWARD)("reads %s quickly", (_, name) => {
+    offerGerman(true);
+    const start = performance.now();
+    brokenDiets(name);
+    expect(performance.now() - start).toBeLessThan(2_000);
+  });
+
+  it("reads a name of 300 characters", () => {
+    offerGerman(false);
+    const name = `${"plain ".repeat(49)}apples`;
+    expect(name).toHaveLength(300);
+    expect(brokenDiets(name)).toEqual([]);
+  });
+
+  it.each(["apples", "sausages", "vegan sausages"])(
+    "blocks a longer name ending in %s for every diet it reads for",
+    (end) => {
+      offerGerman(false);
+      const everyDiet = brokenDiets(`${"plain ".repeat(60)}${end}`);
+      expect(everyDiet).toEqual(
+        [...MEAT, "dairy_free", "gluten_free", "halal", "kosher"].sort(),
+      );
+    },
+  );
+
+  it("doesn't count repeated spaces as length", () => {
+    offerGerman(false);
+    expect(brokenDiets(`Green${" ".repeat(500)}apples`)).toEqual([]);
+  });
+
+  it("leaves a long name with tags to its tags", () => {
+    offerGerman(false);
+    expect(
+      assessAvoidance(
+        {
+          id: "long",
+          name: "plain ".repeat(60),
+          allergenTags: [],
+          categoryTags: ["en:fruits"],
+        },
+        {
+          locale: "en-GB",
+          dietaryPatterns: ["vegetarian"],
+          avoidAllergens: [],
+          avoidFoods: [],
+        },
+      ).allowed,
+    ).toBe(true);
+  });
+});

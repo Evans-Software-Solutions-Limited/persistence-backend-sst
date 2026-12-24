@@ -2387,8 +2387,9 @@ const SAUSAGE_CASING = new RegExp(
   [
     String.raw`(?<!\b(?:pastry|pie|shortcrust|tart|tartlet)\s+)\b(?:`,
     String.raw`(?:sausages?[\s-]+(?:making[\s-]+)?)?(?:casing|skin)s?`,
-    // "casings (sheep) for", "casings 22mm for".
-    String.raw`(?<about>(?:\s*\([^)]*\)|\s+\d+\s?\p{L}*)*)`,
+    // "casings (sheep) for", "casings 22mm for". ⚠ The unit needs a letter: if it
+    // could be a lone space, a run of numbers would take exponential time.
+    String.raw`(?<about>(?:\s*\([^)]*\)|\s+\d+(?:\s?\p{L}+)?)*)`,
     String.raw`(?:[\s,-]+(?:good|great|ideal|made|perfect|suitable))?`,
     String.raw`[\s,-]+(?:for|to)\b(?<sausage>.*?)`,
     String.raw`\b(?:sausages?|hot[\s-]?dogs?)\b(?:[\s-]+making\b)?`,
@@ -2414,12 +2415,26 @@ function casingApart(name: string): string[] {
   return [casings, ...sausages];
 }
 
-/** The first word in `name` that belongs to one of `axes`, or `null`. */
+/** Twice the longest name in the UK catalogue (148 characters). */
+const LONGEST_NAME = 300;
+
+/**
+ * The first word in `name` that belongs to one of `axes`, or `null`. A name too
+ * long to read counts as a match, since nobody knows what is in it.
+ */
 export function matchUntaggedName(
   name: string,
   axes: readonly NameAxis[],
 ): string | null {
-  for (const part of casingApart(name)) {
+  const readable = name.replace(/\s+/gu, " ").trim();
+  if (
+    readable.length > LONGEST_NAME &&
+    axes.some(({ key }) => UNTAGGED_AXES[key] !== undefined)
+  ) {
+    return readable.slice(0, LONGEST_NAME);
+  }
+
+  for (const part of casingApart(readable)) {
     const matched = matchPart(part, axes);
     if (matched !== null) return matched;
   }
