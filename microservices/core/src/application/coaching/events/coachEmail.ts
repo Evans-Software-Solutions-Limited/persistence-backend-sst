@@ -160,7 +160,10 @@ function retryable(status: number | null): boolean {
   return status === null || status === 429 || status >= 500;
 }
 
-/** Put events back for the next run, optionally recording an attempt. */
+/**
+ * Put events back for the next run, optionally recording an attempt. Not one
+ * the coach removed while it was being sent (PER-242).
+ */
 async function putBack(ids: string[], attempts?: number): Promise<void> {
   if (ids.length === 0) return;
   const patch = JSON.stringify({
@@ -170,7 +173,7 @@ async function putBack(ids: string[], attempts?: number): Promise<void> {
   await getDb()
     .update(coachEvents)
     .set({ payload: sql`${coachEvents.payload} || ${patch}::jsonb` })
-    .where(inArray(coachEvents.id, ids));
+    .where(and(inArray(coachEvents.id, ids), isNull(coachEvents.dismissedAt)));
 }
 
 /** Record a final failed attempt (the event stays unflagged). */

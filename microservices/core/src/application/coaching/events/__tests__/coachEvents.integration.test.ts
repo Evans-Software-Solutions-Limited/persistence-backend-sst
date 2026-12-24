@@ -3491,6 +3491,39 @@ describe("PER-201: coach email delivery survives rate limits and timeouts", () =
     expect(ok).toHaveBeenCalledTimes(3);
   });
 
+  it.each([
+    ["a rate limit", 429],
+    ["a server error", 500],
+    ["a refused account", 401],
+  ])(
+    "an event removed while its email is failing (%s) isn't tried again; the others are (PER-242)",
+    async (_, status) => {
+      const ids = await flagged(3);
+      const [sending, waiting, kept] = ids as [string, string, string];
+      let calls = 0;
+      await deliverCoachEmails(
+        ids,
+        async () => {
+          // All three are claimed by now. The coach removes two of them.
+          if (calls++ === 0)
+            await http("POST", "/trainers/me/notifications/dismiss", COACH_A, {
+              ids: [sending, waiting],
+            });
+          throw resendError(status);
+        },
+        noWait,
+      );
+      expect(await payloadOf(sending)).not.toHaveProperty("emailPending");
+      expect(await payloadOf(waiting)).not.toHaveProperty("emailPending");
+      expect(await payloadOf(kept)).toMatchObject({ emailPending: true });
+      const sweep = async () =>
+        pendingEmailIds(new Date(Date.now() + 60_000), 100);
+      expect(await sweep()).toEqual([kept]);
+      const ok = vi.fn(async () => {});
+      expect(await deliverCoachEmails(await sweep(), ok, noWait)).toBe(1);
+    },
+  );
+
   it("a timeout budget leaves the rest unclaimed for the next run", async () => {
     const ids = await flagged(5);
     let clock = 0;
