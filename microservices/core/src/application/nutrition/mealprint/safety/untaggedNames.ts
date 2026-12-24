@@ -1469,6 +1469,22 @@ const UNTAGGED_AXES: Readonly<Record<string, UntaggedAxis>> = {
   },
 };
 
+/** Each group's words by singular and by plural, so a name isn't read against all of them. */
+const UNTAGGED_WORDS: Readonly<
+  Record<string, ReadonlyMap<string, readonly UntaggedWord[]>>
+> = Object.fromEntries(
+  Object.entries(UNTAGGED_AXES).map(([key, { words }]) => {
+    const byForm = new Map<string, UntaggedWord[]>();
+    for (const listed of words) {
+      const entry = typeof listed === "string" ? { word: listed } : listed;
+      for (const form of new Set([singularise(entry.word), `${entry.word}s`])) {
+        byForm.set(form, [...(byForm.get(form) ?? []), entry]);
+      }
+    }
+    return [key, byForm];
+  }),
+);
+
 // Alcohol has no entry: its words are left to the rules in `vocabulary.ts`.
 
 /** What "free" can follow, or "free from" can name. */
@@ -1609,11 +1625,32 @@ interface Food {
   unlessMadeOf?: readonly string[];
 }
 
-const isWord = (text: string, word: string): boolean =>
-  text === `${word}s` || singularise(text) === singularise(word);
+/** Every name is compared with hundreds of listed words, so each is worked out once. */
+const LISTED_WORDS = new Map<string, { plural: string; singular: string }>();
 
-const isOneOf = (text: string | undefined, list: readonly string[]): boolean =>
-  text !== undefined && list.some((entry) => isWord(text, entry));
+function listedWord(word: string) {
+  let listed = LISTED_WORDS.get(word);
+  if (listed === undefined) {
+    listed = { plural: `${word}s`, singular: singularise(word) };
+    LISTED_WORDS.set(word, listed);
+  }
+  return listed;
+}
+
+/** `word` must come from a list in the code, never from a name: it is kept. */
+const isWord = (text: string, word: string, singular = singularise(text)) => {
+  const listed = listedWord(word);
+  return text === listed.plural || singular === listed.singular;
+};
+
+const isOneOf = (
+  text: string | undefined,
+  list: readonly string[],
+): boolean => {
+  if (text === undefined || list.length === 0) return false;
+  const singular = singularise(text);
+  return list.some((entry) => isWord(text, entry, singular));
+};
 
 /** Amounts say nothing, and would come between "meat free" and "8 sausages". */
 const tidied = (name: string): string =>
@@ -1732,6 +1769,7 @@ function foodAt(
   axis: NameAxis,
 ): Food | null {
   const { text } = words[index];
+  const singular = singularise(text);
   const previous = indexBefore(words, index);
   const before = words[previous]?.text;
   const after = words[index + 1]?.text;
@@ -1742,7 +1780,7 @@ function foodAt(
       ? words[index + 2].text
       : after;
 
-  const known = axis.tokens.find((token) => isWord(text, token));
+  const known = axis.tokens.find((token) => isWord(text, token, singular));
   if (known !== undefined) {
     const qualifier = axis.tokenQualifiers?.[known];
     if (
@@ -1753,24 +1791,26 @@ function foodAt(
     }
   }
 
-  const entry = UNTAGGED_AXES[axis.key].words
-    .map((word) => (typeof word === "string" ? { word } : word))
-    .find(
-      ({ word, onlyAfter, onlyBefore, notAfter, notBefore, countsInMeal }) =>
-        isWord(text, word) &&
-        (onlyAfter === undefined || isOneOf(before, onlyAfter)) &&
-        (onlyBefore === undefined || isOneOf(after, onlyBefore)) &&
-        // Before the whole food: the "tofu" in "tofu hot dogs".
-        !isOneOf(
-          onlyAfter === undefined ? before : words[previous - 1]?.text,
-          notAfter ?? [],
-        ) &&
-        (!isOneOf(countsInMeal === true ? kind : after, notBefore ?? []) ||
-          (countsInMeal === true &&
-            // "souvlaki pita" and "shawarma style" aren't sauces.
-            !["pita", "style"].includes(after ?? "") &&
-            isPartOfMeal(words, index, notBefore ?? []))),
-    );
+  const listed = UNTAGGED_WORDS[axis.key];
+  const entry = [
+    ...(listed.get(singular) ?? []),
+    ...(listed.get(text) ?? []),
+  ].find(
+    ({ word, onlyAfter, onlyBefore, notAfter, notBefore, countsInMeal }) =>
+      isWord(text, word, singular) &&
+      (onlyAfter === undefined || isOneOf(before, onlyAfter)) &&
+      (onlyBefore === undefined || isOneOf(after, onlyBefore)) &&
+      // Before the whole food: the "tofu" in "tofu hot dogs".
+      !isOneOf(
+        onlyAfter === undefined ? before : words[previous - 1]?.text,
+        notAfter ?? [],
+      ) &&
+      (!isOneOf(countsInMeal === true ? kind : after, notBefore ?? []) ||
+        (countsInMeal === true &&
+          // "souvlaki pita" and "shawarma style" aren't sauces.
+          !["pita", "style"].includes(after ?? "") &&
+          isPartOfMeal(words, index, notBefore ?? []))),
+  );
   if (entry === undefined) return null;
   const start = entry.onlyAfter === undefined ? index : previous;
   const isOpened =
