@@ -536,6 +536,636 @@ describe("words that need the one beside them", () => {
   });
 });
 
+describe("sausages and hot dogs, for halal and kosher", () => {
+  const brokenByPork = (name: string) =>
+    (["halal", "kosher"] as const).filter((diet) => !judge(name, diet).allowed);
+
+  // Foods that only start with a meat's name.
+  describe("sausage casings, and other casings and skins", () => {
+    const DIETS = [
+      "vegetarian",
+      "vegan",
+      "pescatarian",
+      "halal",
+      "kosher",
+    ] as const;
+    type Diet = (typeof DIETS)[number];
+    const EVERY_DIET: readonly Diet[] = DIETS;
+    const NO_MEAT: readonly Diet[] = ["vegetarian", "vegan", "pescatarian"];
+    const NONE: readonly Diet[] = [];
+
+    // "$" is read as each of "casing", "casings", "skin" and "skins".
+    it.each<[string, readonly Diet[]]>([
+      ["Sausage $", EVERY_DIET],
+      ["Natural sausage $", EVERY_DIET],
+      ["Natural casings", EVERY_DIET],
+      ["Casings, natural", EVERY_DIET],
+      ["Collagen casings", EVERY_DIET],
+      ["Collagen sausage $", EVERY_DIET],
+      ["Hog casings", EVERY_DIET],
+      ["Natural hog casings", EVERY_DIET],
+      ["Hog skins", EVERY_DIET],
+      ["Hog sausage $", EVERY_DIET],
+      ["Pig casings", EVERY_DIET],
+      ["Pork casings", EVERY_DIET],
+      ["Pork sausage $", EVERY_DIET],
+      ["Natural $ for sausages", EVERY_DIET],
+      ["$ for sausages", EVERY_DIET],
+      ["Goats cheese sausage $", EVERY_DIET],
+      ["Beef flavour sausage $", EVERY_DIET],
+      ["Beef collagen sausages", EVERY_DIET],
+      ["Sheeps cheese sausages", EVERY_DIET],
+      ["Casings, natural beef", NO_MEAT],
+      ["Skinless sausages", EVERY_DIET],
+      ["Skinless pork sausages", EVERY_DIET],
+      ["$ for homemade sausages", EVERY_DIET],
+      ["Vegan $ for pork sausages", EVERY_DIET],
+      ["Lamb $ for pork sausages", EVERY_DIET],
+      // The meat after "for" is the sausage's, not the skin's.
+      ["Natural $ for beef sausages", EVERY_DIET],
+      ["Natural $ for 20 beef sausages", EVERY_DIET],
+      ["Natural $ for beef, lamb or chicken sausages", EVERY_DIET],
+      ["Natural $ for making your own beef sausages", EVERY_DIET],
+      ["Collagen $ for making your own chicken sausages", EVERY_DIET],
+      ["$ for making 30 chicken sausages", EVERY_DIET],
+      ["$ for 20 vegan sausages", EVERY_DIET],
+      ["$ for making your own vegan sausages", EVERY_DIET],
+      ["$ suitable for beef sausages", EVERY_DIET],
+      ["$ to make beef sausages", EVERY_DIET],
+      ["$ for hot dogs", EVERY_DIET],
+      ["Sausage-making $", EVERY_DIET],
+      ["Beef flavour $ for sausages", EVERY_DIET],
+      ["Lamb chops and $ for sausages", EVERY_DIET],
+      ["Vegan $ for sausages, natural $ for beef sausages", EVERY_DIET],
+      ["Lamb $ for chorizo sausages", EVERY_DIET],
+      ["Sausages with natural casings", EVERY_DIET],
+      ["Natural $ (sheep) for beef sausages", NO_MEAT],
+      ["Sheep $ 22mm for sausages", NO_MEAT],
+      ["$ for sausage making, lamb", NO_MEAT],
+      ["$ for vegan sausages, lamb", NO_MEAT],
+      ["Pastry $ for sausage rolls", NO_MEAT],
+      ["Ox casings", NO_MEAT],
+      ["Natural ox casings", NO_MEAT],
+      ["Ox sausage $", NO_MEAT],
+      ["Beef casings", NO_MEAT],
+      ["Beef collagen casings", NO_MEAT],
+      ["Beef collagen sausage $", NO_MEAT],
+      ["Natural beef casings", NO_MEAT],
+      ["Lamb casings", NO_MEAT],
+      ["Lamb sausage $", NO_MEAT],
+      ["Lamb $ for sausages", NO_MEAT],
+      ["Lamb $ for beef sausages", NO_MEAT],
+      ["Lamb $ for making your own beef sausages", NO_MEAT],
+      ["Halal $ for making 30 chicken sausages", NO_MEAT],
+      ["Sheep casings", NO_MEAT],
+      ["Natural sheep casings", NO_MEAT],
+      ["Sheep sausage $", NO_MEAT],
+      ["Goat casings", NO_MEAT],
+      ["Sausage $ (lamb)", NO_MEAT],
+      ["Natural casings (sheep)", NO_MEAT],
+      ["Sheep sausages", NO_MEAT],
+      ["Ox sausages", NO_MEAT],
+      ["Halal casings", NO_MEAT],
+      ["Halal natural casings", NO_MEAT],
+      ["Halal sausage $", NO_MEAT],
+      ["Halal collagen casings", NO_MEAT],
+      ["Halal beef collagen sausage $", NO_MEAT],
+      ["Sausage $ (halal)", NO_MEAT],
+      ["Natural casings, halal", NO_MEAT],
+      ["Collagen casings (kosher)", NO_MEAT],
+      ["Pastry casings for beef pies", NO_MEAT],
+      ["Chicken skin", NO_MEAT],
+      ["Skinless chicken sausages", NO_MEAT],
+      ["Skinless chicken breast", NO_MEAT],
+      ["Kosher casings", NO_MEAT],
+      ["Chicken skins, vegan", NO_MEAT],
+      ["Vegan casings", NONE],
+      ["Vegan sausage $", NONE],
+      ["Vegetarian sausage skins", NONE],
+      ["Vegan natural casings", NONE],
+      ["Sausage $, vegan", NONE],
+      ["Natural casings (vegan)", NONE],
+      ["Vegan $ for sausages", NONE],
+      ["$ for sausages (vegan)", NONE],
+      ["Vegan collagen casings", NONE],
+      ["Pastry casings", NONE],
+      ["Shortcrust pastry casings", NONE],
+      ["Natural pastry casings", NONE],
+      ["Pie casings", NONE],
+      ["Tartlet casings", NONE],
+      ["Butter tart casings", ["vegan"]],
+      ["Casings", NONE],
+      ["Vegan $ for sausage making", NONE],
+      ["$ for making 30 sausages (vegan)", NONE],
+      ["Potato skins for bl", NONE],
+      ["Potato skins for bla", NONE],
+      ["Loaded potato skins with vegan sausage", NONE],
+      ["Potato skins", NONE],
+      ["Potato skins for dipping", NONE],
+      ["Skinless vegan sausages", NONE],
+      ["Sausage skins, vegetarian", NONE],
+      ["Collagen casings (vegan)", NONE],
+      ["Vegan $ for homemade sausages", NONE],
+    ])("%s breaks %j", (row, broken) => {
+      offerGerman(false);
+      const forms = row.includes("$")
+        ? ["casing", "casings", "skin", "skins"]
+        : [""];
+      for (const form of forms) {
+        const name = row.replaceAll("$", form);
+        expect({
+          name,
+          broken: DIETS.filter((diet) => !judge(name, diet).allowed),
+        }).toEqual({ name, broken });
+      }
+    });
+
+    // Names built from parts. Before the casing or after the whole phrase, a word
+    // describes the casing. Between "for" and "sausages" it describes the sausage.
+    const WORDS: Readonly<
+      Record<string, { asCasing: readonly Diet[]; asSausage: readonly Diet[] }>
+    > = {
+      "": { asCasing: EVERY_DIET, asSausage: NONE },
+      ...Object.fromEntries(
+        ["vegan", "vegetarian", "meat free", "plant based"].map((word) => [
+          word,
+          { asCasing: NONE, asSausage: NONE },
+        ]),
+      ),
+      ...Object.fromEntries(
+        ["halal", "kosher"].map((word) => [
+          word,
+          { asCasing: NO_MEAT, asSausage: NONE },
+        ]),
+      ),
+      ...Object.fromEntries(
+        ["beef", "lamb", "chicken", "natural lamb"].map((word) => [
+          word,
+          { asCasing: NO_MEAT, asSausage: NO_MEAT },
+        ]),
+      ),
+      // Not meats that the meat-free diets know by name alone.
+      ...Object.fromEntries(
+        ["ox", "sheep"].map((word) => [
+          word,
+          { asCasing: NO_MEAT, asSausage: NONE },
+        ]),
+      ),
+      pork: { asCasing: EVERY_DIET, asSausage: EVERY_DIET },
+      natural: { asCasing: EVERY_DIET, asSausage: NONE },
+      collagen: { asCasing: EVERY_DIET, asSausage: NO_MEAT },
+    };
+    const MIDDLES = [
+      "",
+      "homemade",
+      "20",
+      "making 30",
+      "making your very own big breakfast",
+      "small, medium or large",
+    ];
+    const joined = (...parts: string[]) =>
+      parts.filter((part) => part !== "").join(" ");
+
+    it.each(["casing", "casings", "skin", "skins"])(
+      "every name built with %s follows the rule",
+      (form) => {
+        offerGerman(false);
+        const wrong: unknown[] = [];
+        const check = (name: string, expected: readonly Diet[]) => {
+          const broken = DIETS.filter((diet) => !judge(name, diet).allowed);
+          if (broken.join() !== expected.join()) {
+            wrong.push({ name, broken, expected });
+          }
+        };
+        for (const [outside, { asCasing }] of Object.entries(WORDS)) {
+          check(joined(outside, "sausage", form), asCasing);
+          check(joined("sausage", form, outside && `(${outside})`), asCasing);
+          for (const [inside, { asSausage }] of Object.entries(WORDS)) {
+            const expected = DIETS.filter(
+              (diet) => asCasing.includes(diet) || asSausage.includes(diet),
+            );
+            for (const middle of MIDDLES) {
+              const phrase = joined(form, "for", middle, inside, "sausages");
+              check(joined(outside, phrase), expected);
+              check(joined(phrase, outside && `(${outside})`), expected);
+              check(phrase + (outside && `, ${outside}`), expected);
+            }
+          }
+        }
+        expect(wrong).toEqual([]);
+      },
+    );
+  });
+
+  it.each([
+    "Goats cheese sausages",
+    "Goat's cheese sausages",
+    "Goat’s cheese sausages",
+    "Goat cheese & red onion sausages",
+    "Goats cheese and caramelised onion sausages",
+    "Goats white cheese sausages",
+    "Goat milk sausages",
+    "Beef tomato and basil sausages",
+    "Beef dripping sausages",
+    "Crab apple sausages",
+    "Duck fat sausages",
+    "Duck egg sausages",
+    "Chicken seasoning sausages",
+    "Steak seasoning sausages",
+    "Oyster mushroom sausages",
+    "Lamb's lettuce sausages",
+    "Fish sauce sausages",
+    "Soy & ginger sausages",
+    "Merguez spiced sausages",
+    "Anchovy & garlic sausages",
+    "Halloumi sausages",
+    "Hot dog goats cheese",
+    "Sausages (goats cheese)",
+  ])("%s names no meat, so it may be pork", (name) => {
+    offerGerman(false);
+    expect(brokenByPork(name)).toEqual(["halal", "kosher"]);
+  });
+
+  it.each([
+    "Goat sausages",
+    "Goat & mint sausages",
+    "Beef & tomato sausages",
+    "Beef sausages with goats cheese",
+    "Chicken garlic sausages",
+    "Lamb & rosemary sausages",
+    "Duck sausages",
+    "Soya sausages",
+    "Vegetable sausages",
+  ])("%s are made of something else", (name) => {
+    offerGerman(false);
+    expect(brokenByPork(name)).toEqual([]);
+  });
+
+  it.each([
+    "Pigs in blankets (vegan)",
+    "Pigs in blankets, vegetarian",
+    "Pigs in Blankets - Meat Free",
+    "Pigs in a blanket vegan",
+    "Pigs in blankets halal",
+    "Pigs in the blanket, halal",
+    "Pigs in their blankets, vegan",
+    "Halal pigs in puff pastry blankets",
+    "Pigs under blankets (vegan)",
+    "Piggy blankets vegan",
+  ])("%s keeps the claim after its name", (name) => {
+    offerGerman(false);
+    expect(brokenByPork(name)).toEqual([]);
+  });
+
+  it.each([
+    "Pigs in blankets",
+    "Pigs in blankets with cranberry",
+    "Pigs in blankets with vegan gravy",
+    "Pigs in duvets",
+    "12 pigs in blackets",
+  ])("%s has no claim of its own", (name) => {
+    offerGerman(false);
+    expect(brokenByPork(name)).toEqual(["halal", "kosher"]);
+  });
+
+  it.each([
+    "Sausage",
+    "8 sausages",
+    "Pork sausages",
+    "Cocktail sausages",
+    "Cumberland sausages",
+    "Caramelised onion sausages",
+    "Cheese sausages",
+    "Sausage roll",
+    "Jumbo sausage rolls",
+    "Sausage sandwich",
+    "Sausage and mash",
+    "Beans and sausages",
+    "Sausage meat",
+    "Sausagemeat",
+    "Hot dog",
+    "Hot dogs",
+    "Hotdogs",
+    "Hot-dog",
+    "Corn dogs",
+    "Corndog",
+    "Bangers",
+    "Bangers and mash",
+    "Pigs in blankets",
+    "Pigs in a blanket",
+    "Pigs n blankets",
+    "Pigs under blankets",
+    "Piggy blankets",
+    // A meat that isn't what the sausage is made of.
+    "Turkey, sausage and stuffing sandwich",
+    "Chicken and sausage pasta",
+    "Chicken and smoked sausage",
+    "Chicken and hot dog sausages",
+    "Chicken pasta with sausages",
+    "Chicken flavour sausages",
+    "Beef style sausages",
+    "Sausage and chicken",
+    "Sausage with beef",
+    "Sausage, chicken and stuffing",
+    "Sausage and vegetable soup",
+    "Meat and vegetable sausages",
+    "Beef sausages and hot dogs",
+    "Hot dog bun with sausage",
+    "Beef chilli hot dog",
+    "Chicken mac & cheese hot dog",
+    "Chicken potato sausage hash",
+    "Chicken & red onion sausage pasta",
+    "Chicken and mushroom sausage pizza",
+    "Chicken tikka sausage pizza",
+    "Lentil sausage casserole",
+    "Vegetable sausage casserole",
+    "Chicken and garlic sausage",
+    "Kosher-style hot dog",
+    "Halal style sausages",
+    "Kosher salt sausages",
+    "Vegan mayo sausage roll",
+    "Vegan cheese and sausage roll",
+    "Vegan cheese sausage roll",
+    "Vegan cheese and tomato sausage pizza",
+    "Not vegan sausages",
+  ])("%s is blocked for both, German off and on", (name) => {
+    for (const isOn of [false, true]) {
+      offerGerman(isOn);
+      expect(brokenByPork(name)).toEqual(["halal", "kosher"]);
+    }
+  });
+
+  it.each([
+    "Chicken sausages",
+    "Turkey sausages",
+    "Beef sausages",
+    "Lamb sausages",
+    "Fish sausages",
+    "Venison sausages",
+    "Vegan sausages",
+    "Vegetarian sausages",
+    "Veggie square sausage",
+    "Meat free sausages",
+    "Plant based sausage rolls",
+    "Vegetable sausages",
+    "Tofu sausages",
+    "Quorn sausages",
+    "Sausage rolls (Quorn)",
+    "Vegetarian chorizo and red pepper sausages",
+    "Halal sausages",
+    "Kosher sausages",
+    "Halal hot dogs",
+    "Kosher beef hot dog",
+    "Halal sausage roll",
+    "Hot dogs, halal",
+    "Beef hot dogs",
+    "Chicken hotdogs",
+    "Vegan hot dog",
+    "Chicken corn dogs",
+    "Beef sausage roll",
+    "Chicken sausagemeat",
+    "Chicken & apple sausages",
+    "Chicken and sweetcorn sausages",
+    "Beef and cracked black pepper sausages",
+    "Spicy chicken and beef sausage",
+    "Chicken chipolata sausages",
+    "Chicken sausage and mash",
+    "Chicken sausage pasta",
+    "Chicken garlic sausage",
+    "Vegetarian sausage casserole",
+    "Chilli beef hot dog",
+    "Sausages (chicken)",
+    "Hot dog (turkey, chicken)",
+    "Sausage rashers smoky chicken",
+    "Sausages soya based",
+    "No pork sausages",
+    "Non-meaty sausages",
+    "No sausage roll",
+    "Non sausage roll",
+    "No pigs under blankets",
+    // Bread, sauces and flavours, without the sausage.
+    "Hot dog buns",
+    "Brioche hot dog rolls",
+    "Hot dog relish",
+    "Hot dog flavour crisps",
+    "Seasoning for sausages",
+  ])("%s passes for both, German off and on", (name) => {
+    for (const isOn of [false, true]) {
+      offerGerman(isOn);
+      expect(brokenByPork(name)).toEqual([]);
+    }
+  });
+
+  it.each([
+    "Hotdog",
+    "Hot Dog mit Käse",
+    "Hotdog Würstchen",
+    "Würstchen",
+    "Wiener Würstchen",
+    "Bratwurst",
+    "Bratwürste",
+    "Currywurst",
+  ])("German: %s is blocked for both", (name) => {
+    offerGerman(true);
+    expect(brokenByPork(name)).toEqual(["halal", "kosher"]);
+  });
+
+  it.each([
+    "Rindfleisch Hotdog",
+    "Hähnchen Hotdog",
+    "Geflügel Hot Dog",
+    "Hotdog vom Rind",
+    "Veganer Hotdog",
+    "Halal Hotdog",
+    "Hotdog Brötchen",
+    "Hot-Dog-Brötchen",
+    "Hotdog Soße",
+    "Brötchen für Hotdogs",
+    "Vegane Würstchen",
+    "Halal Bratwurst",
+  ])("German: %s passes for both", (name) => {
+    offerGerman(true);
+    expect(brokenByPork(name)).toEqual([]);
+  });
+
+  it("keeps venison and red wine sausages for kosher", () => {
+    offerGerman(false);
+    expect(judge("Venison & red wine sausages", "kosher").allowed).toBe(true);
+    expect(judge("Red wine sausages", "kosher").allowed).toBe(false);
+  });
+
+  it("changes no other diet", () => {
+    offerGerman(false);
+    expect(brokenDiets("Sausages")).toEqual(
+      ["halal", "kosher", ...MEAT].sort(),
+    );
+    expect(brokenDiets("Halal sausages")).toEqual([...MEAT].sort());
+  });
+
+  it("leaves a food with tags to its tags", () => {
+    offerGerman(false);
+    for (const diet of ["halal", "kosher"]) {
+      const verdict = assessAvoidance(
+        {
+          id: "food",
+          name: "Sausages",
+          allergenTags: ["en:none"],
+          categoryTags: ["en:sausages"],
+          isOwn: false,
+        },
+        { dietaryPatterns: [diet], avoidAllergens: [], avoidFoods: [] },
+      );
+      expect(verdict.allowed).toBe(true);
+    }
+  });
+});
+
+describe.each([
+  "bolognese",
+  "bolognaise",
+  "bolognase",
+  "bolognause",
+  "bolongnese",
+  "bolongese",
+  "bolonaise",
+  "boognese",
+  "booognese",
+])("the spelling %s", (spelling) => {
+  it.each<[string, DietaryPattern[]]>([
+    ["$", MEAT],
+    ["Spaghetti $", ["gluten_free", ...MEAT]],
+    ["Beef $ sauce", MEAT],
+    ["$ soup", MEAT],
+    ["$ sauce with rice", MEAT],
+    ["$ sauce, rice", MEAT],
+    ["$ sauce (chips)", MEAT],
+    ["Rice with $ sauce", MEAT],
+    ["Jacket potato & $ sauce", MEAT],
+    ["$ sauce", []],
+    ["Dolmio $ sauce", []],
+    ["M&S $ sauce", []],
+    ["Tomato & basil $ sauce", []],
+    ["$ sauce with onion & garlic", []],
+    ["$ pasta sauce", ["gluten_free"]],
+    ["Lentil $", []],
+    ["Vegan $", []],
+    ["Meat free $", []],
+  ])("%s breaks %j", (shape, diets) => {
+    offerGerman(false);
+    expect(brokenDiets(shape.replace("$", spelling))).toEqual(
+      [...diets].sort(),
+    );
+  });
+});
+
+describe("pigs in blankets, for diets without meat", () => {
+  it.each([
+    "Peppa Pig and George Pasta Shapes",
+    "Peppa Pig in tomato sauce",
+    "Pig in mud cake",
+    "Veggie Percy Pig and Pals",
+    "Percy pig and family",
+    "Percy pig in bl gift bag",
+    "Percy pig in black",
+    "Pig in b",
+    "Piggies and friends",
+    "Piggy paradise",
+  ])("%s has no blanket, so it is only a name", (name) => {
+    offerGerman(false);
+    for (const diet of [
+      "vegetarian",
+      "pescatarian",
+      "halal",
+      "kosher",
+    ] as const) {
+      expect(judge(name, diet).allowed).toBe(true);
+    }
+  });
+
+  it.each([
+    "12 pigs in blackets",
+    "Pigs and blanckets",
+    "Pigs in duvets",
+    "Hot maple pigs in bl",
+    "Pigs in a bl",
+    "Pigs in the bl",
+    "Pigs in bla",
+    "Pigs in puff pastry blan",
+    "Pigs under their blank",
+    "Pigs in a blanke",
+    "Percy pig and friends bl",
+    "Piggy blankets",
+    "Piggies in blankets",
+    "Piggies in their blankets",
+    "Piggies in puff pastry bl",
+    "Pigs in the blankets",
+    "Pigs in their blankets",
+    "Pigs under their blankets",
+    "Pigs in puff pastry blankets",
+    "Pigs in mini blankets",
+    "Pigs in festive blankets",
+    "Pigs in crispy smoked streaky bacon blankets",
+    "Pigs and stuffing in lots of very cosy little blankets",
+  ])("%s is a real pig product, however it is spelt", (name) => {
+    offerGerman(false);
+    expect(brokenDiets(name)).toEqual(expect.arrayContaining(MEAT));
+    expect(judge(name, "halal").allowed).toBe(false);
+    expect(judge(name, "kosher").allowed).toBe(false);
+  });
+
+  it.each([
+    "Pigs in blankets",
+    "Pigs in a blanket",
+    "Pig in a blanket",
+    "Pigs in the blanket",
+    "Pigs under blankets",
+    "Pigs and blankets",
+    "Piggy blankets",
+    "Pigs in a blanket halal",
+    "Pigs in a blanket with vegan gravy",
+  ])("%s is meat", (name) => {
+    offerGerman(false);
+    expect(brokenDiets(name)).toEqual(expect.arrayContaining(MEAT));
+  });
+
+  it.each([
+    "Pigs in a blanket vegan",
+    "Pig in a blanket (vegan)",
+    "Pigs under blankets, vegetarian",
+    "Pigs in a blanket - Meat Free",
+    "Vegan pigs in a blanket",
+    "Veggie pigs under blankets",
+    "Piggy blankets (vegan)",
+    "No pigs in a blanket",
+    "Vegan pigs in puff pastry blankets",
+    "Pigs in their blankets, vegan",
+    "Pigs in puff pastry blankets (meat free)",
+    "Vegan piggies in their blankets",
+    "Piggies in their blankets, vegan",
+    "Vegan pigs in puff pastry blan",
+  ])("%s is meat-free", (name) => {
+    offerGerman(false);
+    expect(brokenDiets(name)).not.toContain("vegetarian");
+    expect(brokenDiets(name)).not.toContain("pescatarian");
+  });
+});
+
+describe("spag bol", () => {
+  it.each<[string, DietaryPattern[]]>([
+    ["Spag bol", ["gluten_free", ...MEAT]],
+    ["Spag bog", ["gluten_free", ...MEAT]],
+    ["Spagbol", ["gluten_free", ...MEAT]],
+    ["Spaghetti bol", ["gluten_free", ...MEAT]],
+    ["Mushroom spag bol", ["gluten_free", ...MEAT]],
+    ["Vegan spag bol", ["gluten_free"]],
+    ["Spag bol (meat free)", ["gluten_free"]],
+    ["Spaghetti Bol’amaze", ["gluten_free"]],
+  ])("%s breaks %j", (name, diets) => {
+    offerGerman(false);
+    expect(brokenDiets(name)).toEqual([...diets].sort());
+  });
+});
+
 describe("a sauce to cook with, or a meal", () => {
   const DISHES: [string, DietaryPattern[]][] = [
     ["Shawarma", MEAT],
@@ -653,5 +1283,87 @@ describe("tagged foods and allergies are unchanged", () => {
       { dietaryPatterns: [], avoidAllergens: [], avoidFoods: [] },
     );
     expect(verdict.allowed).toBe(true);
+  });
+});
+
+describe("long and awkward names", () => {
+  /** `unit` repeated until the name is just short enough to be read. */
+  const upToLimit = (start: string, unit: string, end = "") =>
+    start +
+    unit.repeat(Math.floor((300 - start.length - end.length) / unit.length)) +
+    end;
+
+  const AWKWARD: readonly [string, string][] = [
+    ["numbers in a casing", upToLimit("Lamb casings", " 1", " pack")],
+    ["numbers and units", upToLimit("Lamb casings", " 1 a", "!")],
+    ["glued units", upToLimit("Lamb casings", " 1a", "!")],
+    ["double spaces", `Lamb casings${" 1  ".repeat(90)}pack`],
+    ["brackets", upToLimit("Skins", " (a)", " x")],
+    ["open brackets", upToLimit("Skins", " (")],
+    ["skins", upToLimit("", "skins for ")],
+    ["sausage making", upToLimit("", "sausage making ")],
+    ["dashes", upToLimit("Skins", " -", "x")],
+    ["amounts", upToLimit("", "1,.", "q")],
+    ["ampersands", upToLimit("", "& ", "x")],
+    ["single letters", upToLimit("", "n ")],
+    ["slashes", upToLimit("", "a / ")],
+    ["claims", upToLimit("", "vegan and gluten, wheat and dairy ", "free")],
+    ["fillings", upToLimit("", "beef tomato and ", "sausages")],
+    ["pigs", upToLimit("", "pigs in ")],
+    ["sauces", upToLimit("", "tomato and bolognese sauce ")],
+    ["nothing but spaces", `Skins${" ".repeat(20_000)}x`],
+    ["one long word", "a".repeat(20_000)],
+    ["a very long list", "beef and tomato ".repeat(2_000)],
+  ];
+
+  // Each takes a few milliseconds. The limit only has to catch a name that stalls.
+  it.each(AWKWARD)("reads %s quickly", (_, name) => {
+    offerGerman(true);
+    const start = performance.now();
+    brokenDiets(name);
+    expect(performance.now() - start).toBeLessThan(2_000);
+  });
+
+  it("reads a name of 300 characters", () => {
+    offerGerman(false);
+    const name = `${"plain ".repeat(49)}apples`;
+    expect(name).toHaveLength(300);
+    expect(brokenDiets(name)).toEqual([]);
+  });
+
+  it.each(["apples", "sausages", "vegan sausages"])(
+    "blocks a longer name ending in %s for every diet it reads for",
+    (end) => {
+      offerGerman(false);
+      const everyDiet = brokenDiets(`${"plain ".repeat(60)}${end}`);
+      expect(everyDiet).toEqual(
+        [...MEAT, "dairy_free", "gluten_free", "halal", "kosher"].sort(),
+      );
+    },
+  );
+
+  it("doesn't count repeated spaces as length", () => {
+    offerGerman(false);
+    expect(brokenDiets(`Green${" ".repeat(500)}apples`)).toEqual([]);
+  });
+
+  it("leaves a long name with tags to its tags", () => {
+    offerGerman(false);
+    expect(
+      assessAvoidance(
+        {
+          id: "long",
+          name: "plain ".repeat(60),
+          allergenTags: [],
+          categoryTags: ["en:fruits"],
+        },
+        {
+          locale: "en-GB",
+          dietaryPatterns: ["vegetarian"],
+          avoidAllergens: [],
+          avoidFoods: [],
+        },
+      ).allowed,
+    ).toBe(true);
   });
 });
