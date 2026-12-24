@@ -772,6 +772,48 @@ describe("NotificationsListContainer", () => {
       await waitFor(() => expect(shown()).toEqual(server.map((n) => n.id)));
     });
 
+    it("carries on past an older page that is all on screen already", async () => {
+      const api = new InMemoryApiAdapter();
+      let server = rows(12, 1);
+      // Pages of 4, by `createdAt` like the real ones.
+      api.getNotifications = async (params) => {
+        const older = params?.cursor
+          ? server.filter((n) => n.createdAt < params.cursor!)
+          : server;
+        const page = older.slice(0, 4);
+        return ok({
+          notifications: page,
+          nextCursor: older.length > 4 ? page.at(-1)!.createdAt : null,
+          unreadCount: 0,
+        });
+      };
+      const ui = renderContainer(api, new InMemoryStorageAdapter());
+      const shown = () =>
+        MockPresenter.mock.lastCall![0].groups.flatMap((g) =>
+          g.notifications.map((n) => n.id),
+        );
+      await waitFor(() => expect(shown()).toEqual(["n12", "n11", "n10", "n9"]));
+      // Removed on another device, so page one now holds what was page two.
+      server = server.slice(4);
+      act(() => ui.notifications.emitReceived());
+      await waitFor(() => expect(shown()).toHaveLength(8));
+      // The next page is n8 to n5 again; n4 to n1 come after it.
+      fireEvent.press(ui.getByTestId("load-more"));
+      await waitFor(() => expect(shown()).toHaveLength(12));
+      expect(shown().slice(-4)).toEqual(["n4", "n3", "n2", "n1"]);
+    });
+
+    it("stops when the next page has the same cursor", async () => {
+      const { api, ui, count$ } = await setup(12, "stuck");
+      const calls = api.getNotificationsCalls.length;
+      fireEvent.press(ui.getByTestId("load-more"));
+      await settle();
+      fireEvent.press(ui.getByTestId("load-more"));
+      await settle();
+      expect(api.getNotificationsCalls.length).toBe(calls + 1);
+      expect(count$()).toBe("12");
+    });
+
     it("removes a coach message row at its newest message", async () => {
       const { api, storage, ui, count$ } = await setup(12);
       api.notifications = [

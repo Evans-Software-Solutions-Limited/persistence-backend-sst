@@ -180,10 +180,13 @@ export function NotificationsListContainer() {
     return unsubscribe;
   }, [notifications, loadAndAcknowledge]);
 
+  const itemsRef = useRef(items);
+  itemsRef.current = items;
   const loadMore = useCallback(async () => {
-    let isPageEmpty = true;
-    // On to the next page while everything on this one was already removed.
-    while (isPageEmpty) {
+    let isNothingNew = true;
+    // On to the next page while this one adds nothing: every row on it was
+    // removed, or is on screen already.
+    while (isNothingNew) {
       const cursor = nextCursorRef.current;
       if (!cursor) return;
       // Claim the cursor synchronously BEFORE awaiting. `onEndReached` fires
@@ -208,15 +211,15 @@ export function NotificationsListContainer() {
         return;
       }
       const settled = settlePage(result.value, storage);
-      nextCursorRef.current = settled.nextCursor;
-      setItems((prev) => {
-        const shown = new Set(prev.map((n) => n.id));
-        return [
-          ...prev,
-          ...settled.notifications.filter((n) => !shown.has(n.id)),
-        ];
-      });
-      isPageEmpty = settled.notifications.length === 0;
+      // A cursor that doesn't move would go round for ever: call it the end.
+      nextCursorRef.current =
+        settled.nextCursor === cursor ? null : settled.nextCursor;
+      const notIn = (list: Notification[]) => {
+        const ids = new Set(list.map((n) => n.id));
+        return settled.notifications.filter((n) => !ids.has(n.id));
+      };
+      isNothingNew = notIn(itemsRef.current).length === 0;
+      setItems((prev) => [...prev, ...notIn(prev)]);
     }
   }, [api, storage]);
 
