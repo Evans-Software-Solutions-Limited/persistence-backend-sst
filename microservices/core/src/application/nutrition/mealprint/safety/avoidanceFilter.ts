@@ -39,6 +39,7 @@ import {
   SEAFOOD_CATEGORY,
   matchGermanAxisNames,
 } from "./germanMarket";
+import { matchUntaggedName } from "./untaggedNames";
 
 /**
  * The minimum a candidate must expose to be judged. Deliberately structural
@@ -119,6 +120,12 @@ const isGermanOffered = (): boolean =>
   offeredLanguages(process.env.SHOW_UNRELEASED_LANGUAGES !== "1").includes(
     "de",
   );
+
+/** An empty allergen list is a tag: it says "none of these". */
+const hasNoTags = (subject: AvoidanceSubject): boolean =>
+  subject.allergenTags === null &&
+  (subject.categoryTags ?? []).length === 0 &&
+  (subject.ingredientsAnalysisTags ?? []).length === 0;
 
 /** Tag → owning allergen key, precomputed once (module load, not per call). */
 const TAG_TO_ALLERGEN: ReadonlyMap<string, AllergenKey> = (() => {
@@ -748,6 +755,20 @@ export function assessAvoidance(
           rule: "pattern_name",
           cause: pattern,
           evidence: germanHit,
+        };
+      }
+    }
+
+    // 2e. A food with no tags at all has only its name to go on, so a stricter
+    //     reading of it has the last word. It can only add blocks.
+    if (hasNoTags(subject)) {
+      const untaggedHit = matchUntaggedName(subject.name, axes);
+      if (untaggedHit !== null) {
+        return {
+          allowed: false,
+          rule: "pattern_name",
+          cause: pattern,
+          evidence: untaggedHit,
         };
       }
     }
