@@ -6,6 +6,7 @@ import { useAuth } from "@/ui/hooks/useAuth";
 import { useProfilePage } from "@/ui/hooks/useProfilePage";
 import { useRestoreAccount } from "@/ui/hooks/useRestoreAccount";
 import { usePendingInvite } from "@/state/pending-invite";
+import { t } from "@persistence/i18n";
 
 /**
  * Container for the `/(app)/restore-account` gate screen (Cluster 2b —
@@ -42,10 +43,7 @@ export function RestoreAccountContainer() {
       // the user can retry.
       const status = (err as { status?: number } | undefined)?.status;
       if (status !== 409) {
-        Alert.alert(
-          "Couldn't restore your account",
-          "Something went wrong. Please try again.",
-        );
+        Alert.alert(t("account:restore.failed"), t("somethingWentWrongRetry"));
         return;
       }
     }

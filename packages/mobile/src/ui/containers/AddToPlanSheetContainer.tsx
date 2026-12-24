@@ -10,6 +10,7 @@ import {
   planItemFromSavedMeal,
   visibleOwnPlans,
 } from "@/domain/services/nutritionPlans.service";
+import { displayDefaultName } from "@/domain/services/userMeals.service";
 import { PLAN_ITEMS_PER_MEAL_MAX } from "@/domain/models/nutritionPlans";
 import type { Meal, Recipe } from "@/domain/models/nutrition";
 import { AddToPlanSheetPresenter } from "@/ui/presenters/fuel/AddToPlanSheetPresenter";
@@ -83,7 +84,9 @@ export function AddToPlanSheetContainer({
   }, [source, plan, planMeal, full, adding, plansState, startSave]);
 
   const itemName =
-    source?.kind === "meal" ? source.meal.name : (source?.recipe.name ?? "");
+    source?.kind === "meal"
+      ? displayDefaultName(source.meal.name)
+      : (source?.recipe.name ?? "");
 
   return (
     <AddToPlanSheetPresenter
@@ -98,7 +101,9 @@ export function AddToPlanSheetContainer({
       onSelectMeal={setMealId}
       note={
         full
-          ? t("train:plans.addToPlan.full", { name: planMeal.name })
+          ? t("train:plans.addToPlan.full", {
+              name: displayDefaultName(planMeal.name),
+            })
           : plan
             ? t("train:plans.addToPlan.note", { name: plan.name })
             : ""

@@ -4,6 +4,7 @@ import { useRouter, type Href } from "expo-router";
 import type { OAuthProvider } from "@/domain/ports/auth.port";
 import { useAuth } from "@/ui/hooks/useAuth";
 import { SignUpPresenter } from "@/ui/presenters/SignUpPresenter";
+import { t } from "@persistence/i18n";
 
 export function SignUpContainer() {
   const router = useRouter();
@@ -23,17 +24,17 @@ export function SignUpContainer() {
     setError(null);
 
     if (!email.trim() || !password.trim() || !confirmPassword.trim()) {
-      setError("Please fill in all fields");
+      setError(t("account:auth.needAll"));
       return;
     }
 
     if (password !== confirmPassword) {
-      setError("Passwords do not match");
+      setError(t("account:auth.passwordsDiffer"));
       return;
     }
 
     if (password.length < 6) {
-      setError("Password must be at least 6 characters");
+      setError(t("account:auth.tooShort"));
       return;
     }
 
@@ -56,7 +57,9 @@ export function SignUpContainer() {
         router.push("/(auth)/subscription-selection" as Href);
       }
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Sign up failed");
+      setError(
+        err instanceof Error ? err.message : t("account:auth.signUpFailed"),
+      );
     } finally {
       setIsLoading(false);
     }
@@ -75,7 +78,9 @@ export function SignUpContainer() {
           await signInWithOAuth(provider);
         }
       } catch (err) {
-        setError(err instanceof Error ? err.message : "Sign in failed");
+        setError(
+          err instanceof Error ? err.message : t("account:auth.signInFailed"),
+        );
       } finally {
         setOauthLoading(null);
       }

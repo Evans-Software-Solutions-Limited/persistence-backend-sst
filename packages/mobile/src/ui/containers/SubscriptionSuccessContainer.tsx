@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo } from "react";
+import React, { useEffect } from "react";
 import { SUBSCRIPTION_CATALOG } from "@persistence/subscription-catalog";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import type { SubscriptionTierName } from "@/domain/models/subscription";
@@ -10,6 +10,8 @@ import {
   type SubscriptionBenefit,
 } from "@/ui/presenters/SubscriptionSuccessPresenter";
 import { useOptionalOnboarding } from "@/ui/state/OnboardingProvider";
+import { t } from "@persistence/i18n";
+import { useLanguage } from "@/ui/hooks/useT";
 
 /**
  * Post-payment Success container. Ported from legacy
@@ -26,32 +28,52 @@ import { useOptionalOnboarding } from "@/ui/state/OnboardingProvider";
 
 const UNLIMITED_WORKOUTS: SubscriptionBenefit = {
   icon: "checkmark-circle",
-  title: "Unlimited workouts",
-  description: "Build and log as many workouts as you like",
+  get title() {
+    return t("account:onboarding.unlimitedWorkouts");
+  },
+  get description() {
+    return t("account:plan.benefit.unlimitedBody");
+  },
 };
 
 const TRAIN_TOGETHER: SubscriptionBenefit = {
   icon: "people-circle",
-  title: "Train Together",
-  description: "Share a live session with your training partners",
+  get title() {
+    return t("account:plan.benefit.together");
+  },
+  get description() {
+    return t("account:plan.benefit.togetherBody");
+  },
 };
 
 const OWN_MEAL_PLANS: SubscriptionBenefit = {
   icon: "calendar",
-  title: "Your own meal plans",
-  description: "Create and edit meal plans of your own",
+  get title() {
+    return t("account:plan.benefit.mealPlans");
+  },
+  get description() {
+    return t("account:plan.benefit.mealPlansBody");
+  },
 };
 
 const ADAPTIVE_SUITE: SubscriptionBenefit[] = [
   {
     icon: "restaurant",
-    title: "Mealprint",
-    description: "AI meal plans and smart swaps around your targets",
+    get title() {
+      return t("account:onboarding.benefit.mealprint");
+    },
+    get description() {
+      return t("account:plan.benefit.mealprintBody");
+    },
   },
   {
     icon: "barbell",
-    title: "Loadout",
-    description: "Workouts adapted to the equipment you have",
+    get title() {
+      return t("account:onboarding.benefit.loadout");
+    },
+    get description() {
+      return t("account:plan.benefit.loadoutBody");
+    },
   },
 ];
 
@@ -70,18 +92,18 @@ export function getSubscriptionBenefits(
     return [
       {
         icon: "checkmark-circle",
-        title: "Workout and set logging",
-        description: "Log every set and build up to 3 custom workouts",
+        title: t("account:plan.benefit.logging"),
+        description: t("account:plan.benefit.loggingBody"),
       },
       {
         icon: "nutrition",
-        title: "Nutrition tracking",
-        description: "Track calories and scan barcodes",
+        title: t("account:plan.benefit.nutrition"),
+        description: t("account:onboarding.barcode.title"),
       },
       {
         icon: "trophy",
-        title: "Streaks and PRs",
-        description: "Follow your streaks, personal records and progress",
+        title: t("account:plan.benefit.streaks"),
+        description: t("account:plan.benefit.streaksBody"),
       },
     ];
   }
@@ -93,19 +115,19 @@ export function getSubscriptionBenefits(
       TRAIN_TOGETHER,
       {
         icon: "people",
-        title: "Client management",
+        title: t("account:plan.benefit.clients"),
         description:
           clients === null
-            ? "Manage your clients and build programmes for them"
-            : `Manage up to ${clients} clients and build programmes for them`,
+            ? t("account:plan.benefit.clientsBody")
+            : t("account:plan.benefit.clientsUpTo", { count: clients }),
       },
       // Analytics and Gym Buddy both dropped from this copy 2026-07-25
       // (Brad): neither exists. The AI weekly client summary does, and every
       // coach tier carries `ai_access`.
       {
         icon: "sparkles",
-        title: "AI client insights",
-        description: "AI weekly summaries of each client's training and habits",
+        title: t("account:plan.benefit.insights"),
+        description: t("account:plan.benefit.insightsBody"),
       },
       ...(catalogue?.suite ? ADAPTIVE_SUITE : []),
     ];
@@ -118,13 +140,13 @@ export function getSubscriptionBenefits(
       TRAIN_TOGETHER,
       {
         icon: "camera",
-        title: "AI food logging",
-        description: "Log a meal from a photo or a description",
+        title: t("account:plan.benefit.food"),
+        description: t("account:plan.benefit.foodBody"),
       },
       {
         icon: "link",
-        title: "AI recipe import",
-        description: "Import a recipe and get its nutrition estimated",
+        title: t("account:plan.benefit.recipes"),
+        description: t("account:plan.benefit.recipesBody"),
       },
       ...ADAPTIVE_SUITE,
     ];
@@ -170,27 +192,30 @@ function parseTierParam(raw: string | undefined): SubscriptionTierName | null {
 
 /** Screen title. Free is not a subscription, so it must not say "activated". */
 export function getSuccessTitle(tier: SubscriptionTierName | null): string {
-  return tier === "free" ? "You're on Free" : "Subscription Activated!";
+  return tier === "free"
+    ? t("account:plan.success.free")
+    : t("account:plan.success.title");
 }
 
 /** Tier-specific success message. */
 export function getSuccessMessage(tier: SubscriptionTierName | null): string {
   if (tier === null) {
-    return "Your subscription is now active.";
+    return t("account:plan.success.active");
   }
   if (tier === "free") {
-    return "You're all set on the Free plan. You can upgrade any time from Settings.";
+    return t("account:plan.success.freeBody");
   }
   if (isTrainerTierName(tier)) {
-    return "Your coach subscription is now active. You can start adding clients and building their programmes.";
+    return t("account:plan.success.coach");
   }
   if (tier === "premium_plus") {
-    return "Your Premium+ subscription is now active, with every AI feature included.";
+    return t("account:plan.success.premiumPlus");
   }
-  return "Your Premium subscription is now active. Build as many workouts as you like and train with your partners.";
+  return t("account:plan.success.premium");
 }
 
 export function SubscriptionSuccessContainer() {
+  useLanguage();
   const router = useRouter();
   const params = useLocalSearchParams<{ tier?: string; onboarding?: string }>();
   const onboarding = useOptionalOnboarding();
@@ -214,8 +239,8 @@ export function SubscriptionSuccessContainer() {
       ? isTrainerTierName(purchasedTier)
       : (subQuery.data?.isTrainerTier ?? false);
 
-  const successMessage = useMemo(() => getSuccessMessage(tierName), [tierName]);
-  const benefits = useMemo(() => getSubscriptionBenefits(tierName), [tierName]);
+  const successMessage = getSuccessMessage(tierName);
+  const benefits = getSubscriptionBenefits(tierName);
   const title = getSuccessTitle(tierName);
 
   // A confirmed purchase (or explicit Continue Free) is terminal even if the
@@ -253,8 +278,8 @@ export function SubscriptionSuccessContainer() {
       title={title}
       benefitsHeading={
         tierName === "free"
-          ? "What's included:"
-          : "What you now have access to:"
+          ? t("account:plan.included")
+          : t("account:plan.success.nowHave")
       }
       successMessage={successMessage}
       benefits={benefits}

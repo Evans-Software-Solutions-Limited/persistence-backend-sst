@@ -5,6 +5,7 @@ import { useLoadoutFlow } from "@/state/loadout-flow";
 import { useEquipmentScan } from "@/ui/hooks/useEquipmentScan";
 import { useOnlineStatus } from "@/ui/hooks/useOnlineStatus";
 import { EquipmentScanSheetPresenter } from "@/ui/presenters/loadout/EquipmentScanSheetPresenter";
+import { t } from "@persistence/i18n";
 
 /**
  * <EquipmentScanSheetContainer> — the gym-photo scan (T-3.4, AC-2.3, design D1).
@@ -34,9 +35,6 @@ import { EquipmentScanSheetPresenter } from "@/ui/presenters/loadout/EquipmentSc
  * recall was measured on mostly-stock photos and is a ceiling, not a real-world
  * rate — silently persisting a gym from it would be persisting a guess.
  */
-
-/** The label a scanned context carries when the user has not named it. */
-export const SCANNED_GYM_LABEL = "Scanned gym";
 
 export type EquipmentScanSheetContainerProps = {
   /** Passed through only so the presenter's manual-picker routes have a target. */
@@ -92,7 +90,7 @@ export function EquipmentScanSheetContainer({
     if (ids.length === 0) return;
     // `saveAsGym: false` — confirming a draft is not a decision to keep it
     // (AC-2.3). The manual step is where naming and saving happen.
-    selectEquipmentIds(ids, SCANNED_GYM_LABEL, false);
+    selectEquipmentIds(ids, t("account:loadout.scannedGym"), false);
   }, [confirmedIds, selectEquipmentIds]);
 
   /**

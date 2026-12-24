@@ -12,6 +12,8 @@ import { Pill } from "@/ui/components/foundation";
 import type { PillTone } from "@/ui/components/foundation";
 import { LoadoutScaffold } from "./LoadoutScaffold";
 import { color, radius, space } from "@/ui/theme/tokens";
+import { useT } from "@/ui/hooks/useT";
+import { t } from "@persistence/i18n";
 
 /**
  * <LoadoutReviewStep> — the adapted plan, with a reason on every row (T-2.6,
@@ -102,13 +104,16 @@ const TONE_PILL: Record<LoadoutRowTone, PillTone> = {
 /** "3 × 8–10" / "3 × 10" / "45s" — the parent's targets, never edited here. */
 export function formatTarget(row: LoadoutPreviewRow): string {
   if (row.targetDurationSeconds != null && row.targetDurationSeconds > 0) {
-    return `${row.targetSets ?? 1} × ${row.targetDurationSeconds}s`;
+    return t("account:loadout.review.timed", {
+      sets: row.targetSets ?? 1,
+      seconds: row.targetDurationSeconds,
+    });
   }
   const reps =
     row.targetRepsMin === row.targetRepsMax
       ? `${row.targetRepsMin}`
       : `${row.targetRepsMin}–${row.targetRepsMax}`;
-  return `${row.targetSets ?? 1} sets × ${reps} reps`;
+  return t("account:loadout.review.sets", { count: row.targetSets ?? 1, reps });
 }
 
 export function LoadoutReviewStep({
@@ -128,12 +133,13 @@ export function LoadoutReviewStep({
   onSave,
   onSaveAndStart,
 }: LoadoutReviewStepProps) {
+  const t = useT();
   const keptCount = preview.meta.keptCount;
   const swappedCount = preview.meta.swappedCount;
 
   return (
     <LoadoutScaffold
-      title="Review adaptation"
+      title={t("account:loadout.review.title")}
       onBack={onBack}
       testID="loadout-review"
       footer={
@@ -147,7 +153,9 @@ export function LoadoutReviewStep({
             accessibilityState={{ disabled: isSaving }}
           >
             <Text style={styles.footerSecondaryText}>
-              {isSaving ? "Saving…" : "Save variation"}
+              {isSaving
+                ? t("account:profile.saving")
+                : t("account:loadout.review.save")}
             </Text>
           </TouchableOpacity>
           <TouchableOpacity
@@ -159,7 +167,9 @@ export function LoadoutReviewStep({
             accessibilityState={{ disabled: isSaving }}
           >
             <Ionicons name="play" size={15} color={color.$primaryInk} />
-            <Text style={styles.footerPrimaryText}>Save &amp; start</Text>
+            <Text style={styles.footerPrimaryText}>
+              {t("account:loadout.review.saveStart")}
+            </Text>
           </TouchableOpacity>
         </>
       }
@@ -174,8 +184,11 @@ export function LoadoutReviewStep({
           </Text>
           <Text style={styles.bannerSub}>
             {swappedCount === 0
-              ? "Everything fits your kit — nothing swapped"
-              : `${swappedCount} swapped, ${keptCount} kept`}
+              ? t("account:loadout.review.allFit")
+              : t("account:loadout.review.counts", {
+                  swapped: swappedCount,
+                  kept: keptCount,
+                })}
           </Text>
         </View>
       </View>
@@ -184,9 +197,7 @@ export function LoadoutReviewStep({
         <View style={styles.attentionBanner} testID="loadout-review-attention">
           <Ionicons name="alert-circle" size={16} color={color.$warning} />
           <Text style={styles.attentionText}>
-            {attentionCount === 1
-              ? "1 exercise needs a decision. Anything you leave undecided is dropped from this variation."
-              : `${attentionCount} exercises need a decision. Anything you leave undecided is dropped from this variation.`}
+            {t("account:loadout.review.attention", { count: attentionCount })}
           </Text>
         </View>
       ) : null}
@@ -199,8 +210,12 @@ export function LoadoutReviewStep({
       ) : null}
 
       <View style={styles.planHeader}>
-        <Text style={styles.eyebrow}>ADAPTED PLAN · {rows.length}</Text>
-        <Text style={styles.planNote}>tap swap to change any pick</Text>
+        <Text style={styles.eyebrow}>
+          {t("account:loadout.review.plan", { number: rows.length })}
+        </Text>
+        <Text style={styles.planNote}>
+          {t("account:loadout.review.tapSwap")}
+        </Text>
       </View>
 
       {rows.map((view) => (
@@ -217,8 +232,7 @@ export function LoadoutReviewStep({
 
       {preview.meta.candidatePoolTruncated ? (
         <Text style={styles.truncated} testID="loadout-review-truncated">
-          Your library is large enough that Loadout considered only the closest
-          matches for some rows. Use swap to see more.
+          {t("account:loadout.review.large")}
         </Text>
       ) : null}
     </LoadoutScaffold>
@@ -240,6 +254,7 @@ function ReviewRow({
   readonly onDropRow: (sortOrder: number) => void;
   readonly onRestoreRow: (sortOrder: number) => void;
 }) {
+  const t = useT();
   const { row, copy, isDropped } = view;
   const sortOrder = row.sortOrder;
 
@@ -257,16 +272,22 @@ function ReviewRow({
             <Text style={styles.rowNameDropped} numberOfLines={1}>
               {view.displayName}
             </Text>
-            <Text style={styles.rowTarget}>Left out of this variation</Text>
+            <Text style={styles.rowTarget}>
+              {t("account:loadout.review.leftOut")}
+            </Text>
           </View>
           <TouchableOpacity
             onPress={() => onRestoreRow(sortOrder)}
             testID={`loadout-row-${sortOrder}-restore`}
             accessibilityRole="button"
-            accessibilityLabel={`Put ${view.displayName} back`}
+            accessibilityLabel={t("account:loadout.review.putBack", {
+              exercise: view.displayName,
+            })}
             hitSlop={8}
           >
-            <Text style={styles.inlineAction}>Undo</Text>
+            <Text style={styles.inlineAction}>
+              {t("account:loadout.review.undo")}
+            </Text>
           </TouchableOpacity>
         </View>
       </View>
@@ -303,7 +324,9 @@ function ReviewRow({
           disabled={view.displayExerciseId === null}
           testID={`loadout-row-${sortOrder}-exercise`}
           accessibilityRole="button"
-          accessibilityLabel={`View ${view.displayName} exercise details`}
+          accessibilityLabel={t("account:loadout.review.view", {
+            exercise: view.displayName,
+          })}
           accessibilityState={{ disabled: view.displayExerciseId === null }}
         >
           <Text style={styles.rowName} numberOfLines={1}>
@@ -319,7 +342,9 @@ function ReviewRow({
           style={styles.swapButton}
           testID={`loadout-row-${sortOrder}-swap`}
           accessibilityRole="button"
-          accessibilityLabel={`Swap ${view.displayName}`}
+          accessibilityLabel={t("account:loadout.review.swap", {
+            exercise: view.displayName,
+          })}
           hitSlop={6}
         >
           <Ionicons name="swap-horizontal" size={16} color={color.$primary} />
@@ -341,7 +366,9 @@ function ReviewRow({
       */}
       {copy.modelNote !== null ? (
         <View style={styles.note} testID={`loadout-row-${sortOrder}-note`}>
-          <Text style={styles.noteLabel}>Loadout&apos;s note</Text>
+          <Text style={styles.noteLabel}>
+            {t("account:loadout.review.note")}
+          </Text>
           <Text style={styles.noteText}>{copy.modelNote}</Text>
         </View>
       ) : null}
@@ -354,8 +381,7 @@ function ReviewRow({
           {copy.intensityMismatch ? (
             <>
               <Text style={styles.actionsLead}>
-                Your kit can&apos;t load this rep range. Keep it as lighter
-                accessory work, swap it, or leave it out.
+                {t("account:loadout.review.mismatch")}
               </Text>
               <View style={styles.actionRow}>
                 <TouchableOpacity
@@ -364,7 +390,9 @@ function ReviewRow({
                   testID={`loadout-row-${sortOrder}-accept`}
                   accessibilityRole="button"
                 >
-                  <Text style={styles.actionChipText}>Keep as accessory</Text>
+                  <Text style={styles.actionChipText}>
+                    {t("account:loadout.review.keepLight")}
+                  </Text>
                 </TouchableOpacity>
                 <TouchableOpacity
                   style={styles.actionChip}
@@ -372,7 +400,9 @@ function ReviewRow({
                   testID={`loadout-row-${sortOrder}-action-swap`}
                   accessibilityRole="button"
                 >
-                  <Text style={styles.actionChipText}>Swap it</Text>
+                  <Text style={styles.actionChipText}>
+                    {t("account:loadout.review.swapIt")}
+                  </Text>
                 </TouchableOpacity>
                 <TouchableOpacity
                   style={styles.actionChip}
@@ -380,14 +410,16 @@ function ReviewRow({
                   testID={`loadout-row-${sortOrder}-drop`}
                   accessibilityRole="button"
                 >
-                  <Text style={styles.actionChipText}>Leave it out</Text>
+                  <Text style={styles.actionChipText}>
+                    {t("account:loadout.review.leaveOut")}
+                  </Text>
                 </TouchableOpacity>
               </View>
             </>
           ) : (
             <>
               <Text style={styles.actionsLead}>
-                Pick a replacement, or leave this one out.
+                {t("account:loadout.review.pickOrLeave")}
               </Text>
               <View style={styles.actionRow}>
                 <TouchableOpacity
@@ -396,7 +428,9 @@ function ReviewRow({
                   testID={`loadout-row-${sortOrder}-action-swap`}
                   accessibilityRole="button"
                 >
-                  <Text style={styles.actionChipText}>Choose one</Text>
+                  <Text style={styles.actionChipText}>
+                    {t("account:loadout.review.choose")}
+                  </Text>
                 </TouchableOpacity>
                 <TouchableOpacity
                   style={styles.actionChip}
@@ -404,7 +438,9 @@ function ReviewRow({
                   testID={`loadout-row-${sortOrder}-drop`}
                   accessibilityRole="button"
                 >
-                  <Text style={styles.actionChipText}>Leave it out</Text>
+                  <Text style={styles.actionChipText}>
+                    {t("account:loadout.review.leaveOut")}
+                  </Text>
                 </TouchableOpacity>
               </View>
             </>

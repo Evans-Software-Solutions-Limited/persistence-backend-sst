@@ -14,6 +14,25 @@
  * `mealprint.ts`) — a separate track owns that file this slice.
  */
 
+import { t } from "@persistence/i18n";
+
+/** The server's aisle names, shown in the language on screen. */
+const AISLE_KEYS = {
+  "Meat & fish": "fuel:shopping.aisle.meatFish",
+  "Dairy & eggs": "fuel:shopping.aisle.dairyEggs",
+  "Fruit & veg": "fuel:shopping.aisle.fruitVeg",
+  Bakery: "fuel:shopping.aisle.bakery",
+  Cupboard: "fuel:shopping.aisle.cupboard",
+  Other: "fuel:shopping.aisle.other",
+} as const;
+
+/** An aisle as shown; one the app doesn't know stays as sent. */
+export function shoppingAisleLabel(aisle: string): string {
+  return Object.hasOwn(AISLE_KEYS, aisle)
+    ? t(AISLE_KEYS[aisle as keyof typeof AISLE_KEYS])
+    : aisle;
+}
+
 /** One line item within an aisle group. `id` is either a curated food's uuid
  * or `custom:<key>` for a free-text item the backend couldn't resolve to a
  * catalogue food — either way it's stable enough to key local checked-state

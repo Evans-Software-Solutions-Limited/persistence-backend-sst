@@ -28,6 +28,7 @@ import {
   userMealForPlanMeal,
   visibleCoachPlans,
   visibleOwnPlans,
+  shownItemName,
 } from "@/domain/services/nutritionPlans.service";
 import {
   PlanMealDetailSheetPresenter,
@@ -115,7 +116,7 @@ export function planMealItemVM(item: PlanItem): PlanMealItemVM {
   const ingredients = item.recipe?.ingredients ?? [];
   return {
     id: item.id,
-    name: item.name,
+    name: shownItemName(item),
     kcal: Math.round(item.kcal),
     macros: t("train:plans.itemMacros", {
       carbs: g(item.carbsG),
@@ -267,7 +268,7 @@ export function PlanSheetsContainer() {
           meals={coach.plan.meals.map((m) => ({
             id: m.id,
             slot: m.name,
-            name: mealLine(m.items.map((i) => i.name)),
+            name: mealLine(m.items.map(shownItemName)),
             kcal: kcalNumber(m.totals.kcal),
           }))}
           onClose={close}

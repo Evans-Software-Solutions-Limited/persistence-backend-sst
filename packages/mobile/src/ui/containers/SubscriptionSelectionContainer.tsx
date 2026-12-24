@@ -33,6 +33,9 @@ import {
 import { IOSPurchaseFlowContainer } from "@/ui/containers/IOSPurchaseFlowContainer";
 import { SubscriptionSelectionPresenter } from "@/ui/presenters/SubscriptionSelectionPresenter";
 import type { OnboardingRecommendationMode } from "@/ui/presenters/IOSPurchaseFlowPresenter";
+import { useLanguage, useT } from "@/ui/hooks/useT";
+import { t } from "@persistence/i18n";
+import { displayLocale } from "@/shared/utils/locale";
 
 /**
  * Subscription Selection container. Owns data fetching, state machine,
@@ -62,12 +65,15 @@ type Role = "user" | "trainer";
 export const SLOW_NETWORK_INDICATOR_DELAY_MS = 8000;
 
 /**
- * M10.5 — copy used for every offline pre-flight alert across both
- * subscription screens. Centralised so the wording stays consistent.
+ * M10.5 — the offline pre-flight alert. Kept in one place so the wording stays
+ * consistent.
  */
-const OFFLINE_ALERT_TITLE = "You're offline";
-const OFFLINE_ALERT_MESSAGE =
-  "You need to be online to manage your subscription. Please reconnect and try again.";
+function alertOffline() {
+  Alert.alert(
+    t("account:plan.offline.title"),
+    t("account:plan.offline.message"),
+  );
+}
 
 /**
  * Public entry for the post-sign-up subscription screen. Dispatches by rail:
@@ -153,6 +159,7 @@ function SubscriptionCatalogueContainer({
   onboardingRecommendation,
   referralCodeEntry,
 }: SubscriptionCatalogueContainerProps) {
+  const t = useT();
   const router = useRouter();
   const isOnline = useOnlineStatus();
 
@@ -276,9 +283,11 @@ function SubscriptionCatalogueContainer({
     return map;
   }, [tiersQuery.data]);
 
+  const language = useLanguage();
   const displayInfo = useMemo(
     () => getSubscriptionDisplayInfo(subscriptionData, tierDisplayNames),
-    [subscriptionData, tierDisplayNames],
+    // oxlint-disable-next-line react/exhaustive-deps -- re-read in the new language
+    [subscriptionData, tierDisplayNames, language],
   );
 
   // No purchase rail on this platform. The tap stays wired so the cards remain
@@ -301,9 +310,8 @@ function SubscriptionCatalogueContainer({
         return;
       }
       Alert.alert(
-        "Not available on this device",
-        "Subscriptions are purchased through the App Store in the iOS app. " +
-          "Open Persistence on your iPhone or iPad to subscribe.",
+        t("account:plan.otherDevice.title"),
+        t("account:plan.otherDevice.body"),
       );
     },
     [
@@ -312,6 +320,7 @@ function SubscriptionCatalogueContainer({
       billingCycle,
       currentBillingCycle,
       onboardingRecommendation,
+      t,
     ],
   );
 
@@ -319,7 +328,7 @@ function SubscriptionCatalogueContainer({
   const handleConfirmCancel = useCallback(async () => {
     // M10.5 — offline pre-flight on the cancel mutation. AC 11.4.
     if (!isOnline) {
-      Alert.alert(OFFLINE_ALERT_TITLE, OFFLINE_ALERT_MESSAGE);
+      alertOffline();
       setShowCancelConfirm(false);
       return;
     }
@@ -339,16 +348,24 @@ function SubscriptionCatalogueContainer({
         },
       });
       const formatted = new Date(result.subscriptionEndsAt).toLocaleDateString(
-        "en-GB",
+        displayLocale("en-GB"),
         { day: "numeric", month: "long", year: "numeric" },
       );
       Alert.alert(
-        "Subscription Cancelled",
-        `Your subscription will remain active until ${formatted}. You'll continue to have access to all features until then.`,
-        [{ text: "OK", onPress: () => leaveAfterSave(() => router.back()) }],
+        t("account:plan.cancel.done"),
+        t("account:plan.cancel.doneBody", { date: formatted }),
+        [
+          {
+            text: t("account:ok"),
+            onPress: () => leaveAfterSave(() => router.back()),
+          },
+        ],
       );
     } catch (err) {
-      Alert.alert("Error", (err as { message: string }).message);
+      Alert.alert(
+        t("account:plan.error"),
+        (err as { message: string }).message,
+      );
     } finally {
       setIsCancellingSubscription(false);
       setShowCancelConfirm(false);
@@ -359,6 +376,7 @@ function SubscriptionCatalogueContainer({
     router,
     isOnline,
     leaveAfterSave,
+    t,
   ]);
 
   return (

@@ -17,6 +17,7 @@ import {
   isMetaAttributionConfigured,
 } from "@/application/analytics/metaAttribution";
 import { updateProfileCommand } from "@/application/commands/update-profile.command";
+import { t } from "@persistence/i18n";
 
 /**
  * M12: Privacy Settings container.
@@ -89,7 +90,10 @@ export function PrivacySettingsContainer() {
       );
       if (!result.ok) {
         setShowTemplateWorkouts(!enabled);
-        Alert.alert("Error", "Failed to update workout library settings");
+        Alert.alert(
+          t("account:support.error"),
+          t("account:privacy.libraryFailed"),
+        );
         return;
       }
 
@@ -116,7 +120,10 @@ export function PrivacySettingsContainer() {
       });
       if (!result.ok) {
         setIsProfilePublic(prev);
-        Alert.alert("Error", "Failed to update privacy settings");
+        Alert.alert(
+          t("account:support.error"),
+          t("account:privacy.updateFailed"),
+        );
         return;
       }
       if (session?.userId) {
@@ -171,16 +178,16 @@ export function PrivacySettingsContainer() {
 
       if (outcome === "pending") {
         Alert.alert(
-          "Tracking permission was not shown",
-          "iOS has not returned a decision. Advertising measurement remains off. Please try again when the app is active.",
+          t("account:privacy.notShown"),
+          t("account:privacy.notShownBody"),
         );
         return;
       }
 
       if (outcome === "failed") {
         Alert.alert(
-          "Couldn't enable advertising measurement",
-          "We couldn't safely save that change. Please try again.",
+          t("account:privacy.enableFailed"),
+          t("account:privacy.saveFailed"),
         );
         return;
       }
@@ -190,12 +197,12 @@ export function PrivacySettingsContainer() {
       // control lives in iOS Settings, so say where.
       if (!wasPresentable) {
         Alert.alert(
-          "iOS is no longer asking about tracking",
-          "iOS asks about tracking only once per install, and tracking can also be restricted device-wide. If it is available, you can switch advertising measurement on for Persistence in Settings \u2192 Privacy & Security \u2192 Tracking.",
+          t("account:privacy.noLongerAsks"),
+          t("account:privacy.noLongerAsksBody"),
           [
-            { text: "Close", style: "cancel" },
+            { text: t("close"), style: "cancel" },
             {
-              text: "Open iOS Settings",
+              text: t("account:privacy.openSettings"),
               onPress: () => {
                 void Linking.openSettings().catch(() => undefined);
               },
@@ -208,8 +215,8 @@ export function PrivacySettingsContainer() {
       setMetaAttributionEnabled(!revoked);
       if (!revoked) {
         Alert.alert(
-          "Couldn't update advertising measurement",
-          "We couldn't safely save that change. Please try again.",
+          t("account:privacy.changeFailed"),
+          t("account:privacy.saveFailed"),
         );
       }
     }

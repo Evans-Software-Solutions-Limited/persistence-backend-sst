@@ -3,6 +3,7 @@
  * sheet. Hooks are mocked; the presenters are probed.
  */
 import { act, render } from "@testing-library/react-native";
+import { setCurrentLanguage } from "@persistence/i18n";
 import * as Haptics from "expo-haptics";
 import type {
   Food,
@@ -888,6 +889,23 @@ describe("AddToPlanSheetContainer (N13 Add to plan)", () => {
     expect(probe.plan?.note).toBe("Breakfast is full. Pick another meal.");
     await act(async () => probe.plan!.onAdd());
     expect(mockSave).not.toHaveBeenCalled();
+  });
+
+  it("shows default names in German, never a recipe's own name", () => {
+    mockPlansCache = {
+      ...mockPlansCache,
+      mine: [plan("p1", "Training day", [planMeal("pm1", "Lunch", 50)])],
+    };
+    setCurrentLanguage("de");
+    try {
+      mount({ source: { kind: "meal", meal: meal("m2", "Breakfast") } });
+      expect(probe.plan?.itemName).toBe("Frühstück");
+      expect(probe.plan?.note).toMatch(/Mittagessen/);
+      mount({ source: { kind: "recipe", recipe: recipe("r2", "Breakfast") } });
+      expect(probe.plan?.itemName).toBe("Breakfast");
+    } finally {
+      act(() => setCurrentLanguage("en"));
+    }
   });
 
   it("with no plans, or nothing to add, it adds nothing", async () => {

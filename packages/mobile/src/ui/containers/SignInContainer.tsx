@@ -4,6 +4,7 @@ import { useRouter } from "expo-router";
 import type { OAuthProvider } from "@/domain/ports/auth.port";
 import { useAuth } from "@/ui/hooks/useAuth";
 import { SignInPresenter } from "@/ui/presenters/SignInPresenter";
+import { t } from "@persistence/i18n";
 
 export function SignInContainer() {
   const router = useRouter();
@@ -18,7 +19,7 @@ export function SignInContainer() {
     setError(null);
 
     if (!email.trim() || !password.trim()) {
-      setError("Please enter email and password");
+      setError(t("account:auth.needEmailPassword"));
       return;
     }
 
@@ -26,7 +27,9 @@ export function SignInContainer() {
     try {
       await signIn(email, password);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Sign in failed");
+      setError(
+        err instanceof Error ? err.message : t("account:auth.signInFailed"),
+      );
     } finally {
       setIsLoading(false);
     }
@@ -45,7 +48,9 @@ export function SignInContainer() {
           await signInWithOAuth(provider);
         }
       } catch (err) {
-        setError(err instanceof Error ? err.message : "Sign in failed");
+        setError(
+          err instanceof Error ? err.message : t("account:auth.signInFailed"),
+        );
       } finally {
         setOauthLoading(null);
       }

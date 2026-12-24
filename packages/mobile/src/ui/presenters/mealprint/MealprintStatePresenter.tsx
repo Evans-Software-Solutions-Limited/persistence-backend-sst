@@ -9,6 +9,8 @@ import {
   IconWifiOff,
 } from "@/ui/components/icons";
 import { AMBER, BigIcon, MealprintPage } from "./MealprintChrome";
+import { t } from "@persistence/i18n";
+import { useT } from "@/ui/hooks/useT";
 
 /**
  * <MealprintStatePresenter> — canvas N27 (PER-134): one layout for offline,
@@ -36,45 +38,87 @@ type StateCopy = {
 export const MEALPRINT_STATE_COPY: Readonly<Record<MealprintState, StateCopy>> =
   {
     offline: {
-      title: "You're offline",
-      body: "Mealprint needs a connection — try Quick Add instead.",
+      get title() {
+        return t("fuel:mealprintState.offline.title");
+      },
+      get body() {
+        return t("fuel:mealprintState.offline.body");
+      },
       primary: null,
-      secondary: "Back to Log",
+      get secondary() {
+        return t("fuel:mealprintState.offline.secondary");
+      },
       amber: true,
     },
     cap: {
-      title: "Back tomorrow",
-      body: "You've used all of today's Mealprint suggestions — they reset tomorrow.",
+      get title() {
+        return t("fuel:mealprintState.cap.title");
+      },
+      get body() {
+        return t("fuel:mealprint.failure.cap");
+      },
       primary: null,
-      secondary: "Close",
+      get secondary() {
+        return t("close");
+      },
       amber: true,
     },
     none: {
-      title: "Nothing matched your request",
-      body: "We couldn't find meals that fit your request, targets and food preferences. Try another request or add your own foods and recipes. Your saved avoidances still apply.",
-      primary: "Edit request",
-      secondary: "Close",
+      get title() {
+        return t("fuel:mealprintState.none.title");
+      },
+      get body() {
+        return t("fuel:mealprintState.none.body");
+      },
+      get primary() {
+        return t("fuel:mealprintState.none.primary");
+      },
+      get secondary() {
+        return t("close");
+      },
       amber: false,
     },
     full: {
-      title: "You're done for today",
-      body: "There aren't enough calories left in your day for Mealprint to suggest anything worth logging.",
+      get title() {
+        return t("fuel:mealprintState.full.title");
+      },
+      get body() {
+        return t("fuel:mealprintState.full.body");
+      },
       primary: null,
-      secondary: "Close",
+      get secondary() {
+        return t("close");
+      },
       amber: false,
     },
     down: {
-      title: "Try again shortly",
-      body: "Mealprint is unavailable right now. Try again in a few minutes.",
-      primary: "Try again",
-      secondary: "Close",
+      get title() {
+        return t("fuel:mealprintState.down.title");
+      },
+      get body() {
+        return t("fuel:mealprint.failure.down");
+      },
+      get primary() {
+        return t("tryAgain");
+      },
+      get secondary() {
+        return t("close");
+      },
       amber: true,
     },
     no_target: {
-      title: "Set a target first",
-      body: "Mealprint fills your calorie and macro target. Set one now and you'll come straight back here to plan your day.",
-      primary: "Set calorie target",
-      secondary: "Close",
+      get title() {
+        return t("fuel:mealprintState.noTarget.title");
+      },
+      get body() {
+        return t("fuel:mealprintState.noTarget.body");
+      },
+      get primary() {
+        return t("fuel:mealprintHome.setTarget");
+      },
+      get secondary() {
+        return t("close");
+      },
       amber: false,
     },
   };
@@ -113,12 +157,14 @@ export function MealprintStatePresenter({
   onSecondary,
   testID = "mealprint-state",
 }: MealprintStateProps) {
+  // Re-renders when the language changes: the copy getters read it.
+  useT();
   const copy = MEALPRINT_STATE_COPY[state];
   return (
     <MealprintPage
       testID={`${testID}-${state}`}
       scroll={false}
-      title="Mealprint"
+      title={t("fuel:mealprint.name")}
       onBack={onBack}
       backTestID={`${testID}-back`}
       footer={

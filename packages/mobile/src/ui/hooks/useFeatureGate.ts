@@ -11,6 +11,8 @@ import type {
 import type { FeatureGatePromptProps } from "@/ui/components/subscription/FeatureGatePrompt";
 import { useMySubscription } from "@/ui/hooks/useMySubscription";
 import { useSubscriptionTiers } from "@/ui/hooks/useSubscriptionTiers";
+import { featureName } from "@/ui/components/subscription/planText";
+import { useLanguage } from "@/ui/hooks/useT";
 
 /**
  * Client-side feature-gate verdict for paywalled mobile flows.
@@ -80,19 +82,6 @@ function isExpiresAtInFuture(expiresAt: string | null): boolean {
   if (Number.isNaN(t)) return false;
   return t > Date.now();
 }
-
-/**
- * Human-readable feature labels used in the gate prompt header. Centralised
- * here so the prompt and any future analytics emitter see the same string.
- */
-const FEATURE_DISPLAY_NAMES: Record<EntitlementFeature, string> = {
-  create_workout: "More custom workouts than your plan allows",
-  ai_workout: "AI Workouts",
-  ai_access: "AI photo & text food logging",
-  gym_buddy: "Gym Buddy access",
-  unlimited_exercise_library: "Unlimited exercise library",
-  trainer_clients: "Trainer client management",
-};
 
 /**
  * Default upgrade-target chain for the user (non-trainer) track. The
@@ -386,6 +375,8 @@ export function useFeatureGate(
   const tiersQuery = useSubscriptionTiers();
   const router = useRouter();
 
+  // The feature names follow the language.
+  const language = useLanguage();
   return useMemo<FeatureGateResult>(() => {
     const subscription = subQuery.data ?? null;
     const tiers = tiersQuery.data;
@@ -401,7 +392,7 @@ export function useFeatureGate(
       const fallbackUpgradeTo = resolveUpgradeTarget("free", feature);
       const fallbackProps: FeatureGatePromptProps = {
         feature,
-        featureDisplayName: FEATURE_DISPLAY_NAMES[feature],
+        featureDisplayName: featureName(feature),
         currentTier: "free",
         upgradeTo: fallbackUpgradeTo,
         upgradePriceMonthly: null,
@@ -434,7 +425,7 @@ export function useFeatureGate(
 
     const gateProps: FeatureGatePromptProps = {
       feature,
-      featureDisplayName: FEATURE_DISPLAY_NAMES[feature],
+      featureDisplayName: featureName(feature),
       currentTier: subscription.tierName,
       upgradeTo,
       upgradePriceMonthly: upgradeTier?.priceMonthly ?? null,
@@ -447,5 +438,6 @@ export function useFeatureGate(
     };
 
     return { allowed, reason, gateProps };
-  }, [feature, subQuery.data, tiersQuery.data, router]);
+    // oxlint-disable-next-line react/exhaustive-deps -- re-read in the new language
+  }, [feature, subQuery.data, tiersQuery.data, router, language]);
 }

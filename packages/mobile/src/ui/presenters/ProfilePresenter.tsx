@@ -1,3 +1,4 @@
+import { planName, titleCase } from "@/ui/components/subscription/planText";
 import React from "react";
 import {
   RefreshControl,
@@ -24,6 +25,9 @@ import type {
   SubscriptionStatus,
   SubscriptionTierName,
 } from "@/domain/models/subscription";
+import { useT } from "@/ui/hooks/useT";
+import { t } from "@persistence/i18n";
+import { displayLocale } from "@/shared/utils/locale";
 
 /**
  * Pure presenter for the Profile tab. Layout, copy, and StyleSheet
@@ -115,33 +119,37 @@ export type ProfilePresenterProps = {
 };
 
 function titleCaseTier(tier: string | null): string {
-  if (tier === null || tier.trim().length === 0) return "Subscription";
-  return tier
-    .split("_")
-    .filter(Boolean)
-    .map((part) => part.charAt(0).toUpperCase() + part.slice(1))
-    .join(" ");
+  if (tier === null || tier.trim().length === 0)
+    return t("account:menu.subscription");
+  if (tier === "free") return planName("free");
+  return titleCase(tier);
 }
 
 function getSubscriptionBadge(status: ProfilePageSubscriptionStatus | null) {
   if (status === "active") {
     return (
       <View style={styles.subscriptionBadge}>
-        <Text style={styles.subscriptionBadgeText}>Active</Text>
+        <Text style={styles.subscriptionBadgeText}>
+          {t("account:page.active")}
+        </Text>
       </View>
     );
   }
   if (status === "trialing") {
     return (
       <View style={styles.subscriptionBadge}>
-        <Text style={styles.subscriptionBadgeText}>Trial</Text>
+        <Text style={styles.subscriptionBadgeText}>
+          {t("account:page.trial")}
+        </Text>
       </View>
     );
   }
   if (status === "cancelled") {
     return (
       <View style={styles.subscriptionBadge}>
-        <Text style={styles.subscriptionBadgeText}>Cancelled</Text>
+        <Text style={styles.subscriptionBadgeText}>
+          {t("account:page.cancelled")}
+        </Text>
       </View>
     );
   }
@@ -152,7 +160,7 @@ function formatDate(iso: string | null): string {
   if (!iso) return "";
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return "";
-  return d.toLocaleDateString();
+  return d.toLocaleDateString(displayLocale());
 }
 
 export function ProfilePresenter({
@@ -190,6 +198,7 @@ export function ProfilePresenter({
   onTermsOfService,
   onPrivacyPolicy,
 }: ProfilePresenterProps) {
+  const t = useT();
   if (isInitialLoading) {
     return (
       <View style={styles.container} testID="profile-screen">
@@ -226,7 +235,7 @@ export function ProfilePresenter({
             disabled={isAvatarWorking}
             testID="profile-avatar-button"
             accessibilityRole="button"
-            accessibilityLabel="Change profile picture"
+            accessibilityLabel={t("account:profile.changePicture")}
           >
             <View style={styles.profilePictureWrapper}>
               {avatarUrl ? (
@@ -254,7 +263,7 @@ export function ProfilePresenter({
                 <LoadingSpinner
                   size="sm"
                   color={color.$text}
-                  accessibilityLabel="Updating profile picture"
+                  accessibilityLabel={t("account:page.updatingPicture")}
                 />
               ) : (
                 <Ionicons name="camera" size={16} color={color.$text} />
@@ -264,7 +273,7 @@ export function ProfilePresenter({
 
           <View style={styles.nameRow}>
             <Text style={styles.userName} testID="profile-name">
-              {displayName ?? "User"}
+              {displayName ?? t("account:page.role.user")}
             </Text>
             {badge && (
               <View
@@ -293,7 +302,9 @@ export function ProfilePresenter({
 
         {/* 2. Subscription */}
         <View style={styles.section}>
-          <Text style={styles.sectionTitle}>Subscription</Text>
+          <Text style={styles.sectionTitle}>
+            {t("account:menu.subscription")}
+          </Text>
           <TouchableOpacity
             style={styles.subscriptionCard}
             onPress={isFreeUser ? onUpgradeSubscription : onManageSubscription}
@@ -302,7 +313,7 @@ export function ProfilePresenter({
           >
             <View style={styles.subscriptionHeader}>
               <Text style={styles.subscriptionTitle}>
-                {isFreeUser ? "Free Tier" : tierTitle}
+                {isFreeUser ? t("account:page.freeTier") : tierTitle}
               </Text>
             </View>
             {isFreeUser ? (
@@ -317,15 +328,17 @@ export function ProfilePresenter({
                       which is how a lapsed coach account came to be told it
                       was free with a 3-workout limit. */}
                   {subscription?.workoutLimit != null
-                    ? `Limit of ${subscription.workoutLimit} custom workouts.`
-                    : "Limited custom workouts."}
+                    ? t("account:page.workoutLimit", {
+                        count: subscription.workoutLimit,
+                      })
+                    : t("account:page.limited")}
                 </Text>
                 <View style={styles.subscriptionFooter}>
                   <Text style={styles.subscriptionFooterText}>
-                    Upgrade to unlock premium features and unlimited workouts
+                    {t("account:page.upgradeBody")}
                   </Text>
                   <Text style={styles.upgradeLink}>
-                    Upgrade Now{" "}
+                    {t("account:page.upgradeNow")}{" "}
                     <Ionicons
                       name="arrow-forward"
                       size={14}
@@ -346,21 +359,26 @@ export function ProfilePresenter({
                       closed. */}
                   {subscription?.isUnlimited ||
                   subscription?.workoutLimit === null
-                    ? "Unlimited workouts"
-                    : `${subscription?.workoutLimit ?? 0} workouts`}
+                    ? t("account:onboarding.unlimitedWorkouts")
+                    : t("account:page.workouts", {
+                        count: subscription?.workoutLimit ?? 0,
+                      })}
                 </Text>
                 {subscription?.expiresAt && (
                   <Text style={styles.subscriptionDate}>
                     {subscription.cancelledAt
-                      ? `Ends on ${formatDate(subscription.expiresAt)}`
-                      : `Renews on ${formatDate(subscription.expiresAt)}`}
+                      ? t("account:page.endsOn", {
+                          date: formatDate(subscription.expiresAt),
+                        })
+                      : t("account:page.renewsOn", {
+                          date: formatDate(subscription.expiresAt),
+                        })}
                   </Text>
                 )}
                 {getSubscriptionBadge(subscription?.status ?? null)}
                 {subscription?.cancelledAt && subscription?.expiresAt && (
                   <View style={styles.subscriptionBadgeWarning}>
                     <Text style={styles.subscriptionBadgeWarningText}>
-                      Cancelled
                       {(() => {
                         const endsAt = new Date(subscription.expiresAt);
                         const now = new Date();
@@ -369,15 +387,17 @@ export function ProfilePresenter({
                             (1000 * 60 * 60 * 24),
                         );
                         return daysLeft > 0
-                          ? ` • ${daysLeft} ${daysLeft === 1 ? "day" : "days"} left`
-                          : "";
+                          ? t("account:page.cancelledDaysLeft", {
+                              count: daysLeft,
+                            })
+                          : t("account:page.cancelled");
                       })()}
                     </Text>
                   </View>
                 )}
                 <View style={styles.subscriptionFooter}>
                   <Text style={styles.subscriptionFooterText}>
-                    Tap to manage your subscription
+                    {t("account:page.tapToManage")}
                   </Text>
                 </View>
               </>
@@ -395,11 +415,10 @@ export function ProfilePresenter({
                 </View>
                 <View style={styles.trainerPromoTextContainer}>
                   <Text style={styles.trainerPromoTitle}>
-                    Are you a Physio or Personal Trainer?
+                    {t("account:page.areYouTrainer")}
                   </Text>
                   <Text style={styles.trainerPromoDescription}>
-                    Unlock client slots and manage your clients&apos; progress
-                    with our trainer platform
+                    {t("account:page.trainerBody")}
                   </Text>
                 </View>
               </View>
@@ -409,7 +428,7 @@ export function ProfilePresenter({
                 testID="become-trainer-button"
               >
                 <Text style={styles.trainerPromoButtonText}>
-                  Become a Trainer
+                  {t("account:page.becomeTrainer")}
                 </Text>
                 <Ionicons name="arrow-forward" size={18} color={color.$bg} />
               </TouchableOpacity>
@@ -422,25 +441,29 @@ export function ProfilePresenter({
           <View style={styles.section} testID="trainer-stats-placeholder">
             <ComingSoon
               icon="people-outline"
-              title="Trainer Stats"
-              description="Roster overview lights up in M8."
+              title={t("account:page.trainerStats")}
+              description={t("account:page.trainerStatsBody")}
             />
           </View>
         ) : (
           <View style={styles.section}>
-            <Text style={styles.sectionTitle}>Your Stats</Text>
+            <Text style={styles.sectionTitle}>
+              {t("account:page.yourStats")}
+            </Text>
             <View style={styles.statsRow}>
               <View style={styles.statCard}>
                 <Text style={styles.statNumber} testID="workouts-completed">
                   {workoutsCompleted}
                 </Text>
-                <Text style={styles.statLabel}>Workouts Completed</Text>
+                <Text style={styles.statLabel}>
+                  {t("account:page.completed")}
+                </Text>
               </View>
             </View>
             {recentAchievements.length > 0 && (
               <View style={styles.achievementsContainer}>
                 <Text style={styles.achievementsTitle}>
-                  Recent Achievements
+                  {t("account:page.achievements")}
                 </Text>
                 <View style={styles.achievementsList}>
                   {recentAchievements.slice(0, 3).map((achievement) => (
@@ -470,7 +493,9 @@ export function ProfilePresenter({
 
         {/* 5. Active trainers */}
         <View style={styles.section}>
-          <Text style={styles.sectionTitle}>Active Trainers</Text>
+          <Text style={styles.sectionTitle}>
+            {t("account:page.activeTrainers")}
+          </Text>
           {activeTrainers.length > 0 ? (
             <View style={styles.clientsList}>
               {activeTrainers.map((rel) => (
@@ -494,14 +519,14 @@ export function ProfilePresenter({
                   )}
                   <View style={styles.clientInfo}>
                     <Text style={styles.clientName}>
-                      {rel.trainer.fullName ?? "Unknown Trainer"}
+                      {rel.trainer.fullName ?? t("account:page.unknownTrainer")}
                     </Text>
                   </View>
                   <TouchableOpacity
                     style={styles.leaveTrainerButton}
                     onPress={() => onLeaveTrainer(rel.id, rel.trainer.fullName)}
                     accessibilityRole="button"
-                    accessibilityLabel="Leave coach"
+                    accessibilityLabel={t("account:page.leaveCoach")}
                     testID={`leave-trainer-${rel.id}`}
                   >
                     <Ionicons
@@ -516,9 +541,11 @@ export function ProfilePresenter({
           ) : (
             <View style={styles.emptyState} testID="active-trainers-empty">
               <Ionicons name="fitness-outline" size={48} color={color.$text3} />
-              <Text style={styles.emptyText}>No active trainers</Text>
+              <Text style={styles.emptyText}>
+                {t("account:page.noTrainers")}
+              </Text>
               <Text style={styles.emptySubtext}>
-                Connect with a trainer to get personalized workout guidance
+                {t("account:page.noTrainersBody")}
               </Text>
             </View>
           )}
@@ -526,9 +553,9 @@ export function ProfilePresenter({
 
         {/* 6. Pending trainer requests */}
         <View style={styles.section}>
-          <Text style={styles.sectionTitle}>Pending Trainer Requests</Text>
+          <Text style={styles.sectionTitle}>{t("account:page.pending")}</Text>
           <Text style={styles.sectionDescription}>
-            Trainers requesting to connect with you
+            {t("account:page.pendingBody")}
           </Text>
           {pendingTrainerRequests.length > 0 ? (
             <View style={styles.clientsList}>
@@ -553,7 +580,7 @@ export function ProfilePresenter({
                   )}
                   <View style={styles.clientInfo}>
                     <Text style={styles.clientName}>
-                      {rel.trainer.fullName ?? "Unknown Trainer"}
+                      {rel.trainer.fullName ?? t("account:page.unknownTrainer")}
                     </Text>
                   </View>
                 </View>
@@ -562,10 +589,11 @@ export function ProfilePresenter({
           ) : (
             <View style={styles.emptyState} testID="pending-requests-empty">
               <Ionicons name="mail-outline" size={48} color={color.$text3} />
-              <Text style={styles.emptyText}>No pending requests</Text>
+              <Text style={styles.emptyText}>
+                {t("account:page.noPending")}
+              </Text>
               <Text style={styles.emptySubtext}>
-                You&apos;ll see trainer connection requests here when
-                they&apos;re sent
+                {t("account:page.noPendingBody")}
               </Text>
             </View>
           )}
@@ -573,14 +601,14 @@ export function ProfilePresenter({
 
         {/* 7. Account menu */}
         <View style={styles.section}>
-          <Text style={styles.sectionTitle}>Account</Text>
+          <Text style={styles.sectionTitle}>{t("account:menu.account")}</Text>
 
           <TouchableOpacity
             style={styles.menuItem}
             onPress={onEditProfile}
             testID="menu-edit-profile"
           >
-            <Text style={styles.menuText}>Edit Profile</Text>
+            <Text style={styles.menuText}>{t("account:page.editProfile")}</Text>
             <Ionicons name="chevron-forward" size={20} color={color.$text2} />
           </TouchableOpacity>
 
@@ -589,7 +617,7 @@ export function ProfilePresenter({
             onPress={onHealthData}
             testID="menu-health-data"
           >
-            <Text style={styles.menuText}>Health Data</Text>
+            <Text style={styles.menuText}>{t("account:page.healthData")}</Text>
             <Ionicons name="chevron-forward" size={20} color={color.$text2} />
           </TouchableOpacity>
 
@@ -598,7 +626,7 @@ export function ProfilePresenter({
             onPress={onNotifications}
             testID="menu-notifications"
           >
-            <Text style={styles.menuText}>Notifications</Text>
+            <Text style={styles.menuText}>{t("notifications")}</Text>
             <Ionicons name="chevron-forward" size={20} color={color.$text2} />
           </TouchableOpacity>
 
@@ -607,21 +635,23 @@ export function ProfilePresenter({
             onPress={onNotificationPreferences}
             testID="menu-notification-preferences"
           >
-            <Text style={styles.menuText}>Notification Preferences</Text>
+            <Text style={styles.menuText}>
+              {t("account:page.notificationPreferences")}
+            </Text>
             <Ionicons name="chevron-forward" size={20} color={color.$text2} />
           </TouchableOpacity>
         </View>
 
         {/* 8. Support menu */}
         <View style={styles.section}>
-          <Text style={styles.sectionTitle}>Support</Text>
+          <Text style={styles.sectionTitle}>{t("account:page.support")}</Text>
 
           <TouchableOpacity
             style={styles.menuItem}
             onPress={onHelpCenter}
             testID="menu-help-center"
           >
-            <Text style={styles.menuText}>Help Center</Text>
+            <Text style={styles.menuText}>{t("account:help.title")}</Text>
             <Ionicons name="chevron-forward" size={20} color={color.$text2} />
           </TouchableOpacity>
 
@@ -630,7 +660,7 @@ export function ProfilePresenter({
             onPress={onContactSupport}
             testID="menu-contact-support"
           >
-            <Text style={styles.menuText}>Contact Support</Text>
+            <Text style={styles.menuText}>{t("account:support.title")}</Text>
             <Ionicons name="chevron-forward" size={20} color={color.$text2} />
           </TouchableOpacity>
 
@@ -639,7 +669,7 @@ export function ProfilePresenter({
             onPress={onTermsOfService}
             testID="menu-terms"
           >
-            <Text style={styles.menuText}>Terms of Service</Text>
+            <Text style={styles.menuText}>{t("account:privacy.terms")}</Text>
             <Ionicons name="chevron-forward" size={20} color={color.$text2} />
           </TouchableOpacity>
 
@@ -648,7 +678,7 @@ export function ProfilePresenter({
             onPress={onPrivacyPolicy}
             testID="menu-privacy"
           >
-            <Text style={styles.menuText}>Privacy Policy</Text>
+            <Text style={styles.menuText}>{t("account:privacy.policy")}</Text>
             <Ionicons name="chevron-forward" size={20} color={color.$text2} />
           </TouchableOpacity>
         </View>
@@ -665,7 +695,9 @@ export function ProfilePresenter({
             testID="sign-out-button"
           >
             <Text style={styles.signOutText}>
-              {isSigningOut ? "Signing out…" : "Sign Out"}
+              {isSigningOut
+                ? t("account:signOut.working")
+                : t("account:page.signOut")}
             </Text>
           </TouchableOpacity>
         </View>
@@ -673,7 +705,8 @@ export function ProfilePresenter({
         {/* 10. App version */}
         <View style={styles.versionSection}>
           <Text style={styles.versionText} testID="app-version">
-            Persistence v{appVersion}
+            {t("account:page.version")}
+            {appVersion}
           </Text>
         </View>
       </ScrollView>

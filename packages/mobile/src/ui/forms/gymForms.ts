@@ -1,6 +1,7 @@
 import { Type } from "@sinclair/typebox";
 import type { LoadoutApiError } from "@/domain/ports/api.port";
 import { schemaResolver, trimmed } from "@/shared/form";
+import { t } from "@persistence/i18n";
 
 /**
  * New gym and Edit gym as one react-hook-form (PER-247, canvas GY5 and GY6).
@@ -19,13 +20,14 @@ export const gymSchema = Type.Object({
     minLength: 1,
     maxLength: GYM_NAME_MAX,
     errorMessage: {
-      StringMinLength: "Give this gym a name.",
-      StringMaxLength: `Use up to ${GYM_NAME_MAX} characters.`,
+      StringMinLength: () => t("account:gym.form.name"),
+      StringMaxLength: () =>
+        t("account:gym.form.nameMax", { max: GYM_NAME_MAX }),
     },
   }),
   equipmentTypeIds: Type.Array(Type.String(), {
     minItems: 1,
-    errorMessage: "Pick at least one piece of kit.",
+    errorMessage: () => t("account:gym.form.equipment"),
   }),
 });
 
@@ -40,7 +42,7 @@ export const gymResolver = schemaResolver<GymFormValues>(gymSchema, {
  */
 export function gymNameError(error: LoadoutApiError): string | null {
   if (error.loadoutCode === "SAVED_GYM_NAME_TAKEN")
-    return "You already have a gym with that name.";
-  if (error.status === 422) return "Check this gym's name.";
+    return t("account:gym.form.nameTaken");
+  if (error.status === 422) return t("account:gym.form.nameCheck");
   return null;
 }

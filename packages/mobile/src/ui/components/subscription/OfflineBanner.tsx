@@ -2,6 +2,7 @@ import React from "react";
 import { StyleSheet, Text, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { color } from "@/ui/theme/tokens";
+import { useT } from "@/ui/hooks/useT";
 
 /**
  * Single-line "You're offline" banner shown above the subscription
@@ -19,10 +20,11 @@ import { color } from "@/ui/theme/tokens";
  * tokens).
  */
 export function OfflineBanner() {
+  const t = useT();
   return (
     <View style={styles.banner} testID="subscription-offline-banner">
       <Ionicons name="cloud-offline-outline" size={16} color={color.$warning} />
-      <Text style={styles.text}>You&apos;re offline</Text>
+      <Text style={styles.text}>{t("account:plan.offline.title")}</Text>
     </View>
   );
 }

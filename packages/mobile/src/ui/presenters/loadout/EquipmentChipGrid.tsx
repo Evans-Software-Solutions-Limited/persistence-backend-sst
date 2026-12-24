@@ -3,6 +3,7 @@ import { StyleSheet, Text, TouchableOpacity, View } from "react-native";
 import type { EquipmentPickerGroup } from "@/domain/services/loadout.service";
 import { SectionHeading } from "@/ui/components/composite";
 import { color, radius, space } from "@/ui/theme/tokens";
+import { equipmentName } from "@/domain/services/loadout.service";
 
 /**
  * <EquipmentChipGrid> — the grouped, multi-select equipment picker (AC-2.2).
@@ -47,7 +48,7 @@ export function EquipmentChipGrid({
           <View style={styles.chips}>
             {group.items.map((item) => {
               const on = selectedIds.has(item.id);
-              const label = item.displayName ?? item.name;
+              const label = equipmentName(item);
               return (
                 <TouchableOpacity
                   key={item.id}

@@ -2,6 +2,7 @@ import { useState, useCallback } from "react";
 import { useRouter } from "expo-router";
 import { useAuth } from "@/ui/hooks/useAuth";
 import { ForgotPasswordPresenter } from "@/ui/presenters/ForgotPasswordPresenter";
+import { t } from "@persistence/i18n";
 
 export function ForgotPasswordContainer() {
   const router = useRouter();
@@ -15,7 +16,7 @@ export function ForgotPasswordContainer() {
     setError(null);
 
     if (!email.trim()) {
-      setError("Please enter your email address");
+      setError(t("account:auth.needEmail"));
       return;
     }
 
@@ -25,7 +26,7 @@ export function ForgotPasswordContainer() {
       setIsSuccess(true);
     } catch (err) {
       setError(
-        err instanceof Error ? err.message : "Failed to send reset link",
+        err instanceof Error ? err.message : t("account:auth.resetFailed"),
       );
     } finally {
       setIsLoading(false);

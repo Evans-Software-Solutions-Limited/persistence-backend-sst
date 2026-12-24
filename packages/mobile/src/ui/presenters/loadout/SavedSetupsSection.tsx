@@ -4,6 +4,8 @@ import type { WorkoutVariationSummary } from "@/domain/models/loadout";
 import { hasGymEquipmentChanged } from "@/domain/services/loadout.service";
 import { Pill } from "@/ui/components/foundation";
 import { color, radius, space } from "@/ui/theme/tokens";
+import { useT } from "@/ui/hooks/useT";
+import { t } from "@persistence/i18n";
 
 /**
  * <SavedSetupsSection> — the parent workout's variations, grouped under it
@@ -27,21 +29,26 @@ export type SavedSetupsSectionProps = {
 
 /** "3 swaps" / "1 swap" / "no swaps" — never a bare "0 swaps". */
 function swapLabel(count: number): string {
-  if (count <= 0) return "no swaps";
-  return count === 1 ? "1 swap" : `${count} swaps`;
+  if (count <= 0) return t("account:loadout.setups.noSwaps");
+  return t("account:loadout.setups.swaps", { count });
 }
 
 export function SavedSetupsSection({
   variations,
   onOpenVariation,
 }: SavedSetupsSectionProps) {
+  const t = useT();
   if (variations.length === 0) return null;
 
   return (
     <View style={styles.section} testID="loadout-saved-setups">
       <View style={styles.headerRow}>
-        <Text style={styles.eyebrow}>SAVED SETUPS · {variations.length}</Text>
-        <Text style={styles.headerNote}>variations of this workout</Text>
+        <Text style={styles.eyebrow}>
+          {t("account:loadout.setups.title", { number: variations.length })}
+        </Text>
+        <Text style={styles.headerNote}>
+          {t("account:loadout.setups.note")}
+        </Text>
       </View>
 
       <View style={styles.baseRow}>
@@ -49,11 +56,15 @@ export function SavedSetupsSection({
           <Ionicons name="barbell-outline" size={16} color={color.$text2} />
         </View>
         <View style={styles.rowBody}>
-          <Text style={styles.rowTitle}>Original</Text>
-          <Text style={styles.rowSub}>The workout as you built it</Text>
+          <Text style={styles.rowTitle}>
+            {t("account:loadout.setups.original")}
+          </Text>
+          <Text style={styles.rowSub}>
+            {t("account:loadout.setups.originalBody")}
+          </Text>
         </View>
         <Pill tone="neutral" size="xs">
-          BASE
+          {t("account:loadout.setups.base")}
         </Pill>
       </View>
 
@@ -68,7 +79,9 @@ export function SavedSetupsSection({
             accessibilityRole="button"
             accessibilityLabel={
               gymUpdated
-                ? `${variation.name}. Gym equipment updated. Re-adapt available.`
+                ? t("account:loadout.setups.updatedLabel", {
+                    name: variation.name,
+                  })
                 : variation.name
             }
           >
@@ -99,7 +112,7 @@ export function SavedSetupsSection({
                 }
               >
                 {gymUpdated
-                  ? "Gym equipment updated · Re-adapt"
+                  ? t("account:loadout.setups.updated")
                   : swapLabel(variation.swapCount)}
               </Text>
             </View>

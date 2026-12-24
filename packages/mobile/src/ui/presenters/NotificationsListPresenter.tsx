@@ -12,6 +12,7 @@ import { Section } from "@/ui/components/composite/Section";
 import { IconCheck } from "@/ui/components/icons";
 import { NotificationRowPresenter } from "@/ui/components/notifications/NotificationRow";
 import { color } from "@/ui/theme/tokens";
+import { useT } from "@/ui/hooks/useT";
 
 /**
  * <NotificationsListPresenter> — pure presenter for the notifications list.
@@ -46,8 +47,15 @@ export type NotificationsListProps = {
 };
 
 type ListItem =
-  | { kind: "section"; label: string }
+  | { kind: "section"; label: NotificationGroup["label"] }
   | { kind: "row"; notification: Notification };
+
+const SECTION_TITLE = {
+  Today: "account:notices.section.today",
+  Yesterday: "account:notices.section.yesterday",
+  "This Week": "account:notices.section.week",
+  Older: "account:notices.section.older",
+} as const satisfies Record<NotificationGroup["label"], string>;
 
 /** Flatten grouped notifications into a single FlatList data array. */
 export function flattenGroups(groups: NotificationGroup[]): ListItem[] {
@@ -80,6 +88,7 @@ export function NotificationsListPresenter({
   onBack,
   now,
 }: NotificationsListProps) {
+  const t = useT();
   const insets = useSafeAreaInsets();
   const data = flattenGroups(groups);
 
@@ -87,7 +96,7 @@ export function NotificationsListPresenter({
     ({ item }: { item: ListItem }) =>
       item.kind === "section" ? (
         <View paddingHorizontal={16} paddingTop={16} paddingBottom={4}>
-          <Section eyebrow={item.label} />
+          <Section eyebrow={t(SECTION_TITLE[item.label])} />
         </View>
       ) : (
         <NotificationRowPresenter
@@ -96,26 +105,28 @@ export function NotificationsListPresenter({
           now={now}
         />
       ),
-    [onTap, now],
+    [onTap, now, t],
   );
 
   return (
     <ScreenShell
       template="pushed"
-      title="Notifications"
+      title={t("notifications")}
       onBack={onBack}
       action={
         unreadCount > 0 ? (
           <HeaderIconButton
             icon={IconCheck}
             onPress={onMarkAllRead}
-            label="Mark all read"
+            label={t("account:notices.markAllRead")}
           />
         ) : undefined
       }
     >
       <View paddingHorizontal={16} paddingTop={12}>
-        <Section eyebrow={`${unreadCount} UNREAD`} />
+        <Section
+          eyebrow={t("account:notices.unread", { number: unreadCount })}
+        />
       </View>
       {data.length === 0 ? (
         // Empty state: FlashList v2 won't honour `flexGrow` in
@@ -148,7 +159,7 @@ export function NotificationsListPresenter({
                 fontSize={18}
                 color="$text"
               >
-                No notifications yet
+                {t("account:notices.empty")}
               </Text>
               <Text
                 fontFamily="$body"
@@ -157,8 +168,8 @@ export function NotificationsListPresenter({
                 textAlign="center"
               >
                 {error
-                  ? "Couldn't refresh — showing what we have."
-                  : "Check back after a workout 💪"}
+                  ? t("account:notices.refreshFailed")
+                  : t("account:notices.emptyBody")}
               </Text>
             </View>
           )}

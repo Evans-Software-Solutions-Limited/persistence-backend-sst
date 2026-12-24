@@ -19,6 +19,7 @@ import type {
   HealthWeight,
 } from "@/domain/ports/health.port";
 import { fail, ok, type Result } from "@/shared/errors";
+import { t } from "@persistence/i18n";
 
 /**
  * Subset of the HealthKit module we consume. Typed loosely (`unknown`)
@@ -320,7 +321,9 @@ export class ExpoHealthKitAdapter implements HealthPort {
         kind: "health",
         code: "permission_denied",
         message:
-          err instanceof Error ? err.message : "Permission request failed",
+          err instanceof Error
+            ? err.message
+            : t("account:health.error.permission"),
       });
     }
   }
@@ -360,7 +363,9 @@ export class ExpoHealthKitAdapter implements HealthPort {
     } catch (err) {
       return fail(
         readFailure(
-          err instanceof Error ? err.message : "Failed to read steps",
+          err instanceof Error
+            ? err.message
+            : t("account:health.error.readSteps"),
         ),
       );
     }
@@ -408,7 +413,9 @@ export class ExpoHealthKitAdapter implements HealthPort {
     } catch (err) {
       return fail(
         readFailure(
-          err instanceof Error ? err.message : "Failed to read step history",
+          err instanceof Error
+            ? err.message
+            : t("account:health.error.readStepHistory"),
         ),
       );
     }
@@ -431,7 +438,9 @@ export class ExpoHealthKitAdapter implements HealthPort {
     } catch (err) {
       return fail(
         readFailure(
-          err instanceof Error ? err.message : "Failed to read active calories",
+          err instanceof Error
+            ? err.message
+            : t("account:health.error.readActive"),
         ),
       );
     }
@@ -452,7 +461,9 @@ export class ExpoHealthKitAdapter implements HealthPort {
     } catch (err) {
       return fail(
         readFailure(
-          err instanceof Error ? err.message : "Failed to read basal calories",
+          err instanceof Error
+            ? err.message
+            : t("account:health.error.readBasal"),
         ),
       );
     }
@@ -476,7 +487,9 @@ export class ExpoHealthKitAdapter implements HealthPort {
     } catch (err) {
       return fail(
         readFailure(
-          err instanceof Error ? err.message : "Failed to read stand time",
+          err instanceof Error
+            ? err.message
+            : t("account:health.error.readStand"),
         ),
       );
     }
@@ -505,7 +518,9 @@ export class ExpoHealthKitAdapter implements HealthPort {
     } catch (err) {
       return fail(
         readFailure(
-          err instanceof Error ? err.message : "Failed to read body weight",
+          err instanceof Error
+            ? err.message
+            : t("account:health.error.readWeight"),
         ),
       );
     }
@@ -521,7 +536,9 @@ export class ExpoHealthKitAdapter implements HealthPort {
     } catch (err) {
       return fail(
         readFailure(
-          err instanceof Error ? err.message : "Failed to read heart rate",
+          err instanceof Error
+            ? err.message
+            : t("account:health.error.readHeartRate"),
         ),
       );
     }
@@ -545,7 +562,9 @@ export class ExpoHealthKitAdapter implements HealthPort {
     } catch (err) {
       return fail(
         readFailure(
-          err instanceof Error ? err.message : "Failed to read body fat",
+          err instanceof Error
+            ? err.message
+            : t("account:health.error.readFat"),
         ),
       );
     }
@@ -569,7 +588,9 @@ export class ExpoHealthKitAdapter implements HealthPort {
         kind: "health",
         code: "write_failed",
         message:
-          err instanceof Error ? err.message : "Failed to write body weight",
+          err instanceof Error
+            ? err.message
+            : t("account:health.error.writeWeight"),
       });
     }
   }
@@ -593,7 +614,9 @@ export class ExpoHealthKitAdapter implements HealthPort {
         kind: "health",
         code: "write_failed",
         message:
-          err instanceof Error ? err.message : "Failed to write body fat",
+          err instanceof Error
+            ? err.message
+            : t("account:health.error.writeFat"),
       });
     }
   }
@@ -642,7 +665,9 @@ export class ExpoHealthKitAdapter implements HealthPort {
     } catch (err) {
       return fail(
         readFailure(
-          err instanceof Error ? err.message : "Failed to read sleep",
+          err instanceof Error
+            ? err.message
+            : t("account:health.error.readSleep"),
         ),
       );
     }
@@ -667,7 +692,10 @@ export class ExpoHealthKitAdapter implements HealthPort {
       return fail<HealthError>({
         kind: "health",
         code: "write_failed",
-        message: err instanceof Error ? err.message : "Failed to write sleep",
+        message:
+          err instanceof Error
+            ? err.message
+            : t("account:health.error.writeSleep"),
       });
     }
   }

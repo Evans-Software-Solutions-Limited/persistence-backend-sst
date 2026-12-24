@@ -4,6 +4,7 @@
  * the in-memory API and storage. Presenters are probes.
  */
 import { act, waitFor } from "@testing-library/react-native";
+import { setCurrentLanguage } from "@persistence/i18n";
 import { renderWithTheme, settle } from "../../../../../__tests__/test-utils";
 import { InMemoryApiAdapter } from "@/adapters/api/__tests__/in-memory-api.adapter";
 import { InMemoryStorageAdapter } from "@/adapters/storage/__tests__/in-memory-storage.adapter";
@@ -774,6 +775,22 @@ describe("Mealprint Whole day (N15 → N19/N20)", () => {
     expect(mockProbe.day!.meals.find((m) => m.localId === lunch)!.name).toBe(
       "Bowl",
     );
+  });
+
+  it("keeps an open swap error in the language on screen", async () => {
+    const { api } = await generateDay([genMeal("Bowl", "Lunch", "lunch")]);
+    const lunch = idOf("Lunch");
+    api.nextPlanSwapError = { status: 422, message: "x" };
+    await act(async () => mockProbe.day!.onSwap(lunch));
+    await waitFor(() =>
+      expect(mockProbe.day!.swap!.error).toMatch(/^Couldn't find a swap/),
+    );
+    act(() => setCurrentLanguage("de"));
+    try {
+      expect(mockProbe.day!.swap!.error).toMatch(/^Keine Alternative passt/);
+    } finally {
+      act(() => setCurrentLanguage("en"));
+    }
   });
 
   it("swap with nothing back says so; a failure shows its message; tapping Swap again closes", async () => {

@@ -21,7 +21,9 @@ import {
   planItemFromRecipe,
   planItemFromSavedMeal,
   planMealsFromDay,
+  shownItemName,
 } from "@/domain/services/nutritionPlans.service";
+import { translatedUnitCount } from "@/domain/services/nutrition.service";
 import type { PlanItemRowVM } from "@/ui/presenters/fuel/plans/PlanBuilderPresenter";
 import type { MacroShareVM } from "@/ui/presenters/fuel/plans/PlanItemAmountSheetPresenter";
 import { parseTypedNumber } from "@/shared/utils/typed-number";
@@ -33,6 +35,14 @@ export const fmt = (n: number) =>
 /** 1 → "1", 1.5 → "1.5", 0.333 → "0.33". */
 export function amountText(n: number): string {
   return plainNumber(Math.round(n * 100) / 100);
+}
+
+/** "80 g", "1 bar": in German, "serving" and "portion" are "Portion". */
+export function foodPortion(amount: number, unit: string): string {
+  return (
+    translatedUnitCount(Math.round(amount * 100) / 100, unit) ??
+    `${amountText(amount)} ${unit}`
+  );
 }
 
 /** `{ count, number }` for an amount that can have decimals. */
@@ -48,7 +58,7 @@ export function planSubtitle(targetKcal: number | null): string {
 /** The serving an amount of 1 means (the amount sheet's Serving size). */
 export function servingSizeLabel(item: PlanItem): string {
   if (item.food)
-    return `${amountText(item.food.servingSize)} ${item.food.servingUnit}`;
+    return foodPortion(item.food.servingSize, item.food.servingUnit);
   if (item.kind === "recipe") return t("train:plans.item.onePortion");
   return t("train:plans.item.oneServing");
 }
@@ -63,7 +73,7 @@ export function itemSub(item: PlanItem): string {
       return t("train:plans.item.meal", counted(s));
     case "food":
       return item.food
-        ? `${amountText(s * item.food.servingSize)} ${item.food.servingUnit}`
+        ? foodPortion(s * item.food.servingSize, item.food.servingUnit)
         : t("train:plans.item.servings", counted(s));
     default:
       return t("train:plans.item.servings", counted(s));
@@ -73,7 +83,7 @@ export function itemSub(item: PlanItem): string {
 export function itemRow(item: PlanItem): PlanItemRowVM {
   return {
     id: item.id,
-    name: item.name,
+    name: shownItemName(item),
     sub: itemSub(item),
     kcal: fmt(item.kcal),
   };

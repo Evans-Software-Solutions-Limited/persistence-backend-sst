@@ -171,6 +171,11 @@ export function weekdayName(d: Date): string {
   return t(`coach:days.${WEEKDAYS[d.getDay()]!}`);
 }
 
+/** "Monday" for an ISO weekday (1 = Monday … 7 = Sunday). */
+export function weekdayLong(isoDay: number): string {
+  return t(`coach:days.long.${WEEKDAYS[isoDay % 7]!}`);
+}
+
 /** ISO weekday of the local day: 1 = Monday … 7 = Sunday. */
 export function isoWeekday(d: Date): number {
   return d.getDay() === 0 ? 7 : d.getDay();

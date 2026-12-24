@@ -37,8 +37,10 @@ import {
   mealSlotLabel,
   newCoachPlans,
   resolvePlanId,
+  shownItemName,
   type PlanRef,
 } from "@/domain/services/nutritionPlans.service";
+import { displayDefaultName } from "@/domain/services/userMeals.service";
 import {
   PlanTabPresenter,
   type PlanViewVM,
@@ -92,15 +94,17 @@ export function mealLine(names: readonly string[]): string {
  * A plan meal's card title: the name the coach (or the person) gave the meal
  * — "Post-workout shake" — falling back to what's in it when the meal has no
  * name of its own (blank, or just its slot's name, which the caption already
- * shows).
+ * shows). In the language on screen, so don't translate the result again.
  */
 export function planMealTitle(meal: PlanMeal): string {
   const name = meal.name.trim();
   if (name && name.toLowerCase() !== mealSlotLabel(meal.logSlot).toLowerCase())
-    return name;
+    return displayDefaultName(name);
   return meal.items.length > 0
-    ? mealLine(meal.items.map((i) => i.name))
-    : name || slotLabel(meal.logSlot);
+    ? mealLine(meal.items.map(shownItemName))
+    : name
+      ? displayDefaultName(name)
+      : slotLabel(meal.logSlot);
 }
 
 /** The Plan tab's view of one plan, compared with the person's own target. */

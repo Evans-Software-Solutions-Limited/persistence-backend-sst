@@ -16,6 +16,7 @@ import type {
   OAuthProvider,
 } from "@/domain/ports/auth.port";
 import { ok, fail, type Result, type AuthError } from "@/shared/errors";
+import { t } from "@persistence/i18n";
 
 /**
  * How long a token read may block an API request before we consider falling
@@ -293,9 +294,7 @@ export class SupabaseAuthAdapter implements AuthPort {
         return fail({
           kind: "auth",
           code: "email_may_already_exist",
-          message:
-            "An account already exists for this email. Sign in instead — if " +
-            "you deleted it within the last 30 days, signing in restores it.",
+          message: t("account:auth.error.exists"),
         });
       }
       // Email confirmation required — distinct code so callers can show
@@ -303,7 +302,7 @@ export class SupabaseAuthAdapter implements AuthPort {
       return fail({
         kind: "auth",
         code: "email_confirmation_required",
-        message: "Check your email for confirmation",
+        message: t("account:auth.error.confirm"),
       });
     }
     return ok(this.mapSession(data.session));
@@ -337,7 +336,7 @@ export class SupabaseAuthAdapter implements AuthPort {
         return fail({
           kind: "auth",
           code: "unknown",
-          message: error?.message ?? "Failed to start OAuth flow",
+          message: error?.message ?? t("account:auth.error.start"),
         });
       }
 
@@ -356,7 +355,7 @@ export class SupabaseAuthAdapter implements AuthPort {
         return fail({
           kind: "auth",
           code: "unknown",
-          message: "OAuth sign-in was cancelled",
+          message: t("account:auth.error.cancelled"),
         });
       }
 
@@ -368,7 +367,7 @@ export class SupabaseAuthAdapter implements AuthPort {
         return fail({
           kind: "auth",
           code: "unknown",
-          message: "No tokens received from OAuth provider",
+          message: t("account:auth.error.noTokens"),
         });
       }
 
@@ -382,7 +381,7 @@ export class SupabaseAuthAdapter implements AuthPort {
         return fail({
           kind: "auth",
           code: "unknown",
-          message: sessionError?.message ?? "Failed to set session",
+          message: sessionError?.message ?? t("account:auth.error.session"),
         });
       }
 
@@ -391,7 +390,8 @@ export class SupabaseAuthAdapter implements AuthPort {
       return fail({
         kind: "auth",
         code: "unknown",
-        message: err instanceof Error ? err.message : "OAuth failed",
+        message:
+          err instanceof Error ? err.message : t("account:auth.error.failed"),
       });
     }
   }
@@ -411,7 +411,7 @@ export class SupabaseAuthAdapter implements AuthPort {
         return fail({
           kind: "auth",
           code: "unknown",
-          message: "No identity token returned from Apple",
+          message: t("account:auth.error.appleToken"),
         });
       }
 
@@ -427,7 +427,7 @@ export class SupabaseAuthAdapter implements AuthPort {
         return fail({
           kind: "auth",
           code: "unknown",
-          message: error?.message ?? "Failed to sign in with Apple",
+          message: error?.message ?? t("account:auth.error.appleFailed"),
         });
       }
 
@@ -469,14 +469,16 @@ export class SupabaseAuthAdapter implements AuthPort {
         return fail({
           kind: "auth",
           code: "cancelled",
-          message: "Sign in with Apple was cancelled",
+          message: t("account:auth.error.appleCancelled"),
         });
       }
       return fail({
         kind: "auth",
         code: "unknown",
         message:
-          err instanceof Error ? err.message : "Sign in with Apple failed",
+          err instanceof Error
+            ? err.message
+            : t("account:auth.error.appleSignIn"),
       });
     }
   }
@@ -571,7 +573,7 @@ export class SupabaseAuthAdapter implements AuthPort {
         return fail({
           kind: "auth",
           code: "token_expired",
-          message: error?.message ?? "Failed to set session from tokens",
+          message: error?.message ?? t("account:auth.error.sessionLink"),
         });
       }
       return ok(this.mapSession(data.session));
@@ -581,7 +583,8 @@ export class SupabaseAuthAdapter implements AuthPort {
       return fail({
         kind: "auth",
         code: "token_expired",
-        message: err instanceof Error ? err.message : "Failed to set session",
+        message:
+          err instanceof Error ? err.message : t("account:auth.error.session"),
       });
     }
   }
@@ -679,7 +682,8 @@ export class SupabaseAuthAdapter implements AuthPort {
       return fail({
         kind: "auth",
         code: "unknown",
-        message: err instanceof Error ? err.message : "Failed to set password",
+        message:
+          err instanceof Error ? err.message : t("account:auth.error.password"),
       });
     }
   }
@@ -690,7 +694,7 @@ export class SupabaseAuthAdapter implements AuthPort {
       return fail({
         kind: "auth",
         code: "token_expired",
-        message: error?.message ?? "No session",
+        message: error?.message ?? t("account:auth.error.noSession"),
       });
     }
     return ok(this.mapSession(data.session));
