@@ -101,11 +101,10 @@
     "failed": "Couldn't restore your account"
   },
   "update": {
-    "title": "Update Persistence",
-    "body": "Install the latest app to continue. Version {{version}} or later is required.",
-    "saved": "Your saved workouts stay on this device. Updating the app does not require uninstalling it.",
+    "title": "Update required",
+    "body": "A new version of Persistence is ready. Please update to continue.",
     "testing": "Install the latest build from your testing distribution, then reopen the app.",
-    "action": "Update app",
+    "action": "Update now",
     "checkAgain": "Check again",
     "storeFailed": "Could not open the store. Try again, or update Persistence in your app store."
   },

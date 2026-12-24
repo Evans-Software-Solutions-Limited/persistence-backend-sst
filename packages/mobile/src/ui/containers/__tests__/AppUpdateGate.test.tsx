@@ -1,20 +1,20 @@
 import { setCurrentLanguage } from "@persistence/i18n";
 import React from "react";
 import {
+  Alert,
   Text,
   Platform,
   AppState,
   Linking,
   type AppStateStatus,
 } from "react-native";
-import { act, fireEvent, waitFor } from "@testing-library/react-native";
+import { act, waitFor } from "@testing-library/react-native";
 import { renderWithTheme } from "../../../../__tests__/test-utils";
 import { AppUpdateGate } from "../AppUpdateGate";
 import { Sentry, isSentryEnabled } from "@/lib/sentry";
 import { fetchPolicy } from "@/adapters/appUpdate/loadPolicy";
 import { restoreLanguage } from "@/application/language";
 import { provideWorkoutInProgress } from "@/state/workout-in-progress";
-import { RequiredUpdatePresenter } from "../../presenters/RequiredUpdatePresenter";
 jest.mock("@/lib/sentry", () => ({
   isSentryEnabled: jest.fn(() => true),
   Sentry: { captureMessage: jest.fn() },
@@ -57,6 +57,24 @@ const comeBack = async () => {
   await act(async () => foreground("background"));
   await act(async () => foreground("active"));
 };
+/** The alerts asked for so far, newest last. */
+const alerts = () =>
+  jest
+    .mocked(Alert.alert)
+    .mock.calls.map(([title, body, buttons, options]) => ({
+      title,
+      body,
+      buttons: buttons!.map((b) => b.text),
+      options,
+    }));
+/** Taps the only button of the newest alert, which closes it. */
+const tapAlert = () =>
+  act(async () => {
+    const buttons = jest.mocked(Alert.alert).mock.calls.at(-1)![2]!;
+    expect(buttons).toHaveLength(1);
+    buttons[0]!.onPress!();
+  });
+const ASK = "A new version of Persistence is ready. Please update to continue.";
 const show = () =>
   renderWithTheme(
     <AppUpdateGate>
@@ -85,6 +103,7 @@ beforeEach(() => {
     return { remove };
   });
   jest.spyOn(Linking, "openURL").mockResolvedValue(undefined);
+  jest.spyOn(Alert, "alert").mockImplementation(() => {});
 });
 afterEach(() => {
   Object.assign(global, { __DEV__: initialDev });
@@ -133,16 +152,27 @@ it.each(["old", "missing-native", "missing-metadata"])(
     if (kind === "missing-metadata") delete mockNative.ExpoApplication;
     const r = show();
     await waitFor(() =>
-      expect(r.getByTestId("required-app-update")).toBeTruthy(),
+      expect(r.getByTestId("app-update-required")).toBeTruthy(),
     );
     expect(r.queryByText("Private workout")).toBeNull();
-    expect(r.queryByText("Back")).toBeNull();
-    fireEvent.press(r.getByText("Update app"));
-    await waitFor(() =>
-      expect(Linking.openURL).toHaveBeenCalledWith(
-        "https://apps.apple.com/app/id6755091280",
-      ),
+    // The launch screen: the logo, and nothing to read or press.
+    expect(
+      r.getByTestId("p-logo-mark", { includeHiddenElements: true }),
+    ).toBeTruthy();
+    expect(r.queryByText(/./)).toBeNull();
+    expect(alerts()).toEqual([
+      {
+        title: "Update required",
+        body: ASK,
+        buttons: ["Update now"],
+        options: expect.objectContaining({ cancelable: false }),
+      },
+    ]);
+    await tapAlert();
+    expect(Linking.openURL).toHaveBeenCalledWith(
+      "https://apps.apple.com/app/id6755091280",
     );
+    expect(alerts()).toHaveLength(1);
   },
 );
 it("lets the person in when the server can't be reached, and asks again on each return", async () => {
@@ -158,15 +188,17 @@ it("lets the person in when the server can't be reached, and asks again on each 
     .mocked(fetchPolicy)
     .mockResolvedValue({ ...policy, iosMinimumVersion: "2.0.0" });
   await comeBack();
-  expect(r.getByText(/Version 2.0.0/)).toBeTruthy();
+  expect(r.getByTestId("app-update-required")).toBeTruthy();
 });
-it("lets someone in who loses their connection on the update screen", async () => {
+it("lets someone in who loses their connection after being asked to update", async () => {
   jest
     .mocked(fetchPolicy)
     .mockResolvedValueOnce({ ...policy, iosMinimumVersion: "2.0.0" })
     .mockRejectedValue(new Error("offline"));
   const r = show();
-  await waitFor(() => expect(r.getByText(/Version 2.0.0/)).toBeTruthy());
+  await waitFor(() =>
+    expect(r.getByTestId("app-update-required")).toBeTruthy(),
+  );
   await comeBack();
   expect(r.getByText("Private workout")).toBeTruthy();
 });
@@ -189,10 +221,10 @@ it("asks afresh when someone comes back while a check is still waiting", async (
   await act(async () => {});
   await comeBack();
   expect(jest.mocked(fetchPolicy).mock.calls[0]![1].aborted).toBe(true);
-  expect(r.getByText(/Version 2.0.0/)).toBeTruthy();
+  expect(r.getByTestId("app-update-required")).toBeTruthy();
   // The answer to the old question no longer counts.
   await act(async () => late(policy));
-  expect(r.getByText(/Version 2.0.0/)).toBeTruthy();
+  expect(r.getByTestId("app-update-required")).toBeTruthy();
 });
 it.each(["old", "missing-native"])(
   "still blocks a %s binary offline",
@@ -205,7 +237,9 @@ it.each(["old", "missing-native"])(
     else delete mockNative.TogetherLan;
     jest.mocked(fetchPolicy).mockRejectedValue(new Error("offline"));
     const r = show();
-    await waitFor(() => expect(r.getByText(/Version 1.1.3/)).toBeTruthy());
+    await waitFor(() =>
+      expect(r.getByTestId("app-update-required")).toBeTruthy(),
+    );
     expect(r.queryByText("Private workout")).toBeNull();
   },
 );
@@ -218,7 +252,7 @@ it("allows compatible offline launches and blocks an accepted higher foreground 
     .mockResolvedValue({ ...policy, iosMinimumVersion: "1.2.0" });
   await comeBack();
   expect(r.queryByText("Private workout")).toBeNull();
-  expect(r.getByText(/Version 1.2.0/)).toBeTruthy();
+  expect(r.getByTestId("app-update-required")).toBeTruthy();
 });
 it("bounds network waiting and abandons late responses after unmount", async () => {
   jest.useFakeTimers();
@@ -241,7 +275,7 @@ it("bounds network waiting and abandons late responses after unmount", async () 
   expect(signal.aborted).toBe(true);
   expect(remove).toHaveBeenCalledTimes(1);
 });
-it("supports Android and surfaces store failure with a repeatable update action", async () => {
+it("asks again on Android when the store can't be opened", async () => {
   Object.defineProperty(Platform, "OS", {
     value: "android",
     configurable: true,
@@ -250,18 +284,70 @@ it("supports Android and surfaces store failure with a repeatable update action"
     .mocked(fetchPolicy)
     .mockResolvedValue({ ...policy, androidMinimumVersion: "1.2.0" });
   jest.mocked(Linking.openURL).mockRejectedValueOnce(new Error("no store"));
-  const r = show();
-  await waitFor(() => expect(r.getByText("Update app")).toBeTruthy());
-  fireEvent.press(r.getByText("Update app"));
-  await waitFor(() =>
-    expect(r.getByText(/Could not open the store/)).toBeTruthy(),
-  );
+  show();
+  await waitFor(() => expect(alerts()).toHaveLength(1));
+  // Neither back nor a tap outside closes it.
+  expect(alerts()[0]!.options!.cancelable).toBe(false);
+  await tapAlert();
   expect(Linking.openURL).toHaveBeenCalledWith(
     "https://play.google.com/store/apps/details?id=com.bradleyevans96.persistence",
   );
-  jest.mocked(fetchPolicy).mockResolvedValue(policy);
-  fireEvent.press(r.getByText("Check again"));
-  await waitFor(() => expect(r.getByText("Private workout")).toBeTruthy());
+  expect(alerts()).toHaveLength(2);
+  expect(alerts()[1]).toMatchObject({
+    title: "Update required",
+    body: "Could not open the store. Try again, or update Persistence in your app store.",
+    buttons: ["Update now"],
+  });
+  await tapAlert();
+  expect(Linking.openURL).toHaveBeenCalledTimes(2);
+  expect(alerts()).toHaveLength(2);
+});
+describe("coming back without having updated", () => {
+  const raised = { ...policy, iosMinimumVersion: "2.0.0" };
+  beforeEach(() => jest.mocked(fetchPolicy).mockResolvedValue(raised));
+
+  it("checks again before asking again", async () => {
+    show();
+    await waitFor(() => expect(alerts()).toHaveLength(1));
+    await tapAlert();
+    let answer!: (p: typeof policy) => void;
+    jest
+      .mocked(fetchPolicy)
+      .mockReturnValue(new Promise((resolve) => (answer = resolve)));
+    await comeBack();
+    expect(alerts()).toHaveLength(1);
+    await act(async () => answer(raised));
+    expect(alerts()).toHaveLength(2);
+    expect(alerts()[1]!.body).toBe(ASK);
+  });
+
+  it("never puts a second alert over one still open", async () => {
+    show();
+    await waitFor(() => expect(alerts()).toHaveLength(1));
+    await comeBack();
+    await comeBack();
+    expect(fetchPolicy).toHaveBeenCalledTimes(3);
+    expect(alerts()).toHaveLength(1);
+    // Android took it down with its screen, so there is none to see.
+    act(() => alerts()[0]!.options!.onDismiss!());
+    await comeBack();
+    expect(alerts()).toHaveLength(2);
+  });
+
+  it("only closes an alert left over from before the app was let in", async () => {
+    const r = show();
+    await waitFor(() => expect(alerts()).toHaveLength(1));
+    jest.mocked(fetchPolicy).mockResolvedValue(policy);
+    await comeBack();
+    expect(r.getByText("Private workout")).toBeTruthy();
+    await tapAlert();
+    expect(Linking.openURL).not.toHaveBeenCalled();
+    expect(alerts()).toHaveLength(1);
+    // And it no longer counts as open.
+    jest.mocked(fetchPolicy).mockResolvedValue(raised);
+    await comeBack();
+    expect(alerts()).toHaveLength(2);
+  });
 });
 it("does not open a production store for internal variants and stops a check overtaken by unmount", async () => {
   mockNative.ExpoApplication = {
@@ -269,9 +355,16 @@ it("does not open a production store for internal variants and stops a check ove
     applicationId: "com.bradleyevans96.persistence.staging",
   };
   const r = show();
-  await waitFor(() => expect(r.getByText(/testing distribution/)).toBeTruthy());
-  const controls = r.UNSAFE_getByType(RequiredUpdatePresenter).props;
-  void act(() => controls.onUpdate());
+  await waitFor(() => expect(alerts()).toHaveLength(1));
+  expect(alerts()[0]).toMatchObject({
+    title: "Update required",
+    body: "Install the latest build from your testing distribution, then reopen the app.",
+    buttons: ["Check again"],
+  });
+  // Still too old: it checks, then asks again.
+  await tapAlert();
+  expect(fetchPolicy).toHaveBeenCalledTimes(2);
+  expect(alerts()).toHaveLength(2);
   expect(Linking.openURL).not.toHaveBeenCalled();
   r.unmount();
   let finish!: () => void;
@@ -305,7 +398,7 @@ it("reports the exact missing modules once while retaining the mandatory gate", 
   delete mockNative.TogetherNearby;
   delete mockNative.TogetherLan;
   const r = show();
-  await waitFor(() => expect(r.getByText("Update app")).toBeTruthy());
+  await waitFor(() => expect(alerts()).toHaveLength(1));
   expect(Sentry.captureMessage).toHaveBeenCalledWith(
     "Required native modules missing",
     {
@@ -313,8 +406,8 @@ it("reports the exact missing modules once while retaining the mandatory gate", 
       tags: { platform: "ios", missing_modules: "TogetherLan,TogetherNearby" },
     },
   );
-  fireEvent.press(r.getByText("Check again"));
-  await act(async () => {});
+  await tapAlert();
+  await comeBack();
   expect(Sentry.captureMessage).toHaveBeenCalledTimes(1);
   expect(r.queryByText("Private workout")).toBeNull();
 });
@@ -328,8 +421,8 @@ it.each(["disabled", "failed"])(
       jest.mocked(Sentry.captureMessage).mockImplementation(() => {
         throw new Error("telemetry unavailable");
       });
-    const r = show();
-    await waitFor(() => expect(r.getByText("Update app")).toBeTruthy());
+    show();
+    await waitFor(() => expect(alerts()).toHaveLength(1));
     if (mode === "disabled")
       expect(Sentry.captureMessage).not.toHaveBeenCalled();
   },
@@ -339,9 +432,10 @@ it("lets people back in once the server corrects a wrong minimum", async () => {
     .mocked(fetchPolicy)
     .mockResolvedValueOnce({ ...policy, iosMinimumVersion: "9.9.9" });
   const r = show();
-  await waitFor(() => expect(r.getByText("Update app")).toBeTruthy());
+  await waitFor(() => expect(alerts()).toHaveLength(1));
+  await tapAlert();
   jest.mocked(fetchPolicy).mockResolvedValue(policy);
-  fireEvent.press(r.getByText("Check again"));
+  await comeBack();
   await waitFor(() => expect(r.getByText("Private workout")).toBeTruthy());
   expect(Sentry.captureMessage).not.toHaveBeenCalled();
 });
@@ -353,7 +447,12 @@ it("asks for the update in the phone's language, though the app below never star
   });
   try {
     const r = show();
-    await waitFor(() => expect(r.getByText("App aktualisieren")).toBeTruthy());
+    await waitFor(() => expect(alerts()).toHaveLength(1));
+    expect(alerts()[0]).toMatchObject({
+      title: "Update erforderlich",
+      body: "Eine neue Version von Persistence ist da. Bitte aktualisiere die App, um fortzufahren.",
+      buttons: ["Jetzt aktualisieren"],
+    });
     r.unmount();
   } finally {
     setCurrentLanguage("en");
@@ -401,6 +500,7 @@ describe("a workout in progress (PER-164)", () => {
     await comeBack();
     expect(fetchPolicy).toHaveBeenCalledTimes(3);
     expect(r.getByText("Private workout")).toBeTruthy();
+    expect(Alert.alert).not.toHaveBeenCalled();
     // It ends, and its summary is read in peace.
     open = false;
     r.rerender(
@@ -412,7 +512,7 @@ describe("a workout in progress (PER-164)", () => {
     expect(mounts).toBe(1);
     await comeBack();
     expect(r.queryByText("Private workout")).toBeNull();
-    expect(r.getByText(/Version 1.2.0/)).toBeTruthy();
+    expect(r.getByTestId("app-update-required")).toBeTruthy();
   });
 
   it("goes by whether a workout is open when the answer arrives", async () => {
@@ -440,13 +540,13 @@ describe("a workout in progress (PER-164)", () => {
     await act(async () => answer(raised));
     expect(r.getByText("Private workout")).toBeTruthy();
     await comeBack();
-    expect(r.getByTestId("required-app-update")).toBeTruthy();
+    expect(r.getByTestId("app-update-required")).toBeTruthy();
   });
 
   it("asks on a fresh open, whatever was running before", async () => {
     jest.mocked(fetchPolicy).mockResolvedValue(raised);
     const r = await launch();
-    expect(r.getByTestId("required-app-update")).toBeTruthy();
+    expect(r.getByTestId("app-update-required")).toBeTruthy();
     expect(mounts).toBe(0);
   });
 
@@ -455,6 +555,6 @@ describe("a workout in progress (PER-164)", () => {
     open = "unreadable";
     jest.mocked(fetchPolicy).mockResolvedValue(raised);
     await comeBack();
-    expect(r.getByTestId("required-app-update")).toBeTruthy();
+    expect(r.getByTestId("app-update-required")).toBeTruthy();
   });
 });

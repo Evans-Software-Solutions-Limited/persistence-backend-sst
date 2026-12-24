@@ -122,6 +122,9 @@ so the server never requires a release the phone can't install.
   the app after it ends shows the update.
 - **No answer from the server** (offline, over 3 seconds, or an error): the person is
   let in, and the next return asks again. No policy is cached.
+- **How it asks:** the phone's own alert over the launch screen, with one button and
+  no way to dismiss it. It returns whenever the person comes back without updating.
+  Builds outside the store say to install the latest test build instead.
 - The bundled native minimum and missing native modules always block, offline too.
 
 **Existing 1.1.2 binaries cannot enforce code they do not contain.** They need a

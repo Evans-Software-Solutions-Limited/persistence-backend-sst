@@ -8,7 +8,7 @@
  * 1.4.0 declares the three workout tables exactly as 1.3.0 did.
  */
 import React, { type ReactNode } from "react";
-import { Platform, Text } from "react-native";
+import { Alert, Platform, Text } from "react-native";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { act, waitFor } from "@testing-library/react-native";
 import { renderWithTheme } from "../../../../__tests__/test-utils";
@@ -136,6 +136,7 @@ async function openApp(version: string, below: ReactNode = <App />) {
 }
 
 beforeEach(() => {
+  jest.spyOn(Alert, "alert").mockImplementation(() => {});
   Object.assign(global, { __DEV__: false });
   Object.defineProperty(Platform, "OS", { value: "ios", configurable: true });
   const disk = new Map<string, string>();
@@ -208,7 +209,7 @@ it.each([
     expect(logged.ok).toBe(true);
 
     const old = await openApp("1.3.0");
-    expect(old.getByTestId("required-app-update")).toBeTruthy();
+    expect(old.getByTestId("app-update-required")).toBeTruthy();
     old.unmount();
 
     const updated = await openApp("1.4.0");
@@ -228,7 +229,7 @@ it("brings back the partners' sets of a one-phone workout", async () => {
   await useOnePhoneSessionStore.getState().begin(USER, live);
 
   const old = await openApp("1.3.0", <Text>App</Text>);
-  expect(old.getByTestId("required-app-update")).toBeTruthy();
+  expect(old.getByTestId("app-update-required")).toBeTruthy();
   old.unmount();
 
   const updated = await openApp("1.4.0", <Text>App</Text>);
